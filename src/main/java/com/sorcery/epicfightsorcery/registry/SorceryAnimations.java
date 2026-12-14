@@ -1,0 +1,162 @@
+package com.sorcery.epicfightsorcery.registry;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
+import yesman.epicfight.api.animation.AnimationManager.AnimationRegistryEvent;
+import yesman.epicfight.api.animation.property.AnimationProperty.AttackAnimationProperty;
+import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
+import yesman.epicfight.api.animation.property.AnimationProperty.PlaybackSpeedModifier;
+import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
+import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
+import yesman.epicfight.api.animation.types.ComboAttackAnimation;
+import yesman.epicfight.api.animation.types.DashAttackAnimation;
+import yesman.epicfight.api.animation.types.MovementAnimation;
+import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.api.collider.Collider;
+import yesman.epicfight.api.collider.OBBCollider;
+import yesman.epicfight.api.utils.math.ValueModifier;
+import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.gameasset.Armatures;
+import yesman.epicfight.gameasset.ColliderPreset;
+import yesman.epicfight.registry.entries.EpicFightParticles;
+import yesman.epicfight.registry.entries.EpicFightSounds;
+import yesman.epicfight.world.damagesource.StunType;
+
+/**
+ * Divergent Fist animations.
+ * <p>
+ * The clips live in {@code assets/epicfight_sorcery/animmodels/animations/biped/...}. The id passed to
+ * {@code nextAccessor} is the path of the clip below that folder, without ".json".
+ * <p>
+ * All phase times are seconds on the clip's own timeline. They were measured from the hand and foot
+ * paths in each clip; docs/animations.md has the table and a preview of every clip.
+ * <p>
+ * Play any of them in game with:
+ * {@code /epicfight animator play @s epicfight_sorcery:biped/combat/divergent_fist_auto_1}
+ */
+public final class SorceryAnimations {
+    private SorceryAnimations() {}
+
+    /**
+     * Bare hands swing at attack speed 4.0. With this basis the combo clips play exactly as authored
+     * when the player has no attack speed bonus, and scale with attack speed otherwise.
+     */
+    private static final float BARE_HAND_ATTACK_SPEED = 4.0F;
+
+    /** Impact multiplier of the three combo hits. Carried over from the 2025 version; tune in M3. */
+    private static final float COMBO_IMPACT_MULTIPLIER = 2.7F;
+
+    /** The idle clip is 0.67 s long. Slowed down it reads as breathing instead of bouncing. */
+    private static final PlaybackSpeedModifier IDLE_SPEED = (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 0.35F;
+
+    /** Big box around the fist for the dash, so a fast body does not pass through a target between ticks. */
+    public static final Collider DIVERGENT_FIST_DASH_COLLIDER = new OBBCollider(1.0D, 1.0D, 1.0D, 0.0D, -1.0D, -0.1D);
+
+    // Combo chain (moveset order: auto 1, auto 2, auto 3, dash)
+    public static AnimationAccessor<ComboAttackAnimation> DIVERGENT_FIST_AUTO_1;
+    public static AnimationAccessor<ComboAttackAnimation> DIVERGENT_FIST_AUTO_2;
+    public static AnimationAccessor<ComboAttackAnimation> DIVERGENT_FIST_AUTO_3;
+    public static AnimationAccessor<DashAttackAnimation> DIVERGENT_FIST_DASH;
+
+    // Single moves for skills
+    public static AnimationAccessor<AttackAnimation> DIVERGENT_FIST_STRONG_STRIKE;
+    public static AnimationAccessor<AttackAnimation> DIVERGENT_FIST_HEAVY_PUNCH;
+    public static AnimationAccessor<AttackAnimation> DIVERGENT_FIST_TRIPLE_KICK;
+    /** Early 0.75 s sketch of the kick. Kept so it can be compared in game; not used by any moveset. */
+    public static AnimationAccessor<AttackAnimation> DIVERGENT_FIST_TRIPLE_KICK_DRAFT;
+
+    // Stance
+    public static AnimationAccessor<StaticAnimation> DIVERGENT_FIST_IDLE;
+    public static AnimationAccessor<MovementAnimation> DIVERGENT_FIST_RUN;
+
+    /** Mod bus listener. Epic Fight fires this event once while mods are being constructed. */
+    public static void registerAnimations(AnimationRegistryEvent event) {
+        event.newBuilder(EpicFightSorcery.MOD_ID, SorceryAnimations::build);
+    }
+
+    private static void build(AnimationBuilder builder) {
+        // Left jab. The fist is out by 0.08 s and stays out until about 0.2 s.
+        DIVERGENT_FIST_AUTO_1 = builder.nextAccessor("biped/combat/divergent_fist_auto_1", (accessor) ->
+            new ComboAttackAnimation(0.08F, 0.0F, 0.03F, 0.13F, 0.25F, null, Armatures.BIPED.get().toolL, accessor, Armatures.BIPED)
+                .addProperty(AttackPhaseProperty.IMPACT_MODIFIER, ValueModifier.multiplier(COMBO_IMPACT_MULTIPLIER))
+                .addProperty(AttackPhaseProperty.STUN_TYPE, StunType.HOLD)
+                .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
+                .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT.get())
+                .addProperty(AttackAnimationProperty.BASIS_ATTACK_SPEED, BARE_HAND_ATTACK_SPEED));
+
+        // Right straight. Full reach between 0.17 and 0.2 s.
+        DIVERGENT_FIST_AUTO_2 = builder.nextAccessor("biped/combat/divergent_fist_auto_2", (accessor) ->
+            new ComboAttackAnimation(0.08F, 0.05F, 0.08F, 0.2F, 0.26F, null, Armatures.BIPED.get().toolR, accessor, Armatures.BIPED)
+                .addProperty(AttackPhaseProperty.IMPACT_MODIFIER, ValueModifier.multiplier(COMBO_IMPACT_MULTIPLIER))
+                .addProperty(AttackPhaseProperty.STUN_TYPE, StunType.HOLD)
+                .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
+                .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT.get())
+                .addProperty(AttackAnimationProperty.BASIS_ATTACK_SPEED, BARE_HAND_ATTACK_SPEED));
+
+        // Left finisher. Winds back until 0.17 s, then whips forward and is fully out at 0.25 s.
+        DIVERGENT_FIST_AUTO_3 = builder.nextAccessor("biped/combat/divergent_fist_auto_3", (accessor) ->
+            new ComboAttackAnimation(0.08F, 0.12F, 0.17F, 0.28F, 0.33F, null, Armatures.BIPED.get().toolL, accessor, Armatures.BIPED)
+                .addProperty(AttackPhaseProperty.IMPACT_MODIFIER, ValueModifier.multiplier(COMBO_IMPACT_MULTIPLIER))
+                .addProperty(AttackPhaseProperty.STUN_TYPE, StunType.HOLD)
+                .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
+                .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT.get())
+                .addProperty(AttackAnimationProperty.BASIS_ATTACK_SPEED, BARE_HAND_ATTACK_SPEED));
+
+        // Dash punch. The arm comes up until 0.17 s, then the clip carries the body about 6 blocks
+        // forward until 0.33 s. The hit window is the travel. Plays at authored speed, like Epic Fight's own fist dash.
+        DIVERGENT_FIST_DASH = builder.nextAccessor("biped/combat/divergent_fist_dash", (accessor) ->
+            new DashAttackAnimation(0.06F, 0.1F, 0.17F, 0.34F, 0.4F, DIVERGENT_FIST_DASH_COLLIDER, Armatures.BIPED.get().toolR, accessor, Armatures.BIPED)
+                .addProperty(AttackPhaseProperty.STUN_TYPE, StunType.KNOCKDOWN)
+                .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
+                .addProperty(AttackPhaseProperty.SWING_SOUND, EpicFightSounds.ROCKET_JUMP.get())
+                .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT.get())
+                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, Animations.ReusableSources.CONSTANT_ONE));
+
+        // Crouched right punch. Winds back until 0.08 s, lands by 0.17 s, then holds the pose.
+        DIVERGENT_FIST_STRONG_STRIKE = builder.nextAccessor("biped/combat/divergent_fist_strong_strike", (accessor) ->
+            new AttackAnimation(0.1F, 0.05F, 0.09F, 0.2F, 0.33F, null, Armatures.BIPED.get().toolR, accessor, Armatures.BIPED)
+                .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
+                .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT.get())
+                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, Animations.ReusableSources.CONSTANT_ONE));
+
+        // Step in, pull back, then a right haymaker that lands at 1.25 s. The clip holds the last pose until 1.45 s.
+        DIVERGENT_FIST_HEAVY_PUNCH = builder.nextAccessor("biped/skill/divergent_fist_heavy_punch_skill", (accessor) ->
+            new AttackAnimation(0.1F, 0.95F, 1.08F, 1.3F, 1.4F, null, Armatures.BIPED.get().toolR, accessor, Armatures.BIPED)
+                .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
+                .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT.get())
+                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, Animations.ReusableSources.CONSTANT_ONE));
+
+        // Jumping triple kick with the left leg: kicks land at about 0.8, 1.0 and 1.33 s, landing at about 1.7 s.
+        // The clip runs to 4.0 s; recovery at 1.8 s lets the player act instead of watching the long stand-up.
+        DIVERGENT_FIST_TRIPLE_KICK = builder.nextAccessor("biped/skill/divergent_fist_triple_kick_skill", (accessor) ->
+            new AttackAnimation(0.1F, accessor, Armatures.BIPED,
+                new Phase(0.0F, 0.65F, 0.73F, 0.85F, 0.9F, 0.9F, Armatures.BIPED.get().legL, ColliderPreset.FIST)
+                    .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
+                    .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT.get()),
+                new Phase(0.9F, 0.9F, 0.93F, 1.05F, 1.2F, 1.2F, Armatures.BIPED.get().legL, ColliderPreset.FIST)
+                    .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
+                    .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT.get()),
+                new Phase(1.2F, 1.2F, 1.23F, 1.38F, 1.8F, Float.MAX_VALUE, Armatures.BIPED.get().legL, ColliderPreset.FIST)
+                    .addProperty(AttackPhaseProperty.STUN_TYPE, StunType.LONG)
+                    .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
+                    .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT.get()))
+                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, Animations.ReusableSources.CONSTANT_ONE));
+
+        // The left foot is highest and furthest forward at about 0.63 s.
+        DIVERGENT_FIST_TRIPLE_KICK_DRAFT = builder.nextAccessor("biped/combat/divergent_fist_triple_kick", (accessor) ->
+            new AttackAnimation(0.1F, 0.45F, 0.55F, 0.7F, 0.75F, ColliderPreset.FIST, Armatures.BIPED.get().legL, accessor, Armatures.BIPED)
+                .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
+                .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT.get())
+                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, Animations.ReusableSources.CONSTANT_ONE));
+
+        DIVERGENT_FIST_IDLE = builder.nextAccessor("biped/living/divergent_fist_idle", (accessor) ->
+            new StaticAnimation(0.1F, true, accessor, Armatures.BIPED)
+                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, IDLE_SPEED));
+
+        // Layers and joint masks for this clip are in biped/living/data/divergent_fist_run.json.
+        DIVERGENT_FIST_RUN = builder.nextAccessor("biped/living/divergent_fist_run", (accessor) ->
+            new MovementAnimation(0.1F, true, accessor, Armatures.BIPED));
+    }
+}

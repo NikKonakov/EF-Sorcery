@@ -1,5 +1,8 @@
 package com.sorcery.epicfightsorcery;
 
+import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
+import com.sorcery.epicfightsorcery.registry.SorceryItemPresets;
+import com.sorcery.epicfightsorcery.registry.SorceryMovesets;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,10 +34,15 @@ public class EpicFightSorcery {
         // living motions, factions, ...) as soon as possible.
         SkillSlot.ENUM_MANAGER.registerEnumCls(MOD_ID, SorcerySkillSlots.class);
 
-        // TODO: register animations (AnimationRegistryEvent), entity patches
-        // (EntityPatchRegistryEvent) and skills on modEventBus as the addon
-        // grows. See docs/universal_docs/Starting.en.md in the Epic Fight
-        // repository for the exact event hooks.
+        // Divergent Fist animations, moveset and weapon preset.
+        modEventBus.addListener(SorceryAnimations::registerAnimations);
+        SorceryMovesets.REGISTRY.register(modEventBus);
+        SorceryItemPresets.REGISTRY.register(modEventBus);
+
+        // TODO: register entity patches (EntityPatchRegistryEvent) and skills
+        // on modEventBus as the addon grows. See
+        // docs/universal_docs/Starting.en.md in the Epic Fight repository for
+        // the exact event hooks.
 
         //Training Material 1.
         EpicFightEventHooks.Entity.DELIVER_DAMAGE_POST.registerEvent(EpicFightSorcery::OnLivingEntityDamaged);
