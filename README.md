@@ -1,31 +1,54 @@
 # Epic Fight: Sorcery
 
-An addon for [Epic Fight](https://modrinth.com/mod/epic-fight) that adds a **Sorcerer** subclass: mana-infused attacks, spell-augmented combos and a fighting style built around magic.
+An addon for [Epic Fight](https://modrinth.com/mod/epic-fight) inspired by *Jujutsu Kaisen*: become a Sorcerer, fight bare-handed with **Divergent Fist**, build cursed energy in real fights and land a **Black Flash**.
 
 > [!NOTE]
-> **Early development (v0.1.0).** The project was recently rebuilt from scratch on NeoForge 1.21.1, so there is very little to play yet. Expect things to change and break.
+> **Early development, working toward v0.1.** Very little is playable yet, and nothing in the v0.1 plan has been released. Expect things to change and break.
 
 ## What is it?
 
-Epic Fight turns Minecraft combat into an action-game system with animated attacks, combos, dodges and weapon skills. **Epic Fight: Sorcery** builds on that system instead of replacing it. The Sorcerer's abilities use Epic Fight's own skill slots and animation system, so magic becomes part of the melee fight rather than a separate spellbook.
+Epic Fight turns Minecraft combat into an action-game system with animated attacks, combos, dodges and weapon skills. **Epic Fight: Sorcery** builds on that system instead of replacing it: its moves use Epic Fight's own animations, skill slots and damage events, so sorcery is part of the melee fight.
 
-## Goals
+## Planned for v0.1
 
-- **Mana infusion.** Channel mana into your weapon and attacks through a dedicated *Mana Infuse* skill slot.
-- **Spell-augmented combos.** Weave spells into Epic Fight's combo chains.
-- **A magic-driven fighting style.** Give the Sorcerer its own *identity* skill that defines how the class plays.
-- **Feel native to Epic Fight.** Build on Epic Fight's skill, animation and event APIs so the addon fits alongside the base mod and other addons.
-- **Learn by building.** This is also a personal project for getting to know NeoForge and the Epic Fight API in depth.
+v0.1 is a player-versus-environment (PvE) release with two paths, Sorcerer and Human.
+
+| Feature | What it does |
+|---|---|
+| **Cursed energy (CE)** | Earned in real fights, not by standing still. Charge it into the Buffer while you move, then spend it all on one hit, a guard or a rush |
+| **Divergent Fist** | A Sorcerer's bare hands get their own moveset. A hit lands twice: the punch, then a delayed cursed-energy impact. It grows through four stages: Spark, Control, Mastery and Maximum |
+| **Black Flash and the Zone** | Keep a clean rhythm of hits to fill Flow, and the next Divergent Fist hit becomes a Black Flash. It opens the Zone, where hits on a timing ring chain more Black Flashes |
+| **Cursed mobs and relics** | Rare cursed variants of hostile mobs, each dropping one Cursed Relic |
+| **Awakening** | A Human who eats a relic and wins a close fight awakens as a Sorcerer |
+| **Sorcery book** | One screen for your path, CE, technique and feats |
+
+Progress comes from feats in real fights, so AFK farms earn nothing. Every number lives in a config file.
 
 ## Roadmap
 
-- [ ] **M0 Foundation**: a clean repo on Epic Fight 21.17.3.1 _(in progress)_
-- [ ] **M1 Cursed energy core**: CE bar, reinforcement, weapon penalty
-- [ ] **M2 Unarmed combat**: fist style, CE-infused hits, techniques → **v0.1**
-- [ ] **M3 Black Flash and Focus**: the signature mechanic → **v0.2**
-- [ ] **M4 Skill tree**: an EF:Sorcery page in Epic Fight: Skill Tree → **v0.3**
+| Milestone | Ships |
+|---|---|
+| M0 Finish setup | Clean repo, pre-coding checks, the repo set up for AI agents |
+| M1 Foundation | Player data, sync, debug commands, config, first Black Flash effect |
+| M2 Fight rules and CE | Combat tracker, feats, CE gain, Buffer and charged hit |
+| M3 Divergent Fist | Bare-hand moveset, delayed second impact, Spark stage |
+| M4 Black Flash and Zone | Flow meter, Black Flash, Zone and timing ring |
+| M5 World and awakening | Cursed mobs, relics, the awakening |
+| M6 CE moves and ladder | CE Guard, CE Rush, Control, Mastery and Maximum |
+| M7 Book and path choice | The Sorcery book screen |
+| M8 Playtest and release | Balance, server checks, **v0.1** |
 
-Step-by-step plan and progress: [ROADMAP.md](ROADMAP.md).
+Short plan and how the work is done: [ROADMAP.md](ROADMAP.md). Every step in detail: [docs/roadmap-v0.1.md](docs/roadmap-v0.1.md).
+
+## How this project is built
+
+This is a learning project, and since December 2026 it is built **with AI coding agents** (Claude Code) on purpose. Learning to direct them well is one of the project's goals.
+
+- **Agents** research the Epic Fight API, write code and tests on a branch and open a pull request.
+- **The author** decides the design, reviews every pull request, builds it, tests it in game and merges it.
+- **Nothing reaches `main`** without a pull request and a review.
+
+The research the agents gathered is in [docs/research/](docs/research/README.md).
 
 ## Requirements
 
@@ -65,17 +88,23 @@ All version numbers live in `gradle.properties`. The dev runtime also includes a
 ```
 src/main/java/com/sorcery/epicfightsorcery/
 ├── EpicFightSorcery.java        # mod entry point (@Mod)
-└── SorcerySkillSlots.java       # custom Epic Fight skill slots
+├── SorcerySkillSlots.java       # custom Epic Fight skill slots
+└── registry/                    # animations, movesets, item presets
 src/main/resources/
 ├── META-INF/neoforge.mods.toml  # mod metadata and dependencies
-└── pack.mcmeta
+└── assets/epicfight_sorcery/    # Divergent Fist animations, item textures and models
+docs/
+├── roadmap-v0.1.md              # the v0.1 plan, step by step
+├── animations.md                # the Divergent Fist clips
+└── research/                    # Epic Fight API, VFX and texture notes
+tools/                           # animation and texture scripts
 build.gradle.kts                 # ModDevGradle build script
 gradle.properties                # mod id, version and dependency versions
 ```
 
 ## History
 
-The first version of this project (December 2024 to April 2025) targeted Forge 1.20.1 and was inspired by *Jujutsu Kaisen*: it had Cursed Energy and Black Flash mechanics, Divergent Fist skills with custom animations, and a Cursed Fists weapon. In July 2026 the project was restarted from scratch on NeoForge 1.21.1 with a cleaner structure. The old code is still in the git history, in the commits before *Restart the addon from scratch on NeoForge 1.21.1*.
+The first version of this project (December 2024 to April 2025) targeted Forge 1.20.1: it had Cursed Energy and Black Flash mechanics, Divergent Fist skills with custom animations, and a Cursed Fists weapon. In July 2026 the project was restarted from scratch on NeoForge 1.21.1. In December 2026 the design was rewritten (Game Design v2) and the plan was rebuilt around working with AI agents. The old code is still in the git history, in the commits before *Restart the addon from scratch on NeoForge 1.21.1*.
 
 ## License
 

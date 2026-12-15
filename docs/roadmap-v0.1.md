@@ -4,54 +4,95 @@ As of Dec 15, 2026
 
 > Exported from the Claude Doc of the same name. The live, editable copy (with its diagrams) is the Claude Doc; this file is a snapshot for the repo.
 
-v0.1 ships in 9 milestones and about 42 one-session steps (estimate), built on Game Design v2, the two research guides and the work merged into the repo on Dec 14 and 15. None of that code has been built or played in game yet.
+v0.1 ships in 9 milestones and about 43 one-session steps (estimate), built on Game Design v2, the two research guides and the work merged into the repo on Dec 14 and 15. Since Dec 15 the plan is worked with AI agents: they write each step as a pull request, and you decide, review, test in game and merge (section 2). None of the code has been built or played in game yet.
 
 **Contents**
 
 1. [Start here](#mjms5yqqems.256): the answer and next steps
-2. [Milestone map](#mjms5yqqems.25320): build order at a glance
-3. [M0 Finish setup](#mjms5yqqems.1637): housekeeping and checks
-4. [M1 Foundation](#mjms5yqqems.3006): data, config, VFX win
-5. [M2 Fight rules and CE](#mjms5yqqems.5392): tracker, feats, Buffer
-6. [M3 Divergent Fist](#mjms5yqqems.8489): bare hands, Spark
-7. [M4 Black Flash and Zone](#mjms5yqqems.10819): the headline feature
-8. [M5 World and awakening](#mjms5yqqems.13944): mobs, relics, awakening
-9. [M6 CE moves and ladder](#mjms5yqqems.16660): Guard, Rush, stages
-10. [M7 Book and path choice](#mjms5yqqems.18986): book screen, tabs
-11. [M8 Playtest and release](#mjms5yqqems.20698): balance, servers, files
-12. [Reuse map](#mjms5yqqems.22060): what is already built
-13. [Open questions](#mjms5yqqems.23324): nine open decisions
-14. [Sources](#mjms5yqqems.24570): docs and files used
+2. [How we work with AI](#mjms5yqqems.48179): roles, step loop, AI skills
+3. [Milestone map](#mjms5yqqems.25320): build order at a glance
+4. [M0 Finish setup](#mjms5yqqems.1637): housekeeping and checks
+5. [M1 Foundation](#mjms5yqqems.3006): data, config, VFX win
+6. [M2 Fight rules and CE](#mjms5yqqems.5392): tracker, feats, Buffer
+7. [M3 Divergent Fist](#mjms5yqqems.8489): bare hands, Spark
+8. [M4 Black Flash and Zone](#mjms5yqqems.10819): the headline feature
+9. [M5 World and awakening](#mjms5yqqems.13944): mobs, relics, awakening
+10. [M6 CE moves and ladder](#mjms5yqqems.16660): Guard, Rush, stages
+11. [M7 Book and path choice](#mjms5yqqems.18986): book screen, tabs
+12. [M8 Playtest and release](#mjms5yqqems.20698): balance, servers, files
+13. [Reuse map](#mjms5yqqems.22060): what is already built
+14. [Open questions](#mjms5yqqems.23324): nine open decisions
+15. [Sources](#mjms5yqqems.24570): docs and files used
 
 Related: [Game Design v2](https://claude.ai/artifact/VRq83NAsUnm9zWa2okAyC7) (source of truth) · [Epic Fight API & addons guide](https://claude.ai/artifact/8UnyJriTbMJt5ZmWwWQDx8) · [VFX guide](https://claude.ai/artifact/HMuhyiM4JQCvWpR7mzDzQG)
 
 ## 1. Start here
 
-**Start by building main and playing the Divergent Fist clips, then do step 0.1 (housekeeping) and the VFX quick win in 1.1; the biggest risk, the bare-hand mixin, is tested early in 3.1.**
+**Work each step with an AI agent: it writes the pull request, and you review, test in game and merge. Start by building main and playing the Divergent Fist clips, then step 0.3 sets the repo up for agents; the biggest risk, the bare-hand mixin, is tested early in 3.1.**
 
+- **New on Dec 15: the plan is worked with AI agents.** Section 2 says who does what and which AI skill each milestone trains. The game design and the step order did not change.
 - **Order (default):** M0 setup → M1 foundation → M2 fight rules and CE → M3 Divergent Fist → M4 Black Flash and Zone → M5 world and awakening → M6 CE moves and ladder → M7 book UI → M8 release.
 - **Why the headline comes early:** Black Flash and Zone (M4) come right after Divergent Fist, before relics and mobs. The debug command lets you play as a Sorcerer without the awakening loop, so the riskiest and most fun part is tested first.
-- **Already on GitHub main (unbuilt, untested in game):** the 10 Divergent Fist clips, their moveset and the `divergent_fist` preset (PR #1, merge 9d1e941); the item textures; this roadmap as `docs/roadmap-v0.1.md` and the research under `docs/research/`.
-- **Already drafted in project files (unbuilt):** the VFX code with hit-stop, 3 screen-flash variants, Lodestone and own-code adapters and a settings screen, in `ef-sorcery/vfx/`. Step 1.1 moves it into the mod.
-- **Step size:** one coding session, about 1–3 hours (estimate). Each step lists its goal, code and APIs, done-criteria and a test on your PC.
-- **Nothing here was built or run.** Every "Test on your PC" line is yours to check in game.
+- **Already on GitHub main (unbuilt, untested in game):** the 10 Divergent Fist clips, their moveset and the `divergent_fist` preset (PR #1, merge 9d1e941); the item textures; this roadmap as `docs/roadmap-v0.1.md` and the research under `docs/research/`. README.md and ROADMAP.md are rewritten for this plan in PR #3 (open, yours to merge).
+- **Already drafted (unbuilt):** the VFX code with hit-stop, 3 screen-flash variants, Lodestone and own-code adapters and a settings screen, in project files `ef-sorcery/vfx/` and as a reference copy in `docs/research/vfx/`. Step 1.1 moves it into the mod.
+- **Step size:** one coding session, about 1–3 hours (estimate). Each step's row is also the agent's brief: goal, code and APIs, done-criteria and a test on your PC.
+- **Nothing here was built or run.** Step 0.3 adds a CI build for every pull request; the "Test on your PC" checks stay yours.
 
 **How to run a step:**
 
-1. Open a local Claude Code session in the repo and paste: "Do step X.Y from the EF:Sorcery v0.1 roadmap" plus that step's row.
-2. Build with `./gradlew build`, then `./gradlew runClient`.
-3. Do the "Test on your PC" check. Commit only when it passes.
+1. Brief a local Claude Code session in the repo: "Do step X.Y from the EF:Sorcery v0.1 roadmap on a new branch and open a pull request", plus that step's row and anything you decided since.
+2. Let CI build the pull request (from step 0.3). A red build goes back to the agent.
+3. Review it: does it do the step and nothing more? Ask about every line you can't explain.
+4. Run `./gradlew runClient`, do the "Test on your PC" check, then merge and tick the step.
 
 **Next steps:**
 
-- [ ] Skim Start here, steps 1.1, 3.1, 3.4, 4.6 and the open questions in section 13 (10 min)
+- [ ] Skim Start here, section 2, steps 0.3, 1.1, 3.1, 3.4 and the open questions in section 14 (10 min)
 - [ ] Answer the 3 comments in Game Design v2 (5 min)
-- [ ] Session 1: `git pull`, merge your local December work (README.md, ROADMAP.md, maybe `EpicFightSorcery.java`), `./gradlew build`, then step 3.4: play each Divergent Fist clip (1–2 h)
-- [ ] Session 2: step 0.1, finish repo housekeeping (1–2 h)
-- [ ] Session 3: step 0.2, pre-coding checks (1 h)
-- [ ] Session 4: step 1.1, VFX quick win: Black Flash on a test command (1–2 h)
+- [ ] Session 1: commit your local December work, merge PR #3 and `git pull` (fix README.md and ROADMAP.md by hand if git asks), `./gradlew build`, then step 3.4: play each Divergent Fist clip (1–2 h)
+- [ ] Session 2: step 0.3, set the repo up for agents (1–2 h)
+- [ ] Session 3: step 0.1 as your first full loop with an agent (1 h)
+- [ ] Session 4: step 0.2, pre-coding checks (1 h)
+- [ ] Session 5: step 1.1, VFX quick win: Black Flash on a test command (1–2 h)
 
-## 2. Milestone map
+## 2. How we work with AI
+
+**Agents do the typing and the reading; you own the decisions, the review and the game. Each milestone trains one skill of working with AI, so the learning comes with the work.**
+
+| Who | Does |
+| --- | --- |
+| You | Decide design and scope, answer open questions, approve each brief, review each pull request, build and test in game, merge |
+| Agents | Research the Epic Fight API; write code, tests and docs on a branch; open a pull request; fix CI failures and review comments; draft assets |
+| CI (from step 0.3) | Builds and runs the tests on every pull request, so "unbuilt" stops being true |
+
+**What always stays yours:**
+
+- **Design calls:** an agent proposes options, you pick. The open questions in section 14 are yours.
+- **The game:** agents can't play Minecraft, so every "Test on your PC" check is yours.
+- **Merging:** nothing reaches `main` without your review. Uploads and releases are yours too.
+- **Understanding:** before you merge, you can say in two sentences what the pull request changes and why. If you can't, ask the agent until you can.
+
+**One AI skill per milestone:**
+
+| Milestone | AI skill | What you practice |
+| --- | --- | --- |
+| M0 | Set up the workspace | `CLAUDE.md`, a CI build on every pull request, a review checklist (step 0.3) |
+| M1 | Write a good brief | Goal, limits, done-criteria and test, before the agent starts |
+| M2 | Tests as guardrails | The agent writes tests first (2.1, 4.1); you read the tests before the code |
+| M3 | Review a diff | Use the checklist; ask about every unclear line |
+| M4 | Debug with an agent | Reproduce, share logs, test one cause at a time |
+| M5 | Run agents in parallel | Separate branches for mobs, loot and items, then choose the merge order |
+| M6 | Design with AI | Ask for 2 or 3 options, pick one, write the decision down |
+| M7 | Iterate with screenshots | Show the agent what you see; change one thing at a time |
+| M8 | Automate the boring part | Changelog and release files from merged pull requests |
+
+**Where agents run:**
+
+- **Local Claude Code session in the repo:** best for code steps, because it can run `./gradlew build` and the tests. Needs your PC on.
+- **Cloud agents in Claude:** research, docs, assets and code drafts. They can't build the mod, so CI from step 0.3 checks their pull requests.
+- **One line per step in `docs/ai-notes.md`:** what worked or didn't with the agent. This is your learning log.
+
+## 3. Milestone map
 
 **Nine milestones run in one line, with one side branch: world and awakening (M5) needs only CE and feats, so it can move earlier if you want relics sooner.**
 
@@ -59,18 +100,19 @@ Related: [Game Design v2](https://claude.ai/artifact/VRq83NAsUnm9zWa2okAyC7) (so
 
 The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M3, M4 or M6, because `/sorcery set path` lets you test as a Sorcerer without awakening.
 
-## 3. M0 Finish setup
+## 4. M0 Finish setup
 
-**Two sessions close the old M0 and answer the design doc's "verify before coding" list, so no later step stalls on a key clash or a crash.**
+**Three sessions close the old M0, set the repo up for agents and answer the design doc's "verify before coding" list, so no later step stalls on a key clash, a crash or an unbuilt pull request. Do 0.3 first after the clip check: every later step then gets a CI build.**
 
 | Step | Goal | Code and APIs | Done when | Test on your PC |
 | --- | --- | --- | --- | --- |
-| 0.1 Repo housekeeping | Finish old M0 steps 0.3, 0.5, 0.6 | `neoforge.mods.toml` author and issue URL are already set on main; dev-only mods to `runtimeOnly`; rename "mana" to cursed energy in code and README (README on main still says mana); README v0.1 scope with a link to `docs/roadmap-v0.1.md`, and a "superseded" banner on the old `ROADMAP.md` (your local December edits may already cover part of this) | `./gradlew build` is green; no "mana" left in code or README | `runClient` opens a world; Epic Fight mode works; punch a zombie |
+| 0.1 Repo housekeeping | Finish old M0 steps 0.3 and 0.5 | `neoforge.mods.toml` author and issue URL are already set on main; README.md and ROADMAP.md are rewritten for this plan in PR #3; still to do: move dev-only mods to `runtimeOnly`, rename "mana" to cursed energy in code (the `SORCERY_MANA_INFUSE` slot) and in the mod description | `./gradlew build` is green; no "mana" left in code or the mod description | `runClient` opens a world; Epic Fight mode works; punch a zombie |
 | 0.2 Pre-coding checks | Settle the design doc's section 13 list | Pick free default keys for Charge and Book (not N: Drawlade Counter and Epic Skills use it); read whether the Epic Fight menu API allows a button; add Great Swordsman to dev `runtimeOnly` | Answers written in a short `docs/checks.md` | Controls screen shows no conflict for the two keys; `/advancement grant @s only minecraft:nether/obtain_blaze_rod` and `minecraft:end/root` both work; game starts with Great Swordsman installed |
+| 0.3 Set the repo up for agents | Agents know the project rules, and every pull request gets built | `CLAUDE.md`: mod id, package, Epic Fight 21.17.3, build and test commands, the known traps (ROADMAP.md and the trap notes in this doc), rules: branch and pull request, never push to `main`, no Epic Fight assets. A GitHub Actions workflow that runs `./gradlew build` and the tests on JDK 21 for every pull request. A pull request template with the review checklist. An empty `docs/ai-notes.md`. In GitHub settings, require the build check before merging (your click) | A test pull request shows a green build check | Ask an agent for a one-line change: the check runs and passes. Break the build on purpose: the check goes red |
 
 - **Mod id is settled:** the repo uses `epicfight_sorcery` (package `com.sorcery.epicfightsorcery`). It sorts before "greatswordsman", so Great Swordsman's enum bug does not hit it; the start-up check in 0.2 confirms it.
 
-## 4. M1 Foundation
+## 5. M1 Foundation
 
 **Five sessions build the plumbing every later step stands on: one player data store, its sync, a debug command, the config and the Sorcery skill slot, starting with a visible win.**
 
@@ -85,7 +127,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 - **Use prefixed enum names** like `SORCERY_TECHNIQUE`: the docs' slot example (PASSIVE4, PASSIVE5) now crashes.
 - **Keep CE out of Epic Fight's skill data:** it is cleared on unequip, never saved, and the server trusts client values.
 
-## 5. M2 Fight rules and Cursed Energy
+## 6. M2 Fight rules and Cursed Energy
 
 **Seven sessions give CE its rules: what counts as a real fight, how feats are granted, how CE flows in and how the Buffer charges and spends.**
 
@@ -102,7 +144,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 - **Trap, verified in code:** `setModifiedDamage` on damage events is never read. Always use `attachDamageModifier`.
 - **All Epic Fight entity hooks are server side** and fire only for Epic Fight attacks.
 
-## 6. M3 Divergent Fist base
+## 7. M3 Divergent Fist base
 
 **Four sessions make a Sorcerer's bare hands into Divergent Fist, add the delayed second impact and the first ladder stage, Spark; the clips and the preset are already on main, so M3 starts with the clip check in 3.4.**
 
@@ -118,7 +160,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 - **New clips without Blender are optional:** `tools/anim-synth/synth_anim.py punch` writes a pose JSON; the ported clips come first.
 - **Animation licence:** never ship Epic Fight's animation files or edits of them; author your own poses.
 
-## 7. M4 Black Flash and Zone
+## 8. M4 Black Flash and Zone
 
 **Six sessions build the headline: the Flow meter, the Black Flash hit with its effect, the Zone and the timing ring that chains more Black Flashes.**
 
@@ -134,7 +176,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 - **The client only draws.** The server decides every Black Flash and every ring hit, so nobody can fake one.
 - **No combat music in the first release** (your call on Dec 14). The music code stays in the VFX files, switched off.
 
-## 8. M5 World and awakening
+## 9. M5 World and awakening
 
 **Six sessions add the way in: Cursed mobs that always drop one Cursed Relic, and the three-step awakening from Human to Sorcerer.**
 
@@ -150,7 +192,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 - **Cursed mobs use own entity types,** not tags on vanilla mobs: the patch is built before saved tags load, so a tag branch may never match.
 - **Spawner question:** spawner mobs never count for feats (2.2), but Cursed mobs should be common in dungeons. See open question 5.
 
-## 9. M6 CE moves and the technique ladder
+## 10. M6 CE moves and the technique ladder
 
 **Five sessions finish both tracks: CE Guard and CE Rush on the CE track, and Control, Mastery and Maximum on the Divergent Fist ladder.**
 
@@ -165,7 +207,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 - **Gates live in config** (design section 7), so modpack authors can swap in their own advancements and times.
 - **Times count only in real combat** (2.2): AFK earns nothing.
 
-## 10. M7 Book and path choice
+## 11. M7 Book and path choice
 
 **Four sessions build the book: its own screen with four tabs, the path choice cards and the three ways to open it.**
 
@@ -178,7 +220,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 
 - **Sorcery book item:** the eye book texture (9.6 s eye cycle) and a `sorcery_book` model are in the repo, but the design doc names only a screen. Whether a held book item exists too is open question 7.
 
-## 11. M8 Playtest and release
+## 12. M8 Playtest and release
 
 **Three sessions turn the build into v0.1: tune the "Playtest" numbers, check compatibility and servers, and prepare the release files.**
 
@@ -190,7 +232,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 
 - **Uploading to CurseForge or Modrinth is yours to do:** it is a public post. v0.1 ships without music; if Lodestone support ships, list it as an optional dependency.
 
-## 12. Reuse map
+## 13. Reuse map
 
 **Much of v0.1 is already drafted: the Divergent Fist clips and textures are on GitHub main, the VFX code waits in project files, and none of it has been built or run yet.**
 
@@ -205,9 +247,9 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 | Epic Fight API notes with file:line references | Repo `docs/research/notes/` (r1–r8) | All code steps | Read at Epic Fight 21.17.3, commit 48910370 |
 | Animation synthesis script and a sample punch | Repo `tools/anim-synth/` | Optional new clips | Round-trip tested on 269 files; not tested in game |
 | Texture generator scripts | Repo `tools/textures/` | Texture changes | Run with `--modid epicfight_sorcery` |
-| Old plan of 18 Nov | Repo `ROADMAP.md` | Reference only | Superseded by this doc (`docs/roadmap-v0.1.md`) |
+| Short plan: roles, step loop, AI skills, traps | Repo `ROADMAP.md` | Every session | Rewritten Dec 15 in PR #3 (open); step detail stays in this doc (`docs/roadmap-v0.1.md`) |
 
-## 13. Open questions
+## 14. Open questions
 
 **Nine questions are open; each has a default, so no step waits on them, and each names the step it changes. Two are settled and listed below the table.**
 
@@ -228,7 +270,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 - **6 Mod id:** `epicfight_sorcery`, as in the repo. It sorts before "greatswordsman", so the enum bug does not apply.
 - **10 Combat music:** none in the first release (your call on Dec 14); the code stays in, switched off.
 
-## 14. Sources
+## 15. Sources
 
 **This roadmap is built on three docs and the research files in the ef-sorcery project folder; the design doc wins wherever they differ.**
 
@@ -236,5 +278,6 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 - [Epic Fight API & addons guide for Sorcery v0.1](https://claude.ai/artifact/8UnyJriTbMJt5ZmWwWQDx8): hooks, the bare-hand route, Black Flash damage, CE storage, Cursed mobs, gaps and traps
 - [VFX guide for EF: Sorcery](https://claude.ai/artifact/HMuhyiM4JQCvWpR7mzDzQG): Black Flash and Zone effects, hit-stop, the 3 flash variants, the Lodestone choice, player settings, music research
 - [NikKonakov/EF-Sorcery](https://github.com/NikKonakov/EF-Sorcery): mod id, package and the Divergent Fist work merged in [PR #1](https://github.com/NikKonakov/EF-Sorcery/pull/1); a copy of this roadmap is `docs/roadmap-v0.1.md`
+- [PR #3](https://github.com/NikKonakov/EF-Sorcery/pull/3): README.md and ROADMAP.md rewritten for the AI-assisted plan (open, Dec 15)
 - Project files: `ef-sorcery/vfx/` (README.md, LODESTONE.md), `ef-sorcery/textures/README.md`, `ef-sorcery/epicfight-research/`
 - Old roadmap summary (21 Nov 2026, in the EF:Sorcery project): source of the M0 leftovers in step 0.1
