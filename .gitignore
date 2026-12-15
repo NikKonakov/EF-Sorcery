@@ -7,6 +7,9 @@ run/*
 .idea/*
 .claude/*
 
+# Personal Claude Code instructions, never committed
+CLAUDE.local.md
+
 # Ignore Gradle GUI config
 gradle-app.setting
 

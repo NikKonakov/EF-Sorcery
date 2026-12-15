@@ -1,0 +1,86 @@
+# Epic Fight: Sorcery
+
+An addon for Epic Fight on Minecraft 1.21.1 (NeoForge, Java 21). Mod id `epicfight_sorcery`, package `com.sorcery.epicfightsorcery`. Every version is pinned in `gradle.properties`.
+
+The author is a junior developer who builds this mod with AI agents and is learning to direct them. He decides the design, reviews every pull request, tests it in game and merges it. Your work is finished when he can review and test it, which is later than when it compiles.
+
+## One step, one pull request
+
+Work arrives as one step of `docs/roadmap-v0.1.md`, for example "step 1.2". The step's table row is your brief: goal, code and APIs, done when, test on your PC.
+
+1. Read the step's row and the bullets under its table.
+2. Branch from the latest `main`, named `<your tool>/step-<number>-<slug>`, for example `claude/step-1-2-player-data`.
+3. Build the step and only the step. An idea outside it goes into the pull request under "Not done".
+4. Run `./gradlew build` (`gradlew.bat build` on Windows). It compiles the mod and runs the tests.
+5. Open a draft pull request against `main` and stop. The author merges.
+
+The step is done when every "Done when" item of its row is met or named as unmet in the pull request, and the description has these four parts:
+
+- **What changed:** two sentences the author can repeat in his own words.
+- **How it was checked:** the commands you ran and what they printed. If the build did not run in your session, the first words are "Not built".
+- **Test on your PC:** the in-game check from the step's row, as numbered steps. You cannot play the game; the author runs this.
+- **Not done:** unmet items, open questions, ideas you parked.
+
+Where a pull request template exists, fill it in and keep these four parts inside it.
+
+Cloud sessions cannot reach the NeoForge and Modrinth Maven hosts, so `./gradlew build` only works on the author's PC or in CI. A cloud session type-checks what it can and reports "Not built".
+
+## Working with the author
+
+- **Design is his.** The game design doc lives outside the repo; the roadmap carries what a step needs from it. When a step leaves a design choice open, take the default from section 14 of `docs/roadmap-v0.1.md`. With no default there, stop and offer two or three options with your pick.
+- **He must be able to explain every line.** Give each new class a short Javadoc that says why it exists. Put a comment where an Epic Fight or NeoForge call behaves in a way its name does not suggest. In the pull request, explain any API the repo uses for the first time.
+- **Small beats complete.** If the step does not fit one session or one readable diff, propose the split before you write code.
+- **Language.** Everything committed is English: code, comments, commits, pull requests, docs.
+
+## Code rules
+
+- **The server decides, the client draws.** Game state changes on the server. Client code sits in a `client` package behind a client-only entry point, so a dedicated server never loads it.
+- **Sorcery state lives in the mod's own player data** (a NeoForge data attachment, from step 1.2) and reaches clients through the mod's own payload.
+- **Every tunable number is a config value** (from step 1.5). Until the config exists, use a named constant with a comment that says what it tunes.
+- **Registries** go in `registry/`, one `Sorcery<Thing>` class each, like `SorceryAnimations`.
+- **Names registered with Epic Fight's enums** carry the `SORCERY_` prefix, like `SORCERY_TECHNIQUE`.
+- **The resource is cursed energy, "CE".** Older code calls it mana; new code and text say cursed energy.
+- **Ids use the `epicfight_sorcery` namespace.** The reference code under `docs/research/vfx/` uses the placeholders `efsorcery` and `com.example.efsorcery`; rename them when code moves into `src/`.
+- **A new dependency is the author's call.** Propose it in the pull request; its version goes in `gradle.properties`.
+- **Generated resources** in `src/generated/resources/` come from `./gradlew runData`. Change the generator and run it again.
+- **Ship only original assets.** Epic Fight's animation and model files, edits of them, and Jujutsu Kaisen art or audio stay out of the repo.
+
+## Epic Fight API
+
+Epic Fight's published docs lag behind its code. Trust, in this order:
+
+1. The source at the pinned version: <https://github.com/Epic-Fight/epicfight/tree/1.21.1>.
+2. `docs/research/epic-fight-guide.md`, read from that source at 21.17.3, with file and line references in `docs/research/notes/`.
+
+Everything under `docs/research/` is notes: unbuilt and untested in game. Check a call against the source before you build on it, and name the source file in the pull request.
+
+## Known traps
+
+This is the working list. When a new trap costs a session, add one line here in the same pull request.
+
+From Epic Fight 21.17.3:
+
+- Change damage with `attachDamageModifier(...)`. `setModifiedDamage` on damage events is never read back.
+- `EpicFightEventHooks.Entity` hooks run on the server and fire only for Epic Fight attacks.
+- Keep CE and all progress in the mod's player data. Epic Fight's skill data is cleared on unequip and never saved.
+- Animation accessor fields stay non-final, and the mod registers one animation builder for its namespace.
+- Global loot modifiers go in `data/neoforge/loot_modifiers/`.
+- The full table of gaps is section 10 of `docs/research/epic-fight-guide.md`. Read it before a step that uses an Epic Fight API new to this repo.
+
+From the first version of this mod (2025), as checks for any player-data code:
+
+- Save and load each value under the same key. CE once reset to 0 on reload because the two keys differed.
+- Copy every saved field on respawn. A Sorcerer once stopped being one after death.
+- Put per-player timers in the player tick. The level tick runs once per loaded dimension, which tripled regeneration.
+
+## Where things are
+
+| Read | Before |
+|---|---|
+| `docs/roadmap-v0.1.md` | Any step: its row is the brief, section 14 holds open design questions and their defaults |
+| `ROADMAP.md` | Questions about who does what in the step loop |
+| `docs/research/epic-fight-guide.md` | Using an Epic Fight API: skills, movesets, damage hooks, entity patches |
+| `docs/research/bare-hand-divergent-fist.md` | Step 3.1, the bare-hand mixin |
+| `docs/research/vfx-guide.md` and `docs/research/vfx/` | Effects work: Black Flash, Zone aura, hit-stop, Lodestone |
+| `docs/animations.md` | Touching a clip under `animmodels/`; after a Blender export, run `tools/clean_animations.py` as section 5 says |
+| `README.md` | Development run commands and the project layout |
