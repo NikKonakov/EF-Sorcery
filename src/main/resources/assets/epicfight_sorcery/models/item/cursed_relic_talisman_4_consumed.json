@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "epicfight_sorcery:item/cursed_relic_talisman_4_consumed"
+  }
+}

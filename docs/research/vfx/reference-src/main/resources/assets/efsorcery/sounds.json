@@ -1,0 +1,6 @@
+{
+  "music.combat.base":          { "sounds": [ { "name": "efsorcery:music/combat_base",  "stream": true } ] },
+  "music.combat.drums":         { "sounds": [ { "name": "efsorcery:music/combat_drums", "stream": true } ] },
+  "music.combat.zone":          { "sounds": [ { "name": "efsorcery:music/combat_zone",  "stream": true } ] },
+  "music.stinger.black_flash":  { "sounds": [ { "name": "efsorcery:music/stinger_black_flash" } ] }
+}
