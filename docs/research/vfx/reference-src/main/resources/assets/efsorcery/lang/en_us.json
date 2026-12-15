@@ -1,0 +1,15 @@
+{
+  "efsorcery.configuration.title": "EF: Sorcery effects",
+  "efsorcery.configuration.section.efsorcery.client.toml": "Effects",
+  "efsorcery.configuration.section.efsorcery.client.toml.title": "Effects",
+  "efsorcery.config.backend": "Effects renderer",
+  "efsorcery.config.backend.tooltip": "Auto uses Lodestone if it is installed, otherwise the mod's own code.",
+  "efsorcery.config.particles": "Particle amount",
+  "efsorcery.config.particles.tooltip": "Multiplier on Sorcery particles, on top of the vanilla Particles setting.",
+  "efsorcery.config.cameraShake": "Camera shake",
+  "efsorcery.config.cameraShake.tooltip": "0 turns Sorcery camera shake off. Vanilla Distortion Effects still applies.",
+  "efsorcery.config.screenFlash": "Screen flash",
+  "efsorcery.config.screenFlash.tooltip": "Strength of the Black Flash and Zone screen overlays.",
+  "efsorcery.config.darkFrame": "Black Flash dark frame",
+  "efsorcery.config.darkFrame.tooltip": "Turn off if flashing screens bother you."
+}
