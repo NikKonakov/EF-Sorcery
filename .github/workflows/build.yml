@@ -1,0 +1,56 @@
+# Builds the mod and runs its tests on every pull request, and on main after a merge.
+# A red check means the pull request does not compile or a test fails.
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The job only reads the repository.
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the build of the older commit.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      # JDK 21 is what Minecraft 1.21.1 and NeoForge need.
+      # "cache: gradle" keeps downloaded dependencies between runs.
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      # The same command as on a PC. The first run downloads Minecraft, NeoForge and Epic Fight.
+      - name: Build and test
+        run: ./gradlew build --no-daemon
+
+      # The built jar can be downloaded from the run's page for 14 days.
+      - name: Upload the mod jar
+        uses: actions/upload-artifact@v7
+        with:
+          name: epicfight-sorcery-jar
+          path: build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload test reports when the build fails
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 14
