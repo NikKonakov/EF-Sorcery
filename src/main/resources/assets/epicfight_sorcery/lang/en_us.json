@@ -77,5 +77,8 @@
   "feat.epicfight_sorcery.mastery": "Mastery",
   "feat.epicfight_sorcery.mastery.desc": "Chained CE Rush, a charged hit and an Overcharge in one series.",
   "feat.epicfight_sorcery.maximum": "Maximum",
-  "feat.epicfight_sorcery.maximum.desc": "Killed a Cursed mob without taking a hit."
+  "feat.epicfight_sorcery.maximum.desc": "Killed a Cursed mob without taking a hit.",
+  "message.epicfight_sorcery.relic.accepted": "The curse settles inside you.",
+  "message.epicfight_sorcery.relic.already_eaten": "You already carry a curse. The relic stays whole.",
+  "message.epicfight_sorcery.relic.sorcerer": "A Sorcerer has no use for this yet. The relic stays whole."
 }

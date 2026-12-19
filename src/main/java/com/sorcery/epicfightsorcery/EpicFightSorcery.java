@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.book.SorceryBook;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryItemPresets;
 import com.sorcery.epicfightsorcery.registry.SorceryMovesets;
+import com.sorcery.epicfightsorcery.world.SorceryWorld;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,6 +50,8 @@ public class EpicFightSorcery {
 
         // The Sorcery book: its packets, the server-side path choice and its test commands.
         SorceryBook.init(modEventBus);
+        // Milestone M5: Cursed Relic, Cursed mobs and the awakening.
+        SorceryWorld.init(modEventBus);
 
         // TODO: register entity patches (EntityPatchRegistryEvent) and skills
         // on modEventBus as the addon grows. See
