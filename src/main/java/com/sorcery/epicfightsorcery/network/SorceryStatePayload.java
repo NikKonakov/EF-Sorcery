@@ -1,0 +1,78 @@
+package com.sorcery.epicfightsorcery.network;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.data.SorceryPath;
+import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import java.util.EnumSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+
+/**
+ * The one packet that carries Sorcery state from the server to clients (roadmap step 1.3).
+ * <p>
+ * A payload is a record plus a {@link StreamCodec}, which says how to write the record into the
+ * network buffer and read it back. Reading must take the values in exactly the order they were
+ * written; that is why {@link #write} and {@link #read} sit next to each other.
+ *
+ * @param entityId which player the state belongs to (the network id of the player entity)
+ * @param view     the state itself
+ */
+public record SorceryStatePayload(int entityId, SorceryView view) implements CustomPacketPayload {
+
+    /** The packet's name on the wire: {@code epicfight_sorcery:state}. */
+    public static final CustomPacketPayload.Type<SorceryStatePayload> TYPE =
+        new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "state"));
+
+    public static final StreamCodec<FriendlyByteBuf, SorceryStatePayload> STREAM_CODEC =
+        StreamCodec.ofMember(SorceryStatePayload::write, SorceryStatePayload::read);
+
+    private void write(FriendlyByteBuf buffer) {
+        buffer.writeVarInt(entityId);
+        buffer.writeEnum(view.path());
+        buffer.writeFloat(view.cursedEnergy());
+        buffer.writeFloat(view.buffer());
+        buffer.writeEnum(view.techniqueStage());
+        buffer.writeBoolean(view.divergentFist());
+        // The progress part is optional: one boolean says whether it follows.
+        buffer.writeBoolean(view.progress().isPresent());
+        if (view.progress().isPresent()) {
+            SorceryView.Progress progress = view.progress().get();
+            buffer.writeCollection(progress.ceSteps(), FriendlyByteBuf::writeEnum);
+            buffer.writeCollection(progress.feats(), FriendlyByteBuf::writeResourceLocation);
+            buffer.writeBoolean(progress.relicEaten());
+            buffer.writeBoolean(progress.pathChosen());
+        }
+    }
+
+    private static SorceryStatePayload read(FriendlyByteBuf buffer) {
+        int entityId = buffer.readVarInt();
+        SorceryPath path = buffer.readEnum(SorceryPath.class);
+        float cursedEnergy = buffer.readFloat();
+        float bufferCharge = buffer.readFloat();
+        TechniqueStage stage = buffer.readEnum(TechniqueStage.class);
+        boolean divergentFist = buffer.readBoolean();
+        Optional<SorceryView.Progress> progress = Optional.empty();
+        if (buffer.readBoolean()) {
+            List<CeStep> stepList = buffer.readList(buf -> buf.readEnum(CeStep.class));
+            List<ResourceLocation> featList = buffer.readList(FriendlyByteBuf::readResourceLocation);
+            boolean relicEaten = buffer.readBoolean();
+            boolean pathChosen = buffer.readBoolean();
+            EnumSet<CeStep> steps = EnumSet.noneOf(CeStep.class);
+            steps.addAll(stepList);
+            progress = Optional.of(new SorceryView.Progress(steps, new LinkedHashSet<>(featList), relicEaten, pathChosen));
+        }
+        return new SorceryStatePayload(entityId, new SorceryView(path, cursedEnergy, bufferCharge, stage, divergentFist, progress));
+    }
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+}
