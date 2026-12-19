@@ -35,8 +35,8 @@ Cloud sessions cannot reach the NeoForge and Modrinth Maven hosts, so `./gradlew
 ## Code rules
 
 - **The server decides, the client draws.** Game state changes on the server. Client code sits in a `client` package behind a client-only entry point, so a dedicated server never loads it.
-- **Sorcery state lives in the mod's own player data** (a NeoForge data attachment, from step 1.2) and reaches clients through the mod's own payload.
-- **Every tunable number is a config value** (from step 1.5). Until the config exists, use a named constant with a comment that says what it tunes.
+- **Sorcery state lives in the mod's own player data** (a NeoForge data attachment, from step 1.2) and reaches clients through the mod's own payload. Read and change it through `data/SorceryPlayers`: `get(serverPlayer)` is the server's `SorceryData`, `view(player)` is the read-only copy that also works on clients. A setter marks the data changed and the player tick sends it, so features send no packets for it. A new saved field goes into `SorceryData.CODEC` and `debugFill()`; `SorceryDataTest` fails if either is missed.
+- **Every tunable number is a config value** in `config/SorceryConfig` (from step 1.5), a server config. Add the key to `SorceryConfigTest` too. Call `get()` on a value only while a world is running.
 - **Registries** go in `registry/`, one `Sorcery<Thing>` class each, like `SorceryAnimations`.
 - **Names registered with Epic Fight's enums** carry the `SORCERY_` prefix, like `SORCERY_TECHNIQUE`.
 - **The resource is cursed energy, "CE".** Older code calls it mana; new code and text say cursed energy.
@@ -64,6 +64,7 @@ From Epic Fight 21.17.3:
 - `EpicFightEventHooks.Entity` hooks run on the server and fire only for Epic Fight attacks.
 - Keep CE and all progress in the mod's player data. Epic Fight's skill data is cleared on unequip and never saved.
 - Animation accessor fields stay non-final, and the mod registers one animation builder for its namespace.
+- Each `ENUM_MANAGER` keeps one enum class per mod id: a second `registerEnumCls` with the same mod id replaces the first. New skill slots go into `SorcerySkillSlots`, new categories into `SorcerySkillCategories`.
 - Global loot modifiers go in `data/neoforge/loot_modifiers/`.
 - The full table of gaps is section 10 of `docs/research/epic-fight-guide.md`. Read it before a step that uses an Epic Fight API new to this repo.
 

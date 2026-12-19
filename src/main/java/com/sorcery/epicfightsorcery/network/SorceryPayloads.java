@@ -1,0 +1,48 @@
+package com.sorcery.epicfightsorcery.network;
+
+import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+/**
+ * Registers the mod's packets for player state and says what happens when one arrives.
+ */
+public final class SorceryPayloads {
+    private SorceryPayloads() {}
+
+    /**
+     * The version of this packet set. A client and a server with different versions refuse to
+     * connect instead of misreading each other, so raise it whenever a payload's layout changes.
+     */
+    private static final String PROTOCOL_VERSION = "1";
+
+    /** Listener for the mod event bus. */
+    public static void register(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION);
+        // playToClient: this packet only ever travels from the server to a client.
+        registrar.playToClient(SorceryStatePayload.TYPE, SorceryStatePayload.STREAM_CODEC, SorceryPayloads::handleState);
+    }
+
+    /**
+     * Runs on the client, on the main thread (NeoForge's default for handlers), when the server
+     * sends a player's state. It stores the view on that player's client entity.
+     * <p>
+     * This method uses no client-only class: {@code context.player()} is the local player, and
+     * every entity has a level. That keeps it safe to load on a dedicated server, where it is
+     * registered but never called.
+     */
+    private static void handleState(SorceryStatePayload payload, IPayloadContext context) {
+        Player localPlayer = context.player();
+        Entity entity = localPlayer.getId() == payload.entityId()
+            ? localPlayer
+            : localPlayer.level().getEntity(payload.entityId());
+        if (entity instanceof Player target) {
+            SorceryView previous = target.getData(SorceryAttachments.CLIENT_VIEW);
+            target.setData(SorceryAttachments.CLIENT_VIEW, payload.view().keepProgressFrom(previous));
+        }
+    }
+}

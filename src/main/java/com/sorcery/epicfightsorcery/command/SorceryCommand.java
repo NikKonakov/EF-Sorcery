@@ -1,0 +1,323 @@
+package com.sorcery.epicfightsorcery.command;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.FloatArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.data.SorceryPath;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Optional;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+
+/**
+ * The {@code /sorcery} command (roadmap step 1.4): the admin's and the developer's window into
+ * values the game never shows.
+ * <p>
+ * Every subcommand needs permission level 2, the level of a singleplayer world with cheats on
+ * or a server operator. A subcommand that works on a player takes the player's name as an
+ * optional last argument; without it, it works on whoever typed the command.
+ * <pre>
+ * /sorcery inspect [player]                       every value of the player's Sorcery data
+ * /sorcery config                                 every config value as the game sees it now
+ * /sorcery set path &lt;human|sorcerer&gt; [player]
+ * /sorcery set stage &lt;none|spark|control|mastery|maximum&gt; [player]
+ * /sorcery set ce &lt;amount&gt; [player]
+ * /sorcery set buffer|flow|spark &lt;0..1&gt; [player]
+ * /sorcery set zone &lt;seconds&gt; [player]
+ * /sorcery feat grant &lt;id&gt; [player]
+ * /sorcery debug fill [player]                    recognisable test values in every field
+ * /sorcery reset [player]                         back to a brand new player
+ * </pre>
+ * The setters only change the stored values. They do not play effects or run the rules that
+ * normally lead to a value, which is what makes them useful for testing one feature alone.
+ * <p>
+ * Commands are built with Brigadier, Minecraft's command library: {@code literal} is a fixed
+ * word, {@code argument} is a typed value, {@code then} adds the next word and {@code executes}
+ * says what runs when the command ends there. The number a command returns is its result for
+ * command blocks: 1 for success, 0 for "did nothing".
+ */
+public final class SorceryCommand {
+    private SorceryCommand() {}
+
+    /** Offers the path names while typing. Heavenly Restriction is left out: it is locked in v0.1. */
+    private static final SuggestionProvider<CommandSourceStack> PATH_SUGGESTIONS = (context, builder) -> {
+        List<String> ids = new ArrayList<>();
+        for (SorceryPath path : SorceryPath.values()) {
+            if (path.playable()) {
+                ids.add(path.id());
+            }
+        }
+        return SharedSuggestionProvider.suggest(ids, builder);
+    };
+
+    private static final SuggestionProvider<CommandSourceStack> STAGE_SUGGESTIONS = (context, builder) -> {
+        List<String> ids = new ArrayList<>();
+        for (TechniqueStage stage : TechniqueStage.values()) {
+            ids.add(stage.id());
+        }
+        return SharedSuggestionProvider.suggest(ids, builder);
+    };
+
+    /** What a subcommand does once its target player is known. */
+    @FunctionalInterface
+    private interface PlayerAction {
+        int run(CommandContext<CommandSourceStack> context, ServerPlayer target) throws CommandSyntaxException;
+    }
+
+    /** Listener for the game event bus. NeoForge fires this event whenever commands are (re)built. */
+    public static void register(RegisterCommandsEvent event) {
+        build(event.getDispatcher());
+    }
+
+    private static void build(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("sorcery")
+            .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
+            .then(targeted(Commands.literal("inspect"), SorceryCommand::inspect))
+            .then(Commands.literal("config").executes(SorceryCommand::showConfig))
+            .then(Commands.literal("set")
+                .then(Commands.literal("path").then(targeted(
+                    Commands.argument("path", StringArgumentType.word()).suggests(PATH_SUGGESTIONS),
+                    SorceryCommand::setPath)))
+                .then(Commands.literal("stage").then(targeted(
+                    Commands.argument("stage", StringArgumentType.word()).suggests(STAGE_SUGGESTIONS),
+                    SorceryCommand::setStage)))
+                .then(Commands.literal("ce").then(targeted(
+                    Commands.argument("amount", FloatArgumentType.floatArg(0.0F)),
+                    SorceryCommand::setCursedEnergy)))
+                .then(Commands.literal("buffer").then(targeted(
+                    Commands.argument("value", FloatArgumentType.floatArg(0.0F, 1.0F)),
+                    SorceryCommand::setBuffer)))
+                .then(Commands.literal("flow").then(targeted(
+                    Commands.argument("value", FloatArgumentType.floatArg(0.0F, 1.0F)),
+                    SorceryCommand::setFlow)))
+                .then(Commands.literal("spark").then(targeted(
+                    Commands.argument("value", FloatArgumentType.floatArg(0.0F, 1.0F)),
+                    SorceryCommand::setSpark)))
+                .then(Commands.literal("zone").then(targeted(
+                    Commands.argument("seconds", FloatArgumentType.floatArg(0.0F, 3600.0F)),
+                    SorceryCommand::setZone))))
+            .then(Commands.literal("feat")
+                .then(Commands.literal("grant").then(targeted(
+                    Commands.argument("feat", ResourceLocationArgument.id()),
+                    SorceryCommand::grantFeat))))
+            .then(Commands.literal("debug")
+                .then(targeted(Commands.literal("fill"), SorceryCommand::debugFill)))
+            .then(targeted(Commands.literal("reset"), SorceryCommand::reset)));
+    }
+
+    /**
+     * Makes a command node work both ways: ending right there (the target is whoever typed it)
+     * and with a player name after it.
+     * <p>
+     * The odd-looking {@code <T extends ArgumentBuilder<CommandSourceStack, T>>} is how Brigadier
+     * types its builders; it lets this method take a literal or an argument node and hand back
+     * the same kind.
+     */
+    private static <T extends ArgumentBuilder<CommandSourceStack, T>> T targeted(T node, PlayerAction action) {
+        return node
+            // getPlayerOrException fails with a clear message when the console types the command.
+            .executes(context -> action.run(context, context.getSource().getPlayerOrException()))
+            .then(Commands.argument("player", EntityArgument.player())
+                .executes(context -> action.run(context, EntityArgument.getPlayer(context, "player"))));
+    }
+
+    // =====================================================================
+    // inspect and config
+    // =====================================================================
+
+    private static int inspect(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        SorceryData data = SorceryPlayers.get(target);
+        List<String> lines = new ArrayList<>();
+        lines.add("Sorcery data of " + target.getGameProfile().getName());
+        lines.add("Path: " + data.getPath().id() + (data.hasChosenPath() ? " (chosen in the book)" : " (no book choice yet)"));
+        lines.add("Cursed energy: " + oneDecimal(data.getCursedEnergy()));
+        lines.add("Relic eaten: " + (data.hasEatenRelic() ? "yes" : "no"));
+
+        List<String> stepIds = new ArrayList<>();
+        for (CeStep step : data.getCeSteps()) {
+            stepIds.add(step.id());
+        }
+        lines.add("CE steps: " + (stepIds.isEmpty() ? "none" : String.join(", ", stepIds)));
+
+        lines.add("Technique stage: " + data.getTechniqueStage().id());
+
+        List<String> featIds = new ArrayList<>();
+        for (ResourceLocation feat : data.getFeats()) {
+            featIds.add(feat.toString());
+        }
+        lines.add("Feats (" + featIds.size() + "): " + (featIds.isEmpty() ? "none" : String.join(", ", featIds)));
+
+        List<String> minutes = new ArrayList<>();
+        for (TechniqueStage stage : TechniqueStage.values()) {
+            minutes.add(stage.id() + " " + oneDecimal(data.getCombatMinutes(stage)));
+        }
+        lines.add("Combat minutes: " + String.join(", ", minutes));
+
+        lines.add("Buffer: " + percent(data.getBuffer()) + "  Flow: " + percent(data.getFlow())
+            + "  Spark: " + percent(data.getSpark()));
+        lines.add(data.isInZone()
+            ? "Zone: " + oneDecimal(data.getZoneTicksLeft() / 20.0F) + " s left, chains " + data.getZoneChains()
+            : "Zone: not active");
+
+        say(context, String.join("\n", lines));
+        return 1;
+    }
+
+    private static int showConfig(CommandContext<CommandSourceStack> context) {
+        List<String> lines = new ArrayList<>();
+        lines.add("Sorcery config (" + SorceryConfig.all().size() + " values)");
+        for (ModConfigSpec.ConfigValue<?> value : SorceryConfig.all()) {
+            Object current = value.get();
+            Object byDefault = value.getDefault();
+            String line = SorceryConfig.keyOf(value) + " = " + current;
+            if (!Objects.equals(current, byDefault)) {
+                // Makes an edited value easy to spot in a long list.
+                line += "  (changed, default " + byDefault + ")";
+            }
+            lines.add(line);
+        }
+        say(context, String.join("\n", lines));
+        return 1;
+    }
+
+    // =====================================================================
+    // setters
+    // =====================================================================
+
+    private static int setPath(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        String id = StringArgumentType.getString(context, "path");
+        Optional<SorceryPath> path = SorceryPath.byId(id);
+        if (path.isEmpty()) {
+            return fail(context, "Unknown path \"" + id + "\". Use human or sorcerer.");
+        }
+        if (!path.get().playable()) {
+            return fail(context, "The path " + id + " is locked in this version.");
+        }
+        SorceryData data = SorceryPlayers.get(target);
+        if (path.get() == SorceryPath.SORCERER) {
+            // The same call the real awakening uses, so a test Sorcerer also has Reinforcement.
+            data.awaken();
+        } else {
+            data.setPath(path.get());
+        }
+        say(context, name(target) + " is now on the path " + path.get().id() + ".");
+        return 1;
+    }
+
+    private static int setStage(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        String id = StringArgumentType.getString(context, "stage");
+        Optional<TechniqueStage> stage = TechniqueStage.byId(id);
+        if (stage.isEmpty()) {
+            return fail(context, "Unknown stage \"" + id + "\". Use none, spark, control, mastery or maximum.");
+        }
+        SorceryPlayers.get(target).setTechniqueStage(stage.get());
+        say(context, "Technique stage of " + name(target) + " set to " + stage.get().id() + ".");
+        return 1;
+    }
+
+    private static int setCursedEnergy(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        float amount = FloatArgumentType.getFloat(context, "amount");
+        SorceryPlayers.get(target).setCursedEnergy(amount);
+        say(context, "Cursed energy of " + name(target) + " set to " + oneDecimal(amount) + ".");
+        return 1;
+    }
+
+    private static int setBuffer(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        float value = FloatArgumentType.getFloat(context, "value");
+        SorceryPlayers.get(target).setBuffer(value);
+        say(context, "Buffer of " + name(target) + " set to " + percent(value) + ".");
+        return 1;
+    }
+
+    private static int setFlow(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        float value = FloatArgumentType.getFloat(context, "value");
+        SorceryPlayers.get(target).setFlow(value);
+        say(context, "Flow of " + name(target) + " set to " + percent(value) + ".");
+        return 1;
+    }
+
+    private static int setSpark(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        float value = FloatArgumentType.getFloat(context, "value");
+        SorceryPlayers.get(target).setSpark(value);
+        say(context, "Spark of " + name(target) + " set to " + percent(value) + ".");
+        return 1;
+    }
+
+    private static int setZone(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        float seconds = FloatArgumentType.getFloat(context, "seconds");
+        SorceryData data = SorceryPlayers.get(target);
+        // 20 game ticks are one second. The chain count is kept as it was.
+        data.setZone(Math.round(seconds * 20.0F), data.getZoneChains());
+        say(context, "Zone of " + name(target) + " set to " + oneDecimal(seconds) + " s. This sets the timer only; no effects play.");
+        return 1;
+    }
+
+    private static int grantFeat(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        ResourceLocation feat = ResourceLocationArgument.getId(context, "feat");
+        if (!SorceryPlayers.get(target).grantFeat(feat)) {
+            return fail(context, name(target) + " already has the feat " + feat + ".");
+        }
+        say(context, "Granted the feat " + feat + " to " + name(target) + ".");
+        return 1;
+    }
+
+    private static int debugFill(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        SorceryPlayers.get(target).debugFill();
+        say(context, "Filled every Sorcery value of " + name(target) + " with test data. Check it with /sorcery inspect.");
+        return 1;
+    }
+
+    private static int reset(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        SorceryPlayers.get(target).reset();
+        say(context, "Sorcery data of " + name(target) + " reset: Human, nothing unlocked.");
+        return 1;
+    }
+
+    // =====================================================================
+    // small helpers
+    // =====================================================================
+
+    /** Answers in chat. The {@code true} also writes the line to the server log and shows it to other operators. */
+    private static void say(CommandContext<CommandSourceStack> context, String text) {
+        context.getSource().sendSuccess(() -> Component.literal(text), true);
+    }
+
+    /** Answers with a red error line and returns 0, the "did nothing" result. */
+    private static int fail(CommandContext<CommandSourceStack> context, String text) {
+        context.getSource().sendFailure(Component.literal(text));
+        return 0;
+    }
+
+    private static String name(ServerPlayer player) {
+        return player.getGameProfile().getName();
+    }
+
+    /** Locale.ROOT keeps the decimal point a point on every computer. */
+    private static String oneDecimal(float value) {
+        return String.format(Locale.ROOT, "%.1f", value);
+    }
+
+    private static String percent(float fraction) {
+        return Math.round(fraction * 100.0F) + "%";
+    }
+}

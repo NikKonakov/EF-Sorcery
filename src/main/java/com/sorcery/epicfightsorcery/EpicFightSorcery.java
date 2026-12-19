@@ -15,6 +15,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
+import yesman.epicfight.skill.SkillCategory;
 import yesman.epicfight.skill.SkillSlot;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
@@ -33,7 +34,13 @@ public class EpicFightSorcery {
     public EpicFightSorcery(IEventBus modEventBus, ModContainer modContainer) {
         // Register any custom Epic Fight extensible enums (skill slots,
         // living motions, factions, ...) as soon as possible.
+        // Epic Fight keeps one enum class per mod id in each manager; a second registerEnumCls
+        // call with the same mod id replaces the first. So all slots stay in SorcerySkillSlots.
+        SkillCategory.ENUM_MANAGER.registerEnumCls(MOD_ID, SorcerySkillCategories.class);
         SkillSlot.ENUM_MANAGER.registerEnumCls(MOD_ID, SorcerySkillSlots.class);
+
+        // Milestone M1: saved player data, its sync, the config file and the /sorcery command.
+        SorceryPlayerDataSetup.init(modEventBus, modContainer);
 
         // Divergent Fist animations, moveset and weapon preset.
         modEventBus.addListener(SorceryAnimations::registerAnimations);
