@@ -41,6 +41,13 @@ neoForge {
             server()
             systemProperty("neoforge.enabledGameTestNamespaces", modId)
         }
+        // A dedicated server with no window that runs the GameTests of the "gametest" package and
+        // then stops by itself. Its exit code is the number of failed tests, so CI can use it
+        // to check that the mod loads on a server: ./gradlew runGameTestServer
+        create("gameTestServer") {
+            type.set("gameTestServer")
+            systemProperty("neoforge.enabledGameTestNamespaces", modId)
+        }
         create("data") {
             data()
             programArguments.addAll(

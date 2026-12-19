@@ -1,5 +1,12 @@
-# Builds the mod and runs its tests on every pull request, and on main after a merge.
-# A red check means the pull request does not compile or a test fails.
+# Runs every check that needs no person, on every pull request and on main after a merge.
+#
+#   build          compiles the mod and runs the unit tests
+#   static-checks  reads the resource and data files for mistakes that compile fine and
+#                  only show in game: missing textures, text keys, ids with a typo
+#   server-start   starts a real dedicated server with the mod and runs the GameTests
+#
+# A red check names the job; open it and read the Summary page first. docs/ci.md explains
+# each check and what only a person in game can test.
 name: Build
 
 on:
@@ -76,5 +83,70 @@ jobs:
         with:
           name: test-reports
           path: build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # Puts a short table on the run's Summary page: how many tests ran, which failed and why.
+      - name: Summarize the unit tests
+        if: always()
+        run: python3 tools/ci/test_summary.py build/test-results
+
+  # Reads the repository as plain files. No Gradle and no Minecraft, so it takes seconds.
+  # The same command works on a PC and in a cloud session: python3 tools/ci/check_repo.py
+  static-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      # First make sure the checker still notices each kind of mistake.
+      - name: Test the checker itself
+        run: python3 tools/ci/test_check_repo.py
+
+      - name: Check resources, ids and repository rules
+        run: python3 tools/ci/check_repo.py
+
+      # The check that docs/animations.md, section 5, asks for after every Blender export.
+      - name: Check the animation clips
+        run: python3 tools/clean_animations.py --check src/main/resources/assets/epicfight_sorcery/animmodels
+
+  # Starts a dedicated server with the mod, Epic Fight and the dev-only mods, runs the GameTests
+  # in src/main/java/.../gametest and stops. It waits for "build", so a compile error is
+  # reported once, and so it can reuse the files that job downloaded.
+  server-start:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      # The server needs no EULA file and no player. Gradle fails the step when the server
+      # crashes, a mod fails to load or a GameTest fails.
+      - name: Start the server and run the GameTests
+        timeout-minutes: 12
+        run: bash tools/ci/gradle_retry.sh runGameTestServer
+
+      # A server can start and still log errors, for example a loot table it could not read.
+      - name: Read the server log
+        if: always()
+        run: python3 tools/ci/check_server_log.py run/logs/latest.log
+
+      - name: Upload the server log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: server-log
+          path: |
+            run/logs/
+            run/crash-reports/
           if-no-files-found: ignore
           retention-days: 14

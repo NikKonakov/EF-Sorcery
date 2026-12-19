@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Reads the log of the GameTest server and decides whether the run was clean.
+
+"./gradlew runGameTestServer" already fails when the server crashes or a
+GameTest fails. Two things it does not notice:
+
+  1. The server ran no GameTest at all. Then "0 tests failed" means nothing.
+  2. The server logged an error about this mod and carried on. Minecraft does
+     that for most broken data files: it logs "Couldn't parse data file ..."
+     and starts without the loot table, recipe or tag.
+
+This script fails in both cases. Errors that do not mention this mod (other
+mods, Minecraft itself) are listed but do not fail the run.
+
+Usage:  python3 tools/ci/check_server_log.py run/logs/latest.log
+"""
+import os
+import re
+import sys
+from pathlib import Path
+
+# What marks a log entry as being about this mod: its id or its Java package.
+OURS = ("epicfight_sorcery", "com.sorcery.")
+# A log entry starts with "[time] [thread/LEVEL]"; the lines after it (a stack trace) belong to it.
+ENTRY_START = re.compile(r"^\[[^\]]*\] \[[^\]]*/(?P<level>[A-Z]+)\]")
+TESTS_PASSED = re.compile(r"All (\d+) required tests passed")
+
+
+def read_entries(text):
+    """Splits the log into entries: (level, text of the entry with its stack trace)."""
+    entries = []
+    for line in text.splitlines():
+        start = ENTRY_START.match(line)
+        if start:
+            entries.append([start.group("level"), line])
+        elif entries:
+            entries[-1][1] += "\n" + line
+    return entries
+
+
+def main():
+    path = Path(sys.argv[1] if len(sys.argv) > 1 else "run/logs/latest.log")
+    if not path.is_file():
+        print("::error::%s does not exist: the server did not get far enough to write a log. Read the step above." % path)
+        return 1
+    entries = read_entries(path.read_text(encoding="utf-8", errors="replace"))
+
+    passed = [int(m.group(1)) for _, text in entries for m in [TESTS_PASSED.search(text)] if m]
+    errors = [text for level, text in entries if level in ("ERROR", "FATAL")]
+    ours = [text for text in errors if any(mark in text for mark in OURS)]
+    others = [text for text in errors if text not in ours]
+
+    problems = []
+    if not passed or passed[-1] < 1:
+        problems.append("No GameTest ran. The log has no line \"All N required tests passed\" with N of 1 or more.")
+    if ours:
+        problems.append("The server logged %d error(s) about this mod." % len(ours))
+
+    lines = ["### Server start: %s" % ("problems found" if problems else "clean"), ""]
+    if passed:
+        lines.append("GameTests passed: %d." % passed[-1])
+    lines += ["- **%s**" % p for p in problems]
+    if ours:
+        lines += ["", "Errors about this mod:", "", "```"] + [text[:2000] for text in ours[:20]] + ["```"]
+    if others:
+        lines += ["", "%d error(s) in the log are not about this mod and do not fail the check. First lines:" % len(others), "", "```"]
+        lines += [text.splitlines()[0][:300] for text in others[:10]] + ["```"]
+
+    print("\n".join(lines))
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        for problem in problems:
+            print("::error title=server-start::%s" % problem.replace("%", "%25"))
+    summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary_file:
+        with open(summary_file, "a", encoding="utf-8") as out:
+            out.write("\n".join(lines) + "\n\n")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
