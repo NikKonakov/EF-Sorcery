@@ -9,6 +9,8 @@
   "entity.epicfight_sorcery.cursed_husk": "Cursed Husk",
   "entity.epicfight_sorcery.cursed_skeleton": "Cursed Skeleton",
   "entity.epicfight_sorcery.cursed_spider": "Cursed Spider",
+  "title.epicfight_sorcery.awakening": "Awakened",
+  "subtitle.epicfight_sorcery.awakening": "Cursed energy answers your fists.",
   "message.epicfight_sorcery.relic.accepted": "The curse settles inside you.",
   "message.epicfight_sorcery.relic.already_eaten": "You already carry a curse. The relic stays whole.",
   "message.epicfight_sorcery.relic.sorcerer": "A Sorcerer has no use for this yet. The relic stays whole."

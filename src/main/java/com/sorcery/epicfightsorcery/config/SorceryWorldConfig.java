@@ -36,6 +36,11 @@ public final class SorceryWorldConfig {
     /** The same chance for spawner mobs and for spawns inside the cursed_grounds structures. */
     public static final ModConfigSpec.DoubleValue CURSED_CHANCE_STRUCTURES;
 
+    /** Health limit of the awakening kill as a share of max health. 0.5 = half. */
+    public static final ModConfigSpec.DoubleValue AWAKENING_HP_FRACTION;
+    /** How much harder a Sorcerer's bare fists hit. 1.25 = 25% more. */
+    public static final ModConfigSpec.DoubleValue REINFORCEMENT_FIST_DAMAGE_MULTIPLIER;
+
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
 
@@ -63,6 +68,18 @@ public final class SorceryWorldConfig {
                 .comment("The same chance for mobs from a monster spawner and for natural spawns inside the structures",
                         "of the tag epicfight_sorcery:cursed_grounds (mineshafts by default). First guess, to be tuned in playtests.")
                 .defineInRange("chanceStructures", 0.2, 0.0, 1.0);
+        builder.pop();
+
+        builder.comment("Awakening: how a Human becomes a Sorcerer.").push("awakening");
+        AWAKENING_HP_FRACTION = builder
+                .comment("After eating a relic, the awakening kill must happen at or below this share of max health. 0.5 = half.")
+                .defineInRange("hpFraction", 0.5, 0.0, 1.0);
+        builder.pop();
+
+        builder.comment("Reinforcement: the passive every Sorcerer gets at awakening.").push("reinforcement");
+        REINFORCEMENT_FIST_DAMAGE_MULTIPLIER = builder
+                .comment("Bare-fist damage of a Sorcerer compared with a Human. 1.25 = 25% more. First guess, to be tuned in playtests.")
+                .defineInRange("fistDamageMultiplier", 1.25, 1.0, 100.0);
         builder.pop();
 
         SPEC = builder.build();
