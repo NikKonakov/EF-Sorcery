@@ -31,6 +31,11 @@ public final class SorceryWorldConfig {
     /** Level of that effect, counted from 0: 0 = level I, 1 = level II. */
     public static final ModConfigSpec.IntValue CURSED_BUFF_AMPLIFIER;
 
+    /** Chance from 0 to 1 that a natural spawn in the open world is cursed. */
+    public static final ModConfigSpec.DoubleValue CURSED_CHANCE_WORLD;
+    /** The same chance for spawner mobs and for spawns inside the cursed_grounds structures. */
+    public static final ModConfigSpec.DoubleValue CURSED_CHANCE_STRUCTURES;
+
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
 
@@ -50,6 +55,14 @@ public final class SorceryWorldConfig {
         CURSED_BUFF_AMPLIFIER = builder
                 .comment("Level of that effect, counted from 0: 0 = level I, 1 = level II.")
                 .defineInRange("buffAmplifier", 0, 0, 255);
+        CURSED_CHANCE_WORLD = builder
+                .comment("Chance (0 to 1) that a zombie, husk, skeleton or spider spawning naturally in the open world is its cursed variant.",
+                        "0.005 = 1 in 200. First guess for 'the first one after about 1-2 hours', to be tuned in playtests.")
+                .defineInRange("chanceWorld", 0.005, 0.0, 1.0);
+        CURSED_CHANCE_STRUCTURES = builder
+                .comment("The same chance for mobs from a monster spawner and for natural spawns inside the structures",
+                        "of the tag epicfight_sorcery:cursed_grounds (mineshafts by default). First guess, to be tuned in playtests.")
+                .defineInRange("chanceStructures", 0.2, 0.0, 1.0);
         builder.pop();
 
         SPEC = builder.build();

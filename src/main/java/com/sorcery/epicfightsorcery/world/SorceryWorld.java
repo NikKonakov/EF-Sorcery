@@ -37,5 +37,6 @@ public final class SorceryWorld {
 
         // NeoForge.EVENT_BUS carries events of the running game.
         NeoForge.EVENT_BUS.addListener(AwakeningCommand::register);
+        NeoForge.EVENT_BUS.addListener(CursedSpawns::onFinalizeSpawn);
     }
 }

@@ -5,6 +5,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.levelgen.structure.Structure;
 
 /**
  * The mod's tags. A tag is a named list that lives in a data file, so a
@@ -19,6 +20,13 @@ public final class SorceryTags {
      */
     public static final TagKey<EntityType<?>> CURSED_MOBS = TagKey.create(
             Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "cursed_mobs"));
+
+    /**
+     * Structures where Cursed mobs are common:
+     * {@code data/epicfight_sorcery/tags/worldgen/structure/cursed_grounds.json}.
+     */
+    public static final TagKey<Structure> CURSED_GROUNDS = TagKey.create(
+            Registries.STRUCTURE, ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "cursed_grounds"));
 
     private SorceryTags() {
     }
