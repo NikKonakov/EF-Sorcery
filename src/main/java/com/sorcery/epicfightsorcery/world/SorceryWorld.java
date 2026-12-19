@@ -2,7 +2,6 @@ package com.sorcery.epicfightsorcery.world;
 
 import com.sorcery.epicfightsorcery.awakening.Awakening;
 import com.sorcery.epicfightsorcery.awakening.Reinforcement;
-import com.sorcery.epicfightsorcery.command.AwakeningCommand;
 import com.sorcery.epicfightsorcery.config.SorceryWorldConfig;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorceryItems;
@@ -39,7 +38,6 @@ public final class SorceryWorld {
         EpicFightEventHooks.Entity.MODIFY_ATTACK_DAMAGE.registerEvent(Reinforcement::onModifyAttackDamage);
 
         // NeoForge.EVENT_BUS carries events of the running game.
-        NeoForge.EVENT_BUS.addListener(AwakeningCommand::register);
         NeoForge.EVENT_BUS.addListener(CursedSpawns::onFinalizeSpawn);
         NeoForge.EVENT_BUS.addListener(Awakening::onLivingDeath);
     }

@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.item;
 
-import com.sorcery.epicfightsorcery.awakening.AwakeningStore;
+import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -16,10 +17,9 @@ import net.minecraft.world.level.Level;
  * or a Human who already ate one, keeps the relic: it is not used up, so it
  * is never wasted.
  * <p>
- * The decision is made on the server when the eating animation ends. The
- * client does not know the player's sorcery state yet (no sync before step
- * 1.3), so it never changes the stack by itself; the server's result reaches
- * it through the normal inventory update.
+ * The decision is made on the server when the eating animation ends, from
+ * the player's saved Sorcery data. The client never changes the stack by
+ * itself; the server's result reaches it through the normal inventory update.
  */
 public class CursedRelicItem extends Item {
 
@@ -34,19 +34,19 @@ public class CursedRelicItem extends Item {
             return stack;
         }
 
-        AwakeningStore store = AwakeningStore.get();
+        SorceryData data = SorceryPlayers.get(player);
 
-        if (store.isSorcerer(player)) {
+        if (data.isSorcerer()) {
             showAboveHotbar(player, "message.epicfight_sorcery.relic.sorcerer");
             return stack;
         }
 
-        if (store.hasEatenRelic(player)) {
+        if (data.hasEatenRelic()) {
             showAboveHotbar(player, "message.epicfight_sorcery.relic.already_eaten");
             return stack;
         }
 
-        store.setRelicEaten(player, true);
+        data.setRelicEaten(true);
         showAboveHotbar(player, "message.epicfight_sorcery.relic.accepted");
 
         // The vanilla food code plays the sound and uses up one relic.

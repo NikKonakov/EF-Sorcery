@@ -1,6 +1,8 @@
 package com.sorcery.epicfightsorcery.awakening;
 
 import com.sorcery.epicfightsorcery.config.SorceryWorldConfig;
+import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
@@ -54,8 +56,8 @@ public final class Awakening {
      * peaceful) and the player is at or below the health limit.
      */
     static boolean isAwakeningKill(ServerPlayer player, LivingEntity victim, DamageSource source) {
-        AwakeningStore store = AwakeningStore.get();
-        if (store.isSorcerer(player) || !store.hasEatenRelic(player)) {
+        SorceryData data = SorceryPlayers.get(player);
+        if (data.isSorcerer() || !data.hasEatenRelic()) {
             return false;
         }
         // "Enemy" is the vanilla marker for hostile mobs. Players do not carry it.
@@ -76,7 +78,9 @@ public final class Awakening {
     }
 
     private static void awaken(ServerPlayer player) {
-        AwakeningStore.get().setSorcerer(player, true);
+        // The same call the book's path choice and /sorcery set path use: path Sorcerer plus
+        // Reinforcement. The player data sends the change to clients on the next tick.
+        SorceryPlayers.get(player).awaken();
 
         // A title in the middle of the screen. The timing packet goes first
         // so it applies to this title.
