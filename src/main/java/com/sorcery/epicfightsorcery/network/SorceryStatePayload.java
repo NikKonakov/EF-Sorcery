@@ -48,6 +48,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             buffer.writeCollection(progress.feats(), FriendlyByteBuf::writeResourceLocation);
             buffer.writeBoolean(progress.relicEaten());
             buffer.writeBoolean(progress.pathChosen());
+            buffer.writeBoolean(progress.unseenProgress());
         }
     }
 
@@ -64,9 +65,10 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             List<ResourceLocation> featList = buffer.readList(FriendlyByteBuf::readResourceLocation);
             boolean relicEaten = buffer.readBoolean();
             boolean pathChosen = buffer.readBoolean();
+            boolean unseenProgress = buffer.readBoolean();
             EnumSet<CeStep> steps = EnumSet.noneOf(CeStep.class);
             steps.addAll(stepList);
-            progress = Optional.of(new SorceryView.Progress(steps, new LinkedHashSet<>(featList), relicEaten, pathChosen));
+            progress = Optional.of(new SorceryView.Progress(steps, new LinkedHashSet<>(featList), relicEaten, pathChosen, unseenProgress));
         }
         return new SorceryStatePayload(entityId, new SorceryView(path, cursedEnergy, bufferCharge, stage, divergentFist, progress));
     }

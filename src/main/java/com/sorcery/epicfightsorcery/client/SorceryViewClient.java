@@ -87,6 +87,7 @@ public final class SorceryViewClient {
             lines.add("Feats: " + progress.feats().size());
             lines.add("Relic eaten: " + (progress.relicEaten() ? "yes" : "no"));
             lines.add("Path chosen in the book: " + (progress.pathChosen() ? "yes" : "no"));
+            lines.add("Unseen progress (the book's \"!\"): " + (progress.unseenProgress() ? "yes" : "no"));
         } else {
             lines.add("Progress: not sent. The server sends CE steps and feats only to the player they belong to.");
         }

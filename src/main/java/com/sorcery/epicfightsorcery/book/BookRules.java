@@ -1,5 +1,7 @@
 package com.sorcery.epicfightsorcery.book;
 
+import com.sorcery.epicfightsorcery.data.SorceryPath;
+
 /**
  * The rule for the one-time path choice, in plain Java.
  * <p>

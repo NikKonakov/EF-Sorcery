@@ -20,8 +20,8 @@ import net.minecraft.resources.ResourceLocation;
  * @param buffer         the Buffer charge, 0 to 1 (the HUD bar)
  * @param techniqueStage the stage on the technique ladder
  * @param divergentFist  true when the player's bare hands use the Divergent Fist moveset
- * @param progress       only for your own player: CE steps, feats, the relic flag and the path
- *                       choice flag. Empty for other players.
+ * @param progress       only for your own player: CE steps, feats, the relic flag, the path
+ *                       choice flag and the "unseen progress" flag. Empty for other players.
  */
 public record SorceryView(SorceryPath path, float cursedEnergy, float buffer, TechniqueStage techniqueStage,
                           boolean divergentFist, Optional<Progress> progress) {
@@ -37,8 +37,10 @@ public record SorceryView(SorceryPath path, float cursedEnergy, float buffer, Te
      * @param feats      the feats done, oldest first
      * @param relicEaten true once the player has eaten a Cursed Relic
      * @param pathChosen true once the player has used the book's one-time path choice
+     * @param unseenProgress true while the book has progress the player has not looked at (the "!" icon)
      */
-    public record Progress(Set<CeStep> ceSteps, Set<ResourceLocation> feats, boolean relicEaten, boolean pathChosen) {
+    public record Progress(Set<CeStep> ceSteps, Set<ResourceLocation> feats, boolean relicEaten, boolean pathChosen,
+                           boolean unseenProgress) {
         /** Copies both sets, so a later change to the server data cannot change a view that was already built. */
         public Progress {
             ceSteps = copyOfSteps(ceSteps);

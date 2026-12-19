@@ -1,5 +1,7 @@
 {
   "epicfight.skill_slot.sorcery_technique": "Technique",
+  "epicfight.skill_slot.sorcery_identity": "Sorcery Identity",
+  "epicfight.skill_slot.sorcery_ce_infuse": "Cursed Energy Infusion",
   "skill.epicfight_sorcery.category.sorcery_technique": "Sorcery Technique",
   "item.epicfight_sorcery.sorcery_book": "Sorcery Book",
   "item.epicfight_sorcery.cursed_relic": "Cursed Relic",
@@ -16,6 +18,7 @@
   "book.epicfight_sorcery.state.open": "Open",
   "book.epicfight_sorcery.state.locked": "Locked",
   "book.epicfight_sorcery.sorcerer_only": "Only a Sorcerer has Cursed Energy and a technique. Choose Sorcerer on the Path tab, or awaken in the world.",
+  "book.epicfight_sorcery.sorcerer_only.chosen": "Only a Sorcerer has Cursed Energy and a technique. You chose Human. You can still awaken with a Cursed Relic.",
 
   "book.epicfight_sorcery.path.human": "Human",
   "book.epicfight_sorcery.path.human.desc": "Plain Epic Fight. You can still awaken later with a Cursed Relic.",

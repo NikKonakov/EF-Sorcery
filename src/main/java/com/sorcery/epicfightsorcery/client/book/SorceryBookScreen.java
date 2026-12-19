@@ -5,13 +5,14 @@ import java.util.List;
 import com.sorcery.epicfightsorcery.book.BookFeat;
 import com.sorcery.epicfightsorcery.book.BookRules;
 import com.sorcery.epicfightsorcery.book.BookState;
-import com.sorcery.epicfightsorcery.book.CeStep;
-import com.sorcery.epicfightsorcery.book.SorceryPath;
+import com.sorcery.epicfightsorcery.book.BookText;
 import com.sorcery.epicfightsorcery.book.StatGrade;
-import com.sorcery.epicfightsorcery.book.TechniqueStage;
 import com.sorcery.epicfightsorcery.book.TechniqueStats;
 import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.book.network.ChoosePathPayload;
+import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.data.SorceryPath;
+import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -77,7 +78,7 @@ public class SorceryBookScreen extends Screen {
         super(Component.translatable("book.epicfight_sorcery.title"));
     }
 
-    /** Opens the book and tells the server, which then hides the "!" icon and sends fresh data. */
+    /** Opens the book and tells the server, which then hides the "!" icon. */
     public static void open() {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null) {
@@ -125,7 +126,7 @@ public class SorceryBookScreen extends Screen {
 
         if (canChoose && this.selected != null) {
             Component label = Component.translatable("book.epicfight_sorcery.path.confirm",
-                    Component.translatable(this.selected.nameKey()));
+                    Component.translatable(BookText.nameKey(this.selected)));
             this.addRenderableWidget(Button.builder(label, button -> this.confirmChoice())
                     .bounds(this.left + (PANEL_WIDTH - CONFIRM_WIDTH) / 2,
                             this.top + PANEL_HEIGHT - MARGIN - CONFIRM_HEIGHT,
@@ -158,7 +159,8 @@ public class SorceryBookScreen extends Screen {
 
     private void confirmChoice() {
         if (this.selected != null) {
-            // Only a request: the server checks it and answers with a new snapshot.
+            // Only a request: the server checks it. If it agrees, the player data changes and the
+            // client gets the new state on the next tick.
             PacketDistributor.sendToServer(new ChoosePathPayload(this.selected));
             this.selected = null;
             this.needsRebuild = true;
@@ -228,7 +230,7 @@ public class SorceryBookScreen extends Screen {
         Component hint;
         if (!BookRules.canStillChoose(this.shown.path(), this.shown.pathChosen())) {
             hint = Component.translatable("book.epicfight_sorcery.path.hint.chosen",
-                    Component.translatable(this.shown.path().nameKey()));
+                    Component.translatable(BookText.nameKey(this.shown.path())));
         } else if (this.selected != null) {
             hint = Component.translatable("book.epicfight_sorcery.path.hint.confirm");
         } else {
@@ -261,14 +263,14 @@ public class SorceryBookScreen extends Screen {
             graphics.drawString(this.font, digit, x + (CE_BADGE_SIZE - this.font.width(digit)) / 2 + 1, y + 6,
                     open ? BookColors.GOLD : BookColors.TEXT_DIM, false);
 
-            graphics.drawString(this.font, Component.translatable(step.nameKey()), textX, y,
+            graphics.drawString(this.font, Component.translatable(BookText.nameKey(step)), textX, y,
                     open ? BookColors.TEXT : BookColors.TEXT_DIM, false);
             Component status = Component.translatable(open
                     ? "book.epicfight_sorcery.state.open" : "book.epicfight_sorcery.state.locked");
             graphics.drawString(this.font, status, this.left + PANEL_WIDTH - MARGIN - this.font.width(status), y,
                     open ? BookColors.GREEN : BookColors.TEXT_DIM, false);
 
-            this.drawWrapped(graphics, Component.translatable(step.descriptionKey()), textX, y + 11,
+            this.drawWrapped(graphics, Component.translatable(BookText.descriptionKey(step)), textX, y + 11,
                     CONTENT_WIDTH - CE_BADGE_SIZE - 6, BookColors.TEXT_DIM, 2);
 
             y += CE_ROW_HEIGHT;
@@ -314,11 +316,11 @@ public class SorceryBookScreen extends Screen {
                 continue;
             }
             boolean isCurrent = stage == current;
-            int color = isCurrent ? BookColors.GOLD : stage.reachedBy(current) ? BookColors.GREEN : BookColors.TEXT_DIM;
+            int color = isCurrent ? BookColors.GOLD : this.shown.hasReached(stage) ? BookColors.GREEN : BookColors.TEXT_DIM;
             if (isCurrent) {
                 graphics.drawString(this.font, ">", ladderX, y, color, false);
             }
-            graphics.drawString(this.font, Component.translatable(stage.nameKey()), ladderX + 8, y, color, false);
+            graphics.drawString(this.font, Component.translatable(BookText.nameKey(stage)), ladderX + 8, y, color, false);
             y += 10;
         }
 
@@ -328,7 +330,7 @@ public class SorceryBookScreen extends Screen {
         textY = this.drawWrapped(graphics, Component.translatable("book.epicfight_sorcery.technique.divergent_fist.desc"),
                 this.left + MARGIN, textY, CONTENT_WIDTH, BookColors.TEXT_DIM, 2);
         Component stageLine = Component.translatable("book.epicfight_sorcery.technique.stage_line",
-                Component.translatable(current.nameKey()), Component.translatable(current.descriptionKey()));
+                Component.translatable(BookText.nameKey(current)), Component.translatable(BookText.descriptionKey(current)));
         this.drawWrapped(graphics, stageLine, this.left + MARGIN, textY + 3, CONTENT_WIDTH, BookColors.TEXT, 3);
     }
 
@@ -404,7 +406,11 @@ public class SorceryBookScreen extends Screen {
 
     /** The message a Human sees on the CE and Technique tabs. */
     private void drawSorcererOnly(GuiGraphics graphics) {
-        this.drawWrapped(graphics, Component.translatable("book.epicfight_sorcery.sorcerer_only"),
+        // A Human who already used the cards cannot choose any more; only the relic is left.
+        boolean canChoose = BookRules.canStillChoose(this.shown.path(), this.shown.pathChosen());
+        Component text = Component.translatable(canChoose
+                ? "book.epicfight_sorcery.sorcerer_only" : "book.epicfight_sorcery.sorcerer_only.chosen");
+        this.drawWrapped(graphics, text,
                 this.left + MARGIN, this.top + BODY_Y + 4, CONTENT_WIDTH, BookColors.TEXT_DIM, 4);
     }
 

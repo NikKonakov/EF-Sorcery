@@ -2,7 +2,8 @@ package com.sorcery.epicfightsorcery.client.book;
 
 import java.util.List;
 
-import com.sorcery.epicfightsorcery.book.SorceryPath;
+import com.sorcery.epicfightsorcery.book.BookText;
+import com.sorcery.epicfightsorcery.data.SorceryPath;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -38,7 +39,7 @@ final class PathCardButton extends AbstractButton {
     private final Runnable action;
 
     PathCardButton(int x, int y, int width, int height, SorceryPath path, Mark mark, Runnable action) {
-        super(x, y, width, height, Component.translatable(path.nameKey()));
+        super(x, y, width, height, Component.translatable(BookText.nameKey(path)));
         this.path = path;
         this.mark = mark;
         this.action = action;
@@ -83,7 +84,7 @@ final class PathCardButton extends AbstractButton {
         // Description, wrapped to the card's width.
         int textColor = this.mark == Mark.LOCKED ? BookColors.TEXT_DIM : BookColors.TEXT;
         lineY = y + 32;
-        List<FormattedCharSequence> lines = font.split(Component.translatable(this.path.descriptionKey()), textWidth);
+        List<FormattedCharSequence> lines = font.split(Component.translatable(BookText.descriptionKey(this.path)), textWidth);
         for (int i = 0; i < Math.min(MAX_DESCRIPTION_LINES, lines.size()); i++) {
             graphics.drawString(font, lines.get(i), x + PADDING, lineY, textColor, false);
             lineY += font.lineHeight;

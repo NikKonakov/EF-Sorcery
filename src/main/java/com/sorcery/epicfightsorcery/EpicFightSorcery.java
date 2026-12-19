@@ -41,6 +41,7 @@ public class EpicFightSorcery {
         SkillSlot.ENUM_MANAGER.registerEnumCls(MOD_ID, SorcerySkillSlots.class);
 
         // Milestone M1: saved player data, its sync, the config file and the /sorcery command.
+        // Keep this first: the book and the world code below read and change the player data.
         SorceryPlayerDataSetup.init(modEventBus, modContainer);
 
         // Divergent Fist animations, moveset and weapon preset.
@@ -48,10 +49,11 @@ public class EpicFightSorcery {
         SorceryMovesets.REGISTRY.register(modEventBus);
         SorceryItemPresets.REGISTRY.register(modEventBus);
 
-        // The Sorcery book: its packets, the server-side path choice and its test commands.
-        SorceryBook.init(modEventBus);
         // Milestone M5: Cursed Relic, Cursed mobs and the awakening.
         SorceryWorld.init(modEventBus);
+
+        // Milestone M7: the Sorcery book's two packets and the server-side path choice.
+        SorceryBook.init(modEventBus);
 
         // TODO: register entity patches (EntityPatchRegistryEvent) and skills
         // on modEventBus as the addon grows. See

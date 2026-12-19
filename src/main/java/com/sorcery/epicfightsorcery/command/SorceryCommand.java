@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Predicate;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -34,7 +35,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * values the game never shows.
  * <p>
  * Every subcommand needs permission level 2, the level of a singleplayer world with cheats on
- * or a server operator. A subcommand that works on a player takes the player's name as an
+ * or a server operator. The check sits on the root word and again on every first word after it,
+ * see {@link #OPERATOR}. A subcommand that works on a player takes the player's name as an
  * optional last argument; without it, it works on whoever typed the command.
  * <pre>
  * /sorcery inspect [player]                       every value of the player's Sorcery data
@@ -45,6 +47,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery set buffer|flow|spark &lt;0..1&gt; [player]
  * /sorcery set zone &lt;seconds&gt; [player]
  * /sorcery feat grant &lt;id&gt; [player]
+ * /sorcery feat revoke &lt;id&gt; [player]               takes a feat back, for example a mistyped one
  * /sorcery debug fill [player]                    recognisable test values in every field
  * /sorcery reset [player]                         back to a brand new player
  * </pre>
@@ -58,6 +61,17 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  */
 public final class SorceryCommand {
     private SorceryCommand() {}
+
+    /**
+     * Who may use the command: permission level 2.
+     * <p>
+     * It is checked on {@code /sorcery} and on every first-level subcommand. If another class
+     * ever registers a {@code /sorcery} of its own, Brigadier merges the two trees and keeps the
+     * check of whichever root was registered first. With the check on each subcommand as well,
+     * the order of registration cannot open these commands to every player.
+     */
+    private static final Predicate<CommandSourceStack> OPERATOR =
+        source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS);
 
     /** Offers the path names while typing. Heavenly Restriction is left out: it is locked in v0.1. */
     private static final SuggestionProvider<CommandSourceStack> PATH_SUGGESTIONS = (context, builder) -> {
@@ -91,10 +105,10 @@ public final class SorceryCommand {
 
     private static void build(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("sorcery")
-            .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
-            .then(targeted(Commands.literal("inspect"), SorceryCommand::inspect))
-            .then(Commands.literal("config").executes(SorceryCommand::showConfig))
-            .then(Commands.literal("set")
+            .requires(OPERATOR)
+            .then(targeted(Commands.literal("inspect").requires(OPERATOR), SorceryCommand::inspect))
+            .then(Commands.literal("config").requires(OPERATOR).executes(SorceryCommand::showConfig))
+            .then(Commands.literal("set").requires(OPERATOR)
                 .then(Commands.literal("path").then(targeted(
                     Commands.argument("path", StringArgumentType.word()).suggests(PATH_SUGGESTIONS),
                     SorceryCommand::setPath)))
@@ -116,13 +130,16 @@ public final class SorceryCommand {
                 .then(Commands.literal("zone").then(targeted(
                     Commands.argument("seconds", FloatArgumentType.floatArg(0.0F, 3600.0F)),
                     SorceryCommand::setZone))))
-            .then(Commands.literal("feat")
+            .then(Commands.literal("feat").requires(OPERATOR)
                 .then(Commands.literal("grant").then(targeted(
                     Commands.argument("feat", ResourceLocationArgument.id()),
-                    SorceryCommand::grantFeat))))
-            .then(Commands.literal("debug")
+                    SorceryCommand::grantFeat)))
+                .then(Commands.literal("revoke").then(targeted(
+                    Commands.argument("feat", ResourceLocationArgument.id()),
+                    SorceryCommand::revokeFeat))))
+            .then(Commands.literal("debug").requires(OPERATOR)
                 .then(targeted(Commands.literal("fill"), SorceryCommand::debugFill)))
-            .then(targeted(Commands.literal("reset"), SorceryCommand::reset)));
+            .then(targeted(Commands.literal("reset").requires(OPERATOR), SorceryCommand::reset)));
     }
 
     /**
@@ -166,6 +183,7 @@ public final class SorceryCommand {
             featIds.add(feat.toString());
         }
         lines.add("Feats (" + featIds.size() + "): " + (featIds.isEmpty() ? "none" : String.join(", ", featIds)));
+        lines.add("Unseen progress (the book's \"!\"): " + (data.hasUnseenProgress() ? "yes" : "no"));
 
         List<String> minutes = new ArrayList<>();
         for (TechniqueStage stage : TechniqueStage.values()) {
@@ -179,7 +197,7 @@ public final class SorceryCommand {
             ? "Zone: " + oneDecimal(data.getZoneTicksLeft() / 20.0F) + " s left, chains " + data.getZoneChains()
             : "Zone: not active");
 
-        say(context, String.join("\n", lines));
+        tell(context, String.join("\n", lines));
         return 1;
     }
 
@@ -196,7 +214,7 @@ public final class SorceryCommand {
             }
             lines.add(line);
         }
-        say(context, String.join("\n", lines));
+        tell(context, String.join("\n", lines));
         return 1;
     }
 
@@ -281,6 +299,15 @@ public final class SorceryCommand {
         return 1;
     }
 
+    private static int revokeFeat(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        ResourceLocation feat = ResourceLocationArgument.getId(context, "feat");
+        if (!SorceryPlayers.get(target).revokeFeat(feat)) {
+            return fail(context, name(target) + " does not have the feat " + feat + ".");
+        }
+        say(context, "Took the feat " + feat + " back from " + name(target) + ".");
+        return 1;
+    }
+
     private static int debugFill(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         SorceryPlayers.get(target).debugFill();
         say(context, "Filled every Sorcery value of " + name(target) + " with test data. Check it with /sorcery inspect.");
@@ -297,9 +324,17 @@ public final class SorceryCommand {
     // small helpers
     // =====================================================================
 
-    /** Answers in chat. The {@code true} also writes the line to the server log and shows it to other operators. */
+    /**
+     * Answers in chat after a change. The {@code true} also writes the line to the server log and
+     * shows it to other operators, as vanilla does for commands that change something.
+     */
     private static void say(CommandContext<CommandSourceStack> context, String text) {
         context.getSource().sendSuccess(() -> Component.literal(text), true);
+    }
+
+    /** Answers only to whoever typed the command. For commands that just read, like inspect. */
+    private static void tell(CommandContext<CommandSourceStack> context, String text) {
+        context.getSource().sendSuccess(() -> Component.literal(text), false);
     }
 
     /** Answers with a red error line and returns 0, the "did nothing" result. */

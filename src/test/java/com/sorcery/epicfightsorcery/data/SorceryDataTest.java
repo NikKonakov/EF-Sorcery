@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.data;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonElement;
@@ -139,6 +140,7 @@ class SorceryDataTest {
         assertEquals(data.getCeSteps(), afterDeath.getCeSteps());
         assertEquals(data.getTechniqueStage(), afterDeath.getTechniqueStage());
         assertEquals(data.getFeats(), afterDeath.getFeats());
+        assertEquals(data.hasUnseenProgress(), afterDeath.hasUnseenProgress());
         for (TechniqueStage stage : TechniqueStage.values()) {
             assertEquals(data.getCombatTicks(stage), afterDeath.getCombatTicks(stage), "combat time in " + stage.id());
         }
@@ -338,6 +340,129 @@ class SorceryDataTest {
 
         assertEquals(1.0F, merged.cursedEnergy(), "the new value wins");
         assertEquals(full.progress(), merged.progress(), "the old progress is kept");
+    }
+
+    // ---------------------------------------------------------------
+    // The three yes/no flags, and the book's "unseen progress"
+    // ---------------------------------------------------------------
+
+    @Test
+    void theYesNoFlagsAreNotMixedUpBySaveOrView() {
+        // debugFill() sets all flags to true, so a swap of two of them would pass the save test.
+        // Here each flag differs from its neighbours: path choice yes, relic no, unseen no.
+        SorceryData data = new SorceryData();
+        data.setPathChosen(true);
+        data.setRelicEaten(false);
+
+        SorceryData loaded = saveAndLoad(data);
+        assertTrue(loaded.hasChosenPath());
+        assertFalse(loaded.hasEatenRelic());
+        assertFalse(loaded.hasUnseenProgress());
+
+        SorceryView.Progress progress = data.toView(true).progress().get();
+        assertTrue(progress.pathChosen());
+        assertFalse(progress.relicEaten());
+        assertFalse(progress.unseenProgress());
+
+        // And the other way round: path choice no, relic yes, unseen yes.
+        SorceryData other = new SorceryData();
+        other.setRelicEaten(true);
+        other.grantFeat(FEAT);
+
+        SorceryData otherLoaded = saveAndLoad(other);
+        assertFalse(otherLoaded.hasChosenPath());
+        assertTrue(otherLoaded.hasEatenRelic());
+        assertTrue(otherLoaded.hasUnseenProgress());
+
+        SorceryView.Progress otherProgress = other.toView(true).progress().get();
+        assertFalse(otherProgress.pathChosen());
+        assertTrue(otherProgress.relicEaten());
+        assertTrue(otherProgress.unseenProgress());
+    }
+
+    @Test
+    void newProgressIsUnseenUntilTheBookIsOpened() {
+        SorceryData data = new SorceryData();
+        assertFalse(data.hasUnseenProgress(), "a new player has nothing new to look at");
+
+        data.unlockCeStep(CeStep.CE_GUARD);
+        assertTrue(data.hasUnseenProgress(), "a new CE step");
+        data.markBookSeen();
+        assertFalse(data.hasUnseenProgress());
+
+        data.grantFeat(FEAT);
+        assertTrue(data.hasUnseenProgress(), "a new feat");
+        data.markBookSeen();
+
+        data.setTechniqueStage(TechniqueStage.SPARK);
+        assertTrue(data.hasUnseenProgress(), "a higher technique stage");
+        data.markBookSeen();
+
+        data.clearSyncFlags();
+        data.markBookSeen();
+        assertFalse(data.needsSync(), "marking a seen book as seen again changes nothing");
+    }
+
+    @Test
+    void whatIsNotNewDoesNotShowTheBadge() {
+        SorceryData data = new SorceryData();
+        data.setTechniqueStage(TechniqueStage.CONTROL);
+        data.grantFeat(FEAT);
+        data.unlockCeStep(CeStep.CE_GUARD);
+        data.markBookSeen();
+
+        data.grantFeat(FEAT);
+        data.unlockCeStep(CeStep.CE_GUARD);
+        data.setTechniqueStage(TechniqueStage.SPARK);
+        data.setCursedEnergy(5.0F);
+        data.setPathChosen(true);
+        data.setRelicEaten(true);
+
+        assertFalse(data.hasUnseenProgress(),
+            "a repeated feat or step, a lower stage, cursed energy and the two flags are not book news");
+    }
+
+    @Test
+    void markingTheBookSeenAsksForAProgressSync() {
+        SorceryData data = new SorceryData();
+        data.grantFeat(FEAT);
+        data.clearSyncFlags();
+
+        data.markBookSeen();
+
+        assertTrue(data.needsProgressSync(), "the client must learn that the \"!\" icon can go");
+    }
+
+    @Test
+    void aFeatCanBeTakenBack() {
+        SorceryData data = new SorceryData();
+        data.grantFeat(FEAT);
+        data.clearSyncFlags();
+
+        assertTrue(data.revokeFeat(FEAT));
+        assertFalse(data.hasFeat(FEAT));
+        assertTrue(data.needsProgressSync());
+        assertFalse(data.revokeFeat(FEAT), "there is nothing to take back the second time");
+    }
+
+    @Test
+    void aMissingValueIsRefusedAtOnce() {
+        // A null stored here would only fail later, when the player is saved, and the whole
+        // attachment would be lost. Failing at the call shows the real culprit.
+        SorceryData data = new SorceryData();
+
+        assertThrows(NullPointerException.class, () -> data.setPath(null));
+        assertThrows(NullPointerException.class, () -> data.setTechniqueStage(null));
+        assertThrows(NullPointerException.class, () -> data.grantFeat(null));
+    }
+
+    @Test
+    void cursedEnergyIsNeverInfinite() {
+        SorceryData data = new SorceryData();
+
+        data.setCursedEnergy(Float.POSITIVE_INFINITY);
+
+        assertEquals(0.0F, data.getCursedEnergy());
     }
 
     // ---------------------------------------------------------------

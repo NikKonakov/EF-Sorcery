@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
@@ -27,7 +28,7 @@ import net.minecraft.resources.ResourceLocation;
  * Two groups of values:
  * <ul>
  *   <li><b>Progress</b> (path, path choice, cursed energy, relic, CE steps, technique stage,
- *       feats, combat time) is permanent: it survives death.</li>
+ *       feats, combat time, the book's "unseen progress" flag) is permanent: it survives death.</li>
  *   <li><b>Meters</b> (Buffer, Flow, Spark, Zone) are lost on death, see {@link #clearOnDeath}.</li>
  * </ul>
  * Both groups are saved with the player, so logging out and back in changes nothing.
@@ -49,6 +50,7 @@ public final class SorceryData {
     private TechniqueStage techniqueStage = TechniqueStage.NONE;
     private final LinkedHashSet<ResourceLocation> feats = new LinkedHashSet<>();
     private final EnumMap<TechniqueStage, Integer> combatTicks = new EnumMap<>(TechniqueStage.class);
+    private boolean unseenProgress;
 
     // ---- Meters: cleared on death ----
     private float buffer;
@@ -70,7 +72,7 @@ public final class SorceryData {
      */
     private SorceryData(SorceryPath path, boolean pathChosen, float cursedEnergy, boolean relicEaten, List<String> ceStepIds,
                         TechniqueStage techniqueStage, List<String> featIds, Map<String, Integer> combatTicksByStageId,
-                        float buffer, float flow, float spark, int zoneTicksLeft, int zoneChains) {
+                        boolean unseenProgress, float buffer, float flow, float spark, int zoneTicksLeft, int zoneChains) {
         this.path = path;
         this.pathChosen = pathChosen;
         this.cursedEnergy = atLeastZero(cursedEnergy);
@@ -93,6 +95,7 @@ public final class SorceryData {
                 this.combatTicks.put(stage.get(), ticks);
             }
         });
+        this.unseenProgress = unseenProgress;
         this.buffer = fraction(buffer);
         this.flow = fraction(flow);
         this.spark = fraction(spark);
@@ -134,6 +137,7 @@ public final class SorceryData {
         STAGE_CODEC.lenientOptionalFieldOf("technique_stage", TechniqueStage.NONE).forGetter(data -> data.techniqueStage),
         Codec.STRING.listOf().lenientOptionalFieldOf("feats", List.of()).forGetter(SorceryData::featIds),
         Codec.unboundedMap(Codec.STRING, Codec.INT).lenientOptionalFieldOf("combat_ticks", Map.of()).forGetter(SorceryData::combatTicksByStageId),
+        Codec.BOOL.lenientOptionalFieldOf("unseen_progress", false).forGetter(data -> data.unseenProgress),
         Codec.FLOAT.lenientOptionalFieldOf("buffer", 0.0F).forGetter(data -> data.buffer),
         Codec.FLOAT.lenientOptionalFieldOf("flow", 0.0F).forGetter(data -> data.flow),
         Codec.FLOAT.lenientOptionalFieldOf("spark", 0.0F).forGetter(data -> data.spark),
@@ -173,6 +177,8 @@ public final class SorceryData {
 
     /** Sets the path and nothing else. To make a player a Sorcerer the normal way, use {@link #awaken}. */
     public void setPath(SorceryPath newPath) {
+        // A null would be stored without complaint and then break the save of this player.
+        Objects.requireNonNull(newPath, "newPath");
         if (path != newPath) {
             path = newPath;
             viewDirty = true;
@@ -258,6 +264,7 @@ public final class SorceryData {
     public boolean unlockCeStep(CeStep step) {
         boolean added = ceSteps.add(step);
         if (added) {
+            unseenProgress = true;
             progressDirty = true;
         }
         return added;
@@ -268,7 +275,13 @@ public final class SorceryData {
     }
 
     public void setTechniqueStage(TechniqueStage newStage) {
+        Objects.requireNonNull(newStage, "newStage");
         if (techniqueStage != newStage) {
+            if (newStage.ordinal() > techniqueStage.ordinal()) {
+                // Going up the ladder is something new to read in the book.
+                unseenProgress = true;
+                progressDirty = true;
+            }
             techniqueStage = newStage;
             viewDirty = true;
         }
@@ -285,11 +298,25 @@ public final class SorceryData {
 
     /** Records a feat. Returns true only the first time, so a feat can never be granted twice. */
     public boolean grantFeat(ResourceLocation feat) {
+        Objects.requireNonNull(feat, "feat");
         boolean added = feats.add(feat);
         if (added) {
+            unseenProgress = true;
             progressDirty = true;
         }
         return added;
+    }
+
+    /**
+     * Takes a feat back. Returns true when the player had it. Only {@code /sorcery feat revoke}
+     * uses this, to undo a test grant or a mistyped id.
+     */
+    public boolean revokeFeat(ResourceLocation feat) {
+        boolean removed = feats.remove(feat);
+        if (removed) {
+            progressDirty = true;
+        }
+        return removed;
     }
 
     /** Ticks of real combat spent while the technique was at {@code stage}. 20 ticks are one second. */
@@ -312,6 +339,26 @@ public final class SorceryData {
             combatTicks.put(stage, ticks);
         } else {
             combatTicks.remove(stage);
+        }
+    }
+
+    /**
+     * True while the Sorcery book has progress the player has not looked at yet. It shows the
+     * "!" icon (step 7.4).
+     * <p>
+     * The data sets it by itself whenever a CE step opens, a feat is granted or the technique
+     * stage goes up, so no feature can forget it. Opening the book clears it, see
+     * {@link #markBookSeen}.
+     */
+    public boolean hasUnseenProgress() {
+        return unseenProgress;
+    }
+
+    /** The player has looked at the book: nothing in it is new any more. */
+    public void markBookSeen() {
+        if (unseenProgress) {
+            unseenProgress = false;
+            progressDirty = true;
         }
     }
 
@@ -398,6 +445,7 @@ public final class SorceryData {
         techniqueStage = TechniqueStage.NONE;
         feats.clear();
         combatTicks.clear();
+        unseenProgress = false;
         buffer = 0.0F;
         flow = 0.0F;
         spark = 0.0F;
@@ -443,7 +491,7 @@ public final class SorceryData {
         return viewDirty;
     }
 
-    /** True when the part only the player's own client gets (CE steps, feats, relic, path choice) has changed. */
+    /** True when the part only the player's own client gets (CE steps, feats, relic, path choice, the book's "unseen progress" flag) has changed. */
     public boolean needsProgressSync() {
         return progressDirty;
     }
@@ -458,12 +506,12 @@ public final class SorceryData {
      * Builds the read-only copy that is sent to clients.
      *
      * @param withProgress true for the player's own client, which also gets CE steps, feats, the
-     *                     relic flag and the path choice flag. Other players get only: path, cursed
-     *                     energy, Buffer, stage and the Divergent Fist flag.
+     *                     relic flag, the path choice flag and the "unseen progress" flag. Other players
+     *                     get only: path, cursed energy, Buffer, stage and the Divergent Fist flag.
      */
     public SorceryView toView(boolean withProgress) {
         Optional<SorceryView.Progress> progress = withProgress
-            ? Optional.of(new SorceryView.Progress(ceSteps, feats, relicEaten, pathChosen))
+            ? Optional.of(new SorceryView.Progress(ceSteps, feats, relicEaten, pathChosen, unseenProgress))
             : Optional.empty();
         return new SorceryView(path, cursedEnergy, buffer, techniqueStage, usesDivergentFist(), progress);
     }
@@ -480,8 +528,9 @@ public final class SorceryData {
         return Math.max(0.0F, Math.min(1.0F, value));
     }
 
+    /** Never negative. NaN and infinity (for example from a division by zero) become 0. */
     private static float atLeastZero(float value) {
-        if (Float.isNaN(value)) {
+        if (!Float.isFinite(value)) {
             return 0.0F;
         }
         return Math.max(0.0F, value);
