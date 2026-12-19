@@ -82,6 +82,7 @@ From the first version of this mod (2025), as checks for any player-data code:
 | `docs/roadmap-v0.1.md` | Any step: its row is the brief, section 14 holds open design questions and their defaults |
 | `ROADMAP.md` | Questions about who does what in the step loop |
 | `docs/research/epic-fight-guide.md` | Using an Epic Fight API: skills, movesets, damage hooks, entity patches |
+| `docs/checks.md` | Registering a key, adding anything to an Epic Fight menu, testing beside Great Swordsman |
 | `docs/research/bare-hand-divergent-fist.md` | Step 3.1, the bare-hand mixin |
 | `docs/research/vfx-guide.md` and `docs/research/vfx/` | Effects work: Black Flash, Zone aura, hit-stop, Lodestone |
 | `docs/animations.md` | Touching a clip under `animmodels/`; after a Blender export, run `tools/clean_animations.py` as section 5 says |

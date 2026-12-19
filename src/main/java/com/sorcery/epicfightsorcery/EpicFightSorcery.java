@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery;
 
+import com.sorcery.epicfightsorcery.book.SorceryBook;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryItemPresets;
 import com.sorcery.epicfightsorcery.registry.SorceryMovesets;
@@ -38,6 +39,9 @@ public class EpicFightSorcery {
         modEventBus.addListener(SorceryAnimations::registerAnimations);
         SorceryMovesets.REGISTRY.register(modEventBus);
         SorceryItemPresets.REGISTRY.register(modEventBus);
+
+        // The Sorcery book: its packets, the server-side path choice and its test commands.
+        SorceryBook.init(modEventBus);
 
         // TODO: register entity patches (EntityPatchRegistryEvent) and skills
         // on modEventBus as the addon grows. See
