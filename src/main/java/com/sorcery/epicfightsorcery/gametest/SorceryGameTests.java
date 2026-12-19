@@ -1,8 +1,13 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.registry.SorceryEntities;
+import com.sorcery.epicfightsorcery.registry.SorceryTags;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -43,5 +48,33 @@ public final class SorceryGameTests {
         helper.assertTrue(ModList.get().isLoaded(EpicFightSorcery.MOD_ID), "Epic Fight: Sorcery is not loaded");
         helper.assertTrue(ModList.get().isLoaded("epicfight"), "Epic Fight is not loaded");
         helper.succeed();
+    }
+
+    /**
+     * The Cursed mobs are in the tags the game reads, in a running server.
+     * <p>
+     * Since Minecraft 1.20.5 "undead" and "arthropod" come from entity type tags, not from the
+     * Java class, so a Cursed Zombie is undead only because data/minecraft/tags/entity_type/
+     * zombies.json lists it. A unit test can read that file; only a running server shows that the
+     * game accepted it. If a tag file is broken or an id has a typo, this test fails, and in game
+     * the mob would drown, ignore Smite or drop no relic.
+     */
+    @GameTest(template = "empty")
+    public static void cursedMobsAreInTheirTags(GameTestHelper helper) {
+        assertInTag(helper, SorceryEntities.CURSED_ZOMBIE.get(), EntityTypeTags.UNDEAD);
+        assertInTag(helper, SorceryEntities.CURSED_HUSK.get(), EntityTypeTags.UNDEAD);
+        assertInTag(helper, SorceryEntities.CURSED_SKELETON.get(), EntityTypeTags.UNDEAD);
+        assertInTag(helper, SorceryEntities.CURSED_SPIDER.get(), EntityTypeTags.ARTHROPOD);
+
+        // The relic drop and the spawn rules find the mobs through the mod's own tag.
+        assertInTag(helper, SorceryEntities.CURSED_ZOMBIE.get(), SorceryTags.CURSED_MOBS);
+        assertInTag(helper, SorceryEntities.CURSED_HUSK.get(), SorceryTags.CURSED_MOBS);
+        assertInTag(helper, SorceryEntities.CURSED_SKELETON.get(), SorceryTags.CURSED_MOBS);
+        assertInTag(helper, SorceryEntities.CURSED_SPIDER.get(), SorceryTags.CURSED_MOBS);
+        helper.succeed();
+    }
+
+    private static void assertInTag(GameTestHelper helper, EntityType<?> type, TagKey<EntityType<?>> tag) {
+        helper.assertTrue(type.is(tag), EntityType.getKey(type) + " is not in the tag #" + tag.location());
     }
 }

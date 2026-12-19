@@ -10,7 +10,8 @@ GameTest fails. Two things it does not notice:
      and starts without the loot table, recipe or tag.
 
 This script fails in both cases. Errors that do not mention this mod (other
-mods, Minecraft itself) are listed but do not fail the run.
+mods, Minecraft itself) and warnings that do mention it are listed but do not
+fail the run.
 
 Usage:  python3 tools/ci/check_server_log.py run/logs/latest.log
 """
@@ -24,6 +25,10 @@ OURS = ("epicfight_sorcery", "com.sorcery.")
 # A log entry starts with "[time] [thread/LEVEL]"; the lines after it (a stack trace) belong to it.
 ENTRY_START = re.compile(r"^\[[^\]]*\] \[[^\]]*/(?P<level>[A-Z]+)\]")
 TESTS_PASSED = re.compile(r"All (\d+) required tests passed")
+# Errors every fresh server logs. They say nothing about any mod.
+HARMLESS = (
+    "Failed to load properties from file: server.properties",  # the file does not exist before the first start
+)
 
 
 def read_entries(text):
@@ -46,9 +51,11 @@ def main():
     entries = read_entries(path.read_text(encoding="utf-8", errors="replace"))
 
     passed = [int(m.group(1)) for _, text in entries for m in [TESTS_PASSED.search(text)] if m]
-    errors = [text for level, text in entries if level in ("ERROR", "FATAL")]
+    errors = [text for level, text in entries
+              if level in ("ERROR", "FATAL") and not any(known in text for known in HARMLESS)]
     ours = [text for text in errors if any(mark in text for mark in OURS)]
     others = [text for text in errors if text not in ours]
+    warnings = [text for level, text in entries if level == "WARN" and any(mark in text for mark in OURS)]
 
     problems = []
     if not passed or passed[-1] < 1:
@@ -62,6 +69,9 @@ def main():
     lines += ["- **%s**" % p for p in problems]
     if ours:
         lines += ["", "Errors about this mod:", "", "```"] + [text[:2000] for text in ours[:20]] + ["```"]
+    if warnings:
+        lines += ["", "%d warning(s) mention this mod. They do not fail the check, but read them:" % len(warnings), "", "```"]
+        lines += [text.splitlines()[0][:300] for text in warnings[:10]] + ["```"]
     if others:
         lines += ["", "%d error(s) in the log are not about this mod and do not fail the check. First lines:" % len(others), "", "```"]
         lines += [text.splitlines()[0][:300] for text in others[:10]] + ["```"]

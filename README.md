@@ -80,6 +80,8 @@ On Windows, run `gradlew.bat build` instead. Gradle downloads NeoForge, Minecraf
 | `./gradlew runClient` | Starts a development client with the addon and Epic Fight loaded |
 | `./gradlew runServer` | Starts a development dedicated server |
 | `./gradlew runData` | Runs the data generators into `src/generated/resources/` |
+| `./gradlew runGameTestServer` | Starts a dedicated server with no window, runs the GameTests and stops |
+| `python3 tools/ci/check_repo.py` | Reads the resource and data files for mistakes the build cannot see. Needs only Python |
 
 All version numbers live in `gradle.properties`. The dev runtime also includes a few performance mods (Sodium, Lithium, FerriteCore and others) to make testing smoother; the addon itself depends only on Epic Fight.
 
@@ -101,6 +103,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── world/                       # natural spawning of Cursed mobs, set-up of milestone M5
 ├── awakening/                   # the awakening kill and Reinforcement
 ├── client/                      # client-only code: book screen, mob renderers, /sorceryview
+├── gametest/                    # tests that run inside a dedicated server (./gradlew runGameTestServer)
 └── registry/                    # animations, movesets, item presets, attachments, items, entities, tags
 src/test/java/                   # unit tests, run by ./gradlew build
 src/main/resources/
