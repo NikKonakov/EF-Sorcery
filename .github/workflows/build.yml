@@ -48,15 +48,18 @@ jobs:
       - name: Build and test
         shell: bash
         run: |
+          # The "if" below must see gradlew's exit code, not tee's. "shell: bash" already turns
+          # this on; the line keeps it on if someone removes that.
+          set -o pipefail
           log="$RUNNER_TEMP/gradle-build.log"
           # What Gradle prints when a download fails for a reason outside this repository.
-          network_trouble='Received status code (429|5[0-9][0-9])|Too Many Requests|Read timed out|Connect timed out|Connection reset|Connection refused'
+          network_trouble='Received status code (429|5[0-9][0-9])|HTTP response code: (429|5[0-9][0-9])|Too Many Requests|Read timed out|Connect(ion)? timed out|Connection reset|Connection refused|UnknownHostException|Name or service not known|SSLHandshakeException|Premature EOF'
           for attempt in 1 2 3; do
             if ./gradlew build --no-daemon 2>&1 | tee "$log"; then
               exit 0
             fi
             if ! grep -Eq "$network_trouble" "$log"; then
-              echo "::error::The build failed in the code or the tests. Read the Gradle output above."
+              echo "::error::The build failed and no download error was found in the output. Most likely the code or a test. Read the Gradle output above."
               exit 1
             fi
             if [ "$attempt" -lt 3 ]; then

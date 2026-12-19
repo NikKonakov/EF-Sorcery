@@ -8,7 +8,8 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Client to server: "the player opened the book". The server then clears
- * the "something new" flag, which hides the "!" icon. It carries no data.
+ * the "unseen progress" flag in the player data, which hides the "!" icon.
+ * It carries no data.
  */
 public record BookOpenedPayload() implements CustomPacketPayload {
 

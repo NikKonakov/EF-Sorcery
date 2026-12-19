@@ -6,14 +6,18 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
-import net.minecraft.network.FriendlyByteBuf;
+import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.data.SorceryPath;
+import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Everything the book shows for one player, as one read-only snapshot.
  * <p>
- * The server builds it from the player's data and sends it to that player;
- * the client only draws it. It is not the saved data: saving is the job of
- * step 1.2 (player data).
+ * It is not stored and not sent anywhere. The client builds it with
+ * {@link #fromView} from the copy of the player data that the server sent
+ * (see {@code SorceryView}), and the screen only draws it.
  *
  * @param path       the player's path; Human until they choose or awaken
  * @param pathChosen true once the one-time choice on the Path tab was used
@@ -36,13 +40,38 @@ public record BookState(
     public static final BookState EMPTY =
             new BookState(SorceryPath.HUMAN, false, Set.of(), TechniqueStage.NONE, List.of(), false);
 
-    /** A sane upper limit when reading the feat list from the network. */
-    private static final int MAX_FEATS = 512;
-
     public BookState {
         // Defensive copies, so a snapshot can never change after it was made.
         ceSteps = ceSteps.isEmpty() ? Set.of() : Collections.unmodifiableSet(EnumSet.copyOf(ceSteps));
         feats = List.copyOf(feats);
+    }
+
+    /**
+     * Builds the book's snapshot from what this client knows about its own player.
+     * <p>
+     * Path and stage are in every view. CE steps, done feats, the path choice
+     * flag and the "something new" flag are in the view's progress part, which
+     * the server sends only to the player they belong to. Until that part has
+     * arrived, the book shows them as "nothing yet".
+     */
+    public static BookState fromView(SorceryView view) {
+        Set<CeStep> steps = Set.of();
+        Set<ResourceLocation> doneFeats = Set.of();
+        boolean pathChosen = false;
+        boolean hasNew = false;
+        if (view.progress().isPresent()) {
+            SorceryView.Progress progress = view.progress().get();
+            steps = progress.ceSteps();
+            doneFeats = progress.feats();
+            pathChosen = progress.pathChosen();
+            hasNew = progress.unseenProgress();
+        }
+
+        List<BookFeat> feats = new ArrayList<>();
+        for (ResourceLocation id : BookFeats.ALL) {
+            feats.add(new BookFeat(id, doneFeats.contains(id)));
+        }
+        return new BookState(view.path(), pathChosen, steps, view.techniqueStage(), feats, hasNew);
     }
 
     public boolean isSorcerer() {
@@ -59,54 +88,11 @@ public record BookState(
         return count;
     }
 
-    public BookState withHasNew(boolean newValue) {
-        return new BookState(this.path, this.pathChosen, this.ceSteps, this.stage, this.feats, newValue);
-    }
-
-    /** Writes the snapshot to a packet. {@link #read} must read in the same order. */
-    public void write(FriendlyByteBuf buf) {
-        buf.writeEnum(this.path);
-        buf.writeBoolean(this.pathChosen);
-
-        // The open CE steps as one byte: bit 0 = Reinforcement, bit 1 = CE Guard, ...
-        int stepBits = 0;
-        for (CeStep step : this.ceSteps) {
-            stepBits |= 1 << step.ordinal();
-        }
-        buf.writeByte(stepBits);
-
-        buf.writeEnum(this.stage);
-
-        buf.writeVarInt(this.feats.size());
-        for (BookFeat feat : this.feats) {
-            buf.writeResourceLocation(feat.id());
-            buf.writeBoolean(feat.done());
-        }
-
-        buf.writeBoolean(this.hasNew);
-    }
-
-    public static BookState read(FriendlyByteBuf buf) {
-        SorceryPath path = buf.readEnum(SorceryPath.class);
-        boolean pathChosen = buf.readBoolean();
-
-        int stepBits = buf.readByte();
-        Set<CeStep> steps = EnumSet.noneOf(CeStep.class);
-        for (CeStep step : CeStep.values()) {
-            if ((stepBits & (1 << step.ordinal())) != 0) {
-                steps.add(step);
-            }
-        }
-
-        TechniqueStage stage = buf.readEnum(TechniqueStage.class);
-
-        int featCount = Math.min(buf.readVarInt(), MAX_FEATS);
-        List<BookFeat> feats = new ArrayList<>(featCount);
-        for (int i = 0; i < featCount; i++) {
-            feats.add(new BookFeat(buf.readResourceLocation(), buf.readBoolean()));
-        }
-
-        boolean hasNew = buf.readBoolean();
-        return new BookState(path, pathChosen, steps, stage, feats, hasNew);
+    /**
+     * True when the ladder shows {@code stage} as reached: the player's stage
+     * is this one or a later one. The starting stage NONE is never "reached".
+     */
+    public boolean hasReached(TechniqueStage stage) {
+        return stage != TechniqueStage.NONE && this.stage.isAtLeast(stage);
     }
 }

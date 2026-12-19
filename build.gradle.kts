@@ -104,3 +104,37 @@ tasks.processResources {
 tasks.withType<JavaCompile> {
     options.encoding = "UTF-8"
 }
+
+// ---------------------------------------------------------------------------
+// Unit tests (JUnit 5). "gradlew build" runs them; a failing test fails the build.
+// ---------------------------------------------------------------------------
+val junitVersion: String by project
+
+repositories {
+    // JUnit comes from Maven Central. The filter makes sure nothing else is looked up there,
+    // so every other dependency keeps coming from the repositories it came from before.
+    mavenCentral {
+        content {
+            includeGroupByRegex("org\\.junit.*")
+            includeGroup("org.opentest4j")
+            includeGroup("org.apiguardian")
+        }
+    }
+}
+
+neoForge {
+    // Puts Minecraft and NeoForge on the classpath of src/test/java too. By default only
+    // src/main/java sees them, and the tests use codecs, ResourceLocation and ModConfigSpec.
+    // The tests do not start the game.
+    addModdingDependenciesTo(sourceSets.test.get())
+}
+
+dependencies {
+    testImplementation(platform("org.junit:junit-bom:$junitVersion"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
+}

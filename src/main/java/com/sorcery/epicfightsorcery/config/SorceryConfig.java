@@ -1,0 +1,316 @@
+package com.sorcery.epicfightsorcery.config;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * Every tunable gameplay number of the mod in one place (roadmap step 1.5). The keys and
+ * defaults come from section 12 of the game design doc, so a balance change needs no rebuild.
+ * The Cursed mob strength, awakening and Reinforcement keys were added by milestone M5 and are
+ * not in the design doc's list yet; {@code SorceryConfigTest} names them.
+ * <p>
+ * This is a NeoForge <b>server</b> config: the file is {@code config/epicfight_sorcery-server.toml},
+ * the server's copy is sent to every client that joins, and NeoForge re-reads it when the file
+ * changes. A server config is only loaded while a world is running, so call {@code get()} on a
+ * value from game code and not while the game is still starting.
+ * <p>
+ * Read a value like this: {@code SorceryConfig.ZONE_BASE_SECONDS.get()}.
+ * <p>
+ * Values marked "Playtest" in the design doc have a first guess here, and their comment says so.
+ * Step 8.1 replaces the guesses.
+ */
+public final class SorceryConfig {
+    private SorceryConfig() {}
+
+    /** The balance profile. Only {@link #PVE} has values in v0.1; the PvP slot exists and is empty. */
+    public enum BalanceProfile {
+        PVE,
+        PVP
+    }
+
+    /** Every value in the order it was defined, for {@code /sorcery config} and for the tests. */
+    private static final List<ModConfigSpec.ConfigValue<?>> ALL = new ArrayList<>();
+
+    // ---- balance ----
+    public static final ModConfigSpec.EnumValue<BalanceProfile> BALANCE_PROFILE;
+
+    // ---- armor: the price of being a Sorcerer ----
+    public static final ModConfigSpec.IntValue ARMOR_FREE_POINTS;
+    public static final ModConfigSpec.IntValue ARMOR_FULL_PENALTY_POINTS;
+    public static final ModConfigSpec.DoubleValue ARMOR_MAX_PENALTY;
+
+    // ---- ce: where cursed energy comes from ----
+    public static final ModConfigSpec.DoubleValue CE_GAIN_ON_HIT_DEALT;
+    public static final ModConfigSpec.DoubleValue CE_GAIN_ON_HIT_TAKEN;
+    public static final ModConfigSpec.DoubleValue CE_REGEN_OUT_OF_COMBAT;
+
+    // ---- buffer ----
+    public static final ModConfigSpec.DoubleValue BUFFER_LEAK_PER_SECOND;
+    public static final ModConfigSpec.DoubleValue BUFFER_CHARGE_SPEED_IN_COMBAT;
+
+    // ---- weapon ----
+    public static final ModConfigSpec.DoubleValue WEAPON_EFFICIENCY;
+    public static final ModConfigSpec.IntValue WEAPON_EXTRA_DURABILITY_LOSS;
+
+    // ---- CE track feats ----
+    public static final ModConfigSpec.DoubleValue GUARD_FEAT_HP_FRACTION;
+    public static final ModConfigSpec.DoubleValue RUSH_FEAT_WINDOW_SECONDS;
+    public static final ModConfigSpec.IntValue RUSH_FEAT_MIN_ENEMIES;
+
+    // ---- flow ----
+    public static final ModConfigSpec.DoubleValue FLOW_LOSS_PER_HP_FRACTION;
+    public static final ModConfigSpec.DoubleValue FLOW_DODGE_GAIN;
+    public static final ModConfigSpec.DoubleValue FLOW_GRACE_SECONDS;
+    public static final ModConfigSpec.DoubleValue FLOW_DECAY_PER_SECOND;
+
+    // ---- zone ----
+    public static final ModConfigSpec.DoubleValue ZONE_BASE_SECONDS;
+    public static final ModConfigSpec.DoubleValue ZONE_CHAIN_SECONDS;
+    public static final ModConfigSpec.IntValue ZONE_MAX_CHAINS;
+    public static final ModConfigSpec.DoubleValue ZONE_RING_WINDOW_SECONDS;
+
+    // ---- divergent fist ----
+    public static final ModConfigSpec.DoubleValue DIVERGENT_DELAY_SECONDS;
+
+    // ---- technique ladder gates ----
+    public static final ModConfigSpec.IntValue LADDER_CONTROL_SPARK_KILLS;
+    public static final ModConfigSpec.IntValue LADDER_CONTROL_COMBAT_MINUTES;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> LADDER_MASTERY_ADVANCEMENTS;
+    public static final ModConfigSpec.BooleanValue LADDER_MASTERY_CURSED_MOB_KILL;
+    public static final ModConfigSpec.IntValue LADDER_MASTERY_COMBAT_MINUTES;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> LADDER_MAXIMUM_ADVANCEMENTS;
+    public static final ModConfigSpec.IntValue LADDER_MAXIMUM_COMBAT_MINUTES;
+
+    // ---- technique system ----
+    public static final ModConfigSpec.IntValue TECHNIQUE_POINT_BUDGET;
+
+    // ---- cursed mobs ----
+    public static final ModConfigSpec.DoubleValue CURSED_MOB_CHANCE_WORLD;
+    public static final ModConfigSpec.DoubleValue CURSED_MOB_CHANCE_STRUCTURES;
+    public static final ModConfigSpec.DoubleValue CURSED_MOB_HEALTH_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue CURSED_MOB_DAMAGE_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue CURSED_MOB_SPEED_MULTIPLIER;
+    /** Id of the status effect every Cursed mob carries, or an empty text for none. */
+    public static final ModConfigSpec.ConfigValue<String> CURSED_MOB_BUFF_EFFECT;
+    /** Level of that effect, counted from 0: 0 = level I, 1 = level II. */
+    public static final ModConfigSpec.IntValue CURSED_MOB_BUFF_AMPLIFIER;
+
+    // ---- awakening and Reinforcement (milestone M5; not in the design doc's key list yet) ----
+    public static final ModConfigSpec.DoubleValue AWAKENING_HP_FRACTION;
+    public static final ModConfigSpec.DoubleValue REINFORCEMENT_FIST_DAMAGE_MULTIPLIER;
+
+    /** The finished description of the file. The mod constructor registers it with NeoForge. */
+    public static final ModConfigSpec SPEC;
+
+    static {
+        // push("armor") opens a section, so the next key is written as armor.freePoints; pop()
+        // closes it. In the file a section looks like [armor].
+        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+
+        builder.push("balance");
+        BALANCE_PROFILE = track(builder
+            .comment("Which set of balance values is used. Only PVE has values in v0.1.")
+            .defineEnum("profile", BalanceProfile.PVE));
+        builder.pop();
+
+        builder.comment("Cursed energy weakens in armor heavier than leather.").push("armor");
+        ARMOR_FREE_POINTS = track(builder
+            .comment("Armor points up to which cursed energy keeps full strength (a full leather set has 7).")
+            .defineInRange("freePoints", 7, 0, 30));
+        ARMOR_FULL_PENALTY_POINTS = track(builder
+            .comment("Armor points at which the penalty is at its maximum (a full diamond set has 20).")
+            .defineInRange("fullPenaltyPoints", 20, 1, 30));
+        ARMOR_MAX_PENALTY = track(builder
+            .comment("Share of cursed energy strength lost at fullPenaltyPoints. 0.70 leaves 30%.")
+            .defineInRange("maxPenalty", 0.70, 0.0, 1.0));
+        builder.pop();
+
+        builder.comment("Where cursed energy comes from.").push("ce");
+        CE_GAIN_ON_HIT_DEALT = track(builder
+            .comment("Cursed energy gained per point of damage dealt. Playtest value: first guess.")
+            .defineInRange("gainOnHitDealt", 1.0, 0.0, 1000.0));
+        CE_GAIN_ON_HIT_TAKEN = track(builder
+            .comment("Cursed energy gained per point of damage taken. Keep it below gainOnHitDealt. Playtest value: first guess.")
+            .defineInRange("gainOnHitTaken", 0.5, 0.0, 1000.0));
+        CE_REGEN_OUT_OF_COMBAT = track(builder
+            .comment("Cursed energy regenerated per second out of combat. Very slow by design. Playtest value: first guess.")
+            .defineInRange("regenOutOfCombat", 0.05, 0.0, 1000.0));
+        builder.pop();
+
+        builder.comment("The Buffer holds a charge for the next hit. It is measured from 0 (empty) to 1 (full).").push("buffer");
+        BUFFER_LEAK_PER_SECOND = track(builder
+            .comment("Share of a full Buffer that leaks away per second. Slow by design. Playtest value: first guess.")
+            .defineInRange("leakPerSecond", 0.02, 0.0, 1.0));
+        BUFFER_CHARGE_SPEED_IN_COMBAT = track(builder
+            .comment("Share of a full Buffer charged per second while in combat. Faster than out of combat. Playtest value: first guess.")
+            .defineInRange("chargeSpeedInCombat", 0.5, 0.0, 20.0));
+        builder.pop();
+
+        builder.comment("A weapon infused with cursed energy, compared with fists.").push("weapon");
+        WEAPON_EFFICIENCY = track(builder
+            .comment("Strength of a charged weapon hit compared with a charged fist hit (1.0 = equal). Playtest value: first guess.")
+            .defineInRange("efficiency", 0.6, 0.0, 1.0));
+        WEAPON_EXTRA_DURABILITY_LOSS = track(builder
+            .comment("Extra durability a weapon loses on a charged hit. Playtest value: first guess.")
+            .defineInRange("extraDurabilityLoss", 2, 0, 1000));
+        builder.pop();
+
+        builder.push("guard");
+        builder.push("feat");
+        GUARD_FEAT_HP_FRACTION = track(builder
+            .comment("CE Guard feat: survive, while blocking, a hit worth more than this share of your max health.")
+            .defineInRange("hpFraction", 0.5, 0.0, 1.0));
+        builder.pop();
+        builder.pop();
+
+        builder.push("rush");
+        builder.push("feat");
+        RUSH_FEAT_WINDOW_SECONDS = track(builder
+            .comment("CE Rush feat: seconds after a dodge in which the hit must land.")
+            .defineInRange("windowSeconds", 1.0, 0.05, 60.0));
+        RUSH_FEAT_MIN_ENEMIES = track(builder
+            .comment("CE Rush feat: how many enemies must be near.")
+            .defineInRange("minEnemies", 3, 1, 100));
+        builder.pop();
+        builder.pop();
+
+        builder.comment("The hidden Flow meter, from 0 to 1. A full meter allows a Black Flash.").push("flow");
+        FLOW_LOSS_PER_HP_FRACTION = track(builder
+            .comment("Flow lost per share of max health taken in one hit. 1.8 means a hit worth a third of your health costs 60%.")
+            .defineInRange("lossPerHpFraction", 1.8, 0.0, 100.0));
+        FLOW_DODGE_GAIN = track(builder
+            .comment("Flow gained by an Epic Fight dodge.")
+            .defineInRange("dodgeGain", 0.05, 0.0, 1.0));
+        FLOW_GRACE_SECONDS = track(builder
+            .comment("Seconds without a hit before Flow starts to drain.")
+            .defineInRange("graceSeconds", 3.0, 0.0, 600.0));
+        FLOW_DECAY_PER_SECOND = track(builder
+            .comment("Flow drained per second after the grace time.")
+            .defineInRange("decayPerSecond", 0.05, 0.0, 1.0));
+        builder.pop();
+
+        builder.comment("The Zone after a Black Flash. 7.2 s is 3 bars at 100 BPM, 2.4 s is 1 bar.").push("zone");
+        ZONE_BASE_SECONDS = track(builder
+            .comment("Length of the Zone in seconds.")
+            .defineInRange("baseSeconds", 7.2, 0.05, 600.0));
+        ZONE_CHAIN_SECONDS = track(builder
+            .comment("Seconds each chained Black Flash adds.")
+            .defineInRange("chainSeconds", 2.4, 0.0, 600.0));
+        ZONE_MAX_CHAINS = track(builder
+            .comment("How many Black Flashes can be chained in one Zone.")
+            .defineInRange("maxChains", 4, 0, 100));
+        ZONE_RING_WINDOW_SECONDS = track(builder
+            .comment("How close to the mark a hit must land to chain, in seconds. 0.15 s is 3 game ticks.")
+            .defineInRange("ringWindowSeconds", 0.15, 0.05, 5.0));
+        builder.pop();
+
+        builder.push("divergent");
+        DIVERGENT_DELAY_SECONDS = track(builder
+            .comment("Divergent Fist: seconds between the fist landing and the second impact. 0.3 s is 6 game ticks.")
+            .defineInRange("delaySeconds", 0.3, 0.05, 10.0));
+        builder.pop();
+
+        builder.comment("Gates of the technique ladder. Modpack authors can swap in their own advancements and times.").push("ladder");
+        builder.push("control");
+        LADDER_CONTROL_SPARK_KILLS = track(builder
+            .comment("Control stage: kills by Spark needed (or the combat minutes below).")
+            .defineInRange("sparkKills", 5, 0, 10000));
+        LADDER_CONTROL_COMBAT_MINUTES = track(builder
+            .comment("Control stage: minutes of real combat that also open it.")
+            .defineInRange("combatMinutes", 60, 0, 100000));
+        builder.pop();
+        builder.push("mastery");
+        LADDER_MASTERY_ADVANCEMENTS = track(builder
+            .comment("Mastery stage: advancements the player must have. The default is \"Into Fire\".")
+            .defineListAllowEmpty("advancements", List.of("minecraft:nether/obtain_blaze_rod"), () -> "minecraft:story/root", SorceryConfig::isResourceLocation));
+        LADDER_MASTERY_CURSED_MOB_KILL = track(builder
+            .comment("Mastery stage: also require that the player has killed any Cursed mob.")
+            .define("cursedMobKill", true));
+        LADDER_MASTERY_COMBAT_MINUTES = track(builder
+            .comment("Mastery stage: minutes of real combat in the Control stage that also open it.")
+            .defineInRange("combatMinutes", 60, 0, 100000));
+        builder.pop();
+        builder.push("maximum");
+        LADDER_MAXIMUM_ADVANCEMENTS = track(builder
+            .comment("Maximum stage: advancements the player must have. The default is \"The End?\".")
+            .defineListAllowEmpty("advancements", List.of("minecraft:end/root"), () -> "minecraft:story/root", SorceryConfig::isResourceLocation));
+        LADDER_MAXIMUM_COMBAT_MINUTES = track(builder
+            .comment("Maximum stage: minutes of real combat in the Mastery stage that also open it.")
+            .defineInRange("combatMinutes", 120, 0, 100000));
+        builder.pop();
+        builder.pop();
+
+        builder.push("technique");
+        TECHNIQUE_POINT_BUDGET = track(builder
+            .comment("Total of the seven stat letters of a technique (E = 1 up to S = 6).")
+            .defineInRange("pointBudget", 21, 7, 42));
+        builder.pop();
+
+        builder.comment("Cursed mobs: rare cursed versions of vanilla hostile mobs.").push("cursedMob");
+        CURSED_MOB_CHANCE_WORLD = track(builder
+            .comment("Chance (0 to 1) that a zombie, husk, skeleton or spider spawning naturally in the open world is its cursed variant.",
+                "0.005 = 1 in 200. Target: the first one after 1 to 2 hours. Playtest value: first guess.")
+            .defineInRange("chanceWorld", 0.005, 0.0, 1.0));
+        CURSED_MOB_CHANCE_STRUCTURES = track(builder
+            .comment("The same chance for mobs from a monster spawner and for natural spawns inside the structures of the tag",
+                "epicfight_sorcery:cursed_grounds (mineshafts by default). The chance is rolled for every single mob, and every",
+                "Cursed mob drops a relic: 0.2 already puts a Cursed mob into more than half of all spawner bursts of four.",
+                "The design doc wants Cursed mobs 'close to guaranteed' in such places; step 8.1 tunes this in the playtest.",
+                "Playtest value: first guess.")
+            .defineInRange("chanceStructures", 0.2, 0.0, 1.0));
+        CURSED_MOB_HEALTH_MULTIPLIER = track(builder
+            .comment("Max health of a Cursed mob compared with the vanilla mob. 2.0 = double health. Playtest value: first guess.")
+            .defineInRange("healthMultiplier", 2.0, 1.0, 100.0));
+        CURSED_MOB_DAMAGE_MULTIPLIER = track(builder
+            .comment("Attack damage of a Cursed mob compared with the vanilla mob. Playtest value: first guess.")
+            .defineInRange("damageMultiplier", 1.5, 1.0, 100.0));
+        CURSED_MOB_SPEED_MULTIPLIER = track(builder
+            .comment("Movement speed of a Cursed mob compared with the vanilla mob. Playtest value: first guess.")
+            .defineInRange("speedMultiplier", 1.1, 1.0, 3.0));
+        CURSED_MOB_BUFF_EFFECT = track(builder
+            .comment("Status effect every Cursed mob carries for its whole life, as an id like minecraft:resistance. Leave empty for no effect.")
+            .define("buffEffect", "minecraft:resistance"));
+        CURSED_MOB_BUFF_AMPLIFIER = track(builder
+            .comment("Level of that effect, counted from 0: 0 = level I, 1 = level II.")
+            .defineInRange("buffAmplifier", 0, 0, 255));
+        builder.pop();
+
+        builder.comment("Awakening: how a Human becomes a Sorcerer.").push("awakening");
+        AWAKENING_HP_FRACTION = track(builder
+            .comment("After eating a relic, the awakening kill must happen at or below this share of max health. 0.5 = half.")
+            .defineInRange("hpFraction", 0.5, 0.0, 1.0));
+        builder.pop();
+
+        builder.comment("Reinforcement: the passive every Sorcerer gets at awakening.").push("reinforcement");
+        REINFORCEMENT_FIST_DAMAGE_MULTIPLIER = track(builder
+            .comment("Bare-fist damage of a Sorcerer compared with a Human. 1.25 = 25% more. Playtest value: first guess.")
+            .defineInRange("fistDamageMultiplier", 1.25, 1.0, 100.0));
+        builder.pop();
+
+        SPEC = builder.build();
+    }
+
+    /** Every config value, in file order. */
+    public static List<ModConfigSpec.ConfigValue<?>> all() {
+        return Collections.unmodifiableList(ALL);
+    }
+
+    /** The full dotted name of a value, for example {@code zone.baseSeconds}. */
+    public static String keyOf(ModConfigSpec.ConfigValue<?> value) {
+        return String.join(".", value.getPath());
+    }
+
+    /** Remembers a value in {@link #ALL} and hands it back, so a field can be defined in one statement. */
+    private static <V extends ModConfigSpec.ConfigValue<?>> V track(V value) {
+        ALL.add(value);
+        return value;
+    }
+
+    /** Checks one entry of an advancement list: it must be text that is a valid id like {@code minecraft:end/root}. */
+    private static boolean isResourceLocation(Object element) {
+        return element instanceof String text && ResourceLocation.tryParse(text) != null;
+    }
+}
