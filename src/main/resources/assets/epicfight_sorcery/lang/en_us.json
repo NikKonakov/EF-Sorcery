@@ -90,5 +90,8 @@
   "item.epicfight_sorcery.cursed_spider_spawn_egg": "Cursed Spider Spawn Egg",
   "entity.epicfight_sorcery.cursed_husk": "Cursed Husk",
   "entity.epicfight_sorcery.cursed_skeleton": "Cursed Skeleton",
-  "entity.epicfight_sorcery.cursed_spider": "Cursed Spider"
+  "entity.epicfight_sorcery.cursed_spider": "Cursed Spider",
+
+  "title.epicfight_sorcery.awakening": "Awakened",
+  "subtitle.epicfight_sorcery.awakening": "Cursed energy answers your fists."
 }

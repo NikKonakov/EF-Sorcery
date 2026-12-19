@@ -1,5 +1,7 @@
 package com.sorcery.epicfightsorcery.world;
 
+import com.sorcery.epicfightsorcery.awakening.Awakening;
+import com.sorcery.epicfightsorcery.awakening.Reinforcement;
 import com.sorcery.epicfightsorcery.command.AwakeningCommand;
 import com.sorcery.epicfightsorcery.config.SorceryWorldConfig;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
@@ -32,11 +34,13 @@ public final class SorceryWorld {
         modEventBus.addListener(SorceryEntities::registerArmatures);
 
         // Epic Fight's own event system. It asks for entity patches during
-        // common setup, so the listener has to be added this early.
+        // common setup, so the listeners have to be added this early.
         EpicFightEventHooks.Registry.ENTITY_PATCH.registerEvent(SorceryEntities::registerEntityPatches);
+        EpicFightEventHooks.Entity.MODIFY_ATTACK_DAMAGE.registerEvent(Reinforcement::onModifyAttackDamage);
 
         // NeoForge.EVENT_BUS carries events of the running game.
         NeoForge.EVENT_BUS.addListener(AwakeningCommand::register);
         NeoForge.EVENT_BUS.addListener(CursedSpawns::onFinalizeSpawn);
+        NeoForge.EVENT_BUS.addListener(Awakening::onLivingDeath);
     }
 }
