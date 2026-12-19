@@ -4,6 +4,8 @@ An addon for Epic Fight on Minecraft 1.21.1 (NeoForge, Java 21). Mod id `epicfig
 
 The author is a junior developer who builds this mod with AI agents and is learning to direct them. He decides the design, reviews every pull request, tests it in game and merges it. Your work is finished when he can review and test it, which is later than when it compiles.
 
+**Before you touch a file, read `docs/agent-coordination.md`.** Several agents work on this repo at once. That file says which agent owns which area, on which branch and pull request. Stay out of another agent's area, and update your own row when you hand work over.
+
 ## One step, one pull request
 
 Work arrives as one step of `docs/roadmap-v0.1.md`, for example "step 1.2". The step's table row is your brief: goal, code and APIs, done when, test on your PC.
