@@ -1,0 +1,538 @@
+package com.sorcery.epicfightsorcery.data;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import net.minecraft.resources.ResourceLocation;
+
+/**
+ * Everything the mod remembers about one player. This is the single store of Sorcery state
+ * (roadmap step 1.2); it exists so that no feature keeps its own copy of the path, cursed energy
+ * or progress.
+ * <p>
+ * It lives on the server as a NeoForge data attachment (see {@code SorceryAttachments}). Other
+ * code reaches it through {@link SorceryPlayers#get} and changes it with the setters here. A
+ * setter that changes something a client draws marks the data as "needs sync", and the player
+ * tick sends the update, so callers never send packets themselves.
+ * <p>
+ * Two groups of values:
+ * <ul>
+ *   <li><b>Progress</b> (path, path choice, cursed energy, relic, CE steps, technique stage,
+ *       feats, combat time, the book's "unseen progress" flag) is permanent: it survives death.</li>
+ *   <li><b>Meters</b> (Buffer, Flow, Spark, Zone) are lost on death, see {@link #clearOnDeath}.</li>
+ * </ul>
+ * Both groups are saved with the player, so logging out and back in changes nothing.
+ * <p>
+ * The class has no game logic and almost no Minecraft types, so it can be unit tested without
+ * starting the game.
+ */
+public final class SorceryData {
+
+    /** Game ticks in one minute. Combat time is counted in ticks and shown in minutes. */
+    public static final int TICKS_PER_MINUTE = 20 * 60;
+
+    // ---- Progress: kept on death ----
+    private SorceryPath path = SorceryPath.HUMAN;
+    private boolean pathChosen;
+    private float cursedEnergy;
+    private boolean relicEaten;
+    private final EnumSet<CeStep> ceSteps = EnumSet.noneOf(CeStep.class);
+    private TechniqueStage techniqueStage = TechniqueStage.NONE;
+    private final LinkedHashSet<ResourceLocation> feats = new LinkedHashSet<>();
+    private final EnumMap<TechniqueStage, Integer> combatTicks = new EnumMap<>(TechniqueStage.class);
+    private boolean unseenProgress;
+
+    // ---- Meters: cleared on death ----
+    private float buffer;
+    private float flow;
+    private float spark;
+    private int zoneTicksLeft;
+    private int zoneChains;
+
+    // ---- Not saved: which parts changed since the last sync ----
+    private boolean viewDirty;
+    private boolean progressDirty;
+
+    /** A new player: Human, no cursed energy, no progress, empty meters. */
+    public SorceryData() {}
+
+    /**
+     * Used only by {@link #CODEC} when a save is loaded. Every value goes through the same
+     * clamping as the setters, so a hand-edited save cannot put a meter at 500%.
+     */
+    private SorceryData(SorceryPath path, boolean pathChosen, float cursedEnergy, boolean relicEaten, List<String> ceStepIds,
+                        TechniqueStage techniqueStage, List<String> featIds, Map<String, Integer> combatTicksByStageId,
+                        boolean unseenProgress, float buffer, float flow, float spark, int zoneTicksLeft, int zoneChains) {
+        this.path = path;
+        this.pathChosen = pathChosen;
+        this.cursedEnergy = atLeastZero(cursedEnergy);
+        this.relicEaten = relicEaten;
+        for (String id : ceStepIds) {
+            // An unknown step name (for example from a newer version of the mod) is skipped.
+            CeStep.byId(id).ifPresent(this.ceSteps::add);
+        }
+        this.techniqueStage = techniqueStage;
+        for (String id : featIds) {
+            // tryParse returns null instead of throwing when the text is not a valid id.
+            ResourceLocation feat = ResourceLocation.tryParse(id);
+            if (feat != null) {
+                this.feats.add(feat);
+            }
+        }
+        combatTicksByStageId.forEach((id, ticks) -> {
+            Optional<TechniqueStage> stage = TechniqueStage.byId(id);
+            if (stage.isPresent() && ticks > 0) {
+                this.combatTicks.put(stage.get(), ticks);
+            }
+        });
+        this.unseenProgress = unseenProgress;
+        this.buffer = fraction(buffer);
+        this.flow = fraction(flow);
+        this.spark = fraction(spark);
+        this.zoneTicksLeft = Math.max(0, zoneTicksLeft);
+        this.zoneChains = this.zoneTicksLeft > 0 ? Math.max(0, zoneChains) : 0;
+    }
+
+    // =====================================================================
+    // Saving
+    // =====================================================================
+
+    private static final Codec<SorceryPath> PATH_CODEC =
+        Codec.STRING.xmap(id -> SorceryPath.byId(id).orElse(SorceryPath.HUMAN), SorceryPath::id);
+
+    private static final Codec<TechniqueStage> STAGE_CODEC =
+        Codec.STRING.xmap(id -> TechniqueStage.byId(id).orElse(TechniqueStage.NONE), TechniqueStage::id);
+
+    /**
+     * How the data is written to and read from the player's save file.
+     * <p>
+     * Each line names its key once, and that one name is used for both writing and reading. This
+     * is what prevents the 2025 bug where cursed energy was saved under one key and loaded from
+     * another, so it came back as 0.
+     * <p>
+     * {@code lenientOptionalFieldOf} means: if the key is missing or holds garbage, use the
+     * default instead of failing. NeoForge throws when an attachment fails to load, which would
+     * lock a player out of the world, so a broken value falls back to its default here.
+     * <p>
+     * NeoForge also uses this codec to copy the data to the new player entity on respawn (it
+     * writes and re-reads it), so a field that is missing here is lost on death as well as on
+     * relog. {@code SorceryDataTest} fails if a field is left out.
+     */
+    public static final Codec<SorceryData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+        PATH_CODEC.lenientOptionalFieldOf("path", SorceryPath.HUMAN).forGetter(data -> data.path),
+        Codec.BOOL.lenientOptionalFieldOf("path_chosen", false).forGetter(data -> data.pathChosen),
+        Codec.FLOAT.lenientOptionalFieldOf("cursed_energy", 0.0F).forGetter(data -> data.cursedEnergy),
+        Codec.BOOL.lenientOptionalFieldOf("relic_eaten", false).forGetter(data -> data.relicEaten),
+        Codec.STRING.listOf().lenientOptionalFieldOf("ce_steps", List.of()).forGetter(SorceryData::ceStepIds),
+        STAGE_CODEC.lenientOptionalFieldOf("technique_stage", TechniqueStage.NONE).forGetter(data -> data.techniqueStage),
+        Codec.STRING.listOf().lenientOptionalFieldOf("feats", List.of()).forGetter(SorceryData::featIds),
+        Codec.unboundedMap(Codec.STRING, Codec.INT).lenientOptionalFieldOf("combat_ticks", Map.of()).forGetter(SorceryData::combatTicksByStageId),
+        Codec.BOOL.lenientOptionalFieldOf("unseen_progress", false).forGetter(data -> data.unseenProgress),
+        Codec.FLOAT.lenientOptionalFieldOf("buffer", 0.0F).forGetter(data -> data.buffer),
+        Codec.FLOAT.lenientOptionalFieldOf("flow", 0.0F).forGetter(data -> data.flow),
+        Codec.FLOAT.lenientOptionalFieldOf("spark", 0.0F).forGetter(data -> data.spark),
+        Codec.INT.lenientOptionalFieldOf("zone_ticks_left", 0).forGetter(data -> data.zoneTicksLeft),
+        Codec.INT.lenientOptionalFieldOf("zone_chains", 0).forGetter(data -> data.zoneChains)
+    ).apply(instance, SorceryData::new));
+
+    private List<String> ceStepIds() {
+        List<String> ids = new ArrayList<>();
+        for (CeStep step : ceSteps) {
+            ids.add(step.id());
+        }
+        return ids;
+    }
+
+    private List<String> featIds() {
+        List<String> ids = new ArrayList<>();
+        for (ResourceLocation feat : feats) {
+            ids.add(feat.toString());
+        }
+        return ids;
+    }
+
+    private Map<String, Integer> combatTicksByStageId() {
+        Map<String, Integer> byId = new LinkedHashMap<>();
+        combatTicks.forEach((stage, ticks) -> byId.put(stage.id(), ticks));
+        return byId;
+    }
+
+    // =====================================================================
+    // Progress
+    // =====================================================================
+
+    public SorceryPath getPath() {
+        return path;
+    }
+
+    /** Sets the path and nothing else. To make a player a Sorcerer the normal way, use {@link #awaken}. */
+    public void setPath(SorceryPath newPath) {
+        // A null would be stored without complaint and then break the save of this player.
+        Objects.requireNonNull(newPath, "newPath");
+        if (path != newPath) {
+            path = newPath;
+            viewDirty = true;
+        }
+    }
+
+    public boolean isSorcerer() {
+        return path == SorceryPath.SORCERER;
+    }
+
+    /**
+     * True once the player has used the one-time path choice in the book (step 7.2). Awakening
+     * through a relic does not set it; only the book's choice does.
+     */
+    public boolean hasChosenPath() {
+        return pathChosen;
+    }
+
+    public void setPathChosen(boolean chosen) {
+        if (pathChosen != chosen) {
+            pathChosen = chosen;
+            progressDirty = true;
+        }
+    }
+
+    /**
+     * Turns the player into an awakened Sorcerer: path Sorcerer plus Reinforcement, the first CE
+     * step, which the design gives at awakening. The technique stage is not touched.
+     * <p>
+     * The awakening (step 5.6), the book's path choice (step 7.2) and {@code /sorcery set path
+     * sorcerer} all call this, so "awakened" means the same thing everywhere.
+     */
+    public void awaken() {
+        setPath(SorceryPath.SORCERER);
+        unlockCeStep(CeStep.REINFORCEMENT);
+    }
+
+    /**
+     * True when this player's bare hands should use the Divergent Fist moveset. In v0.1 every
+     * Sorcerer has Divergent Fist, so this is the same as {@link #isSorcerer}. It is its own
+     * method because later versions give Sorcerers different techniques.
+     */
+    public boolean usesDivergentFist() {
+        return isSorcerer();
+    }
+
+    /** The cursed energy (CE) the player holds right now. Never negative. */
+    public float getCursedEnergy() {
+        return cursedEnergy;
+    }
+
+    /** Sets the cursed energy. A negative value becomes 0. There is no upper limit yet (see step 2.1). */
+    public void setCursedEnergy(float amount) {
+        float clamped = atLeastZero(amount);
+        if (cursedEnergy != clamped) {
+            cursedEnergy = clamped;
+            viewDirty = true;
+        }
+    }
+
+    /** True once this player has eaten a Cursed Relic. A relic is useful only once per player. */
+    public boolean hasEatenRelic() {
+        return relicEaten;
+    }
+
+    public void setRelicEaten(boolean eaten) {
+        if (relicEaten != eaten) {
+            relicEaten = eaten;
+            progressDirty = true;
+        }
+    }
+
+    /** The unlocked CE steps. The returned set cannot be changed; use {@link #unlockCeStep}. */
+    public Set<CeStep> getCeSteps() {
+        return Collections.unmodifiableSet(ceSteps);
+    }
+
+    public boolean hasCeStep(CeStep step) {
+        return ceSteps.contains(step);
+    }
+
+    /** Unlocks a CE step. Returns true only the first time, so callers can show a toast once. */
+    public boolean unlockCeStep(CeStep step) {
+        boolean added = ceSteps.add(step);
+        if (added) {
+            unseenProgress = true;
+            progressDirty = true;
+        }
+        return added;
+    }
+
+    public TechniqueStage getTechniqueStage() {
+        return techniqueStage;
+    }
+
+    public void setTechniqueStage(TechniqueStage newStage) {
+        Objects.requireNonNull(newStage, "newStage");
+        if (techniqueStage != newStage) {
+            if (newStage.ordinal() > techniqueStage.ordinal()) {
+                // Going up the ladder is something new to read in the book.
+                unseenProgress = true;
+                progressDirty = true;
+            }
+            techniqueStage = newStage;
+            viewDirty = true;
+        }
+    }
+
+    /** The feats this player has done, oldest first. The returned set cannot be changed; use {@link #grantFeat}. */
+    public Set<ResourceLocation> getFeats() {
+        return Collections.unmodifiableSet(feats);
+    }
+
+    public boolean hasFeat(ResourceLocation feat) {
+        return feats.contains(feat);
+    }
+
+    /** Records a feat. Returns true only the first time, so a feat can never be granted twice. */
+    public boolean grantFeat(ResourceLocation feat) {
+        Objects.requireNonNull(feat, "feat");
+        boolean added = feats.add(feat);
+        if (added) {
+            unseenProgress = true;
+            progressDirty = true;
+        }
+        return added;
+    }
+
+    /**
+     * Takes a feat back. Returns true when the player had it. Only {@code /sorcery feat revoke}
+     * uses this, to undo a test grant or a mistyped id.
+     */
+    public boolean revokeFeat(ResourceLocation feat) {
+        boolean removed = feats.remove(feat);
+        if (removed) {
+            progressDirty = true;
+        }
+        return removed;
+    }
+
+    /** Ticks of real combat spent while the technique was at {@code stage}. 20 ticks are one second. */
+    public int getCombatTicks(TechniqueStage stage) {
+        return combatTicks.getOrDefault(stage, 0);
+    }
+
+    /** The same as {@link #getCombatTicks}, in minutes. */
+    public float getCombatMinutes(TechniqueStage stage) {
+        return getCombatTicks(stage) / (float) TICKS_PER_MINUTE;
+    }
+
+    /** Adds combat time to a stage. Clients are not told: combat time is a hidden value. */
+    public void addCombatTicks(TechniqueStage stage, int ticks) {
+        setCombatTicks(stage, getCombatTicks(stage) + ticks);
+    }
+
+    public void setCombatTicks(TechniqueStage stage, int ticks) {
+        if (ticks > 0) {
+            combatTicks.put(stage, ticks);
+        } else {
+            combatTicks.remove(stage);
+        }
+    }
+
+    /**
+     * True while the Sorcery book has progress the player has not looked at yet. It shows the
+     * "!" icon (step 7.4).
+     * <p>
+     * The data sets it by itself whenever a CE step opens, a feat is granted or the technique
+     * stage goes up, so no feature can forget it. Opening the book clears it, see
+     * {@link #markBookSeen}.
+     */
+    public boolean hasUnseenProgress() {
+        return unseenProgress;
+    }
+
+    /** The player has looked at the book: nothing in it is new any more. */
+    public void markBookSeen() {
+        if (unseenProgress) {
+            unseenProgress = false;
+            progressDirty = true;
+        }
+    }
+
+    // =====================================================================
+    // Meters
+    // =====================================================================
+
+    /** The charge held for the next hit, from 0 (empty) to 1 (full). */
+    public float getBuffer() {
+        return buffer;
+    }
+
+    public void setBuffer(float value) {
+        float clamped = fraction(value);
+        if (buffer != clamped) {
+            buffer = clamped;
+            viewDirty = true;
+        }
+    }
+
+    /** The hidden Flow meter, from 0 to 1. A full meter allows a Black Flash. Clients are not told its value. */
+    public float getFlow() {
+        return flow;
+    }
+
+    public void setFlow(float value) {
+        flow = fraction(value);
+    }
+
+    /** The hidden Spark meter, from 0 to 1. Danger fills it. Clients are not told its value. */
+    public float getSpark() {
+        return spark;
+    }
+
+    public void setSpark(float value) {
+        spark = fraction(value);
+    }
+
+    public boolean isInZone() {
+        return zoneTicksLeft > 0;
+    }
+
+    /** Ticks until the Zone ends, 0 when the player is not in the Zone. */
+    public int getZoneTicksLeft() {
+        return zoneTicksLeft;
+    }
+
+    /** How many Black Flashes were chained in the current Zone. */
+    public int getZoneChains() {
+        return zoneChains;
+    }
+
+    /**
+     * Sets the Zone timer and chain count together. {@code ticksLeft} of 0 or less ends the Zone
+     * and also resets the chain count.
+     */
+    public void setZone(int ticksLeft, int chains) {
+        zoneTicksLeft = Math.max(0, ticksLeft);
+        zoneChains = zoneTicksLeft > 0 ? Math.max(0, chains) : 0;
+    }
+
+    /**
+     * What death costs: the Buffer, the Flow and Spark meters and an active Zone. All progress
+     * stays. Called for the new player entity after a respawn.
+     */
+    public void clearOnDeath() {
+        setBuffer(0.0F);
+        setFlow(0.0F);
+        setSpark(0.0F);
+        setZone(0, 0);
+    }
+
+    // =====================================================================
+    // Debug helpers, used by the /sorcery command
+    // =====================================================================
+
+    /** Back to a brand new player: Human, nothing unlocked, empty meters. */
+    public void reset() {
+        path = SorceryPath.HUMAN;
+        pathChosen = false;
+        cursedEnergy = 0.0F;
+        relicEaten = false;
+        ceSteps.clear();
+        techniqueStage = TechniqueStage.NONE;
+        feats.clear();
+        combatTicks.clear();
+        unseenProgress = false;
+        buffer = 0.0F;
+        flow = 0.0F;
+        spark = 0.0F;
+        zoneTicksLeft = 0;
+        zoneChains = 0;
+        viewDirty = true;
+        progressDirty = true;
+    }
+
+    /**
+     * Gives every field a value that is easy to recognise and different from its default. The
+     * save test and {@code /sorcery debug fill} use it: fill, relog or die, then look at what is
+     * left. When you add a field to this class, set it here too; {@code SorceryDataTest} fails
+     * if you forget.
+     */
+    public void debugFill() {
+        awaken();
+        setPathChosen(true);
+        setCursedEnergy(42.0F);
+        setRelicEaten(true);
+        unlockCeStep(CeStep.CE_GUARD);
+        setTechniqueStage(TechniqueStage.CONTROL);
+        grantFeat(ResourceLocation.fromNamespaceAndPath("epicfight_sorcery", "debug_feat"));
+        setCombatTicks(TechniqueStage.SPARK, 5 * TICKS_PER_MINUTE);
+        setCombatTicks(TechniqueStage.CONTROL, 12 * TICKS_PER_MINUTE);
+        setBuffer(0.75F);
+        setFlow(0.5F);
+        setSpark(0.25F);
+        setZone(100, 2);
+    }
+
+    // =====================================================================
+    // Sync
+    // =====================================================================
+
+    /** True when something a client draws has changed since the last {@link #clearSyncFlags}. */
+    public boolean needsSync() {
+        return viewDirty || progressDirty;
+    }
+
+    /** True when the part every watcher gets (path, cursed energy, Buffer, stage) has changed. */
+    public boolean needsViewSync() {
+        return viewDirty;
+    }
+
+    /** True when the part only the player's own client gets (CE steps, feats, relic, path choice, the book's "unseen progress" flag) has changed. */
+    public boolean needsProgressSync() {
+        return progressDirty;
+    }
+
+    /** Called right after the data was sent to clients. */
+    public void clearSyncFlags() {
+        viewDirty = false;
+        progressDirty = false;
+    }
+
+    /**
+     * Builds the read-only copy that is sent to clients.
+     *
+     * @param withProgress true for the player's own client, which also gets CE steps, feats, the
+     *                     relic flag, the path choice flag and the "unseen progress" flag. Other players
+     *                     get only: path, cursed energy, Buffer, stage and the Divergent Fist flag.
+     */
+    public SorceryView toView(boolean withProgress) {
+        Optional<SorceryView.Progress> progress = withProgress
+            ? Optional.of(new SorceryView.Progress(ceSteps, feats, relicEaten, pathChosen, unseenProgress))
+            : Optional.empty();
+        return new SorceryView(path, cursedEnergy, buffer, techniqueStage, usesDivergentFist(), progress);
+    }
+
+    // =====================================================================
+    // Small helpers
+    // =====================================================================
+
+    /** Keeps a meter between 0 and 1. NaN ("not a number", for example from 0/0) becomes 0. */
+    private static float fraction(float value) {
+        if (Float.isNaN(value)) {
+            return 0.0F;
+        }
+        return Math.max(0.0F, Math.min(1.0F, value));
+    }
+
+    /** Never negative. NaN and infinity (for example from a division by zero) become 0. */
+    private static float atLeastZero(float value) {
+        if (!Float.isFinite(value)) {
+            return 0.0F;
+        }
+        return Math.max(0.0F, value);
+    }
+}

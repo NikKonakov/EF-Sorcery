@@ -1,4 +1,8 @@
 {
+  "epicfight.skill_slot.sorcery_technique": "Technique",
+  "epicfight.skill_slot.sorcery_identity": "Sorcery Identity",
+  "epicfight.skill_slot.sorcery_ce_infuse": "Cursed Energy Infusion",
+  "skill.epicfight_sorcery.category.sorcery_technique": "Sorcery Technique",
   "item.epicfight_sorcery.sorcery_book": "Sorcery Book",
   "item.epicfight_sorcery.cursed_relic": "Cursed Relic",
 
@@ -14,6 +18,7 @@
   "book.epicfight_sorcery.state.open": "Open",
   "book.epicfight_sorcery.state.locked": "Locked",
   "book.epicfight_sorcery.sorcerer_only": "Only a Sorcerer has Cursed Energy and a technique. Choose Sorcerer on the Path tab, or awaken in the world.",
+  "book.epicfight_sorcery.sorcerer_only.chosen": "Only a Sorcerer has Cursed Energy and a technique. You chose Human. You can still awaken with a Cursed Relic.",
 
   "book.epicfight_sorcery.path.human": "Human",
   "book.epicfight_sorcery.path.human.desc": "Plain Epic Fight. You can still awaken later with a Cursed Relic.",
@@ -75,5 +80,21 @@
   "feat.epicfight_sorcery.mastery": "Mastery",
   "feat.epicfight_sorcery.mastery.desc": "Chained CE Rush, a charged hit and an Overcharge in one series.",
   "feat.epicfight_sorcery.maximum": "Maximum",
-  "feat.epicfight_sorcery.maximum.desc": "Killed a Cursed mob without taking a hit."
+  "feat.epicfight_sorcery.maximum.desc": "Killed a Cursed mob without taking a hit.",
+  "message.epicfight_sorcery.relic.accepted": "The curse settles inside you.",
+  "message.epicfight_sorcery.relic.already_eaten": "You already carry a curse. The relic stays whole.",
+  "message.epicfight_sorcery.relic.sorcerer": "A Sorcerer has no use for this yet. The relic stays whole.",
+
+  "item.epicfight_sorcery.cursed_zombie_spawn_egg": "Cursed Zombie Spawn Egg",
+  "entity.epicfight_sorcery.cursed_zombie": "Cursed Zombie",
+
+  "item.epicfight_sorcery.cursed_husk_spawn_egg": "Cursed Husk Spawn Egg",
+  "item.epicfight_sorcery.cursed_skeleton_spawn_egg": "Cursed Skeleton Spawn Egg",
+  "item.epicfight_sorcery.cursed_spider_spawn_egg": "Cursed Spider Spawn Egg",
+  "entity.epicfight_sorcery.cursed_husk": "Cursed Husk",
+  "entity.epicfight_sorcery.cursed_skeleton": "Cursed Skeleton",
+  "entity.epicfight_sorcery.cursed_spider": "Cursed Spider",
+
+  "title.epicfight_sorcery.awakening": "Awakened",
+  "subtitle.epicfight_sorcery.awakening": "Cursed energy answers your fists."
 }

@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.book.network;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.book.SorceryPath;
+import com.sorcery.epicfightsorcery.data.SorceryPath;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;

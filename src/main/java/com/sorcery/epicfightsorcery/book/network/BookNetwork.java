@@ -1,13 +1,15 @@
 package com.sorcery.epicfightsorcery.book.network;
 
 import com.sorcery.epicfightsorcery.book.SorceryBook;
-import com.sorcery.epicfightsorcery.client.book.ClientBookState;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
- * Registers the book's three packets with NeoForge.
+ * Registers the book's two packets with NeoForge. Both travel from the client
+ * to the server: "I opened the book" and "I confirmed this path card".
+ * <p>
+ * Nothing travels the other way here. The book's content reaches the client
+ * inside the player data's own packet ({@code SorceryStatePayload}).
  * <p>
  * NeoForge runs each handler on the game's main thread, so handlers may
  * touch game state directly.
@@ -20,18 +22,8 @@ public final class BookNetwork {
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION);
 
-        registrar.playToClient(BookStatePayload.TYPE, BookStatePayload.STREAM_CODEC, BookNetwork::onBookState);
         registrar.playToServer(ChoosePathPayload.TYPE, ChoosePathPayload.STREAM_CODEC, SorceryBook::onChoosePath);
         registrar.playToServer(BookOpenedPayload.TYPE, BookOpenedPayload.STREAM_CODEC, SorceryBook::onBookOpened);
-    }
-
-    /**
-     * Runs on the client only. ClientBookState is a plain holder with no
-     * Minecraft client classes in it, and Java loads it the first time this
-     * method runs, so a dedicated server never loads it.
-     */
-    private static void onBookState(BookStatePayload payload, IPayloadContext context) {
-        ClientBookState.set(payload.state());
     }
 
     private BookNetwork() {
