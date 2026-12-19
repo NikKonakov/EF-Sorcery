@@ -66,15 +66,19 @@ sourceSets.main {
 }
 
 dependencies {
-    // Epic Fight is a hard, required dependency for this addon.
+    // Epic Fight is the one mod this addon is compiled against. Players must have it installed.
     implementation("maven.modrinth:epic-fight:$epicfightVersion")
-    implementation("maven.modrinth:AANobbMI:Pb3OXVqC")//Sodium
-    implementation("maven.modrinth:NNAgCjsB:5zRIon6w") //Entity Culling
-    implementation("maven.modrinth:uXXizFIs:x7kQWVju")//FerriteCore
-    implementation("maven.modrinth:gvQqBUqZ:DDUrRVCA")//Lithium
-    implementation("maven.modrinth:5ZwdcRci:zxT50PTW")//Immediately Fast
-    implementation("maven.modrinth:PezbUFun:JMg5fI2B")//EF:Skill Tree
 
+    // Dev-only mods. "runtimeOnly" loads them in runClient and runServer, but keeps them off
+    // the compile classpath: the addon's code cannot import their classes, so the built jar
+    // can never need a mod that players do not have. Each line is a Modrinth project id and
+    // a file id.
+    runtimeOnly("maven.modrinth:AANobbMI:Pb3OXVqC") // Sodium
+    runtimeOnly("maven.modrinth:NNAgCjsB:5zRIon6w") // Entity Culling
+    runtimeOnly("maven.modrinth:uXXizFIs:x7kQWVju") // FerriteCore
+    runtimeOnly("maven.modrinth:gvQqBUqZ:DDUrRVCA") // Lithium
+    runtimeOnly("maven.modrinth:5ZwdcRci:zxT50PTW") // ImmediatelyFast
+    runtimeOnly("maven.modrinth:PezbUFun:JMg5fI2B") // Epic Fight: Skill Tree
 }
 
 tasks.processResources {
