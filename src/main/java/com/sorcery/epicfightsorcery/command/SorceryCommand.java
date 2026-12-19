@@ -7,6 +7,7 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.sorcery.epicfightsorcery.book.BookFeats;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -92,6 +93,14 @@ public final class SorceryCommand {
         return SharedSuggestionProvider.suggest(ids, builder);
     };
 
+    /**
+     * Offers the feats the book lists while typing. Any other well-formed id is still accepted,
+     * because the feat registry is step 2.3. Type the id in full: "ce_guard" alone would be read
+     * as "minecraft:ce_guard", which the book does not list.
+     */
+    private static final SuggestionProvider<CommandSourceStack> FEAT_SUGGESTIONS =
+        (context, builder) -> SharedSuggestionProvider.suggestResource(BookFeats.ALL, builder);
+
     /** What a subcommand does once its target player is known. */
     @FunctionalInterface
     private interface PlayerAction {
@@ -132,10 +141,10 @@ public final class SorceryCommand {
                     SorceryCommand::setZone))))
             .then(Commands.literal("feat").requires(OPERATOR)
                 .then(Commands.literal("grant").then(targeted(
-                    Commands.argument("feat", ResourceLocationArgument.id()),
+                    Commands.argument("feat", ResourceLocationArgument.id()).suggests(FEAT_SUGGESTIONS),
                     SorceryCommand::grantFeat)))
                 .then(Commands.literal("revoke").then(targeted(
-                    Commands.argument("feat", ResourceLocationArgument.id()),
+                    Commands.argument("feat", ResourceLocationArgument.id()).suggests(FEAT_SUGGESTIONS),
                     SorceryCommand::revokeFeat))))
             .then(Commands.literal("debug").requires(OPERATOR)
                 .then(targeted(Commands.literal("fill"), SorceryCommand::debugFill)))

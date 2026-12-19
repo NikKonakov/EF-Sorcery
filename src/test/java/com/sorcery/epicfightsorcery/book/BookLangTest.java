@@ -60,6 +60,12 @@ class BookLangTest {
         for (RelicOutcome outcome : RelicOutcome.values()) {
             keys.add(outcome.messageKey());
         }
+        for (String tab : List.of("path", "ce", "technique", "feats")) {
+            // The same keys client/book/BookTab builds. That class is client code, so it is not used here.
+            keys.add("book.epicfight_sorcery.tab." + tab);
+            keys.add("book.epicfight_sorcery.tab." + tab + ".hint");
+        }
+        keys.add("item.epicfight_sorcery.cursed_relic.tooltip");
         keys.add("book.epicfight_sorcery.sorcerer_only");
         keys.add("book.epicfight_sorcery.sorcerer_only.chosen");
 

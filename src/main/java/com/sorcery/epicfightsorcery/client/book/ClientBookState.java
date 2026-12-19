@@ -11,9 +11,13 @@ import net.minecraft.client.player.LocalPlayer;
  * data ({@link SorceryView}) of your own player.
  * <p>
  * The screen and the "!" icon ask every frame. Building a snapshot every
- * frame would be wasteful, so the last one is kept and rebuilt only when the
- * server has sent a new view. A new view is a new object, which is also how
- * the screen notices that it has to rebuild its buttons.
+ * frame would be wasteful, so the last one is kept and looked at again only
+ * when the server has sent a new view.
+ * <p>
+ * The screen rebuilds its buttons when it gets a different snapshot object.
+ * A view also changes when only cursed energy or the Buffer changes, which
+ * the book does not show. So a new view that gives an equal snapshot keeps
+ * the old object, and the open book is left alone.
  * <p>
  * Client only: it uses {@link Minecraft}. Nothing outside the {@code client}
  * package may name this class.
@@ -35,7 +39,11 @@ public final class ClientBookState {
         SorceryView view = SorceryPlayers.view(player);
         if (view != lastView) {
             lastView = view;
-            state = BookState.fromView(view);
+            BookState next = BookState.fromView(view);
+            // BookState is a record, so equals compares what it holds, value by value.
+            if (!next.equals(state)) {
+                state = next;
+            }
         }
         return state;
     }
