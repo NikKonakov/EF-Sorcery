@@ -23,8 +23,10 @@ public final class BookCommands {
     private static final int OP_LEVEL = 2;
 
     public static void register(RegisterCommandsEvent event) {
-        // If another class also registers "/sorcery", Brigadier merges the two trees.
+        // If another class also registers "/sorcery", Brigadier merges the two trees. It keeps the
+        // "requires" of whichever "/sorcery" was registered first, so the check sits on both levels.
         event.getDispatcher().register(Commands.literal("sorcery")
+                .requires(stack -> stack.hasPermission(OP_LEVEL))
                 .then(Commands.literal("book")
                         .requires(stack -> stack.hasPermission(OP_LEVEL))
                         .then(Commands.literal("demo").executes(context -> demo(context.getSource())))
