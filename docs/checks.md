@@ -1,0 +1,152 @@
+# Pre-coding checks (roadmap step 0.2)
+
+As of 19 December 2026. Read from source code. Nothing here was run in game yet.
+
+**Contents**
+
+1. [Start here](#1-start-here): the four answers and your next steps
+2. [Default keys](#2-default-keys): Charge on Z, Book on B
+3. [Epic Fight menu button](#3-epic-fight-menu-button): no API, no button
+4. [Advancement ids](#4-advancement-ids): both exist in 1.21.1
+5. [Great Swordsman](#5-great-swordsman): no jar to depend on
+6. [Still to run in game](#6-still-to-run-in-game): three short checks
+7. [Sources](#7-sources): repositories and commits read
+
+Related: [roadmap step 0.2](roadmap-v0.1.md), [Epic Fight guide](research/epic-fight-guide.md).
+
+## 1. Start here
+
+**All four checks from the design doc's "to verify before coding" list have an answer from source. Three still need one run in game.**
+
+| Check | Answer | Confirmed in game |
+| --- | --- | --- |
+| Free default keys | Charge: **Z**. Book: **B**. Both are defaults you can change | No |
+| Button in the Epic Fight menu | Epic Fight has no API for it. Default: no button in v0.1 | Not needed |
+| Advancement ids | Both ids exist in vanilla 1.21.1 | No |
+| Great Swordsman | It has no published jar, so Gradle cannot load it. Its enum bug cannot reach Sorcery | No |
+
+Next steps:
+
+- [ ] Say yes to Z and B, or pick another option in section 2
+- [ ] Run the three checks in section 6 (estimate: 15 minutes)
+
+## 2. Default keys
+
+**Default pick: Z for Charge and B for Book. No mod in the table below binds either key.**
+
+Keys already taken:
+
+| Source | Default keys |
+| --- | --- |
+| Vanilla 1.21.1 | W A S D, Space, Left Shift, Left Ctrl, E, Q, F, T, L, P, C, X, Tab, /, 1 to 9, F2, F5, F11, all three mouse buttons |
+| Epic Fight 21.17.3 | K (skill editor), Y (emotes), R (switch mode), G (lock on), Left Alt (dodge), Space (mover skill), Left Shift (tooltip, in menus), Left and Right arrows, all three mouse buttons |
+| Epic Fight: Skill Tree 21.3.3 | N |
+| Drawlade Counter | V, N |
+| Great Swordsman | none |
+| Devil Trigger (Wither-May-Craft, 1.20.1 only) | V |
+
+Letters free in every row: B, H, I, J, M, O, U, Z.
+
+The vanilla row is the standard Controls list, written from memory. Section 6 checks it on your screen.
+
+**Charge** is held while you move, so it must sit next to W A S D.
+
+| Option | Why | Catch |
+| --- | --- | --- |
+| 1. Z (default) | Free in every row above | A stretch for the left hand while holding A |
+| 2. Mouse button 4 | Easiest to hold while moving. Free in every row above | Not every mouse has a side button |
+| 3. V | Best reach from D | Drawlade Counter binds V |
+
+C and X are not offered: vanilla binds them (save and load hotbar), so the Controls screen marks them red.
+
+**Book** is pressed once, outside a fight, so reach matters less.
+
+| Option | Why | Catch |
+| --- | --- | --- |
+| 1. B (default) | "B for book". Free in every row above | Backpack and minimap mods often default to B (from memory, not checked). Players in big packs rebind |
+| 2. H | Free in every row above | No link to the word "book" |
+| 3. J | "J for journal" | JourneyMap defaults to J (from memory, not checked) |
+
+Notes for the steps that register the keys (2.6 and M7):
+
+- Register both with `KeyConflictContext.IN_GAME`, as Epic Fight does (`client/input/EpicFightKeyMappings.java`).
+- Epic Fight's `CombatKeyMapping` is active only in Epic Fight mode (`client/input/CombatKeyMapping.java:36-49`). It fits Charge. It does not fit Book, which must open in both modes.
+- A key code names a place on the keyboard, not a letter. Z is the bottom-left letter key on any layout; on a Russian layout the same key types "Я".
+
+## 3. Epic Fight menu button
+
+**Epic Fight 21.17.3 has no API for adding a button to its menus. Default for v0.1: no button there. The book opens by its key, the inventory tab and the HUD icon, as the design doc lists.**
+
+What the source shows:
+
+- **Side menu:** its three entries (Settings, Datapack editor, Cosmetics) are a fixed list in code, with no register call (`client/gui/screen/SideBarScreen.java:33-39`).
+- **Client hooks:** `EpicFightClientEventHooks` has the groups Camera, Control, Entity, HUD, Registry and Render. None is for screens (`api/client/event/EpicFightClientEventHooks.java:30-77`).
+- **Skill editor:** it builds its buttons from the player's skill slots only (`client/gui/screen/SkillEditScreen.java:64-180`).
+- **Skill Tree, made by the Epic Fight team:** it does not add itself to an Epic Fight menu either. It has its own key (N) and its own screen (`EpicSkillsKeyMappings.java:15`, `SkillTreeScreen.java:583`).
+
+| Option | What it takes | Catch |
+| --- | --- | --- |
+| 1. No button (default) | Nothing | None |
+| 2. Add a button to the skill editor from outside | NeoForge's `ScreenEvent.Init.Post`, no mixin; `SkillEditScreen` is a public class | The button's place depends on Epic Fight's layout. Epic Fight says it is refactoring its UI code (`client/gui/datapack/widgets/SubScreenOpenButton.java:9`), so the button can land on top of something after an update |
+| 3. Ask the Epic Fight team for a hook | An issue or pull request in their repo | Outside v0.1 |
+
+## 4. Advancement ids
+
+**Both ids exist in vanilla 1.21.1 data, so the technique ladder can use them as written in the design doc.**
+
+| Id | Name in the design doc | Granted when | Parent |
+| --- | --- | --- | --- |
+| `minecraft:nether/obtain_blaze_rod` | Into Fire | The player has a blaze rod (criterion `blaze_rod`) | `minecraft:nether/find_fortress` |
+| `minecraft:end/root` | The End? | The player enters the End (criterion `entered_end`) | none |
+
+The data files hold only translation keys (`advancements.nether.obtain_blaze_rod.title`, `advancements.end.root.title`), so the two names are the design doc's.
+
+For any advancement files Sorcery adds: since 1.21 the data pack folder is `advancement`, singular.
+
+## 5. Great Swordsman
+
+**Great Swordsman cannot go into `runtimeOnly`: it has no published jar. Test with a jar you build from its source and drop into `run/mods/`. Its enum bug cannot reach Sorcery.**
+
+Where it is:
+
+- **Source only:** [HaktyGaona/EpicFightModAddon-GreatSwordsman](https://github.com/HaktyGaona/EpicFightModAddon-GreatSwordsman), branch `1.21.1NeoDev`, commit `54675dd` (6 December 2026), version `15.21.01-alpha`.
+- **No download:** the repository has no releases. A web search on 19 December 2026 found no Modrinth or CurseForge page.
+- **License:** "All Rights Reserved". Do not commit its jar to this repo.
+
+The enum bug:
+
+- **Cause:** Great Swordsman registers the interface `WeaponCategory.class` where its own enum belongs (`GreatSwordsman.java:29`).
+- **Effect:** Epic Fight loads weapon-category enums mod by mod, in alphabetical order of mod id, inside one `try` block (`api/utils/ExtensibleEnumManager.java:34-57`). At `greatswordsman` the call fails, Epic Fight logs `... is not an Enum class!` and stops the loop. Mods whose id sorts after `greatswordsman` do not get their weapon categories loaded.
+- **Sorcery is safe twice.** It registers a skill-slot enum, which is a separate list. And `epicfight_sorcery` sorts before `greatswordsman`.
+- **Expected in the log:** one Epic Fight error line with "is not an Enum class!". It is Great Swordsman's, not Sorcery's.
+
+Great Swordsman also changes Epic Fight for every mod: it ships three mixins (dodge animation, living entity patch, parry skill), and the [Epic Fight guide](research/epic-fight-guide.md) (section 10) notes a longer parry window, new roll costs and dodgeable damage. So test Sorcery's balance without it, and use it only for the start-up check.
+
+To get the jar (not tried: my session cannot build NeoForge projects):
+
+1. `git clone -b 1.21.1NeoDev https://github.com/HaktyGaona/EpicFightModAddon-GreatSwordsman`
+2. In that folder run `gradlew.bat build`. The jar appears as `build/libs/greatswordsman-15.21.01-alpha.jar`.
+3. Copy the jar to `run/mods/` in this repo. Create the folder if it is missing; `run/` is git-ignored.
+4. Run `gradlew.bat runClient`. NeoForge also loads mods from the game folder's `mods/` in a dev run.
+
+## 6. Still to run in game
+
+**Three checks, one `runClient` session. Tick each when done.**
+
+- [ ] **Keys:** open Options > Controls > Key Binds and look for any line bound to Z or B. Expected: none. Sorcery does not register its two keys until steps 2.6 and M7, so this check is on the other mods.
+- [ ] **Advancements:** in a world with cheats, run `/advancement grant @s only minecraft:nether/obtain_blaze_rod`, then `/advancement grant @s only minecraft:end/root`. Expected: each answers that the advancement was granted.
+- [ ] **Great Swordsman:** with its jar in `run/mods/`, the game reaches the title screen, a world opens, R switches to Epic Fight mode and a punch lands. Then remove the jar.
+
+## 7. Sources
+
+**Five repositories, read at these commits on 19 December 2026.**
+
+| Repository | Read for | Commit |
+| --- | --- | --- |
+| [Epic Fight](https://github.com/Epic-Fight/epicfight/tree/1.21.1), branch `1.21.1`, version 21.17.3 | Default keys, menus, client hooks, enum loader | `4891037` |
+| [Epic Fight: Skill Tree](https://github.com/Antikythera-Studios/epicskills), version 21.3.3 | Default key, how it opens its screen | `49b6bd1` |
+| [Drawlade Counter](https://github.com/iceberries/EpicFightDrawladeCounter-1.21.1) | Default keys (`client/input/EFDCKeyBindings.java`) | `c8b59fd` |
+| [Great Swordsman](https://github.com/HaktyGaona/EpicFightModAddon-GreatSwordsman) | Keys (none), enum registration, mixins, build setup | `54675dd` |
+| [misode/mcmeta](https://github.com/misode/mcmeta/tree/1.21.1-data), tag `1.21.1-data` | The two advancement files | `aacd2a4` |
+
+The Devil Trigger key comes from `docs/research/notes/r7-addons-c.md`. The pinned Epic Fight jar is 21.17.3.1; the source branch reads 21.17.3.
