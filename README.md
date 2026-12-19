@@ -95,6 +95,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── network/                     # the packet that sends player data to clients
 ├── config/                      # every tunable number (server config)
 ├── command/                     # the /sorcery admin and debug command
+├── client/                      # client-only code: the /sorceryview debug command
 └── registry/                    # animations, movesets, item presets, data attachments
 src/test/java/                   # unit tests, run by ./gradlew build
 src/main/resources/
