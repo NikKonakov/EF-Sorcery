@@ -1,6 +1,8 @@
 {
   "item.epicfight_sorcery.sorcery_book": "Sorcery Book",
   "item.epicfight_sorcery.cursed_relic": "Cursed Relic",
+  "item.epicfight_sorcery.cursed_zombie_spawn_egg": "Cursed Zombie Spawn Egg",
+  "entity.epicfight_sorcery.cursed_zombie": "Cursed Zombie",
   "message.epicfight_sorcery.relic.accepted": "The curse settles inside you.",
   "message.epicfight_sorcery.relic.already_eaten": "You already carry a curse. The relic stays whole.",
   "message.epicfight_sorcery.relic.sorcerer": "A Sorcerer has no use for this yet. The relic stays whole."

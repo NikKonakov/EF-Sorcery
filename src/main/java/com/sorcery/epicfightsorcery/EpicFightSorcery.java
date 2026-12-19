@@ -41,7 +41,7 @@ public class EpicFightSorcery {
         SorceryItemPresets.REGISTRY.register(modEventBus);
 
         // Milestone M5: Cursed Relic, Cursed mobs and the awakening.
-        SorceryWorld.init(modEventBus);
+        SorceryWorld.init(modEventBus, modContainer);
 
         // TODO: register entity patches (EntityPatchRegistryEvent) and skills
         // on modEventBus as the addon grows. See

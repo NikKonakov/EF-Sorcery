@@ -6,6 +6,7 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -32,6 +33,19 @@ public final class SorceryItems {
     public static final DeferredItem<CursedRelicItem> CURSED_RELIC = REGISTRY.register("cursed_relic",
             () -> new CursedRelicItem(new Item.Properties().food(RELIC_FOOD).rarity(Rarity.UNCOMMON)));
 
+    /** Spawn egg colours as hex RGB: the shell, then the spots. */
+    private static final int CURSED_EGG_SHELL_COLOR = 0x2B0A12;
+    private static final int CURSED_ZOMBIE_EGG_SPOT_COLOR = 0x5E8A4A;
+
+    /**
+     * NeoForge's spawn egg class takes the entity type as a supplier, because
+     * items are registered before entity types exist.
+     */
+    public static final DeferredItem<DeferredSpawnEggItem> CURSED_ZOMBIE_SPAWN_EGG = REGISTRY.register(
+            "cursed_zombie_spawn_egg",
+            () -> new DeferredSpawnEggItem(SorceryEntities.CURSED_ZOMBIE,
+                    CURSED_EGG_SHELL_COLOR, CURSED_ZOMBIE_EGG_SPOT_COLOR, new Item.Properties()));
+
     private SorceryItems() {
     }
 
@@ -39,6 +53,9 @@ public final class SorceryItems {
     public static void addToCreativeTabs(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             event.accept(CURSED_RELIC);
+        }
+        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
+            event.accept(CURSED_ZOMBIE_SPAWN_EGG);
         }
     }
 }
