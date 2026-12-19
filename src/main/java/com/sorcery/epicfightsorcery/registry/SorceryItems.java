@@ -36,6 +36,9 @@ public final class SorceryItems {
     /** Spawn egg colours as hex RGB: the shell, then the spots. */
     private static final int CURSED_EGG_SHELL_COLOR = 0x2B0A12;
     private static final int CURSED_ZOMBIE_EGG_SPOT_COLOR = 0x5E8A4A;
+    private static final int CURSED_HUSK_EGG_SPOT_COLOR = 0xC9B58A;
+    private static final int CURSED_SKELETON_EGG_SPOT_COLOR = 0xC1C1C1;
+    private static final int CURSED_SPIDER_EGG_SPOT_COLOR = 0xA80E0E;
 
     /**
      * NeoForge's spawn egg class takes the entity type as a supplier, because
@@ -45,6 +48,21 @@ public final class SorceryItems {
             "cursed_zombie_spawn_egg",
             () -> new DeferredSpawnEggItem(SorceryEntities.CURSED_ZOMBIE,
                     CURSED_EGG_SHELL_COLOR, CURSED_ZOMBIE_EGG_SPOT_COLOR, new Item.Properties()));
+
+    public static final DeferredItem<DeferredSpawnEggItem> CURSED_HUSK_SPAWN_EGG = REGISTRY.register(
+            "cursed_husk_spawn_egg",
+            () -> new DeferredSpawnEggItem(SorceryEntities.CURSED_HUSK,
+                    CURSED_EGG_SHELL_COLOR, CURSED_HUSK_EGG_SPOT_COLOR, new Item.Properties()));
+
+    public static final DeferredItem<DeferredSpawnEggItem> CURSED_SKELETON_SPAWN_EGG = REGISTRY.register(
+            "cursed_skeleton_spawn_egg",
+            () -> new DeferredSpawnEggItem(SorceryEntities.CURSED_SKELETON,
+                    CURSED_EGG_SHELL_COLOR, CURSED_SKELETON_EGG_SPOT_COLOR, new Item.Properties()));
+
+    public static final DeferredItem<DeferredSpawnEggItem> CURSED_SPIDER_SPAWN_EGG = REGISTRY.register(
+            "cursed_spider_spawn_egg",
+            () -> new DeferredSpawnEggItem(SorceryEntities.CURSED_SPIDER,
+                    CURSED_EGG_SHELL_COLOR, CURSED_SPIDER_EGG_SPOT_COLOR, new Item.Properties()));
 
     private SorceryItems() {
     }
@@ -56,6 +74,9 @@ public final class SorceryItems {
         }
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(CURSED_ZOMBIE_SPAWN_EGG);
+            event.accept(CURSED_HUSK_SPAWN_EGG);
+            event.accept(CURSED_SKELETON_SPAWN_EGG);
+            event.accept(CURSED_SPIDER_SPAWN_EGG);
         }
     }
 }
