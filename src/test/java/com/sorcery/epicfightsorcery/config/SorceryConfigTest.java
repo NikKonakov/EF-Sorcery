@@ -1,0 +1,95 @@
+package com.sorcery.epicfightsorcery.config;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Checks the config against section 12 of the game design doc: every key exists, and every
+ * value the doc fixes has the doc's default. Keys the doc marks "Playtest" are only checked for
+ * existence, because their numbers are first guesses that step 8.1 will change.
+ * <p>
+ * The test reads defaults only. A server config has no loaded values until a world runs.
+ */
+class SorceryConfigTest {
+
+    /** Design section 12, in its order. A null default means "Playtest": any number is fine for now. */
+    private static Map<String, Object> designDocKeys() {
+        Map<String, Object> keys = new LinkedHashMap<>();
+        keys.put("balance.profile", SorceryConfig.BalanceProfile.PVE);
+        keys.put("armor.freePoints", 7);
+        keys.put("armor.fullPenaltyPoints", 20);
+        keys.put("armor.maxPenalty", 0.70);
+        keys.put("ce.gainOnHitDealt", null);
+        keys.put("ce.gainOnHitTaken", null);
+        keys.put("ce.regenOutOfCombat", null);
+        keys.put("buffer.leakPerSecond", null);
+        keys.put("buffer.chargeSpeedInCombat", null);
+        keys.put("weapon.efficiency", null);
+        keys.put("weapon.extraDurabilityLoss", null);
+        keys.put("guard.feat.hpFraction", 0.5);
+        keys.put("rush.feat.windowSeconds", 1.0);
+        keys.put("rush.feat.minEnemies", 3);
+        keys.put("flow.lossPerHpFraction", 1.8);
+        keys.put("flow.dodgeGain", 0.05);
+        keys.put("flow.graceSeconds", 3.0);
+        keys.put("flow.decayPerSecond", 0.05);
+        keys.put("zone.baseSeconds", 7.2);
+        keys.put("zone.chainSeconds", 2.4);
+        keys.put("zone.maxChains", 4);
+        keys.put("zone.ringWindowSeconds", 0.15);
+        keys.put("divergent.delaySeconds", 0.3);
+        keys.put("ladder.control.sparkKills", 5);
+        keys.put("ladder.control.combatMinutes", 60);
+        keys.put("ladder.mastery.advancements", List.of("minecraft:nether/obtain_blaze_rod"));
+        keys.put("ladder.mastery.cursedMobKill", true);
+        keys.put("ladder.mastery.combatMinutes", 60);
+        keys.put("ladder.maximum.advancements", List.of("minecraft:end/root"));
+        keys.put("ladder.maximum.combatMinutes", 120);
+        keys.put("technique.pointBudget", 21);
+        keys.put("cursedMob.chanceWorld", null);
+        keys.put("cursedMob.chanceStructures", null);
+        return keys;
+    }
+
+    @Test
+    void everyDesignDocKeyExistsWithItsDefault() {
+        Map<String, Object> actualDefaults = new LinkedHashMap<>();
+        for (ModConfigSpec.ConfigValue<?> value : SorceryConfig.all()) {
+            actualDefaults.put(SorceryConfig.keyOf(value), value.getDefault());
+        }
+
+        designDocKeys().forEach((key, expectedDefault) -> {
+            assertTrue(actualDefaults.containsKey(key), "The design doc key '" + key + "' is missing from SorceryConfig.");
+            if (expectedDefault != null) {
+                assertEquals(expectedDefault, actualDefaults.get(key), "default of '" + key + "'");
+            }
+        });
+    }
+
+    @Test
+    void thereAreNoKeysTheDesignDocDoesNotKnow() {
+        for (ModConfigSpec.ConfigValue<?> value : SorceryConfig.all()) {
+            String key = SorceryConfig.keyOf(value);
+            assertTrue(designDocKeys().containsKey(key),
+                "The key '" + key + "' is in SorceryConfig but not in this test's list. "
+                    + "Add it to the list here, and to the design doc if it is a new tunable.");
+        }
+    }
+
+    @Test
+    void hitsGiveMoreCursedEnergyThanBeingHit() {
+        // The one relation the design doc fixes for the Playtest values: dealt > taken.
+        assertTrue(SorceryConfig.CE_GAIN_ON_HIT_DEALT.getDefault() > SorceryConfig.CE_GAIN_ON_HIT_TAKEN.getDefault());
+    }
+
+    @Test
+    void theArmorPenaltyStartsBeforeItIsFull() {
+        assertTrue(SorceryConfig.ARMOR_FREE_POINTS.getDefault() < SorceryConfig.ARMOR_FULL_PENALTY_POINTS.getDefault());
+    }
+}
