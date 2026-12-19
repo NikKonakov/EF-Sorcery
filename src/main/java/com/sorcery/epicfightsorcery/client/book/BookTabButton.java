@@ -1,0 +1,54 @@
+package com.sorcery.epicfightsorcery.client.book;
+
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.network.chat.Component;
+
+/** One of the four tab buttons along the top of the book. It shows the tab's sprite. */
+final class BookTabButton extends AbstractButton {
+
+    static final int WIDTH = 28;
+    static final int HEIGHT = 24;
+
+    /** The tab sprites are 16 x 16 pixels. */
+    private static final int SPRITE_SIZE = 16;
+
+    private final BookTab tab;
+    private final boolean selected;
+    private final Runnable action;
+
+    BookTabButton(int x, int y, BookTab tab, boolean selected, Runnable action) {
+        super(x, y, WIDTH, HEIGHT, Component.translatable(tab.titleKey()));
+        this.tab = tab;
+        this.selected = selected;
+        this.action = action;
+        this.setTooltip(Tooltip.create(this.getMessage()));
+    }
+
+    @Override
+    public void onPress() {
+        this.action.run();
+    }
+
+    @Override
+    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        int x = this.getX();
+        int y = this.getY();
+        int inside = this.selected ? BookColors.PANEL
+                : this.isHoveredOrFocused() ? BookColors.BOX_HOVER : BookColors.BOX_LOCKED;
+
+        graphics.fill(x, y, x + WIDTH, y + HEIGHT, BookColors.PANEL_BORDER);
+        // The selected tab has no bottom edge, so it reads as part of the page below it.
+        graphics.fill(x + 1, y + 1, x + WIDTH - 1, y + HEIGHT - (this.selected ? 0 : 1), inside);
+        graphics.blitSprite(this.tab.sprite(),
+                x + (WIDTH - SPRITE_SIZE) / 2, y + (HEIGHT - SPRITE_SIZE) / 2, SPRITE_SIZE, SPRITE_SIZE);
+    }
+
+    @Override
+    protected void updateWidgetNarration(NarrationElementOutput output) {
+        // Lets the narrator read the tab's name, like any vanilla button.
+        this.defaultButtonNarrationText(output);
+    }
+}
