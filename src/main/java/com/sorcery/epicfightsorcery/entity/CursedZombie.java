@@ -23,7 +23,11 @@ public class CursedZombie extends Zombie {
         super(entityType, level);
     }
 
-    /** Called once when the mob first spawns (egg, /summon, natural spawn), not when it loads from disk. */
+    /**
+     * Called once when the mob first spawns (egg, natural spawn, a plain /summon), not when it
+     * loads from disk. A /summon with NBT after the coordinates, or a mob placed by a structure
+     * file, skips this call: such a mob has the aura and the relic drop but vanilla strength.
+     */
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
             MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {

@@ -11,7 +11,7 @@ import yesman.epicfight.skill.SkillSlot;
  */
 public enum SorcerySkillSlots implements SkillSlot {
 
-    SORCERY_MANA_INFUSE(SkillCategories.WEAPON_INNATE),
+    SORCERY_CE_INFUSE(SkillCategories.WEAPON_INNATE),
     SORCERY_IDENTITY(SkillCategories.IDENTITY),
     /** Holds the Sorcerer's technique skill (roadmap step 1.5); the Zone skill of step 4.3 goes here. */
     SORCERY_TECHNIQUE(SorcerySkillCategories.SORCERY_TECHNIQUE),

@@ -256,8 +256,11 @@ public final class SorceryConfig {
             .defineInRange("chanceWorld", 0.005, 0.0, 1.0));
         CURSED_MOB_CHANCE_STRUCTURES = track(builder
             .comment("The same chance for mobs from a monster spawner and for natural spawns inside the structures of the tag",
-                "epicfight_sorcery:cursed_grounds (mineshafts by default). Close to guaranteed by design. Playtest value: first guess.")
-            .defineInRange("chanceStructures", 0.8, 0.0, 1.0));
+                "epicfight_sorcery:cursed_grounds (mineshafts by default). The chance is rolled for every single mob, and every",
+                "Cursed mob drops a relic: 0.2 already puts a Cursed mob into more than half of all spawner bursts of four.",
+                "The design doc wants Cursed mobs 'close to guaranteed' in such places; step 8.1 tunes this in the playtest.",
+                "Playtest value: first guess.")
+            .defineInRange("chanceStructures", 0.2, 0.0, 1.0));
         CURSED_MOB_HEALTH_MULTIPLIER = track(builder
             .comment("Max health of a Cursed mob compared with the vanilla mob. 2.0 = double health. Playtest value: first guess.")
             .defineInRange("healthMultiplier", 2.0, 1.0, 100.0));

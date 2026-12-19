@@ -47,11 +47,14 @@ class SorceryConfigTest {
         keys.put("ladder.control.sparkKills", 5);
         keys.put("ladder.control.combatMinutes", 60);
         keys.put("ladder.mastery.advancements", List.of("minecraft:nether/obtain_blaze_rod"));
+        // Not a key of its own in the design doc: its "advancements" row says "plus any Cursed mob kill".
         keys.put("ladder.mastery.cursedMobKill", true);
         keys.put("ladder.mastery.combatMinutes", 60);
         keys.put("ladder.maximum.advancements", List.of("minecraft:end/root"));
         keys.put("ladder.maximum.combatMinutes", 120);
         keys.put("technique.pointBudget", 21);
+        // The doc's hud.bookIconPosition is left out on purpose: it is a display setting of one
+        // player and belongs in a client config, not in this server config.
         keys.put("cursedMob.chanceWorld", null);
         keys.put("cursedMob.chanceStructures", null);
         // Added by milestone M5 (Cursed mobs, awakening, Reinforcement). They are not in the

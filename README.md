@@ -95,8 +95,13 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── network/                     # the packet that sends player data to clients
 ├── config/                      # every tunable number (server config)
 ├── command/                     # the /sorcery admin and debug command
-├── client/                      # client-only code: the /sorceryview debug command
-└── registry/                    # animations, movesets, item presets, data attachments
+├── book/                        # the Sorcery book: path choice rule, what the tabs show
+├── item/                        # the Cursed Relic
+├── entity/                      # the Cursed mobs
+├── world/                       # natural spawning of Cursed mobs, set-up of milestone M5
+├── awakening/                   # the awakening kill and Reinforcement
+├── client/                      # client-only code: book screen, mob renderers, /sorceryview
+└── registry/                    # animations, movesets, item presets, attachments, items, entities, tags
 src/test/java/                   # unit tests, run by ./gradlew build
 src/main/resources/
 ├── META-INF/neoforge.mods.toml  # mod metadata and dependencies

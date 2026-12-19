@@ -59,18 +59,20 @@ The vanilla row is the standard Controls list, written from memory. Section 6 ch
 
 C and X are not offered: vanilla binds them (save and load hotbar), so the Controls screen marks them red.
 
+The vanilla row lists only keys that can be rebound. Vanilla also has fixed shortcuts that the Controls screen does not show: Esc, F1, F3 and its combinations, and Ctrl+B, which switches the narrator.
+
 **Book** is pressed once, outside a fight, so reach matters less.
 
 | Option | Why | Catch |
 | --- | --- | --- |
-| 1. B (default) | "B for book". Free in every row above | Backpack and minimap mods often default to B (from memory, not checked). Players in big packs rebind |
+| 1. B (default) | "B for book". Free in every row above | Backpack and minimap mods often default to B (from memory, not checked). Players in big packs rebind. Ctrl+B is vanilla's narrator shortcut and sprint is Left Ctrl, so B pressed while sprinting most likely switches the narrator too (from memory of vanilla 1.21.1, to confirm in game: hold Left Ctrl, press B) |
 | 2. H | Free in every row above | No link to the word "book" |
 | 3. J | "J for journal" | JourneyMap defaults to J (from memory, not checked) |
 
 Notes for the steps that register the keys (2.6 and M7):
 
 - Register both with `KeyConflictContext.IN_GAME`, as Epic Fight does (`client/input/EpicFightKeyMappings.java`).
-- Epic Fight's `CombatKeyMapping` is active only in Epic Fight mode (`client/input/CombatKeyMapping.java:36-49`). It fits Charge. It does not fit Book, which must open in both modes.
+- Do not build either key on Epic Fight's `CombatKeyMapping` (`client/input/CombatKeyMapping.java`). It is active only in Epic Fight mode, and its own Javadoc tells other mods not to rely on it and says it may be reworked or removed. Use a plain `KeyMapping`. Book must open in both modes. Whether Charge works only in Epic Fight mode is an open design question for the author; if it should, check `ClientEngine.getInstance().isEpicFightMode()` in Sorcery's own code.
 - A key code names a place on the keyboard, not a letter. Z is the bottom-left letter key on any layout; on a Russian layout the same key types "Я".
 
 ## 3. Epic Fight menu button

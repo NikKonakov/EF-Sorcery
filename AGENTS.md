@@ -37,8 +37,9 @@ Cloud sessions cannot reach the NeoForge and Modrinth Maven hosts, so `./gradlew
 ## Code rules
 
 - **The server decides, the client draws.** Game state changes on the server. Client code sits in a `client` package behind a client-only entry point, so a dedicated server never loads it.
-- **Sorcery state lives in the mod's own player data** (a NeoForge data attachment, from step 1.2) and reaches clients through the mod's own payload. Read and change it through `data/SorceryPlayers`: `get(serverPlayer)` is the server's `SorceryData`, `view(player)` is the read-only copy that also works on clients. A setter marks the data changed and the player tick sends it, so features send no packets for it. A new saved field goes into `SorceryData.CODEC` and `debugFill()`; `SorceryDataTest` fails if either is missed.
-- **Every tunable number is a config value** in `config/SorceryConfig` (from step 1.5), a server config. Add the key to `SorceryConfigTest` too. Call `get()` on a value only while a world is running.
+- **Sorcery state lives in the mod's own player data** (a NeoForge data attachment, from step 1.2) and reaches clients through the mod's own payload. Read and change it through `data/SorceryPlayers`: `get(serverPlayer)` is the server's `SorceryData`, `view(player)` is the read-only copy that also works on clients. A setter marks the data changed and the player tick sends it, so features send no packets for it. A new saved field goes into `SorceryData.CODEC` and `debugFill()`; `SorceryDataTest` fails if either is missed. One codec group holds at most 16 fields and 14 are used; put related fields into a nested record before the limit.
+- **Every tunable gameplay number is a config value** in `config/SorceryConfig` (from step 1.5), a server config and the mod's only config file. Add the key to `SorceryConfigTest` too. Call `get()` on a value only while a world is running. A display-only setting of one player, such as a HUD position, belongs in a client config, which the mod does not have yet.
+- **One `/sorcery` command.** `command/SorceryCommand` is the only class that registers `/sorcery`. A new subcommand goes there and carries the operator check, like the others.
 - **Registries** go in `registry/`, one `Sorcery<Thing>` class each, like `SorceryAnimations`.
 - **Names registered with Epic Fight's enums** carry the `SORCERY_` prefix, like `SORCERY_TECHNIQUE`.
 - **The resource is cursed energy, "CE".** Older code calls it mana; new code and text say cursed energy.
@@ -68,6 +69,7 @@ From Epic Fight 21.17.3:
 - Animation accessor fields stay non-final, and the mod registers one animation builder for its namespace.
 - Each `ENUM_MANAGER` keeps one enum class per mod id: a second `registerEnumCls` with the same mod id replaces the first. New skill slots go into `SorcerySkillSlots`, new categories into `SorcerySkillCategories`.
 - Global loot modifiers go in `data/neoforge/loot_modifiers/`.
+- A new entity type that extends a vanilla mob is not in that mob's vanilla entity type tags. Since Minecraft 1.20.5 "undead" and "arthropod" come from tags, not from the Java class: add the type to `data/minecraft/tags/entity_type/` (`zombies`, `skeletons`, `arthropod`), or it drowns, ignores Smite and is healed by healing potions.
 - The full table of gaps is section 10 of `docs/research/epic-fight-guide.md`. Read it before a step that uses an Epic Fight API new to this repo.
 
 From the first version of this mod (2025), as checks for any player-data code:
@@ -84,6 +86,7 @@ From the first version of this mod (2025), as checks for any player-data code:
 | `ROADMAP.md` | Questions about who does what in the step loop |
 | `docs/research/epic-fight-guide.md` | Using an Epic Fight API: skills, movesets, damage hooks, entity patches |
 | `docs/checks.md` | Registering a key, adding anything to an Epic Fight menu, testing beside Great Swordsman |
+| `docs/ai-notes.md` | Any step: the author's notes on what worked with agents. Read only |
 | `docs/research/bare-hand-divergent-fist.md` | Step 3.1, the bare-hand mixin |
 | `docs/research/vfx-guide.md` and `docs/research/vfx/` | Effects work: Black Flash, Zone aura, hit-stop, Lodestone |
 | `docs/animations.md` | Touching a clip under `animmodels/`; after a Blender export, run `tools/clean_animations.py` as section 5 says |

@@ -10,7 +10,8 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * The small book icon with a "!" that appears on the HUD only while the book
  * has something new, and hides again once the book was opened (design doc
- * section 11). It never shows otherwise, so it cannot cover other mods' HUD.
+ * section 11). It never shows otherwise. In the bottom right corner it sits
+ * above the place where Epic Fight draws its weapon skill icon.
  */
 public final class BookHudIcon {
 
@@ -29,13 +30,21 @@ public final class BookHudIcon {
 
     /**
      * Tunes where the icon sits. This is the design doc's config key
-     * hud.bookIconPosition (default: bottom right); it becomes a real config
-     * value when step 1.5 adds the config file.
+     * hud.bookIconPosition (default: bottom right). It is a per-player display
+     * setting, so it belongs in a client config, which the mod does not have yet.
      */
     private static final Corner POSITION = Corner.BOTTOM_RIGHT;
 
     /** Tunes the gap between the icon and the screen edge, in GUI pixels. */
     private static final int EDGE_MARGIN = 6;
+
+    /**
+     * Tunes how far the icon is lifted in the bottom right corner, in GUI pixels. Epic Fight
+     * draws its weapon skill icon there in battle mode: 32 x 32 pixels, about 48 pixels up from
+     * the bottom edge by default. The lift puts the book icon and its "!" above that block.
+     * Not seen in game yet: check it in battle mode with a sword in hand.
+     */
+    private static final int BOTTOM_RIGHT_LIFT = 52;
 
     private static final ResourceLocation BADGE_SPRITE =
             ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "book/new_badge");
@@ -55,6 +64,9 @@ public final class BookHudIcon {
         int x = POSITION.isRight() ? graphics.guiWidth() - EDGE_MARGIN - BookIcon.SIZE : EDGE_MARGIN;
         // At the top, leave room for the badge, which sticks out above the icon.
         int y = POSITION.isBottom() ? graphics.guiHeight() - EDGE_MARGIN - BookIcon.SIZE : EDGE_MARGIN + 8;
+        if (POSITION == Corner.BOTTOM_RIGHT) {
+            y -= BOTTOM_RIGHT_LIFT;
+        }
 
         BookIcon.draw(graphics, x, y);
         drawBadge(graphics, x, y);

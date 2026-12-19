@@ -23,6 +23,13 @@ import net.minecraft.world.level.Level;
  */
 public class CursedRelicItem extends Item {
 
+    /**
+     * Tunes how long a refused relic cannot be used again, in ticks (20 ticks = 1 second).
+     * Without it, holding the use button as a Sorcerer repeats the eating animation, its sound
+     * and the message for as long as the button is held. Vanilla sends cooldowns to the client.
+     */
+    private static final int REFUSED_COOLDOWN_TICKS = 60;
+
     public CursedRelicItem(Properties properties) {
         super(properties);
     }
@@ -35,26 +42,18 @@ public class CursedRelicItem extends Item {
         }
 
         SorceryData data = SorceryPlayers.get(player);
+        RelicOutcome outcome = RelicOutcome.decide(data.isSorcerer(), data.hasEatenRelic());
+        // "true" sends the text to the action bar, above the hotbar, instead of the chat.
+        player.displayClientMessage(Component.translatable(outcome.messageKey()), true);
 
-        if (data.isSorcerer()) {
-            showAboveHotbar(player, "message.epicfight_sorcery.relic.sorcerer");
-            return stack;
-        }
-
-        if (data.hasEatenRelic()) {
-            showAboveHotbar(player, "message.epicfight_sorcery.relic.already_eaten");
+        if (outcome != RelicOutcome.ACCEPTED) {
+            // The relic stays whole.
+            player.getCooldowns().addCooldown(this, REFUSED_COOLDOWN_TICKS);
             return stack;
         }
 
         data.setRelicEaten(true);
-        showAboveHotbar(player, "message.epicfight_sorcery.relic.accepted");
-
         // The vanilla food code plays the sound and uses up one relic.
         return super.finishUsingItem(stack, level, entity);
-    }
-
-    private static void showAboveHotbar(ServerPlayer player, String translationKey) {
-        // "true" sends the text to the action bar instead of the chat.
-        player.displayClientMessage(Component.translatable(translationKey), true);
     }
 }
