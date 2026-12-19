@@ -89,7 +89,13 @@ All version numbers live in `gradle.properties`. The dev runtime also includes a
 src/main/java/com/sorcery/epicfightsorcery/
 ├── EpicFightSorcery.java        # mod entry point (@Mod)
 ├── SorcerySkillSlots.java       # custom Epic Fight skill slots
-└── registry/                    # animations, movesets, item presets
+├── SorcerySkillCategories.java  # custom Epic Fight skill categories
+├── data/                        # player data: path, cursed energy, progress, meters
+├── network/                     # the packet that sends player data to clients
+├── config/                      # every tunable number (server config)
+├── command/                     # the /sorcery admin and debug command
+└── registry/                    # animations, movesets, item presets, data attachments
+src/test/java/                   # unit tests, run by ./gradlew build
 src/main/resources/
 ├── META-INF/neoforge.mods.toml  # mod metadata and dependencies
 └── assets/epicfight_sorcery/    # Divergent Fist animations, item textures and models
