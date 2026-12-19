@@ -1,0 +1,49 @@
+package com.sorcery.epicfightsorcery.client;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.registry.SorceryEntities;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.ZombieRenderer;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import yesman.epicfight.api.client.event.EpicFightClientEventHooks;
+import yesman.epicfight.api.client.event.types.registry.RegisterPatchedRenderersEvent;
+import yesman.epicfight.api.client.model.Meshes;
+import yesman.epicfight.client.renderer.patched.entity.PHumanoidRenderer;
+
+/**
+ * Client-only entry point that tells the game how to draw the Cursed mobs.
+ * <p>
+ * {@code dist = Dist.CLIENT} makes NeoForge load this class on a game client
+ * only. A dedicated server never loads it, which matters because the
+ * renderer classes used here do not exist on a server.
+ * <p>
+ * Every Cursed mob needs two renderers: the vanilla one, and Epic Fight's
+ * "patched" one that draws the mob with Epic Fight's animated model. Both
+ * reuse the look of the vanilla mob; the curse shows through the aura.
+ */
+@Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
+public class CursedMobsClient {
+
+    public CursedMobsClient(IEventBus modEventBus) {
+        modEventBus.addListener(CursedMobsClient::registerVanillaRenderers);
+        // Epic Fight's own event system, not NeoForge's. It fires while Epic
+        // Fight builds its renderers, after the vanilla ones exist.
+        EpicFightClientEventHooks.Registry.ADD_PATCHED_ENTITY.registerEvent(CursedMobsClient::registerPatchedRenderers);
+    }
+
+    private static void registerVanillaRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(SorceryEntities.CURSED_ZOMBIE.get(), ZombieRenderer::new);
+    }
+
+    private static void registerPatchedRenderers(RegisterPatchedRenderersEvent.AddEntity event) {
+        EntityRendererProvider.Context context = event.getContext();
+
+        // The same line Epic Fight uses for the vanilla zombie (RenderEngine).
+        // initLayerLast copies the vanilla renderer's layers, such as armor.
+        event.addPatchedEntityRenderer(SorceryEntities.CURSED_ZOMBIE.get(), entityType ->
+                new PHumanoidRenderer<>(Meshes.BIPED_OLD_TEX, context, entityType).initLayerLast(context, entityType));
+    }
+}

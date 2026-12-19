@@ -1,9 +1,13 @@
 package com.sorcery.epicfightsorcery.world;
 
 import com.sorcery.epicfightsorcery.command.AwakeningCommand;
+import com.sorcery.epicfightsorcery.config.SorceryWorldConfig;
+import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorceryItems;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.common.NeoForge;
+import yesman.epicfight.api.event.EpicFightEventHooks;
 
 /**
  * Wires up milestone M5, "World and awakening": the Cursed Relic, the Cursed
@@ -17,10 +21,19 @@ public final class SorceryWorld {
     private SorceryWorld() {
     }
 
-    public static void init(IEventBus modEventBus) {
+    public static void init(IEventBus modEventBus, ModContainer modContainer) {
+        SorceryWorldConfig.register(modContainer);
+
         // The mod event bus carries start-up events such as registration.
         SorceryItems.REGISTRY.register(modEventBus);
         modEventBus.addListener(SorceryItems::addToCreativeTabs);
+        SorceryEntities.REGISTRY.register(modEventBus);
+        modEventBus.addListener(SorceryEntities::createAttributes);
+        modEventBus.addListener(SorceryEntities::registerArmatures);
+
+        // Epic Fight's own event system. It asks for entity patches during
+        // common setup, so the listener has to be added this early.
+        EpicFightEventHooks.Registry.ENTITY_PATCH.registerEvent(SorceryEntities::registerEntityPatches);
 
         // NeoForge.EVENT_BUS carries events of the running game.
         NeoForge.EVENT_BUS.addListener(AwakeningCommand::register);
