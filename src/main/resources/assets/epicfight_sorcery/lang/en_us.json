@@ -1,6 +1,6 @@
 {
-  "item.epicfight_sorcery.sorcery_book": "Sorcery Book",
-  "item.epicfight_sorcery.cursed_relic": "Cursed Relic",
   "epicfight.skill_slot.sorcery_technique": "Technique",
-  "skill.epicfight_sorcery.category.sorcery_technique": "Sorcery Technique"
+  "skill.epicfight_sorcery.category.sorcery_technique": "Sorcery Technique",
+  "item.epicfight_sorcery.sorcery_book": "Sorcery Book",
+  "item.epicfight_sorcery.cursed_relic": "Cursed Relic"
 }

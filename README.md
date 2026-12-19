@@ -90,6 +90,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── EpicFightSorcery.java        # mod entry point (@Mod)
 ├── SorcerySkillSlots.java       # custom Epic Fight skill slots
 ├── SorcerySkillCategories.java  # custom Epic Fight skill categories
+├── SorceryPlayerDataSetup.java  # registers player data, config and the command
 ├── data/                        # player data: path, cursed energy, progress, meters
 ├── network/                     # the packet that sends player data to clients
 ├── config/                      # every tunable number (server config)
