@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.world;
 
-import com.sorcery.epicfightsorcery.config.SorceryWorldConfig;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
 import javax.annotation.Nullable;
@@ -50,8 +50,8 @@ public final class CursedSpawns {
             return;
         }
 
-        double chanceWorld = SorceryWorldConfig.CURSED_CHANCE_WORLD.get();
-        double chanceStructures = SorceryWorldConfig.CURSED_CHANCE_STRUCTURES.get();
+        double chanceWorld = SorceryConfig.CURSED_MOB_CHANCE_WORLD.get();
+        double chanceStructures = SorceryConfig.CURSED_MOB_CHANCE_STRUCTURES.get();
 
         // One roll decides. If it fails even the higher chance, stop here and
         // skip the structure lookup; this runs for every zombie that spawns.

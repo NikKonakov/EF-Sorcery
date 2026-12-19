@@ -9,6 +9,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 /**
  * Every tunable gameplay number of the mod in one place (roadmap step 1.5). The keys and
  * defaults come from section 12 of the game design doc, so a balance change needs no rebuild.
+ * The Cursed mob strength, awakening and Reinforcement keys were added by milestone M5 and are
+ * not in the design doc's list yet; {@code SorceryConfigTest} names them.
  * <p>
  * This is a NeoForge <b>server</b> config: the file is {@code config/epicfight_sorcery-server.toml},
  * the server's copy is sent to every client that joins, and NeoForge re-reads it when the file
@@ -88,6 +90,17 @@ public final class SorceryConfig {
     // ---- cursed mobs ----
     public static final ModConfigSpec.DoubleValue CURSED_MOB_CHANCE_WORLD;
     public static final ModConfigSpec.DoubleValue CURSED_MOB_CHANCE_STRUCTURES;
+    public static final ModConfigSpec.DoubleValue CURSED_MOB_HEALTH_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue CURSED_MOB_DAMAGE_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue CURSED_MOB_SPEED_MULTIPLIER;
+    /** Id of the status effect every Cursed mob carries, or an empty text for none. */
+    public static final ModConfigSpec.ConfigValue<String> CURSED_MOB_BUFF_EFFECT;
+    /** Level of that effect, counted from 0: 0 = level I, 1 = level II. */
+    public static final ModConfigSpec.IntValue CURSED_MOB_BUFF_AMPLIFIER;
+
+    // ---- awakening and Reinforcement (milestone M5; not in the design doc's key list yet) ----
+    public static final ModConfigSpec.DoubleValue AWAKENING_HP_FRACTION;
+    public static final ModConfigSpec.DoubleValue REINFORCEMENT_FIST_DAMAGE_MULTIPLIER;
 
     /** The finished description of the file. The mod constructor registers it with NeoForge. */
     public static final ModConfigSpec SPEC;
@@ -238,11 +251,40 @@ public final class SorceryConfig {
 
         builder.comment("Cursed mobs: rare cursed versions of vanilla hostile mobs.").push("cursedMob");
         CURSED_MOB_CHANCE_WORLD = track(builder
-            .comment("Chance that a hostile mob spawning in the open world is cursed. Target: the first one after 1 to 2 hours. Playtest value: first guess.")
+            .comment("Chance (0 to 1) that a zombie, husk, skeleton or spider spawning naturally in the open world is its cursed variant.",
+                "0.005 = 1 in 200. Target: the first one after 1 to 2 hours. Playtest value: first guess.")
             .defineInRange("chanceWorld", 0.005, 0.0, 1.0));
         CURSED_MOB_CHANCE_STRUCTURES = track(builder
-            .comment("The same chance inside dungeons, mineshafts and ancient cities. Close to guaranteed by design. Playtest value: first guess.")
+            .comment("The same chance for mobs from a monster spawner and for natural spawns inside the structures of the tag",
+                "epicfight_sorcery:cursed_grounds (mineshafts by default). Close to guaranteed by design. Playtest value: first guess.")
             .defineInRange("chanceStructures", 0.8, 0.0, 1.0));
+        CURSED_MOB_HEALTH_MULTIPLIER = track(builder
+            .comment("Max health of a Cursed mob compared with the vanilla mob. 2.0 = double health. Playtest value: first guess.")
+            .defineInRange("healthMultiplier", 2.0, 1.0, 100.0));
+        CURSED_MOB_DAMAGE_MULTIPLIER = track(builder
+            .comment("Attack damage of a Cursed mob compared with the vanilla mob. Playtest value: first guess.")
+            .defineInRange("damageMultiplier", 1.5, 1.0, 100.0));
+        CURSED_MOB_SPEED_MULTIPLIER = track(builder
+            .comment("Movement speed of a Cursed mob compared with the vanilla mob. Playtest value: first guess.")
+            .defineInRange("speedMultiplier", 1.1, 1.0, 3.0));
+        CURSED_MOB_BUFF_EFFECT = track(builder
+            .comment("Status effect every Cursed mob carries for its whole life, as an id like minecraft:resistance. Leave empty for no effect.")
+            .define("buffEffect", "minecraft:resistance"));
+        CURSED_MOB_BUFF_AMPLIFIER = track(builder
+            .comment("Level of that effect, counted from 0: 0 = level I, 1 = level II.")
+            .defineInRange("buffAmplifier", 0, 0, 255));
+        builder.pop();
+
+        builder.comment("Awakening: how a Human becomes a Sorcerer.").push("awakening");
+        AWAKENING_HP_FRACTION = track(builder
+            .comment("After eating a relic, the awakening kill must happen at or below this share of max health. 0.5 = half.")
+            .defineInRange("hpFraction", 0.5, 0.0, 1.0));
+        builder.pop();
+
+        builder.comment("Reinforcement: the passive every Sorcerer gets at awakening.").push("reinforcement");
+        REINFORCEMENT_FIST_DAMAGE_MULTIPLIER = track(builder
+            .comment("Bare-fist damage of a Sorcerer compared with a Human. 1.25 = 25% more. Playtest value: first guess.")
+            .defineInRange("fistDamageMultiplier", 1.25, 1.0, 100.0));
         builder.pop();
 
         SPEC = builder.build();

@@ -54,6 +54,15 @@ class SorceryConfigTest {
         keys.put("technique.pointBudget", 21);
         keys.put("cursedMob.chanceWorld", null);
         keys.put("cursedMob.chanceStructures", null);
+        // Added by milestone M5 (Cursed mobs, awakening, Reinforcement). They are not in the
+        // design doc's section 12 yet; all of them are first guesses for the playtest.
+        keys.put("cursedMob.healthMultiplier", null);
+        keys.put("cursedMob.damageMultiplier", null);
+        keys.put("cursedMob.speedMultiplier", null);
+        keys.put("cursedMob.buffEffect", null);
+        keys.put("cursedMob.buffAmplifier", null);
+        keys.put("awakening.hpFraction", null);
+        keys.put("reinforcement.fistDamageMultiplier", null);
         return keys;
     }
 

@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.awakening;
 
-import com.sorcery.epicfightsorcery.config.SorceryWorldConfig;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import net.minecraft.core.particles.ParticleTypes;
@@ -73,7 +73,7 @@ public final class Awakening {
         if (player.isCreative() || player.isSpectator() || player.level().getDifficulty() == Difficulty.PEACEFUL) {
             return false;
         }
-        double healthLimit = player.getMaxHealth() * SorceryWorldConfig.AWAKENING_HP_FRACTION.get();
+        double healthLimit = player.getMaxHealth() * SorceryConfig.AWAKENING_HP_FRACTION.get();
         return player.getHealth() <= healthLimit;
     }
 

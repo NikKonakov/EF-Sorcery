@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.awakening;
 
-import com.sorcery.epicfightsorcery.config.SorceryWorldConfig;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -36,7 +36,7 @@ public final class Reinforcement {
         if (data.isSorcerer() && data.hasCeStep(CeStep.REINFORCEMENT)) {
             // attachValueModifier is the way to change damage here; Epic Fight
             // combines all attached modifiers into the final number.
-            float multiplier = SorceryWorldConfig.REINFORCEMENT_FIST_DAMAGE_MULTIPLIER.get().floatValue();
+            float multiplier = SorceryConfig.REINFORCEMENT_FIST_DAMAGE_MULTIPLIER.get().floatValue();
             event.attachValueModifier(ValueModifier.multiplier(multiplier));
         }
     }

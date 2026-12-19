@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.entity;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.config.SorceryWorldConfig;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -46,18 +46,18 @@ public final class CurseTraits {
      * again when it loads from disk.
      */
     public static void applyTo(Mob mob) {
-        scaleAttribute(mob, Attributes.MAX_HEALTH, SorceryWorldConfig.CURSED_HEALTH_MULTIPLIER.get());
-        scaleAttribute(mob, Attributes.ATTACK_DAMAGE, SorceryWorldConfig.CURSED_DAMAGE_MULTIPLIER.get());
-        scaleAttribute(mob, Attributes.MOVEMENT_SPEED, SorceryWorldConfig.CURSED_SPEED_MULTIPLIER.get());
+        scaleAttribute(mob, Attributes.MAX_HEALTH, SorceryConfig.CURSED_MOB_HEALTH_MULTIPLIER.get());
+        scaleAttribute(mob, Attributes.ATTACK_DAMAGE, SorceryConfig.CURSED_MOB_DAMAGE_MULTIPLIER.get());
+        scaleAttribute(mob, Attributes.MOVEMENT_SPEED, SorceryConfig.CURSED_MOB_SPEED_MULTIPLIER.get());
         // Raising max health does not heal, so fill the bar by hand.
         mob.setHealth(mob.getMaxHealth());
 
-        ResourceLocation effectId = ResourceLocation.tryParse(SorceryWorldConfig.CURSED_BUFF_EFFECT.get());
+        ResourceLocation effectId = ResourceLocation.tryParse(SorceryConfig.CURSED_MOB_BUFF_EFFECT.get());
         if (effectId != null) {
             BuiltInRegistries.MOB_EFFECT.getHolder(effectId).ifPresent(effect -> mob.addEffect(new MobEffectInstance(
                     effect,
                     MobEffectInstance.INFINITE_DURATION,
-                    SorceryWorldConfig.CURSED_BUFF_AMPLIFIER.get(),
+                    SorceryConfig.CURSED_MOB_BUFF_AMPLIFIER.get(),
                     false,    // not "ambient" (that flag is for beacon-style effects)
                     false))); // no potion swirls: the aura is the visible sign
         }

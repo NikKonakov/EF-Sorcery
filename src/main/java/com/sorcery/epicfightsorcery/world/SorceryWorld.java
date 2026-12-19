@@ -2,11 +2,9 @@ package com.sorcery.epicfightsorcery.world;
 
 import com.sorcery.epicfightsorcery.awakening.Awakening;
 import com.sorcery.epicfightsorcery.awakening.Reinforcement;
-import com.sorcery.epicfightsorcery.config.SorceryWorldConfig;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorceryItems;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.common.NeoForge;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 
@@ -22,9 +20,7 @@ public final class SorceryWorld {
     private SorceryWorld() {
     }
 
-    public static void init(IEventBus modEventBus, ModContainer modContainer) {
-        SorceryWorldConfig.register(modContainer);
-
+    public static void init(IEventBus modEventBus) {
         // The mod event bus carries start-up events such as registration.
         SorceryItems.REGISTRY.register(modEventBus);
         modEventBus.addListener(SorceryItems::addToCreativeTabs);
