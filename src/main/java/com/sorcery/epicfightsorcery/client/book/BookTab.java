@@ -27,4 +27,9 @@ public enum BookTab {
     public String titleKey() {
         return "book.epicfight_sorcery.tab." + this.id;
     }
+
+    /** One line that says what the tab is for. It shows under the title when the mouse rests on the tab. */
+    public String hintKey() {
+        return this.titleKey() + ".hint";
+    }
 }

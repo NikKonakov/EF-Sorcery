@@ -50,7 +50,8 @@ public final class SorceryData {
     private TechniqueStage techniqueStage = TechniqueStage.NONE;
     private final LinkedHashSet<ResourceLocation> feats = new LinkedHashSet<>();
     private final EnumMap<TechniqueStage, Integer> combatTicks = new EnumMap<>(TechniqueStage.class);
-    private boolean unseenProgress;
+    /** Starts as true: a new player has not looked at the book yet, and the "!" icon tells them it exists. */
+    private boolean unseenProgress = true;
 
     // ---- Meters: cleared on death ----
     private float buffer;
@@ -63,7 +64,7 @@ public final class SorceryData {
     private boolean viewDirty;
     private boolean progressDirty;
 
-    /** A new player: Human, no cursed energy, no progress, empty meters. */
+    /** A new player: Human, no cursed energy, no progress, empty meters, and a book not looked at yet. */
     public SorceryData() {}
 
     /**
@@ -137,7 +138,7 @@ public final class SorceryData {
         STAGE_CODEC.lenientOptionalFieldOf("technique_stage", TechniqueStage.NONE).forGetter(data -> data.techniqueStage),
         Codec.STRING.listOf().lenientOptionalFieldOf("feats", List.of()).forGetter(SorceryData::featIds),
         Codec.unboundedMap(Codec.STRING, Codec.INT).lenientOptionalFieldOf("combat_ticks", Map.of()).forGetter(SorceryData::combatTicksByStageId),
-        Codec.BOOL.lenientOptionalFieldOf("unseen_progress", false).forGetter(data -> data.unseenProgress),
+        Codec.BOOL.lenientOptionalFieldOf("unseen_progress", true).forGetter(data -> data.unseenProgress),
         Codec.FLOAT.lenientOptionalFieldOf("buffer", 0.0F).forGetter(data -> data.buffer),
         Codec.FLOAT.lenientOptionalFieldOf("flow", 0.0F).forGetter(data -> data.flow),
         Codec.FLOAT.lenientOptionalFieldOf("spark", 0.0F).forGetter(data -> data.spark),
@@ -343,9 +344,11 @@ public final class SorceryData {
     }
 
     /**
-     * True while the Sorcery book has progress the player has not looked at yet. It shows the
+     * True while the Sorcery book has something the player has not looked at yet. It shows the
      * "!" icon (step 7.4).
      * <p>
+     * A new player starts with it set, so the icon and the key next to it show until the book is
+     * opened for the first time. That is the mod's hint that the book exists.
      * The data sets it by itself whenever a CE step opens, a feat is granted or the technique
      * stage goes up, so no feature can forget it. Opening the book clears it, see
      * {@link #markBookSeen}.
@@ -445,7 +448,7 @@ public final class SorceryData {
         techniqueStage = TechniqueStage.NONE;
         feats.clear();
         combatTicks.clear();
-        unseenProgress = false;
+        unseenProgress = true;
         buffer = 0.0F;
         flow = 0.0F;
         spark = 0.0F;
@@ -471,6 +474,8 @@ public final class SorceryData {
         grantFeat(ResourceLocation.fromNamespaceAndPath("epicfight_sorcery", "debug_feat"));
         setCombatTicks(TechniqueStage.SPARK, 5 * TICKS_PER_MINUTE);
         setCombatTicks(TechniqueStage.CONTROL, 12 * TICKS_PER_MINUTE);
+        // A new player starts with "unseen progress" set, so the recognisable test value is "seen".
+        markBookSeen();
         setBuffer(0.75F);
         setFlow(0.5F);
         setSpark(0.25F);
