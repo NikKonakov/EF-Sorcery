@@ -3,6 +3,9 @@ package com.sorcery.epicfightsorcery.client;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.HuskRenderer;
+import net.minecraft.client.renderer.entity.SkeletonRenderer;
+import net.minecraft.client.renderer.entity.SpiderRenderer;
 import net.minecraft.client.renderer.entity.ZombieRenderer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -12,6 +15,7 @@ import yesman.epicfight.api.client.event.EpicFightClientEventHooks;
 import yesman.epicfight.api.client.event.types.registry.RegisterPatchedRenderersEvent;
 import yesman.epicfight.api.client.model.Meshes;
 import yesman.epicfight.client.renderer.patched.entity.PHumanoidRenderer;
+import yesman.epicfight.client.renderer.patched.entity.PSpiderRenderer;
 
 /**
  * Client-only entry point that tells the game how to draw the Cursed mobs.
@@ -36,14 +40,23 @@ public class CursedMobsClient {
 
     private static void registerVanillaRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(SorceryEntities.CURSED_ZOMBIE.get(), ZombieRenderer::new);
+        event.registerEntityRenderer(SorceryEntities.CURSED_HUSK.get(), HuskRenderer::new);
+        event.registerEntityRenderer(SorceryEntities.CURSED_SKELETON.get(), SkeletonRenderer::new);
+        event.registerEntityRenderer(SorceryEntities.CURSED_SPIDER.get(), SpiderRenderer::new);
     }
 
     private static void registerPatchedRenderers(RegisterPatchedRenderersEvent.AddEntity event) {
         EntityRendererProvider.Context context = event.getContext();
 
-        // The same line Epic Fight uses for the vanilla zombie (RenderEngine).
+        // The same lines Epic Fight uses for the vanilla mobs (RenderEngine).
         // initLayerLast copies the vanilla renderer's layers, such as armor.
         event.addPatchedEntityRenderer(SorceryEntities.CURSED_ZOMBIE.get(), entityType ->
                 new PHumanoidRenderer<>(Meshes.BIPED_OLD_TEX, context, entityType).initLayerLast(context, entityType));
+        event.addPatchedEntityRenderer(SorceryEntities.CURSED_HUSK.get(), entityType ->
+                new PHumanoidRenderer<>(Meshes.BIPED_OLD_TEX, context, entityType).initLayerLast(context, entityType));
+        event.addPatchedEntityRenderer(SorceryEntities.CURSED_SKELETON.get(), entityType ->
+                new PHumanoidRenderer<>(Meshes.SKELETON, context, entityType).initLayerLast(context, entityType));
+        event.addPatchedEntityRenderer(SorceryEntities.CURSED_SPIDER.get(), entityType ->
+                new PSpiderRenderer(context, entityType).initLayerLast(context, entityType));
     }
 }

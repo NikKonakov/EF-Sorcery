@@ -1,5 +1,8 @@
 {
   "values": [
-    "epicfight_sorcery:cursed_zombie"
+    "epicfight_sorcery:cursed_zombie",
+    "epicfight_sorcery:cursed_husk",
+    "epicfight_sorcery:cursed_skeleton",
+    "epicfight_sorcery:cursed_spider"
   ]
 }

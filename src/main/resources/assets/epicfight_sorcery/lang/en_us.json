@@ -83,5 +83,12 @@
   "message.epicfight_sorcery.relic.sorcerer": "A Sorcerer has no use for this yet. The relic stays whole.",
 
   "item.epicfight_sorcery.cursed_zombie_spawn_egg": "Cursed Zombie Spawn Egg",
-  "entity.epicfight_sorcery.cursed_zombie": "Cursed Zombie"
+  "entity.epicfight_sorcery.cursed_zombie": "Cursed Zombie",
+
+  "item.epicfight_sorcery.cursed_husk_spawn_egg": "Cursed Husk Spawn Egg",
+  "item.epicfight_sorcery.cursed_skeleton_spawn_egg": "Cursed Skeleton Spawn Egg",
+  "item.epicfight_sorcery.cursed_spider_spawn_egg": "Cursed Spider Spawn Egg",
+  "entity.epicfight_sorcery.cursed_husk": "Cursed Husk",
+  "entity.epicfight_sorcery.cursed_skeleton": "Cursed Skeleton",
+  "entity.epicfight_sorcery.cursed_spider": "Cursed Spider"
 }
