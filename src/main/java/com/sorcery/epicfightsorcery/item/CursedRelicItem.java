@@ -1,0 +1,60 @@
+package com.sorcery.epicfightsorcery.item;
+
+import com.sorcery.epicfightsorcery.awakening.AwakeningStore;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+
+/**
+ * The Cursed Relic: the drop of a Cursed mob and step 2 of the awakening.
+ * <p>
+ * It is a food that can always be eaten, but it only works once per player.
+ * A Human who eats the first one is marked as "has eaten a relic". A Sorcerer,
+ * or a Human who already ate one, keeps the relic: it is not used up, so it
+ * is never wasted.
+ * <p>
+ * The decision is made on the server when the eating animation ends. The
+ * client does not know the player's sorcery state yet (no sync before step
+ * 1.3), so it never changes the stack by itself; the server's result reaches
+ * it through the normal inventory update.
+ */
+public class CursedRelicItem extends Item {
+
+    public CursedRelicItem(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
+        if (!(entity instanceof ServerPlayer player)) {
+            // Client side, or a mob that picked the relic up: change nothing.
+            return stack;
+        }
+
+        AwakeningStore store = AwakeningStore.get();
+
+        if (store.isSorcerer(player)) {
+            showAboveHotbar(player, "message.epicfight_sorcery.relic.sorcerer");
+            return stack;
+        }
+
+        if (store.hasEatenRelic(player)) {
+            showAboveHotbar(player, "message.epicfight_sorcery.relic.already_eaten");
+            return stack;
+        }
+
+        store.setRelicEaten(player, true);
+        showAboveHotbar(player, "message.epicfight_sorcery.relic.accepted");
+
+        // The vanilla food code plays the sound and uses up one relic.
+        return super.finishUsingItem(stack, level, entity);
+    }
+
+    private static void showAboveHotbar(ServerPlayer player, String translationKey) {
+        // "true" sends the text to the action bar instead of the chat.
+        player.displayClientMessage(Component.translatable(translationKey), true);
+    }
+}

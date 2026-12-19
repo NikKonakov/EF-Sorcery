@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryItemPresets;
 import com.sorcery.epicfightsorcery.registry.SorceryMovesets;
+import com.sorcery.epicfightsorcery.world.SorceryWorld;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,6 +39,9 @@ public class EpicFightSorcery {
         modEventBus.addListener(SorceryAnimations::registerAnimations);
         SorceryMovesets.REGISTRY.register(modEventBus);
         SorceryItemPresets.REGISTRY.register(modEventBus);
+
+        // Milestone M5: Cursed Relic, Cursed mobs and the awakening.
+        SorceryWorld.init(modEventBus);
 
         // TODO: register entity patches (EntityPatchRegistryEvent) and skills
         // on modEventBus as the addon grows. See
