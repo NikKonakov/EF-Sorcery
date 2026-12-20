@@ -37,7 +37,8 @@ public final class GuardDebugText {
         boolean hasSkill = guardSkillId != null;
         lines.add(hasSkill
             ? OK + "2. Guard skill: " + guardSkillId
-            : NO + "2. Guard skill: none. Type /epicfight skill add @s guard epicfight:guard");
+            : NO + "2. Guard skill: none. A Sorcerer gets it within a second. A Human learns it from a skill book,"
+                + " or type /epicfight skill add @s guard epicfight:guard");
 
         boolean handFine;
         if (!hasSkill) {

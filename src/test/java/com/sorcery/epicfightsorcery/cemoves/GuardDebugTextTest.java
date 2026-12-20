@@ -38,7 +38,8 @@ class GuardDebugTextTest {
     void aMissingGuardSkillGivesTheCommandAndDoesNotJudgeTheHand() {
         List<String> lines = GuardDebugText.checklist("Steve", true, null, "Bread", null, true, true, 1.0F);
 
-        assertTrue(lines.contains("[NO] 2. Guard skill: none. Type /epicfight skill add @s guard epicfight:guard"));
+        assertTrue(lines.contains("[NO] 2. Guard skill: none. A Sorcerer gets it within a second. A Human learns it"
+            + " from a skill book, or type /epicfight skill add @s guard epicfight:guard"));
         assertTrue(lines.contains("     3. In the hand: Bread. Checked once you have the Guard skill."));
         assertTrue(lines.contains("=> You cannot block yet. Fix the lines marked [NO]."));
     }

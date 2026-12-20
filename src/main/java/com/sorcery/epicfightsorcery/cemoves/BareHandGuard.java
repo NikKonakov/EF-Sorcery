@@ -20,7 +20,7 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
  * Lets a Sorcerer hold Epic Fight's guard with bare hands, and with anything in the hand that is
  * not a weapon: bread, a torch, a block, a pickaxe. So CE Guard (step 6.1) can be used without a
  * weapon, and the block does not stop working because something ended up in the hand. It adds no
- * animation of its own: it points at three clips Epic Fight already has (its dual sword guard) and plays them at run
+ * animation of its own: it points at three clips Epic Fight already has (its greatsword guard) and plays them at run
  * time. Nothing from Epic Fight is copied into this mod. When the Divergent Fist moveset gets its
  * own guard clips, the clips in the moveset win over this stand-in; the fallback for plain items
  * and tools then needs a clip of its own, or stays on these.
@@ -63,9 +63,12 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
  *       Suggested id {@code biped/skill/divergent_fist_guard_break}. Epic Fight's common one
  *       can stay if no own clip is made.</li>
  * </ul>
- * Until then the stand-in plays Epic Fight's dual sword guard, the one shipped guard where both
- * arms come up in front of the body. It was made for two crossed swords, so without swords it
- * is only close to the X he asked for.
+ * Until then the stand-in plays Epic Fight's greatsword guard. No shipped guard has crossed
+ * forearms. The joint positions of all seven shipped guard poses were computed from the clip
+ * files and compared (Dec 20): in the greatsword guard both forearms come up and the hands meet
+ * in front of the face, which is the nearest to the X. The sword guard uses one arm, the dual
+ * sword guard holds the arms apart and forward (the author's screenshot), the longsword guard
+ * puts both fists beside the right ear, the spear guard holds one hand low and one high.
  */
 public final class BareHandGuard {
     private BareHandGuard() {}
@@ -132,12 +135,12 @@ public final class BareHandGuard {
 
     /** The pose while the guard is held. */
     private static AnimationAccessor<? extends StaticAnimation> guardPose() {
-        return Animations.SWORD_DUAL_GUARD;
+        return Animations.GREATSWORD_GUARD;
     }
 
     /** The recoil when a hit is blocked. */
     private static AnimationAccessor<? extends StaticAnimation> guardHit() {
-        return Animations.SWORD_DUAL_GUARD_HIT;
+        return Animations.GREATSWORD_GUARD_HIT;
     }
 
     /** The stagger when the guard breaks. */
