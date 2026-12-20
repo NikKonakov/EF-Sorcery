@@ -443,4 +443,117 @@ class CeModelTest {
         assertEquals(1.0F, CeModel.chargedHitMultiplier(-1.0F, 1.0F, DEFAULTS), 0.0F);
         assertEquals(2.0F, CeModel.chargedHitMultiplier(7.0F, 1.0F, DEFAULTS), CLOSE);
     }
+
+    // =====================================================================
+    // Fists and weapons: fists stay the best carrier (step 2.7)
+    // =====================================================================
+
+    /** The default config: 60% of the effect, 2 extra durability, half the price again, and half more if unbreakable. */
+    private static final WeaponTuning WEAPON_DEFAULTS = new WeaponTuning(0.6F, 2, 0.5F, 0.5F);
+
+    private static CeModel.ChargedHit hit(float buffer, float cursedEnergy, CeModel.Carrier carrier) {
+        return CeModel.chargedHit(buffer, cursedEnergy, 1.0F, carrier, DEFAULTS, WEAPON_DEFAULTS);
+    }
+
+    @Test
+    void aChargedFistHitGetsTheFullBonusAndPaysNothingMore() {
+        CeModel.ChargedHit fist = hit(1.0F, 50.0F, CeModel.Carrier.FIST);
+        assertEquals(2.0F, fist.multiplier(), CLOSE);
+        assertEquals(50.0F, fist.cursedEnergy(), 0.0F);
+        assertEquals(0, fist.extraDurabilityLoss());
+    }
+
+    @Test
+    void aChargedWeaponHitIsWeakerCostsMoreAndWearsTheWeapon() {
+        CeModel.ChargedHit sword = hit(1.0F, 50.0F, CeModel.Carrier.WEAPON);
+        // 60% of the fist's +100%.
+        assertEquals(1.6F, sword.multiplier(), CLOSE);
+        // The full Buffer cost 20 when it was charged; the weapon takes half of that again.
+        assertEquals(40.0F, sword.cursedEnergy(), CLOSE);
+        assertEquals(2, sword.extraDurabilityLoss());
+    }
+
+    @Test
+    void anUnbreakableWeaponPaysInCursedEnergyInsteadOfDurability() {
+        CeModel.ChargedHit unbreakable = hit(1.0F, 50.0F, CeModel.Carrier.UNBREAKABLE_WEAPON);
+        assertEquals(1.6F, unbreakable.multiplier(), CLOSE);
+        // Half the price again as for any weapon, and half more for not wearing: 20 on top.
+        assertEquals(30.0F, unbreakable.cursedEnergy(), CLOSE);
+        assertEquals(0, unbreakable.extraDurabilityLoss());
+    }
+
+    @Test
+    void aWeaponIsNeverBetterThanAFistWhateverTheBufferHolds() {
+        for (float buffer = 0.0F; buffer <= 1.0F; buffer += 0.125F) {
+            CeModel.ChargedHit fist = hit(buffer, 100.0F, CeModel.Carrier.FIST);
+            CeModel.ChargedHit sword = hit(buffer, 100.0F, CeModel.Carrier.WEAPON);
+            CeModel.ChargedHit unbreakable = hit(buffer, 100.0F, CeModel.Carrier.UNBREAKABLE_WEAPON);
+            assertTrue(sword.multiplier() <= fist.multiplier(), "a sword hit harder than a fist at Buffer " + buffer);
+            assertTrue(sword.cursedEnergy() <= fist.cursedEnergy(), "a sword was cheaper than a fist at Buffer " + buffer);
+            assertTrue(unbreakable.cursedEnergy() <= sword.cursedEnergy(), "an unbreakable weapon was cheaper at Buffer " + buffer);
+        }
+    }
+
+    @Test
+    void halfABufferOnAWeaponCostsAndGivesHalf() {
+        CeModel.ChargedHit sword = hit(0.5F, 50.0F, CeModel.Carrier.WEAPON);
+        assertEquals(1.3F, sword.multiplier(), CLOSE);
+        assertEquals(45.0F, sword.cursedEnergy(), CLOSE);
+        assertEquals(2, sword.extraDurabilityLoss());
+    }
+
+    @Test
+    void anEmptyPoolDoesNotDodgeTheWeaponPrice() {
+        // The Buffer cost 20, the weapon owes 10 more and the pool has nothing: two thirds of
+        // the whole price were paid, so two thirds of the weapon's +60% are left.
+        CeModel.ChargedHit sword = hit(1.0F, 0.0F, CeModel.Carrier.WEAPON);
+        assertEquals(1.4F, sword.multiplier(), CLOSE);
+        assertEquals(0.0F, sword.cursedEnergy(), 0.0F);
+
+        // Owes 10, has 4: 24 of 30 paid.
+        CeModel.ChargedHit partly = hit(1.0F, 4.0F, CeModel.Carrier.WEAPON);
+        assertEquals(1.0F + 0.6F * 24.0F / 30.0F, partly.multiplier(), CLOSE);
+        assertEquals(0.0F, partly.cursedEnergy(), 0.0F);
+
+        // An unbreakable weapon owes 20: half of the price was paid.
+        CeModel.ChargedHit unbreakable = hit(1.0F, 0.0F, CeModel.Carrier.UNBREAKABLE_WEAPON);
+        assertEquals(1.3F, unbreakable.multiplier(), CLOSE);
+    }
+
+    @Test
+    void anEmptyBufferOnAWeaponIsAnOrdinaryHitThatCostsNothing() {
+        CeModel.ChargedHit sword = hit(0.0F, 50.0F, CeModel.Carrier.WEAPON);
+        assertEquals(1.0F, sword.multiplier(), 0.0F);
+        assertEquals(50.0F, sword.cursedEnergy(), 0.0F);
+        assertEquals(0, sword.extraDurabilityLoss());
+    }
+
+    @Test
+    void armorWeakensAWeaponHitTheSameWayAsAFistHit() {
+        float diamond = CeModel.armorStrength(20, DEFAULTS);
+        CeModel.ChargedHit sword = CeModel.chargedHit(1.0F, 50.0F, diamond, CeModel.Carrier.WEAPON, DEFAULTS, WEAPON_DEFAULTS);
+        // 30% of the bonus is left by the armor, and 60% of that by the weapon.
+        assertEquals(1.18F, sword.multiplier(), CLOSE);
+    }
+
+    @Test
+    void whenChargingIsFreeAWeaponOwesNoCursedEnergy() {
+        CeTuning free = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.05F, 100.0F, 20.0F, 0.02F, 0.5F, 0.25F, 0.0F, 1.0F);
+        CeModel.ChargedHit sword = CeModel.chargedHit(1.0F, 0.0F, 1.0F, CeModel.Carrier.WEAPON, free, WEAPON_DEFAULTS);
+        assertEquals(1.6F, sword.multiplier(), CLOSE);
+        assertEquals(0.0F, sword.cursedEnergy(), 0.0F);
+    }
+
+    @Test
+    void brokenWeaponNumbersNeverMakeAHitWeakerThanOrdinaryOrThePoolNegative() {
+        WeaponTuning broken = new WeaponTuning(-3.0F, -5, -1.0F, Float.NaN);
+        CeModel.ChargedHit sword = CeModel.chargedHit(1.0F, 50.0F, 1.0F, CeModel.Carrier.UNBREAKABLE_WEAPON, DEFAULTS, broken);
+        assertEquals(1.0F, sword.multiplier(), 0.0F);
+        assertEquals(50.0F, sword.cursedEnergy(), 0.0F);
+        assertEquals(0, sword.extraDurabilityLoss());
+
+        CeModel.ChargedHit nanPool = hit(1.0F, Float.NaN, CeModel.Carrier.WEAPON);
+        assertEquals(0.0F, nanPool.cursedEnergy(), 0.0F);
+        assertTrue(nanPool.multiplier() >= 1.0F);
+    }
 }

@@ -197,6 +197,47 @@ public final class CeModel {
     }
 
     // =====================================================================
+    // Fists and weapons (design doc section 4, step 2.7)
+    // =====================================================================
+
+    /** What carries a charged hit. Fists are the best carrier of cursed energy. */
+    public enum Carrier {
+        /** A bare hand, or anything Epic Fight swings like a fist. */
+        FIST,
+        /** A weapon that can lose durability. */
+        WEAPON,
+        /** A weapon that cannot lose durability, so it pays in cursed energy instead. */
+        UNBREAKABLE_WEAPON
+    }
+
+    /**
+     * What one charged hit comes to.
+     *
+     * @param multiplier          the number to multiply the hit's damage by; 1 is an ordinary hit
+     * @param cursedEnergy        the cursed energy pool after the hit
+     * @param extraDurabilityLoss durability the weapon loses on top of normal wear
+     */
+    public record ChargedHit(float multiplier, float cursedEnergy, int extraDurabilityLoss) {}
+
+    /**
+     * The hit that spends the whole Buffer, for a fist or a weapon.
+     * <p>
+     * A fist gets the full bonus of {@link #chargedHitMultiplier} and pays nothing more.
+     * A weapon gets only {@link WeaponTuning#efficiency} of that bonus, takes extra cursed
+     * energy from the pool and wears faster. A weapon that cannot wear pays more cursed energy
+     * instead. If the pool cannot pay the extra, the bonus shrinks by the unpaid part of the
+     * whole price, so an empty pool is not a way around the higher cost.
+     *
+     * @param buffer       the Buffer at the moment of the hit, 0 to 1
+     * @param cursedEnergy the cursed energy pool at the moment of the hit
+     * @param strength     {@link #armorStrength} of the Sorcerer
+     */
+    public static ChargedHit chargedHit(float buffer, float cursedEnergy, float strength, Carrier carrier,
+                                        CeTuning tuning, WeaponTuning weapon) {
+        throw new UnsupportedOperationException("step 2.7: not written yet");
+    }
+
+    // =====================================================================
     // Small helpers
     // =====================================================================
 
