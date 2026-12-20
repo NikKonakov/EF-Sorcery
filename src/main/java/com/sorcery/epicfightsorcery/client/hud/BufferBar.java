@@ -9,8 +9,8 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.HumanoidArm;
 
 /**
- * The Buffer bar: the one HUD element of the mod that is always visible (design doc section 11,
- * roadmap step 2.5). It shows how much charge a Sorcerer holds for the next hit.
+ * The Buffer bar (design doc section 11, roadmap step 2.5). It shows how much charge a Sorcerer
+ * holds for the next hit. Its twin {@link CePoolBar} shows the cursed energy that charge is paid from.
  * <p>
  * It is drawn with plain rectangles, in the shape of Epic Fight's thin stamina bar, so the mod
  * ships no texture for it and uses none of Epic Fight's. A Human has no bar.
