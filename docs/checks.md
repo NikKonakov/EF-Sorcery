@@ -5,7 +5,7 @@ As of 19 December 2026. Read from source code. Nothing here was run in game yet.
 **Contents**
 
 1. [Start here](#1-start-here): the four answers and your next steps
-2. [Default keys](#2-default-keys): Charge on mouse button 4, Book on B
+2. [Default keys](#2-default-keys): Charge on mouse button 4, Book on H
 3. [Epic Fight menu button](#3-epic-fight-menu-button): no API, no button
 4. [Advancement ids](#4-advancement-ids): both exist in 1.21.1
 5. [Great Swordsman](#5-great-swordsman): no jar to depend on
@@ -20,7 +20,7 @@ Related: [roadmap step 0.2](roadmap-v0.1.md), [Epic Fight guide](research/epic-f
 
 | Check | Answer | Confirmed in game |
 | --- | --- | --- |
-| Free default keys | Charge: **Z**. Book: **B**. Both are defaults you can change | No |
+| Free default keys | Charge: **mouse button 4** (first Z). Book: **H** (first B). Both are defaults you can change, and both were changed by the author on Dec 20 after playing | No |
 | Button in the Epic Fight menu | Epic Fight has no API for it. Default: no button in v0.1 | Not needed |
 | Advancement ids | Both ids exist in vanilla 1.21.1 | No |
 | Great Swordsman | It has no published jar, so Gradle cannot load it. Its enum bug cannot reach Sorcery | No |
@@ -28,12 +28,12 @@ Related: [roadmap step 0.2](roadmap-v0.1.md), [Epic Fight guide](research/epic-f
 Next steps:
 
 - [x] Charge: the author chose a side mouse button on Dec 20, after playing; the default is mouse button 4
-- [ ] Say yes to B for the book, or pick another option in section 2
+- [x] Book: the author chose H on Dec 20, after playing, because Ctrl+B switches Minecraft's narrator on
 - [ ] Run the three checks in section 6 (estimate: 15 minutes)
 
 ## 2. Default keys
 
-**Default: mouse button 4 for Charge (the author's decision of Dec 20) and B for Book. No mod in the table below binds either.**
+**Default: mouse button 4 for Charge and H for Book, both the author's decisions of Dec 20. No mod in the table below binds either.**
 
 Keys already taken:
 
@@ -66,11 +66,13 @@ The vanilla row lists only keys that can be rebound. Vanilla also has fixed shor
 
 | Option | Why | Catch |
 | --- | --- | --- |
-| 1. B (default) | "B for book". Free in every row above | Backpack and minimap mods often default to B (from memory, not checked). Players in big packs rebind. Ctrl+B is vanilla's narrator shortcut and sprint is Left Ctrl, so B pressed while sprinting most likely switches the narrator too (from memory of vanilla 1.21.1, to confirm in game: hold Left Ctrl, press B) |
-| 2. H | Free in every row above | No link to the word "book" |
+| 1. B (the first default, replaced on Dec 20) | "B for book". Free in every row above | Backpack and minimap mods often default to B (from memory, not checked). Players in big packs rebind. Ctrl+B is vanilla's narrator shortcut and sprint is Left Ctrl, so B pressed while sprinting most likely switches the narrator too (from memory of vanilla 1.21.1, to confirm in game: hold Left Ctrl, press B) |
+| 2. H (default since Dec 20, the author's choice) | Free in every row above, and no vanilla shortcut uses it with Ctrl | No link to the word "book" |
 | 3. J | "J for journal" | JourneyMap defaults to J (from memory, not checked) |
 
-**B and the narrator.** Minecraft itself toggles its narrator on Ctrl+B, in the world too, and Left Ctrl is the default sprint key. So opening the book while sprinting switches the narrator on. The author met this in play on Dec 20. The hotkey is checked inside Minecraft's keyboard code before any mod sees the key, so the mod cannot swallow it without a mixin into that code. The game's own switch is Options > Accessibility Settings > Narrator Hotkey: OFF. The mod does not change that option by itself, because it is an accessibility setting of the player. If the conflict should go away for every player, the choices are another default Book key (H is free) or that mixin.
+**Why the Book key is H and not B.** Minecraft itself toggles its narrator on Ctrl+B, in the world too, and Left Ctrl is the default sprint key. So with the book on B, opening it while sprinting switched the narrator on. The author met this in play on Dec 20 and chose H. The hotkey is checked inside Minecraft's keyboard code before any mod sees the key, so the mod could not swallow it without a mixin into that code, and it does not change the player's accessibility option "Narrator Hotkey" by itself.
+
+A game that already ran with the old default keeps B: Minecraft saves every key in `options.txt` the first time it sees it. To get the new default, open Options > Controls > Key Binds, find "Open Sorcery Book" and press Reset next to it.
 
 A world that was already started with the old default keeps Z: Minecraft saves every key in `options.txt` the first time it sees it. To get the new default, open Options > Controls > Key Binds, find "Charge Cursed Energy (hold)" and press Reset next to it.
 
@@ -140,7 +142,7 @@ To get the jar (not tried: my session cannot build NeoForge projects):
 
 **Three checks, one `runClient` session. Tick each when done.**
 
-- [ ] **Keys:** open Options > Controls > Key Binds and look for the lines "Charge Cursed Energy (hold)" and "Open Sorcery Book". Expected: Charge is on "Button 4" (the Charge key of step 2.6; on Z if your options file is from before Dec 20, see the note in section 2), and on B only "Open Sorcery Book" (the book key of M7), neither marked red.
+- [ ] **Keys:** open Options > Controls > Key Binds and look for the lines "Charge Cursed Energy (hold)" and "Open Sorcery Book". Expected: Charge is on "Button 4" (the Charge key of step 2.6; on Z if your options file is from before Dec 20, see the note in section 2), and on H only "Open Sorcery Book" (the book key of M7; on B if your options file is from before the change, see the note in section 2), neither marked red.
 - [ ] **Advancements:** in a world with cheats, run `/advancement grant @s only minecraft:nether/obtain_blaze_rod`, then `/advancement grant @s only minecraft:end/root`. Expected: each answers that the advancement was granted.
 - [ ] **Great Swordsman:** with its jar in `run/mods/`, the game reaches the title screen, a world opens, R switches to Epic Fight mode and a punch lands. Then remove the jar.
 
