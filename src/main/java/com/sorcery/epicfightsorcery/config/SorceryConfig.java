@@ -9,8 +9,9 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 /**
  * Every tunable gameplay number of the mod in one place (roadmap step 1.5). The keys and
  * defaults come from section 12 of the game design doc, so a balance change needs no rebuild.
- * The Cursed mob strength, awakening and Reinforcement keys were added by milestone M5 and are
- * not in the design doc's list yet; {@code SorceryConfigTest} names them.
+ * The Cursed mob strength, awakening and Reinforcement keys were added by milestone M5, and
+ * {@code guard.staminaPerFullBuffer} by step 6.1. They are not in the design doc's list yet;
+ * {@code SorceryConfigTest} names them.
  * <p>
  * This is a NeoForge <b>server</b> config: the file is {@code config/epicfight_sorcery-server.toml},
  * the server's copy is sent to every client that joins, and NeoForge re-reads it when the file
@@ -54,6 +55,9 @@ public final class SorceryConfig {
     // ---- weapon ----
     public static final ModConfigSpec.DoubleValue WEAPON_EFFICIENCY;
     public static final ModConfigSpec.IntValue WEAPON_EXTRA_DURABILITY_LOSS;
+
+    // ---- CE Guard (step 6.1; not in the design doc's key list yet) ----
+    public static final ModConfigSpec.DoubleValue GUARD_STAMINA_PER_FULL_BUFFER;
 
     // ---- CE track feats ----
     public static final ModConfigSpec.DoubleValue GUARD_FEAT_HP_FRACTION;
@@ -158,7 +162,11 @@ public final class SorceryConfig {
             .defineInRange("extraDurabilityLoss", 2, 0, 1000));
         builder.pop();
 
-        builder.push("guard");
+        builder.comment("CE Guard: when a Sorcerer blocks with Epic Fight's guard, the Buffer pays the stamina the block costs.").push("guard");
+        GUARD_STAMINA_PER_FULL_BUFFER = track(builder
+            .comment("Stamina a full Buffer can pay for. A player has 15 stamina by default, so 3.0 is a fifth of the bar.",
+                "0 switches CE Guard's payment off. Playtest value: first guess.")
+            .defineInRange("staminaPerFullBuffer", 3.0, 0.0, 1000.0));
         builder.push("feat");
         GUARD_FEAT_HP_FRACTION = track(builder
             .comment("CE Guard feat: survive, while blocking, a hit worth more than this share of your max health.")

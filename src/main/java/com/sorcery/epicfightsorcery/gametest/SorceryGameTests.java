@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
 import net.minecraft.gametest.framework.GameTest;
@@ -71,6 +72,22 @@ public final class SorceryGameTests {
         assertInTag(helper, SorceryEntities.CURSED_HUSK.get(), SorceryTags.CURSED_MOBS);
         assertInTag(helper, SorceryEntities.CURSED_SKELETON.get(), SorceryTags.CURSED_MOBS);
         assertInTag(helper, SorceryEntities.CURSED_SPIDER.get(), SorceryTags.CURSED_MOBS);
+        helper.succeed();
+    }
+
+    /**
+     * The config of CE Guard (step 6.1) is loaded and readable in a running server.
+     * <p>
+     * A server config has no values until a world runs, so a unit test can only read defaults.
+     * Here the game has loaded {@code epicfight_sorcery-server.toml}; if the new key were
+     * rejected, every block of a Sorcerer would crash on reading it.
+     */
+    @GameTest(template = "empty")
+    public static void ceGuardConfigIsLoaded(GameTestHelper helper) {
+        double staminaPerFullBuffer = SorceryConfig.GUARD_STAMINA_PER_FULL_BUFFER.get();
+        helper.assertTrue(staminaPerFullBuffer >= 0.0, "guard.staminaPerFullBuffer is negative: " + staminaPerFullBuffer);
+        double hpFraction = SorceryConfig.GUARD_FEAT_HP_FRACTION.get();
+        helper.assertTrue(hpFraction >= 0.0 && hpFraction <= 1.0, "guard.feat.hpFraction is outside 0 to 1: " + hpFraction);
         helper.succeed();
     }
 

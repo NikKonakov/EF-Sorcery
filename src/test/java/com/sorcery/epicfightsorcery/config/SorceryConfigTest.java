@@ -66,6 +66,8 @@ class SorceryConfigTest {
         keys.put("cursedMob.buffAmplifier", null);
         keys.put("awakening.hpFraction", null);
         keys.put("reinforcement.fistDamageMultiplier", null);
+        // Added by step 6.1 (CE Guard). Not in the design doc's section 12 yet; a first guess.
+        keys.put("guard.staminaPerFullBuffer", null);
         return keys;
     }
 

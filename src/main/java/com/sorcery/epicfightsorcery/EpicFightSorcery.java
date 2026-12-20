@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery;
 
 import com.sorcery.epicfightsorcery.book.SorceryBook;
+import com.sorcery.epicfightsorcery.cemoves.CeGuard;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryItemPresets;
 import com.sorcery.epicfightsorcery.registry.SorceryMovesets;
@@ -54,6 +55,9 @@ public class EpicFightSorcery {
 
         // Milestone M7: the Sorcery book's two packets and the server-side path choice.
         SorceryBook.init(modEventBus);
+
+        // Milestone M6: CE Guard (step 6.1), the Buffer pays the stamina of an Epic Fight block.
+        CeGuard.init();
 
         // TODO: register entity patches (EntityPatchRegistryEvent) and skills
         // on modEventBus as the addon grows. See
