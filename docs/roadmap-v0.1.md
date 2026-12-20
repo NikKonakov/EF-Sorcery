@@ -161,6 +161,12 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 | 2.6 Charge key and charged hit | Charge while moving, spend all on one hit | `KeyMapping` (key from 0.2, `KeyConflictContext.IN_GAME`); client sends pressed and released only, the server charges (faster in combat); Buffer leaks slowly; next melee hit spends it all via `attachDamageModifier(ValueModifier.multiplier(x))` in `DELIVER_DAMAGE_PRE` | Charged punch hits harder and empties the Buffer | Hold the key while sprinting: no slowdown. Punch: clearly bigger hit. Wait: the bar leaks |
 | 2.7 Weapons and death rules | Fists stay the best CE carrier | Weapon charged hit: higher cost, weaker effect, extra durability loss; extra CE if the item is unbreakable. Confirm the 1.2 death reset | Sword charge costs more and hits less than a fist charge | Compare fist vs sword charged hits; die with a full Buffer and check it is empty on respawn |
 
+**Status on Dec 20: step 2.1 is written and waits in a draft pull request; steps 2.2 to 2.7 follow, one pull request each, stacked on it.** Nothing of M2 has been played in game. Merge the pull requests in step order.
+
+| Step | State | Gap to the row above |
+| --- | --- | --- |
+| 2.1 | Draft pull request [#29](https://github.com/NikKonakov/EF-Sorcery/pull/29) | None to the row: `ce/CeModel.java` with `CeModelTest` (44 tests, written before the code). The tests ran in the cloud session and run in the `build` check; `./gradlew test` on a PC was not run. The relic's reserve is decided as a level the pool returns to (question 12). The design doc leaves three numbers open that the maths needs, so they are new config keys with first guesses: a capacity, the price of a charge and the charge speed out of combat (questions 26 to 28). The strength of a charged hit is not in `CeModel` yet: step 2.6 adds it with its test |
+
 - **Trap, verified in code:** `setModifiedDamage` on damage events is never read. Always use `attachDamageModifier`.
 - **All Epic Fight entity hooks are server side** and fire only for Epic Fight attacks.
 
@@ -304,7 +310,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 | 8 | At full Flow, is every next fist hit a Black Flash, or is there a chance or timing? | Every next landed Divergent Fist hit | 4.2 | Roadmap |
 | 9 | How is "a stronger enemy" measured for the Spark meter? | Max HP above the player's | 3.3 | Roadmap |
 | 11 | Do the 4 talisman stages mean anything in game (for example, a stronger mob drops a later stage), or are they looks only? | Looks only; every relic shows stage 2 | 5.1, 5.3 | Texture notes |
-| 12 | What is the relic's permanent CE reserve: a one-time grant of cursed energy, or a floor or capacity that cursed energy returns to? And does a Sorcerer who chose the path in the book get it too? | Decide with the CE maths of step 2.1; until then a relic sets only the "eaten" flag and nobody has a reserve | 2.1, 5.1 | Review rounds 1 and 2 (X-7) |
+| 12 | What is the relic's permanent CE reserve: a one-time grant of cursed energy, or a floor or capacity that cursed energy returns to? And does a Sorcerer who chose the path in the book get it too? | A floor, since step 2.1: out of combat, cursed energy below `ce.reserve` (20, the price of one full charge) regenerates back to it and no further. Eating a relic or becoming a Sorcerer fills the pool to it once. Every Sorcerer has it, also one who chose the path in the book. A Human who ate a relic holds it and cannot spend it. A one-time grant would be gone for ever after one charged hit. The rule is in `ce/CeModel.java`; it reaches the game with step 2.4 | 2.1, 2.4, 5.1 | Review rounds 1 and 2 (X-7); step 2.1 |
 | 13 | Does confirming the Human card use up the one-time path choice? | Yes (`book/SorceryBook.java`) | 7.2 | Code in main; review 9-S5 |
 | 14 | May a Human who never used the cards pick Sorcerer in the book at any time, also after eating a relic? That skips the half-health kill | Yes, the book allows it (`book/BookRules.java`) | 5.6, 7.2 | Code in main; review X-12 |
 | 15 | Do Buffer, Flow, Spark and the Zone timer survive leaving and joining the world? | Yes: saved with the player, cleared only on death (`data/SorceryData.java`) | 1.2 | Code in main; review 16-D2 |
@@ -328,6 +334,14 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 - **The "!" icon:** bottom right, lifted above Epic Fight's skill icon.
 - **Skill slot name:** `SORCERY_CE_INFUSE`, renamed from `SORCERY_MANA_INFUSE`.
 - **The relic's CE reserve:** decided with the CE maths of step 2.1 and not built until then. It stays open as question 12.
+
+**Questions from milestone M2 (steps 2.1 to 2.7).** They continue the numbering of the table above and are not counted in the number at the top of this section. Each is a choice the design doc leaves open and an M2 pull request made; the default is what that pull request does.
+
+| # | Question | Default until you decide | Step | From |
+| --- | --- | --- | --- | --- |
+| 26 | Is there a limit to the cursed energy a Sorcerer can hold? The design doc names none | Yes: `ce.capacity`, 100, which is five full charges. Without a limit a Sorcerer could bank cursed energy on weak mobs for hours and bring it to a boss | 2.1 | Step 2.1 |
+| 27 | Does charging the Buffer use up cursed energy, and how much? The design doc says a charged hit costs CE but gives no number | Yes: a full Buffer costs `buffer.ceCostFull`, 20 cursed energy, and a part of the Buffer costs that part. Charging stops when the pool is empty. With `ce.gainOnHitDealt` at 1 per point of damage, killing one zombie by hand pays for one full charge | 2.1, 2.6 | Step 2.1 |
+| 28 | How fast does the Buffer charge out of combat? The design doc only says "faster in combat" | `buffer.chargeSpeedOutOfCombat`, 0.25 of the Buffer per second: 4 seconds for a full charge, against 2 seconds in combat | 2.1, 2.6 | Step 2.1 |
 
 ## 15. Sources
 

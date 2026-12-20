@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.config;
 
+import com.sorcery.epicfightsorcery.ce.CeTuning;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -9,8 +10,9 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 /**
  * Every tunable gameplay number of the mod in one place (roadmap step 1.5). The keys and
  * defaults come from section 12 of the game design doc, so a balance change needs no rebuild.
- * The Cursed mob strength, awakening and Reinforcement keys were added by milestone M5 and are
- * not in the design doc's list yet; {@code SorceryConfigTest} names them.
+ * The Cursed mob strength, awakening and Reinforcement keys were added by milestone M5, and the
+ * cursed energy capacity, reserve, charge cost and out-of-combat charge speed by step 2.1. None
+ * of those is in the design doc's list yet; {@code SorceryConfigTest} names them.
  * <p>
  * This is a NeoForge <b>server</b> config: the file is {@code config/epicfight_sorcery-server.toml},
  * the server's copy is sent to every client that joins, and NeoForge re-reads it when the file
@@ -46,10 +48,14 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue CE_GAIN_ON_HIT_DEALT;
     public static final ModConfigSpec.DoubleValue CE_GAIN_ON_HIT_TAKEN;
     public static final ModConfigSpec.DoubleValue CE_REGEN_OUT_OF_COMBAT;
+    public static final ModConfigSpec.DoubleValue CE_CAPACITY;
+    public static final ModConfigSpec.DoubleValue CE_RESERVE;
 
     // ---- buffer ----
     public static final ModConfigSpec.DoubleValue BUFFER_LEAK_PER_SECOND;
     public static final ModConfigSpec.DoubleValue BUFFER_CHARGE_SPEED_IN_COMBAT;
+    public static final ModConfigSpec.DoubleValue BUFFER_CHARGE_SPEED_OUT_OF_COMBAT;
+    public static final ModConfigSpec.DoubleValue BUFFER_CE_COST_FULL;
 
     // ---- weapon ----
     public static final ModConfigSpec.DoubleValue WEAPON_EFFICIENCY;
@@ -136,8 +142,18 @@ public final class SorceryConfig {
             .comment("Cursed energy gained per point of damage taken. Keep it below gainOnHitDealt. Playtest value: first guess.")
             .defineInRange("gainOnHitTaken", 0.5, 0.0, 1000.0));
         CE_REGEN_OUT_OF_COMBAT = track(builder
-            .comment("Cursed energy regenerated per second out of combat. Very slow by design. Playtest value: first guess.")
+            .comment("Cursed energy regenerated per second out of combat, and only while it is below ce.reserve.",
+                "Very slow by design. Playtest value: first guess.")
             .defineInRange("regenOutOfCombat", 0.05, 0.0, 1000.0));
+        CE_CAPACITY = track(builder
+            .comment("The most cursed energy a Sorcerer can hold. 100 is five full Buffer charges at the default cost.",
+                "Not in the design doc. Playtest value: first guess.")
+            .defineInRange("capacity", 100.0, 0.0, 100000.0));
+        CE_RESERVE = track(builder
+            .comment("The reserve a Cursed Relic gives for good, and every Sorcerer has: out of combat, cursed energy",
+                "below this amount regenerates back up to it and no further. Eating a relic or awakening fills the",
+                "pool to it once. Keep it equal to buffer.ceCostFull: the design doc says 'enough for one charged hit'.")
+            .defineInRange("reserve", 20.0, 0.0, 100000.0));
         builder.pop();
 
         builder.comment("The Buffer holds a charge for the next hit. It is measured from 0 (empty) to 1 (full).").push("buffer");
@@ -147,6 +163,14 @@ public final class SorceryConfig {
         BUFFER_CHARGE_SPEED_IN_COMBAT = track(builder
             .comment("Share of a full Buffer charged per second while in combat. Faster than out of combat. Playtest value: first guess.")
             .defineInRange("chargeSpeedInCombat", 0.5, 0.0, 20.0));
+        BUFFER_CHARGE_SPEED_OUT_OF_COMBAT = track(builder
+            .comment("Share of a full Buffer charged per second while out of combat. Keep it below chargeSpeedInCombat.",
+                "Not in the design doc. Playtest value: first guess.")
+            .defineInRange("chargeSpeedOutOfCombat", 0.25, 0.0, 20.0));
+        BUFFER_CE_COST_FULL = track(builder
+            .comment("Cursed energy it costs to charge an empty Buffer to full. A part of the Buffer costs that part of it.",
+                "0 makes charging free. Not in the design doc. Playtest value: first guess.")
+            .defineInRange("ceCostFull", 20.0, 0.0, 100000.0));
         builder.pop();
 
         builder.comment("A weapon infused with cursed energy, compared with fists.").push("weapon");
@@ -291,6 +315,27 @@ public final class SorceryConfig {
         builder.pop();
 
         SPEC = builder.build();
+    }
+
+    /**
+     * The cursed energy numbers as plain values, for {@link com.sorcery.epicfightsorcery.ce.CeModel}.
+     * Like every {@code get()}, call it only while a world is running. It reads the values the
+     * game holds right now, so an edit of the config file shows up on the next call.
+     */
+    public static CeTuning ceTuning() {
+        return new CeTuning(
+            ARMOR_FREE_POINTS.get(),
+            ARMOR_FULL_PENALTY_POINTS.get(),
+            ARMOR_MAX_PENALTY.get().floatValue(),
+            CE_GAIN_ON_HIT_DEALT.get().floatValue(),
+            CE_GAIN_ON_HIT_TAKEN.get().floatValue(),
+            CE_REGEN_OUT_OF_COMBAT.get().floatValue(),
+            CE_CAPACITY.get().floatValue(),
+            CE_RESERVE.get().floatValue(),
+            BUFFER_LEAK_PER_SECOND.get().floatValue(),
+            BUFFER_CHARGE_SPEED_IN_COMBAT.get().floatValue(),
+            BUFFER_CHARGE_SPEED_OUT_OF_COMBAT.get().floatValue(),
+            BUFFER_CE_COST_FULL.get().floatValue());
     }
 
     /** Every config value, in file order. */
