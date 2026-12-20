@@ -5,8 +5,8 @@
 #
 # GitHub's runners share their internet addresses, so a download server sometimes answers
 # "429 Too Many Requests". That says nothing about the code. This script waits and tries
-# again, 3 times at most. A failure with no download error in the output fails at once.
-# It is the same logic as the "Build and test" step of .github/workflows/build.yml.
+# again, 3 times at most. Files already downloaded are kept, so each try has less left to
+# fetch. A failure with no download error in the output fails at once, with no second try.
 
 # The "if" below must see gradlew's exit code, not tee's.
 set -o pipefail
@@ -20,7 +20,7 @@ for attempt in 1 2 3; do
     exit 0
   fi
   if ! grep -Eq "$network_trouble" "$log"; then
-    echo "::error::'gradlew $*' failed and no download error was found in the output. Read the output above."
+    echo "::error::'gradlew $*' failed and no download error was found in the output. Most likely the code or a test. Read the output above."
     exit 1
   fi
   if [ "$attempt" -lt 3 ]; then

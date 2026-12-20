@@ -40,36 +40,12 @@ jobs:
           java-version: 21
           cache: gradle
 
-      # The same command as on a PC. The first run downloads Minecraft, NeoForge and Epic Fight.
-      # A download server sometimes refuses a busy GitHub runner ("429 Too Many Requests").
-      # That says nothing about the code, so the step waits and tries again, 3 times at most.
-      # Files already downloaded are kept, so each try has less left to fetch.
-      # A compile error or a failed test still fails at once, with no second try.
+      # "./gradlew build", the same command as on a PC. The first run downloads Minecraft,
+      # NeoForge and Epic Fight. A download server sometimes refuses a busy GitHub runner
+      # ("429 Too Many Requests"). That says nothing about the code, so the script waits and
+      # tries again, 3 times at most. A compile error or a failed test fails at once.
       - name: Build and test
-        shell: bash
-        run: |
-          # The "if" below must see gradlew's exit code, not tee's. "shell: bash" already turns
-          # this on; the line keeps it on if someone removes that.
-          set -o pipefail
-          log="$RUNNER_TEMP/gradle-build.log"
-          # What Gradle prints when a download fails for a reason outside this repository.
-          network_trouble='Received status code (429|5[0-9][0-9])|HTTP response code: (429|5[0-9][0-9])|Too Many Requests|Read timed out|Connect(ion)? timed out|Connection reset|Connection refused|UnknownHostException|Name or service not known|SSLHandshakeException|Premature EOF'
-          for attempt in 1 2 3; do
-            if ./gradlew build --no-daemon 2>&1 | tee "$log"; then
-              exit 0
-            fi
-            if ! grep -Eq "$network_trouble" "$log"; then
-              echo "::error::The build failed and no download error was found in the output. Most likely the code or a test. Read the Gradle output above."
-              exit 1
-            fi
-            if [ "$attempt" -lt 3 ]; then
-              wait_seconds=$((attempt * 45))
-              echo "::warning::Try $attempt failed on a download, not on the code. Waiting $wait_seconds seconds, then trying again."
-              sleep "$wait_seconds"
-            fi
-          done
-          echo "::error::A download server refused 3 tries in a row. The code was not checked. Open this run and press Re-run failed jobs."
-          exit 1
+        run: bash tools/ci/gradle_retry.sh build
 
       # The built jar can be downloaded from the run's page for 14 days.
       - name: Upload the mod jar
