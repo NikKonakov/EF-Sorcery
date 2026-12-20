@@ -74,6 +74,9 @@ From Epic Fight 21.17.3:
 - Each `ENUM_MANAGER` keeps one enum class per mod id: a second `registerEnumCls` with the same mod id replaces the first. New skill slots go into `SorcerySkillSlots`, new categories into `SorcerySkillCategories`.
 - Global loot modifiers go in `data/neoforge/loot_modifiers/`.
 - A new entity type that extends a vanilla mob is not in that mob's vanilla entity type tags. Since Minecraft 1.20.5 "undead" and "arthropod" come from tags, not from the Java class: add the type to `data/minecraft/tags/entity_type/` (`zombies`, `skeletons`, `arthropod`), or it drowns, ignores Smite and is healed by healing potions.
+- Epic Fight runs the attacker's base-damage hook (`MODIFY_ATTACK_DAMAGE`) for every damage a patched entity causes, not only for attacks (`VanillaEntityEventHooks.onCalculateDamagePre`). Damage the mod deals in a player's name with `target.hurt(...)` passes through `Reinforcement` and Epic Fight's passive skills unless the listener is told to skip it, as `DivergentFist.isStriking()` does.
+- Damage the mod deals in a player's name needs its own damage type. With vanilla's `player_attack` type the mod's melee listeners (`BufferCharge`, `CursedEnergy`) take it for another punch.
+- A second hit within half a second of the first is swallowed by vanilla's invulnerable time unless it is stronger. Clear `invulnerableTime` around the follow-up `hurt` and put it back, as Epic Fight's `AttackAnimation` does (`DivergentFist.strike`).
 - The full table of gaps is section 10 of `docs/research/epic-fight-guide.md`. Read it before a step that uses an Epic Fight API new to this repo.
 
 From the first version of this mod (2025), as checks for any player-data code:

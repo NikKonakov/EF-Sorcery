@@ -183,8 +183,8 @@ public final class TechniqueGameTests {
      * kill by the second impact is counted, and enough of them open Control.
      * <p>
      * A feat needs a real fight, so the fight is opened directly on the stand-in player's combat
-     * state. Feats cannot be earned on a peaceful server; there this test only checks that
-     * nothing is granted.
+     * state. Feats cannot be earned in creative mode or on a peaceful server; the test server is
+     * neither, and the test says so loudly if that ever changes.
      */
     @GameTest(template = "empty")
     public static void sparkIsEarnedByAFullBufferHitAndKillsOpenControl(GameTestHelper helper) {
@@ -206,29 +206,26 @@ public final class TechniqueGameTests {
 
         // The zombie "attacks": now it is a real fight.
         player.getData(SorceryAttachments.COMBAT_STATE).opponentAttacked(zombie.getUUID());
-        boolean featsPossible = FeatGrants.mayEarn(player) && FeatGrants.counts(player, zombie);
+        helper.assertTrue(FeatGrants.mayEarn(player) && FeatGrants.counts(player, zombie),
+            "the stand-in player cannot earn feats on this server (creative mode or peaceful?), so this test proves nothing");
 
         data.setBuffer(1.0F);
         BufferCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
         DivergentFist.landed(player, zombie, 1.0F);
-        if (featsPossible) {
-            helper.assertTrue(data.getTechniqueStage() == TechniqueStage.SPARK, "a full-Buffer fist hit in a real fight did not earn Spark");
-            helper.assertTrue(data.hasFeat(Feats.SPARK.id()), "the Spark feat is not in the player data");
-            helper.assertTrue(DivergentFist.waiting(player) == 1, "the hit that earned Spark did not fire the technique");
+        helper.assertTrue(data.getTechniqueStage() == TechniqueStage.SPARK, "a full-Buffer fist hit in a real fight did not earn Spark");
+        helper.assertTrue(data.hasFeat(Feats.SPARK.id()), "the Spark feat is not in the player data");
+        helper.assertTrue(DivergentFist.waiting(player) == 1, "the hit that earned Spark did not fire the technique");
 
-            // The second impact kills a zombie that is nearly dead: one kill by the technique.
-            zombie.setHealth(1.0F);
-            data.setTechniqueKills(Math.max(0, tuning.controlTechniqueKills() - 1));
-            DivergentFist.runDue(player, player.level().getGameTime() + DivergentFistRules.delayTicks(tuning));
-            if (tuning.impactDamage() >= 2.0F && tuning.controlTechniqueKills() > 0) {
-                helper.assertTrue(!zombie.isAlive(), "the second impact did not kill a zombie with 1 health");
-                helper.assertTrue(data.getTechniqueKills() == tuning.controlTechniqueKills(),
-                    "the kill by the second impact was not counted: " + data.getTechniqueKills());
-                helper.assertTrue(data.getTechniqueStage() == TechniqueStage.CONTROL, "enough kills by the technique did not open Control");
-                helper.assertTrue(data.hasFeat(Feats.CONTROL.id()), "the Control feat is not in the player data");
-            }
-        } else {
-            helper.assertTrue(data.getTechniqueStage() == TechniqueStage.NONE, "a feat was earned where feats cannot be earned");
+        // The second impact kills a zombie that is nearly dead: one kill by the technique.
+        zombie.setHealth(1.0F);
+        data.setTechniqueKills(Math.max(0, tuning.controlTechniqueKills() - 1));
+        DivergentFist.runDue(player, player.level().getGameTime() + DivergentFistRules.delayTicks(tuning));
+        if (tuning.impactDamage() >= 2.0F && tuning.controlTechniqueKills() > 0) {
+            helper.assertTrue(!zombie.isAlive(), "the second impact did not kill a zombie with 1 health");
+            helper.assertTrue(data.getTechniqueKills() == tuning.controlTechniqueKills(),
+                "the kill by the second impact was not counted: " + data.getTechniqueKills());
+            helper.assertTrue(data.getTechniqueStage() == TechniqueStage.CONTROL, "enough kills by the technique did not open Control");
+            helper.assertTrue(data.hasFeat(Feats.CONTROL.id()), "the Control feat is not in the player data");
         }
 
         player.getData(SorceryAttachments.COMBAT_STATE).clear();

@@ -142,6 +142,8 @@ public static void relicIsRegistered(GameTestHelper helper) {
 
 Run them on your PC with `./gradlew runGameTestServer` (`gradlew.bat runGameTestServer` on Windows). The server starts with no window, runs the tests and stops.
 
+Divergent Fist keeps its GameTests in `gametest/TechniqueGameTests.java` for the same reason as M2 below. Its four tests call the methods the game's events call, with a stand-in player and a real zombie: the technique's numbers come from the loaded config; at Spark a full-Buffer fist hit brings a second impact that takes health, and half a Buffer or a sword brings none; at Control the technique takes only its price and one swing fires it once; Spark is earned by a full-Buffer hit in a real fight and enough kills by the second impact open Control.
+
 Milestone M2 keeps its GameTests in a class of its own, `gametest/FightRulesGameTests.java`, so that two pull requests which both add a test do not edit the same lines. Its tests:
 
 - `cursedEnergyNumbersComeFromTheLoadedConfig`: the armor rule and the four config keys of step 2.1 reach the CE maths from the config a running server has loaded.
