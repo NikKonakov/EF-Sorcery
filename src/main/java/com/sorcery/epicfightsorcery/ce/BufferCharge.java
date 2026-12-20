@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.ce;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -23,10 +24,7 @@ import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.api.event.types.player.TogglePlayerModeEvent;
 import yesman.epicfight.api.utils.math.ValueModifier;
-import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
-import yesman.epicfight.world.capabilities.item.CapabilityItem;
-import yesman.epicfight.world.capabilities.item.WeaponCategory;
 
 /**
  * The Buffer in the running game (roadmap step 2.6): holding the Charge key moves cursed energy
@@ -51,8 +49,8 @@ public final class BufferCharge {
         // Epic Fight posts this on the server just before it works out an attack's damage.
         EpicFightEventHooks.Entity.DELIVER_DAMAGE_PRE.registerEvent(BufferCharge::beforeHitDealt);
         // A plain vanilla punch or swing, made outside battle mode, never reaches that hook.
-        // LOWEST makes this listener run after Epic Fight's own, which applies Reinforcement
-        // to the same event, so the charge is always added last.
+        // LOWEST makes this listener run after Reinforcement's, which changes the damage of
+        // the same event, so the charge is always added last.
         gameBus.addListener(EventPriority.LOWEST, BufferCharge::beforeVanillaHitDealt);
         // Epic Fight posts this when a player switches between vanilla mode and battle mode,
         // on the client and on the server.
@@ -270,12 +268,9 @@ public final class BufferCharge {
 
     /** A Sorcerer's own melee attack is about to deal damage: spend the Buffer on it. */
     private static void beforeHitDealt(DealDamageEvent.Pre event) {
-        if (!(event.getEntityPatch().getOriginal() instanceof ServerPlayer player)) {
-            return;
-        }
-        // For a melee hit the player is also the "direct" cause. For an arrow or a thrown
-        // trident the direct cause is the projectile, and the Buffer stays for the next fist.
-        if (event.getDamageSource().getDirectEntity() != player) {
+        // Null for an arrow or a thrown trident: the Buffer stays for the next fist.
+        ServerPlayer player = MeleeHits.epicFightAttacker(event);
+        if (player == null) {
             return;
         }
         // Epic Fight records the item the attack was made with; an empty stack is a bare hand.
@@ -290,7 +285,7 @@ public final class BufferCharge {
 
     /** The same for a vanilla melee hit made outside battle mode: the item is the one in the main hand. */
     private static void beforeVanillaHitDealt(LivingDamageEvent.Pre event) {
-        ServerPlayer player = CursedEnergy.vanillaMeleeAttacker(event.getSource());
+        ServerPlayer player = MeleeHits.vanillaAttacker(event.getSource());
         if (player == null) {
             return;
         }
@@ -343,14 +338,8 @@ public final class BufferCharge {
      * says cannot be damaged, such as one with the Unbreakable tag, is the unbreakable kind.
      */
     public static CeModel.Carrier carrierOf(ItemStack usedItem) {
-        if (usedItem.isEmpty()) {
-            return CeModel.Carrier.FIST;
-        }
-        // Never null: an item Epic Fight knows nothing about gets its empty capability, whose category is FIST.
-        CapabilityItem capability = EpicFightCapabilities.getItemStackCapability(usedItem);
-        WeaponCategory category = capability.getWeaponCategory();
-        // NOT_WEAPON is Epic Fight's own word for an item that is no weapon.
-        if (category == CapabilityItem.WeaponCategories.FIST || category == CapabilityItem.WeaponCategories.NOT_WEAPON) {
+        // The same answer Reinforcement uses for "is this a fist hit".
+        if (MeleeHits.isFist(usedItem)) {
             return CeModel.Carrier.FIST;
         }
         return usedItem.isDamageableItem() ? CeModel.Carrier.WEAPON : CeModel.Carrier.UNBREAKABLE_WEAPON;

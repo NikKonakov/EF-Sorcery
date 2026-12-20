@@ -50,6 +50,28 @@ public final class CeModel {
     }
 
     // =====================================================================
+    // Reinforcement: a Sorcerer's bare fist
+    // =====================================================================
+
+    /**
+     * The damage of a Sorcerer's plain fist hit: the bonus is added first, then the sum is
+     * multiplied. With the defaults a fist of 1 becomes (1 + 2) x 1.25 = 3.75.
+     * <p>
+     * It needs no charge and costs no cursed energy; the charged hit comes on top of it.
+     *
+     * @param fistDamage what the same hit would deal for a Human
+     * @param bonus      {@code reinforcement.fistDamageBonus}; a negative value counts as 0
+     * @param multiplier {@code reinforcement.fistDamageMultiplier}; a value below 1 counts as 1,
+     *                   so Reinforcement can never make a fist weaker
+     */
+    public static float reinforcedFist(float fistDamage, float bonus, float multiplier) {
+        // Math.max(a, NaN) is NaN, so a broken number is caught by the comparison instead.
+        float safeBonus = bonus > 0.0F ? bonus : 0.0F;
+        float safeMultiplier = multiplier > 1.0F ? multiplier : 1.0F;
+        return (fistDamage + safeBonus) * safeMultiplier;
+    }
+
+    // =====================================================================
     // Where cursed energy comes from
     // =====================================================================
 

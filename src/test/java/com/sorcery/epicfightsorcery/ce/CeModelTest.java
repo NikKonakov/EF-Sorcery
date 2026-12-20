@@ -108,6 +108,30 @@ class CeModelTest {
     }
 
     // =====================================================================
+    // Reinforcement: a Sorcerer's bare fist
+    // =====================================================================
+
+    @Test
+    void aReinforcedFistAddsTheBonusFirstAndMultipliesAfter() {
+        // A Human's fist deals 1. With the default config: (1 + 2) x 1.25.
+        assertEquals(3.75F, CeModel.reinforcedFist(1.0F, 2.0F, 1.25F), CLOSE);
+        // A heavier fist move: (4 + 2) x 1.25.
+        assertEquals(7.5F, CeModel.reinforcedFist(4.0F, 2.0F, 1.25F), CLOSE);
+    }
+
+    @Test
+    void reinforcementSwitchedOffLeavesTheFistAsItIs() {
+        assertEquals(1.0F, CeModel.reinforcedFist(1.0F, 0.0F, 1.0F), CLOSE);
+    }
+
+    @Test
+    void reinforcementNeverMakesAFistWeaker() {
+        // Numbers the config would refuse; the rule still must not turn them into a penalty.
+        assertEquals(1.0F, CeModel.reinforcedFist(1.0F, -5.0F, 0.5F), CLOSE);
+        assertEquals(1.0F, CeModel.reinforcedFist(1.0F, Float.NaN, Float.NaN), CLOSE);
+    }
+
+    // =====================================================================
     // Where cursed energy comes from (design doc section 4)
     // =====================================================================
 
