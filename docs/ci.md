@@ -142,7 +142,10 @@ public static void relicIsRegistered(GameTestHelper helper) {
 
 Run them on your PC with `./gradlew runGameTestServer` (`gradlew.bat runGameTestServer` on Windows). The server starts with no window, runs the tests and stops.
 
-Milestone M2 keeps its GameTests in a class of its own, `gametest/FightRulesGameTests.java`, so that two pull requests which both add a test do not edit the same lines. Its first test is `cursedEnergyNumbersComeFromTheLoadedConfig`: the armor rule and the four config keys of step 2.1 reach the CE maths from the config a running server has loaded.
+Milestone M2 keeps its GameTests in a class of its own, `gametest/FightRulesGameTests.java`, so that two pull requests which both add a test do not edit the same lines. Its tests:
+
+- `cursedEnergyNumbersComeFromTheLoadedConfig`: the armor rule and the four config keys of step 2.1 reach the CE maths from the config a running server has loaded.
+- `mobsFromASpawnerAreNotOpponents`: in a running server an ordinary mob can be an opponent in a real fight, and a mob from a monster spawner or an armor stand cannot (step 2.2).
 
 ## 7. AI review and other options
 

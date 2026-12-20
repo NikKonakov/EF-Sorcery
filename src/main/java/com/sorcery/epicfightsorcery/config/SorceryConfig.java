@@ -11,7 +11,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * Every tunable gameplay number of the mod in one place (roadmap step 1.5). The keys and
  * defaults come from section 12 of the game design doc, so a balance change needs no rebuild.
  * The Cursed mob strength, awakening and Reinforcement keys were added by milestone M5, and the
- * cursed energy capacity, reserve, charge cost and out-of-combat charge speed by step 2.1. None
+ * cursed energy capacity, reserve, charge cost and out-of-combat charge speed by step 2.1, and
+ * the two combat keys by step 2.2. None
  * of those is in the design doc's list yet; {@code SorceryConfigTest} names them.
  * <p>
  * This is a NeoForge <b>server</b> config: the file is {@code config/epicfight_sorcery-server.toml},
@@ -56,6 +57,10 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue BUFFER_CHARGE_SPEED_IN_COMBAT;
     public static final ModConfigSpec.DoubleValue BUFFER_CHARGE_SPEED_OUT_OF_COMBAT;
     public static final ModConfigSpec.DoubleValue BUFFER_CE_COST_FULL;
+
+    // ---- combat: what counts as a real fight (step 2.2; not in the design doc's key list yet) ----
+    public static final ModConfigSpec.DoubleValue COMBAT_NEAR_RADIUS;
+    public static final ModConfigSpec.DoubleValue COMBAT_MEMORY_SECONDS;
 
     // ---- weapon ----
     public static final ModConfigSpec.DoubleValue WEAPON_EFFICIENCY;
@@ -171,6 +176,17 @@ public final class SorceryConfig {
             .comment("Cursed energy it costs to charge an empty Buffer to full. A part of the Buffer costs that part of it.",
                 "0 makes charging free. Not in the design doc. Playtest value: first guess.")
             .defineInRange("ceCostFull", 20.0, 0.0, 100000.0));
+        builder.pop();
+
+        builder.comment("What counts as a real fight. A fight with a mob starts when that mob attacks the player.").push("combat");
+        COMBAT_NEAR_RADIUS = track(builder
+            .comment("How close, in blocks, a mob the player is fighting must stay. Farther away, the fight with it is over.",
+                "Not in the design doc. Playtest value: first guess.")
+            .defineInRange("nearRadius", 16.0, 1.0, 128.0));
+        COMBAT_MEMORY_SECONDS = track(builder
+            .comment("Seconds a fight stays open after the last blow between the player and the mob, in either direction.",
+                "Not in the design doc. Playtest value: first guess.")
+            .defineInRange("memorySeconds", 10.0, 0.05, 600.0));
         builder.pop();
 
         builder.comment("A weapon infused with cursed energy, compared with fists.").push("weapon");

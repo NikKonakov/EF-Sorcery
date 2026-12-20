@@ -8,6 +8,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.sorcery.epicfightsorcery.book.BookFeats;
+import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -193,6 +194,9 @@ public final class SorceryCommand {
         }
         lines.add("Feats (" + featIds.size() + "): " + (featIds.isEmpty() ? "none" : String.join(", ", featIds)));
         lines.add("Unseen progress (the book's \"!\"): " + (data.hasUnseenProgress() ? "yes" : "no"));
+
+        int opponents = CombatTracker.opponents(target);
+        lines.add("In combat: " + (opponents > 0 ? "yes, fighting " + opponents + (opponents == 1 ? " mob" : " mobs") : "no"));
 
         List<String> minutes = new ArrayList<>();
         for (TechniqueStage stage : TechniqueStage.values()) {

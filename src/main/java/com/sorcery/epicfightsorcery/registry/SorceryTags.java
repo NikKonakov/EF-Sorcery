@@ -28,6 +28,15 @@ public final class SorceryTags {
     public static final TagKey<Structure> CURSED_GROUNDS = TagKey.create(
             Registries.STRUCTURE, ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "cursed_grounds"));
 
+    /**
+     * Mobs that never count as an opponent in a real fight (roadmap step 2.2):
+     * {@code data/epicfight_sorcery/tags/entity_type/feat_excluded.json}. It ships empty. A
+     * modpack adds the mobs of other mods that only stand there and take hits, such as a
+     * training dummy. The roadmap calls it {@code sorcery:feat_excluded}.
+     */
+    public static final TagKey<EntityType<?>> FEAT_EXCLUDED = TagKey.create(
+            Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "feat_excluded"));
+
     private SorceryTags() {
     }
 }
