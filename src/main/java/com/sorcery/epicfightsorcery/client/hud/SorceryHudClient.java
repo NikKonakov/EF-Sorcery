@@ -21,15 +21,10 @@ public final class SorceryHudClient {
 
     private static void registerGuiLayers(RegisterGuiLayersEvent event) {
         // The HUD is a stack of layers. "Above the hotbar layer" means: drawn right after the
-        // hotbar, so the bar is part of the same picture and other mods can place theirs around it.
+        // hotbar, so the bars are part of the same picture and other mods can place theirs around them.
         event.registerAbove(
             VanillaGuiLayers.HOTBAR,
-            ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "buffer_bar"),
-            BufferBar::render);
-        // The total cursed energy, next to the Buffer bar that is charged from it.
-        event.registerAbove(
-            VanillaGuiLayers.HOTBAR,
-            ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "ce_pool_bar"),
-            CePoolBar::render);
+            ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "ce_hud"),
+            CeHud::render);
     }
 }
