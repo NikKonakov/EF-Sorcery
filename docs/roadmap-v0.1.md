@@ -21,7 +21,7 @@ v0.1 ships in 9 milestones and about 43 one-session steps (estimate), built on G
 11. [M7 Book and path choice](#mjms5yqqems.18986): book screen, tabs
 12. [M8 Playtest and release](#mjms5yqqems.20698): balance, servers, files
 13. [Reuse map](#mjms5yqqems.22060): what is already built
-14. [Open questions](#mjms5yqqems.23324): 23 open decisions, each with a default
+14. [Open questions](#mjms5yqqems.23324): 22 open decisions, each with a default
 15. [Sources](#mjms5yqqems.24570): docs and files used
 
 Related: [Game Design v2](https://claude.ai/artifact/VRq83NAsUnm9zWa2okAyC7) (source of truth) · [Epic Fight API & addons guide](https://claude.ai/artifact/8UnyJriTbMJt5ZmWwWQDx8) · [VFX guide](https://claude.ai/artifact/HMuhyiM4JQCvWpR7mzDzQG)
@@ -239,7 +239,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 
 | Step | State | Gap to the row above, or what the step waits for |
 | --- | --- | --- |
-| 6.1 | Draft pull request [#28](https://github.com/NikKonakov/EF-Sorcery/pull/28) | Epic Fight's block already stops all of the hit's damage, so there is no blocked damage to cut. CE Guard pays the stamina of the block from the Buffer instead (question 23). It works only with a weapon Epic Fight can guard with: fists and the Divergent Fist moveset have no guard clip (question 24). The armor rule is not applied yet and waits for the armor curve of step 2.1 (#29). No toast: the feat shows through the "!" icon and the book until step 2.3 builds the feat framework. The feat does not check for spawner mobs or the exclusion tag, which come with step 2.2 (#30) and step 2.3 (question 25). These parts are connected in this pull request once their steps are in main, and it stays a draft until then. For testing, `/sorcery cestep unlock ce_guard` opens the step without the feat |
+| 6.1 | Draft pull request [#28](https://github.com/NikKonakov/EF-Sorcery/pull/28) | Epic Fight's block already stops all of the hit's damage, so there is no blocked damage to cut. CE Guard pays the stamina of the block from the Buffer instead (your decision of Dec 20, settled as 23 in section 14). It works only with a weapon Epic Fight can guard with: fists and the Divergent Fist moveset have no guard clip (question 24). The armor rule is not applied yet and waits for the armor curve of step 2.1 (#29). No toast: the feat shows through the "!" icon and the book until step 2.3 builds the feat framework. The feat does not check for spawner mobs or the exclusion tag, which come with step 2.2 (#30) and step 2.3 (question 25). These parts are connected in this pull request once their steps are in main, and it stays a draft until then. For testing, `/sorcery cestep unlock ce_guard` opens the step without the feat |
 | 6.2 | Not started | Step 2.6: the charged hit decides how a Buffer is spent on a hit, and CE Rush is that hit on the dash attack. Step 3.1: until bare hands use Divergent Fist, the dash attack exists only on the test stick. Its feat needs step 2.2's answer to "which enemies are near" |
 | 6.3 | Not started | Step 2.6 (the Charge key that Overcharge extends), step 3.2 (the second impact that Overcharge fires) and step 3.3 (the Spark kills its gate counts) |
 | 6.4 | Not started | Steps 6.2 and 6.3: its feat is one series of CE Rush, a charged hit and an Overcharged Divergent Fist |
@@ -301,7 +301,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 
 ## 14. Open questions
 
-**Twenty-three questions are open; each has a default, so no step waits on them, and each names the step it changes. Questions 13 to 22 are choices the code in main already made: their default is what main does today, so say only what you want changed. Questions 23 to 25 are choices of step 6.1, whose pull request is not merged yet. What is settled is listed below the table.**
+**Twenty-two questions are open; each has a default, so no step waits on them, and each names the step it changes. Questions 13 to 22 are choices the code in main already made: their default is what main does today, so say only what you want changed. Questions 24 and 25 are choices of step 6.1, whose pull request is not merged yet. What is settled is listed below the table.**
 
 | # | Question | Default until you decide | Step | From |
 | --- | --- | --- | --- | --- |
@@ -325,7 +325,6 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 | 20 | Are the feats these seven: `ce_guard`, `ce_rush`, `black_flash`, `spark`, `control`, `mastery`, `maximum`? | Yes, as the book lists them (`book/BookFeats.java`), until step 2.3 builds the feat registry | 2.3, 7.3 | Code in main; review X-5 |
 | 21 | How strong is a Cursed mob? | Health x2, damage x1.5, speed x1.1, Resistance I; all are config keys under `cursedMob` | 5.2 | Code in main; declared before only in the closed PR #11 |
 | 22 | Does the "!" icon show from a player's first login, before anything is earned? Row 7.2 says "nothing on first join" | Yes since PR #20: a new player sees the "!" with the book key until the book is opened once | 7.2, 7.4 | PR #20; review 20-3 |
-| 23 | What does CE Guard do? Row 6.1 says a blocked hit hurts less, but in Epic Fight a block already stops all of the hit's damage. A block costs stamina, and the guard breaks when the stamina runs out | (a) The Buffer pays the stamina of every block first, in proportion: a full Buffer pays for 3 stamina (`guard.staminaPerFullBuffer`), and the guard breaks only when Buffer and stamina are both used up (`cemoves/CeGuardRules.java`). Other options: (b) the Buffer is spent only on a block that would break the guard; (c) the Buffer cuts the damage that gets past a held guard: hits from behind, arrows, explosions | 6.1 | Step 6.1; Epic Fight `skill/guard/GuardSkill.java` |
 | 24 | May a Sorcerer block with bare hands? Epic Fight's guard needs a weapon with a guard clip; fists and the Divergent Fist moveset have none. Guard is also a skill the player learns from a skill book | No change: CE Guard works with any weapon Epic Fight can guard with, and only for a player who has the Guard skill. Guard clips for Divergent Fist are presentation work | 6.1, 3.1 | Step 6.1; Epic Fight `GuardSkill.isHoldingWeaponAvailable` |
 | 25 | Which blocked hit earns the CE Guard feat? Row 6.1's test says "at low HP", which would fit current health | A hit from a hostile mob worth more than `guard.feat.hpFraction` of maximum health, measured before armor, outside creative and peaceful. A mob from a spawner counts until step 2.2 flags such mobs (`cemoves/CeGuard.java`) | 6.1, 2.2 | Step 6.1 |
 
@@ -333,6 +332,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 
 - **6 Mod id:** `epicfight_sorcery`, as in the repo. It sorts before "greatswordsman", so the enum bug does not apply.
 - **10 Combat music:** none in the first release (your call on Dec 14); the code stays in, switched off.
+- **23 What CE Guard does:** the Buffer pays the stamina of every block first, in proportion, and the guard breaks only when Buffer and stamina are both used up (your call on Dec 20). Row 6.1 says a blocked hit hurts less, but in Epic Fight a block already stops all of the hit's damage and costs stamina, so there is no blocked damage to cut. A full Buffer pays for 3 stamina (`guard.staminaPerFullBuffer`, a first guess for the playtest). Not chosen: the Buffer is spent only on a block that would break the guard; the Buffer cuts the damage that gets past a held guard.
 
 **Taken on Dec 19 as the defaults of review round 1.** You were told that day that these apply unless you say otherwise, and you have not changed them. They are in the code of main. One word from you changes any of them.
 
