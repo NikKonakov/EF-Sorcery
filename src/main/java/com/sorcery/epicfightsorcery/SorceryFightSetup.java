@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery;
 import com.sorcery.epicfightsorcery.ce.BufferCharge;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
@@ -19,5 +20,9 @@ final class SorceryFightSetup {
         CursedEnergy.register(NeoForge.EVENT_BUS);
         // Step 2.6: charging the Buffer, its leak, and the charged hit.
         BufferCharge.register(NeoForge.EVENT_BUS);
+        // Steps 3.2, 3.3 and the Control stage of 6.3: Divergent Fist's second impact. It is switched
+        // on here, with the fight rules, because the charged hit above asks it how much of the
+        // Buffer a hit takes.
+        DivergentFist.register(NeoForge.EVENT_BUS);
     }
 }

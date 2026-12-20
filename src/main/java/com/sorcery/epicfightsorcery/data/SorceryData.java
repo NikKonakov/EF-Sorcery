@@ -50,6 +50,8 @@ public final class SorceryData {
     private TechniqueStage techniqueStage = TechniqueStage.NONE;
     private final LinkedHashSet<ResourceLocation> feats = new LinkedHashSet<>();
     private final EnumMap<TechniqueStage, Integer> combatTicks = new EnumMap<>(TechniqueStage.class);
+    /** Kills made by Divergent Fist's second impact while at the Spark stage. Enough of them open Control. */
+    private int techniqueKills;
     /** Starts as true: a new player has not looked at the book yet, and the "!" icon tells them it exists. */
     private boolean unseenProgress = true;
 
@@ -73,7 +75,8 @@ public final class SorceryData {
      */
     private SorceryData(SorceryPath path, boolean pathChosen, float cursedEnergy, boolean relicEaten, List<String> ceStepIds,
                         TechniqueStage techniqueStage, List<String> featIds, Map<String, Integer> combatTicksByStageId,
-                        boolean unseenProgress, float buffer, float flow, float spark, int zoneTicksLeft, int zoneChains) {
+                        boolean unseenProgress, float buffer, float flow, float spark, int zoneTicksLeft, int zoneChains,
+                        int techniqueKills) {
         this.path = path;
         this.pathChosen = pathChosen;
         this.cursedEnergy = atLeastZero(cursedEnergy);
@@ -102,6 +105,7 @@ public final class SorceryData {
         this.spark = fraction(spark);
         this.zoneTicksLeft = Math.max(0, zoneTicksLeft);
         this.zoneChains = this.zoneTicksLeft > 0 ? Math.max(0, zoneChains) : 0;
+        this.techniqueKills = Math.max(0, techniqueKills);
     }
 
     // =====================================================================
@@ -143,7 +147,8 @@ public final class SorceryData {
         Codec.FLOAT.lenientOptionalFieldOf("flow", 0.0F).forGetter(data -> data.flow),
         Codec.FLOAT.lenientOptionalFieldOf("spark", 0.0F).forGetter(data -> data.spark),
         Codec.INT.lenientOptionalFieldOf("zone_ticks_left", 0).forGetter(data -> data.zoneTicksLeft),
-        Codec.INT.lenientOptionalFieldOf("zone_chains", 0).forGetter(data -> data.zoneChains)
+        Codec.INT.lenientOptionalFieldOf("zone_chains", 0).forGetter(data -> data.zoneChains),
+        Codec.INT.lenientOptionalFieldOf("technique_kills", 0).forGetter(data -> data.techniqueKills)
     ).apply(instance, SorceryData::new));
 
     private List<String> ceStepIds() {
@@ -348,6 +353,19 @@ public final class SorceryData {
     }
 
     /**
+     * Kills made by Divergent Fist's second impact while the technique was at the Spark stage.
+     * Enough of them open the Control stage ({@code ladder.control.sparkKills}). Clients are not
+     * told: like combat time, it is a hidden value.
+     */
+    public int getTechniqueKills() {
+        return techniqueKills;
+    }
+
+    public void setTechniqueKills(int kills) {
+        techniqueKills = Math.max(0, kills);
+    }
+
+    /**
      * True while the Sorcery book has something the player has not looked at yet. It shows the
      * "!" icon (step 7.4).
      * <p>
@@ -452,6 +470,7 @@ public final class SorceryData {
         techniqueStage = TechniqueStage.NONE;
         feats.clear();
         combatTicks.clear();
+        techniqueKills = 0;
         unseenProgress = true;
         buffer = 0.0F;
         flow = 0.0F;
@@ -478,6 +497,7 @@ public final class SorceryData {
         grantFeat(ResourceLocation.fromNamespaceAndPath("epicfight_sorcery", "debug_feat"));
         setCombatTicks(TechniqueStage.SPARK, 5 * TICKS_PER_MINUTE);
         setCombatTicks(TechniqueStage.CONTROL, 12 * TICKS_PER_MINUTE);
+        setTechniqueKills(3);
         // A new player starts with "unseen progress" set, so the recognisable test value is "seen".
         markBookSeen();
         setBuffer(0.75F);

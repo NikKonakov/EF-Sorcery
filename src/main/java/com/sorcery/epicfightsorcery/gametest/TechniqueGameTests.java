@@ -1,0 +1,239 @@
+package com.sorcery.epicfightsorcery.gametest;
+
+import com.mojang.authlib.GameProfile;
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.ce.BufferCharge;
+import com.sorcery.epicfightsorcery.ce.CeTuning;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.feat.FeatGrants;
+import com.sorcery.epicfightsorcery.feat.Feats;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * GameTests of Divergent Fist and its first two stages (roadmap steps 3.2, 3.3 and the Control
+ * stage of 6.3). They run inside the real dedicated server of the "server-start" check, like
+ * the ones in {@link SorceryGameTests}, which explains how such a test works.
+ * <p>
+ * No punch is thrown in these tests. They call the same methods the game's events call, in the
+ * same order, with a stand-in player and a real zombie. So they prove the rules, the config
+ * behind them, the damage type's data file and that Epic Fight accepts the second impact. That
+ * Epic Fight's hooks fire for a real punch shows only in the author's game.
+ */
+@GameTestHolder(EpicFightSorcery.MOD_ID)
+// Without this line NeoForge would look for the structure "techniquegametests.empty" instead of "empty".
+@PrefixGameTestTemplate(false)
+public final class TechniqueGameTests {
+
+    private TechniqueGameTests() {
+    }
+
+    /** A stand-in player with fresh Sorcery data, as in {@link FightRulesGameTests}. */
+    private static ServerPlayer testPlayer(GameTestHelper helper, String name) {
+        ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
+            new GameProfile(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), name));
+        SorceryPlayers.get(player).reset();
+        return player;
+    }
+
+    /** The technique's numbers reach {@link DivergentFistRules} from the config the server has loaded. */
+    @GameTest(template = "empty")
+    public static void theTechniqueNumbersComeFromTheLoadedConfig(GameTestHelper helper) {
+        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
+        helper.assertTrue(tuning.sparkMinBuffer() == SorceryConfig.DIVERGENT_SPARK_MIN_BUFFER.get().floatValue(),
+            "divergent.sparkMinBuffer did not reach the technique's numbers");
+        helper.assertTrue(tuning.controlBufferCost() == SorceryConfig.DIVERGENT_CONTROL_BUFFER_COST.get().floatValue(),
+            "divergent.controlBufferCost did not reach the technique's numbers");
+        helper.assertTrue(tuning.impactDamage() == SorceryConfig.DIVERGENT_IMPACT_DAMAGE.get().floatValue(),
+            "divergent.impactDamage did not reach the technique's numbers");
+        helper.assertTrue(tuning.stunSeconds() == SorceryConfig.DIVERGENT_STUN_SECONDS.get().floatValue(),
+            "divergent.stunSeconds did not reach the technique's numbers");
+        helper.assertTrue(tuning.delaySeconds() == SorceryConfig.DIVERGENT_DELAY_SECONDS.get().floatValue(),
+            "divergent.delaySeconds did not reach the technique's numbers");
+        helper.assertTrue(tuning.controlTechniqueKills() == SorceryConfig.LADDER_CONTROL_SPARK_KILLS.get(),
+            "ladder.control.sparkKills did not reach the technique's numbers");
+        helper.succeed();
+    }
+
+    /**
+     * Spark: a fist hit with a full Buffer spends all of it, and a few ticks later the second
+     * impact takes health from the same zombie. A half-full Buffer or a sword brings none.
+     */
+    @GameTest(template = "empty")
+    public static void atSparkAFullBufferFistHitBringsASecondImpact(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-spark-test");
+        SorceryData data = SorceryPlayers.get(player);
+        CeTuning ce = SorceryConfig.ceTuning();
+        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+
+        data.awaken();
+        data.setTechniqueStage(TechniqueStage.SPARK);
+        data.setCursedEnergy(ce.capacity());
+
+        // Half a Buffer is a plain charged hit: all of it is spent and nothing follows.
+        if (tuning.sparkMinBuffer() > 0.5F) {
+            data.setBuffer(0.5F);
+            BufferCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+            DivergentFist.landed(player, zombie, 1.0F);
+            helper.assertTrue(data.getBuffer() == 0.0F, "a plain charged hit left something in the Buffer");
+            helper.assertTrue(DivergentFist.waiting(player) == 0, "half a Buffer fired the technique at Spark");
+        }
+
+        // A full Buffer in a sword: weapons never fire it.
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        player.setItemInHand(InteractionHand.MAIN_HAND, sword);
+        data.setBuffer(1.0F);
+        BufferCharge.spendOnHit(player, zombie, sword);
+        DivergentFist.landed(player, zombie, 1.0F);
+        helper.assertTrue(DivergentFist.waiting(player) == 0, "a sword fired the technique");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
+        // A full Buffer in a fist.
+        data.setBuffer(1.0F);
+        float added = BufferCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+        helper.assertTrue(Math.abs(added - ce.chargedHitDamage()) < 0.0001F,
+            "the fist hit that fires the technique adds " + added + " damage, expected the full charge " + ce.chargedHitDamage());
+        helper.assertTrue(data.getBuffer() == 0.0F, "Spark did not take the whole Buffer");
+        DivergentFist.landed(player, zombie, 1.0F);
+        helper.assertTrue(DivergentFist.waiting(player) == 1, "no second impact is on its way after a full-Buffer fist hit");
+
+        // The second impact waits for its tick, then takes health.
+        long now = player.level().getGameTime();
+        int delay = DivergentFistRules.delayTicks(tuning);
+        helper.assertTrue(DivergentFist.runDue(player, now + delay - 1) == 0, "the second impact came a tick early");
+        float healthBefore = zombie.getHealth();
+        helper.assertTrue(DivergentFist.runDue(player, now + delay) == 1, "the second impact did not come when it was due");
+        if (tuning.impactDamage() > 0.0F) {
+            helper.assertTrue(zombie.getHealth() < healthBefore,
+                "the second impact took no health: the zombie has " + zombie.getHealth() + " of " + healthBefore);
+        }
+        helper.assertTrue(DivergentFist.waiting(player) == 0, "a delivered impact is still waiting");
+
+        zombie.discard();
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * Control: the same technique takes only its price from the Buffer, and a second mob hit by
+     * the same swing takes nothing.
+     */
+    @GameTest(template = "empty")
+    public static void atControlTheTechniqueTakesOnlyItsPrice(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-control-test");
+        SorceryData data = SorceryPlayers.get(player);
+        CeTuning ce = SorceryConfig.ceTuning();
+        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
+        BlockPos middle = new BlockPos(1, 1, 1);
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, middle);
+        Zombie second = helper.spawn(EntityType.ZOMBIE, middle);
+
+        data.awaken();
+        data.setTechniqueStage(TechniqueStage.CONTROL);
+        data.setCursedEnergy(ce.capacity());
+        data.setBuffer(1.0F);
+
+        float price = tuning.controlBufferCost();
+        float added = BufferCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+        float left = price >= 1.0F ? 0.0F : 1.0F - price;
+        helper.assertTrue(Math.abs(data.getBuffer() - left) < 0.001F,
+            "after one technique at Control the Buffer is " + data.getBuffer() + ", expected " + left);
+        helper.assertTrue(Math.abs(added - ce.chargedHitDamage() * Math.min(1.0F, price)) < 0.001F,
+            "the hit added " + added + " damage, expected the charge of the share that was spent");
+        DivergentFist.landed(player, zombie, 1.0F);
+        helper.assertTrue(DivergentFist.waiting(player) == 1, "no second impact is on its way at Control");
+
+        // The second zombie of the same swing, in the same tick: nothing fires and nothing is taken.
+        float before = data.getBuffer();
+        helper.assertTrue(BufferCharge.spendOnHit(player, second, ItemStack.EMPTY) == 0.0F,
+            "the second mob of one swing got a charged hit");
+        helper.assertTrue(data.getBuffer() == before, "the second mob of one swing took from the Buffer");
+        DivergentFist.landed(player, second, 1.0F);
+        helper.assertTrue(DivergentFist.waiting(player) == 1, "one swing fired the technique twice");
+
+        DivergentFist.runDue(player, player.level().getGameTime() + DivergentFistRules.delayTicks(tuning));
+        zombie.discard();
+        second.discard();
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * How the stages are reached. A Sorcerer with no stage who puts a full Buffer into a fist
+     * hit on a mob they are fighting earns Spark, and the technique fires on that very hit. A
+     * kill by the second impact is counted, and enough of them open Control.
+     * <p>
+     * A feat needs a real fight, so the fight is opened directly on the stand-in player's combat
+     * state. Feats cannot be earned on a peaceful server; there this test only checks that
+     * nothing is granted.
+     */
+    @GameTest(template = "empty")
+    public static void sparkIsEarnedByAFullBufferHitAndKillsOpenControl(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-ladder-test");
+        SorceryData data = SorceryPlayers.get(player);
+        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+
+        data.awaken();
+        data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
+
+        // Outside a real fight nothing is earned, and the hit is a plain charged hit.
+        data.setBuffer(1.0F);
+        BufferCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+        DivergentFist.landed(player, zombie, 1.0F);
+        helper.assertTrue(data.getTechniqueStage() == TechniqueStage.NONE, "Spark was earned outside a real fight");
+        helper.assertTrue(DivergentFist.waiting(player) == 0, "the technique fired with no stage");
+
+        // The zombie "attacks": now it is a real fight.
+        player.getData(SorceryAttachments.COMBAT_STATE).opponentAttacked(zombie.getUUID());
+        boolean featsPossible = FeatGrants.mayEarn(player) && FeatGrants.counts(player, zombie);
+
+        data.setBuffer(1.0F);
+        BufferCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+        DivergentFist.landed(player, zombie, 1.0F);
+        if (featsPossible) {
+            helper.assertTrue(data.getTechniqueStage() == TechniqueStage.SPARK, "a full-Buffer fist hit in a real fight did not earn Spark");
+            helper.assertTrue(data.hasFeat(Feats.SPARK.id()), "the Spark feat is not in the player data");
+            helper.assertTrue(DivergentFist.waiting(player) == 1, "the hit that earned Spark did not fire the technique");
+
+            // The second impact kills a zombie that is nearly dead: one kill by the technique.
+            zombie.setHealth(1.0F);
+            data.setTechniqueKills(Math.max(0, tuning.controlTechniqueKills() - 1));
+            DivergentFist.runDue(player, player.level().getGameTime() + DivergentFistRules.delayTicks(tuning));
+            if (tuning.impactDamage() >= 2.0F && tuning.controlTechniqueKills() > 0) {
+                helper.assertTrue(!zombie.isAlive(), "the second impact did not kill a zombie with 1 health");
+                helper.assertTrue(data.getTechniqueKills() == tuning.controlTechniqueKills(),
+                    "the kill by the second impact was not counted: " + data.getTechniqueKills());
+                helper.assertTrue(data.getTechniqueStage() == TechniqueStage.CONTROL, "enough kills by the technique did not open Control");
+                helper.assertTrue(data.hasFeat(Feats.CONTROL.id()), "the Control feat is not in the player data");
+            }
+        } else {
+            helper.assertTrue(data.getTechniqueStage() == TechniqueStage.NONE, "a feat was earned where feats cannot be earned");
+        }
+
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        zombie.discard();
+        data.reset();
+        helper.succeed();
+    }
+}

@@ -191,6 +191,9 @@ public final class SorceryCommand {
         lines.add("CE steps: " + (stepIds.isEmpty() ? "none" : String.join(", ", stepIds)));
 
         lines.add("Technique stage: " + data.getTechniqueStage().id());
+        lines.add("Kills by the technique's second impact at Spark: " + data.getTechniqueKills()
+            + " (Control opens at " + SorceryConfig.LADDER_CONTROL_SPARK_KILLS.get() + ", or after "
+            + SorceryConfig.LADDER_CONTROL_COMBAT_MINUTES.get() + " combat minutes at Spark)");
 
         List<String> featIds = new ArrayList<>();
         for (ResourceLocation feat : data.getFeats()) {
@@ -268,8 +271,20 @@ public final class SorceryCommand {
             return fail(context, "Unknown stage \"" + id + "\". Use none, spark, control, mastery or maximum.");
         }
         SorceryPlayers.get(target).setTechniqueStage(stage.get());
-        say(context, "Technique stage of " + name(target) + " set to " + stage.get().id() + ".");
+        say(context, "Technique stage of " + name(target) + " set to " + stage.get().id() + ". " + whatTheStageDoes(stage.get()));
         return 1;
+    }
+
+    /** One sentence for the tester: what Divergent Fist does at this stage, with the numbers of the config. */
+    private static String whatTheStageDoes(TechniqueStage stage) {
+        long sparkPercent = Math.round(SorceryConfig.DIVERGENT_SPARK_MIN_BUFFER.get() * 100.0);
+        long controlPercent = Math.round(SorceryConfig.DIVERGENT_CONTROL_BUFFER_COST.get() * 100.0);
+        return switch (stage) {
+            case NONE -> "Divergent Fist does not fire; a hit spends the whole Buffer for damage only.";
+            case SPARK -> "Divergent Fist fires on a fist hit with the Buffer at " + sparkPercent + "% or more, and takes all of it.";
+            case CONTROL -> "Divergent Fist fires on a fist hit with the Buffer at " + controlPercent + "% or more, and takes only " + controlPercent + "%.";
+            case MASTERY, MAXIMUM -> "This stage is not built yet: Divergent Fist works as at Control.";
+        };
     }
 
     private static int setCursedEnergy(CommandContext<CommandSourceStack> context, ServerPlayer target) {

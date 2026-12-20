@@ -246,6 +246,22 @@ class SorceryDataTest {
     }
 
     @Test
+    void killsByTheTechniqueAreProgressAndStayHidden() {
+        SorceryData data = new SorceryData();
+        data.clearSyncFlags();
+
+        data.setTechniqueKills(4);
+        assertEquals(4, data.getTechniqueKills());
+        assertFalse(data.needsSync(), "the kill count is hidden from clients, like combat time");
+
+        data.clearOnDeath();
+        assertEquals(4, data.getTechniqueKills(), "death keeps all progress");
+
+        data.setTechniqueKills(-2);
+        assertEquals(0, data.getTechniqueKills(), "a count is never negative");
+    }
+
+    @Test
     void resetGoesBackToANewPlayer() throws Exception {
         SorceryData data = new SorceryData();
         data.debugFill();

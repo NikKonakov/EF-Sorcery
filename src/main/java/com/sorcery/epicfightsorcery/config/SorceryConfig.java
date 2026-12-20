@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.config;
 
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.WeaponTuning;
+import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -90,6 +91,12 @@ public final class SorceryConfig {
 
     // ---- divergent fist ----
     public static final ModConfigSpec.DoubleValue DIVERGENT_DELAY_SECONDS;
+    // The four keys below were added with the first two ladder stages (steps 3.2, 3.3 and 6.3);
+    // they are not in the design doc's key list yet.
+    public static final ModConfigSpec.DoubleValue DIVERGENT_IMPACT_DAMAGE;
+    public static final ModConfigSpec.DoubleValue DIVERGENT_STUN_SECONDS;
+    public static final ModConfigSpec.DoubleValue DIVERGENT_SPARK_MIN_BUFFER;
+    public static final ModConfigSpec.DoubleValue DIVERGENT_CONTROL_BUFFER_COST;
 
     // ---- technique ladder gates ----
     public static final ModConfigSpec.IntValue LADDER_CONTROL_SPARK_KILLS;
@@ -273,19 +280,38 @@ public final class SorceryConfig {
             .defineInRange("ringWindowSeconds", 0.15, 0.05, 5.0));
         builder.pop();
 
-        builder.push("divergent");
+        builder.comment("Divergent Fist, the technique: a second impact of cursed energy a moment after the fist lands.").push("divergent");
         DIVERGENT_DELAY_SECONDS = track(builder
             .comment("Divergent Fist: seconds between the fist landing and the second impact. 0.3 s is 6 game ticks.")
             .defineInRange("delaySeconds", 0.3, 0.05, 10.0));
+        DIVERGENT_IMPACT_DAMAGE = track(builder
+            .comment("Damage of the second impact, the same at every stage. Armor heavier than leather weakens it.",
+                "4 is two hearts: the technique is about the stun, the charged hit is about damage.",
+                "Not in the design doc. Playtest value: first guess.")
+            .defineInRange("impactDamage", 4.0, 0.0, 1000.0));
+        DIVERGENT_STUN_SECONDS = track(builder
+            .comment("Seconds the second impact stuns its target (an Epic Fight short stun). 0 = no stun.",
+                "Not in the design doc. Playtest value: first guess.")
+            .defineInRange("stunSeconds", 0.6, 0.0, 5.0));
+        DIVERGENT_SPARK_MIN_BUFFER = track(builder
+            .comment("Spark stage: how full the Buffer must be for a fist hit to fire the technique (1.0 = completely full).",
+                "The hit then spends the whole Buffer. 0.9 leaves a few seconds for the Buffer's leak after the key is released.",
+                "Not in the design doc; the author's wording of Dec 20. Playtest value: first guess.")
+            .defineInRange("sparkMinBuffer", 0.9, 0.0, 1.0));
+        DIVERGENT_CONTROL_BUFFER_COST = track(builder
+            .comment("Control stage: the share of the Buffer one technique costs. 0.2 = a fifth, so a full Buffer holds five.",
+                "A fist hit with at least this much in the Buffer fires the technique and takes only this share.",
+                "Not in the design doc; 20% is the author's example of Dec 20.")
+            .defineInRange("controlBufferCost", 0.2, 0.01, 1.0));
         builder.pop();
 
         builder.comment("Gates of the technique ladder. Modpack authors can swap in their own advancements and times.").push("ladder");
         builder.push("control");
         LADDER_CONTROL_SPARK_KILLS = track(builder
-            .comment("Control stage: kills by Spark needed (or the combat minutes below).")
+            .comment("Control stage: kills by the technique's second impact needed, counted at the Spark stage (or the combat minutes below).")
             .defineInRange("sparkKills", 5, 0, 10000));
         LADDER_CONTROL_COMBAT_MINUTES = track(builder
-            .comment("Control stage: minutes of real combat that also open it.")
+            .comment("Control stage: minutes of real combat at the Spark stage that also open it.")
             .defineInRange("combatMinutes", 60, 0, 100000));
         builder.pop();
         builder.push("mastery");
@@ -389,6 +415,22 @@ public final class SorceryConfig {
             WEAPON_EXTRA_DURABILITY_LOSS.get(),
             WEAPON_EXTRA_CE_COST.get().floatValue(),
             WEAPON_UNBREAKABLE_EXTRA_CE_COST.get().floatValue());
+    }
+
+    /**
+     * The Divergent Fist numbers as plain values, for
+     * {@link com.sorcery.epicfightsorcery.technique.DivergentFistRules}. Like {@link #ceTuning()},
+     * call it only while a world is running.
+     */
+    public static DivergentFistRules.Tuning divergentTuning() {
+        return new DivergentFistRules.Tuning(
+            DIVERGENT_SPARK_MIN_BUFFER.get().floatValue(),
+            DIVERGENT_CONTROL_BUFFER_COST.get().floatValue(),
+            DIVERGENT_IMPACT_DAMAGE.get().floatValue(),
+            DIVERGENT_DELAY_SECONDS.get().floatValue(),
+            DIVERGENT_STUN_SECONDS.get().floatValue(),
+            LADDER_CONTROL_SPARK_KILLS.get(),
+            LADDER_CONTROL_COMBAT_MINUTES.get());
     }
 
     /** Every config value, in file order. */

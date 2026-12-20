@@ -60,6 +60,12 @@ class SorceryConfigTest {
         keys.put("zone.maxChains", 4);
         keys.put("zone.ringWindowSeconds", 0.15);
         keys.put("divergent.delaySeconds", 0.3);
+        // Added with the first two ladder stages (steps 3.2, 3.3 and 6.3). Not in the design doc's
+        // section 12 yet. The Control price of 0.2 is the author's own example, so it is checked.
+        keys.put("divergent.impactDamage", null);
+        keys.put("divergent.stunSeconds", null);
+        keys.put("divergent.sparkMinBuffer", null);
+        keys.put("divergent.controlBufferCost", 0.2);
         keys.put("ladder.control.sparkKills", 5);
         keys.put("ladder.control.combatMinutes", 60);
         keys.put("ladder.mastery.advancements", List.of("minecraft:nether/obtain_blaze_rod"));
@@ -133,6 +139,13 @@ class SorceryConfigTest {
     void cursedEnergyComesBackMuchFasterBelowTheReserveThanAboveIt() {
         // The author's decision of Dec 20: fast up to the reserve, much slower up to the capacity.
         assertTrue(SorceryConfig.CE_REGEN_TO_RESERVE.getDefault() >= 5.0 * SorceryConfig.CE_REGEN_OUT_OF_COMBAT.getDefault());
+    }
+
+    @Test
+    void controlIsCheaperThanSpark() {
+        // The author's wording of Dec 20: Spark puts the whole Buffer into the hit, the next
+        // stage works the same for a part of it.
+        assertTrue(SorceryConfig.DIVERGENT_CONTROL_BUFFER_COST.getDefault() < SorceryConfig.DIVERGENT_SPARK_MIN_BUFFER.getDefault());
     }
 
     @Test

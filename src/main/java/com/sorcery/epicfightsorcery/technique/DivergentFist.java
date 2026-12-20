@@ -1,0 +1,365 @@
+package com.sorcery.epicfightsorcery.technique;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.book.BookText;
+import com.sorcery.epicfightsorcery.ce.CeModel;
+import com.sorcery.epicfightsorcery.ce.CursedEnergy;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.feat.FeatGrants;
+import com.sorcery.epicfightsorcery.feat.Feats;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import yesman.epicfight.api.event.EpicFightEventHooks;
+import yesman.epicfight.api.event.types.entity.DealDamageEvent;
+import yesman.epicfight.registry.entries.EpicFightMobEffects;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
+import yesman.epicfight.world.damagesource.StunType;
+
+/**
+ * Divergent Fist in the running game (roadmap steps 3.2 and 3.3 and the Control stage of 6.3):
+ * a moment after a Sorcerer's fist lands, a second impact of cursed energy hits the same target
+ * and stuns it.
+ * <p>
+ * This class only connects, like {@code ce/BufferCharge}: every number and every yes or no
+ * comes from {@link DivergentFistRules}. One hit goes through three moments here:
+ * <ol>
+ *   <li>{@link #planHit}: just before the hit, {@code BufferCharge} asks how much of the Buffer
+ *       the hit takes. If the technique fires, that is remembered.</li>
+ *   <li>{@link #landed}: the hit has dealt its damage. The second impact is put on the player's
+ *       waiting list, a few ticks ahead.</li>
+ *   <li>{@link #strike}: the player tick finds the impact due and delivers it.</li>
+ * </ol>
+ * Everything runs on the server. What a player sees is a line above the hotbar and two vanilla
+ * stand-in effects, see {@link #standInEffects}.
+ */
+public final class DivergentFist {
+    private DivergentFist() {}
+
+    /**
+     * The damage type of the second impact, {@code epicfight_sorcery:divergent_fist}. It is a
+     * data file ({@code data/epicfight_sorcery/damage_type/divergent_fist.json}), which is how
+     * Minecraft has defined damage types since 1.19.4.
+     * <p>
+     * The mod has its own type so that the second impact is not mistaken for a punch. Vanilla's
+     * "player attack" type would make {@code BufferCharge} spend the Buffer on it and
+     * {@code CursedEnergy} pay cursed energy for it, as if it were a second fist hit.
+     */
+    public static final ResourceKey<DamageType> DAMAGE_TYPE = ResourceKey.create(Registries.DAMAGE_TYPE,
+        ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "divergent_fist"));
+
+    /** A hit on which the technique fires, remembered from just before the hit until it has landed. */
+    private record Armed(LivingEntity target, long gameTime, TechniqueStage stage, float bufferSpent, float bufferLeft) {}
+
+    /** A second impact that is waiting for its tick. */
+    private record Pending(LivingEntity target, TechniqueStage stage, float bufferSpent) {}
+
+    /**
+     * What a second impact came to.
+     *
+     * @param landed  false when it never reached the target (the target was gone, or blocked it)
+     * @param damage  the health the target lost
+     * @param stunned true when the target was stunned
+     * @param killed  true when the impact killed the target
+     */
+    public record Impact(boolean landed, float damage, boolean stunned, boolean killed) {
+        static final Impact MISSED = new Impact(false, 0.0F, false, false);
+    }
+
+    // One entry per player in each map. All three are used from the server thread only. A
+    // WeakHashMap forgets a player by itself once the player object is gone, for example after
+    // a logout or a death (a respawn makes a new player object).
+
+    /** Between "just before the hit" and "the hit has landed", both in the same tick. */
+    private static final Map<ServerPlayer, Armed> ARMED = new WeakHashMap<>();
+
+    /** The game time the technique last fired at, for the "once per swing" rule. */
+    private static final Map<ServerPlayer, Long> FIRED_AT = new WeakHashMap<>();
+
+    /** The second impacts that are on their way. */
+    private static final Map<ServerPlayer, DelayedQueue<Pending>> WAITING = new WeakHashMap<>();
+
+    /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
+    public static void register(IEventBus gameBus) {
+        // Epic Fight posts this on the server after an attack of its battle mode has dealt its damage.
+        EpicFightEventHooks.Entity.DELIVER_DAMAGE_POST.registerEvent(DivergentFist::afterHitDealt);
+        // A plain vanilla punch, made outside battle mode, never reaches that hook.
+        gameBus.addListener(DivergentFist::afterVanillaHitDealt);
+        gameBus.addListener(DivergentFist::onPlayerTick);
+    }
+
+    // =====================================================================
+    // 1. Just before the hit: how much of the Buffer does it take?
+    // =====================================================================
+
+    /**
+     * Called by {@code BufferCharge} when a Sorcerer's melee hit is about to spend the Buffer.
+     * The answer says how much of the Buffer the hit takes and whether the technique fires.
+     *
+     * @param target the entity being hit, or null when the caller has none (a test of the plain
+     *               charged hit). Without a target nothing can fire.
+     * @param fist   true when the hit is made with a fist, false for a weapon
+     */
+    public static DivergentFistRules.Plan planHit(ServerPlayer player, LivingEntity target, boolean fist) {
+        SorceryData data = SorceryPlayers.get(player);
+        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
+        float buffer = data.getBuffer();
+        if (target == null || target instanceof Player) {
+            // v0.1 is a fight against mobs: the technique does not fire on another player, and
+            // the hit stays the plain charged hit of milestone M2.
+            return DivergentFistRules.planHit(TechniqueStage.NONE, buffer, fist, false, tuning);
+        }
+
+        long now = player.level().getGameTime();
+        Long firedAt = FIRED_AT.get(player);
+        boolean firedThisTick = firedAt != null && firedAt == now;
+
+        if (DivergentFistRules.earnsSpark(data.getTechniqueStage(), buffer, fist, tuning)) {
+            // The first stage is earned by doing it: this hit is the feat. Like every feat it
+            // needs a real fight, so it does not happen in creative mode or on a mob that never
+            // attacked. A granted feat sets the stage to Spark, and the technique fires below.
+            if (FeatGrants.counts(player, target)) {
+                FeatGrants.earn(player, Feats.SPARK);
+            }
+        }
+
+        TechniqueStage stage = data.getTechniqueStage();
+        DivergentFistRules.Plan plan = DivergentFistRules.planHit(stage, buffer, fist, firedThisTick, tuning);
+        if (plan.fires()) {
+            ARMED.put(player, new Armed(target, now, stage, plan.bufferSpent(), plan.bufferLeft()));
+            FIRED_AT.put(player, now);
+        } else {
+            debug(player, DivergentFistText.notFired(plan, stage, buffer));
+        }
+        return plan;
+    }
+
+    // =====================================================================
+    // 2. The hit has landed: put the second impact on the waiting list
+    // =====================================================================
+
+    private static void afterHitDealt(DealDamageEvent.Post event) {
+        if (event.getEntityPatch().getOriginal() instanceof ServerPlayer player) {
+            // In the "post" event this is the final damage, after the target's armor.
+            landed(player, event.getTarget(), event.getModifiedDamage());
+        }
+    }
+
+    private static void afterVanillaHitDealt(LivingDamageEvent.Post event) {
+        // Null for everything but a vanilla punch or swing, also for the second impact itself:
+        // it has its own damage type, so it can never start a third impact.
+        ServerPlayer player = CursedEnergy.vanillaMeleeAttacker(event.getSource());
+        if (player != null) {
+            landed(player, event.getEntity(), event.getNewDamage());
+        }
+    }
+
+    /**
+     * A melee hit of the player has dealt its damage. If the technique fired on this hit, its
+     * second impact is scheduled. Public so that a GameTest can call it with a stand-in player.
+     *
+     * @param damage the final damage of the fist hit
+     */
+    public static void landed(ServerPlayer player, LivingEntity target, float damage) {
+        Armed armed = ARMED.get(player);
+        if (armed == null) {
+            return;
+        }
+        long now = player.level().getGameTime();
+        if (armed.gameTime() != now) {
+            // Left over from a hit that never landed. It must not be pinned on a later hit.
+            ARMED.remove(player);
+            return;
+        }
+        if (armed.target() != target) {
+            return;
+        }
+        ARMED.remove(player);
+
+        if (!(damage > 0.0F)) {
+            debug(player, "[hits] Divergent Fist: the fist dealt no damage, so no second impact follows.");
+            return;
+        }
+        if (!target.isAlive()) {
+            debug(player, "[hits] Divergent Fist: the fist itself killed the target, so no second impact follows.");
+            checkControlGate(player);
+            return;
+        }
+        int delay = DivergentFistRules.delayTicks(SorceryConfig.divergentTuning());
+        WAITING.computeIfAbsent(player, key -> new DelayedQueue<>())
+            .add(new Pending(target, armed.stage(), armed.bufferSpent()), now + delay);
+        debug(player, DivergentFistText.armed(armed.stage(), armed.bufferSpent(), armed.bufferLeft(), delay));
+    }
+
+    // =====================================================================
+    // 3. A few ticks later: the second impact
+    // =====================================================================
+
+    /** The player tick, not the level tick, which runs once for every loaded dimension. */
+    private static void onPlayerTick(PlayerTickEvent.Post event) {
+        // Nearly always nothing is waiting, and the tick ends here.
+        if (!WAITING.isEmpty() && event.getEntity() instanceof ServerPlayer player) {
+            runDue(player, player.level().getGameTime());
+        }
+    }
+
+    /**
+     * Delivers every second impact of this player that is due at {@code gameTime}. Public so
+     * that a GameTest can let the delay "pass" without waiting.
+     *
+     * @return how many impacts were delivered
+     */
+    public static int runDue(ServerPlayer player, long gameTime) {
+        DelayedQueue<Pending> queue = WAITING.get(player);
+        if (queue == null) {
+            return 0;
+        }
+        List<Pending> due = queue.takeDue(gameTime);
+        if (queue.isEmpty()) {
+            WAITING.remove(player);
+        }
+        for (Pending pending : due) {
+            strike(player, pending.target(), pending.stage(), pending.bufferSpent());
+        }
+        return due.size();
+    }
+
+    /** How many second impacts of this player are on their way. For tests and for inspect. */
+    public static int waiting(ServerPlayer player) {
+        DelayedQueue<Pending> queue = WAITING.get(player);
+        return queue == null ? 0 : queue.size();
+    }
+
+    /**
+     * The second impact: damage of the mod's own type, then an Epic Fight stun.
+     *
+     * @param stage       the stage the technique fired at, for the line the player reads
+     * @param bufferSpent the share of the Buffer the fist hit took, for the same line
+     */
+    public static Impact strike(ServerPlayer player, LivingEntity target, TechniqueStage stage, float bufferSpent) {
+        if (!player.isAlive() || !target.isAlive() || target.level() != player.level()) {
+            debug(player, "[hits] Divergent Fist: the second impact was lost. The target is gone, or you died.");
+            return Impact.MISSED;
+        }
+        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
+        float strength = CeModel.armorStrength(player.getArmorValue(), SorceryConfig.ceTuning());
+        float damage = DivergentFistRules.impactDamage(strength, tuning);
+        // Asked before the damage: a mob that is dead a moment later is no longer "being fought".
+        boolean countsForFeats = FeatGrants.mayEarn(player) && FeatGrants.counts(player, target);
+        float healthBefore = target.getHealth();
+
+        boolean landed = true;
+        if (damage > 0.0F) {
+            // The player is both the "direct" and the "causing" entity: the kill is theirs.
+            DamageSource source = new DamageSource(
+                player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE_TYPE),
+                player, player);
+            // After any hit a mob ignores weaker damage for half a second (vanilla's
+            // "invulnerable time"), and the fist hit was 0.3 seconds ago. Epic Fight's own
+            // attacks clear that timer around their damage and put it back
+            // (AttackAnimation.java:241-245); the second impact does the same.
+            int invulnerableBefore = target.invulnerableTime;
+            target.invulnerableTime = 0;
+            landed = target.hurt(source, damage);
+            target.invulnerableTime = invulnerableBefore;
+        }
+        float dealt = Math.max(0.0F, healthBefore - target.getHealth());
+        boolean killed = !target.isAlive();
+        boolean stunned = landed && !killed && stun(target, tuning.stunSeconds());
+        if (landed) {
+            standInEffects(player, target);
+        }
+
+        // "true" puts the line above the hotbar instead of into the chat.
+        player.displayClientMessage(Component.translatable(
+            !landed ? "message.epicfight_sorcery.divergent_fist.stopped"
+                : stunned ? "message.epicfight_sorcery.divergent_fist.stunned"
+                : "message.epicfight_sorcery.divergent_fist.impact",
+            Component.translatable(BookText.nameKey(stage)),
+            DivergentFistText.oneDecimal(dealt),
+            DivergentFistText.percent(bufferSpent)), true);
+        if (landed) {
+            debug(player, DivergentFistText.impact(target.getName().getString(), dealt, damage, stunned, killed));
+        }
+
+        SorceryData data = SorceryPlayers.get(player);
+        if (killed && countsForFeats && data.getTechniqueStage() == TechniqueStage.SPARK) {
+            // One of the two ways to Control: kills by the second impact.
+            data.setTechniqueKills(data.getTechniqueKills() + 1);
+        }
+        checkControlGate(player);
+        return new Impact(landed, dealt, stunned, killed);
+    }
+
+    /**
+     * Stuns a mob the way an Epic Fight hit does. Epic Fight keeps a "patch" object next to
+     * every entity it animates; the patch plays the flinch animation, during which the mob can
+     * do nothing. A mob without a patch, or one Epic Fight has made immune, is not stunned.
+     */
+    private static boolean stun(LivingEntity target, float seconds) {
+        if (!(seconds > 0.0F) || target.hasEffect(EpicFightMobEffects.STUN_IMMUNITY)) {
+            return false;
+        }
+        // Null when Epic Fight does not animate this kind of entity.
+        HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
+        // SHORT is the stun type whose length the caller sets. False when the mob has no flinch animation.
+        return patch != null && patch.applyStun(StunType.SHORT, seconds);
+    }
+
+    /**
+     * STAND-IN, to be replaced by the presentation side (Codex): vanilla's critical-hit sparks
+     * and sound, so that the second impact can be seen and heard at all while it is tested. The
+     * real particles and sound of Divergent Fist are not made yet. The events they would attach
+     * to are named in {@code docs/agent-coordination.md}.
+     */
+    private static void standInEffects(ServerPlayer player, LivingEntity target) {
+        // count 12, spread 0.3 blocks in each direction, speed 0.2.
+        player.serverLevel().sendParticles(ParticleTypes.CRIT,
+            target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(), 12, 0.3, 0.3, 0.3, 0.2);
+        // Volume 1, pitch 0.6: lower than a normal critical hit, so the two can be told apart.
+        target.playSound(SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.6F);
+    }
+
+    // =====================================================================
+    // The way to Control
+    // =====================================================================
+
+    /**
+     * Grants the Control feat once a Spark Sorcerer has enough kills by the technique or enough
+     * combat time at Spark. Asked whenever the technique has fired, which is when either number
+     * can have grown enough to matter. The feat opens the stage.
+     */
+    private static void checkControlGate(ServerPlayer player) {
+        SorceryData data = SorceryPlayers.get(player);
+        if (DivergentFistRules.opensControl(data.getTechniqueStage(), data.getTechniqueKills(),
+                data.getCombatMinutes(TechniqueStage.SPARK), SorceryConfig.divergentTuning())) {
+            FeatGrants.earn(player, Feats.CONTROL);
+        }
+    }
+
+    /** A chat line for a player who switched on {@code /sorcery debug hits}. */
+    private static void debug(ServerPlayer player, String line) {
+        if (player.getData(SorceryAttachments.DEBUG_HITS)) {
+            player.sendSystemMessage(Component.literal(line));
+        }
+    }
+}

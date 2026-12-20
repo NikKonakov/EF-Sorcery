@@ -5,8 +5,11 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -24,7 +27,8 @@ import yesman.epicfight.world.capabilities.item.WeaponCategory;
 /**
  * The Buffer in the running game (roadmap step 2.6): holding the Charge key moves cursed energy
  * into the Buffer, a Buffer that is left alone leaks slowly, and the next melee hit spends all
- * of it for extra damage, in Epic Fight's battle mode and outside it.
+ * of it for extra damage, in Epic Fight's battle mode and outside it. From the Control stage of
+ * the technique on, a fist hit spends only a part of it (see {@link #spendOnHit}).
  * <p>
  * Like {@link CursedEnergy}, this class only connects the game to {@link CeModel}. Everything
  * runs on the server. The client's part is one packet, "key down" or "key up".
@@ -132,7 +136,7 @@ public final class BufferCharge {
             return;
         }
         // Epic Fight records the item the attack was made with; an empty stack is a bare hand.
-        float extraDamage = spendOnHit(player, event.getDamageSource().getUsedItem());
+        float extraDamage = spendOnHit(player, event.getTarget(), event.getDamageSource().getUsedItem());
         if (extraDamage > 0.0F) {
             // attachDamageModifier is the way to change damage here (AGENTS.md, known traps).
             // Epic Fight adds this amount to the hit first and then applies the multiplier of
@@ -147,21 +151,35 @@ public final class BufferCharge {
         if (player == null) {
             return;
         }
-        float extraDamage = spendOnHit(player, player.getMainHandItem());
+        float extraDamage = spendOnHit(player, event.getEntity(), player.getMainHandItem());
         if (extraDamage > 0.0F) {
             event.setNewDamage(event.getNewDamage() + extraDamage);
         }
     }
 
     /**
-     * Spends the whole Buffer on one hit and says how much damage that adds. A fist gets
+     * The charged hit with no target named: it spends the whole Buffer, whatever the technique
+     * stage. Tests of the plain charged hit use it. Game code calls the version below.
+     */
+    public static float spendOnHit(ServerPlayer player, ItemStack usedItem) {
+        return spendOnHit(player, null, usedItem);
+    }
+
+    /**
+     * Spends the Buffer on one hit and says how much damage that adds. A fist gets
      * the most out of it. A weapon gets less, takes extra cursed energy from the pool and wears
      * faster; a weapon that cannot wear pays more cursed energy instead (step 2.7).
+     * <p>
+     * How much of the Buffer the hit takes is decided by the technique (steps 3.2, 3.3 and 6.3):
+     * the whole Buffer, except for a Sorcerer at the Control stage, whose fist hit takes only
+     * the price of one Divergent Fist. The damage added here is always for the share that was
+     * spent.
      *
+     * @param target   the entity being hit, or null when there is none (see the version above)
      * @param usedItem the item the hit is made with; {@code ItemStack.EMPTY} for a bare hand
      * @return the damage to add to the hit; 0 when there was nothing to spend
      */
-    public static float spendOnHit(ServerPlayer player, ItemStack usedItem) {
+    public static float spendOnHit(ServerPlayer player, LivingEntity target, ItemStack usedItem) {
         SorceryData data = SorceryPlayers.get(player);
         if (!data.isSorcerer() || !(data.getBuffer() > 0.0F)) {
             return 0.0F;
@@ -169,13 +187,19 @@ public final class BufferCharge {
         CeTuning tuning = SorceryConfig.ceTuning();
         float strength = CeModel.armorStrength(player.getArmorValue(), tuning);
         CeModel.Carrier carrier = carrierOf(usedItem);
-        float bufferSpent = data.getBuffer();
+        // The technique decides the share, and remembers the hit if a second impact follows.
+        DivergentFistRules.Plan plan = DivergentFist.planHit(player, target, carrier == CeModel.Carrier.FIST);
+        float bufferSpent = plan.bufferSpent();
+        if (!(bufferSpent > 0.0F)) {
+            // Another mob of a swing on which the technique already fired: nothing is taken.
+            return 0.0F;
+        }
         CeModel.ChargedHit hit = CeModel.chargedHit(
             bufferSpent, data.getCursedEnergy(), strength, carrier, tuning, SorceryConfig.weaponTuning());
         // For the line the player reads once the hit has landed.
         HitReport.charged(player, bufferSpent, hit.extraDamage(), carrier);
 
-        data.setBuffer(0.0F);
+        data.setBuffer(plan.bufferLeft());
         data.setCursedEnergy(hit.cursedEnergy());
         if (hit.extraDurabilityLoss() > 0) {
             // Vanilla's own wear call: it respects Unbreaking and creative mode, and breaks the
