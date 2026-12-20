@@ -41,6 +41,20 @@ TEXT_SUFFIXES = {".java", ".json", ".mcmeta", ".md", ".kts", ".yml", ".yaml", ".
 # A resource id, the part after "namespace:". Minecraft refuses anything else.
 ID_PATH = r"[a-z0-9_./-]+"
 
+# The "sides" rule: client-only classes that one common file may name all the same.
+# Epic Fight makes this necessary. Its Skill class is common code, and a skill that draws its
+# own HUD icon overrides Skill.drawOnGui(BattleModeGui, SkillContainer, GuiGraphics, ...), so
+# the skill's file has to name those client types. That is safe on a server as long as the
+# method body only calls a helper in a client package.
+# Key: the file's path below src/main/java. Value: the full names of the classes it may name.
+# Every entry is added in the pull request that needs it, with the reason, for the author to review.
+ALLOWED_CLIENT_USES = {
+    # "com/sorcery/epicfightsorcery/skill/DivergentFistSkill.java": {   # overrides Skill.drawOnGui
+    #     "net.minecraft.client.gui.GuiGraphics",
+    #     "yesman.epicfight.client.gui.BattleModeGui",
+    # },
+}
+
 
 # --------------------------------------------------------------------------
 # Reading the repository
@@ -499,32 +513,24 @@ def check_sides(repo, report):
 
     A dedicated server has no screens, keys or renderer. Common code that
     uses one of those classes crashes the server, while single player keeps
-    working, so it is easy to miss.
+    working, so it is easy to miss. The mod's own classes in a client package
+    count as client-only too. ALLOWED_CLIENT_USES, at the top of this file,
+    lists the reviewed exceptions.
     """
-    client_only = ("net.minecraft.client.", "com.mojang.blaze3d.", "net.neoforged.neoforge.client.", "yesman.epicfight.client.")
-    own_client = re.compile(r"com\.sorcery\.\w+\.client\.")
-
-    def in_client_package(java):
-        return ".client." in java.package + "."
-
-    touches_game_client = {}
+    client_only = ("net.minecraft.client.", "com.mojang.blaze3d.", "net.neoforged.neoforge.client.",
+                   "yesman.epicfight.client.", "yesman.epicfight.api.client.")
+    # Finds a client-only class wherever the code names it: in an import, a wildcard import or
+    # written out in full. The last part matches the mod's own client packages.
+    anywhere = re.compile(r"\b(?:%s|com\.sorcery\.\w+\.client\.)[\w.]*"
+                          % "|".join(re.escape(prefix) for prefix in client_only))
     for java in repo.java:
-        if in_client_package(java):
-            class_name = "%s.%s" % (java.package, Path(java.path).stem)
-            touches_game_client[class_name] = [i for i in java.imports if i.startswith(client_only)]
-
-    # Finds a client-only class wherever the code names it: in an import or written out in full.
-    anywhere = re.compile(r"\b(?:%s)[\w.]*" % "|".join(re.escape(prefix) for prefix in client_only))
-    for java in repo.java:
-        if in_client_package(java):
+        if ".client." in java.package + ".":
             continue
-        for used in sorted(set(anywhere.findall(java.code))):
-            report.error(java.path, "uses the client-only class %s; move this code into a client package" % used,
-                         java.line_of(used))
-        for imported in java.imports:
-            if own_client.match(imported) and touches_game_client.get(imported):
-                report.error(java.path, "imports %s, which itself uses client-only classes (%s); a dedicated server would crash"
-                             % (imported, touches_game_client[imported][0]), java.line_of(imported))
+        allowed = ALLOWED_CLIENT_USES.get(java.path[len(JAVA_ROOT) + 1:], set())
+        for used in sorted(set(anywhere.findall(java.code)) - set(allowed)):
+            report.error(java.path, "uses the client-only class %s; move this code into a client package "
+                         "(or, for a method Epic Fight makes you override, add the class to ALLOWED_CLIENT_USES "
+                         "in tools/ci/check_repo.py)" % used.rstrip("."), java.line_of(used))
 
 
 def check_known_traps(repo, report):

@@ -86,7 +86,6 @@ def correct_mod():
                 static void build(Object builder) { JAB = builder.nextAccessor("biped/combat/jab", null); }
             }''',
         JAVA + "book/Book.java": '''package com.sorcery.epicfightsorcery.book;
-            import com.sorcery.epicfightsorcery.client.book.ClientBookState;
             // A key in a comment is not used: "book.epicfight_sorcery.only_in_a_comment"
             public final class Book {
                 static final String TITLE = "book.epicfight_sorcery.title";
@@ -214,9 +213,31 @@ class CheckRepoTest(unittest.TestCase):
         code = "package com.sorcery.epicfightsorcery.book;\nclass Extra { Object mc = net.minecraft.client.Minecraft.getInstance(); }"
         self.expect("sides", "client-only class net.minecraft.client.Minecraft", {JAVA + "book/Extra.java": code})
 
-    def test_sides_common_code_imports_own_class_that_uses_the_client(self):
+    def test_sides_common_code_imports_the_mods_own_client_class(self):
         code = "package com.sorcery.epicfightsorcery.book;\nimport com.sorcery.epicfightsorcery.client.book.BookScreen;\nclass Extra { }"
-        self.expect("sides", "dedicated server would crash", {JAVA + "book/Extra.java": code})
+        self.expect("sides", "client-only class com.sorcery.epicfightsorcery.client.book.BookScreen", {JAVA + "book/Extra.java": code})
+
+    def test_sides_common_code_imports_a_whole_client_package(self):
+        code = "package com.sorcery.epicfightsorcery.book;\nimport com.sorcery.epicfightsorcery.client.book.*;\nclass Extra { }"
+        self.expect("sides", "client-only class com.sorcery.epicfightsorcery.client.book", {JAVA + "book/Extra.java": code})
+
+    def test_sides_common_code_imports_epic_fights_client_api(self):
+        code = "package com.sorcery.epicfightsorcery.book;\nimport yesman.epicfight.api.client.model.Meshes;\nclass Extra { }"
+        self.expect("sides", "client-only class yesman.epicfight.api.client.model.Meshes", {JAVA + "book/Extra.java": code})
+
+    def test_sides_a_reviewed_exception_passes_and_nothing_else_in_that_file_does(self):
+        skill = "com/sorcery/epicfightsorcery/skill/DemoSkill.java"
+        code = ("package com.sorcery.epicfightsorcery.skill;\nimport net.minecraft.client.gui.GuiGraphics;\n"
+                "class DemoSkill { void drawOnGui(GuiGraphics graphics) { } }")
+        allowed_before = dict(check_repo.ALLOWED_CLIENT_USES)
+        check_repo.ALLOWED_CLIENT_USES[skill] = {"net.minecraft.client.gui.GuiGraphics"}
+        try:
+            self.assertEqual([], self.run_on({"src/main/java/" + skill: code}).errors())
+            more = code.replace("class DemoSkill {", "class DemoSkill { Object mc = net.minecraft.client.Minecraft.getInstance();")
+            self.expect("sides", "client-only class net.minecraft.client.Minecraft", {"src/main/java/" + skill: more})
+        finally:
+            check_repo.ALLOWED_CLIENT_USES.clear()
+            check_repo.ALLOWED_CLIENT_USES.update(allowed_before)
 
     def test_known_traps_set_modified_damage(self):
         code = "package com.sorcery.epicfightsorcery.book;\nclass Extra { void hit(Object e) { e.setModifiedDamage(2.0F); } }"

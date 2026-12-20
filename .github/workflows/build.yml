@@ -18,10 +18,11 @@ on:
 permissions:
   contents: read
 
-# A new push to the same branch cancels the build of the older commit.
+# A new push to a pull request cancels the run of its older commit. Runs on main are never
+# cancelled, so every merge keeps its own result: on a red main one can see which merge did it.
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
