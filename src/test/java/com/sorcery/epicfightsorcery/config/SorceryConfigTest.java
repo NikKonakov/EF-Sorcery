@@ -43,6 +43,9 @@ class SorceryConfigTest {
         keys.put("combat.memorySeconds", null);
         keys.put("weapon.efficiency", null);
         keys.put("weapon.extraDurabilityLoss", null);
+        // Added by step 2.7 (weapons). Not in the design doc's section 12 yet; first guesses.
+        keys.put("weapon.extraCeCost", null);
+        keys.put("weapon.unbreakableExtraCeCost", null);
         keys.put("guard.feat.hpFraction", 0.5);
         keys.put("rush.feat.windowSeconds", 1.0);
         keys.put("rush.feat.minEnemies", 3);

@@ -6,6 +6,8 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -13,6 +15,9 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.api.utils.math.ValueModifier;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.item.CapabilityItem;
+import yesman.epicfight.world.capabilities.item.WeaponCategory;
 
 /**
  * The Buffer in the running game (roadmap step 2.6): holding the Charge key moves cursed energy
@@ -120,7 +125,8 @@ public final class BufferCharge {
         if (event.getDamageSource().getDirectEntity() != player) {
             return;
         }
-        float multiplier = spendOnHit(player);
+        // Epic Fight records the item the attack was made with; an empty stack is a bare hand.
+        float multiplier = spendOnHit(player, event.getDamageSource().getUsedItem());
         if (multiplier > 1.0F) {
             // attachDamageModifier is the way to change damage here; Epic Fight multiplies all
             // attached modifiers into the final number (AGENTS.md, known traps).
@@ -129,19 +135,54 @@ public final class BufferCharge {
     }
 
     /**
-     * Spends the whole Buffer on one hit and says how much stronger that makes it.
+     * Spends the whole Buffer on one hit and says how much stronger that makes it. A fist gets
+     * the most out of it. A weapon gets less, takes extra cursed energy from the pool and wears
+     * faster; a weapon that cannot wear pays more cursed energy instead (step 2.7).
      *
+     * @param usedItem the item the hit is made with; {@code ItemStack.EMPTY} for a bare hand
      * @return the number to multiply the hit's damage by; 1 when there was nothing to spend
      */
-    public static float spendOnHit(ServerPlayer player) {
+    public static float spendOnHit(ServerPlayer player, ItemStack usedItem) {
         SorceryData data = SorceryPlayers.get(player);
         if (!data.isSorcerer() || !(data.getBuffer() > 0.0F)) {
             return 1.0F;
         }
         CeTuning tuning = SorceryConfig.ceTuning();
         float strength = CeModel.armorStrength(player.getArmorValue(), tuning);
-        float multiplier = CeModel.chargedHitMultiplier(data.getBuffer(), strength, tuning);
+        CeModel.ChargedHit hit = CeModel.chargedHit(
+            data.getBuffer(), data.getCursedEnergy(), strength, carrierOf(usedItem), tuning, SorceryConfig.weaponTuning());
+
         data.setBuffer(0.0F);
-        return multiplier;
+        data.setCursedEnergy(hit.cursedEnergy());
+        if (hit.extraDurabilityLoss() > 0) {
+            // Vanilla's own wear call: it respects Unbreaking and creative mode, and breaks the
+            // item when its durability runs out. The slot only tells clients which hand to show
+            // the break in. Epic Fight can swing an offhand weapon, so look in both hands.
+            EquipmentSlot slot = player.getOffhandItem() == usedItem ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
+            usedItem.hurtAndBreak(hit.extraDurabilityLoss(), player, slot);
+        }
+        return hit.multiplier();
+    }
+
+    /**
+     * Is this item a fist or a weapon for cursed energy?
+     * <p>
+     * A fist is whatever Epic Fight swings with its fist moves: an empty hand, an item with no
+     * moveset of its own such as a stick or a torch, and gloves. Everything with another weapon
+     * category (sword, axe, spear, pickaxe, bow and so on) is a weapon. A weapon that vanilla
+     * says cannot be damaged, such as one with the Unbreakable tag, is the unbreakable kind.
+     */
+    public static CeModel.Carrier carrierOf(ItemStack usedItem) {
+        if (usedItem.isEmpty()) {
+            return CeModel.Carrier.FIST;
+        }
+        // Never null: an item Epic Fight knows nothing about gets its empty capability, whose category is FIST.
+        CapabilityItem capability = EpicFightCapabilities.getItemStackCapability(usedItem);
+        WeaponCategory category = capability.getWeaponCategory();
+        // NOT_WEAPON is Epic Fight's own word for an item that is no weapon.
+        if (category == CapabilityItem.WeaponCategories.FIST || category == CapabilityItem.WeaponCategories.NOT_WEAPON) {
+            return CeModel.Carrier.FIST;
+        }
+        return usedItem.isDamageableItem() ? CeModel.Carrier.WEAPON : CeModel.Carrier.UNBREAKABLE_WEAPON;
     }
 }

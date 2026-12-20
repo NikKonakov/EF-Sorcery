@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.ce.BufferCharge;
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
+import com.sorcery.epicfightsorcery.ce.WeaponTuning;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
@@ -15,15 +16,20 @@ import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Silverfish;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.Unbreakable;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -259,13 +265,99 @@ public final class FightRulesGameTests {
 
         // One hit spends everything. The stand-in player wears no armor and holds nothing.
         data.setBuffer(1.0F);
-        float multiplier = BufferCharge.spendOnHit(player);
+        float multiplier = BufferCharge.spendOnHit(player, ItemStack.EMPTY);
         float expected = 1.0F + tuning.chargedHitBonus();
         helper.assertTrue(Math.abs(multiplier - expected) < 0.0001F,
             "a full Buffer multiplies the hit by " + multiplier + ", expected " + expected);
         helper.assertTrue(data.getBuffer() == 0.0F, "the Buffer is not empty after the charged hit");
-        helper.assertTrue(BufferCharge.spendOnHit(player) == 1.0F, "an empty Buffer made a hit stronger");
+        helper.assertTrue(BufferCharge.spendOnHit(player, ItemStack.EMPTY) == 1.0F, "an empty Buffer made a hit stronger");
 
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * Fists stay the best carrier of cursed energy (step 2.7), with real items in a running
+     * server: Epic Fight tells a sword from a fist, a charged sword hit is weaker than a fist
+     * hit, costs extra cursed energy and wears the sword, and an unbreakable sword pays in
+     * cursed energy instead.
+     * <p>
+     * No punch is thrown: the test calls the method Epic Fight's hook calls, with the item the
+     * stand-in player holds.
+     */
+    @GameTest(template = "empty")
+    public static void aChargedWeaponHitIsWeakerAndCostsMoreThanAFist(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-weapon-test");
+        SorceryData data = SorceryPlayers.get(player);
+        CeTuning tuning = SorceryConfig.ceTuning();
+        WeaponTuning weapon = SorceryConfig.weaponTuning();
+        helper.assertTrue(weapon.extraCeCost() == SorceryConfig.WEAPON_EXTRA_CE_COST.get().floatValue(),
+            "weapon.extraCeCost did not reach the weapon numbers");
+        helper.assertTrue(weapon.unbreakableExtraCeCost() == SorceryConfig.WEAPON_UNBREAKABLE_EXTRA_CE_COST.get().floatValue(),
+            "weapon.unbreakableExtraCeCost did not reach the weapon numbers");
+
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        ItemStack unbreakable = new ItemStack(Items.IRON_SWORD);
+        unbreakable.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
+
+        // What Epic Fight and vanilla say about the items.
+        helper.assertTrue(BufferCharge.carrierOf(ItemStack.EMPTY) == CeModel.Carrier.FIST, "an empty hand is not a fist");
+        helper.assertTrue(BufferCharge.carrierOf(new ItemStack(Items.STICK)) == CeModel.Carrier.FIST, "a stick is not swung like a fist");
+        helper.assertTrue(BufferCharge.carrierOf(sword) == CeModel.Carrier.WEAPON, "an iron sword is not a weapon");
+        helper.assertTrue(BufferCharge.carrierOf(unbreakable) == CeModel.Carrier.UNBREAKABLE_WEAPON,
+            "an unbreakable iron sword is not an unbreakable weapon");
+
+        data.awaken();
+        float pool = tuning.capacity();
+
+        // A fist: the full bonus, nothing more to pay.
+        data.setBuffer(1.0F);
+        data.setCursedEnergy(pool);
+        float fist = BufferCharge.spendOnHit(player, ItemStack.EMPTY);
+        helper.assertTrue(data.getCursedEnergy() == pool, "a charged fist hit took cursed energy from the pool");
+
+        // A sword in the main hand.
+        player.setItemInHand(InteractionHand.MAIN_HAND, sword);
+        data.setBuffer(1.0F);
+        data.setCursedEnergy(pool);
+        float withSword = BufferCharge.spendOnHit(player, sword);
+        float swordPaid = pool - data.getCursedEnergy();
+        if (weapon.efficiency() < 1.0F && tuning.chargedHitBonus() > 0.0F) {
+            helper.assertTrue(withSword < fist, "a charged sword hit (" + withSword + ") is not weaker than a fist hit (" + fist + ")");
+        }
+        helper.assertTrue(withSword >= 1.0F, "a charged sword hit is weaker than an ordinary hit");
+        float expectedPaid = tuning.ceCostOfFullBuffer() * weapon.extraCeCost();
+        helper.assertTrue(Math.abs(swordPaid - expectedPaid) < 0.001F,
+            "a charged sword hit took " + swordPaid + " extra cursed energy, expected " + expectedPaid);
+        helper.assertTrue(sword.getDamageValue() == weapon.extraDurabilityLoss(),
+            "the sword lost " + sword.getDamageValue() + " durability, expected " + weapon.extraDurabilityLoss());
+        helper.assertTrue(data.getBuffer() == 0.0F, "the Buffer is not empty after the charged sword hit");
+
+        // An unbreakable sword: no wear, more cursed energy.
+        player.setItemInHand(InteractionHand.MAIN_HAND, unbreakable);
+        data.setBuffer(1.0F);
+        data.setCursedEnergy(pool);
+        BufferCharge.spendOnHit(player, unbreakable);
+        float unbreakablePaid = pool - data.getCursedEnergy();
+        float expectedUnbreakablePaid = tuning.ceCostOfFullBuffer() * (weapon.extraCeCost() + weapon.unbreakableExtraCeCost());
+        helper.assertTrue(Math.abs(unbreakablePaid - expectedUnbreakablePaid) < 0.001F,
+            "a charged unbreakable sword hit took " + unbreakablePaid + " extra cursed energy, expected " + expectedUnbreakablePaid);
+        helper.assertTrue(unbreakable.getDamageValue() == 0, "an unbreakable sword lost durability");
+
+        // An uncharged sword hit costs nothing and wears nothing extra.
+        int wearBefore = sword.getDamageValue();
+        data.setCursedEnergy(pool);
+        helper.assertTrue(BufferCharge.spendOnHit(player, sword) == 1.0F, "an empty Buffer made a sword hit stronger");
+        helper.assertTrue(data.getCursedEnergy() == pool && sword.getDamageValue() == wearBefore,
+            "a sword hit with an empty Buffer cost cursed energy or durability");
+
+        // What death costs, on the data of a running server (step 1.2): the Buffer goes, the pool stays.
+        data.setBuffer(1.0F);
+        data.clearOnDeath();
+        helper.assertTrue(data.getBuffer() == 0.0F, "death did not empty the Buffer");
+        helper.assertTrue(data.getCursedEnergy() == pool && data.isSorcerer(), "death took cursed energy or the path");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         data.reset();
         helper.succeed();
     }

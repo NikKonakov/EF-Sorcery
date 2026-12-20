@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.config;
 
 import com.sorcery.epicfightsorcery.ce.CeTuning;
+import com.sorcery.epicfightsorcery.ce.WeaponTuning;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -66,6 +67,8 @@ public final class SorceryConfig {
     // ---- weapon ----
     public static final ModConfigSpec.DoubleValue WEAPON_EFFICIENCY;
     public static final ModConfigSpec.IntValue WEAPON_EXTRA_DURABILITY_LOSS;
+    public static final ModConfigSpec.DoubleValue WEAPON_EXTRA_CE_COST;
+    public static final ModConfigSpec.DoubleValue WEAPON_UNBREAKABLE_EXTRA_CE_COST;
 
     // ---- CE track feats ----
     public static final ModConfigSpec.DoubleValue GUARD_FEAT_HP_FRACTION;
@@ -201,6 +204,15 @@ public final class SorceryConfig {
         WEAPON_EXTRA_DURABILITY_LOSS = track(builder
             .comment("Extra durability a weapon loses on a charged hit. Playtest value: first guess.")
             .defineInRange("extraDurabilityLoss", 2, 0, 1000));
+        WEAPON_EXTRA_CE_COST = track(builder
+            .comment("Cursed energy a charged weapon hit takes from the pool on top, as a share of what the spent Buffer cost",
+                "(buffer.ceCostFull). 0.5 = a weapon charge costs half as much again as a fist charge. If the pool cannot pay,",
+                "the hit is weaker by the unpaid part. Not in the design doc. Playtest value: first guess.")
+            .defineInRange("extraCeCost", 0.5, 0.0, 100.0));
+        WEAPON_UNBREAKABLE_EXTRA_CE_COST = track(builder
+            .comment("The same again for a weapon that cannot lose durability: it pays this share in cursed energy instead",
+                "of weapon.extraDurabilityLoss. Not in the design doc. Playtest value: first guess.")
+            .defineInRange("unbreakableExtraCeCost", 0.5, 0.0, 100.0));
         builder.pop();
 
         builder.push("guard");
@@ -358,6 +370,15 @@ public final class SorceryConfig {
             BUFFER_CHARGE_SPEED_OUT_OF_COMBAT.get().floatValue(),
             BUFFER_CE_COST_FULL.get().floatValue(),
             BUFFER_CHARGED_HIT_BONUS.get().floatValue());
+    }
+
+    /** The weapon numbers as plain values, for the charged hit in {@link com.sorcery.epicfightsorcery.ce.CeModel}. */
+    public static WeaponTuning weaponTuning() {
+        return new WeaponTuning(
+            WEAPON_EFFICIENCY.get().floatValue(),
+            WEAPON_EXTRA_DURABILITY_LOSS.get(),
+            WEAPON_EXTRA_CE_COST.get().floatValue(),
+            WEAPON_UNBREAKABLE_EXTRA_CE_COST.get().floatValue());
     }
 
     /** Every config value, in file order. */

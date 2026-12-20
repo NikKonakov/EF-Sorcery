@@ -234,7 +234,28 @@ public final class CeModel {
      */
     public static ChargedHit chargedHit(float buffer, float cursedEnergy, float strength, Carrier carrier,
                                         CeTuning tuning, WeaponTuning weapon) {
-        throw new UnsupportedOperationException("step 2.7: not written yet");
+        float pool = cursedEnergy > 0.0F ? cursedEnergy : 0.0F; // also turns NaN into 0
+        float fistMultiplier = chargedHitMultiplier(buffer, strength, tuning);
+        float spent = clamp01(buffer);
+        if (carrier == Carrier.FIST || spent <= 0.0F) {
+            return new ChargedHit(fistMultiplier, pool, 0);
+        }
+
+        float bonus = (fistMultiplier - 1.0F) * clamp01(weapon.efficiency());
+
+        // The extra price is a share of what the spent Buffer cost when it was charged.
+        float extraShare = atLeastZero(weapon.extraCeCost());
+        if (carrier == Carrier.UNBREAKABLE_WEAPON) {
+            extraShare += atLeastZero(weapon.unbreakableExtraCeCost());
+        }
+        float alreadyPaid = spent * atLeastZero(tuning.ceCostOfFullBuffer());
+        float owed = alreadyPaid * extraShare;
+        float paidNow = Math.min(pool, owed);
+        // With nothing owed (free charging, or no extra price) the whole bonus stands.
+        float paidPart = owed > 0.0F ? (alreadyPaid + paidNow) / (alreadyPaid + owed) : 1.0F;
+
+        int wear = carrier == Carrier.WEAPON ? Math.max(0, weapon.extraDurabilityLoss()) : 0;
+        return new ChargedHit(1.0F + bonus * paidPart, pool - paidNow, wear);
     }
 
     // =====================================================================
@@ -253,6 +274,11 @@ public final class CeModel {
     /** A per-second value as its share for one tick. Never negative. */
     private static float perTick(float perSecond) {
         return perSecond > 0.0F ? perSecond / CeTuning.TICKS_PER_SECOND : 0.0F;
+    }
+
+    /** Never negative; NaN counts as 0. */
+    private static float atLeastZero(float value) {
+        return value > 0.0F ? value : 0.0F;
     }
 
     private static float clamp01(float value) {
