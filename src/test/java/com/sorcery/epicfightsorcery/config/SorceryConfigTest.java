@@ -97,6 +97,8 @@ class SorceryConfigTest {
         // Added after the author's play-test of milestone M2: a Sorcerer's plain fist hits harder.
         keys.put("reinforcement.fistDamageBonus", null);
         keys.put("reinforcement.fistDamageMultiplier", null);
+        // Added by step 6.1 (CE Guard). Not in the design doc's section 12 yet; a first guess.
+        keys.put("guard.staminaPerFullBuffer", null);
         return keys;
     }
 

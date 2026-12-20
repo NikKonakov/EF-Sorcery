@@ -53,7 +53,7 @@
   "book.epicfight_sorcery.ce_step.reinforcement": "Reinforcement",
   "book.epicfight_sorcery.ce_step.reinforcement.desc": "Passive. Cursed Energy in your fists: more damage.",
   "book.epicfight_sorcery.ce_step.ce_guard": "CE Guard",
-  "book.epicfight_sorcery.ce_step.ce_guard.desc": "When you block, your Buffer is spent to cut the damage you take.",
+  "book.epicfight_sorcery.ce_step.ce_guard.desc": "When you block, your Buffer pays the stamina the block costs, so your guard holds longer.",
   "book.epicfight_sorcery.ce_step.ce_rush": "CE Rush",
   "book.epicfight_sorcery.ce_step.ce_rush.desc": "A dash attack with a charged Buffer: longer, faster, with Cursed Energy damage.",
   "book.epicfight_sorcery.ce_step.black_flash": "Black Flash",

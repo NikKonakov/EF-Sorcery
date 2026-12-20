@@ -9,6 +9,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.ce.HitReport;
+import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
@@ -54,7 +55,10 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery set zone &lt;seconds&gt; [player]
  * /sorcery feat grant &lt;id&gt; [player]                grants a feat of the registry: toast, "!", and its step or stage opens
  * /sorcery feat revoke &lt;id&gt; [player]               takes a feat back; what it opened stays open
+ * /sorcery cestep unlock &lt;step&gt; [player]          opens one CE step without its feat, for testing
  * /sorcery debug fill [player]                    recognisable test values in every field
+ * /sorcery debug guard [player]                   can the player block now, and will CE Guard pay; chat lines on
+ * /sorcery debug guard off [player]               chat lines off
  * /sorcery reset [player]                         back to a brand new player
  * </pre>
  * The setters only change the stored values. They do not play effects or run the rules that
@@ -105,6 +109,15 @@ public final class SorceryCommand {
     private static final SuggestionProvider<CommandSourceStack> FEAT_SUGGESTIONS =
         (context, builder) -> SharedSuggestionProvider.suggestResource(Feats.ids(), builder);
 
+    /** Offers the four CE step names while typing. */
+    private static final SuggestionProvider<CommandSourceStack> CE_STEP_SUGGESTIONS = (context, builder) -> {
+        List<String> ids = new ArrayList<>();
+        for (CeStep step : CeStep.values()) {
+            ids.add(step.id());
+        }
+        return SharedSuggestionProvider.suggest(ids, builder);
+    };
+
     /** What a subcommand does once its target player is known. */
     @FunctionalInterface
     private interface PlayerAction {
@@ -150,9 +163,15 @@ public final class SorceryCommand {
                 .then(Commands.literal("revoke").then(targeted(
                     Commands.argument("feat", ResourceLocationArgument.id()).suggests(FEAT_SUGGESTIONS),
                     SorceryCommand::revokeFeat))))
+            .then(Commands.literal("cestep").requires(OPERATOR)
+                .then(Commands.literal("unlock").then(targeted(
+                    Commands.argument("step", StringArgumentType.word()).suggests(CE_STEP_SUGGESTIONS),
+                    SorceryCommand::unlockCeStep))))
             .then(Commands.literal("debug").requires(OPERATOR)
                 .then(targeted(Commands.literal("fill"), SorceryCommand::debugFill))
-                .then(targeted(Commands.literal("hits"), SorceryCommand::debugHits)))
+                .then(targeted(Commands.literal("hits"), SorceryCommand::debugHits))
+                .then(targeted(Commands.literal("guard"), SorceryCommand::debugGuard)
+                    .then(targeted(Commands.literal("off"), SorceryCommand::debugGuardOff))))
             .then(targeted(Commands.literal("reset").requires(OPERATOR), SorceryCommand::reset)));
     }
 
@@ -355,6 +374,24 @@ public final class SorceryCommand {
         return 1;
     }
 
+    /**
+     * Opens one CE step and nothing else: no feat is recorded and the path is not changed. It
+     * exists so that a step such as CE Guard can be tested without earning its feat first.
+     * There is no "lock": {@code /sorcery reset} takes every step back.
+     */
+    private static int unlockCeStep(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        String id = StringArgumentType.getString(context, "step");
+        Optional<CeStep> step = CeStep.byId(id);
+        if (step.isEmpty()) {
+            return fail(context, "Unknown CE step \"" + id + "\". Use reinforcement, ce_guard, ce_rush or black_flash.");
+        }
+        if (!SorceryPlayers.get(target).unlockCeStep(step.get())) {
+            return fail(context, name(target) + " already has the CE step " + step.get().id() + ".");
+        }
+        say(context, "Opened the CE step " + step.get().id() + " for " + name(target) + ".");
+        return 1;
+    }
+
     /** For the grant message: the CE step or technique stage a feat opens. */
     private static String whatItOpens(Feat feat) {
         if (feat.ceStep().isPresent()) {
@@ -377,6 +414,25 @@ public final class SorceryCommand {
     private static int debugFill(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         SorceryPlayers.get(target).debugFill();
         say(context, "Filled every Sorcery value of " + name(target) + " with test data. Check it with /sorcery inspect.");
+        return 1;
+    }
+
+    /**
+     * The guard check: answers whether the player can block right now and whether CE Guard will
+     * pay, line by line, and switches on chat lines for that player's guards, blocks and Buffer
+     * payments. Made for testing CE Guard, where nothing else on screen shows that it ran.
+     */
+    private static int debugGuard(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        GuardDebug.setWatching(target, true);
+        List<String> lines = new ArrayList<>(GuardDebug.check(target));
+        lines.add("Guard messages in the chat of " + name(target) + ": ON. Turn them off with /sorcery debug guard off");
+        tell(context, String.join("\n", lines));
+        return 1;
+    }
+
+    private static int debugGuardOff(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        GuardDebug.setWatching(target, false);
+        tell(context, "Guard messages in the chat of " + name(target) + ": off.");
         return 1;
     }
 

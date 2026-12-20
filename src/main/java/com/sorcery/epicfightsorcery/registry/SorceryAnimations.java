@@ -12,6 +12,7 @@ import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
 import yesman.epicfight.api.animation.types.ComboAttackAnimation;
 import yesman.epicfight.api.animation.types.DashAttackAnimation;
+import yesman.epicfight.api.animation.types.GuardAnimation;
 import yesman.epicfight.api.animation.types.MovementAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.collider.Collider;
@@ -77,6 +78,12 @@ public final class SorceryAnimations {
     public static AnimationAccessor<AttackAnimation> LAB_FOLDING_REACH;
     public static AnimationAccessor<AttackAnimation> LAB_BRACED_SWEEP;
     public static AnimationAccessor<AttackAnimation> LAB_STEP_IN_CROSS;
+
+    // TEMPORARY cross guard: both forearms crossed in an X. Made by a gameplay agent on the author's
+    // request of 2026-12-20 so the guard reads as a guard until the animation owner delivers the real
+    // clips; those replace these two (docs/agent-coordination.md, M6 row). Used by cemoves/BareHandGuard.
+    public static AnimationAccessor<StaticAnimation> TEMP_CROSS_GUARD;
+    public static AnimationAccessor<GuardAnimation> TEMP_CROSS_GUARD_HIT;
 
     /** Mod bus listener. Epic Fight fires this event once while mods are being constructed. */
     public static void registerAnimations(AnimationRegistryEvent event) {
@@ -192,5 +199,20 @@ public final class SorceryAnimations {
                 .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
                 .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT.get())
                 .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, Animations.ReusableSources.CONSTANT_ONE));
+
+        // TEMPORARY cross guard, registered after everything else so no other id moves. Both clips are
+        // written by tools/cross-guard/make_cross_guard.py from a pose table; they are not hand-animated.
+        // The held pose loops. Its layer and joint mask are in biped/skill/data/cross_guard_temp.json:
+        // the same mask Epic Fight's own guard poses use, "root_upper_joints". The clip decides where the
+        // hips, torso, head and arms point; the height of the hips and the legs stay with whatever plays
+        // below it. The hips have to be in the mask: Epic Fight's idle turns them 31 degrees to the right
+        // and turns the head back, so a layer without the hips faced 31 degrees to the right (seen in the
+        // author's test of Dec 20).
+        TEMP_CROSS_GUARD = builder.nextAccessor("biped/skill/cross_guard_temp", (accessor) ->
+            new StaticAnimation(0.15F, true, accessor, Armatures.BIPED));
+
+        // The recoil of a blocked hit, 0.5 s. It is a whole-body clip, as Epic Fight's guard hits are.
+        TEMP_CROSS_GUARD_HIT = builder.nextAccessor("biped/skill/cross_guard_temp_hit", (accessor) ->
+            new GuardAnimation(0.05F, accessor, Armatures.BIPED));
     }
 }
