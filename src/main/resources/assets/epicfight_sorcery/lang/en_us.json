@@ -12,7 +12,7 @@
   "key.epicfight_sorcery.charge": "Charge Cursed Energy (hold)",
   "hud.epicfight_sorcery.cursed_energy": "CE %s/%s",
   "hud.epicfight_sorcery.buffer": "Buffer %s%%",
-  "hud.epicfight_sorcery.in_combat": "In combat",
+  "hud.epicfight_sorcery.in_combat": "IN COMBAT",
   "message.epicfight_sorcery.charged_hit": "Charged hit: %s damage, +%s from the Buffer (%s%% spent)",
   "message.epicfight_sorcery.divergent_fist.stunned": "Divergent Fist (%s): second impact %s damage, target stunned. Buffer spent: %s%%",
   "message.epicfight_sorcery.divergent_fist.impact": "Divergent Fist (%s): second impact %s damage. Buffer spent: %s%%",

@@ -196,6 +196,48 @@ public final class CeModel {
         return new Charge(buffer + step, cursedEnergy - price);
     }
 
+    /**
+     * The charge of the stance a Sorcerer takes on entering battle mode: the Buffer is raised to
+     * {@code level} if it holds less, and left alone if it holds as much or more.
+     * <p>
+     * It takes nothing from the pool. Its price is the time the Sorcerer has to stand still
+     * before it is given ({@link StanceWindup}). Because the Buffer is raised to a level and
+     * not by an amount, taking the stance again and again never stacks.
+     *
+     * @param level the level to reach, 0 to 1
+     */
+    public static float raiseTo(float buffer, float level) {
+        float goal = clamp01(level);
+        // The comparison is false for a NaN Buffer, which is then left as it is.
+        return buffer < goal ? goal : buffer;
+    }
+
+    /** What a tick of holding the Charge key looks like to the people around: the rule behind the charging aura. */
+    public enum ChargeLook {
+        /** Nothing is charging: the key does nothing, for example because the pool is empty. */
+        NONE,
+        /** The Buffer grew and is not full yet. */
+        CHARGING,
+        /** This tick filled the Buffer. It happens once per charge. */
+        JUST_FULL,
+        /** The Buffer was full already and the key is still held. */
+        FULL
+    }
+
+    /**
+     * Compares the Buffer before and after one tick of {@link #chargeTick}.
+     * <p>
+     * The look follows what really happened, not the key: a held key with an empty pool charges
+     * nothing, so it shows nothing.
+     */
+    public static ChargeLook chargeLook(float bufferBefore, float bufferAfter) {
+        if (bufferAfter >= 1.0F) {
+            return bufferBefore < 1.0F ? ChargeLook.JUST_FULL : ChargeLook.FULL;
+        }
+        // Both comparisons are false for NaN, which ends as NONE.
+        return bufferAfter > bufferBefore ? ChargeLook.CHARGING : ChargeLook.NONE;
+    }
+
     /** One tick of a Buffer that is not being charged: it leaks slowly and never drops below empty. */
     public static float leakTick(float buffer, CeTuning tuning) {
         return leak(buffer, 1, tuning);

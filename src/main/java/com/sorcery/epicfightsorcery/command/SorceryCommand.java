@@ -203,7 +203,14 @@ public final class SorceryCommand {
         lines.add("Unseen progress (the book's \"!\"): " + (data.hasUnseenProgress() ? "yes" : "no"));
 
         int opponents = CombatTracker.opponents(target);
-        lines.add("In combat: " + (opponents > 0 ? "yes, fighting " + opponents + (opponents == 1 ? " mob" : " mobs") : "no"));
+        String inCombat = "no";
+        if (opponents > 0) {
+            inCombat = "yes, fighting " + opponents + (opponents == 1 ? " mob" : " mobs");
+        } else if (CombatTracker.isInCombat(target)) {
+            // No open fight: a mob they were fighting just died, or one that is after them is still near.
+            inCombat = "yes, no open fight (after a kill, or a mob is still after you)";
+        }
+        lines.add("In combat: " + inCombat);
 
         List<String> minutes = new ArrayList<>();
         for (TechniqueStage stage : TechniqueStage.values()) {
