@@ -8,6 +8,8 @@ The author is a junior developer who builds this mod with AI agents and is learn
 
 ## One step, one pull request
 
+**Since Dec 20, by the author's decision, a milestone is delivered as one pull request.** Build the steps in order, each as its own commit or commits with its own row in the status table, and open the pull request for the whole milestone. Its description says where each step is and holds one "Test on your PC" list for all of it. The author looks at it before anything is merged. The numbered list below still describes how one step is built.
+
 Work arrives as one step of `docs/roadmap-v0.1.md`, for example "step 1.2". The step's table row is your brief: goal, code and APIs, done when, test on your PC.
 
 1. Read the step's row and the bullets under its table.
