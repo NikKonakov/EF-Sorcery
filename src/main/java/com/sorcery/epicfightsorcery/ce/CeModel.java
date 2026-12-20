@@ -183,17 +183,18 @@ public final class CeModel {
     }
 
     /**
-     * The number a charged hit's damage is multiplied by: the hit that spends the whole Buffer.
+     * The damage a charged fist hit adds: the hit that spends the whole Buffer.
      * <p>
-     * An empty Buffer gives 1 (an ordinary hit). A full one adds {@link CeTuning#chargedHitBonus}:
-     * with the default of 1.0 the hit deals double damage. Armor weakens the added part only, so
-     * a charged hit is never weaker than an ordinary one.
+     * It is an amount that is added, not a multiplier. A bare fist deals about 1 damage, so
+     * doubling it would hardly show, and a sword would gain far more from the same charge than
+     * a fist. An empty Buffer adds 0. A full one adds {@link CeTuning#chargedHitDamage}. Armor
+     * weakens the added part only, so a charged hit is never weaker than an ordinary one.
      *
      * @param buffer   the Buffer at the moment of the hit, 0 to 1
      * @param strength {@link #armorStrength} of the Sorcerer
      */
-    public static float chargedHitMultiplier(float buffer, float strength, CeTuning tuning) {
-        return 1.0F + clamp01(buffer) * Math.max(0.0F, tuning.chargedHitBonus()) * clamp01(strength);
+    public static float chargedHitDamage(float buffer, float strength, CeTuning tuning) {
+        return clamp01(buffer) * atLeastZero(tuning.chargedHitDamage()) * clamp01(strength);
     }
 
     // =====================================================================
@@ -213,19 +214,19 @@ public final class CeModel {
     /**
      * What one charged hit comes to.
      *
-     * @param multiplier          the number to multiply the hit's damage by; 1 is an ordinary hit
+     * @param extraDamage         the damage the charge adds to the hit; 0 is an ordinary hit
      * @param cursedEnergy        the cursed energy pool after the hit
      * @param extraDurabilityLoss durability the weapon loses on top of normal wear
      */
-    public record ChargedHit(float multiplier, float cursedEnergy, int extraDurabilityLoss) {}
+    public record ChargedHit(float extraDamage, float cursedEnergy, int extraDurabilityLoss) {}
 
     /**
      * The hit that spends the whole Buffer, for a fist or a weapon.
      * <p>
-     * A fist gets the full bonus of {@link #chargedHitMultiplier} and pays nothing more.
-     * A weapon gets only {@link WeaponTuning#efficiency} of that bonus, takes extra cursed
+     * A fist gets the full damage of {@link #chargedHitDamage} and pays nothing more.
+     * A weapon gets only {@link WeaponTuning#efficiency} of that damage, takes extra cursed
      * energy from the pool and wears faster. A weapon that cannot wear pays more cursed energy
-     * instead. If the pool cannot pay the extra, the bonus shrinks by the unpaid part of the
+     * instead. If the pool cannot pay the extra, the added damage shrinks by the unpaid part of the
      * whole price, so an empty pool is not a way around the higher cost.
      *
      * @param buffer       the Buffer at the moment of the hit, 0 to 1
@@ -235,13 +236,13 @@ public final class CeModel {
     public static ChargedHit chargedHit(float buffer, float cursedEnergy, float strength, Carrier carrier,
                                         CeTuning tuning, WeaponTuning weapon) {
         float pool = cursedEnergy > 0.0F ? cursedEnergy : 0.0F; // also turns NaN into 0
-        float fistMultiplier = chargedHitMultiplier(buffer, strength, tuning);
+        float fistDamage = chargedHitDamage(buffer, strength, tuning);
         float spent = clamp01(buffer);
         if (carrier == Carrier.FIST || spent <= 0.0F) {
-            return new ChargedHit(fistMultiplier, pool, 0);
+            return new ChargedHit(fistDamage, pool, 0);
         }
 
-        float bonus = (fistMultiplier - 1.0F) * clamp01(weapon.efficiency());
+        float weaponDamage = fistDamage * clamp01(weapon.efficiency());
 
         // The extra price is a share of what the spent Buffer cost when it was charged.
         float extraShare = atLeastZero(weapon.extraCeCost());
@@ -251,11 +252,11 @@ public final class CeModel {
         float alreadyPaid = spent * atLeastZero(tuning.ceCostOfFullBuffer());
         float owed = alreadyPaid * extraShare;
         float paidNow = Math.min(pool, owed);
-        // With nothing owed (free charging, or no extra price) the whole bonus stands.
+        // With nothing owed (free charging, or no extra price) the whole added damage stands.
         float paidPart = owed > 0.0F ? (alreadyPaid + paidNow) / (alreadyPaid + owed) : 1.0F;
 
         int wear = carrier == Carrier.WEAPON ? Math.max(0, weapon.extraDurabilityLoss()) : 0;
-        return new ChargedHit(1.0F + bonus * paidPart, pool - paidNow, wear);
+        return new ChargedHit(weaponDamage * paidPart, pool - paidNow, wear);
     }
 
     // =====================================================================

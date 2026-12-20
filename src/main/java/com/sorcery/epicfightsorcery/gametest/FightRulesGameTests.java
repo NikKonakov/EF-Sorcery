@@ -217,7 +217,7 @@ public final class FightRulesGameTests {
     /**
      * The Buffer in a running server (step 2.6): holding the Charge key fills it from the
      * cursed energy pool, a Human cannot charge, a Buffer left alone leaks, and one hit spends
-     * all of it for the multiplier the config gives.
+     * all of it for the added damage the config gives.
      * <p>
      * No key is pressed and no punch is thrown: the test calls the same methods the key packet,
      * the player tick and Epic Fight's hook call. That the key reaches the server and that the
@@ -228,8 +228,8 @@ public final class FightRulesGameTests {
         ServerPlayer player = testPlayer(helper, "sorcery-buffer-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning tuning = SorceryConfig.ceTuning();
-        helper.assertTrue(tuning.chargedHitBonus() == SorceryConfig.BUFFER_CHARGED_HIT_BONUS.get().floatValue(),
-            "buffer.chargedHitBonus did not reach the CE numbers");
+        helper.assertTrue(tuning.chargedHitDamage() == SorceryConfig.BUFFER_CHARGED_HIT_DAMAGE.get().floatValue(),
+            "buffer.chargedHitDamage did not reach the CE numbers");
 
         // A Human who holds the key charges nothing.
         BufferCharge.setKeyHeld(player, true);
@@ -265,12 +265,12 @@ public final class FightRulesGameTests {
 
         // One hit spends everything. The stand-in player wears no armor and holds nothing.
         data.setBuffer(1.0F);
-        float multiplier = BufferCharge.spendOnHit(player, ItemStack.EMPTY);
-        float expected = 1.0F + tuning.chargedHitBonus();
-        helper.assertTrue(Math.abs(multiplier - expected) < 0.0001F,
-            "a full Buffer multiplies the hit by " + multiplier + ", expected " + expected);
+        float added = BufferCharge.spendOnHit(player, ItemStack.EMPTY);
+        float expected = tuning.chargedHitDamage();
+        helper.assertTrue(Math.abs(added - expected) < 0.0001F,
+            "a full Buffer adds " + added + " damage to a fist hit, expected " + expected);
         helper.assertTrue(data.getBuffer() == 0.0F, "the Buffer is not empty after the charged hit");
-        helper.assertTrue(BufferCharge.spendOnHit(player, ItemStack.EMPTY) == 1.0F, "an empty Buffer made a hit stronger");
+        helper.assertTrue(BufferCharge.spendOnHit(player, ItemStack.EMPTY) == 0.0F, "an empty Buffer made a hit stronger");
 
         data.reset();
         helper.succeed();
@@ -322,10 +322,10 @@ public final class FightRulesGameTests {
         data.setCursedEnergy(pool);
         float withSword = BufferCharge.spendOnHit(player, sword);
         float swordPaid = pool - data.getCursedEnergy();
-        if (weapon.efficiency() < 1.0F && tuning.chargedHitBonus() > 0.0F) {
-            helper.assertTrue(withSword < fist, "a charged sword hit (" + withSword + ") is not weaker than a fist hit (" + fist + ")");
+        if (weapon.efficiency() < 1.0F && tuning.chargedHitDamage() > 0.0F) {
+            helper.assertTrue(withSword < fist, "a charged sword hit adds " + withSword + " damage, not less than a fist hit (" + fist + ")");
         }
-        helper.assertTrue(withSword >= 1.0F, "a charged sword hit is weaker than an ordinary hit");
+        helper.assertTrue(withSword >= 0.0F, "a charged sword hit is weaker than an ordinary hit");
         float expectedPaid = tuning.ceCostOfFullBuffer() * weapon.extraCeCost();
         helper.assertTrue(Math.abs(swordPaid - expectedPaid) < 0.001F,
             "a charged sword hit took " + swordPaid + " extra cursed energy, expected " + expectedPaid);
@@ -347,7 +347,7 @@ public final class FightRulesGameTests {
         // An uncharged sword hit costs nothing and wears nothing extra.
         int wearBefore = sword.getDamageValue();
         data.setCursedEnergy(pool);
-        helper.assertTrue(BufferCharge.spendOnHit(player, sword) == 1.0F, "an empty Buffer made a sword hit stronger");
+        helper.assertTrue(BufferCharge.spendOnHit(player, sword) == 0.0F, "an empty Buffer made a sword hit stronger");
         helper.assertTrue(data.getCursedEnergy() == pool && sword.getDamageValue() == wearBefore,
             "a sword hit with an empty Buffer cost cursed energy or durability");
 

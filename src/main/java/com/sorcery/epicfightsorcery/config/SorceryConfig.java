@@ -58,7 +58,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue BUFFER_CHARGE_SPEED_IN_COMBAT;
     public static final ModConfigSpec.DoubleValue BUFFER_CHARGE_SPEED_OUT_OF_COMBAT;
     public static final ModConfigSpec.DoubleValue BUFFER_CE_COST_FULL;
-    public static final ModConfigSpec.DoubleValue BUFFER_CHARGED_HIT_BONUS;
+    public static final ModConfigSpec.DoubleValue BUFFER_CHARGED_HIT_DAMAGE;
 
     // ---- combat: what counts as a real fight (step 2.2; not in the design doc's key list yet) ----
     public static final ModConfigSpec.DoubleValue COMBAT_NEAR_RADIUS;
@@ -180,10 +180,11 @@ public final class SorceryConfig {
             .comment("Cursed energy it costs to charge an empty Buffer to full. A part of the Buffer costs that part of it.",
                 "0 makes charging free. Not in the design doc. Playtest value: first guess.")
             .defineInRange("ceCostFull", 20.0, 0.0, 100000.0));
-        BUFFER_CHARGED_HIT_BONUS = track(builder
-            .comment("Extra damage of the hit that spends a full Buffer, as a share of the hit's own damage. 1.0 = +100%, double damage.",
-                "A part-full Buffer gives that part of it. Not in the design doc. Playtest value: first guess.")
-            .defineInRange("chargedHitBonus", 1.0, 0.0, 100.0));
+        BUFFER_CHARGED_HIT_DAMAGE = track(builder
+            .comment("Damage a bare-fist hit adds when it spends a full Buffer. A part-full Buffer adds that part of it.",
+                "It is added, not multiplied: a bare fist deals about 1 damage, so doubling it would hardly show.",
+                "8 makes a charged punch hit about as hard as a diamond sword. Not in the design doc. Playtest value: first guess.")
+            .defineInRange("chargedHitDamage", 8.0, 0.0, 1000.0));
         builder.pop();
 
         builder.comment("What counts as a real fight. A fight with a mob starts when that mob attacks the player.").push("combat");
@@ -199,7 +200,7 @@ public final class SorceryConfig {
 
         builder.comment("A weapon infused with cursed energy, compared with fists.").push("weapon");
         WEAPON_EFFICIENCY = track(builder
-            .comment("Strength of a charged weapon hit compared with a charged fist hit (1.0 = equal). Playtest value: first guess.")
+            .comment("Share of buffer.chargedHitDamage a weapon adds on a charged hit (1.0 = as much as a fist). Playtest value: first guess.")
             .defineInRange("efficiency", 0.6, 0.0, 1.0));
         WEAPON_EXTRA_DURABILITY_LOSS = track(builder
             .comment("Extra durability a weapon loses on a charged hit. Playtest value: first guess.")
@@ -369,7 +370,7 @@ public final class SorceryConfig {
             BUFFER_CHARGE_SPEED_IN_COMBAT.get().floatValue(),
             BUFFER_CHARGE_SPEED_OUT_OF_COMBAT.get().floatValue(),
             BUFFER_CE_COST_FULL.get().floatValue(),
-            BUFFER_CHARGED_HIT_BONUS.get().floatValue());
+            BUFFER_CHARGED_HIT_DAMAGE.get().floatValue());
     }
 
     /** The weapon numbers as plain values, for the charged hit in {@link com.sorcery.epicfightsorcery.ce.CeModel}. */

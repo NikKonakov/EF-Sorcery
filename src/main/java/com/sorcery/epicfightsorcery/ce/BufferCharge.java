@@ -8,7 +8,9 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -22,7 +24,7 @@ import yesman.epicfight.world.capabilities.item.WeaponCategory;
 /**
  * The Buffer in the running game (roadmap step 2.6): holding the Charge key moves cursed energy
  * into the Buffer, a Buffer that is left alone leaks slowly, and the next melee hit spends all
- * of it for extra damage.
+ * of it for extra damage, in Epic Fight's battle mode and outside it.
  * <p>
  * Like {@link CursedEnergy}, this class only connects the game to {@link CeModel}. Everything
  * runs on the server. The client's part is one packet, "key down" or "key up".
@@ -38,6 +40,10 @@ public final class BufferCharge {
         gameBus.addListener(BufferCharge::onPlayerTick);
         // Epic Fight posts this on the server just before it works out an attack's damage.
         EpicFightEventHooks.Entity.DELIVER_DAMAGE_PRE.registerEvent(BufferCharge::beforeHitDealt);
+        // A plain vanilla punch or swing, made outside battle mode, never reaches that hook.
+        // LOWEST makes this listener run after Epic Fight's own, which applies Reinforcement
+        // to the same event, so the charge is always added last.
+        gameBus.addListener(EventPriority.LOWEST, BufferCharge::beforeVanillaHitDealt);
     }
 
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
@@ -126,26 +132,39 @@ public final class BufferCharge {
             return;
         }
         // Epic Fight records the item the attack was made with; an empty stack is a bare hand.
-        float multiplier = spendOnHit(player, event.getDamageSource().getUsedItem());
-        if (multiplier > 1.0F) {
-            // attachDamageModifier is the way to change damage here; Epic Fight multiplies all
-            // attached modifiers into the final number (AGENTS.md, known traps).
-            event.getDamageSource().attachDamageModifier(ValueModifier.multiplier(multiplier));
+        float extraDamage = spendOnHit(player, event.getDamageSource().getUsedItem());
+        if (extraDamage > 0.0F) {
+            // attachDamageModifier is the way to change damage here (AGENTS.md, known traps).
+            // Epic Fight adds this amount to the hit first and then applies the multiplier of
+            // the attack move, so a heavy move also makes more of the charge.
+            event.getDamageSource().attachDamageModifier(ValueModifier.adder(extraDamage));
+        }
+    }
+
+    /** The same for a vanilla melee hit made outside battle mode: the item is the one in the main hand. */
+    private static void beforeVanillaHitDealt(LivingDamageEvent.Pre event) {
+        ServerPlayer player = CursedEnergy.vanillaMeleeAttacker(event.getSource());
+        if (player == null) {
+            return;
+        }
+        float extraDamage = spendOnHit(player, player.getMainHandItem());
+        if (extraDamage > 0.0F) {
+            event.setNewDamage(event.getNewDamage() + extraDamage);
         }
     }
 
     /**
-     * Spends the whole Buffer on one hit and says how much stronger that makes it. A fist gets
+     * Spends the whole Buffer on one hit and says how much damage that adds. A fist gets
      * the most out of it. A weapon gets less, takes extra cursed energy from the pool and wears
      * faster; a weapon that cannot wear pays more cursed energy instead (step 2.7).
      *
      * @param usedItem the item the hit is made with; {@code ItemStack.EMPTY} for a bare hand
-     * @return the number to multiply the hit's damage by; 1 when there was nothing to spend
+     * @return the damage to add to the hit; 0 when there was nothing to spend
      */
     public static float spendOnHit(ServerPlayer player, ItemStack usedItem) {
         SorceryData data = SorceryPlayers.get(player);
         if (!data.isSorcerer() || !(data.getBuffer() > 0.0F)) {
-            return 1.0F;
+            return 0.0F;
         }
         CeTuning tuning = SorceryConfig.ceTuning();
         float strength = CeModel.armorStrength(player.getArmorValue(), tuning);
@@ -161,7 +180,7 @@ public final class BufferCharge {
             EquipmentSlot slot = player.getOffhandItem() == usedItem ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
             usedItem.hurtAndBreak(hit.extraDurabilityLoss(), player, slot);
         }
-        return hit.multiplier();
+        return hit.extraDamage();
     }
 
     /**
