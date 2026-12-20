@@ -4,7 +4,7 @@ An addon for Epic Fight on Minecraft 1.21.1 (NeoForge, Java 21). Mod id `epicfig
 
 The author is a junior developer who builds this mod with AI agents and is learning to direct them. He decides the design, reviews every pull request, tests it in game and merges it. Your work is finished when he can review and test it, which is later than when it compiles.
 
-**Before you touch a file, read `docs/agent-coordination.md`.** Several agents work on this repo at once. That file says which agent owns which area, on which branch and pull request. Stay out of another agent's area, and update your own row when you hand work over.
+**Before you touch a file, read `docs/agent-coordination.md`.** Several agents work on this repo at once. That file says which agent owns which area, on which branch and pull request. Stay out of another agent's area, and update your own row when you hand work over. The same file lists the paths reserved for the presentation side (animations, particles, sounds) and the one exception, an intake pull request.
 
 ## One step, one pull request
 
@@ -14,7 +14,8 @@ Work arrives as one step of `docs/roadmap-v0.1.md`, for example "step 1.2". The 
 2. Branch from the latest `main`, named `<your tool>/step-<number>-<slug>`, for example `claude/step-1-2-player-data`.
 3. Build the step and only the step. An idea outside it goes into the pull request under "Not done".
 4. Run `./gradlew build` (`gradlew.bat build` on Windows). It compiles the mod and runs the tests. Then run `python3 tools/ci/check_repo.py`, which reads the resource and data files for mistakes the build cannot see.
-5. Open a draft pull request against `main` and stop. The author merges.
+5. Open a draft pull request against `main`.
+6. In the same pull request, add or update your step's row in the status table under its milestone in `docs/roadmap-v0.1.md`: the pull request number and every gap to the step's row. A design choice you made that section 14 does not list becomes a new question there, with what your code does as the default. Then stop. The author merges.
 
 The step is done when every "Done when" item of its row is met or named as unmet in the pull request, and the description has these four parts:
 
@@ -90,5 +91,6 @@ From the first version of this mod (2025), as checks for any player-data code:
 | `docs/ai-notes.md` | Any step: the author's notes on what worked with agents. Read only |
 | `docs/research/bare-hand-divergent-fist.md` | Step 3.1, the bare-hand mixin |
 | `docs/research/vfx-guide.md` and `docs/research/vfx/` | Effects work: Black Flash, Zone aura, hit-stop, Lodestone |
-| `docs/animations.md` | Touching a clip under `animmodels/`; after a Blender export, run `tools/clean_animations.py` as section 5 says |
+| `docs/codex-intake.md` | Bringing in files made by the presentation agent (Codex), or touching anything under `animmodels/` |
+| `docs/animations.md` | Touching a clip under `animmodels/` (a reserved path: read the register first); after a Blender export, run `tools/clean_animations.py` as section 5 says |
 | `README.md` | Development run commands and the project layout |
