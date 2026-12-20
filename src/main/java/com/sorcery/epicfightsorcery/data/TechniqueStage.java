@@ -5,19 +5,22 @@ import java.util.Optional;
 /**
  * How far a Sorcerer has climbed the technique ladder (Divergent Fist in v0.1).
  * <p>
+ * What Spark and Control do was reworded by the author on Dec 20; the rules are in
+ * {@code technique/DivergentFistRules}.
+ * <p>
  * The order of the constants is the order of the ladder, so {@link #isAtLeast} can compare
  * stages. Add new stages at the end of the ladder only; the saved name is {@link #id()}.
  */
 public enum TechniqueStage {
     /** Awakened, but the technique has not shown itself yet. */
     NONE("none"),
-    /** The technique fires by itself when the Spark meter is full. */
+    /** A fist hit that puts a full Buffer into the blow fires the technique. The whole Buffer is spent. */
     SPARK("spark"),
-    /** Overcharge fires the technique on purpose. */
+    /** The technique fires the same way for a part of the Buffer, so one full Buffer holds several. */
     CONTROL("control"),
-    /** Shorter, cheaper Overcharge that fits into combos. */
+    /** Not built yet; works like Control. The design doc: a shorter, cheaper technique that fits into combos. */
     MASTERY("mastery"),
-    /** The delayed impact becomes a wave around the target. */
+    /** Not built yet; works like Control. The design doc: the delayed impact becomes a wave around the target. */
     MAXIMUM("maximum");
 
     private final String id;

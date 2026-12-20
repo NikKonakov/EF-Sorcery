@@ -1,0 +1,53 @@
+package com.sorcery.epicfightsorcery.technique;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.technique.DivergentFistRules.Plan;
+import com.sorcery.epicfightsorcery.technique.DivergentFistRules.Tuning;
+import com.sorcery.epicfightsorcery.technique.DivergentFistRules.Verdict;
+import org.junit.jupiter.api.Test;
+
+/** The lines {@code /sorcery debug hits} prints about Divergent Fist say what a tester needs to know. */
+class DivergentFistTextTest {
+
+    private static final Tuning DEFAULTS = new Tuning(0.9F, 0.2F, 4.0F, 0.3F, 0.6F, 5, 60);
+
+    @Test
+    void aBufferThatIsTooLowSaysHowMuchWasThereAndHowMuchIsNeeded() {
+        Plan plan = DivergentFistRules.planHit(TechniqueStage.SPARK, 0.5F, true, false, DEFAULTS);
+        assertEquals(
+            "[hits] Divergent Fist did not fire: the Buffer was at 50%, the stage spark needs 90%. The hit was a plain charged hit.",
+            DivergentFistText.notFired(plan, TechniqueStage.SPARK, 0.5F));
+    }
+
+    @Test
+    void aPlayerWithNoStageIsToldHowToGetOne() {
+        Plan plan = DivergentFistRules.planHit(TechniqueStage.NONE, 1.0F, true, false, DEFAULTS);
+        assertTrue(DivergentFistText.notFired(plan, TechniqueStage.NONE, 1.0F).contains("/sorcery set stage spark"));
+    }
+
+    @Test
+    void everyVerdictHasALine() {
+        for (Verdict verdict : Verdict.values()) {
+            String line = DivergentFistText.notFired(new Plan(verdict, 0.0F, 0.0F, 0.0F), TechniqueStage.CONTROL, 0.0F);
+            assertTrue(line.startsWith("[hits] Divergent Fist"), verdict.name());
+        }
+    }
+
+    @Test
+    void aFiredTechniqueSaysWhatItCostAndWhenTheImpactComes() {
+        assertEquals(
+            "[hits] Divergent Fist fires (stage control): 20% of the Buffer spent, 80% left. Second impact in 6 ticks.",
+            DivergentFistText.armed(TechniqueStage.CONTROL, 0.2F, 0.8F, 6));
+    }
+
+    @Test
+    void theImpactLineGivesTheDamageAndTheStun() {
+        assertEquals(
+            "[hits] Divergent Fist second impact on Zombie: 4.9 damage dealt (4.0 before the target's armor and your Reinforcement). The target is stunned.",
+            DivergentFistText.impact("Zombie", 4.92F, 4.0F, true, false));
+        assertTrue(DivergentFistText.impact("Zombie", 3.0F, 4.0F, false, true).endsWith("It killed the target."));
+    }
+}

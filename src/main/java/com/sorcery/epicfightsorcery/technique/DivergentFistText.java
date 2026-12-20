@@ -1,0 +1,53 @@
+package com.sorcery.epicfightsorcery.technique;
+
+import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import java.util.Locale;
+
+/**
+ * The chat lines {@code /sorcery debug hits} prints about Divergent Fist: whether the technique
+ * fired on a hit and, if it did not, why. They are for testing, so they are plain English and
+ * not in the language file. Plain Java, so {@code DivergentFistTextTest} can read them.
+ */
+public final class DivergentFistText {
+    private DivergentFistText() {}
+
+    /** Every line starts like the hit lines of {@code ce/HitReport}, so they read as one report. */
+    private static final String PREFIX = "[hits] Divergent Fist";
+
+    /** Why the technique did not fire on a hit. */
+    public static String notFired(DivergentFistRules.Plan plan, TechniqueStage stage, float buffer) {
+        return switch (plan.verdict()) {
+            case FIRES -> PREFIX + " fires.";
+            case EMPTY_BUFFER -> PREFIX + " did not fire: the Buffer is empty.";
+            case NOT_A_FIST -> PREFIX + " did not fire: the hit was made with a weapon, and it is a fist technique.";
+            case NO_STAGE -> PREFIX + " did not fire: no technique stage yet. A fist hit with a full Buffer on a mob "
+                + "that is fighting you earns Spark; for a test use /sorcery set stage spark.";
+            case BUFFER_TOO_LOW -> PREFIX + " did not fire: the Buffer was at " + percent(buffer) + "%, the stage "
+                + stage.id() + " needs " + percent(plan.bufferNeeded()) + "%. The hit was a plain charged hit.";
+            case ALREADY_FIRED -> PREFIX + ": another mob hit by the same swing. The technique fires once per swing; "
+                + "this hit took nothing from the Buffer.";
+        };
+    }
+
+    /** The fist has landed and the second impact is on its way. */
+    public static String armed(TechniqueStage stage, float bufferSpent, float bufferLeft, int delayTicks) {
+        return PREFIX + " fires (stage " + stage.id() + "): " + percent(bufferSpent) + "% of the Buffer spent, "
+            + percent(bufferLeft) + "% left. Second impact in " + delayTicks + " ticks.";
+    }
+
+    /** The second impact has landed. {@code planned} is the damage before the target's armor. */
+    public static String impact(String targetName, float dealt, float planned, boolean stunned, boolean killed) {
+        String end = killed ? "It killed the target." : stunned ? "The target is stunned." : "No stun: the target cannot be stunned right now.";
+        return PREFIX + " second impact on " + targetName + ": " + oneDecimal(dealt) + " damage dealt ("
+            + oneDecimal(planned) + " before the target's armor and your Reinforcement). " + end;
+    }
+
+    static int percent(float fraction) {
+        return Math.round(Math.max(0.0F, Math.min(1.0F, fraction)) * 100.0F);
+    }
+
+    static String oneDecimal(float value) {
+        // Locale.ROOT keeps the decimal point a point on every computer.
+        return String.format(Locale.ROOT, "%.1f", value);
+    }
+}
