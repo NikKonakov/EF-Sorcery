@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fx.SorceryFx;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerPlayer;
@@ -102,7 +103,11 @@ public final class CursedEnergy {
         // best guess. It is exact unless the hit killed.
         float ceBefore = SorceryPlayers.get(player).getCursedEnergy();
         hitDealt(player, target, damage, healthBefore != null ? healthBefore : target.getHealth() + damage);
-        HitReport.landed(player, target, damage, ceBefore, SorceryPlayers.get(player).getCursedEnergy());
+        // Epic Fight records the attack animation on the damage; "var" because its type is a
+        // nested generic of Epic Fight's that this class has no other use for.
+        var animation = event.getDamageSource().getAnimation();
+        HitReport.landed(player, target, animation != null ? animation.registryName() : null, damage, ceBefore,
+            SorceryPlayers.get(player).getCursedEnergy());
     }
 
     /**
@@ -139,7 +144,8 @@ public final class CursedEnergy {
         float damage = event.getNewDamage();
         float ceBefore = SorceryPlayers.get(player).getCursedEnergy();
         hitDealt(player, target, damage, healthBefore != null ? healthBefore : target.getHealth() + damage);
-        HitReport.landed(player, target, damage, ceBefore, SorceryPlayers.get(player).getCursedEnergy());
+        HitReport.landed(player, target, SorceryFx.ACTION_VANILLA_MELEE, damage, ceBefore,
+            SorceryPlayers.get(player).getCursedEnergy());
     }
 
     /**

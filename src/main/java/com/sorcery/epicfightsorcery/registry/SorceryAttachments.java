@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.ce.StanceWindup;
 import com.sorcery.epicfightsorcery.combat.CombatState;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.fx.FocusFxTracker;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -94,6 +95,15 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<StanceWindup>> STANCE_WINDUP =
         REGISTRY.register("stance_windup", () -> AttachmentType.builder(() -> new StanceWindup()).build());
+
+    /**
+     * {@code epicfight_sorcery:focus_fx}: on the server, what clients were last told about this
+     * player's Focus effects, so a packet is sent only on a change. Only
+     * {@link com.sorcery.epicfightsorcery.fx.SorceryFx} uses it. Unsaved and not copied on
+     * death: an effect does not survive a relog or a respawn.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<FocusFxTracker>> FOCUS_FX =
+        REGISTRY.register("focus_fx", () -> AttachmentType.builder(() -> new FocusFxTracker()).build());
 
     /**
      * {@code epicfight_sorcery:debug_hits}: on the server, whether this player asked for a chat

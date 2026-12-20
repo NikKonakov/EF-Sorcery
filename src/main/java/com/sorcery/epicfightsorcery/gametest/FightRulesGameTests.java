@@ -17,6 +17,10 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
+import com.sorcery.epicfightsorcery.fx.FocusFxTracker;
+import com.sorcery.epicfightsorcery.fx.HitFxOutcome;
+import com.sorcery.epicfightsorcery.fx.HitFxPayload;
+import com.sorcery.epicfightsorcery.fx.SorceryFx;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -36,6 +40,7 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.Unbreakable;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -269,7 +274,7 @@ public final class FightRulesGameTests {
             "one tick of charging cost " + paid + " cursed energy, expected " + oneTick * tuning.ceCostOfFullFocus());
 
         // The last tick of a charge fills the Focus, and a full Focus takes nothing more. These
-        // two ticks also run the temporary particle effects of a full Focus in a real level.
+        // two ticks also tell clients "the Focus is full", through the effect packet, in a real level.
         data.setFocus(0.999F);
         FocusCharge.charge(player);
         helper.assertTrue(data.getFocus() >= 1.0F, "the last tick of charging left the Focus at " + data.getFocus());
@@ -573,6 +578,71 @@ public final class FightRulesGameTests {
         helper.assertTrue(CombatTracker.tellClient(player), "the end of a fight was not sent to the client");
         helper.assertTrue(!CombatTracker.tellClient(player), "the same answer was sent twice");
 
+        helper.succeed();
+    }
+
+    /**
+     * The rules tell clients what to draw: a charge that starts and ends, a stance that begins
+     * and is completed, and a hit with the place where it landed (the two effect packets, added
+     * after the author asked for real aura and particles).
+     * <p>
+     * A stand-in player has no client, so the packets go nowhere. The test looks at the
+     * server's own memory of what it sent, and at the hit packet as it is built.
+     */
+    @GameTest(template = "empty")
+    public static void clientsAreToldWhatToDrawForChargingTheStanceAndAHit(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-fx-test");
+        // NeoForge keeps a fake player between tests, and with it what was "sent" before.
+        player.setData(SorceryAttachments.FOCUS_FX, new FocusFxTracker());
+        FocusFxTracker sent = player.getData(SorceryAttachments.FOCUS_FX);
+        SorceryData data = SorceryPlayers.get(player);
+        CeTuning tuning = SorceryConfig.ceTuning();
+        data.awaken();
+        data.setCursedEnergy(tuning.capacity());
+        player.setHealth(player.getMaxHealth());
+
+        // Charging: told when the Focus starts to grow, and again when the key comes up.
+        if (tuning.chargePerSecondOutOfCombat() > 0.0F && tuning.chargePerSecondOutOfCombat() < CeTuning.TICKS_PER_SECOND) {
+            FocusCharge.charge(player);
+            helper.assertTrue(sent.charge() == FocusFxTracker.Charge.CHARGING,
+                "a Sorcerer started to charge and clients were told " + sent.charge());
+            SorceryFx.chargeLook(player, CeModel.ChargeLook.NONE);
+            helper.assertTrue(sent.charge() == FocusFxTracker.Charge.IDLE, "the key came up and clients were not told");
+        }
+        data.setFocus(0.0F);
+
+        // The stance: told when it begins and when it is over.
+        int windupTicks = (int) Math.round(SorceryConfig.FOCUS_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
+        if (SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get() > 0.0 && windupTicks >= 2) {
+            helper.assertTrue(FocusCharge.beginStance(player) && sent.stanceActive(),
+                "the stance began and clients were not told");
+            completeStance(player, windupTicks);
+            helper.assertTrue(!sent.stanceActive(), "the stance was completed and clients were not told");
+        }
+
+        // A hit: the packet names both entities, and the contact point lies on the target.
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        player.setPos(zombie.getX() + 2.0, zombie.getY(), zombie.getZ());
+        HitFxPayload hit = SorceryFx.describeHit(player, zombie, SorceryFx.ACTION_VANILLA_MELEE, 1, 4.0F, 0.5F, 7);
+        helper.assertTrue(hit.attackerId() == player.getId() && hit.targetId() == zombie.getId(),
+            "the hit packet names the wrong entities");
+        helper.assertTrue(hit.outcome() == HitFxOutcome.CHARGED_HIT && hit.focusSpent() == 0.5F,
+            "a hit that spent half the Focus was described as " + hit.outcome() + " with " + hit.focusSpent());
+        AABB box = zombie.getBoundingBox().inflate(0.01);
+        helper.assertTrue(box.contains(hit.x(), hit.y(), hit.z()),
+            "the contact point " + hit.x() + " " + hit.y() + " " + hit.z() + " is not on the target");
+        helper.assertTrue(Math.abs(hit.x() - zombie.getBoundingBox().maxX) < 0.01,
+            "the contact point is not on the side of the target that faces the attacker: x " + hit.x());
+        double length = Math.sqrt(hit.dirX() * hit.dirX() + hit.dirY() * hit.dirY() + hit.dirZ() * hit.dirZ());
+        helper.assertTrue(Math.abs(length - 1.0) < 0.001 && hit.dirX() < 0.0F,
+            "the direction of the hit does not point from the attacker to the target: " + hit.dirX() + " " + hit.dirY() + " " + hit.dirZ());
+        helper.assertTrue(!hit.killed(), "a living target was reported as killed");
+
+        HitFxPayload plain = SorceryFx.describeHit(player, zombie, SorceryFx.ACTION_UNKNOWN, 1, 1.0F, 0.0F, 7);
+        helper.assertTrue(plain.outcome() == HitFxOutcome.HIT, "a hit that spent no Focus was described as charged");
+
+        zombie.discard();
+        data.reset();
         helper.succeed();
     }
 }

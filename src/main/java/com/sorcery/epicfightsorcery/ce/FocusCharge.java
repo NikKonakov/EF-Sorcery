@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fx.SorceryFx;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -101,8 +102,12 @@ public final class FocusCharge {
         }
         if (isCharging(player)) {
             charge(player);
-        } else if (player.tickCount % LEAK_INTERVAL_TICKS == 0) {
-            leak(player, LEAK_INTERVAL_TICKS);
+        } else {
+            // The key is up: clients that were shown a charge are told that it ended.
+            SorceryFx.chargeLook(player, CeModel.ChargeLook.NONE);
+            if (player.tickCount % LEAK_INTERVAL_TICKS == 0) {
+                leak(player, LEAK_INTERVAL_TICKS);
+            }
         }
         tickStance(player);
     }
@@ -114,6 +119,8 @@ public final class FocusCharge {
     public static void charge(ServerPlayer player) {
         SorceryData data = SorceryPlayers.get(player);
         if (!data.isSorcerer()) {
+            // Also ends the effect of a Sorcerer who was made Human by a command while charging.
+            SorceryFx.chargeLook(player, CeModel.ChargeLook.NONE);
             return;
         }
         float before = data.getFocus();
@@ -123,7 +130,8 @@ public final class FocusCharge {
         data.setFocus(charged.focus());
         data.setCursedEnergy(charged.cursedEnergy());
         // What everybody sees: an aura while the Focus grows, a burst when it becomes full.
-        ChargeEffects.charging(player, CeModel.chargeLook(before, charged.focus()));
+        // Clients are told only when that changes, and draw it themselves.
+        SorceryFx.chargeLook(player, CeModel.chargeLook(before, charged.focus()));
     }
 
     // =====================================================================
@@ -145,6 +153,7 @@ public final class FocusCharge {
             // Leaving battle mode gives the stance up.
             stance(player).cancel();
             setSlowed(player, false);
+            SorceryFx.stanceEnded(player, false);
         }
     }
 
@@ -171,6 +180,7 @@ public final class FocusCharge {
         }
         stance(player).begin(player.getHealth());
         setSlowed(player, true);
+        SorceryFx.stanceStarted(player, stanceWindupTicks());
         return true;
     }
 
@@ -189,7 +199,7 @@ public final class FocusCharge {
     }
 
     /**
-     * One tick of the stance. While it lasts the player is slowed and shows the charging aura;
+     * One tick of the stance. While it lasts the player is slowed and clients draw the wind-up;
      * when the time is up the Focus is raised to {@code focus.battleModeCharge}, for free.
      * Being hit cancels it without a charge. Either way the slow-down ends.
      *
@@ -205,11 +215,12 @@ public final class FocusCharge {
         if (!data.isSorcerer() || !player.isAlive() || player.isSpectator()) {
             stance.cancel();
             setSlowed(player, false);
+            SorceryFx.stanceEnded(player, false);
             return StanceWindup.Step.CANCELLED;
         }
         StanceWindup.Step step = stance.tick(player.getHealth(), stanceWindupTicks());
         if (step == StanceWindup.Step.WINDING) {
-            ChargeEffects.stanceWindup(player);
+            // Nothing to send: clients were told the start and the length, and count by themselves.
             return step;
         }
         // Completed or cancelled: the player may move freely again.
@@ -219,9 +230,10 @@ public final class FocusCharge {
             float after = CeModel.raiseTo(before, SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get().floatValue());
             if (after > before) {
                 data.setFocus(after);
-                ChargeEffects.stanceCharged(player);
             }
         }
+        // After the Focus was raised, so that the packet carries the new level.
+        SorceryFx.stanceEnded(player, step == StanceWindup.Step.DONE);
         return step;
     }
 

@@ -197,6 +197,23 @@ public final class CeModel {
     }
 
     /**
+     * How many ticks of holding the Charge key fill the Focus from here, at the speed that
+     * holds right now. It is an estimate for effects that want to know how long a charge will
+     * take: the speed changes when a fight starts or ends, and a pool that runs dry stops the
+     * charge early.
+     *
+     * @return the ticks to a full Focus; 0 when it is full already or the charge speed is 0
+     */
+    public static int ticksToFull(float focus, boolean inCombat, CeTuning tuning) {
+        float step = perTick(inCombat ? tuning.chargePerSecondInCombat() : tuning.chargePerSecondOutOfCombat());
+        float missing = 1.0F - focus;
+        if (!(step > 0.0F) || !(missing > 0.0F)) {
+            return 0;
+        }
+        return (int) Math.ceil(missing / step);
+    }
+
+    /**
      * The charge of the stance a Sorcerer takes on entering battle mode: the Focus is raised to
      * {@code level} if it holds less, and left alone if it holds as much or more.
      * <p>

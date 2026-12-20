@@ -4,11 +4,13 @@ import com.sorcery.epicfightsorcery.awakening.Reinforcement;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fx.SorceryFx;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -45,20 +47,27 @@ public final class HitReport {
     /**
      * Called by {@link CursedEnergy} after a melee hit of the player has landed.
      *
+     * @param actionId what the attack was, for the hit effect: the registry name of Epic
+     *                 Fight's attack animation, {@code SorceryFx.ACTION_VANILLA_MELEE} for a
+     *                 vanilla hit, or null when Epic Fight named none
      * @param damage   the final damage of the hit
      * @param ceBefore the player's cursed energy before the hit's gain
      * @param ceAfter  and after it
      */
-    static void landed(ServerPlayer player, LivingEntity target, float damage, float ceBefore, float ceAfter) {
+    static void landed(ServerPlayer player, LivingEntity target, ResourceLocation actionId, float damage,
+                       float ceBefore, float ceAfter) {
         Charged charged = PENDING.remove(player);
         // A charge whose hit never landed (it dealt no damage) must not be pinned on a later hit.
         if (charged != null && charged.gameTime() != player.level().getGameTime()) {
             charged = null;
         }
 
+        if (SorceryPlayers.get(player).isSorcerer()) {
+            // Clients that see the hit draw its effect; a Human has no cursed energy to show.
+            SorceryFx.hitLanded(player, target, actionId, damage, charged != null ? charged.focusSpent() : 0.0F);
+        }
+
         if (charged != null) {
-            // Temporary stand-in for the presentation side's hit effect.
-            ChargeEffects.chargedHit(target, charged.focusSpent());
             // "true" puts the line above the hotbar instead of into the chat.
             player.displayClientMessage(Component.translatable("message.epicfight_sorcery.charged_hit",
                 oneDecimal(damage), oneDecimal(charged.extraDamage()), percent(charged.focusSpent())), true);

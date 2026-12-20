@@ -665,4 +665,26 @@ class CeModelTest {
         assertEquals(0.0F, nanPool.cursedEnergy(), 0.0F);
         assertTrue(nanPool.extraDamage() >= 0.0F);
     }
+
+    // =====================================================================
+    // How long a charge takes, for effects
+    // =====================================================================
+
+    @Test
+    void anEmptyFocusTakesOneSecondInCombatAndTwoOutOfCombat() {
+        assertEquals(20, CeModel.ticksToFull(0.0F, true, DEFAULTS));
+        assertEquals(40, CeModel.ticksToFull(0.0F, false, DEFAULTS));
+    }
+
+    @Test
+    void aHalfFullFocusTakesHalfTheTime() {
+        assertEquals(10, CeModel.ticksToFull(0.5F, true, DEFAULTS));
+    }
+
+    @Test
+    void aFullFocusOrAChargeSpeedOfZeroTakesNoTime() {
+        CeTuning noCharge = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.1F, 1.5F, 100.0F, 30.0F, 0.02F, 0.0F, 0.0F, 20.0F, 6.0F);
+        assertEquals(0, CeModel.ticksToFull(1.0F, true, DEFAULTS));
+        assertEquals(0, CeModel.ticksToFull(0.0F, true, noCharge));
+    }
 }

@@ -156,6 +156,7 @@ Milestone M2 keeps its GameTests in a class of its own, `gametest/FightRulesGame
 - `aMobThatIsAfterThePlayerIsAThreat`: a zombie that has the player as its target and is close keeps them in combat after the last fight; the same zombie with no target, or 40 blocks away, does not. The target is set by hand.
 - `aSorcerersBareFistHitsHarderThanAHumans`: Reinforcement adds the config's bonus to a Sorcerer's bare fist and then applies the config's multiplier, and does nothing for a Human or with a sword in hand. It asks for the modifier and lets Epic Fight's calculator work it out; no punch is thrown.
 - `theClientIsToldWhenAFightStartsAndEnds`: the combat packet is sent when a fight starts and when it ends, and not in between. A stand-in player has no client, so nothing is shown.
+- `clientsAreToldWhatToDrawForChargingTheStanceAndAHit`: the server notes a charge that starts and ends and a stance that begins and is completed as told to clients, and the hit packet names both entities, puts the contact point on the side of the target that faces the attacker and gives a direction of length 1. A stand-in player has no client, so no effect is drawn.
 
 A test that needs a player uses NeoForge's fake player (`testPlayer` in that class): a real server-side player object with no client behind it.
 

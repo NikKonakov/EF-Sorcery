@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.feat.FeatNetwork;
+import com.sorcery.epicfightsorcery.fx.SorceryFx;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -35,6 +36,8 @@ public final class SorceryPayloads {
         FocusCharge.registerPayloads(registrar);
         // After the author's review of M2: "you are in a fight" or "you are not", for the combat indicator.
         CombatTracker.registerPayloads(registrar);
+        // The two effect packets, "Focus effect" and "hit effect". They have a version of their own.
+        SorceryFx.registerPayloads(event);
     }
 
     /**

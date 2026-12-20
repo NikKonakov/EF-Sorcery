@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.fx.SorceryFx;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
@@ -19,5 +20,7 @@ final class SorceryFightSetup {
         CursedEnergy.register(NeoForge.EVENT_BUS);
         // Step 2.6: charging the Focus, its leak, and the charged hit.
         FocusCharge.register(NeoForge.EVENT_BUS);
+        // After the author's review of M2: what clients are told so that they can draw effects.
+        SorceryFx.register(NeoForge.EVENT_BUS);
     }
 }
