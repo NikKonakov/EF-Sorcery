@@ -1,0 +1,138 @@
+package com.sorcery.epicfightsorcery.ce;
+
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+
+/**
+ * TEMPORARY stand-in effects for cursed energy, made of vanilla particles (asked for by the
+ * author after the play-test of milestone M2). The presentation side replaces every method in
+ * this class with its own aura, particles and sound; see the M2 row in
+ * {@code docs/agent-coordination.md}.
+ * <p>
+ * What it shows:
+ * <ul>
+ *   <li>while a Sorcerer charges the Buffer: a purple aura around the body, with particles
+ *       pulled toward the fists;</li>
+ *   <li>the moment the Buffer becomes full: a burst of sparks at the fists, then small blue
+ *       flames for as long as the key is held;</li>
+ *   <li>the stance on entering battle mode: the same aura while the Sorcerer stands still,
+ *       and one strong pull of particles to the fists when the charge is given;</li>
+ *   <li>a charged hit that lands: a burst on the target, bigger for a fuller Buffer.</li>
+ * </ul>
+ * Everything is sent by the server ({@code ServerLevel.sendParticles}), so the player and
+ * everybody within 32 blocks see the same thing, and the client needs no code and no packet of
+ * the mod's own. That is also why it is plain: the server can only say "these particles, here".
+ * <p>
+ * The five methods are the five moments. Whoever replaces this class keeps the calls in
+ * {@link BufferCharge} and {@link HitReport} and changes what they do.
+ */
+public final class ChargeEffects {
+    private ChargeEffects() {}
+
+    /** Tunes how often the aura is sent while charging: every this many ticks. */
+    private static final int AURA_INTERVAL_TICKS = 2;
+    /** Tunes how often the flames of a full, held Buffer are sent. */
+    private static final int FULL_INTERVAL_TICKS = 4;
+    /** Tunes how far in front of the body the fists are taken to be, in blocks. */
+    private static final double FIST_FORWARD = 0.4;
+    /** Tunes the height of the fists above the feet, in blocks. */
+    private static final double FIST_HEIGHT = 1.0;
+
+    /** One tick of holding the Charge key, with what that tick did to the Buffer. */
+    public static void charging(ServerPlayer player, CeModel.ChargeLook look) {
+        if (look == CeModel.ChargeLook.NONE || hidden(player)) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        switch (look) {
+            case CHARGING -> {
+                if (player.tickCount % AURA_INTERVAL_TICKS == 0) {
+                    // Purple sparkles that rise around the whole body: the aura.
+                    send(level, ParticleTypes.WITCH, player.getX(), player.getY() + 0.9, player.getZ(), 2, 0.3, 0.5, 0.3, 0.0);
+                    // Portal particles start away from their point and fly into it: energy
+                    // gathering in the fists.
+                    send(level, ParticleTypes.PORTAL, fistX(player), fistY(player), fistZ(player), 5, 0.1, 0.1, 0.1, 0.8);
+                }
+            }
+            case JUST_FULL ->
+                // One clear moment: sparks fly out of the fists.
+                send(level, ParticleTypes.ELECTRIC_SPARK, fistX(player), fistY(player), fistZ(player), 24, 0.2, 0.2, 0.2, 0.4);
+            case FULL -> {
+                if (player.tickCount % FULL_INTERVAL_TICKS == 0) {
+                    // Blue, like the Buffer bar: the charge is held and ready.
+                    send(level, ParticleTypes.SOUL_FIRE_FLAME, fistX(player), fistY(player), fistZ(player), 2, 0.15, 0.1, 0.15, 0.01);
+                }
+            }
+            default -> { }
+        }
+    }
+
+    /**
+     * One tick of the stance's wind-up: a Sorcerer entered battle mode and stands still, and the
+     * stance is about to charge the Buffer. It looks like charging with the key.
+     */
+    public static void stanceWindup(ServerPlayer player) {
+        charging(player, CeModel.ChargeLook.CHARGING);
+    }
+
+    /** The stance is complete and the Buffer took its small charge. */
+    public static void stanceCharged(ServerPlayer player) {
+        if (hidden(player)) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        send(level, ParticleTypes.PORTAL, fistX(player), fistY(player), fistZ(player), 20, 0.1, 0.1, 0.1, 1.0);
+        send(level, ParticleTypes.WITCH, fistX(player), fistY(player), fistZ(player), 6, 0.2, 0.15, 0.2, 0.0);
+    }
+
+    /**
+     * A hit that spent the Buffer has landed on {@code target}.
+     *
+     * @param bufferSpent how full the Buffer was, 0 to 1; a fuller one makes a bigger burst
+     */
+    public static void chargedHit(LivingEntity target, float bufferSpent) {
+        if (!(target.level() instanceof ServerLevel level)) {
+            return;
+        }
+        float share = Math.max(0.0F, Math.min(1.0F, bufferSpent));
+        double x = target.getX();
+        double y = target.getY() + target.getBbHeight() * 0.5;
+        double z = target.getZ();
+        send(level, ParticleTypes.ENCHANTED_HIT, x, y, z, 8 + Math.round(24 * share), 0.3, 0.3, 0.3, 0.6);
+        send(level, ParticleTypes.WITCH, x, y, z, 2 + Math.round(6 * share), 0.3, 0.3, 0.3, 0.0);
+    }
+
+    /** An invisible player must not be given away by an aura, and a spectator shows nothing. */
+    private static boolean hidden(ServerPlayer player) {
+        return player.isInvisible() || player.isSpectator();
+    }
+
+    // The server does not know where the arms of an animation are, so "the fists" are a point
+    // a little in front of the chest, in the direction the player faces.
+
+    private static double fistX(ServerPlayer player) {
+        // Minecraft's yaw 0 looks toward positive Z, and positive yaw turns toward negative X.
+        return player.getX() - Math.sin(Math.toRadians(player.getYRot())) * FIST_FORWARD;
+    }
+
+    private static double fistY(ServerPlayer player) {
+        return player.getY() + FIST_HEIGHT;
+    }
+
+    private static double fistZ(ServerPlayer player) {
+        return player.getZ() + Math.cos(Math.toRadians(player.getYRot())) * FIST_FORWARD;
+    }
+
+    /**
+     * Sends {@code count} particles to every player within 32 blocks. Each one starts at the
+     * point plus a random offset of about the given spread, and gets a random push of about
+     * the given speed.
+     */
+    private static void send(ServerLevel level, ParticleOptions particle, double x, double y, double z,
+                             int count, double spreadX, double spreadY, double spreadZ, double speed) {
+        level.sendParticles(particle, x, y, z, count, spreadX, spreadY, spreadZ, speed);
+    }
+}

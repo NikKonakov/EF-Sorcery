@@ -1,0 +1,173 @@
+# Epic Fight animator: fixes made and traps to avoid
+
+As of Dec 20, 2026. Epic Fight 21.17.3 (source commit `48910370`).
+
+1. [Start here](#1-start-here): the short version
+2. [Fixes made on Dec 20](#2-fixes-made-on-dec-20): symptom, cause, fix
+3. [Traps](#3-traps): how the animator behaves, and how to avoid each problem
+4. [What a replacement guard clip must match](#4-what-a-replacement-guard-clip-must-match): checklist for the animation owner
+5. [Not verified](#5-not-verified): what nobody has seen in game yet
+6. [Sources](#6-sources): files read
+
+Related: `docs/research/epic-fight-guide.md` (the API), `docs/animations.md` (the Divergent Fist clips), `docs/codex-intake.md` (bringing clips in), `docs/agent-coordination.md` (who owns what).
+
+## 1. Start here
+
+**Most of the guard problems of Dec 20 had one root: a pose is only one layer on top of whatever Epic Fight is already playing, and what is underneath is not a neutral standing figure.**
+
+- [ ] Before making a pose that covers part of the body, check what the clip underneath does with the joints you do not cover (trap 3.3).
+- [ ] Before registering a clip for a motion as a default, remember that the default reaches every player and every weapon (trap 3.6).
+- [ ] After any change to a pose, ask the author for an in-game look. CI builds the mod and starts a server; it never draws a player (section 5).
+
+The author asked for this file on Dec 20, after the guard work in pull request #28. It holds only what was seen in his tests or read in Epic Fight's code; where something was only read, the row says so.
+
+## 2. Fixes made on Dec 20
+
+**Eight problems came up while the author tested the bare-hand guard; all eight are answered in the branch of #28, and three of the answers are visible in his screenshots.**
+
+| # | What the author saw | Cause | Fix | Where |
+|---|---|---|---|---|
+| 1 | A Sorcerer cannot block with empty hands | Epic Fight lets a weapon guard only if its moveset has a guard clip, or its weapon category is in the guard skill's list. An empty hand is category "fist", which is in no list | The fist category is added to every guard skill while Epic Fight builds its skills, with a clip function that answers "no clip" for a Human | `cemoves/BareHandGuard` |
+| 2 | The block stops working when something is in the hand | An item Epic Fight has no weapon data for also counts as a fist; tools have their own categories, also in no list | Fist, not-a-weapon, pickaxe, shovel and hoe get the same fallback | `cemoves/BareHandGuard` |
+| 3 | No way to see whether the block or the skill ran | Epic Fight shows nothing when a guard cannot start | `/sorcery debug guard` prints a checklist and a chat line per block | `cemoves/GuardDebug` |
+| 4 | Food shakes in the hand while blocking | Guard and "use item" are both on the right mouse button. Epic Fight's client setting `ingame.key_conflict_resolve_scope` defaults to a value that lets the item be used next to the guard | The item use is cancelled on the client while a Sorcerer can guard | `client/GuardUseBlocker` |
+| 5 | Even a Sorcerer cannot block until a skill command is typed | Guard is a learned skill. With an empty guard slot there is nothing to cast | The mod puts Epic Fight's Guard into the empty guard slot of every Sorcerer | `cemoves/SorcererGuardSkill` |
+| 6 | The guard pose is not a cross: one arm, then arms apart, then hands only meeting | No guard clip Epic Fight ships has crossed forearms. All seven were measured from their clip files | A temporary cross computed from numbers, until the animation owner's clips | `tools/cross-guard/make_cross_guard.py`, `biped/skill/cross_guard_temp*` |
+| 7 | While guarding, the character looks to the right | The first cross moved the torso, head and arms but not the hips. Epic Fight's idle turns the hips 31 degrees to the right and turns the head back (trap 3.3) | The pose uses the mask `root_upper_joints`, as Epic Fight's own guards do, and its hips face straight ahead | `biped/skill/data/cross_guard_temp.json` |
+| 8 | Wanted: a fighting stance while battle mode is being activated | The Divergent Fist moveset, with its stance, is not on a Sorcerer's hands until roadmap step 3.1; the wind-up of the stance runs on the server only | The existing stance clip is played while the wind-up lasts; the server tells the clients who is in it | `client/SorcererStance`, `stance/StanceSync` |
+
+The author's screenshot of the cross shows rows 1, 5 and 6 at work: a Sorcerer holding the crossed guard with empty hands, with no skill command. Rows 2, 3, 4, 7 and 8 wait for his word.
+
+## 3. Traps
+
+**Each trap says what Epic Fight does, where that was read or seen, and how to stay out of it.**
+
+### 3.1 A clip's layer and joint mask live in a second file
+
+- **What happens:** a clip `biped/skill/x.json` plays on the base layer and moves the whole body unless a file `biped/skill/data/x.json` says otherwise. That file sets the layer (`COMPOSITE_LAYER`), the priority (`HIGH`, `MIDDLE`, ...) and the mask: which joints the clip moves. Only a game client reads it.
+- **Read in:** `AnimationSubFileReader`; Epic Fight's `biped/skill/data/guard_greatsword.json`.
+- **Avoid:** every pose that should leave the legs alone needs its data file. A clip without one replaces the whole body.
+
+### 3.2 A wrong mask name fails silently
+
+- **What happens:** a mask name without a colon is looked up in Epic Fight's own namespace. A name that does not exist gives the mask "none", which means all joints: the clip then moves the whole body and nothing is logged.
+- **Read in:** `JointMaskReloadListener.getJointMaskEntry`.
+- **Avoid:** use only these names, the files under Epic Fight's `animmodels/joint_mask/biped/`: `arms`, `left_arms`, `right_arms`, `left_arms_body`, `right_arms_body`, `upper_joints`, `root_upper_joints`, `none`.
+
+### 3.3 The clip underneath is not facing forward
+
+- **What happens:** Epic Fight's idle turns the hips (joint `Root`) to the character's right and turns the head back, so the body stands side-on and the face looks ahead. A pose on top that does not include `Root` inherits the turn: torso and head both end up looking to the right. This was fix 7.
+- **Measured from the clip files:**
+
+| Clip | Hips turned right | Hip height |
+|---|---|---|
+| Epic Fight idle | 31.3 degrees | 0.756 |
+| Epic Fight walk | 0 | 0.777 |
+| Epic Fight run | 0 | 0.553 |
+| Epic Fight greatsword guard | 19.3 | 0.725 |
+| Epic Fight sword guard | 22.7 | 0.716 |
+| Divergent Fist idle | 0 (the torso is turned 44 degrees left instead) | 0.571 |
+| Divergent Fist run | 0 | 0.764 |
+| Standing at rest (no clip) | 0 | 0.764 |
+
+- **Avoid:** an upper-body pose uses the mask `root_upper_joints`, never `upper_joints` or `arms`, unless it is meant to follow the body underneath. With `root_upper_joints` the pose decides where the hips point. Epic Fight keeps the hip height and the legs from the clip underneath (the mask's rule `keep_child_locrot`, read in `JointMask.KEEP_CHILD_LOCROT`), so the pose does not have to match the height of every idle.
+- **Also:** a pose that turns the hips, as Epic Fight's own guards do, has to turn the head back by the same angle, or the face looks sideways.
+
+### 3.4 A whole-body clip brings its own legs
+
+- **What happens:** the recoil of a blocked hit is a `GuardAnimation`. It plays on the base layer and moves every joint for its whole length (0.5 s in Epic Fight's clips and in the temporary one). A clip whose legs are simply straight makes the character stand up for that half second, out of whatever stance it was in.
+- **Read in:** `GuardAnimation` extends `MainFrameAnimation`. Seen as a number: the temporary recoil has hip height 0.764 against 0.571 of the Divergent Fist idle.
+- **Avoid:** a recoil clip needs legs that fit the stance it interrupts. A pose computed from numbers, as the temporary cross is, does not have that; it is one reason the temporary clips are temporary.
+
+### 3.5 A joint the clip leaves out goes to its rest pose
+
+- **What happens:** for a joint with no track in the clip, Epic Fight uses "no change from rest". Inside the mask that means the joint snaps to the rest pose; outside the mask the joint is ignored anyway.
+- **Read in:** `Pose.orElseEmpty`.
+- **Avoid:** key every joint the mask covers, also those that should not move.
+
+### 3.6 A default clip reaches everyone
+
+- **What happens:** the clip a player shows for a motion ("idle", "walk", "block", ...) comes from the held weapon's moveset, and from the animator's defaults when the weapon has none. Defaults are whatever is registered when the animator is set up (`INIT_ANIMATOR`); they are per entity type, not per path. The temporary cross is the default "block" pose, so a Human whose weapon can guard but has no pose of its own shows the cross too.
+- **Read in:** `ClientAnimator.postInit`, `setCurrentMotionsAsDefault`.
+- **Avoid:** decide "who" somewhere else than in the default. Two ways are in use: the guard's clip function answers "no clip" for a Human (`BareHandGuard`), and the stance changes the motion per player instead of the clip (trap 3.8).
+
+### 3.7 Clips added after set-up are lost on the next item switch
+
+- **What happens:** when the held item changes, the server sends the weapon's clips for each motion; the client first resets to its defaults, then applies them. Anything added to a player's animator later than set-up, and not as a default, is gone after that. There is no call that removes or keeps a single entry.
+- **Read in:** `ServerPlayerPatch.modifyLivingMotionByCurrentItem`, `ClientAnimator.resetLivingAnimations`.
+- **Avoid:** register in `INIT_ANIMATOR` and nowhere else.
+
+### 3.8 Changing which motion plays, per player
+
+- **What happens:** a client decides every tick what each player is doing, then posts two events that may change the answer: one for the whole-body motion, one for the upper-body layer. A motion with no registered clip falls back to the idle clip.
+- **Read in:** `AbstractClientPlayerPatch.updateMotion`, `EpicFightClientEventHooks.Entity.MODIFY_PLAYER_LIVING_MOTION_BASE` and `..._COMPOSITE`, `ClientAnimator.getLivingMotion`.
+- **Used for:** the stance. Its clip is registered for the motion "confront", which Epic Fight defines and uses for no player (no use found in its source), and "idle", "walk" and "run" are changed to "confront" while the player winds the battle-mode stance up.
+- **Avoid:** do not add a motion of our own for this. Motions are an extensible list shared by all mods; an existing unused one costs nothing.
+- **Detail:** "idle" and "in an action" count as the same motion for Epic Fight, so the idle clip is not restarted after an attack. Any other motion, "confront" included, is started again when the attack ends.
+
+### 3.9 Do not wrap Epic Fight's own clips in a selecting clip
+
+- **What happens:** `SelectiveAnimation` picks one of several clips per entity. It does that by adding an event to each of the clips it wraps. Wrapping Epic Fight's idle would put our event on the idle of every mob and player.
+- **Read in:** `SelectiveAnimation` constructor.
+- **Avoid:** use trap 3.8's event instead.
+
+### 3.10 One registration place for all clips
+
+- **What happens:** Epic Fight allows one animation builder per mod id. A second class cannot register clips of its own.
+- **Read in:** `AnimationRegistryEvent.newBuilder`.
+- **Avoid:** every clip is registered in `registry/SorceryAnimations.build`, new ones at the end. That file is reserved for the animation owner (`docs/agent-coordination.md`).
+
+### 3.11 The guard has rules of its own
+
+- A block cancels all of the hit's damage, also when the guard breaks. What a block costs is stamina. Read in `GuardSkill`.
+- "No clip" from the guard's clip function means "may not guard". That is how a Human is kept out of the bare-hand guard.
+- The client never starts the guard while a shield is held in either hand. A dagger has no guard. Bows, crossbows and tridents use the right mouse button themselves.
+- The guard exists only in battle mode.
+
+### 3.12 Coordinates of a clip file
+
+- A clip is a list of joints; each key is a 4x4 matrix, row by row, relative to the parent joint and including the joint's rest position.
+- Seen from the character: x is to its right, y is forward, z is up, in blocks. Bones run along their own y axis. Upper arm and forearm are 0.3 long each; the shoulders sit at x = 0.375 either side.
+- `Elbow` and `Knee` are helper joints that slide as the limb bends.
+- **Avoid:** computing a pose by hand without drawing it. `tools/cross-guard/make_cross_guard.py` prints where elbows and wrists end up and whether the forearms cross.
+
+## 4. What a replacement guard clip must match
+
+**The animation owner's cross guard replaces the temporary one through three methods at the bottom of `cemoves/BareHandGuard`; the clips have to fit how the guard is played.**
+
+| Clip | Type | Must have |
+|---|---|---|
+| Held pose, suggested id `biped/skill/divergent_fist_guard` | Looping `StaticAnimation` | A data file with `COMPOSITE_LAYER`, priority `HIGH`, mask `root_upper_joints`. Hips facing straight ahead, or turned with the head turned back by the same angle: the author wants the character to look straight (fix 7). Every upper-body joint keyed. Both forearms crossed in an X in front of the body |
+| Recoil, suggested id `biped/skill/divergent_fist_guard_hit` | `GuardAnimation`, about 0.5 s | Whole body. Legs that fit the stance it interrupts (trap 3.4). Starts and ends in the held pose |
+| Guard break, optional, suggested id `biped/skill/divergent_fist_guard_break` | `LongHitAnimation` | Whole body. Epic Fight's common stagger stays if none is made |
+
+- [ ] Original work: no file of Epic Fight's and no edit of one.
+- [ ] Run `tools/clean_animations.py` on the files.
+- [ ] Register at the end of `registry/SorceryAnimations.build`.
+- [ ] Delete the temporary cross: the two clip files, their data file, the two `TEMP_CROSS_GUARD` entries and `tools/cross-guard/`.
+- [ ] Ask the author for an in-game look, also while walking and with an item in the hand.
+
+## 5. Not verified
+
+**Nothing in this file about how a pose looks was seen by an agent: a cloud session cannot run the game.**
+
+- CI compiles the mod, runs the unit tests and starts a dedicated server. Client-only classes (`client/GuardUseBlocker`, `client/SorcererStance`) are compiled and never run there.
+- The stick figures drawn from the clip files show joint positions. They do not show the player model, the held item or blending between clips.
+- Not seen by anyone yet: the stance next to the guard, the stance on other players in multiplayer, the recoil clip out of the stance.
+
+## 6. Sources
+
+Epic Fight 21.17.3 source, read on Dec 20, 2026:
+
+- `yesman/epicfight/api/client/animation/ClientAnimator.java`
+- `yesman/epicfight/api/client/animation/AnimationSubFileReader.java`
+- `yesman/epicfight/api/client/animation/property/JointMask.java`, `JointMaskEntry.java`, `JointMaskReloadListener.java`
+- `yesman/epicfight/api/animation/Pose.java`, `LivingMotion.java`, `LivingMotions.java`
+- `yesman/epicfight/api/animation/types/GuardAnimation.java`, `SelectiveAnimation.java`
+- `yesman/epicfight/client/world/capabilites/entitypatch/player/AbstractClientPlayerPatch.java`
+- `yesman/epicfight/world/capabilities/entitypatch/player/ServerPlayerPatch.java`
+- `yesman/epicfight/skill/guard/GuardSkill.java`
+- `yesman/epicfight/config/ClientConfig.java`
+- Clip files under `assets/epicfight/animmodels/animations/biped/living/` and `biped/skill/`, and the masks under `animmodels/joint_mask/biped/`
+
+The author's reports and screenshots of Dec 20 are in the conversation of pull request [#28](https://github.com/NikKonakov/EF-Sorcery/pull/28).

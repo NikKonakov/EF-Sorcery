@@ -121,12 +121,14 @@ Three things change once the ruleset is active:
 
 **A GameTest is a method that runs inside a real server. Use one when the question is "did the game accept this", which a unit test cannot answer.**
 
-The tests live in `src/main/java/com/sorcery/epicfightsorcery/gametest/SorceryGameTests.java`. Two exist:
+The tests live in `src/main/java/com/sorcery/epicfightsorcery/gametest/SorceryGameTests.java`. Four exist:
 
 | Test | Passes when |
 |---|---|
 | `serverStartsWithTheMod` | A dedicated server starts with the mod and Epic Fight loaded |
 | `cursedMobsAreInTheirTags` | The running game counts the Cursed mobs as undead or arthropod, and as `cursed_mobs` |
+| `ceGuardConfigIsLoaded` | The running server has loaded the two config values of CE Guard (step 6.1) and they are in range |
+| `guardAcceptsBareHands` | Epic Fight's guard skill lists the fist and pickaxe categories and still no dagger or bow, so the guard stand-in for bare hands and plain items (`cemoves/BareHandGuard`) was applied while the skill was built |
 
 A new test is one more method in that class:
 
@@ -141,6 +143,21 @@ public static void relicIsRegistered(GameTestHelper helper) {
 `helper.assertTrue(condition, message)` fails the test with the message. `helper.succeed()` ends it; a test that never calls it fails after 5 seconds. `"empty"` is a 3x3x3 cube of air to run in.
 
 Run them on your PC with `./gradlew runGameTestServer` (`gradlew.bat runGameTestServer` on Windows). The server starts with no window, runs the tests and stops.
+
+Milestone M2 keeps its GameTests in a class of its own, `gametest/FightRulesGameTests.java`, so that two pull requests which both add a test do not edit the same lines. Its tests:
+
+- `cursedEnergyNumbersComeFromTheLoadedConfig`: the armor rule and the four config keys of step 2.1 reach the CE maths from the config a running server has loaded.
+- `mobsFromASpawnerAreNotOpponents`: in a running server an ordinary mob can be an opponent in a real fight, and a mob from a monster spawner or an armor stand cannot (step 2.2).
+- `aFeatIsGrantedOnceAndOpensItsStep`: a feat is granted to a player once, opens its CE step, and a Human cannot earn it (step 2.3).
+- `aSorcererGainsCursedEnergyFromRealFights`: the rules of CE gain, the reserve and regeneration, with the loaded config (step 2.4). It calls the rule methods directly; it does not prove that Epic Fight's hooks fire.
+- `theBufferChargesLeaksAndIsSpentOnOneHit`: charging moves cursed energy into the Buffer for a Sorcerer and not for a Human, a Buffer left alone leaks, and one hit spends all of it for the added damage from the config (step 2.6). It calls the methods directly; it does not prove that the key packet arrives or that Epic Fight's hook fires.
+- `aChargedWeaponHitIsWeakerAndCostsMoreThanAFist`: Epic Fight tells an iron sword from a fist and a stick, a charged sword hit is weaker, takes extra cursed energy and wears the sword, an unbreakable sword pays cursed energy instead, and death empties the Buffer but keeps the pool (step 2.7). It calls the method directly, with the item a stand-in player holds.
+- `theBattleModeStanceSlowsThenChargesTheBuffer`: a Sorcerer who takes the stance is slowed for the config's time and then gets the Buffer raised to the config's level for free; a Human takes no stance, there is none when the Buffer holds the level already, it refills a spent Buffer when taken again, losing health cancels it, and the slow-down is gone in every case. It calls the methods Epic Fight's mode hook and the player tick call.
+- `aMobThatIsAfterThePlayerIsAThreat`: a zombie that has the player as its target and is close keeps them in combat after the last fight; the same zombie with no target, or 40 blocks away, does not. The target is set by hand.
+- `aSorcerersBareFistHitsHarderThanAHumans`: Reinforcement adds the config's bonus to a Sorcerer's bare fist and then applies the config's multiplier, and does nothing for a Human or with a sword in hand. It asks for the modifier and lets Epic Fight's calculator work it out; no punch is thrown.
+- `theClientIsToldWhenAFightStartsAndEnds`: the combat packet is sent when a fight starts and when it ends, and not in between. A stand-in player has no client, so nothing is shown.
+
+A test that needs a player uses NeoForge's fake player (`testPlayer` in that class): a real server-side player object with no client behind it.
 
 ## 7. AI review and other options
 

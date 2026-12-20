@@ -1,0 +1,115 @@
+package com.sorcery.epicfightsorcery.cemoves;
+
+import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ShieldItem;
+import yesman.epicfight.api.event.EpicFightEventHooks;
+import yesman.epicfight.api.event.types.player.SkillCastEvent;
+import yesman.epicfight.skill.Skill;
+import yesman.epicfight.skill.SkillContainer;
+import yesman.epicfight.skill.SkillSlots;
+import yesman.epicfight.skill.guard.GuardSkill;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * Makes the guard visible for testing: {@code /sorcery debug guard} answers whether a player can
+ * block right now, and switches on chat lines for every raised guard, every blocked hit and every
+ * payment by CE Guard. Nothing here changes how a block works.
+ * <p>
+ * Who gets the chat lines is kept in memory only. It is forgotten when the server stops, and it
+ * is never saved with the player.
+ */
+public final class GuardDebug {
+    private GuardDebug() {}
+
+    /** Players who asked for the chat lines. Commands and game events run on the server thread. */
+    private static final Set<UUID> WATCHING = ConcurrentHashMap.newKeySet();
+
+    /** Called once from the mod constructor. */
+    public static void init() {
+        EpicFightEventHooks.Player.CAST_SKILL.registerEvent(GuardDebug::onCastSkill);
+    }
+
+    /** Switches the chat lines on or off for a player. */
+    public static void setWatching(ServerPlayer player, boolean on) {
+        if (on) {
+            WATCHING.add(player.getUUID());
+        } else {
+            WATCHING.remove(player.getUUID());
+        }
+    }
+
+    /** Sends one line to the player's chat, if the player asked for the lines. */
+    static void tell(ServerPlayer player, String text) {
+        if (WATCHING.contains(player.getUUID())) {
+            player.sendSystemMessage(Component.literal("[Guard] " + text));
+        }
+    }
+
+    static boolean isWatching(ServerPlayer player) {
+        return WATCHING.contains(player.getUUID());
+    }
+
+    /**
+     * Reads what a block needs from the running game and returns the check as lines of text.
+     * Battle mode is what the server last heard from the player's client.
+     */
+    public static List<String> check(ServerPlayer player) {
+        SorceryData data = SorceryPlayers.get(player);
+        String name = player.getGameProfile().getName();
+        ItemStack mainHand = player.getMainHandItem();
+        String held = mainHand.isEmpty() ? "nothing" : mainHand.getHoverName().getString();
+
+        ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+        if (patch == null) {
+            return List.of("Guard check for " + name, "[NO] Epic Fight has no data for this player yet. Try again in a moment.");
+        }
+
+        SkillContainer container = patch.getSkill(SkillSlots.GUARD);
+        Skill skill = container == null ? null : container.getSkill();
+        String skillId = skill == null ? null : String.valueOf(skill.getRegistryName());
+
+        String handProblem = null;
+        if (isShield(mainHand) || isShield(player.getOffhandItem())) {
+            // Epic Fight's client does not start the guard skill while a shield is held.
+            handProblem = "A shield blocks the vanilla way; Epic Fight's guard and CE Guard stay out of it. Put the shield away.";
+        } else if (skill instanceof GuardSkill guard
+                && !guard.isHoldingWeaponAvailable(patch, patch.getPrimaryItemCapability(), GuardSkill.BlockType.GUARD)) {
+            handProblem = SorceryPlayers.isSorcerer(player)
+                ? "Epic Fight gives this weapon no guard (dagger, bow, crossbow, trident). Empty the hand or take a sword."
+                : "A Human needs a weapon that can guard, such as a sword.";
+        }
+
+        return GuardDebugText.checklist(name, patch.isEpicFightMode(), skillId, held, handProblem,
+            data.isSorcerer(), data.hasCeStep(CeStep.CE_GUARD), data.getBuffer());
+    }
+
+    /**
+     * Epic Fight fires this on the server when a client asks to start a skill, after it has
+     * checked the weapon and the player's state. For a guard this is the press of the guard key.
+     * A press the client itself refused (no skill, not in battle mode) never reaches the server.
+     */
+    private static void onCastSkill(SkillCastEvent event) {
+        if (!(event.getPlayerPatch() instanceof ServerPlayerPatch patch)
+                || !(event.getSkillContainer().getSkill() instanceof GuardSkill)) {
+            return;
+        }
+        ServerPlayer player = patch.getOriginal();
+        if (isWatching(player)) {
+            tell(player, GuardDebugText.guardKey(event.isSkillExecutable(), event.isStateExecutable()));
+        }
+    }
+
+    private static boolean isShield(ItemStack stack) {
+        return stack.getItem() instanceof ShieldItem;
+    }
+}

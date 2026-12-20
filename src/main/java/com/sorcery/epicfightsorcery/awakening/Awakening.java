@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.awakening;
 
+import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -81,6 +82,9 @@ public final class Awakening {
         // The same call the book's path choice and /sorcery set path use: path Sorcerer plus
         // Reinforcement. The player data sends the change to clients on the next tick.
         SorceryPlayers.get(player).awaken();
+        // A Sorcerer starts with the reserve of cursed energy (step 2.4). After a relic it is
+        // usually there already; this covers the case that it was spent or set by command.
+        CursedEnergy.fillToReserve(player);
 
         // A title in the middle of the screen. The timing packet goes first
         // so it applies to this title.

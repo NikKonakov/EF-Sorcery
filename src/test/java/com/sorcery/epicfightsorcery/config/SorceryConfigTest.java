@@ -28,10 +28,33 @@ class SorceryConfigTest {
         keys.put("ce.gainOnHitDealt", null);
         keys.put("ce.gainOnHitTaken", null);
         keys.put("ce.regenOutOfCombat", null);
+        // Added after the author's review of milestone M2: the fast part of regeneration.
+        keys.put("ce.regenToReserve", null);
+        // Added by step 2.1 (CE maths). Not in the design doc's section 12 yet; first guesses.
+        keys.put("ce.capacity", null);
+        keys.put("ce.reserve", null);
         keys.put("buffer.leakPerSecond", null);
         keys.put("buffer.chargeSpeedInCombat", null);
+        // Added by step 2.1 as well.
+        keys.put("buffer.chargeSpeedOutOfCombat", null);
+        keys.put("buffer.ceCostFull", null);
+        // Added by step 2.6 (charged hit).
+        keys.put("buffer.chargedHitDamage", null);
+        // Added after the author's play-test of milestone M2: the stance on entering battle mode.
+        keys.put("buffer.battleModeCharge", null);
+        keys.put("buffer.battleModeWindupSeconds", null);
+        keys.put("buffer.battleModeSlow", null);
+        // Added by step 2.2 (combat tracker). Not in the design doc's section 12 yet; first guesses.
+        keys.put("combat.nearRadius", null);
+        keys.put("combat.memorySeconds", null);
+        // Added after the author's play-test of milestone M2: combat does not end on the tick of a kill.
+        keys.put("combat.lingerAfterKillSeconds", null);
+        keys.put("combat.threatRadius", null);
         keys.put("weapon.efficiency", null);
         keys.put("weapon.extraDurabilityLoss", null);
+        // Added by step 2.7 (weapons). Not in the design doc's section 12 yet; first guesses.
+        keys.put("weapon.extraCeCost", null);
+        keys.put("weapon.unbreakableExtraCeCost", null);
         keys.put("guard.feat.hpFraction", 0.5);
         keys.put("rush.feat.windowSeconds", 1.0);
         keys.put("rush.feat.minEnemies", 3);
@@ -65,7 +88,11 @@ class SorceryConfigTest {
         keys.put("cursedMob.buffEffect", null);
         keys.put("cursedMob.buffAmplifier", null);
         keys.put("awakening.hpFraction", null);
+        // Added after the author's play-test of milestone M2: a Sorcerer's plain fist hits harder.
+        keys.put("reinforcement.fistDamageBonus", null);
         keys.put("reinforcement.fistDamageMultiplier", null);
+        // Added by step 6.1 (CE Guard). Not in the design doc's section 12 yet; a first guess.
+        keys.put("guard.staminaPerFullBuffer", null);
         return keys;
     }
 
@@ -98,6 +125,33 @@ class SorceryConfigTest {
     void hitsGiveMoreCursedEnergyThanBeingHit() {
         // The one relation the design doc fixes for the Playtest values: dealt > taken.
         assertTrue(SorceryConfig.CE_GAIN_ON_HIT_DEALT.getDefault() > SorceryConfig.CE_GAIN_ON_HIT_TAKEN.getDefault());
+    }
+
+    @Test
+    void aChargeAddsMoreToAFistThanReinforcementDoes() {
+        // The plain fist was made stronger and the charge weaker (the author's play-test of
+        // milestone M2). The charge must stay the bigger part, or charging is not worth its
+        // cursed energy.
+        assertTrue(SorceryConfig.BUFFER_CHARGED_HIT_DAMAGE.getDefault() > SorceryConfig.REINFORCEMENT_FIST_DAMAGE_BONUS.getDefault());
+    }
+
+    @Test
+    void chargingIsFasterInCombatThanOutOfCombat() {
+        // Design doc section 4: "Charging speed: faster in combat than out of combat."
+        assertTrue(SorceryConfig.BUFFER_CHARGE_SPEED_IN_COMBAT.getDefault() > SorceryConfig.BUFFER_CHARGE_SPEED_OUT_OF_COMBAT.getDefault());
+    }
+
+    @Test
+    void theReserveIsEnoughForOneChargedHitAndFitsIntoThePool() {
+        // Design doc section 3: a relic gives "a small permanent CE reserve: enough for one charged hit".
+        assertTrue(SorceryConfig.CE_RESERVE.getDefault() >= SorceryConfig.BUFFER_CE_COST_FULL.getDefault());
+        assertTrue(SorceryConfig.CE_RESERVE.getDefault() <= SorceryConfig.CE_CAPACITY.getDefault());
+    }
+
+    @Test
+    void cursedEnergyComesBackMuchFasterBelowTheReserveThanAboveIt() {
+        // The author's decision of Dec 20: fast up to the reserve, much slower up to the capacity.
+        assertTrue(SorceryConfig.CE_REGEN_TO_RESERVE.getDefault() >= 5.0 * SorceryConfig.CE_REGEN_OUT_OF_COMBAT.getDefault());
     }
 
     @Test

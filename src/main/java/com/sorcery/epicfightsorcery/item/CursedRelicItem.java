@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.item;
 
+import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import java.util.List;
@@ -64,6 +65,9 @@ public class CursedRelicItem extends Item {
         }
 
         data.setRelicEaten(true);
+        // The relic's permanent reserve of cursed energy (step 2.4): the pool is filled to it now
+        // and creeps back to it later, once the player is a Sorcerer.
+        CursedEnergy.fillToReserve(player);
         // The vanilla food code plays the sound and uses up one relic.
         return super.finishUsingItem(stack, level, entity);
     }

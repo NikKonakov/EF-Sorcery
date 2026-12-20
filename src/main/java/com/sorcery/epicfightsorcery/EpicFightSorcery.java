@@ -1,6 +1,11 @@
 package com.sorcery.epicfightsorcery;
 
 import com.sorcery.epicfightsorcery.book.SorceryBook;
+import com.sorcery.epicfightsorcery.cemoves.BareHandGuard;
+import com.sorcery.epicfightsorcery.cemoves.CeGuard;
+import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
+import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
+import com.sorcery.epicfightsorcery.stance.StanceSync;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryItemPresets;
 import com.sorcery.epicfightsorcery.registry.SorceryMovesets;
@@ -44,6 +49,9 @@ public class EpicFightSorcery {
         // Keep this first: the book and the world code below read and change the player data.
         SorceryPlayerDataSetup.init(modEventBus, modContainer);
 
+        // Milestone M2: fight rules and cursed energy.
+        SorceryFightSetup.init();
+
         // Divergent Fist animations, moveset and weapon preset.
         modEventBus.addListener(SorceryAnimations::registerAnimations);
         SorceryMovesets.REGISTRY.register(modEventBus);
@@ -54,6 +62,18 @@ public class EpicFightSorcery {
 
         // Milestone M7: the Sorcery book's two packets and the server-side path choice.
         SorceryBook.init(modEventBus);
+
+        // Milestone M6: CE Guard (step 6.1), the Buffer pays the stamina of an Epic Fight block.
+        CeGuard.init();
+        // PLACEHOLDER until the Divergent Fist moveset has its own guard clips: a Sorcerer can
+        // hold Epic Fight's guard with bare hands or a plain item, shown with Epic Fight's greatsword guard clips.
+        BareHandGuard.init();
+        // A Sorcerer is given Epic Fight's Guard skill when the guard slot is empty.
+        SorcererGuardSkill.init();
+        // Test help: /sorcery debug guard switches on chat lines for guards, blocks and payments.
+        GuardDebug.init();
+        // STAND-IN: clients are told who is taking the battle-mode stance of M2, so they can draw the pose.
+        StanceSync.init(modEventBus);
 
         // TODO: register entity patches (EntityPatchRegistryEvent) and skills
         // on modEventBus as the addon grows. See

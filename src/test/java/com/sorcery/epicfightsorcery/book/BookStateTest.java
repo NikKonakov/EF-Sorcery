@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.feat.Feats;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -38,7 +39,7 @@ class BookStateTest {
         assertFalse(book.isSorcerer());
         assertTrue(book.ceSteps().isEmpty());
         assertEquals(TechniqueStage.NONE, book.stage());
-        assertEquals(BookFeats.ALL.size(), book.feats().size());
+        assertEquals(Feats.ALL.size(), book.feats().size());
         assertEquals(0, book.doneFeatCount());
         assertTrue(book.hasNew(), "a new player gets the \"!\" icon until they open the book once");
     }
@@ -76,12 +77,12 @@ class BookStateTest {
 
         BookState book = bookOf(data);
 
-        assertEquals(BookFeats.ALL.size(), book.feats().size());
-        for (int i = 0; i < BookFeats.ALL.size(); i++) {
-            assertEquals(BookFeats.ALL.get(i), book.feats().get(i).id());
+        assertEquals(Feats.ALL.size(), book.feats().size());
+        for (int i = 0; i < Feats.ALL.size(); i++) {
+            assertEquals(Feats.ALL.get(i).id(), book.feats().get(i).id());
         }
         assertEquals(1, book.doneFeatCount());
-        assertTrue(book.feats().get(BookFeats.ALL.indexOf(CE_GUARD_FEAT)).done());
+        assertTrue(book.feats().get(Feats.ids().indexOf(CE_GUARD_FEAT)).done());
     }
 
     @Test

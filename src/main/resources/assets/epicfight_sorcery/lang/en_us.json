@@ -9,6 +9,11 @@
 
   "key.categories.epicfight_sorcery": "Epic Fight: Sorcery",
   "key.epicfight_sorcery.open_book": "Open Sorcery Book",
+  "key.epicfight_sorcery.charge": "Charge Cursed Energy (hold)",
+  "hud.epicfight_sorcery.cursed_energy": "CE %s/%s",
+  "hud.epicfight_sorcery.buffer": "Buffer %s%%",
+  "hud.epicfight_sorcery.in_combat": "IN COMBAT",
+  "message.epicfight_sorcery.charged_hit": "Charged hit: %s damage, +%s from the Buffer (%s%% spent)",
 
   "book.epicfight_sorcery.title": "Sorcery Book",
   "book.epicfight_sorcery.open_tooltip": "Sorcery Book (%s)",
@@ -42,7 +47,7 @@
   "book.epicfight_sorcery.ce_step.reinforcement": "Reinforcement",
   "book.epicfight_sorcery.ce_step.reinforcement.desc": "Passive. Cursed Energy in your fists: more damage.",
   "book.epicfight_sorcery.ce_step.ce_guard": "CE Guard",
-  "book.epicfight_sorcery.ce_step.ce_guard.desc": "When you block, your Buffer is spent to cut the damage you take.",
+  "book.epicfight_sorcery.ce_step.ce_guard.desc": "When you block, your Buffer pays the stamina the block costs, so your guard holds longer.",
   "book.epicfight_sorcery.ce_step.ce_rush": "CE Rush",
   "book.epicfight_sorcery.ce_step.ce_rush.desc": "A dash attack with a charged Buffer: longer, faster, with Cursed Energy damage.",
   "book.epicfight_sorcery.ce_step.black_flash": "Black Flash",
@@ -72,6 +77,11 @@
 
   "book.epicfight_sorcery.feats.count": "%s: %s of %s done",
   "book.epicfight_sorcery.feats.none": "No feats are known yet.",
+  "toast.epicfight_sorcery.feat": "Feat earned",
+  "notice.epicfight_sorcery.stage": "New technique stage",
+  "notice.epicfight_sorcery.ce_step": "New cursed energy step",
+  "notice.epicfight_sorcery.feat": "Feat earned",
+  "notice.epicfight_sorcery.chat": "%s: %s. Open the Sorcery Book to read about it.",
   "feat.epicfight_sorcery.ce_guard": "CE Guard",
   "feat.epicfight_sorcery.ce_guard.desc": "Survived a blocked hit worth a large part of your health.",
   "feat.epicfight_sorcery.ce_rush": "CE Rush",
