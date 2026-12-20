@@ -29,12 +29,15 @@ The Claude rows and the list below were last checked against main on 2026-12-20,
 
 ## Paths reserved for the presentation side
 
-**Claude agents do not edit the paths below. They belong to the presentation side (Codex). This list was proposed by review round 2 on 2026-12-20 and is not yet confirmed by Nikita or Codex.**
+**Claude agents do not edit the paths below. They belong to the presentation side (Codex). Nikita decided the split on 2026-12-20: Claude is the main agent and writes the game, Codex makes the media (animations, particles, effects, sound). The exact list of paths was proposed by review round 2 and is not yet confirmed by Codex.**
 
 - `src/main/resources/assets/epicfight_sorcery/animmodels/`
 - `registry/SorceryAnimations.java`, `registry/SorceryMovesets.java`, `registry/SorceryItemPresets.java`
 - `docs/animations.md`, `docs/research/vfx/`, `docs/research/vfx-guide.md`, `tools/anim-synth/`, `tools/clean_animations.py`. The rest of `docs/research/` is open to both sides: it holds the Epic Fight API notes that gameplay agents work from
-- any particle type, sound event or `sounds.json`, and the rules of Black Flash, Flow, Zone and hit contact
+- any particle type, sound event or `sounds.json`
+- the animation, particles, visual effects and sound of Black Flash, Flow, Zone and hit contact
+
+**The gameplay rules of Black Flash, Flow, Zone and hit contact belong to the gameplay side, the Claude agents (decided by Nikita on 2026-12-20).** That covers when a hit counts, damage, meters, timers and synchronization: the server verdicts, timings and sync of rule 4, which are roadmap milestones M3 and M4. Event ids and asset ids are agreed between the two sides before either writes code that depends on them. Codex has not yet confirmed its side of this split.
 
 **Exception: an intake pull request made under `docs/codex-intake.md`, as #22 was.** The agent that brings a delivery in may do three things in the reserved paths:
 
