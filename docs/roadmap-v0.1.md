@@ -4,7 +4,7 @@ As of Dec 15, 2026 for the plan. Step status and section 14 were updated on Dec 
 
 > Exported from the Claude Doc of the same name. The live, editable copy (with its diagrams) is the Claude Doc; this file is a snapshot for the repo. Since Dec 20 this file is ahead of the Claude Doc: the status tables and the new rows of section 14 exist only here.
 
-v0.1 ships in 9 milestones and about 43 one-session steps (estimate), built on Game Design v2, the two research guides and the work merged into the repo on Dec 14 and 15. Since Dec 15 the plan is worked with AI agents: they write each step as a pull request, and you decide, review, test in game and merge (section 2). Status on Dec 20: steps 0.1 to 0.3, 1.2 to 1.5, 5.1 to 5.6 and 7.1 to 7.4 are in main and pass the CI checks, and almost none of it has been played in game. Sections 4, 5, 9, 10 and 11 each have a status table under their step table.
+v0.1 ships in 9 milestones and about 45 one-session steps (estimate), built on Game Design v2, the two research guides and the work merged into the repo on Dec 14 and 15. Since Dec 15 the plan is worked with AI agents: they write each step as a pull request, and you decide, review, test in game and merge (section 2). Status on Dec 20: steps 0.1 to 0.3, 1.2 to 1.5, 5.1 to 5.6 and 7.1 to 7.4 are in main and pass the CI checks, and almost none of it has been played in game. Sections 4, 5, 9, 10 and 11 each have a status table under their step table.
 
 **Contents**
 
@@ -19,7 +19,7 @@ v0.1 ships in 9 milestones and about 43 one-session steps (estimate), built on G
 9. [M5 World and awakening](#mjms5yqqems.13944): mobs, relics, awakening
 10. [M6 CE moves and ladder](#mjms5yqqems.16660): Guard, Rush, stages
 11. [M7 Book and path choice](#mjms5yqqems.18986): book screen, tabs
-12. [M8 Playtest and release](#mjms5yqqems.20698): balance, servers, files
+12. [M8 Playtest and release](#mjms5yqqems.20698): interface, balance, servers, files
 13. [Reuse map](#mjms5yqqems.22060): what is already built
 14. [Open questions](#mjms5yqqems.23324): 22 open decisions, each with a default
 15. [Sources](#mjms5yqqems.24570): docs and files used
@@ -284,14 +284,20 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 
 ## 12. M8 Playtest and release
 
-**Three sessions turn the build into v0.1: tune the "Playtest" numbers, check compatibility and servers, and prepare the release files.**
+**Five sessions (estimate) turn the build into v0.1: give the whole interface one style, tune the "Playtest" numbers, check compatibility and servers, and prepare the release files.**
 
 | Step | Goal | Code and APIs | Done when | Test on your PC |
 | --- | --- | --- | --- | --- |
 | 8.1 Balance pass | Fill every "Playtest" value in config | CE gain and regen, Buffer leak and charge speed, weapon efficiency, Cursed mob chances (first one after about 1–2 h). Fixed test fights: 5 zombies, a Vindicator, an Iron Golem, as Sorcerer and as Human | Each value has a number and a one-line reason | Play the three fights on both paths; if Sorcerer clearly wins, note it for the "weaker start" fallback |
 | 8.2 Compatibility and servers | Works beside other addons and on a server | `./gradlew runServer`: client-only classes never load on the dedicated server; animation JSON ships in the jar. Test with Great Swordsman and one more Epic Fight addon | No crash; effects show for all players | Dedicated server plus 2 clients: Black Flash, Zone aura and the book work for both |
 | 8.3 Release files | v0.1 ready to upload | Version number, changelog, credits file, licence (copying Epic Fight code makes the mod GPL-3.0), screenshots. Remove the lab clips: every file under `animmodels/animations/biped/lab/` and every `LAB_` accessor in `SorceryAnimations` (`docs/codex-intake.md`, section 7) | Release jar builds and holds no `biped/lab` clip; files are ready | Install the jar in a clean modpack, play 15 minutes |
+| 8.4 Interface pass | Every screen element of the mod in one style | Covers the CE bar and the Focus bar (`client/hud/CeHud`, `CeHudLayout`), the combat indicator (`client/hud/CombatIndicator`), the notifications for a new step or stage (toast, title and chat line: `client/feat/`), and the book screen with its tabs, cards, stat circle and "!" icon (`client/book/`). Style (settled, item 49 in section 14): the colours of Jujutsu Kaisen, and a gothic interface after the one in Deepwoken. First a style sheet on one page: colours as hex values, frame and panel shapes, title lettering, icon style, shown as 2 or 3 mock-up pictures of the HUD and of one book tab. You pick one before any element changes. Then own textures drawn for the mod at Minecraft's pixel scale (who draws them: open question 50), and one shared place for colours and frames that every element reads; today the book has `client/book/BookColors` and the HUD classes carry their own colour numbers. No change to rules, numbers or keys | Every listed element uses the picked style sheet and the shared colours. No texture, font file, icon or traced layout from Deepwoken or from the Jujutsu Kaisen anime and manga is in the repo. Text stays readable at GUI scale 1 to 4 | Play 15 minutes as a Sorcerer: charge, fight, gain a step, open the book. Every element looks like part of one set. Repeat at GUI scale 2 and 4. F1 hides the HUD |
 
+- **Step 8.4 was added on Dec 20 and takes about two sessions (estimate):** one for the style sheet and your pick, one for the elements. Do it before 8.3, because the release screenshots show the final interface. It carries the number 8.4 so that references to steps 8.1 to 8.3 in other files stay right.
+- **Why the interface comes this late:** the prototype comes first (your call on Dec 20). Bars, indicators, notifications and the book keep their plain look until the features work, so a HUD element added before 8.4 may look plain.
+- **Inspired, not copied:** Deepwoken's interface and Jujutsu Kaisen's colours set the direction. Every texture, icon and frame in the repo is drawn for this mod.
+- **Traps for 8.4:** thin ornament does not survive Minecraft's GUI pixels, so frames are pixel art with lines 1 or 2 pixels wide. A custom font needs a font file whose licence allows shipping it in the mod. Epic Fight's own HUD and the vanilla hotbar keep their look, so the Sorcery set has to sit beside them without clashing.
+- **"Focus" is the new name of the Buffer** (your call on Dec 20): the charge held for the next hit. A separate pull request renames it in code, config and docs. Until that is merged, the older rows of this file still say Buffer; step 8.4 already says Focus.
 - **Uploading to CurseForge or Modrinth is yours to do:** it is a public post. v0.1 ships without music; if Lodestone support ships, list it as an optional dependency.
 
 ## 13. Reuse map
@@ -345,6 +351,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 - **6 Mod id:** `epicfight_sorcery`, as in the repo. It sorts before "greatswordsman", so the enum bug does not apply.
 - **10 Combat music:** none in the first release (your call on Dec 14); the code stays in, switched off.
 - **23 What CE Guard does:** the Buffer pays the stamina of every block first, in proportion, and the guard breaks only when Buffer and stamina are both used up (your call on Dec 20). Row 6.1 says a blocked hit hurts less, but in Epic Fight a block already stops all of the hit's damage and costs stamina, so there is no blocked damage to cut. A full Buffer pays for 3 stamina (`guard.staminaPerFullBuffer`, a first guess for the playtest). Not chosen: the Buffer is spent only on a block that would break the guard; the Buffer cuts the damage that gets past a held guard.
+- **49 Interface style:** a hybrid (your call on Dec 20): the colours of Jujutsu Kaisen, and a gothic interface after the one in the Roblox game Deepwoken. Inspired by both, with no copied asset. The exact style sheet is picked from mock-ups in step 8.4.
 
 **Taken on Dec 19 as the defaults of review round 1.** You were told that day that these apply unless you say otherwise, and you have not changed them. They are in the code of main. One word from you changes any of them.
 
@@ -381,6 +388,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 | 46 | How is a player told that they gained a new step or stage? Step 2.3 showed a toast at the top right; the author asked on Dec 20 for a clear notification that he got a new mastery | On top of the toast: a title in the middle of the screen with the name in large gold letters and "New technique stage" or "New cursed energy step" under it, for about five seconds, and one gold line in the chat. Both are vanilla text sent by the server (`feat/ProgressNotice.java`); the look is for a later stage | 2.3 | The author's review of #35 |
 | 47 | Ctrl+B switches Minecraft's narrator on, and with sprint on Left Ctrl that happened whenever the book, then on B, was opened while sprinting. The author asked on Dec 20 to remove it | **Decided by the author on Dec 20:** the default Book key is H. The narrator hotkey is Minecraft's own and is handled before a mod sees the key, so the mod neither swallows it nor flips the player's accessibility option. A game that already ran keeps B in its options file until Reset is pressed in Controls (`docs/checks.md` section 2) | M7 | The author's review of #35 |
 | 48 | What does a Sorcerer look like while the battle-mode stance is taken (question 44)? The author asked on Dec 20 for the Divergent Fist stance, as Itadori stands in season 1, with the fists charging | While the stance winds up, the player shows the stance clip the mod already has, `biped/living/divergent_fist_idle`, and goes back to the usual idle when the wind-up ends or is cancelled. The server tells the clients that see the player when a wind-up starts and ends (`stance/StanceSync`), and the client swaps the pose (`client/SorcererStance`). It is a stand-in: no new clip was made, and after the wind-up the standing pose, the walk and the punches are Epic Fight's own until step 3.1 puts the whole Divergent Fist moveset on the hand. Step 3.1 then decides whether the wind-up keeps a pose of its own. If the stance should look different, that is a new clip from the animation owner | 3.1, 6.1 | `client/SorcererStance.java`; `stance/StanceSync.java`; `docs/research/epic-fight-animator-traps.md` |
+| 50 | Who draws the interface textures of step 8.4: frames, bar art, icons? Codex makes the mod's media, and the book and talisman textures in the repo were made with its texture scripts | The agent on step 8.4 draws them with `tools/textures/`; Codex may replace them later | 8.4 | Roadmap, Dec 20 |
 
 ## 15. Sources
 
