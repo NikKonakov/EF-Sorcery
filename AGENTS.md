@@ -33,6 +33,7 @@ Cloud sessions cannot reach the NeoForge and Modrinth Maven hosts, so `./gradlew
 - **Design is his.** The game design doc lives outside the repo; the roadmap carries what a step needs from it. When a step leaves a design choice open, take the default from section 14 of `docs/roadmap-v0.1.md`. With no default there, stop and offer two or three options with your pick.
 - **He must be able to explain every line.** Give each new class a short Javadoc that says why it exists. Put a comment where an Epic Fight or NeoForge call behaves in a way its name does not suggest. In the pull request, explain any API the repo uses for the first time.
 - **Small beats complete.** If the step does not fit one session or one readable diff, propose the split before you write code.
+- **He tests a feature once, when it is whole.** He cannot check a half-finished feature by hand. If your step still lacks parts that another step provides, the pull request stays a draft and its "Not done" names each missing part and the pull request it waits for. Work that belongs to another step stays in that step's pull request; connect it in yours once it is in `main`. Then update "Test on your PC" and "Not done", and write in the pull request that the test can start.
 - **Language.** Everything committed is English: code, comments, commits, pull requests, docs.
 
 ## Code rules
