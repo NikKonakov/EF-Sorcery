@@ -12,6 +12,7 @@
   "key.epicfight_sorcery.charge": "Charge Cursed Energy (hold)",
   "hud.epicfight_sorcery.cursed_energy": "CE %s/%s",
   "hud.epicfight_sorcery.buffer": "Buffer %s%%",
+  "hud.epicfight_sorcery.in_combat": "In combat",
 
   "book.epicfight_sorcery.title": "Sorcery Book",
   "book.epicfight_sorcery.open_tooltip": "Sorcery Book (%s)",

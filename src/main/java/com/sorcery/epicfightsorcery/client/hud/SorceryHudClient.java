@@ -26,5 +26,9 @@ public final class SorceryHudClient {
             VanillaGuiLayers.HOTBAR,
             ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "ce_hud"),
             CeHud::render);
+        // The combat indicator is in a corner of its own, so it is simply drawn on top of everything.
+        event.registerAboveAll(
+            ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "combat_indicator"),
+            CombatIndicator::render);
     }
 }

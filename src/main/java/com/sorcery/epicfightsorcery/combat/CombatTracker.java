@@ -19,6 +19,9 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * The one answer to "is this player in a real fight?" (roadmap step 2.2). Cursed energy, feats
@@ -28,7 +31,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * per player, and counts combat time. The rules themselves are in {@link CombatState} (when a
  * fight starts and ends) and {@link CombatRules} (who can be in one).
  * <p>
- * Everything here runs on the server. Clients are not told who is in combat.
+ * The rules run on the server. A player's own client is told one thing, "you are in a fight"
+ * or "you are not", so that it can show the combat indicator; nobody is told about other players.
  */
 public final class CombatTracker {
     private CombatTracker() {}
@@ -44,6 +48,12 @@ public final class CombatTracker {
         gameBus.addListener(EventPriority.LOWEST, true, LivingIncomingDamageEvent.class, CombatTracker::onAttacked);
         gameBus.addListener(CombatTracker::onDamaged);
         gameBus.addListener(CombatTracker::onPlayerTick);
+    }
+
+    /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
+    public static void registerPayloads(PayloadRegistrar registrar) {
+        // playToClient: this packet only ever travels from the server to a client.
+        registrar.playToClient(CombatStatePayload.TYPE, CombatStatePayload.STREAM_CODEC, CombatTracker::onCombatState);
     }
 
     // =====================================================================
@@ -132,18 +142,23 @@ public final class CombatTracker {
     }
 
     /**
-     * Once per tick per player: end the fights that are over and count combat time. This is the
-     * player tick and not the level tick, which runs once for every loaded dimension.
+     * Once per tick per player: end the fights that are over, count combat time, and tell the
+     * client when the answer changed. This is the player tick and not the level tick, which
+     * runs once for every loaded dimension.
      */
     private static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
         CombatState state = state(player);
-        if (!state.inCombat()) {
-            // The usual case, and the cheap way out: nothing below runs for a player at peace.
-            return;
+        if (state.inCombat()) {
+            // A player at peace, the usual case, skips this block.
+            tickFights(player, state);
         }
+        tellClient(player);
+    }
+
+    private static void tickFights(ServerPlayer player, CombatState state) {
         if (!canFight(player)) {
             state.clear();
             return;
@@ -161,6 +176,40 @@ public final class CombatTracker {
                 data.addCombatTicks(data.getTechniqueStage(), 1);
             }
         }
+    }
+
+    // =====================================================================
+    // The combat indicator: what the player's own client is told
+    // =====================================================================
+
+    /**
+     * Sends "in combat" or "not in combat" to the player's client if that differs from what was
+     * sent last. Most ticks it sends nothing.
+     *
+     * @return true when a packet was sent
+     */
+    public static boolean tellClient(ServerPlayer player) {
+        boolean inCombat = isInCombat(player);
+        if (player.getData(SorceryAttachments.COMBAT_STATE_SENT) == inCombat) {
+            return false;
+        }
+        player.setData(SorceryAttachments.COMBAT_STATE_SENT, inCombat);
+        PacketDistributor.sendToPlayer(player, new CombatStatePayload(inCombat));
+        return true;
+    }
+
+    /**
+     * Runs on the client, on the main thread (NeoForge's default for handlers). It stores the
+     * answer on the local player entity. No client-only class is used, so this method is safe
+     * to load on a dedicated server, where it is registered but never called.
+     */
+    private static void onCombatState(CombatStatePayload payload, IPayloadContext context) {
+        context.player().setData(SorceryAttachments.CLIENT_IN_COMBAT, payload.inCombat());
+    }
+
+    /** On a client: did the server last say that this player, the local one, is in a real fight? */
+    public static boolean shownInCombat(Player localPlayer) {
+        return localPlayer.getData(SorceryAttachments.CLIENT_IN_COMBAT);
     }
 
     /** Is the mob with this id alive, in the player's dimension and within the radius? */

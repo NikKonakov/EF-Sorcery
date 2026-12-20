@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -366,6 +367,34 @@ public final class FightRulesGameTests {
 
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * The combat indicator's server half: the player's client is told "in combat" when a fight
+     * starts and "not in combat" when it ends, and nothing in between.
+     * <p>
+     * The fight is opened directly on the stand-in player's combat state; no mob swings at it.
+     * A stand-in player has no client, so the packet goes nowhere: the test proves that it can
+     * be built and that it is sent only on a change, not that a label appears on a screen.
+     */
+    @GameTest(template = "empty")
+    public static void theClientIsToldWhenAFightStartsAndEnds(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-combat-test");
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        player.setData(SorceryAttachments.COMBAT_STATE_SENT, false);
+
+        helper.assertTrue(!CombatTracker.tellClient(player), "a player at peace was sent a combat packet");
+
+        player.getData(SorceryAttachments.COMBAT_STATE).opponentAttacked(UUID.randomUUID());
+        helper.assertTrue(CombatTracker.isInCombat(player), "an attack did not start a fight");
+        helper.assertTrue(CombatTracker.tellClient(player), "the start of a fight was not sent to the client");
+        helper.assertTrue(!CombatTracker.tellClient(player), "the same answer was sent twice");
+
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        helper.assertTrue(CombatTracker.tellClient(player), "the end of a fight was not sent to the client");
+        helper.assertTrue(!CombatTracker.tellClient(player), "the same answer was sent twice");
+
         helper.succeed();
     }
 }
