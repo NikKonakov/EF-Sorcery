@@ -179,6 +179,27 @@ public final class DivergentFistRules {
         return atLeastZero(tuning.impactDamage()) * clamp01(strength);
     }
 
+    /**
+     * Did the second impact land? Only an impact that landed stuns and shows its effects.
+     * <p>
+     * Minecraft's {@code hurt} answers "yes" as soon as the target accepts the hit, also when
+     * nothing gets through: full resistance, or another mod that sets the damage to 0. So the
+     * answer alone is not enough; the health the target lost is asked too.
+     *
+     * @param plannedDamage the damage that was sent. 0 or less means none was sent: the config
+     *                      made the technique a pure stun, and that always lands
+     * @param hurtAccepted  what {@code hurt} answered
+     * @param healthTaken   health and absorption the target lost to the impact
+     * @param killed        the target died from it
+     */
+    public static boolean impactLanded(float plannedDamage, boolean hurtAccepted, float healthTaken, boolean killed) {
+        if (!(plannedDamage > 0.0F)) {
+            // Also true for NaN.
+            return true;
+        }
+        return hurtAccepted && (healthTaken > 0.0F || killed);
+    }
+
     // =====================================================================
     // How the stages are reached
     // =====================================================================

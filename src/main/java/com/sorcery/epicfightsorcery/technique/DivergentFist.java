@@ -279,9 +279,10 @@ public final class DivergentFist {
         float damage = DivergentFistRules.impactDamage(strength, tuning);
         // Asked before the damage: a mob that is dead a moment later is no longer "being fought".
         boolean countsForFeats = FeatGrants.mayEarn(player) && FeatGrants.counts(player, target);
-        float healthBefore = target.getHealth();
+        // Absorption hearts (the yellow ones) are counted with the health: damage they soak up is damage dealt.
+        float healthBefore = target.getHealth() + target.getAbsorptionAmount();
 
-        boolean landed = true;
+        boolean hurtAccepted = true;
         if (damage > 0.0F) {
             // The player is both the "direct" and the "causing" entity: the kill is theirs.
             DamageSource source = new DamageSource(
@@ -295,15 +296,18 @@ public final class DivergentFist {
             target.invulnerableTime = 0;
             striking = true;
             try {
-                landed = target.hurt(source, damage);
+                hurtAccepted = target.hurt(source, damage);
             } finally {
                 // "finally" runs even if hurt() throws, so the flag can never stay switched on.
                 striking = false;
                 target.invulnerableTime = invulnerableBefore;
             }
         }
-        float dealt = Math.max(0.0F, healthBefore - target.getHealth());
+        float dealt = Math.max(0.0F, healthBefore - (target.getHealth() + target.getAbsorptionAmount()));
         boolean killed = !target.isAlive();
+        // hurt() also answers "yes" when the target took the hit and lost nothing: full resistance,
+        // or another mod that sets the damage to 0. Such an impact did not land and must not stun.
+        boolean landed = DivergentFistRules.impactLanded(damage, hurtAccepted, dealt, killed);
         boolean stunned = landed && !killed && stun(target, tuning.stunSeconds());
         if (landed) {
             standInEffects(player, target);
@@ -319,6 +323,8 @@ public final class DivergentFist {
             DivergentFistText.percent(bufferSpent)), true);
         if (landed) {
             debug(player, DivergentFistText.impact(target.getName().getString(), dealt, damage, stunned, killed));
+        } else {
+            debug(player, DivergentFistText.stopped(target.getName().getString(), damage));
         }
 
         SorceryData data = SorceryPlayers.get(player);

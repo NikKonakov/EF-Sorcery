@@ -50,4 +50,12 @@ class DivergentFistTextTest {
             DivergentFistText.impact("Zombie", 3.94F, 4.0F, true, false));
         assertTrue(DivergentFistText.impact("Zombie", 3.0F, 4.0F, false, true).endsWith("It killed the target."));
     }
+
+    @Test
+    void theStoppedLineSaysThatNothingGotThrough() {
+        assertEquals(
+            "[hits] Divergent Fist second impact on Zombie was stopped: 4.0 damage was sent and none got through "
+                + "(blocked, immune or fully resisted). No stun.",
+            DivergentFistText.stopped("Zombie", 4.0F));
+    }
 }

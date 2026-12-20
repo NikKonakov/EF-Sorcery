@@ -186,6 +186,22 @@ class DivergentFistRulesTest {
     }
 
     @Test
+    void aSecondImpactThatTookNothingDidNotLand() {
+        // The target accepted the hit and lost health: landed.
+        assertTrue(DivergentFistRules.impactLanded(4.0F, true, 3.9F, false));
+        // The target accepted the hit and lost nothing (full resistance, damage set to 0 by a mod): not landed.
+        assertFalse(DivergentFistRules.impactLanded(4.0F, true, 0.0F, false));
+        // The target refused the hit (blocked, invulnerable): not landed, whatever the numbers say.
+        assertFalse(DivergentFistRules.impactLanded(4.0F, false, 0.0F, false));
+        assertFalse(DivergentFistRules.impactLanded(4.0F, false, 2.0F, false));
+        // A kill always landed.
+        assertTrue(DivergentFistRules.impactLanded(4.0F, true, 0.0F, true));
+        // divergent.impactDamage = 0 makes the technique a pure stun: no damage is sent, and it lands.
+        assertTrue(DivergentFistRules.impactLanded(0.0F, true, 0.0F, false));
+        assertTrue(DivergentFistRules.impactLanded(Float.NaN, true, 0.0F, false));
+    }
+
+    @Test
     void heavyArmorWeakensTheSecondImpactLikeAllCursedEnergy() {
         // 0.3 is the strength of cursed energy in a full diamond set.
         assertEquals(1.2F, DivergentFistRules.impactDamage(0.3F, DEFAULTS), CLOSE);

@@ -20,6 +20,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
@@ -127,6 +129,42 @@ public final class TechniqueGameTests {
                 "the second impact took no health: the zombie has " + zombie.getHealth() + " of " + healthBefore);
         }
         helper.assertTrue(DivergentFist.waiting(player) == 0, "a delivered impact is still waiting");
+
+        zombie.discard();
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * Nothing follows a fist hit that dealt no damage, and a second impact that the target
+     * resists completely does not land: no stun, no health lost.
+     */
+    @GameTest(template = "empty")
+    public static void aHitOrAnImpactThatDealsNothingDoesNotCount(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-zero-damage-test");
+        SorceryData data = SorceryPlayers.get(player);
+        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+
+        data.awaken();
+        data.setTechniqueStage(TechniqueStage.SPARK);
+        data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
+        data.setBuffer(1.0F);
+
+        // The technique fires on the fist hit, but the hit ends with 0 damage (blocked, or cut to 0).
+        BufferCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+        DivergentFist.landed(player, zombie, 0.0F);
+        helper.assertTrue(DivergentFist.waiting(player) == 0, "a fist hit that dealt no damage brought a second impact");
+
+        if (tuning.impactDamage() > 0.0F) {
+            // Resistance V takes all of a hit away. Minecraft still says the hit was accepted.
+            zombie.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 200, 4));
+            float healthBefore = zombie.getHealth();
+            DivergentFist.Impact impact = DivergentFist.strike(player, zombie, TechniqueStage.SPARK, 1.0F);
+            helper.assertTrue(zombie.getHealth() == healthBefore, "full resistance let the second impact through");
+            helper.assertTrue(!impact.landed(), "a second impact that took no health counts as landed");
+            helper.assertTrue(!impact.stunned(), "a second impact that took no health stunned the target");
+        }
 
         zombie.discard();
         data.reset();

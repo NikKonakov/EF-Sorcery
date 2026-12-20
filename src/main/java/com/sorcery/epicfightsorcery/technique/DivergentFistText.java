@@ -42,6 +42,12 @@ public final class DivergentFistText {
             + oneDecimal(planned) + " before the target's armor). " + end;
     }
 
+    /** The second impact reached the target and took nothing from it. {@code planned} is the damage that was sent. */
+    public static String stopped(String targetName, float planned) {
+        return PREFIX + " second impact on " + targetName + " was stopped: " + oneDecimal(planned)
+            + " damage was sent and none got through (blocked, immune or fully resisted). No stun.";
+    }
+
     static int percent(float fraction) {
         return Math.round(Math.max(0.0F, Math.min(1.0F, fraction)) * 100.0F);
     }
