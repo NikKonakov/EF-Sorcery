@@ -1,13 +1,15 @@
 package com.sorcery.epicfightsorcery.cemoves;
 
+import com.sorcery.epicfightsorcery.ce.CeModel;
+import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.feat.FeatGrants;
+import com.sorcery.epicfightsorcery.feat.Feats;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.monster.Enemy;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.EventContext;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
@@ -38,13 +40,6 @@ public final class CeGuard {
      * number puts the feat check after the guard has decided.
      */
     private static final int AFTER_THE_GUARD = -100;
-
-    /**
-     * The armor rule (design section 3) weakens cursed energy in heavy armor. Its curve is part of
-     * the CE maths of step 2.1, which is not in main yet, so CE Guard runs at full strength until
-     * that step can be called here.
-     */
-    private static final float FULL_CE_STRENGTH = 1.0F;
 
     /** Called once from the mod constructor. Both hooks belong to Epic Fight's own event system. */
     public static void init() {
@@ -78,7 +73,10 @@ public final class CeGuard {
         float staminaPerFullBuffer = SorceryConfig.GUARD_STAMINA_PER_FULL_BUFFER.get().floatValue();
         float cost = event.getAmount();
         float bufferBefore = data.getBuffer();
-        float staminaLeftToPay = CeGuardRules.payFromBuffer(data, cost, staminaPerFullBuffer, FULL_CE_STRENGTH);
+        // The armor rule (design section 3): cursed energy is weaker in heavy armor, so the
+        // same Buffer pays for less stamina. The curve is the one every CE feature uses.
+        float ceStrength = CeModel.armorStrength(player.getArmorValue(), SorceryConfig.ceTuning());
+        float staminaLeftToPay = CeGuardRules.payFromBuffer(data, cost, staminaPerFullBuffer, ceStrength);
         // setAmount is read back by Epic Fight right after the listeners ran.
         event.setAmount(staminaLeftToPay);
 
@@ -101,10 +99,9 @@ public final class CeGuard {
         }
         SorceryData data = SorceryPlayers.get(player);
         boolean hadCeGuard = data.hasCeStep(CeStep.CE_GUARD);
-        boolean featBlock = isFeatBlock(player, event);
-        if (featBlock) {
-            CeGuardRules.grantFeat(data);
-        }
+        // "earn" adds the rules every feat shares (a Sorcerer, not creative, spectator or
+        // peaceful), opens the CE Guard step and shows the toast. True only the first time.
+        boolean earnedNow = isFeatBlock(player, event) && FeatGrants.earn(player, Feats.CE_GUARD);
 
         // Only for a player who typed /sorcery debug guard.
         if (GuardDebug.isWatching(player)) {
@@ -112,23 +109,22 @@ public final class CeGuard {
             String attackerName = attacker == null ? "something" : attacker.getName().getString();
             float featThreshold = player.getMaxHealth() * SorceryConfig.GUARD_FEAT_HP_FRACTION.get().floatValue();
             GuardDebug.tell(player, GuardDebugText.blocked(attackerName, event.getDamage(), data.isSorcerer(),
-                hadCeGuard, featBlock && data.hasCeStep(CeStep.CE_GUARD), featThreshold));
+                hadCeGuard, earnedNow, featThreshold));
         }
     }
 
     /**
-     * The feat rules (design sections 5 and 9): the hit came from a hostile mob, in a real fight
-     * (not creative, not peaceful), the player is alive after it, and the hit was worth more than
-     * the configured share of the player's maximum health.
+     * What is special about this feat: the hit came from a mob that can be an opponent (a mob,
+     * not a player, not on the exclusion tag, not from a spawner) and was worth more than the
+     * configured share of the player's maximum health.
+     * <p>
+     * It asks {@code canBeOpponent} and not {@code FeatGrants.counts}, which also wants the fight
+     * with this mob to be going on already. The combat tracker notes an attack a moment after
+     * this listener runs, so the first blocked hit of a fight would never count.
      */
     private static boolean isFeatBlock(ServerPlayer player, TakeDamageEvent.Income event) {
-        // "Enemy" is the vanilla marker for hostile mobs. Players do not carry it, so another
-        // player's hit never counts.
-        if (!(event.getDamageSource().getEntity() instanceof Enemy)) {
-            return false;
-        }
-        if (player.isCreative() || player.isSpectator() || !player.isAlive()
-                || player.level().getDifficulty() == Difficulty.PEACEFUL) {
+        Entity attacker = event.getDamageSource().getEntity();
+        if (attacker == null || !CombatTracker.canBeOpponent(attacker)) {
             return false;
         }
         float hpFraction = SorceryConfig.GUARD_FEAT_HP_FRACTION.get().floatValue();

@@ -1,9 +1,7 @@
 package com.sorcery.epicfightsorcery.cemoves;
 
-import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
-import net.minecraft.resources.ResourceLocation;
 
 /**
  * The rules of CE Guard (roadmap step 6.1) as plain calculations, with no Epic Fight classes, so
@@ -17,9 +15,6 @@ import net.minecraft.resources.ResourceLocation;
  */
 public final class CeGuardRules {
     private CeGuardRules() {}
-
-    /** The feat that opens CE Guard. The book lists the same id in {@code book/BookFeats}. */
-    public static final ResourceLocation FEAT = ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "ce_guard");
 
     /**
      * What one block costs after the Buffer has paid its share.
@@ -99,18 +94,5 @@ public final class CeGuardRules {
         Payment payment = pay(staminaCost, data.getBuffer(), staminaPerFullBuffer, ceStrength);
         data.setBuffer(payment.bufferLeft());
         return payment.staminaCost();
-    }
-
-    /**
-     * Records the feat and opens the CE Guard step. Returns true only when this call opened the
-     * step, so the caller can react once. A Human cannot earn it: the CE track belongs to
-     * Sorcerers.
-     */
-    public static boolean grantFeat(SorceryData data) {
-        if (!data.isSorcerer()) {
-            return false;
-        }
-        data.grantFeat(FEAT);
-        return data.unlockCeStep(CeStep.CE_GUARD);
     }
 }

@@ -1,6 +1,8 @@
 package com.sorcery.epicfightsorcery.network;
 
+import com.sorcery.epicfightsorcery.ce.BufferCharge;
 import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.feat.FeatNetwork;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -9,7 +11,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
- * Registers the mod's packets for player state and says what happens when one arrives.
+ * Registers the mod's packets for player state and says what happens when one arrives. Packets
+ * of the fight rules (milestone M2) are registered from here too, each by its own class.
  */
 public final class SorceryPayloads {
     private SorceryPayloads() {}
@@ -25,6 +28,10 @@ public final class SorceryPayloads {
         PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION);
         // playToClient: this packet only ever travels from the server to a client.
         registrar.playToClient(SorceryStatePayload.TYPE, SorceryStatePayload.STREAM_CODEC, SorceryPayloads::handleState);
+        // Step 2.3: "you earned this feat", which shows the toast.
+        FeatNetwork.register(registrar);
+        // Step 2.6: "the Charge key went down or came up", from a client to the server.
+        BufferCharge.registerPayloads(registrar);
     }
 
     /**

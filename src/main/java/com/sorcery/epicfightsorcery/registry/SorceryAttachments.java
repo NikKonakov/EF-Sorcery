@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.CombatState;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -47,4 +48,23 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<SorceryView>> CLIENT_VIEW =
         REGISTRY.register("client_view", () -> AttachmentType.builder(() -> SorceryView.DEFAULT).build());
+
+    /**
+     * {@code epicfight_sorcery:combat_state}: on the server, the fights a player is in right now
+     * (roadmap step 2.2). Use {@link com.sorcery.epicfightsorcery.combat.CombatTracker} to read it.
+     * <p>
+     * It has no serializer and no {@code copyOnDeath()} on purpose: a player who logs out or
+     * dies comes back with no open fight.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<CombatState>> COMBAT_STATE =
+        REGISTRY.register("combat_state", () -> AttachmentType.builder(() -> new CombatState()).build());
+
+    /**
+     * {@code epicfight_sorcery:charge_key_held}: on the server, whether a player holds the Charge
+     * key right now (roadmap step 2.6). Use {@link com.sorcery.epicfightsorcery.ce.BufferCharge}
+     * to read and set it. Unsaved and not copied on death: after a relog or a respawn the key
+     * counts as released until the client says it is down.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> CHARGE_KEY_HELD =
+        REGISTRY.register("charge_key_held", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
 }

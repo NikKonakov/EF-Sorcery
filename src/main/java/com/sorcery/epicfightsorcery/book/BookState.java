@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.feat.Feats;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -68,7 +69,8 @@ public record BookState(
         }
 
         List<BookFeat> feats = new ArrayList<>();
-        for (ResourceLocation id : BookFeats.ALL) {
+        // The feat registry of step 2.3 is the full list; the player data holds only the done ones.
+        for (ResourceLocation id : Feats.ids()) {
             feats.add(new BookFeat(id, doneFeats.contains(id)));
         }
         return new BookState(view.path(), pathChosen, steps, view.techniqueStage(), feats, hasNew);

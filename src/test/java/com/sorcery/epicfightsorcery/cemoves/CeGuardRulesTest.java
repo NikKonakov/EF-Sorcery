@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.sorcery.epicfightsorcery.book.BookFeats;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.feat.Feats;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -178,30 +178,18 @@ class CeGuardRulesTest {
     }
 
     @Test
-    void theFeatOpensTheCeGuardStepOnce() {
+    void earningTheFeatIsWhatMakesTheBufferPay() {
+        // The feat registry of step 2.3 opens the step; from then on a block draws on the Buffer.
         SorceryData data = new SorceryData();
         data.awaken();
+        data.setBuffer(1.0F);
+        assertEquals(0.6F, CeGuardRules.payFromBuffer(data, 0.6F, 3.0F, 1.0F), 1.0e-6F, "before the feat stamina pays all");
 
-        assertTrue(CeGuardRules.grantFeat(data), "the first time reports true");
-        assertTrue(data.hasFeat(CeGuardRules.FEAT));
+        assertTrue(Feats.award(data, Feats.CE_GUARD), "the first time reports true");
         assertTrue(data.hasCeStep(CeStep.CE_GUARD));
-        assertFalse(CeGuardRules.grantFeat(data), "the second time changes nothing");
-        assertEquals(1, data.getFeats().size());
-    }
 
-    @Test
-    void aHumanCannotEarnTheFeat() {
-        SorceryData data = new SorceryData();
-
-        assertFalse(CeGuardRules.grantFeat(data));
-        assertTrue(data.getFeats().isEmpty());
-        assertFalse(data.hasCeStep(CeStep.CE_GUARD));
-    }
-
-    @Test
-    void theBookListsTheSameFeatId() {
-        // The Feats tab shows "???" until this exact id is in the player's data.
-        assertTrue(BookFeats.ALL.contains(CeGuardRules.FEAT));
+        assertEquals(0.0F, CeGuardRules.payFromBuffer(data, 0.6F, 3.0F, 1.0F), 1.0e-6F, "after the feat the Buffer pays");
+        assertEquals(0.8F, data.getBuffer(), 1.0e-6F);
     }
 
     @Test

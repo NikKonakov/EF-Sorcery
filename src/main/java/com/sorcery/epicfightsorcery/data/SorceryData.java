@@ -231,7 +231,11 @@ public final class SorceryData {
         return cursedEnergy;
     }
 
-    /** Sets the cursed energy. A negative value becomes 0. There is no upper limit yet (see step 2.1). */
+    /**
+     * Sets the cursed energy. A negative value becomes 0. There is no upper limit here on
+     * purpose: the capacity ({@code ce.capacity}) is applied where cursed energy is gained
+     * ({@code CeModel.add}), so an admin can still set any amount with {@code /sorcery set ce}.
+     */
     public void setCursedEnergy(float amount) {
         float clamped = atLeastZero(amount);
         if (cursedEnergy != clamped) {

@@ -9,6 +9,9 @@
 
   "key.categories.epicfight_sorcery": "Epic Fight: Sorcery",
   "key.epicfight_sorcery.open_book": "Open Sorcery Book",
+  "key.epicfight_sorcery.charge": "Charge Cursed Energy (hold)",
+  "hud.epicfight_sorcery.cursed_energy": "CE %s/%s",
+  "hud.epicfight_sorcery.buffer": "Buffer %s%%",
 
   "book.epicfight_sorcery.title": "Sorcery Book",
   "book.epicfight_sorcery.open_tooltip": "Sorcery Book (%s)",
@@ -72,6 +75,7 @@
 
   "book.epicfight_sorcery.feats.count": "%s: %s of %s done",
   "book.epicfight_sorcery.feats.none": "No feats are known yet.",
+  "toast.epicfight_sorcery.feat": "Feat earned",
   "feat.epicfight_sorcery.ce_guard": "CE Guard",
   "feat.epicfight_sorcery.ce_guard.desc": "Survived a blocked hit worth a large part of your health.",
   "feat.epicfight_sorcery.ce_rush": "CE Rush",

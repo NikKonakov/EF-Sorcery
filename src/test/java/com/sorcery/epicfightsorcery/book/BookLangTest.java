@@ -8,6 +8,8 @@ import com.google.gson.JsonParser;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.feat.Feat;
+import com.sorcery.epicfightsorcery.feat.Feats;
 import com.sorcery.epicfightsorcery.item.RelicOutcome;
 import java.io.IOException;
 import java.io.InputStream;
@@ -16,7 +18,6 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -52,11 +53,15 @@ class BookLangTest {
         for (TechniqueStats.Stat stat : TechniqueStats.DIVERGENT_FIST) {
             keys.add(stat.nameKey());
         }
-        for (ResourceLocation feat : BookFeats.ALL) {
-            BookFeat line = new BookFeat(feat, true);
+        for (Feat feat : Feats.ALL) {
+            // The book builds its keys from the id (BookFeat); the toast uses the feat's own. Both must exist.
+            BookFeat line = new BookFeat(feat.id(), true);
             keys.add(line.nameKey());
             keys.add(line.descriptionKey());
+            keys.add(feat.nameKey());
+            keys.add(feat.descriptionKey());
         }
+        keys.add("toast.epicfight_sorcery.feat");
         for (RelicOutcome outcome : RelicOutcome.values()) {
             keys.add(outcome.messageKey());
         }

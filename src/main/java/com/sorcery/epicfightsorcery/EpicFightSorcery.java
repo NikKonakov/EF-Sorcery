@@ -48,6 +48,9 @@ public class EpicFightSorcery {
         // Keep this first: the book and the world code below read and change the player data.
         SorceryPlayerDataSetup.init(modEventBus, modContainer);
 
+        // Milestone M2: fight rules and cursed energy.
+        SorceryFightSetup.init();
+
         // Divergent Fist animations, moveset and weapon preset.
         modEventBus.addListener(SorceryAnimations::registerAnimations);
         SorceryMovesets.REGISTRY.register(modEventBus);

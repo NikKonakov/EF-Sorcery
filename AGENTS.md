@@ -8,6 +8,8 @@ The author is a junior developer who builds this mod with AI agents and is learn
 
 ## One step, one pull request
 
+**Since Dec 20, by the author's decision, a milestone is delivered as one pull request.** Build the steps in order, each as its own commit or commits with its own row in the status table, and open the pull request for the whole milestone. Its description says where each step is and holds one "Test on your PC" list for all of it. The author looks at it before anything is merged. The numbered list below still describes how one step is built.
+
 Work arrives as one step of `docs/roadmap-v0.1.md`, for example "step 1.2". The step's table row is your brief: goal, code and APIs, done when, test on your PC.
 
 1. Read the step's row and the bullets under its table.
@@ -41,6 +43,7 @@ Cloud sessions cannot reach the NeoForge and Modrinth Maven hosts, so `./gradlew
 - **The server decides, the client draws.** Game state changes on the server. Client code sits in a `client` package behind a client-only entry point, so a dedicated server never loads it. One exception: a method that Epic Fight makes a common class override with client types in its signature, such as `Skill.drawOnGui`. Its body only calls a helper in `client/`, and the file with the classes it names goes into `ALLOWED_CLIENT_USES` in `tools/ci/check_repo.py` in the same pull request, for the author to review.
 - **Sorcery state lives in the mod's own player data** (a NeoForge data attachment, from step 1.2) and reaches clients through the mod's own payload. Read and change it through `data/SorceryPlayers`: `get(serverPlayer)` is the server's `SorceryData`, `view(player)` is the read-only copy that also works on clients. A setter marks the data changed and the player tick sends it, so features send no packets for it. A new saved field goes into `SorceryData.CODEC` and `debugFill()`; `SorceryDataTest` fails if either is missed. One codec group holds at most 16 fields and 14 are used; put related fields into a nested record before the limit.
 - **Every tunable gameplay number is a config value** in `config/SorceryConfig` (from step 1.5), a server config and the mod's only config file. Add the key to `SorceryConfigTest` too. Call `get()` on a value only while a world is running. A display-only setting of one player, such as a HUD position, belongs in a client config, which the mod does not have yet.
+- **Every cursed energy number is worked out in `ce/CeModel`** (from step 2.1): plain Java with no Minecraft import, proven by `CeModelTest`. Game code reads the player's values, calls `CeModel` with `SorceryConfig.ceTuning()` and stores the result; it does no CE arithmetic of its own. A new CE rule starts as a test in `CeModelTest`.
 - **One `/sorcery` command.** `command/SorceryCommand` is the only class that registers `/sorcery`. A new subcommand goes there and carries the operator check, like the others.
 - **Registries** go in `registry/`, one `Sorcery<Thing>` class each, like `SorceryItems`.
 - **Names registered with Epic Fight's enums** carry the `SORCERY_` prefix, like `SORCERY_TECHNIQUE`.

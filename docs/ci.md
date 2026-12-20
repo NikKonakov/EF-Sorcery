@@ -144,6 +144,17 @@ public static void relicIsRegistered(GameTestHelper helper) {
 
 Run them on your PC with `./gradlew runGameTestServer` (`gradlew.bat runGameTestServer` on Windows). The server starts with no window, runs the tests and stops.
 
+Milestone M2 keeps its GameTests in a class of its own, `gametest/FightRulesGameTests.java`, so that two pull requests which both add a test do not edit the same lines. Its tests:
+
+- `cursedEnergyNumbersComeFromTheLoadedConfig`: the armor rule and the four config keys of step 2.1 reach the CE maths from the config a running server has loaded.
+- `mobsFromASpawnerAreNotOpponents`: in a running server an ordinary mob can be an opponent in a real fight, and a mob from a monster spawner or an armor stand cannot (step 2.2).
+- `aFeatIsGrantedOnceAndOpensItsStep`: a feat is granted to a player once, opens its CE step, and a Human cannot earn it (step 2.3).
+- `aSorcererGainsCursedEnergyFromRealFights`: the rules of CE gain, the reserve and regeneration, with the loaded config (step 2.4). It calls the rule methods directly; it does not prove that Epic Fight's hooks fire.
+- `theBufferChargesLeaksAndIsSpentOnOneHit`: charging moves cursed energy into the Buffer for a Sorcerer and not for a Human, a Buffer left alone leaks, and one hit spends all of it for the added damage from the config (step 2.6). It calls the methods directly; it does not prove that the key packet arrives or that Epic Fight's hook fires.
+- `aChargedWeaponHitIsWeakerAndCostsMoreThanAFist`: Epic Fight tells an iron sword from a fist and a stick, a charged sword hit is weaker, takes extra cursed energy and wears the sword, an unbreakable sword pays cursed energy instead, and death empties the Buffer but keeps the pool (step 2.7). It calls the method directly, with the item a stand-in player holds.
+
+A test that needs a player uses NeoForge's fake player (`testPlayer` in that class): a real server-side player object with no client behind it.
+
 ## 7. AI review and other options
 
 **Quality here rests on three things: the three CI checks, a critic round by Claude in the project chat, and your test in game. The two free AI reviewers on this repository do not work and are ignored (the author's decision, 2026-12-20).**
