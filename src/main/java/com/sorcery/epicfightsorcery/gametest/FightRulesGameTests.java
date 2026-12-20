@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -151,6 +152,12 @@ public final class FightRulesGameTests {
         helper.assertTrue(data.hasFeat(Feats.CE_GUARD.id()), "the granted feat is not in the player data");
         helper.assertTrue(data.hasCeStep(CeStep.CE_GUARD), "the feat did not open its CE step");
         helper.assertTrue(data.hasUnseenProgress(), "the feat did not set the book's \"!\"");
+
+        // A feat that opens a technique stage. Granting it also sends the title and the chat
+        // line of ProgressNotice; a stand-in player has no screen, so the test only proves that
+        // sending them does not fail.
+        helper.assertTrue(FeatGrants.grant(player, Feats.SPARK), "the grant of a stage feat was refused");
+        helper.assertTrue(data.getTechniqueStage() == TechniqueStage.SPARK, "the feat did not open its technique stage");
 
         data.reset();
         helper.succeed();
