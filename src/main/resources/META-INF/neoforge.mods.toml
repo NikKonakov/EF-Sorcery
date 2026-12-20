@@ -30,3 +30,7 @@ description = '''Adds a Sorcerer subclass to Epic Fight: Cursed Energy infusion,
     versionRange = "[21.17.3,)"
     ordering = "AFTER"
     side = "BOTH"
+
+# Roadmap step 3.1: the one mixin of this mod, into an Epic Fight class. See mixin/LivingEntityPatchMixin.java.
+[[mixins]]
+config = "epicfight_sorcery.mixins.json"

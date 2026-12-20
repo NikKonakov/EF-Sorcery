@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.cemoves.BareHandGuard;
 import com.sorcery.epicfightsorcery.cemoves.CeGuard;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
+import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.stance.StanceSync;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryItemPresets;
@@ -56,6 +57,10 @@ public class EpicFightSorcery {
         modEventBus.addListener(SorceryAnimations::registerAnimations);
         SorceryMovesets.REGISTRY.register(modEventBus);
         SorceryItemPresets.REGISTRY.register(modEventBus);
+
+        // Milestone M3, step 3.1: a Sorcerer's empty main hand uses the Divergent Fist moveset.
+        // The swap itself is the mixin mixin/LivingEntityPatchMixin; this is its helper.
+        SorcererFist.init();
 
         // Milestone M5: Cursed Relic, Cursed mobs and the awakening.
         SorceryWorld.init(modEventBus);

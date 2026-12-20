@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.sorcery.epicfightsorcery.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "LivingEntityPatchMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
