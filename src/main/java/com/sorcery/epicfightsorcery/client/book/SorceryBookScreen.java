@@ -171,7 +171,14 @@ public class SorceryBookScreen extends Screen {
     public void tick() {
         super.tick();
         // A new snapshot is a new object, so comparing references is enough to notice it.
-        if (this.needsRebuild || ClientBookState.get() != this.shown) {
+        BookState latest = ClientBookState.get();
+        if (latest != this.shown && latest.hasNew()) {
+            // Progress arrived while the book is open. The player is looking at it, so tell the
+            // server again that the book was seen; otherwise the "!" icon would show on closing.
+            // This cannot repeat forever: the server's answer has the flag cleared.
+            PacketDistributor.sendToServer(new BookOpenedPayload());
+        }
+        if (this.needsRebuild || latest != this.shown) {
             this.needsRebuild = false;
             this.rebuildWidgets(); // removes all widgets and runs init() again
         }

@@ -162,6 +162,7 @@ class SorceryDataTest {
         assertTrue(data.getCeSteps().isEmpty());
         assertEquals(TechniqueStage.NONE, data.getTechniqueStage());
         assertTrue(data.getFeats().isEmpty());
+        assertTrue(data.hasUnseenProgress(), "the book has not been opened yet");
         assertFalse(data.needsSync());
     }
 
@@ -353,6 +354,7 @@ class SorceryDataTest {
         SorceryData data = new SorceryData();
         data.setPathChosen(true);
         data.setRelicEaten(false);
+        data.markBookSeen();
 
         SorceryData loaded = saveAndLoad(data);
         assertTrue(loaded.hasChosenPath());
@@ -383,7 +385,9 @@ class SorceryDataTest {
     @Test
     void newProgressIsUnseenUntilTheBookIsOpened() {
         SorceryData data = new SorceryData();
-        assertFalse(data.hasUnseenProgress(), "a new player has nothing new to look at");
+        assertTrue(data.hasUnseenProgress(), "a new player has not opened the book yet: the icon is their hint");
+        data.markBookSeen();
+        assertFalse(data.hasUnseenProgress());
 
         data.unlockCeStep(CeStep.CE_GUARD);
         assertTrue(data.hasUnseenProgress(), "a new CE step");
@@ -425,8 +429,6 @@ class SorceryDataTest {
     @Test
     void markingTheBookSeenAsksForAProgressSync() {
         SorceryData data = new SorceryData();
-        data.grantFeat(FEAT);
-        data.clearSyncFlags();
 
         data.markBookSeen();
 

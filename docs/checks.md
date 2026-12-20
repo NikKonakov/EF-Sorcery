@@ -135,7 +135,7 @@ To get the jar (not tried: my session cannot build NeoForge projects):
 
 **Three checks, one `runClient` session. Tick each when done.**
 
-- [ ] **Keys:** open Options > Controls > Key Binds and look for any line bound to Z or B. Expected: none. Sorcery does not register its two keys until steps 2.6 and M7, so this check is on the other mods.
+- [ ] **Keys:** open Options > Controls > Key Binds and look for any line bound to Z or B. Expected: nothing on Z, and on B only "Open Sorcery Book" (the book key of M7), not marked red. The Charge key arrives with step 2.6.
 - [ ] **Advancements:** in a world with cheats, run `/advancement grant @s only minecraft:nether/obtain_blaze_rod`, then `/advancement grant @s only minecraft:end/root`. Expected: each answers that the advancement was granted.
 - [ ] **Great Swordsman:** with its jar in `run/mods/`, the game reaches the title screen, a world opens, R switches to Epic Fight mode and a punch lands. Then remove the jar.
 
