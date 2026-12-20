@@ -259,6 +259,25 @@ class CeModelTest {
         assertEquals(0.0F, CeModel.regenTick(0.0F, 0.0F, false, DEFAULTS), 0.0F);
     }
 
+    @Test
+    void oneSecondOfRegenerationInOneStepGivesTheSameAsTwentyTicks() {
+        // The game regenerates once a second and not every tick, to send fewer updates (step 2.4).
+        float tickByTick = 5.0F;
+        for (int tick = 0; tick < 20; tick++) {
+            tickByTick = CeModel.regenTick(tickByTick, 20.0F, false, DEFAULTS);
+        }
+        assertEquals(5.05F, CeModel.regen(5.0F, 20.0F, false, 20, DEFAULTS), CLOSE);
+        assertEquals(tickByTick, CeModel.regen(5.0F, 20.0F, false, 20, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void aLongStepOfRegenerationStillStopsAtTheReserve() {
+        assertEquals(20.0F, CeModel.regen(19.99F, 20.0F, false, 20, DEFAULTS), 0.0F);
+        assertEquals(64.0F, CeModel.regen(64.0F, 20.0F, false, 20, DEFAULTS), 0.0F);
+        assertEquals(5.0F, CeModel.regen(5.0F, 20.0F, true, 20, DEFAULTS), 0.0F);
+        assertEquals(5.0F, CeModel.regen(5.0F, 20.0F, false, 0, DEFAULTS), 0.0F);
+    }
+
     // =====================================================================
     // Charging the Buffer (design doc section 4)
     // =====================================================================

@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
+import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
@@ -18,8 +19,10 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Silverfish;
+import net.minecraft.world.entity.monster.Zombie;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -136,6 +139,70 @@ public final class FightRulesGameTests {
         helper.assertTrue(data.hasCeStep(CeStep.CE_GUARD), "the feat did not open its CE step");
         helper.assertTrue(data.hasUnseenProgress(), "the feat did not set the book's \"!\"");
 
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * Cursed energy in a running server (step 2.4): a Sorcerer gains it for a hit on a hostile
+     * mob, a Human does not, a cow and a spawner mob give nothing, and the reserve is filled and
+     * regenerated as decided in step 2.1.
+     * <p>
+     * The hits are made by calling {@code CursedEnergy.hitDealt} with a stand-in player; no
+     * punch is thrown. So this test proves the rules and the config behind them, not that Epic
+     * Fight's hooks fire. Only the author's punch in game shows that.
+     */
+    @GameTest(template = "empty")
+    public static void aSorcererGainsCursedEnergyFromRealFights(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-ce-test");
+        SorceryData data = SorceryPlayers.get(player);
+        CeTuning tuning = SorceryConfig.ceTuning();
+        BlockPos middle = new BlockPos(1, 1, 1);
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, middle);
+        Cow cow = helper.spawn(EntityType.COW, middle);
+        Silverfish fromSpawner = helper.spawn(EntityType.SILVERFISH, middle);
+        EventHooks.finalizeMobSpawn(fromSpawner, helper.getLevel(),
+            helper.getLevel().getCurrentDifficultyAt(helper.absolutePos(middle)), MobSpawnType.SPAWNER, null);
+
+        // A Human gains nothing and has no reserve.
+        CursedEnergy.hitDealt(player, zombie, 6.0F, 20.0F);
+        CursedEnergy.fillToReserve(player);
+        helper.assertTrue(data.getCursedEnergy() == 0.0F, "a Human has cursed energy: " + data.getCursedEnergy());
+
+        // A new Sorcerer starts with the reserve. The stand-in player wears no armor.
+        data.awaken();
+        CursedEnergy.fillToReserve(player);
+        float reserve = tuning.reserve();
+        helper.assertTrue(data.getCursedEnergy() == reserve, "a new Sorcerer has " + data.getCursedEnergy() + " cursed energy, expected the reserve " + reserve);
+
+        // 6 damage on a zombie.
+        float expected = Math.min(tuning.capacity(), reserve + 6.0F * tuning.gainPerDamageDealt());
+        CursedEnergy.hitDealt(player, zombie, 6.0F, 20.0F);
+        helper.assertTrue(Math.abs(data.getCursedEnergy() - expected) < 0.001F,
+            "after a 6 damage hit on a zombie the Sorcerer has " + data.getCursedEnergy() + " cursed energy, expected " + expected);
+
+        // A cow never attacked and is not hostile; a spawner mob never counts.
+        CursedEnergy.hitDealt(player, cow, 6.0F, 10.0F);
+        CursedEnergy.hitDealt(player, fromSpawner, 6.0F, 8.0F);
+        helper.assertTrue(Math.abs(data.getCursedEnergy() - expected) < 0.001F, "a cow or a spawner mob gave cursed energy");
+
+        // A hit from a mob the player is not fighting gives nothing either.
+        CursedEnergy.hitTaken(player, zombie, 4.0F);
+        helper.assertTrue(Math.abs(data.getCursedEnergy() - expected) < 0.001F, "a hit outside a real fight gave cursed energy");
+
+        // Out of combat an emptied pool creeps back, and never past the reserve.
+        data.setCursedEnergy(0.0F);
+        CursedEnergy.regenerate(player, 20);
+        float afterOneSecond = Math.min(reserve, tuning.regenPerSecond());
+        helper.assertTrue(Math.abs(data.getCursedEnergy() - afterOneSecond) < 0.001F,
+            "one second of regeneration gave " + data.getCursedEnergy() + ", expected " + afterOneSecond);
+        data.setCursedEnergy(reserve + 30.0F);
+        CursedEnergy.regenerate(player, 20);
+        helper.assertTrue(data.getCursedEnergy() == reserve + 30.0F, "cursed energy above the reserve changed out of combat");
+
+        zombie.discard();
+        cow.discard();
+        fromSpawner.discard();
         data.reset();
         helper.succeed();
     }

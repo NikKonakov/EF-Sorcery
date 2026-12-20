@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery;
 
+import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -13,5 +14,7 @@ final class SorceryFightSetup {
     static void init() {
         // Step 2.2: who is in a real fight, and combat time per technique stage.
         CombatTracker.register(NeoForge.EVENT_BUS);
+        // Step 2.4: cursed energy from hits, and its slow regeneration out of combat.
+        CursedEnergy.register(NeoForge.EVENT_BUS);
     }
 }

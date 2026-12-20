@@ -147,6 +147,7 @@ Milestone M2 keeps its GameTests in a class of its own, `gametest/FightRulesGame
 - `cursedEnergyNumbersComeFromTheLoadedConfig`: the armor rule and the four config keys of step 2.1 reach the CE maths from the config a running server has loaded.
 - `mobsFromASpawnerAreNotOpponents`: in a running server an ordinary mob can be an opponent in a real fight, and a mob from a monster spawner or an armor stand cannot (step 2.2).
 - `aFeatIsGrantedOnceAndOpensItsStep`: a feat is granted to a player once, opens its CE step, and a Human cannot earn it (step 2.3).
+- `aSorcererGainsCursedEnergyFromRealFights`: the rules of CE gain, the reserve and regeneration, with the loaded config (step 2.4). It calls the rule methods directly; it does not prove that Epic Fight's hooks fire.
 
 A test that needs a player uses NeoForge's fake player (`testPlayer` in that class): a real server-side player object with no client behind it.
 

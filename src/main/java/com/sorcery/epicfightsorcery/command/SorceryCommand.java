@@ -7,6 +7,7 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
@@ -249,6 +250,8 @@ public final class SorceryCommand {
         if (path.get() == SorceryPath.SORCERER) {
             // The same call the real awakening uses, so a test Sorcerer also has Reinforcement.
             data.awaken();
+            // And, like every new Sorcerer, with the reserve of cursed energy (step 2.4).
+            CursedEnergy.fillToReserve(target);
         } else {
             data.setPath(path.get());
         }

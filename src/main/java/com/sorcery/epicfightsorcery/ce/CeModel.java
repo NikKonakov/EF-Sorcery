@@ -120,10 +120,19 @@ public final class CeModel {
      * rest has to come from fighting, so stepping away to recharge never pays.
      */
     public static float regenTick(float cursedEnergy, float reserve, boolean inCombat, CeTuning tuning) {
-        if (inCombat || cursedEnergy >= reserve) {
+        return regen(cursedEnergy, reserve, inCombat, 1, tuning);
+    }
+
+    /**
+     * The same regeneration over several ticks in one step. The game calls it once a second with
+     * {@code ticks = 20}: the result is the same as twenty single ticks, and the clients get one
+     * update a second instead of twenty.
+     */
+    public static float regen(float cursedEnergy, float reserve, boolean inCombat, int ticks, CeTuning tuning) {
+        if (inCombat || ticks <= 0 || cursedEnergy >= reserve) {
             return cursedEnergy;
         }
-        return Math.min(reserve, cursedEnergy + perTick(tuning.regenPerSecond()));
+        return Math.min(reserve, cursedEnergy + perTick(tuning.regenPerSecond()) * ticks);
     }
 
     // =====================================================================
