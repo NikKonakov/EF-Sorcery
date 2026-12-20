@@ -8,7 +8,7 @@ As of: 2026-12-19
 4. [What only you can check](#4-what-only-you-can-check): the in-game part
 5. [Make the checks required](#5-make-the-checks-required): one-time setup in GitHub
 6. [Add a GameTest](#6-add-a-gametest): a test inside a running server
-7. [Options that are not set up](#7-options-that-are-not-set-up): AI review, client start
+7. [AI review and other options](#7-ai-review-and-other-options): what is installed, what is not
 8. [Details and sources](#8-details-and-sources): files, limits, links
 
 Related: [AGENTS.md](../AGENTS.md), [docs/checks.md](checks.md) (manual checks), the pull request template.
@@ -134,13 +134,25 @@ public static void relicIsRegistered(GameTestHelper helper) {
 
 Run them on your PC with `./gradlew runGameTestServer` (`gradlew.bat runGameTestServer` on Windows). The server starts with no window, runs the tests and stops.
 
-## 7. Options that are not set up
+## 7. AI review and other options
 
-**Nothing here is needed for the three checks. Each needs something only you can set up, so none is turned on.**
+**Two AI reviewers are already installed on this repository, and both skip draft pull requests. Agents open drafts, so today a review only starts after you press Ready for review.**
+
+Default: press **Ready for review**, wait a few minutes for the review, read it, then merge. On #18 the Copilot review arrived one minute after the pull request left draft.
+
+| Reviewer | Seen on | What it does with a draft |
+|---|---|---|
+| CodeRabbit | #18, #20, #21 (2026-12-19) | Posts "Draft PR not reviewed" and reports "Review skipped" |
+| GitHub Copilot code review | #18 (2026-12-19) | Reviewed only after the pull request left draft |
+
+Neither is one of the three checks, and neither should be a required check: a review is advice, and it can be wrong.
+
+Options that are not set up, because each is your decision:
 
 | Option | What it adds | What it needs from you | Cost |
 |---|---|---|---|
-| AI review on each pull request | Claude reads the diff and comments on the pull request | In Claude Code on your PC: `/install-github-app`, pick the review workflow, about 10 minutes. It stores a secret in the repository | With a subscription token it uses your Claude plan limits. With an API key it is billed per use. It skips draft pull requests, so press **Ready for review** first |
+| CodeRabbit on drafts | A review on every agent pull request without pressing anything | A file `.coderabbit.yaml` with `reviews: auto_review: drafts: true`; an agent can add it in a pull request | Free for public repositories, as CodeRabbit's own comment says. More comments to read on every pull request |
+| Claude review on each pull request | Claude reads the diff and comments | In Claude Code on your PC: `/install-github-app`, pick the review workflow, about 10 minutes. It stores a secret in the repository | With a subscription token it uses your Claude plan limits. With an API key it is billed per use. It skips drafts too |
 | Client start in CI | A check that the game window opens | Nothing, but it needs a fake display and is slow and unreliable | Not recommended; you start the client anyway to test |
 | Code scanning (CodeQL) | Generic Java security warnings | One click in Settings > Advanced Security | Free for public repositories; little use for a mod |
 
