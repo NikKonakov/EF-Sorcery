@@ -1,0 +1,184 @@
+# Automatic checks (CI)
+
+As of: 2026-12-19
+
+1. [Start here](#1-start-here): what runs by itself, what is left for you
+2. [What each check catches](#2-what-each-check-catches): three checks, one line each
+3. [When a check is red](#3-when-a-check-is-red): where to look, what to tell the agent
+4. [What only you can check](#4-what-only-you-can-check): the in-game part
+5. [Make the checks required](#5-make-the-checks-required): one-time setup in GitHub
+6. [Add a GameTest](#6-add-a-gametest): a test inside a running server
+7. [AI review and other options](#7-ai-review-and-other-options): what is installed, what is not
+8. [Details and sources](#8-details-and-sources): files, limits, links
+
+Related: [AGENTS.md](../AGENTS.md), [docs/checks.md](checks.md) (manual checks), the pull request template.
+
+## 1. Start here
+
+**Every pull request and every merge into `main` runs three checks by itself. Green on all three means: it compiles, the unit tests pass, the files point at each other correctly, and a real server starts with the mod.**
+
+Default: do not merge while a check is red, and still run "Test on your PC" before you merge. The checks cannot see the screen.
+
+- [ ] Make the three checks required for `main` (section 5, about 5 minutes, once)
+- [ ] On each pull request: look at the three checks, then do the in-game test
+- [ ] When a check is red: paste its Summary into the agent's chat (section 3)
+
+## 2. What each check catches
+
+**Three checks, from fastest to slowest. The whole run takes about 1 minute when the downloads are cached and about 4 minutes when they are not.**
+
+| Check | Takes | It is red when |
+|---|---|---|
+| `static-checks` | 10 s | A file points at something that does not exist, or the repository holds something it should not |
+| `build` | 30 s to 3 min | The Java code does not compile or a unit test fails |
+| `server-start` | 1 min | A dedicated server with the mod crashes, logs an error about the mod, or a GameTest fails |
+
+`server-start` waits for `build`. If `build` is red, `server-start` is skipped.
+
+### The 12 rules of `static-checks`
+
+**Each rule looks for a mistake that compiles fine and only shows in game.**
+
+| Rule | The mistake it finds | In game it would look like |
+|---|---|---|
+| `json` | A broken `.json` or `.mcmeta` file, or a key written twice | Every text of the mod turns into raw keys, or one file is skipped |
+| `file-names` | A capital letter or a space in a resource file name | The file is never found |
+| `lang` | A text key used in code, or a registered item or mob, with no line in `en_us.json` | `item.epicfight_sorcery.cursed_relic` instead of a name |
+| `models` | An item with no model, or a model that names a missing texture | The purple and black cube |
+| `textures` | A file that is not a PNG, an animated strip with a cut frame, a texture named in code that is missing | The purple and black cube |
+| `animations` | A registered Epic Fight clip with no file, or a clip with unsorted keys | The move does not play, or plays wrong |
+| `sounds-particles` | A registered sound missing from `sounds.json`, a particle with no file | Silence, or an invisible effect |
+| `data-ids` | A typo in an id inside a tag, loot table or loot modifier | A Cursed mob drops nothing or stops being undead |
+| `sides` | Common code that uses a client-only class | Single player works, a dedicated server crashes |
+| `known-traps` | A trap from `AGENTS.md`: `setModifiedDamage`, the placeholder namespace `efsorcery` | Damage changes that do nothing |
+| `mod-metadata` | A broken `neoforge.mods.toml` or `pack.mcmeta` | The mod does not load |
+| `committed-files` | `CLAUDE.local.md`, `run/`, logs, jars, files over 5 MB, merge conflict markers, Russian text | Private or generated files in a public repository |
+
+The job also runs `tools/clean_animations.py --check`, the check that [docs/animations.md](animations.md) asks for after every Blender export.
+
+Run the same rules on your PC or in a cloud session, in a few seconds:
+
+```bash
+python3 tools/ci/check_repo.py
+```
+
+## 3. When a check is red
+
+**Open the red check and read its Summary page first. It names the file, the line and the reason in one sentence.**
+
+1. On the pull request, click **Details** next to the red check.
+2. Click **Summary** at the top left of the run page.
+3. Copy the red part and send it to the agent that owns the pull request with "fix this".
+
+| Red check | Most likely cause | Where the answer is |
+|---|---|---|
+| `static-checks` | A file or id the pull request forgot | The table on the Summary page, one row per rule |
+| `build` | A compile error or a failed unit test | "Unit tests" on the Summary page lists each failed test with its reason |
+| `server-start` | The mod crashes a dedicated server, or a data file is broken | "Server start" on the Summary page; the full log is the `server-log` download at the bottom |
+| `build` or `server-start` with "A download server refused 3 tries" | Not the code. A download server was busy | Press **Re-run failed jobs** |
+
+## 4. What only you can check
+
+**The game client never starts in CI. Everything a player sees or feels is checked by you, in game.**
+
+- How it looks: screens, the book, HUD icons, textures, particles.
+- How it feels: animation timing, hit windows, combat balance, sound.
+- Keys and menus: that a key works and does not clash with Epic Fight (see [docs/checks.md](checks.md)).
+- Two real players: that one player sees what the other does.
+- Other mods: play beside the mods you use, for example Great Swordsman.
+- Performance: frame rate in a fight.
+
+Each pull request lists its own in-game steps under "Test on your PC".
+
+## 5. Make the checks required
+
+**One ruleset on `main` makes GitHub refuse a merge while a check is red. Your ruleset "Default" exists but is disabled, and two of its rules would lock you out as they are.**
+
+Open **Settings > Rules > Rulesets > Default** and set:
+
+| Setting | Set it to | Why |
+|---|---|---|
+| Enforcement status | Active | Disabled means nothing is enforced |
+| Target branches | Add target > Include default branch | The ruleset targets no branch now |
+| Restrict deletions | On (as it is) | Nobody deletes `main` |
+| Block force pushes | On (as it is) | Nobody rewrites `main` |
+| Require a pull request before merging | On, **Required approvals: 0** | Agents open pull requests under your account, and GitHub does not let an author approve their own pull request. With 1 you could merge nothing |
+| Require signed commits | **Off** | Commits from cloud agents are signed. Commits from your PC and from Codex are not, unless you set signing up, and one unsigned commit blocks the merge |
+| Require status checks to pass | **On**, then **Add checks**: `build`, `static-checks`, `server-start` | This is the rule that uses the checks |
+| Require branches to be up to date before merging | Off | With it on, every merge forces every other open pull request to update first |
+
+Then press **Save changes**. Type each check name into the search box; a name shows up there once the check has run, and all three have run on pull request #21.
+
+## 6. Add a GameTest
+
+**A GameTest is a method that runs inside a real server. Use one when the question is "did the game accept this", which a unit test cannot answer.**
+
+The tests live in `src/main/java/com/sorcery/epicfightsorcery/gametest/SorceryGameTests.java`. Two exist:
+
+| Test | Passes when |
+|---|---|
+| `serverStartsWithTheMod` | A dedicated server starts with the mod and Epic Fight loaded |
+| `cursedMobsAreInTheirTags` | The running game counts the Cursed mobs as undead or arthropod, and as `cursed_mobs` |
+
+A new test is one more method in that class:
+
+```java
+@GameTest(template = "empty")
+public static void relicIsRegistered(GameTestHelper helper) {
+    helper.assertTrue(BuiltInRegistries.ITEM.containsKey(SorceryItems.CURSED_RELIC.getId()), "the Cursed Relic is not registered");
+    helper.succeed();
+}
+```
+
+`helper.assertTrue(condition, message)` fails the test with the message. `helper.succeed()` ends it; a test that never calls it fails after 5 seconds. `"empty"` is a 3x3x3 cube of air to run in.
+
+Run them on your PC with `./gradlew runGameTestServer` (`gradlew.bat runGameTestServer` on Windows). The server starts with no window, runs the tests and stops.
+
+## 7. AI review and other options
+
+**Two AI reviewers are already installed on this repository, and both skip draft pull requests. Agents open drafts, so today a review only starts after you press Ready for review.**
+
+Default: press **Ready for review**, wait a few minutes for the review, read it, then merge. On #18 the Copilot review arrived one minute after the pull request left draft.
+
+| Reviewer | Seen on | What it does with a draft |
+|---|---|---|
+| CodeRabbit | #18, #20, #21 (2026-12-19) | Posts "Draft PR not reviewed" and reports "Review skipped" |
+| GitHub Copilot code review | #18 (2026-12-19) | Reviewed only after the pull request left draft |
+
+Neither is one of the three checks, and neither should be a required check: a review is advice, and it can be wrong.
+
+Options that are not set up, because each is your decision:
+
+| Option | What it adds | What it needs from you | Cost |
+|---|---|---|---|
+| CodeRabbit on drafts | A review on every agent pull request without pressing anything | A file `.coderabbit.yaml` with `reviews: auto_review: drafts: true`; an agent can add it in a pull request | Free for public repositories, as CodeRabbit's own comment says. More comments to read on every pull request |
+| Claude review on each pull request | Claude reads the diff and comments | In Claude Code on your PC: `/install-github-app`, pick the review workflow, about 10 minutes. It stores a secret in the repository | With a subscription token it uses your Claude plan limits. With an API key it is billed per use. It skips drafts too |
+| Client start in CI | A check that the game window opens | Nothing, but it needs a fake display and is slow and unreliable | Not recommended; you start the client anyway to test |
+| Code scanning (CodeQL) | Generic Java security warnings | One click in Settings > Advanced Security | Free for public repositories; little use for a mod |
+
+## 8. Details and sources
+
+**Files**
+
+| File | What it is |
+|---|---|
+| `.github/workflows/build.yml` | The workflow: jobs `build`, `static-checks`, `server-start` |
+| `tools/ci/check_repo.py` | The 12 rules. One function per rule, named `check_<rule>` |
+| `tools/ci/test_check_repo.py` | 30 tests that break a small fake mod once per rule and expect the rule to notice |
+| `tools/ci/test_summary.py` | Writes the unit test table on the Summary page |
+| `tools/ci/check_server_log.py` | Reads the server log: at least one GameTest ran, no error about the mod |
+| `tools/ci/gradle_retry.sh` | Runs Gradle again when a download server refuses the runner |
+| `tools/ci/make_empty_structure.py` | Wrote `data/epicfight_sorcery/structure/empty.nbt`, the 3x3x3 air cube the GameTests run in |
+
+**Limits**
+
+- `static-checks` reads files; it does not run the game. It knows the usual patterns of this repository (`DeferredRegister`, `nextAccessor`, `fromNamespaceAndPath`). An id that the code builds from parts at run time is not followed. The unit tests `BookLangTest` and `DataFilesTest` cover those.
+- `server-start` uses NeoForge's game test server. It needs no EULA file and stops by itself. It loads the same dev-only mods as `runServer`.
+- A check proves that something is not broken in a known way. It does not prove that a feature works.
+
+**Sources**
+
+- NeoForge game tests: <https://docs.neoforged.net/docs/1.21.1/misc/gametest>
+- ModDevGradle run types: <https://docs.neoforged.net/toolchain/docs/plugins/mdg/>
+- GitHub rulesets, available rules: <https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets>
+- Claude Code GitHub Actions (AI review option): <https://code.claude.com/docs/en/github-actions>

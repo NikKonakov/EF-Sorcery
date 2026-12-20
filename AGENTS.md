@@ -13,7 +13,7 @@ Work arrives as one step of `docs/roadmap-v0.1.md`, for example "step 1.2". The 
 1. Read the step's row and the bullets under its table.
 2. Branch from the latest `main`, named `<your tool>/step-<number>-<slug>`, for example `claude/step-1-2-player-data`.
 3. Build the step and only the step. An idea outside it goes into the pull request under "Not done".
-4. Run `./gradlew build` (`gradlew.bat build` on Windows). It compiles the mod and runs the tests.
+4. Run `./gradlew build` (`gradlew.bat build` on Windows). It compiles the mod and runs the tests. Then run `python3 tools/ci/check_repo.py`, which reads the resource and data files for mistakes the build cannot see.
 5. Open a draft pull request against `main` and stop. The author merges.
 
 The step is done when every "Done when" item of its row is met or named as unmet in the pull request, and the description has these four parts:
@@ -25,7 +25,7 @@ The step is done when every "Done when" item of its row is met or named as unmet
 
 Where a pull request template exists, fill it in and keep these four parts inside it.
 
-Cloud sessions cannot reach the NeoForge and Modrinth Maven hosts, so `./gradlew build` only works on the author's PC or in CI. A cloud session type-checks what it can and reports "Not built".
+Cloud sessions cannot reach the NeoForge and Modrinth Maven hosts, so `./gradlew build` only works on the author's PC or in CI. A cloud session type-checks what it can and reports "Not built". `tools/ci/check_repo.py` needs only Python, so a cloud session runs it before every push. The pull request's own checks (`build`, `static-checks`, `server-start`) are the real build: read them after you push and fix what is red.
 
 ## Working with the author
 
@@ -86,6 +86,7 @@ From the first version of this mod (2025), as checks for any player-data code:
 | `ROADMAP.md` | Questions about who does what in the step loop |
 | `docs/research/epic-fight-guide.md` | Using an Epic Fight API: skills, movesets, damage hooks, entity patches |
 | `docs/checks.md` | Registering a key, adding anything to an Epic Fight menu, testing beside Great Swordsman |
+| `docs/ci.md` | A check on your pull request is red, or you add a GameTest or change the workflow |
 | `docs/ai-notes.md` | Any step: the author's notes on what worked with agents. Read only |
 | `docs/research/bare-hand-divergent-fist.md` | Step 3.1, the bare-hand mixin |
 | `docs/research/vfx-guide.md` and `docs/research/vfx/` | Effects work: Black Flash, Zone aura, hit-stop, Lodestone |

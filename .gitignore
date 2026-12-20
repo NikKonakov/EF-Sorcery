@@ -10,6 +10,10 @@ run/*
 # Personal Claude Code instructions, never committed
 CLAUDE.local.md
 
+# Python leaves these next to the scripts in tools/
+__pycache__/
+*.pyc
+
 # Ignore Gradle GUI config
 gradle-app.setting
 
