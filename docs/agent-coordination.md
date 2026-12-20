@@ -1,6 +1,6 @@
 # EF-Sorcery agent coordination
 
-Snapshot: 2026-12-19 UTC. This register records ownership and handoffs; it does not change the v0.1 roadmap or authorize merges.
+This register records ownership and handoffs; it does not change the v0.1 roadmap or authorize merges.
 
 ## Before touching a file
 
@@ -23,18 +23,9 @@ Snapshot: 2026-12-19 UTC. This register records ownership and handoffs; it does 
 | Book and path choice (roadmap M7): packages `book/` and `client/book/` | Claude | In main through [#9](https://github.com/NikKonakov/EF-Sorcery/pull/9), [#18](https://github.com/NikKonakov/EF-Sorcery/pull/18) and [#20](https://github.com/NikKonakov/EF-Sorcery/pull/20) | The screen opened once in the author's game on 2026-12-19; the rest is not evidence of in-game validation. |
 | Separate GPT chat, if any | Unconfirmed | No identified branch or PR | Confirm its task and branch before assigning or overlapping work. |
 | Automatic checks in CI: the three jobs of `.github/workflows/build.yml` (shared with the Setup and CI row above), `tools/ci/`, package `gametest/`, the `gameTestServer` run in `build.gradle.kts`, `docs/ci.md` | Claude | In main through [#21](https://github.com/NikKonakov/EF-Sorcery/pull/21) and [#23](https://github.com/NikKonakov/EF-Sorcery/pull/23) | Any agent may add a GameTest for its own area to `gametest/SorceryGameTests.java`; a new rule for `tools/ci/check_repo.py` comes with its test in `tools/ci/test_check_repo.py`. The checks read animation, particle and sound files but never change them. |
-| Intake of work made outside the repo: `docs/codex-intake.md`; the three lab clips `folding_reach.json`, `braced_sweep.json` and `step_in_cross.json` under `assets/epicfight_sorcery/animmodels/animations/biped/lab/` and their three entries at the end of `registry/SorceryAnimations.java` | Claude brought the files in; the clips are Codex's work | In main through [#22](https://github.com/NikKonakov/EF-Sorcery/pull/22) | Not evidence of in-game validation: the clips play only by command and were not watched in game; their hit windows are a first guess. The intake rules are a proposal until Codex follows them. |
+| Intake of work made outside the repo: `docs/codex-intake.md`; the three lab clips `folding_reach.json`, `braced_sweep.json` and `step_in_cross.json` under `assets/epicfight_sorcery/animmodels/animations/biped/lab/` and their three entries at the end of `registry/SorceryAnimations.java` | Claude brought the files in; the clips are Codex's work | In main through [#22](https://github.com/NikKonakov/EF-Sorcery/pull/22) | Not evidence of in-game validation: the clips play only by command and were not watched in game; their hit windows are a first guess. `docs/codex-intake.md` holds the intake rules and the intake log; Codex and the agent that brings a delivery in both follow it, and either proposes changes to it by pull request. The rules are a proposal until Codex follows them. |
 
-Verified remote main: `f593d19888bcfe8e62234ffd3526710af23ce8d3`, checked on 2026-12-20 at 00:27 UTC together with the Claude rows and the two lists below. The three checks on that commit (`build`, `static-checks`, `server-start`) are green. The rows above say where work lives, which stays true. They do not say what is open right now: for that, read the open pull requests on GitHub. The Codex rows were written against `1f964b4`, before any of this was merged, so a Codex branch should start from the current main. `EpicFightSorcery.java` and `lang/en_us.json` are the two files most work touches; expect merge conflicts there. Claude draft PRs identify published work, not which chats are actively running. No Codex project changes have been published by this effort. Keep the screen insert postponed and combat music out of v0.1.
-
-## Open pull requests
-
-**No draft from the earlier list is open any more: #19 to #23 are merged. One other pull request was open on 2026-12-20 at 00:27 UTC, besides the one that carried this update. This list is a snapshot and is out of date after the next merge: the live list is [the open pull requests on GitHub](https://github.com/NikKonakov/EF-Sorcery/pulls). Whoever next edits this file deletes the rows of merged and closed pull requests and adds the open ones.**
-
-| Area and paths | Agent | Branch and pull request | Based on |
-| --- | --- | --- | --- |
-| A correction to `docs/ci.md` | Claude | [#24](https://github.com/NikKonakov/EF-Sorcery/pull/24) `claude/ci-docs-ai-review-fix`, draft | `f593d19` |
-| Roadmap status and this register: `docs/roadmap-v0.1.md`, `ROADMAP.md`, this file, one step in `AGENTS.md`, one line of `.github/pull_request_template.md` | Claude | The pull request that carries this update, `claude/roadmap-status-dec-19`, draft | `f593d19` |
+The Claude rows and the list below were last checked against main on 2026-12-20, at commit `f593d19`; `git log` shows what came after. The rows above say where work lives, which stays true. They do not say what is open right now: for that, read [the open pull requests on GitHub](https://github.com/NikKonakov/EF-Sorcery/pulls). This file does not list them, because a merge does not edit it. The Codex rows were written against `1f964b4`, before any of this was merged, so a Codex branch should start from the current main. `EpicFightSorcery.java` and `lang/en_us.json` are the two files most work touches; expect merge conflicts there. Claude pull requests identify published work, not which chats are actively running. The four Codex rows at the top are as Codex wrote them on 2026-12-19 and describe its own work outside the repo: Codex itself has pushed nothing. Since #22, three Codex motion studies are in main as lab clips (the intake row above, `docs/codex-intake.md` section 6); they are registered so that they play by command and were not seen in game. Keep the screen insert postponed and combat music out of v0.1.
 
 ## Paths reserved for the presentation side
 
@@ -42,9 +33,15 @@ Verified remote main: `f593d19888bcfe8e62234ffd3526710af23ce8d3`, checked on 202
 
 - `src/main/resources/assets/epicfight_sorcery/animmodels/`
 - `registry/SorceryAnimations.java`, `registry/SorceryMovesets.java`, `registry/SorceryItemPresets.java`
-- `docs/animations.md`, `docs/research/`, `tools/anim-synth/`, `tools/clean_animations.py`
+- `docs/animations.md`, `docs/research/vfx/`, `docs/research/vfx-guide.md`, `tools/anim-synth/`, `tools/clean_animations.py`. The rest of `docs/research/` is open to both sides: it holds the Epic Fight API notes that gameplay agents work from
 - any particle type, sound event or `sounds.json`, and the rules of Black Flash, Flow, Zone and hit contact
 
-The one exception is an intake pull request that brings a Codex delivery into the repo unchanged, as #22 did. `docs/codex-intake.md` says how a delivery is packed and checked.
+**Exception: an intake pull request made under `docs/codex-intake.md`, as #22 was.** The agent that brings a delivery in may do three things in the reserved paths:
+
+- add the delivered files; clips go to `animmodels/animations/biped/lab/` until they are reviewed
+- run `tools/clean_animations.py` on them, which changes the text layout and no number
+- add their registration lines at the end of `registry/SorceryAnimations.java`
+
+It does not change existing clips or existing registrations. The hit windows in the new lines come from the delivery's manifest (`docs/codex-intake.md` section 3, timing row), or are measured by the intake agent and marked as a first guess when the manifest has none. A later change to them is made only after the author's in-game check (`docs/codex-intake.md` section 6) and is named in its pull request, so that Codex learns of it.
 
 The `registry/` folder is shared. Claude owns `SorceryAttachments`, `SorceryEntities`, `SorceryItems` and `SorceryTags`; a new Claude registry class goes there under its own name.
