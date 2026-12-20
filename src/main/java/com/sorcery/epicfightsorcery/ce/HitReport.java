@@ -1,5 +1,7 @@
 package com.sorcery.epicfightsorcery.ce;
 
+import com.sorcery.epicfightsorcery.awakening.Reinforcement;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.Locale;
@@ -78,6 +80,12 @@ public final class HitReport {
         if (!SorceryPlayers.get(player).isSorcerer()) {
             return line.append("You are Human: no cursed energy rules apply.").toString();
         }
+        if (Reinforcement.appliesTo(player)) {
+            // The two numbers that make a Sorcerer's plain punch stronger than a Human's.
+            line.append("Bare fist: +").append(oneDecimal(SorceryConfig.REINFORCEMENT_FIST_DAMAGE_BONUS.get().floatValue()))
+                .append(", then x").append(twoDecimals(SorceryConfig.REINFORCEMENT_FIST_DAMAGE_MULTIPLIER.get().floatValue()))
+                .append(" (Reinforcement). ");
+        }
         if (charged != null) {
             line.append("Charged: Buffer ").append(percent(charged.bufferSpent())).append("% spent, +")
                 .append(oneDecimal(charged.extraDamage())).append(" added before the move's own multiplier (")
@@ -99,6 +107,10 @@ public final class HitReport {
     private static String oneDecimal(float value) {
         // Locale.ROOT keeps the decimal point a point on every computer.
         return String.format(Locale.ROOT, "%.1f", value);
+    }
+
+    private static String twoDecimals(float value) {
+        return String.format(Locale.ROOT, "%.2f", value);
     }
 
     private static int percent(float fraction) {

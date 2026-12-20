@@ -33,7 +33,7 @@ class CeModelTest {
             0.5F,   // Buffer charge per second in combat
             0.25F,  // Buffer charge per second out of combat
             20.0F,  // CE cost of a full Buffer
-            8.0F);  // damage a fist hit with a full Buffer adds
+            6.0F);  // damage a fist hit with a full Buffer adds
     }
 
     // =====================================================================
@@ -307,7 +307,7 @@ class CeModelTest {
     @Test
     void theFastPartIsNeverSlowerThanTheSlowPart() {
         // A config with the two speeds swapped must not make the pool crawl below the reserve.
-        CeTuning swapped = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 2.0F, 0.0F, 100.0F, 30.0F, 0.02F, 0.5F, 0.25F, 20.0F, 8.0F);
+        CeTuning swapped = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 2.0F, 0.0F, 100.0F, 30.0F, 0.02F, 0.5F, 0.25F, 20.0F, 6.0F);
         assertEquals(7.0F, CeModel.regen(5.0F, 30.0F, false, 20, swapped), CLOSE);
     }
 
@@ -390,7 +390,7 @@ class CeModelTest {
 
     @Test
     void aCostOfZeroMakesChargingFree() {
-        CeTuning free = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.1F, 1.5F, 100.0F, 30.0F, 0.02F, 0.5F, 0.25F, 0.0F, 8.0F);
+        CeTuning free = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.1F, 1.5F, 100.0F, 30.0F, 0.02F, 0.5F, 0.25F, 0.0F, 6.0F);
         CeModel.Charge charge = CeModel.chargeTick(0.0F, 0.0F, true, free);
         assertEquals(0.025F, charge.buffer(), CLOSE);
         assertEquals(0.0F, charge.cursedEnergy(), 0.0F);
@@ -426,7 +426,7 @@ class CeModelTest {
 
     @Test
     void aLeakOfZeroKeepsTheBufferForGood() {
-        CeTuning noLeak = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.1F, 1.5F, 100.0F, 30.0F, 0.0F, 0.5F, 0.25F, 20.0F, 8.0F);
+        CeTuning noLeak = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.1F, 1.5F, 100.0F, 30.0F, 0.0F, 0.5F, 0.25F, 20.0F, 6.0F);
         assertEquals(0.5F, CeModel.leakTick(0.5F, noLeak), 0.0F);
     }
 
@@ -449,13 +449,13 @@ class CeModelTest {
 
     @Test
     void aFistHitWithAFullBufferAddsTheFullChargedDamage() {
-        // A bare fist deals about 1 damage, so the charge is added, not multiplied: +8.
-        assertEquals(8.0F, CeModel.chargedHitDamage(1.0F, 1.0F, DEFAULTS), CLOSE);
+        // A bare fist deals only a few points of damage, so the charge is added, not multiplied: +6.
+        assertEquals(6.0F, CeModel.chargedHitDamage(1.0F, 1.0F, DEFAULTS), CLOSE);
     }
 
     @Test
     void aHitWithHalfABufferAddsHalf() {
-        assertEquals(4.0F, CeModel.chargedHitDamage(0.5F, 1.0F, DEFAULTS), CLOSE);
+        assertEquals(3.0F, CeModel.chargedHitDamage(0.5F, 1.0F, DEFAULTS), CLOSE);
     }
 
     @Test
@@ -466,8 +466,8 @@ class CeModelTest {
     @Test
     void heavyArmorWeakensTheChargedHitButNeverBelowAnOrdinaryHit() {
         float diamond = CeModel.armorStrength(20, DEFAULTS);
-        // 30% of the charge is left: +2.4 instead of +8.
-        assertEquals(2.4F, CeModel.chargedHitDamage(1.0F, diamond, DEFAULTS), CLOSE);
+        // 30% of the charge is left: +1.8 instead of +6.
+        assertEquals(1.8F, CeModel.chargedHitDamage(1.0F, diamond, DEFAULTS), CLOSE);
         assertEquals(0.0F, CeModel.chargedHitDamage(1.0F, 0.0F, DEFAULTS), 0.0F);
     }
 
@@ -475,7 +475,7 @@ class CeModelTest {
     void aBrokenBufferValueNeverLowersOrExplodesTheDamage() {
         assertEquals(0.0F, CeModel.chargedHitDamage(Float.NaN, 1.0F, DEFAULTS), 0.0F);
         assertEquals(0.0F, CeModel.chargedHitDamage(-1.0F, 1.0F, DEFAULTS), 0.0F);
-        assertEquals(8.0F, CeModel.chargedHitDamage(7.0F, 1.0F, DEFAULTS), CLOSE);
+        assertEquals(6.0F, CeModel.chargedHitDamage(7.0F, 1.0F, DEFAULTS), CLOSE);
     }
 
     // =====================================================================
@@ -492,7 +492,7 @@ class CeModelTest {
     @Test
     void aChargedFistHitGetsTheFullBonusAndPaysNothingMore() {
         CeModel.ChargedHit fist = hit(1.0F, 50.0F, CeModel.Carrier.FIST);
-        assertEquals(8.0F, fist.extraDamage(), CLOSE);
+        assertEquals(6.0F, fist.extraDamage(), CLOSE);
         assertEquals(50.0F, fist.cursedEnergy(), 0.0F);
         assertEquals(0, fist.extraDurabilityLoss());
     }
@@ -500,8 +500,8 @@ class CeModelTest {
     @Test
     void aChargedWeaponHitIsWeakerCostsMoreAndWearsTheWeapon() {
         CeModel.ChargedHit sword = hit(1.0F, 50.0F, CeModel.Carrier.WEAPON);
-        // 60% of the fist's +8.
-        assertEquals(4.8F, sword.extraDamage(), CLOSE);
+        // 60% of the fist's +6.
+        assertEquals(3.6F, sword.extraDamage(), CLOSE);
         // The full Buffer cost 20 when it was charged; the weapon takes half of that again.
         assertEquals(40.0F, sword.cursedEnergy(), CLOSE);
         assertEquals(2, sword.extraDurabilityLoss());
@@ -510,7 +510,7 @@ class CeModelTest {
     @Test
     void anUnbreakableWeaponPaysInCursedEnergyInsteadOfDurability() {
         CeModel.ChargedHit unbreakable = hit(1.0F, 50.0F, CeModel.Carrier.UNBREAKABLE_WEAPON);
-        assertEquals(4.8F, unbreakable.extraDamage(), CLOSE);
+        assertEquals(3.6F, unbreakable.extraDamage(), CLOSE);
         // Half the price again as for any weapon, and half more for not wearing: 20 on top.
         assertEquals(30.0F, unbreakable.cursedEnergy(), CLOSE);
         assertEquals(0, unbreakable.extraDurabilityLoss());
@@ -531,7 +531,7 @@ class CeModelTest {
     @Test
     void halfABufferOnAWeaponCostsAndGivesHalf() {
         CeModel.ChargedHit sword = hit(0.5F, 50.0F, CeModel.Carrier.WEAPON);
-        assertEquals(2.4F, sword.extraDamage(), CLOSE);
+        assertEquals(1.8F, sword.extraDamage(), CLOSE);
         assertEquals(45.0F, sword.cursedEnergy(), CLOSE);
         assertEquals(2, sword.extraDurabilityLoss());
     }
@@ -539,19 +539,19 @@ class CeModelTest {
     @Test
     void anEmptyPoolDoesNotDodgeTheWeaponPrice() {
         // The Buffer cost 20, the weapon owes 10 more and the pool has nothing: two thirds of
-        // the whole price were paid, so two thirds of the weapon's +4.8 are left.
+        // the whole price were paid, so two thirds of the weapon's +3.6 are left.
         CeModel.ChargedHit sword = hit(1.0F, 0.0F, CeModel.Carrier.WEAPON);
-        assertEquals(3.2F, sword.extraDamage(), CLOSE);
+        assertEquals(2.4F, sword.extraDamage(), CLOSE);
         assertEquals(0.0F, sword.cursedEnergy(), 0.0F);
 
         // Owes 10, has 4: 24 of 30 paid.
         CeModel.ChargedHit partly = hit(1.0F, 4.0F, CeModel.Carrier.WEAPON);
-        assertEquals(4.8F * 24.0F / 30.0F, partly.extraDamage(), CLOSE);
+        assertEquals(3.6F * 24.0F / 30.0F, partly.extraDamage(), CLOSE);
         assertEquals(0.0F, partly.cursedEnergy(), 0.0F);
 
         // An unbreakable weapon owes 20: half of the price was paid.
         CeModel.ChargedHit unbreakable = hit(1.0F, 0.0F, CeModel.Carrier.UNBREAKABLE_WEAPON);
-        assertEquals(2.4F, unbreakable.extraDamage(), CLOSE);
+        assertEquals(1.8F, unbreakable.extraDamage(), CLOSE);
     }
 
     @Test
@@ -567,14 +567,14 @@ class CeModelTest {
         float diamond = CeModel.armorStrength(20, DEFAULTS);
         CeModel.ChargedHit sword = CeModel.chargedHit(1.0F, 50.0F, diamond, CeModel.Carrier.WEAPON, DEFAULTS, WEAPON_DEFAULTS);
         // 30% of the charge is left by the armor, and 60% of that by the weapon.
-        assertEquals(1.44F, sword.extraDamage(), CLOSE);
+        assertEquals(1.08F, sword.extraDamage(), CLOSE);
     }
 
     @Test
     void whenChargingIsFreeAWeaponOwesNoCursedEnergy() {
-        CeTuning free = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.1F, 1.5F, 100.0F, 30.0F, 0.02F, 0.5F, 0.25F, 0.0F, 8.0F);
+        CeTuning free = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.1F, 1.5F, 100.0F, 30.0F, 0.02F, 0.5F, 0.25F, 0.0F, 6.0F);
         CeModel.ChargedHit sword = CeModel.chargedHit(1.0F, 0.0F, 1.0F, CeModel.Carrier.WEAPON, free, WEAPON_DEFAULTS);
-        assertEquals(4.8F, sword.extraDamage(), CLOSE);
+        assertEquals(3.6F, sword.extraDamage(), CLOSE);
         assertEquals(0.0F, sword.cursedEnergy(), 0.0F);
     }
 

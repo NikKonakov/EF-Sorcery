@@ -212,7 +212,7 @@ public final class CeModel {
     /**
      * The damage a charged fist hit adds: the hit that spends the whole Buffer.
      * <p>
-     * It is an amount that is added, not a multiplier. A bare fist deals about 1 damage, so
+     * It is an amount that is added, not a multiplier. A bare fist deals only a few points of damage, so
      * doubling it would hardly show, and a sword would gain far more from the same charge than
      * a fist. An empty Buffer adds 0. A full one adds {@link CeTuning#chargedHitDamage}. Armor
      * weakens the added part only, so a charged hit is never weaker than an ordinary one.

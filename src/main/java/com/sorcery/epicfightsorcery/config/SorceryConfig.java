@@ -123,6 +123,7 @@ public final class SorceryConfig {
 
     // ---- awakening and Reinforcement (milestone M5; not in the design doc's key list yet) ----
     public static final ModConfigSpec.DoubleValue AWAKENING_HP_FRACTION;
+    public static final ModConfigSpec.DoubleValue REINFORCEMENT_FIST_DAMAGE_BONUS;
     public static final ModConfigSpec.DoubleValue REINFORCEMENT_FIST_DAMAGE_MULTIPLIER;
 
     /** The finished description of the file. The mod constructor registers it with NeoForge. */
@@ -197,9 +198,10 @@ public final class SorceryConfig {
             .defineInRange("ceCostFull", 20.0, 0.0, 100000.0));
         BUFFER_CHARGED_HIT_DAMAGE = track(builder
             .comment("Damage a bare-fist hit adds when it spends a full Buffer. A part-full Buffer adds that part of it.",
-                "It is added, not multiplied: a bare fist deals about 1 damage, so doubling it would hardly show.",
-                "8 makes a charged punch hit about as hard as a diamond sword. Not in the design doc. Playtest value: first guess.")
-            .defineInRange("chargedHitDamage", 8.0, 0.0, 1000.0));
+                "It is added, not multiplied: a bare fist deals only a few points of damage, so doubling it would hardly show.",
+                "It was 8 before reinforcement.fistDamageBonus made every fist hit of a Sorcerer stronger. With 6, a fully",
+                "charged punch still hits about as hard as a diamond sword. Not in the design doc. Playtest value: first guess.")
+            .defineInRange("chargedHitDamage", 6.0, 0.0, 1000.0));
         builder.pop();
 
         builder.comment("What counts as a real fight. A fight with a mob starts when that mob attacks the player.").push("combat");
@@ -377,8 +379,15 @@ public final class SorceryConfig {
         builder.pop();
 
         builder.comment("Reinforcement: the passive every Sorcerer gets at awakening.").push("reinforcement");
+        REINFORCEMENT_FIST_DAMAGE_BONUS = track(builder
+            .comment("Damage added to every bare-fist hit of a Sorcerer, with or without a charge. A Human's fist deals 1.",
+                "It is added first and reinforcement.fistDamageMultiplier is applied after it: (1 + 2) x 1.25 = 3.75.",
+                "0 switches it off. Not in the design doc; asked for by the author after the first play-test.",
+                "Playtest value: first guess.")
+            .defineInRange("fistDamageBonus", 2.0, 0.0, 1000.0));
         REINFORCEMENT_FIST_DAMAGE_MULTIPLIER = track(builder
-            .comment("Bare-fist damage of a Sorcerer compared with a Human. 1.25 = 25% more. Playtest value: first guess.")
+            .comment("Bare-fist damage of a Sorcerer compared with a Human, after fistDamageBonus is added. 1.25 = 25% more.",
+                "Playtest value: first guess.")
             .defineInRange("fistDamageMultiplier", 1.25, 1.0, 100.0));
         builder.pop();
 

@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.awakening.Reinforcement;
 import com.sorcery.epicfightsorcery.ce.BufferCharge;
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
@@ -35,6 +36,7 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.utils.math.ValueModifier;
 
 /**
  * GameTests of roadmap milestone M2, "Fight rules and Cursed Energy". They run inside the real
@@ -364,6 +366,43 @@ public final class FightRulesGameTests {
         data.clearOnDeath();
         helper.assertTrue(data.getBuffer() == 0.0F, "death did not empty the Buffer");
         helper.assertTrue(data.getCursedEnergy() == pool && data.isSorcerer(), "death took cursed energy or the path");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * A Sorcerer's plain punch is stronger than a Human's (Reinforcement, changed after the
+     * author's play-test): the config's bonus is added to the fist's damage and the config's
+     * multiplier is applied to the sum. A Human gets nothing, and neither does a Sorcerer who
+     * holds something in the main hand.
+     * <p>
+     * No punch is thrown: the test asks for the modifier that Epic Fight's base-damage hook
+     * attaches and lets Epic Fight's own calculator work it out for a fist of 1. That the hook
+     * fires on a real punch shows only in game.
+     */
+    @GameTest(template = "empty")
+    public static void aSorcerersBareFistHitsHarderThanAHumans(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-fist-test");
+        SorceryData data = SorceryPlayers.get(player);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
+        helper.assertTrue(Reinforcement.fistModifier(player) == null, "a Human's fist was reinforced");
+
+        data.awaken();
+        ValueModifier modifier = Reinforcement.fistModifier(player);
+        helper.assertTrue(modifier != null, "a Sorcerer's bare fist was not reinforced");
+        float bonus = SorceryConfig.REINFORCEMENT_FIST_DAMAGE_BONUS.get().floatValue();
+        float multiplier = SorceryConfig.REINFORCEMENT_FIST_DAMAGE_MULTIPLIER.get().floatValue();
+        float fist = ValueModifier.calculator().attach(modifier).getResult(1.0F);
+        float expected = (1.0F + bonus) * multiplier;
+        helper.assertTrue(Math.abs(fist - expected) < 0.0001F,
+            "a Sorcerer's fist of 1 deals " + fist + " damage, expected " + expected);
+        helper.assertTrue(fist >= 1.0F, "Reinforcement made a fist weaker");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        helper.assertTrue(Reinforcement.fistModifier(player) == null, "Reinforcement was applied to a sword");
 
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         data.reset();
