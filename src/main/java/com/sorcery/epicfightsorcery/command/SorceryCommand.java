@@ -8,6 +8,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.sorcery.epicfightsorcery.book.BookFeats;
+import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -51,6 +52,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery feat revoke &lt;id&gt; [player]               takes a feat back, for example a mistyped one
  * /sorcery cestep unlock &lt;step&gt; [player]          opens one CE step without its feat, for testing
  * /sorcery debug fill [player]                    recognisable test values in every field
+ * /sorcery debug guard [player]                   can the player block now, and will CE Guard pay; chat lines on
+ * /sorcery debug guard off [player]               chat lines off
  * /sorcery reset [player]                         back to a brand new player
  * </pre>
  * The setters only change the stored values. They do not play effects or run the rules that
@@ -161,7 +164,9 @@ public final class SorceryCommand {
                     Commands.argument("step", StringArgumentType.word()).suggests(CE_STEP_SUGGESTIONS),
                     SorceryCommand::unlockCeStep))))
             .then(Commands.literal("debug").requires(OPERATOR)
-                .then(targeted(Commands.literal("fill"), SorceryCommand::debugFill)))
+                .then(targeted(Commands.literal("fill"), SorceryCommand::debugFill))
+                .then(targeted(Commands.literal("guard"), SorceryCommand::debugGuard)
+                    .then(targeted(Commands.literal("off"), SorceryCommand::debugGuardOff))))
             .then(targeted(Commands.literal("reset").requires(OPERATOR), SorceryCommand::reset)));
     }
 
@@ -352,6 +357,25 @@ public final class SorceryCommand {
     private static int debugFill(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         SorceryPlayers.get(target).debugFill();
         say(context, "Filled every Sorcery value of " + name(target) + " with test data. Check it with /sorcery inspect.");
+        return 1;
+    }
+
+    /**
+     * The guard check: answers whether the player can block right now and whether CE Guard will
+     * pay, line by line, and switches on chat lines for that player's guards, blocks and Buffer
+     * payments. Made for testing CE Guard, where nothing else on screen shows that it ran.
+     */
+    private static int debugGuard(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        GuardDebug.setWatching(target, true);
+        List<String> lines = new ArrayList<>(GuardDebug.check(target));
+        lines.add("Guard messages in the chat of " + name(target) + ": ON. Turn them off with /sorcery debug guard off");
+        tell(context, String.join("\n", lines));
+        return 1;
+    }
+
+    private static int debugGuardOff(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        GuardDebug.setWatching(target, false);
+        tell(context, "Guard messages in the chat of " + name(target) + ": off.");
         return 1;
     }
 

@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
+import java.util.Set;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.tags.EntityTypeTags;
@@ -14,6 +15,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.registry.entries.EpicFightSkills;
 import yesman.epicfight.world.capabilities.item.CapabilityItem;
+import yesman.epicfight.world.capabilities.item.WeaponCategory;
 
 /**
  * Tests that run inside a real dedicated server, with no player and no window.
@@ -94,19 +96,31 @@ public final class SorceryGameTests {
     }
 
     /**
-     * Epic Fight's guard accepts bare hands (the stand-in in {@code cemoves/BareHandGuard}).
+     * Epic Fight's guard accepts bare hands and plain items (the stand-in in
+     * {@code cemoves/BareHandGuard}).
      * <p>
      * The stand-in changes each guard skill while Epic Fight builds it, and that works only if
      * the mod's listener was registered before the skills were built. Nothing fails loudly when
      * it is late: a Sorcerer simply cannot raise the guard without a weapon. This test reads the
-     * finished skill in a running server. "Fist" is the weapon category of an empty hand. All
-     * guard skills go through the same listener, so the plain guard speaks for the others.
+     * finished skill in a running server. "Fist" is the weapon category of an empty hand and of
+     * every item Epic Fight has no weapon data for. All guard skills go through the same
+     * listener, so the plain guard speaks for the others.
      */
     @GameTest(template = "empty")
     public static void guardAcceptsBareHands(GameTestHelper helper) {
-        helper.assertTrue(
-            EpicFightSkills.GUARD.get().getAvailableWeaponCategories().contains(CapabilityItem.WeaponCategories.FIST),
+        Set<WeaponCategory> categories = EpicFightSkills.GUARD.get().getAvailableWeaponCategories();
+        helper.assertTrue(categories.contains(CapabilityItem.WeaponCategories.FIST),
             "Epic Fight's guard skill does not list the fist category: the bare-hand stand-in was not applied");
+        helper.assertTrue(categories.contains(CapabilityItem.WeaponCategories.PICKAXE),
+            "Epic Fight's guard skill does not list the pickaxe category: tools did not get the stand-in");
+        // Left alone on purpose: Epic Fight gives daggers no guard, and a bow draws with the same button.
+        helper.assertFalse(categories.contains(CapabilityItem.WeaponCategories.DAGGER),
+            "The stand-in must not give daggers a guard");
+        helper.assertFalse(categories.contains(CapabilityItem.WeaponCategories.RANGED),
+            "The stand-in must not give bows a guard");
+        // Epic Fight's own entry is still there.
+        helper.assertTrue(categories.contains(CapabilityItem.WeaponCategories.SWORD),
+            "Epic Fight's guard skill lost the sword category");
         helper.succeed();
     }
 

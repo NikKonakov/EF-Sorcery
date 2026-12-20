@@ -1,10 +1,12 @@
 package com.sorcery.epicfightsorcery.cemoves;
 
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Enemy;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.EventContext;
@@ -71,10 +73,20 @@ public final class CeGuard {
                 || !playerPatch.isHoldingSkill(guard)) {
             return;
         }
-        SorceryData data = SorceryPlayers.get(playerPatch.getOriginal());
+        ServerPlayer player = playerPatch.getOriginal();
+        SorceryData data = SorceryPlayers.get(player);
         float staminaPerFullBuffer = SorceryConfig.GUARD_STAMINA_PER_FULL_BUFFER.get().floatValue();
+        float cost = event.getAmount();
+        float bufferBefore = data.getBuffer();
+        float staminaLeftToPay = CeGuardRules.payFromBuffer(data, cost, staminaPerFullBuffer, FULL_CE_STRENGTH);
         // setAmount is read back by Epic Fight right after the listeners ran.
-        event.setAmount(CeGuardRules.payFromBuffer(data, event.getAmount(), staminaPerFullBuffer, FULL_CE_STRENGTH));
+        event.setAmount(staminaLeftToPay);
+
+        // Only for a player who typed /sorcery debug guard.
+        if (cost > 0.0F && GuardDebug.isWatching(player)) {
+            GuardDebug.tell(player, GuardDebugText.payment(data.isSorcerer(), data.hasCeStep(CeStep.CE_GUARD),
+                cost, bufferBefore, data.getBuffer(), staminaLeftToPay));
+        }
     }
 
     /**
@@ -87,8 +99,20 @@ public final class CeGuard {
                 || !(event.getEntityPatch().getOriginal() instanceof ServerPlayer player)) {
             return;
         }
-        if (isFeatBlock(player, event)) {
-            CeGuardRules.grantFeat(SorceryPlayers.get(player));
+        SorceryData data = SorceryPlayers.get(player);
+        boolean hadCeGuard = data.hasCeStep(CeStep.CE_GUARD);
+        boolean featBlock = isFeatBlock(player, event);
+        if (featBlock) {
+            CeGuardRules.grantFeat(data);
+        }
+
+        // Only for a player who typed /sorcery debug guard.
+        if (GuardDebug.isWatching(player)) {
+            Entity attacker = event.getDamageSource().getEntity();
+            String attackerName = attacker == null ? "something" : attacker.getName().getString();
+            float featThreshold = player.getMaxHealth() * SorceryConfig.GUARD_FEAT_HP_FRACTION.get().floatValue();
+            GuardDebug.tell(player, GuardDebugText.blocked(attackerName, event.getDamage(), data.isSorcerer(),
+                hadCeGuard, featBlock && data.hasCeStep(CeStep.CE_GUARD), featThreshold));
         }
     }
 

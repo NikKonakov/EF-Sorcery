@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery;
 import com.sorcery.epicfightsorcery.book.SorceryBook;
 import com.sorcery.epicfightsorcery.cemoves.BareHandGuard;
 import com.sorcery.epicfightsorcery.cemoves.CeGuard;
+import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryItemPresets;
 import com.sorcery.epicfightsorcery.registry.SorceryMovesets;
@@ -60,8 +61,10 @@ public class EpicFightSorcery {
         // Milestone M6: CE Guard (step 6.1), the Buffer pays the stamina of an Epic Fight block.
         CeGuard.init();
         // PLACEHOLDER until the Divergent Fist moveset has its own guard clips: a Sorcerer can
-        // hold Epic Fight's guard with bare hands, shown with Epic Fight's sword guard clips.
+        // hold Epic Fight's guard with bare hands or a plain item, shown with Epic Fight's sword guard clips.
         BareHandGuard.init();
+        // Test help: /sorcery debug guard switches on chat lines for guards, blocks and payments.
+        GuardDebug.init();
 
         // TODO: register entity patches (EntityPatchRegistryEvent) and skills
         // on modEventBus as the addon grows. See

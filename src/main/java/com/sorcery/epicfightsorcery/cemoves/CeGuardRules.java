@@ -55,25 +55,6 @@ public final class CeGuardRules {
     }
 
     /**
-     * True when a player may hold Epic Fight's guard without a weapon (the stand-in in
-     * {@link BareHandGuard}). Only a Sorcerer may, and only with nothing in the hand.
-     *
-     * @param sorcerer the player is a Sorcerer
-     * @param unknownToEpicFight Epic Fight has no weapon data for what is held: true for an empty
-     *        hand, and also for bread, a torch or any other plain item. False for a weapon of the
-     *        "fist" kind that Epic Fight knows, such as the Divergent Fist preset
-     * @param mainHandEmpty the main hand holds nothing
-     */
-    public static boolean mayGuardBareHanded(boolean sorcerer, boolean unknownToEpicFight, boolean mainHandEmpty) {
-        if (!sorcerer) {
-            return false;
-        }
-        // A known "fist" weapon counts as bare hands. A plain item in the hand does not, so
-        // eating and placing blocks with the right mouse button stay as they are.
-        return !unknownToEpicFight || mainHandEmpty;
-    }
-
-    /**
      * True when a blocked hit is big enough for the feat: worth more than {@code hpFraction} of
      * the player's maximum health. {@code damage} is the hit before armor, as Epic Fight reports
      * it for a block.
