@@ -1,6 +1,6 @@
 # Automatic checks (CI)
 
-As of: 2026-12-19
+As of: 2026-12-20
 
 1. [Start here](#1-start-here): what runs by itself, what is left for you
 2. [What each check catches](#2-what-each-check-catches): three checks, one line each
@@ -107,7 +107,7 @@ Open **Settings > Rules > Rulesets > Default** and set:
 | Require status checks to pass | **On**, then **Add checks**: `build`, `static-checks`, `server-start` | This is the rule that uses the checks |
 | Require branches to be up to date before merging | Off | With it on, every merge forces every other open pull request to update first |
 
-Then press **Save changes**. Type each check name into the search box; a name shows up there once the check has run, and all three have run on pull request #21.
+Then press **Save changes**. Type each check name into the search box; a name shows up there once the check has run, and all three have run on `main`.
 
 ## 6. Add a GameTest
 
@@ -136,14 +136,14 @@ Run them on your PC with `./gradlew runGameTestServer` (`gradlew.bat runGameTest
 
 ## 7. AI review and other options
 
-**Two AI reviewers are already installed on this repository, and both skip draft pull requests. Agents open drafts, so today a review only starts after you press Ready for review.**
+**Two AI reviewers are installed on this repository, and as of 2026-12-20 neither of them reviews a pull request by itself. Do not wait for them before a merge.**
 
-Default: press **Ready for review**, wait a few minutes for the review, read it, then merge. On #18 the Copilot review arrived one minute after the pull request left draft.
+Default: ask Claude for a review of the pull request in the project chat before you merge, the way the critic rounds were done.
 
-| Reviewer | Seen on | What it does with a draft |
+| Reviewer | What it did on #18 and #21 | What would make it review |
 |---|---|---|
-| CodeRabbit | #18, #20, #21 (2026-12-19) | Posts "Draft PR not reviewed" and reports "Review skipped" |
-| GitHub Copilot code review | #18 (2026-12-19) | Reviewed only after the pull request left draft |
+| CodeRabbit | On a draft it posts "Draft PR not reviewed". When #21 left draft it posted that the repository gets no automatic reviews because it has fewer than 10 stars, and reported "Review skipped: manual review required" | Its comment has a **Trigger review** checkbox. Not tried here |
+| GitHub Copilot code review | Answered both times that it could not review because the account that asked has no quota left | Copilot quota on your GitHub account |
 
 Neither is one of the three checks, and neither should be a required check: a review is advice, and it can be wrong.
 
@@ -151,8 +151,7 @@ Options that are not set up, because each is your decision:
 
 | Option | What it adds | What it needs from you | Cost |
 |---|---|---|---|
-| CodeRabbit on drafts | A review on every agent pull request without pressing anything | A file `.coderabbit.yaml` with `reviews: auto_review: drafts: true`; an agent can add it in a pull request | Free for public repositories, as CodeRabbit's own comment says. More comments to read on every pull request |
-| Claude review on each pull request | Claude reads the diff and comments | In Claude Code on your PC: `/install-github-app`, pick the review workflow, about 10 minutes. It stores a secret in the repository | With a subscription token it uses your Claude plan limits. With an API key it is billed per use. It skips drafts too |
+| Claude review on each pull request | Claude reads the diff and comments | In Claude Code on your PC: `/install-github-app`, pick the review workflow, about 10 minutes. It stores a secret in the repository | With a subscription token it uses your Claude plan limits. With an API key it is billed per use. It skips draft pull requests |
 | Client start in CI | A check that the game window opens | Nothing, but it needs a fake display and is slow and unreliable | Not recommended; you start the client anyway to test |
 | Code scanning (CodeQL) | Generic Java security warnings | One click in Settings > Advanced Security | Free for public repositories; little use for a mod |
 
