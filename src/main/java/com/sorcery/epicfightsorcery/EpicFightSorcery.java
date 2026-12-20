@@ -1,11 +1,9 @@
 package com.sorcery.epicfightsorcery;
 
-import com.sorcery.epicfightsorcery.book.SorceryBook;
 import com.sorcery.epicfightsorcery.cemoves.BareHandGuard;
 import com.sorcery.epicfightsorcery.cemoves.CeGuard;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
-import com.sorcery.epicfightsorcery.stance.StanceSync;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryItemPresets;
 import com.sorcery.epicfightsorcery.registry.SorceryMovesets;
@@ -51,8 +49,8 @@ public class EpicFightSorcery {
         // Milestone M5: Cursed Relic, Cursed mobs and the awakening.
         SorceryWorld.init(modEventBus);
 
-        // Milestone M7: the Sorcery book's two packets and the server-side path choice.
-        SorceryBook.init(modEventBus);
+        // Milestone M7, the Sorcery book, has no line here: its two packets are registered with
+        // all the others in network/SorceryPayloads, and its screen is client code.
 
         // Milestone M6: CE Guard (step 6.1), the Buffer pays the stamina of an Epic Fight block.
         CeGuard.init();
@@ -63,7 +61,5 @@ public class EpicFightSorcery {
         SorcererGuardSkill.init();
         // Test help: /sorcery debug guard switches on chat lines for guards, blocks and payments.
         GuardDebug.init();
-        // STAND-IN: clients are told who is taking the battle-mode stance of M2, so they can draw the pose.
-        StanceSync.init(modEventBus);
     }
 }

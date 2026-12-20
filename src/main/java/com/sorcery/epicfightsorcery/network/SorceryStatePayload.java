@@ -15,7 +15,9 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * The one packet that carries Sorcery state from the server to clients (roadmap step 1.3).
+ * The one packet that carries Sorcery state from the server to clients (roadmap step 1.3). What
+ * it carries depends on who it goes to: every client that sees the player gets the shown part,
+ * and the player's own client also gets the other two (see {@link SorceryView}).
  * <p>
  * A payload is a record plus a {@link StreamCodec}, which says how to write the record into the
  * network buffer and read it back. Reading must take the values in exactly the order they were
@@ -35,12 +37,20 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
 
     private void write(FriendlyByteBuf buffer) {
         buffer.writeVarInt(entityId);
-        buffer.writeEnum(view.path());
-        buffer.writeFloat(view.cursedEnergy());
-        buffer.writeFloat(view.buffer());
-        buffer.writeEnum(view.techniqueStage());
-        buffer.writeBoolean(view.divergentFist());
-        // The progress part is optional: one boolean says whether it follows.
+        // The shown part: always there.
+        SorceryView.Shown shown = view.shown();
+        buffer.writeEnum(shown.path());
+        buffer.writeEnum(shown.techniqueStage());
+        buffer.writeBoolean(shown.divergentFist());
+        buffer.writeBoolean(shown.inStance());
+        // The two parts for the player's own client are optional: one boolean each says whether it follows.
+        buffer.writeBoolean(view.own().isPresent());
+        if (view.own().isPresent()) {
+            SorceryView.Own own = view.own().get();
+            buffer.writeFloat(own.cursedEnergy());
+            buffer.writeFloat(own.buffer());
+            buffer.writeBoolean(own.inCombat());
+        }
         buffer.writeBoolean(view.progress().isPresent());
         if (view.progress().isPresent()) {
             SorceryView.Progress progress = view.progress().get();
@@ -55,10 +65,17 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
     private static SorceryStatePayload read(FriendlyByteBuf buffer) {
         int entityId = buffer.readVarInt();
         SorceryPath path = buffer.readEnum(SorceryPath.class);
-        float cursedEnergy = buffer.readFloat();
-        float bufferCharge = buffer.readFloat();
         TechniqueStage stage = buffer.readEnum(TechniqueStage.class);
         boolean divergentFist = buffer.readBoolean();
+        boolean inStance = buffer.readBoolean();
+        SorceryView.Shown shown = new SorceryView.Shown(path, stage, divergentFist, inStance);
+        Optional<SorceryView.Own> own = Optional.empty();
+        if (buffer.readBoolean()) {
+            float cursedEnergy = buffer.readFloat();
+            float bufferCharge = buffer.readFloat();
+            boolean inCombat = buffer.readBoolean();
+            own = Optional.of(new SorceryView.Own(cursedEnergy, bufferCharge, inCombat));
+        }
         Optional<SorceryView.Progress> progress = Optional.empty();
         if (buffer.readBoolean()) {
             List<CeStep> stepList = buffer.readList(buf -> buf.readEnum(CeStep.class));
@@ -70,7 +87,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             steps.addAll(stepList);
             progress = Optional.of(new SorceryView.Progress(steps, new LinkedHashSet<>(featList), relicEaten, pathChosen, unseenProgress));
         }
-        return new SorceryStatePayload(entityId, new SorceryView(path, cursedEnergy, bufferCharge, stage, divergentFist, progress));
+        return new SorceryStatePayload(entityId, new SorceryView(shown, own, progress));
     }
 
     @Override

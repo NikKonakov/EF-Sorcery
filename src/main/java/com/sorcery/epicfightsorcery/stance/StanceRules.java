@@ -20,15 +20,4 @@ public final class StanceRules {
     public static boolean showsStance(boolean windingUp, boolean onFeet) {
         return windingUp && onFeet;
     }
-
-    /**
-     * Asked on the server every tick, for every player.
-     *
-     * @param windingUp   the player is winding the stance up right now
-     * @param toldAsShown the clients were last told that this player is in the stance
-     * @return true if the clients have to be told the new state; they hear only of changes
-     */
-    public static boolean mustTellClients(boolean windingUp, boolean toldAsShown) {
-        return windingUp != toldAsShown;
-    }
 }

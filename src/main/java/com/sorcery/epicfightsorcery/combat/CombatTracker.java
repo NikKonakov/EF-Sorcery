@@ -3,7 +3,6 @@ package com.sorcery.epicfightsorcery.combat;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
@@ -20,11 +19,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * The one answer to "is this player in a real fight?" (roadmap step 2.2). Cursed energy, feats
@@ -35,7 +30,9 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * fight starts and ends) and {@link CombatRules} (who can be in one).
  * <p>
  * The rules run on the server. A player's own client is told one thing, "you are in a fight"
- * or "you are not", so that it can show the combat indicator; nobody is told about other players.
+ * or "you are not", so that it can show the combat indicator; nobody is told about other
+ * players. The answer travels in the player's own part of the synced state
+ * ({@code SorceryView.Own}), like cursed energy does; this class sends no packet.
  */
 public final class CombatTracker {
     private CombatTracker() {}
@@ -52,13 +49,6 @@ public final class CombatTracker {
         gameBus.addListener(CombatTracker::onDamaged);
         gameBus.addListener(CombatTracker::onDeath);
         gameBus.addListener(CombatTracker::onPlayerTick);
-        gameBus.addListener(CombatTracker::onChangedDimension);
-    }
-
-    /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
-    public static void registerPayloads(PayloadRegistrar registrar) {
-        // playToClient: this packet only ever travels from the server to a client.
-        registrar.playToClient(CombatStatePayload.TYPE, CombatStatePayload.STREAM_CODEC, CombatTracker::onCombatState);
     }
 
     // =====================================================================
@@ -198,9 +188,8 @@ public final class CombatTracker {
     }
 
     /**
-     * Once per tick per player: end the fights that are over, count combat time, and tell the
-     * client when the answer changed. This is the player tick and not the level tick, which
-     * runs once for every loaded dimension.
+     * Once per tick per player: end the fights that are over and count combat time. This is the
+     * player tick and not the level tick, which runs once for every loaded dimension.
      */
     private static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
@@ -211,7 +200,6 @@ public final class CombatTracker {
             // A player at peace, the usual case, skips this block.
             tickFights(player, state);
         }
-        tellClient(player);
     }
 
     private static void tickFights(ServerPlayer player, CombatState state) {
@@ -244,45 +232,12 @@ public final class CombatTracker {
     // =====================================================================
 
     /**
-     * Sends "in combat" or "not in combat" to the player's client if that differs from what was
-     * sent last. Most ticks it sends nothing.
-     *
-     * @return true when a packet was sent
+     * On a client: did the server last say that this player, the local one, is in a real fight?
+     * The answer is part of the synced state, so it is right again by itself after a respawn or
+     * a portal. For any other player the answer is always "no": their fights are not sent.
      */
-    public static boolean tellClient(ServerPlayer player) {
-        boolean inCombat = isInCombat(player);
-        if (player.getData(SorceryAttachments.COMBAT_STATE_SENT) == inCombat) {
-            return false;
-        }
-        player.setData(SorceryAttachments.COMBAT_STATE_SENT, inCombat);
-        PacketDistributor.sendToPlayer(player, new CombatStatePayload(inCombat));
-        return true;
-    }
-
-    /**
-     * A player went through a portal. Their client builds a new player object for the new
-     * dimension, and what that client was told about the fight is gone with the old object. So
-     * the server forgets that it said anything, and {@link #tellClient} says it again on the
-     * next tick if a fight is still on.
-     */
-    private static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            player.setData(SorceryAttachments.COMBAT_STATE_SENT, false);
-        }
-    }
-
-    /**
-     * Runs on the client, on the main thread (NeoForge's default for handlers). It stores the
-     * answer on the local player entity. No client-only class is used, so this method is safe
-     * to load on a dedicated server, where it is registered but never called.
-     */
-    private static void onCombatState(CombatStatePayload payload, IPayloadContext context) {
-        context.player().setData(SorceryAttachments.CLIENT_IN_COMBAT, payload.inCombat());
-    }
-
-    /** On a client: did the server last say that this player, the local one, is in a real fight? */
     public static boolean shownInCombat(Player localPlayer) {
-        return localPlayer.getData(SorceryAttachments.CLIENT_IN_COMBAT);
+        return SorceryPlayers.view(localPlayer).inCombat();
     }
 
     /** Is the mob with this id alive, in the player's dimension and within the radius? */
@@ -295,7 +250,7 @@ public final class CombatTracker {
     }
 
     private static CombatState state(ServerPlayer player) {
-        // getData creates an empty state the first time it is asked, so this is never null.
-        return player.getData(SorceryAttachments.COMBAT_STATE);
+        // Never null: the unsaved state of a player is created the first time it is asked for.
+        return SorceryPlayers.transientState(player).combat();
     }
 }

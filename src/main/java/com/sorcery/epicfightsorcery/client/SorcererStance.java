@@ -1,13 +1,11 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.stance.StanceRules;
-import com.sorcery.epicfightsorcery.stance.StanceSync;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.common.NeoForge;
 import yesman.epicfight.api.animation.LivingMotion;
 import yesman.epicfight.api.animation.LivingMotions;
 import yesman.epicfight.api.client.event.EpicFightClientEventHooks;
@@ -26,7 +24,10 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * has, {@code biped/living/divergent_fist_idle}; nothing new is animated here. When the wind-up
  * ends or is cancelled the player is back in Epic Fight's own clips.
  * <p>
- * The server knows who is winding up; {@code stance/StanceSync} passes that on to the clients.
+ * The server knows who is winding up and says so in the synced state of each player
+ * ({@code SorceryView.Shown.inStance}). The flag sits on the player entity of this client, so
+ * it is right for a player who comes into view in the middle of a stance, and it is gone when
+ * that player is.
  * <p>
  * How the pose is swapped. Epic Fight decides every tick what a player is doing ("idle", "walk",
  * "run", ...) and plays the clip registered for that. Two hooks are used:
@@ -56,12 +57,6 @@ public final class SorcererStance {
     public SorcererStance() {
         EpicFightEventHooks.Animation.INIT_ANIMATOR.registerEvent(SorcererStance::onInitAnimator);
         EpicFightClientEventHooks.Entity.MODIFY_PLAYER_LIVING_MOTION_BASE.registerEvent(SorcererStance::onBaseMotion);
-        // Leaving a world: the list of players in the stance belongs to that world.
-        NeoForge.EVENT_BUS.addListener(SorcererStance::onLoggingOut);
-    }
-
-    private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        StanceSync.clearShown();
     }
 
     /** Fires when Epic Fight sets up the animations of an entity. Players get the stance clip under "confront". */
@@ -75,7 +70,7 @@ public final class SorcererStance {
     private static void onBaseMotion(ModifyPlayerLivingMotionEvent.BaseLayer event) {
         LivingMotion motion = event.getMotion();
         boolean onFeet = motion == LivingMotions.IDLE || motion == LivingMotions.WALK || motion == LivingMotions.RUN;
-        boolean windingUp = StanceSync.isShown(event.getPlayerPatch().getOriginal().getId());
+        boolean windingUp = SorceryPlayers.view(event.getPlayerPatch().getOriginal()).inStance();
         if (StanceRules.showsStance(windingUp, onFeet)) {
             event.setMotion(LivingMotions.CONFRONT);
         }

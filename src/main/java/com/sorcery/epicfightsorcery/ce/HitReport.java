@@ -4,7 +4,7 @@ import com.sorcery.epicfightsorcery.awakening.Reinforcement;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.data.SorceryTransient;
 import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -64,15 +64,16 @@ public final class HitReport {
                 oneDecimal(damage), oneDecimal(charged.extraDamage()), percent(charged.bufferSpent())), true);
         }
 
-        if (player.getData(SorceryAttachments.DEBUG_HITS)) {
+        if (SorceryPlayers.transientState(player).isDebugHits()) {
             player.sendSystemMessage(Component.literal(debugLine(player, target, damage, charged, ceBefore, ceAfter)));
         }
     }
 
     /** Switches the chat line for every hit on or off for this player. Returns the new state. */
     public static boolean toggleDebug(ServerPlayer player) {
-        boolean on = !player.getData(SorceryAttachments.DEBUG_HITS);
-        player.setData(SorceryAttachments.DEBUG_HITS, on);
+        SorceryTransient unsaved = SorceryPlayers.transientState(player);
+        boolean on = !unsaved.isDebugHits();
+        unsaved.setDebugHits(on);
         return on;
     }
 

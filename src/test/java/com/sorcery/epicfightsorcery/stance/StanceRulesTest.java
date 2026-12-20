@@ -22,16 +22,4 @@ class StanceRulesTest {
         assertFalse(StanceRules.showsStance(true, false));
         assertFalse(StanceRules.showsStance(false, false));
     }
-
-    @Test
-    void clientsHearOfTheStartAndTheEndOfAWindup() {
-        assertTrue(StanceRules.mustTellClients(true, false));
-        assertTrue(StanceRules.mustTellClients(false, true));
-    }
-
-    @Test
-    void clientsHearNothingWhileNothingChanges() {
-        assertFalse(StanceRules.mustTellClients(true, true));
-        assertFalse(StanceRules.mustTellClients(false, false));
-    }
 }

@@ -6,7 +6,6 @@ import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -75,17 +74,17 @@ public final class BufferCharge {
     }
 
     /**
-     * Remembers whether the player holds the Charge key. It is kept in an unsaved attachment on
-     * the player entity, so it is gone after death or a relog, where the key counts as released
-     * until the client says otherwise.
+     * Remembers whether the player holds the Charge key. It is kept in the player's unsaved
+     * state, so it is gone after death or a relog, where the key counts as released until the
+     * client says otherwise.
      */
     public static void setKeyHeld(ServerPlayer player, boolean held) {
-        player.setData(SorceryAttachments.CHARGE_KEY_HELD, held);
+        SorceryPlayers.transientState(player).setChargeKeyHeld(held);
     }
 
     /** True while the player is charging: the key is held and the player can act. */
     public static boolean isCharging(ServerPlayer player) {
-        return player.getData(SorceryAttachments.CHARGE_KEY_HELD) && player.isAlive() && !player.isSpectator();
+        return SorceryPlayers.transientState(player).isChargeKeyHeld() && player.isAlive() && !player.isSpectator();
     }
 
     // =====================================================================
@@ -175,7 +174,8 @@ public final class BufferCharge {
     /**
      * True while the player is winding the stance up: battle mode was entered, the time has not
      * run out and the player has not been hit. This is the state a stance pose follows;
-     * {@link #stanceProgress} says how far it has come.
+     * {@link #stanceProgress} says how far it has come. Clients learn it from the synced state
+     * ({@code SorceryView.Shown.inStance}), for themselves and for every player they see.
      */
     public static boolean isInStanceWindup(ServerPlayer player) {
         return stance(player).isActive();
@@ -250,8 +250,8 @@ public final class BufferCharge {
     }
 
     private static StanceWindup stance(ServerPlayer player) {
-        // getData creates an empty one the first time it is asked, so this is never null.
-        return player.getData(SorceryAttachments.STANCE_WINDUP);
+        // Never null: the unsaved state of a player is created the first time it is asked for.
+        return SorceryPlayers.transientState(player).stance();
     }
 
     /** A Buffer that is not being charged leaks away slowly. */

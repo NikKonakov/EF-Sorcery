@@ -1,9 +1,8 @@
 package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.ce.StanceWindup;
-import com.sorcery.epicfightsorcery.combat.CombatState;
 import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.data.SorceryTransient;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -45,61 +44,21 @@ public final class SorceryAttachments {
     /**
      * {@code epicfight_sorcery:client_view}: on a client, the last copy of a player's state that
      * the server sent. It has no serializer, so it is never saved; the server sends it again
-     * whenever the client gets a new player entity.
+     * whenever the client gets a new player entity. It sits on the player entity, so what a
+     * client knows about a player is gone when that entity is.
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<SorceryView>> CLIENT_VIEW =
         REGISTRY.register("client_view", () -> AttachmentType.builder(() -> SorceryView.DEFAULT).build());
 
     /**
-     * {@code epicfight_sorcery:combat_state}: on the server, the fights a player is in right now
-     * (roadmap step 2.2). Use {@link com.sorcery.epicfightsorcery.combat.CombatTracker} to read it.
+     * {@code epicfight_sorcery:transient}: on the server, everything about a player that is not
+     * saved: the fights they are in, a held Charge key, the stance wind-up, the debug switches
+     * and what their clients were last told. One object for all of it, see
+     * {@link SorceryTransient}; reach it through {@code SorceryPlayers.transientState}.
      * <p>
      * It has no serializer and no {@code copyOnDeath()} on purpose: a player who logs out or
-     * dies comes back with no open fight.
+     * dies comes back with no open fight, a released key and the debug switches off.
      */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<CombatState>> COMBAT_STATE =
-        REGISTRY.register("combat_state", () -> AttachmentType.builder(() -> new CombatState()).build());
-
-    /**
-     * {@code epicfight_sorcery:charge_key_held}: on the server, whether a player holds the Charge
-     * key right now (roadmap step 2.6). Use {@link com.sorcery.epicfightsorcery.ce.BufferCharge}
-     * to read and set it. Unsaved and not copied on death: after a relog or a respawn the key
-     * counts as released until the client says it is down.
-     */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> CHARGE_KEY_HELD =
-        REGISTRY.register("charge_key_held", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
-
-    /**
-     * {@code epicfight_sorcery:combat_state_sent}: on the server, the last "in combat" answer
-     * that was sent to this player's client. {@code CombatTracker} compares it with the real
-     * answer every tick and sends a packet only when the two differ. Unsaved and not copied on
-     * death, like the fight itself.
-     */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> COMBAT_STATE_SENT =
-        REGISTRY.register("combat_state_sent", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
-
-    /**
-     * {@code epicfight_sorcery:client_in_combat}: on a client, whether the server last said that
-     * the local player is in a real fight. The combat indicator reads it. Unsaved; a new player
-     * entity, after a respawn for example, starts with "no".
-     */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> CLIENT_IN_COMBAT =
-        REGISTRY.register("client_in_combat", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
-
-    /**
-     * {@code epicfight_sorcery:stance_windup}: on the server, the wind-up of the stance a
-     * Sorcerer takes on entering battle mode. Use
-     * {@link com.sorcery.epicfightsorcery.ce.BufferCharge} to read it. Unsaved and not copied on
-     * death: a stance does not survive a relog or a respawn.
-     */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<StanceWindup>> STANCE_WINDUP =
-        REGISTRY.register("stance_windup", () -> AttachmentType.builder(() -> new StanceWindup()).build());
-
-    /**
-     * {@code epicfight_sorcery:debug_hits}: on the server, whether this player asked for a chat
-     * line about every melee hit ({@code /sorcery debug hits}). Unsaved: it is off again after a
-     * relog or a death.
-     */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> DEBUG_HITS =
-        REGISTRY.register("debug_hits", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<SorceryTransient>> TRANSIENT =
+        REGISTRY.register("transient", () -> AttachmentType.builder(() -> new SorceryTransient()).build());
 }

@@ -1,6 +1,5 @@
 package com.sorcery.epicfightsorcery.book;
 
-import com.sorcery.epicfightsorcery.book.network.BookNetwork;
 import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.book.network.ChoosePathPayload;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
@@ -8,8 +7,8 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * The server side of the Sorcery book: it answers the book's two packets.
@@ -24,10 +23,14 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  */
 public final class SorceryBook {
 
-    /** Called once from the mod constructor. */
-    public static void init(IEventBus modEventBus) {
-        // Mod bus: events about setting the mod up.
-        modEventBus.addListener(BookNetwork::register);
+    /**
+     * Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. Both of the
+     * book's packets travel from the client to the server; NeoForge runs each handler on the
+     * game's main thread, so the handlers below may touch game state directly.
+     */
+    public static void registerPayloads(PayloadRegistrar registrar) {
+        registrar.playToServer(ChoosePathPayload.TYPE, ChoosePathPayload.STREAM_CODEC, SorceryBook::onChoosePath);
+        registrar.playToServer(BookOpenedPayload.TYPE, BookOpenedPayload.STREAM_CODEC, SorceryBook::onBookOpened);
     }
 
     /** A client asked to take a path. The client's word is never trusted: check, then store. */

@@ -26,7 +26,10 @@ public final class SorceryDataEvents {
         gameBus.addListener(SorceryDataEvents::onRespawn);
         gameBus.addListener(SorceryDataEvents::onChangedDimension);
         gameBus.addListener(SorceryDataEvents::onStartTracking);
-        gameBus.addListener(SorceryDataEvents::onPlayerTick);
+        // LOWEST: after every feature's own player tick. The fight rules change cursed energy,
+        // the Buffer, the stance and the combat state in their tick listeners; running the sync
+        // last sends those changes in the same tick instead of the next one.
+        gameBus.addListener(EventPriority.LOWEST, SorceryDataEvents::onPlayerTick);
     }
 
     /**
@@ -71,8 +74,8 @@ public final class SorceryDataEvents {
     }
 
     /**
-     * Once per tick per player: if the data changed, send it. This is the player tick and not
-     * the level tick, which runs once for every loaded dimension.
+     * Once per tick per player: if what clients are shown changed, send it. This is the player
+     * tick and not the level tick, which runs once for every loaded dimension.
      */
     private static void onPlayerTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player) {

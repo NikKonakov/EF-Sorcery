@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.ce.StanceWindup;
 import com.sorcery.epicfightsorcery.ce.WeaponTuning;
+import com.sorcery.epicfightsorcery.combat.CombatState;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
@@ -17,7 +18,6 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
-import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -550,26 +550,31 @@ public final class FightRulesGameTests {
      * The combat indicator's server half: the player's client is told "in combat" when a fight
      * starts and "not in combat" when it ends, and nothing in between.
      * <p>
-     * The fight is opened directly on the stand-in player's combat state; no mob swings at it.
-     * A stand-in player has no client, so the packet goes nowhere: the test proves that it can
-     * be built and that it is sent only on a change, not that a label appears on a screen.
+     * "In combat" is not stored in the player data; it is worked out from the fights. It still
+     * travels in the synced state like a stored value: the per-tick sync compares what it would
+     * send with what it sent last. The fight is opened directly on the stand-in player's combat
+     * state; no mob swings at it. A stand-in player has no client, so the packet goes nowhere:
+     * the test proves that a change is sent once, not that a label appears on a screen.
      */
     @GameTest(template = "empty")
     public static void theClientIsToldWhenAFightStartsAndEnds(GameTestHelper helper) {
         ServerPlayer player = testPlayer(helper, "sorcery-combat-test");
-        player.getData(SorceryAttachments.COMBAT_STATE).clear();
-        player.setData(SorceryAttachments.COMBAT_STATE_SENT, false);
+        CombatState fights = SorceryPlayers.transientState(player).combat();
+        fights.clear();
+        // A known starting point: everything was just sent.
+        SorceryPlayers.syncToAll(player);
 
-        helper.assertTrue(!CombatTracker.tellClient(player), "a player at peace was sent a combat packet");
+        helper.assertTrue(!SorceryPlayers.syncIfChanged(player), "a player at peace was sent an update");
 
-        player.getData(SorceryAttachments.COMBAT_STATE).opponentAttacked(UUID.randomUUID());
+        fights.opponentAttacked(UUID.randomUUID());
         helper.assertTrue(CombatTracker.isInCombat(player), "an attack did not start a fight");
-        helper.assertTrue(CombatTracker.tellClient(player), "the start of a fight was not sent to the client");
-        helper.assertTrue(!CombatTracker.tellClient(player), "the same answer was sent twice");
+        helper.assertTrue(SorceryPlayers.view(player).inCombat(), "the player's own view does not say \"in combat\"");
+        helper.assertTrue(SorceryPlayers.syncIfChanged(player), "the start of a fight was not sent to the client");
+        helper.assertTrue(!SorceryPlayers.syncIfChanged(player), "the same answer was sent twice");
 
-        player.getData(SorceryAttachments.COMBAT_STATE).clear();
-        helper.assertTrue(CombatTracker.tellClient(player), "the end of a fight was not sent to the client");
-        helper.assertTrue(!CombatTracker.tellClient(player), "the same answer was sent twice");
+        fights.clear();
+        helper.assertTrue(SorceryPlayers.syncIfChanged(player), "the end of a fight was not sent to the client");
+        helper.assertTrue(!SorceryPlayers.syncIfChanged(player), "the same answer was sent twice");
 
         helper.succeed();
     }

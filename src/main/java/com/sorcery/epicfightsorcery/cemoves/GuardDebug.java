@@ -4,9 +4,6 @@ import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import java.util.List;
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -25,14 +22,11 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * block right now, and switches on chat lines for every raised guard, every blocked hit and every
  * payment by CE Guard. Nothing here changes how a block works.
  * <p>
- * Who gets the chat lines is kept in memory only. It is forgotten when the server stops, and it
- * is never saved with the player.
+ * Who gets the chat lines is kept in the player's unsaved state, like the switch of
+ * {@code /sorcery debug hits}: it is off again after a relog or a death, and it is never saved.
  */
 public final class GuardDebug {
     private GuardDebug() {}
-
-    /** Players who asked for the chat lines. Commands and game events run on the server thread. */
-    private static final Set<UUID> WATCHING = ConcurrentHashMap.newKeySet();
 
     /** Called once from the mod constructor. */
     public static void init() {
@@ -41,22 +35,18 @@ public final class GuardDebug {
 
     /** Switches the chat lines on or off for a player. */
     public static void setWatching(ServerPlayer player, boolean on) {
-        if (on) {
-            WATCHING.add(player.getUUID());
-        } else {
-            WATCHING.remove(player.getUUID());
-        }
+        SorceryPlayers.transientState(player).setDebugGuard(on);
     }
 
     /** Sends one line to the player's chat, if the player asked for the lines. */
     static void tell(ServerPlayer player, String text) {
-        if (WATCHING.contains(player.getUUID())) {
+        if (isWatching(player)) {
             player.sendSystemMessage(Component.literal("[Guard] " + text));
         }
     }
 
     static boolean isWatching(ServerPlayer player) {
-        return WATCHING.contains(player.getUUID());
+        return SorceryPlayers.transientState(player).isDebugGuard();
     }
 
     /**

@@ -21,12 +21,12 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * Client-only debug command {@code /sorceryview [player]}: prints what <b>this client</b> was
- * told about a player. It is how step 1.3 is checked in game, because until the Buffer bar of
- * step 2.5 exists nothing on screen shows the synced state.
+ * told about a player. It is how the sync of step 1.3 is checked in game.
  * <p>
- * Compare its output with {@code /sorcery inspect}, which prints what the server has. The two
- * must agree on path, cursed energy, Buffer and stage. Flow, Spark and combat time are missing
- * here on purpose: the server never sends them.
+ * Compare its output with {@code /sorcery inspect}, which prints what the server has. For your
+ * own player the two must agree on path, stage, cursed energy and Buffer. For another player
+ * this client is told only the path, the stage and the two pose flags; the numbers are not
+ * sent. Flow, Spark and combat time are missing here on purpose: the server never sends them.
  * <p>
  * {@code dist = Dist.CLIENT} makes NeoForge load this class only on a game client, so it may
  * use client-only classes such as {@link Minecraft}. A dedicated server never sees it. A client
@@ -73,10 +73,16 @@ public final class SorceryViewClient {
         List<String> lines = new ArrayList<>();
         lines.add("What this client knows about " + target.getGameProfile().getName());
         lines.add("Path: " + view.path().id());
-        lines.add("Cursed energy: " + String.format(Locale.ROOT, "%.1f", view.cursedEnergy()));
-        lines.add("Buffer: " + Math.round(view.buffer() * 100.0F) + "%");
         lines.add("Technique stage: " + view.techniqueStage().id());
         lines.add("Divergent Fist hands: " + (view.divergentFist() ? "yes" : "no"));
+        lines.add("In the battle-mode stance: " + (view.inStance() ? "yes" : "no"));
+        if (view.own().isPresent()) {
+            lines.add("Cursed energy: " + String.format(Locale.ROOT, "%.1f", view.cursedEnergy()));
+            lines.add("Buffer: " + Math.round(view.buffer() * 100.0F) + "%");
+            lines.add("In combat: " + (view.inCombat() ? "yes" : "no"));
+        } else {
+            lines.add("Cursed energy, Buffer, in combat: not sent. The server sends these only to the player they belong to.");
+        }
         if (view.progress().isPresent()) {
             SorceryView.Progress progress = view.progress().get();
             List<String> stepIds = new ArrayList<>();

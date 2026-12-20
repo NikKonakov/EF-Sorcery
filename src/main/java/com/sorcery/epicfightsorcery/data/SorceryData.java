@@ -21,9 +21,9 @@ import net.minecraft.resources.ResourceLocation;
  * or progress.
  * <p>
  * It lives on the server as a NeoForge data attachment (see {@code SorceryAttachments}). Other
- * code reaches it through {@link SorceryPlayers#get} and changes it with the setters here. A
- * setter that changes something a client draws marks the data as "needs sync", and the player
- * tick sends the update, so callers never send packets themselves.
+ * code reaches it through {@link SorceryPlayers#get} and changes it with the setters here.
+ * Callers never send packets themselves: once a tick {@link SorceryPlayers} builds what clients
+ * are shown from this data and sends it when it differs from what it sent last.
  * <p>
  * Two groups of values:
  * <ul>
@@ -60,8 +60,10 @@ public final class SorceryData {
     private int zoneTicksLeft;
     private int zoneChains;
 
-    // ---- Not saved: which parts changed since the last sync ----
-    private boolean viewDirty;
+    // ---- Not saved: did the progress part of the view change since the last sync? ----
+    // The small parts of the view (path, stage, cursed energy, Buffer) need no flag: the sync
+    // compares them with the copy it sent last. The progress part holds two lists, which are
+    // too much to copy and compare every tick, so the setters below mark it instead.
     private boolean progressDirty;
 
     /** A new player: Human, no cursed energy, no progress, empty meters, and a book not looked at yet. */
@@ -180,10 +182,7 @@ public final class SorceryData {
     public void setPath(SorceryPath newPath) {
         // A null would be stored without complaint and then break the save of this player.
         Objects.requireNonNull(newPath, "newPath");
-        if (path != newPath) {
-            path = newPath;
-            viewDirty = true;
-        }
+        path = newPath;
     }
 
     public boolean isSorcerer() {
@@ -237,11 +236,7 @@ public final class SorceryData {
      * ({@code CeModel.add}), so an admin can still set any amount with {@code /sorcery set ce}.
      */
     public void setCursedEnergy(float amount) {
-        float clamped = atLeastZero(amount);
-        if (cursedEnergy != clamped) {
-            cursedEnergy = clamped;
-            viewDirty = true;
-        }
+        cursedEnergy = atLeastZero(amount);
     }
 
     /** True once this player has eaten a Cursed Relic. A relic is useful only once per player. */
@@ -288,7 +283,6 @@ public final class SorceryData {
                 progressDirty = true;
             }
             techniqueStage = newStage;
-            viewDirty = true;
         }
     }
 
@@ -379,11 +373,7 @@ public final class SorceryData {
     }
 
     public void setBuffer(float value) {
-        float clamped = fraction(value);
-        if (buffer != clamped) {
-            buffer = clamped;
-            viewDirty = true;
-        }
+        buffer = fraction(value);
     }
 
     /** The hidden Flow meter, from 0 to 1. A full meter allows a Black Flash. Clients are not told its value. */
@@ -458,7 +448,6 @@ public final class SorceryData {
         spark = 0.0F;
         zoneTicksLeft = 0;
         zoneChains = 0;
-        viewDirty = true;
         progressDirty = true;
     }
 
@@ -490,39 +479,59 @@ public final class SorceryData {
     // Sync
     // =====================================================================
 
-    /** True when something a client draws has changed since the last {@link #clearSyncFlags}. */
-    public boolean needsSync() {
-        return viewDirty || progressDirty;
-    }
-
-    /** True when the part every watcher gets (path, cursed energy, Buffer, stage) has changed. */
-    public boolean needsViewSync() {
-        return viewDirty;
-    }
-
-    /** True when the part only the player's own client gets (CE steps, feats, relic, path choice, the book's "unseen progress" flag) has changed. */
+    /**
+     * True when the progress part of the view (CE steps, feats, relic, path choice, the book's
+     * "unseen progress" flag) has changed since the last {@link #clearSyncFlags}. Only the
+     * player's own client gets that part.
+     */
     public boolean needsProgressSync() {
         return progressDirty;
     }
 
     /** Called right after the data was sent to clients. */
     public void clearSyncFlags() {
-        viewDirty = false;
         progressDirty = false;
     }
 
     /**
-     * Builds the read-only copy that is sent to clients.
+     * The part of the view that everyone who sees the player gets.
      *
-     * @param withProgress true for the player's own client, which also gets CE steps, feats, the
-     *                     relic flag, the path choice flag and the "unseen progress" flag. Other players
-     *                     get only: path, cursed energy, Buffer, stage and the Divergent Fist flag.
+     * @param inStance whether the player is winding up the battle-mode stance right now. The
+     *                 stance is not saved, so the caller says it ({@link SorceryPlayers} reads it
+     *                 from {@link SorceryTransient})
      */
-    public SorceryView toView(boolean withProgress) {
-        Optional<SorceryView.Progress> progress = withProgress
-            ? Optional.of(new SorceryView.Progress(ceSteps, feats, relicEaten, pathChosen, unseenProgress))
-            : Optional.empty();
-        return new SorceryView(path, cursedEnergy, buffer, techniqueStage, usesDivergentFist(), progress);
+    public SorceryView.Shown toShown(boolean inStance) {
+        return new SorceryView.Shown(path, techniqueStage, usesDivergentFist(), inStance);
+    }
+
+    /**
+     * The part of the view that only the player's own client gets: the two numbers of the HUD.
+     *
+     * @param inCombat whether the player is in a real fight right now; not saved, so the caller says it
+     */
+    public SorceryView.Own toOwn(boolean inCombat) {
+        return new SorceryView.Own(cursedEnergy, buffer, inCombat);
+    }
+
+    /** The progress part of the view, for the player's own client: CE steps, feats and the book's flags. */
+    public SorceryView.Progress toProgress() {
+        return new SorceryView.Progress(ceSteps, feats, relicEaten, pathChosen, unseenProgress);
+    }
+
+    /**
+     * The whole view as this data alone gives it: for a player who is neither in a stance nor
+     * in a fight. Tests and tools use it; the running game builds the view in
+     * {@link SorceryPlayers}, which adds those two answers.
+     *
+     * @param forOwnClient true for the player's own client, which gets all three parts. Other
+     *                     players get only the shown part: path, stage and the pose flags.
+     */
+    public SorceryView toView(boolean forOwnClient) {
+        SorceryView.Shown shown = toShown(false);
+        if (!forOwnClient) {
+            return SorceryView.forWatchers(shown);
+        }
+        return new SorceryView(shown, Optional.of(toOwn(false)), Optional.of(toProgress()));
     }
 
     // =====================================================================
