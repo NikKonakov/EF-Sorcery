@@ -203,7 +203,11 @@ public final class SorceryAnimations {
         // TEMPORARY cross guard, registered after everything else so no other id moves. Both clips are
         // written by tools/cross-guard/make_cross_guard.py from a pose table; they are not hand-animated.
         // The held pose loops. Its layer and joint mask are in biped/skill/data/cross_guard_temp.json:
-        // it moves the torso, head and arms, and leaves the hips and legs to whatever plays below it.
+        // the same mask Epic Fight's own guard poses use, "root_upper_joints". The clip decides where the
+        // hips, torso, head and arms point; the height of the hips and the legs stay with whatever plays
+        // below it. The hips have to be in the mask: Epic Fight's idle turns them 31 degrees to the right
+        // and turns the head back, so a layer without the hips faced 31 degrees to the right (seen in the
+        // author's test of Dec 20).
         TEMP_CROSS_GUARD = builder.nextAccessor("biped/skill/cross_guard_temp", (accessor) ->
             new StaticAnimation(0.15F, true, accessor, Armatures.BIPED));
 
