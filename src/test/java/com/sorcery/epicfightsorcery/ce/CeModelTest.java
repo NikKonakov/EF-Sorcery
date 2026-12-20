@@ -1,0 +1,379 @@
+package com.sorcery.epicfightsorcery.ce;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+/**
+ * The cursed energy rules of roadmap step 2.1, one rule per test. Read this file before
+ * {@link CeModel}: each test name is a sentence about the game, and the numbers in it are the
+ * ones a player would see with the default config.
+ * <p>
+ * The tests need no Minecraft: {@link CeModel} is plain arithmetic.
+ */
+class CeModelTest {
+
+    /** How far two decimal numbers may differ and still count as equal. */
+    private static final float CLOSE = 0.0001F;
+
+    /** The default config: the design doc's armor numbers and the first guesses for the rest. */
+    private static final CeTuning DEFAULTS = tuning(7, 20, 0.70F);
+
+    private static CeTuning tuning(int armorFreePoints, int armorFullPenaltyPoints, float armorMaxPenalty) {
+        return new CeTuning(
+            armorFreePoints, armorFullPenaltyPoints, armorMaxPenalty,
+            1.0F,   // CE per point of damage dealt
+            0.5F,   // CE per point of damage taken
+            0.05F,  // CE per second out of combat
+            100.0F, // capacity
+            20.0F,  // reserve
+            0.02F,  // Buffer leak per second
+            0.5F,   // Buffer charge per second in combat
+            0.25F,  // Buffer charge per second out of combat
+            20.0F); // CE cost of a full Buffer
+    }
+
+    // =====================================================================
+    // Armor: the price of being a Sorcerer (design doc section 3)
+    // =====================================================================
+
+    @Test
+    void cursedEnergyKeepsFullStrengthWithNoArmorAndInLeather() {
+        assertEquals(1.0F, CeModel.armorStrength(0, DEFAULTS), CLOSE);
+        assertEquals(1.0F, CeModel.armorStrength(3, DEFAULTS), CLOSE);
+        // A full leather set has 7 armor points.
+        assertEquals(1.0F, CeModel.armorStrength(7, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void aFullGoldenSetLeavesAbout78Percent() {
+        assertEquals(0.7846F, CeModel.armorStrength(11, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void aFullChainmailSetLeavesAbout73Percent() {
+        assertEquals(0.7308F, CeModel.armorStrength(12, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void aFullIronSetLeavesAbout57Percent() {
+        assertEquals(0.5692F, CeModel.armorStrength(15, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void aFullDiamondSetLeaves30Percent() {
+        assertEquals(0.30F, CeModel.armorStrength(20, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void armorBeyondDiamondDoesNotWeakenCursedEnergyFurther() {
+        // Armor from other mods can go past 20 points. The penalty stops at its maximum.
+        assertEquals(0.30F, CeModel.armorStrength(30, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void theStrengthFallsInAStraightLineBetweenLeatherAndDiamond() {
+        float step = CeModel.armorStrength(8, DEFAULTS) - CeModel.armorStrength(9, DEFAULTS);
+        for (int armor = 7; armor < 20; armor++) {
+            float drop = CeModel.armorStrength(armor, DEFAULTS) - CeModel.armorStrength(armor + 1, DEFAULTS);
+            assertEquals(step, drop, CLOSE, "the drop from " + armor + " to " + (armor + 1) + " armor points");
+        }
+    }
+
+    @Test
+    void negativeArmorCountsAsNoArmor() {
+        // A curse or another mod can push the armor value below zero.
+        assertEquals(1.0F, CeModel.armorStrength(-4, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void aConfigWithNoRoomBetweenTheTwoArmorPointsBecomesAStep() {
+        // A pack author can set freePoints to fullPenaltyPoints or above. Then there is no line
+        // to walk down: armor up to freePoints is free, anything heavier pays the full penalty.
+        CeTuning noSlope = tuning(10, 10, 0.70F);
+        assertEquals(1.0F, CeModel.armorStrength(10, noSlope), CLOSE);
+        assertEquals(0.30F, CeModel.armorStrength(11, noSlope), CLOSE);
+
+        CeTuning upsideDown = tuning(15, 5, 0.70F);
+        assertEquals(1.0F, CeModel.armorStrength(15, upsideDown), CLOSE);
+        assertEquals(0.30F, CeModel.armorStrength(16, upsideDown), CLOSE);
+    }
+
+    @Test
+    void aMaxPenaltyOfZeroSwitchesTheArmorRuleOff() {
+        assertEquals(1.0F, CeModel.armorStrength(20, tuning(7, 20, 0.0F)), CLOSE);
+    }
+
+    // =====================================================================
+    // Where cursed energy comes from (design doc section 4)
+    // =====================================================================
+
+    @Test
+    void aHitGivesCursedEnergyForTheDamageItDeals() {
+        // 6 damage on a zombie with 20 health, no armor on the Sorcerer.
+        assertEquals(6.0F, CeModel.gainOnHitDealt(6.0F, 20.0F, 1.0F, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void aKillingBlowGivesOnlyForTheHealthTheTargetStillHad() {
+        // 50 damage on a target with 3 health left counts as 3. Overkill farms nothing.
+        assertEquals(3.0F, CeModel.gainOnHitDealt(50.0F, 3.0F, 1.0F, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void takingAHitGivesLessThanDealingOne() {
+        float dealt = CeModel.gainOnHitDealt(6.0F, 20.0F, 1.0F, DEFAULTS);
+        float taken = CeModel.gainOnHitTaken(6.0F, 20.0F, 1.0F, DEFAULTS);
+        assertEquals(3.0F, taken, CLOSE);
+        assertTrue(taken < dealt);
+    }
+
+    @Test
+    void aHitThatKillsYouCountsOnlyForTheHealthYouHad() {
+        assertEquals(1.0F, CeModel.gainOnHitTaken(40.0F, 2.0F, 1.0F, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void aFullDiamondSetCutsTheGainToAbout30Percent() {
+        // The in-game check of step 2.4: the same punch, bare and in diamond.
+        float diamond = CeModel.armorStrength(20, DEFAULTS);
+        assertEquals(1.8F, CeModel.gainOnHitDealt(6.0F, 20.0F, diamond, DEFAULTS), CLOSE);
+        assertEquals(0.9F, CeModel.gainOnHitTaken(6.0F, 20.0F, diamond, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void aHitThatDealsNoDamageGivesNothing() {
+        assertEquals(0.0F, CeModel.gainOnHitDealt(0.0F, 20.0F, 1.0F, DEFAULTS), CLOSE);
+        assertEquals(0.0F, CeModel.gainOnHitDealt(-5.0F, 20.0F, 1.0F, DEFAULTS), CLOSE);
+        assertEquals(0.0F, CeModel.gainOnHitDealt(6.0F, 0.0F, 1.0F, DEFAULTS), CLOSE);
+        assertEquals(0.0F, CeModel.gainOnHitTaken(0.0F, 20.0F, 1.0F, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void brokenNumbersGiveNothingInsteadOfPoisoningThePool() {
+        // NaN ("not a number") comes out of a division of 0 by 0. Once it is in a sum it never leaves.
+        assertEquals(0.0F, CeModel.gainOnHitDealt(Float.NaN, 20.0F, 1.0F, DEFAULTS), CLOSE);
+        assertEquals(0.0F, CeModel.gainOnHitDealt(6.0F, Float.NaN, 1.0F, DEFAULTS), CLOSE);
+        assertEquals(0.0F, CeModel.gainOnHitTaken(Float.NaN, 20.0F, 1.0F, DEFAULTS), CLOSE);
+        assertEquals(40.0F, CeModel.add(40.0F, Float.NaN, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void gainsAddUpToTheCapacityAndNoFurther() {
+        assertEquals(46.0F, CeModel.add(40.0F, 6.0F, DEFAULTS), CLOSE);
+        assertEquals(100.0F, CeModel.add(97.0F, 6.0F, DEFAULTS), CLOSE);
+        assertEquals(100.0F, CeModel.add(100.0F, 6.0F, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void aGainNeverLowersCursedEnergyThatIsAlreadyAboveTheCapacity() {
+        // An admin can set any amount with /sorcery set ce. A hit must not take it away.
+        assertEquals(500.0F, CeModel.add(500.0F, 6.0F, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void aGainIsNeverNegative() {
+        assertEquals(40.0F, CeModel.add(40.0F, -6.0F, DEFAULTS), CLOSE);
+    }
+
+    // =====================================================================
+    // The reserve: what a Cursed Relic gives for good (roadmap question 12)
+    // =====================================================================
+
+    @Test
+    void everySorcererHasTheReserve() {
+        // Also a Sorcerer who chose the path in the book and never ate a relic.
+        assertEquals(20.0F, CeModel.reserveOf(true, false, DEFAULTS), CLOSE);
+        assertEquals(20.0F, CeModel.reserveOf(true, true, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void aHumanWhoAteARelicHasTheReserveToo() {
+        assertEquals(20.0F, CeModel.reserveOf(false, true, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void aPlainHumanHasNoReserve() {
+        assertEquals(0.0F, CeModel.reserveOf(false, false, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void theReserveIsEnoughForOneFullCharge() {
+        // The design doc: "a small permanent CE reserve: enough for one charged hit".
+        assertEquals(DEFAULTS.ceCostOfFullBuffer(), CeModel.reserveOf(true, true, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void eatingARelicOrAwakeningFillsCursedEnergyUpToTheReserve() {
+        assertEquals(20.0F, CeModel.fillToReserve(0.0F, 20.0F), CLOSE);
+        assertEquals(20.0F, CeModel.fillToReserve(12.5F, 20.0F), CLOSE);
+    }
+
+    @Test
+    void fillingToTheReserveNeverTakesCursedEnergyAway() {
+        assertEquals(64.0F, CeModel.fillToReserve(64.0F, 20.0F), CLOSE);
+    }
+
+    // =====================================================================
+    // Regeneration: very slow, out of combat, and only back to the reserve
+    // =====================================================================
+
+    @Test
+    void outOfCombatCursedEnergyBelowTheReserveCreepsBack() {
+        // 0.05 per second is 0.0025 per tick.
+        assertEquals(5.0025F, CeModel.regenTick(5.0F, 20.0F, false, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void anEmptyPoolNeedsAbout400SecondsToReachTheReserve() {
+        float cursedEnergy = 0.0F;
+        int ticks = 0;
+        while (cursedEnergy < 20.0F) {
+            cursedEnergy = CeModel.regenTick(cursedEnergy, 20.0F, false, DEFAULTS);
+            ticks++;
+        }
+        int seconds = ticks / CeTuning.TICKS_PER_SECOND;
+        assertTrue(seconds >= 395 && seconds <= 405, "took " + seconds + " seconds");
+    }
+
+    @Test
+    void regenerationStopsExactlyAtTheReserve() {
+        assertEquals(20.0F, CeModel.regenTick(19.9999F, 20.0F, false, DEFAULTS), 0.0F);
+        assertEquals(20.0F, CeModel.regenTick(20.0F, 20.0F, false, DEFAULTS), 0.0F);
+    }
+
+    @Test
+    void cursedEnergyAboveTheReserveDoesNotRegenerateAndDoesNotDrain() {
+        // Stepping away to recharge never pays: the rest has to come from fighting.
+        assertEquals(64.0F, CeModel.regenTick(64.0F, 20.0F, false, DEFAULTS), 0.0F);
+    }
+
+    @Test
+    void nothingRegeneratesInCombat() {
+        assertEquals(5.0F, CeModel.regenTick(5.0F, 20.0F, true, DEFAULTS), 0.0F);
+    }
+
+    @Test
+    void aPlayerWithNoReserveRegeneratesNothing() {
+        assertEquals(0.0F, CeModel.regenTick(0.0F, 0.0F, false, DEFAULTS), 0.0F);
+    }
+
+    // =====================================================================
+    // Charging the Buffer (design doc section 4)
+    // =====================================================================
+
+    @Test
+    void oneTickOfChargingInCombatMovesCursedEnergyIntoTheBuffer() {
+        // 0.5 of the Buffer per second is 0.025 per tick; a full Buffer costs 20 CE, so 0.5 CE.
+        CeModel.Charge charge = CeModel.chargeTick(0.0F, 50.0F, true, DEFAULTS);
+        assertEquals(0.025F, charge.buffer(), CLOSE);
+        assertEquals(49.5F, charge.cursedEnergy(), CLOSE);
+    }
+
+    @Test
+    void chargingIsFasterInCombatThanOutOfCombat() {
+        float inCombat = CeModel.chargeTick(0.0F, 50.0F, true, DEFAULTS).buffer();
+        float outOfCombat = CeModel.chargeTick(0.0F, 50.0F, false, DEFAULTS).buffer();
+        assertEquals(0.0125F, outOfCombat, CLOSE);
+        assertTrue(inCombat > outOfCombat);
+    }
+
+    @Test
+    void aFullChargeTakesTwoSecondsInCombatAndCostsTheFullPrice() {
+        float buffer = 0.0F;
+        float cursedEnergy = 50.0F;
+        int ticks = 0;
+        while (buffer < 1.0F && ticks < 1000) {
+            CeModel.Charge charge = CeModel.chargeTick(buffer, cursedEnergy, true, DEFAULTS);
+            buffer = charge.buffer();
+            cursedEnergy = charge.cursedEnergy();
+            ticks++;
+        }
+        assertEquals(1.0F, buffer, 0.0F);
+        assertTrue(ticks >= 40 && ticks <= 41, "took " + ticks + " ticks");
+        assertEquals(30.0F, cursedEnergy, 0.001F);
+    }
+
+    @Test
+    void aFullBufferTakesNoMoreCursedEnergy() {
+        CeModel.Charge charge = CeModel.chargeTick(1.0F, 50.0F, true, DEFAULTS);
+        assertEquals(1.0F, charge.buffer(), 0.0F);
+        assertEquals(50.0F, charge.cursedEnergy(), 0.0F);
+    }
+
+    @Test
+    void theLastTickOfAChargeTakesOnlyWhatStillFits() {
+        // 0.99 full: only 0.01 of the Buffer is missing, which costs 0.2 CE and not 0.5.
+        CeModel.Charge charge = CeModel.chargeTick(0.99F, 50.0F, true, DEFAULTS);
+        assertEquals(1.0F, charge.buffer(), 0.0F);
+        assertEquals(49.8F, charge.cursedEnergy(), CLOSE);
+    }
+
+    @Test
+    void chargingStopsWhenTheCursedEnergyRunsOut() {
+        // 0.2 CE pays for 0.01 of the Buffer. The pool ends at exactly zero, never below.
+        CeModel.Charge last = CeModel.chargeTick(0.3F, 0.2F, true, DEFAULTS);
+        assertEquals(0.31F, last.buffer(), CLOSE);
+        assertEquals(0.0F, last.cursedEnergy(), 0.0F);
+
+        CeModel.Charge empty = CeModel.chargeTick(0.31F, 0.0F, true, DEFAULTS);
+        assertEquals(0.31F, empty.buffer(), 0.0F);
+        assertEquals(0.0F, empty.cursedEnergy(), 0.0F);
+    }
+
+    @Test
+    void theReserveAlonePaysForExactlyOneFullBuffer() {
+        float buffer = 0.0F;
+        float cursedEnergy = CeModel.reserveOf(true, false, DEFAULTS);
+        for (int tick = 0; tick < 200; tick++) {
+            CeModel.Charge charge = CeModel.chargeTick(buffer, cursedEnergy, false, DEFAULTS);
+            buffer = charge.buffer();
+            cursedEnergy = charge.cursedEnergy();
+        }
+        assertEquals(1.0F, buffer, 0.001F);
+        assertEquals(0.0F, cursedEnergy, 0.001F);
+    }
+
+    @Test
+    void aCostOfZeroMakesChargingFree() {
+        CeTuning free = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.05F, 100.0F, 20.0F, 0.02F, 0.5F, 0.25F, 0.0F);
+        CeModel.Charge charge = CeModel.chargeTick(0.0F, 0.0F, true, free);
+        assertEquals(0.025F, charge.buffer(), CLOSE);
+        assertEquals(0.0F, charge.cursedEnergy(), 0.0F);
+    }
+
+    // =====================================================================
+    // The Buffer leaks slowly
+    // =====================================================================
+
+    @Test
+    void oneTickLeaksATinyShareOfTheBuffer() {
+        // 0.02 per second is 0.001 per tick.
+        assertEquals(0.499F, CeModel.leakTick(0.5F, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void aFullBufferNeedsAbout50SecondsToLeakAway() {
+        float buffer = 1.0F;
+        int ticks = 0;
+        while (buffer > 0.0F && ticks < 100000) {
+            buffer = CeModel.leakTick(buffer, DEFAULTS);
+            ticks++;
+        }
+        int seconds = ticks / CeTuning.TICKS_PER_SECOND;
+        assertTrue(seconds >= 49 && seconds <= 51, "took " + seconds + " seconds");
+    }
+
+    @Test
+    void theBufferNeverLeaksBelowEmpty() {
+        assertEquals(0.0F, CeModel.leakTick(0.0005F, DEFAULTS), 0.0F);
+        assertEquals(0.0F, CeModel.leakTick(0.0F, DEFAULTS), 0.0F);
+    }
+
+    @Test
+    void aLeakOfZeroKeepsTheBufferForGood() {
+        CeTuning noLeak = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.05F, 100.0F, 20.0F, 0.0F, 0.5F, 0.25F, 20.0F);
+        assertEquals(0.5F, CeModel.leakTick(0.5F, noLeak), 0.0F);
+    }
+}
