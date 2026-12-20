@@ -25,7 +25,7 @@ The step is done when every "Done when" item of its row is met or named as unmet
 
 Where a pull request template exists, fill it in and keep these four parts inside it.
 
-Cloud sessions cannot reach the NeoForge and Modrinth Maven hosts, so `./gradlew build` only works on the author's PC or in CI. A cloud session type-checks what it can and reports "Not built". The three commands of the `static-checks` job need only Python 3.11 or newer, so a cloud session runs them before every push: `python3 tools/ci/check_repo.py`, `python3 tools/ci/test_check_repo.py` and `python3 tools/clean_animations.py --check src/main/resources/assets/epicfight_sorcery/animmodels`. The pull request's own checks (`build`, `static-checks`, `server-start`) are the real build: read them after you push and fix what is red.
+Cloud sessions cannot reach the NeoForge and Modrinth Maven hosts, so `./gradlew build` only works on the author's PC or in CI. A cloud session type-checks what it can and reports "Not built". The commands of the `static-checks` job need only Python 3.11 or newer, so a cloud session runs them before every push: `python3 tools/ci/check_repo.py`, `python3 tools/clean_animations.py --check src/main/resources/assets/epicfight_sorcery/animmodels`, and, after a change under `tools/ci/`, `python3 tools/ci/test_check_repo.py` and `python3 tools/ci/test_check_server_log.py`. The pull request's own checks (`build`, `static-checks`, `server-start`) are the real build: read them after you push and fix what is red.
 
 ## Working with the author
 

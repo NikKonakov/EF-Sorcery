@@ -174,6 +174,7 @@ Options that are not set up, because each is your decision:
 | `tools/ci/test_check_repo.py` | 33 tests that break a small fake mod once per rule and expect the rule to notice |
 | `tools/ci/test_summary.py` | Writes the unit test table on the Summary page |
 | `tools/ci/check_server_log.py` | Reads the server log: at least one GameTest ran, names each failed GameTest, no error about the mod |
+| `tools/ci/test_check_server_log.py` | 4 tests of that reader, on log lines copied from real runs |
 | `tools/ci/gradle_retry.sh` | Runs Gradle again when a download server refuses the runner |
 | `tools/ci/make_empty_structure.py` | Wrote `data/epicfight_sorcery/structure/empty.nbt`, the 3x3x3 air cube the GameTests run in |
 

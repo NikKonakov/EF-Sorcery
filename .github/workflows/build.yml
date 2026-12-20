@@ -80,9 +80,11 @@ jobs:
       - name: Check out the code
         uses: actions/checkout@v7
 
-      # First make sure the checker still notices each kind of mistake.
-      - name: Test the checker itself
-        run: python3 tools/ci/test_check_repo.py
+      # First make sure the checkers still notice each kind of mistake.
+      - name: Test the checkers themselves
+        run: |
+          python3 tools/ci/test_check_repo.py
+          python3 tools/ci/test_check_server_log.py
 
       - name: Check resources, ids and repository rules
         run: python3 tools/ci/check_repo.py

@@ -28,8 +28,9 @@ OURS = ("epicfight_sorcery", "com.sorcery.")
 ENTRY_START = re.compile(r"^\[[^\]]*\] \[[^\]]*/(?P<level>[A-Z]+)\]")
 TESTS_PASSED = re.compile(r"All (\d+) required tests passed")
 TESTS_FAILED = re.compile(r"(\d+) required tests failed")
-# The line the game logs for one failed test: "<test name> failed! <message>".
-TEST_FAILURE = re.compile(r"\]: (\S+) failed! (.*)")
+# The line the game logs for one failed test, as seen in a real run:
+# "throwawayfailingtest failed at -10498745, -60, -5307434! <message>".
+TEST_FAILURE = re.compile(r"\]: (\S+) failed(?: at [-\d, ]+)?! (.*)")
 # Errors every fresh server logs. They say nothing about any mod.
 HARMLESS = (
     "Failed to load properties from file: server.properties",  # the file does not exist before the first start
@@ -48,12 +49,9 @@ def read_entries(text):
     return entries
 
 
-def main():
-    path = Path(sys.argv[1] if len(sys.argv) > 1 else "run/logs/latest.log")
-    if not path.is_file():
-        print("::error::%s does not exist: the server did not get far enough to write a log. Read the step above." % path)
-        return 1
-    entries = read_entries(path.read_text(encoding="utf-8", errors="replace"))
+def judge(log_text):
+    """Reads the text of a server log. Returns (problems, lines of the report); no problems means clean."""
+    entries = read_entries(log_text)
 
     passed = [int(m.group(1)) for _, text in entries for m in [TESTS_PASSED.search(text)] if m]
     failed_tests = [m.groups() for _, text in entries for m in [TEST_FAILURE.search(text)] if m]
@@ -88,6 +86,16 @@ def main():
     if others:
         lines += ["", "%d error(s) in the log are not about this mod and do not fail the check. First lines:" % len(others), "", "```"]
         lines += [text.splitlines()[0][:300] for text in others[:10]] + ["```"]
+
+    return problems, lines
+
+
+def main():
+    path = Path(sys.argv[1] if len(sys.argv) > 1 else "run/logs/latest.log")
+    if not path.is_file():
+        print("::error::%s does not exist: the server did not get far enough to write a log. Read the step above." % path)
+        return 1
+    problems, lines = judge(path.read_text(encoding="utf-8", errors="replace"))
 
     print("\n".join(lines))
     if os.environ.get("GITHUB_ACTIONS") == "true":
