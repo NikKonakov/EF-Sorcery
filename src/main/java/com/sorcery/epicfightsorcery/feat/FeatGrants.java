@@ -16,7 +16,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  *   <li>{@link #grant}: for {@code /sorcery feat grant}, which skips those rules on purpose.</li>
  * </ul>
  * Either way a feat is granted once per player, opens its step or stage, sets the book's "!"
- * and shows a toast on the player's screen.
+ * and tells the player: a toast, a title in the middle of the screen and a line in the chat
+ * ({@link ProgressNotice}).
  */
 public final class FeatGrants {
     private FeatGrants() {}
@@ -47,6 +48,9 @@ public final class FeatGrants {
         // The player data reaches the client by itself on the next tick. This packet only says
         // "show the toast now", which the data cannot say: it has no idea what is new.
         PacketDistributor.sendToPlayer(player, new FeatEarnedPayload(feat.id()));
+        // The toast is small and in a corner. The title and the chat line make sure the player
+        // sees what they have just gained.
+        ProgressNotice.featEarned(player, feat);
         return true;
     }
 

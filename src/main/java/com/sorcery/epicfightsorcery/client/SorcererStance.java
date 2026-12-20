@@ -44,7 +44,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * <p>
  * What roadmap step 3.1 changes: it puts the whole Divergent Fist moveset on a Sorcerer's empty
  * hand, and that moveset uses the same clip as its idle. The wind-up then needs a clip of its
- * own, or this class goes (roadmap question 46).
+ * own, or this class goes (roadmap question 48).
  * <p>
  * Client only: the pose is drawn here. Epic Fight runs the same code for the other players a
  * client sees, so they are shown in the stance as well.

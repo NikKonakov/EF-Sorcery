@@ -70,6 +70,8 @@ The vanilla row lists only keys that can be rebound. Vanilla also has fixed shor
 | 2. H | Free in every row above | No link to the word "book" |
 | 3. J | "J for journal" | JourneyMap defaults to J (from memory, not checked) |
 
+**B and the narrator.** Minecraft itself toggles its narrator on Ctrl+B, in the world too, and Left Ctrl is the default sprint key. So opening the book while sprinting switches the narrator on. The author met this in play on Dec 20. The hotkey is checked inside Minecraft's keyboard code before any mod sees the key, so the mod cannot swallow it without a mixin into that code. The game's own switch is Options > Accessibility Settings > Narrator Hotkey: OFF. The mod does not change that option by itself, because it is an accessibility setting of the player. If the conflict should go away for every player, the choices are another default Book key (H is free) or that mixin.
+
 A world that was already started with the old default keeps Z: Minecraft saves every key in `options.txt` the first time it sees it. To get the new default, open Options > Controls > Key Binds, find "Charge Cursed Energy (hold)" and press Reset next to it.
 
 Notes for the steps that register the keys (2.6 and M7):
