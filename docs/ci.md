@@ -8,7 +8,7 @@ As of: 2026-12-20
 4. [What only you can check](#4-what-only-you-can-check): the in-game part
 5. [Make the checks required](#5-make-the-checks-required): one-time setup in GitHub
 6. [Add a GameTest](#6-add-a-gametest): a test inside a running server
-7. [AI review and other options](#7-ai-review-and-other-options): what is installed, what is not
+7. [AI review and other options](#7-ai-review-and-other-options): what quality rests on, what is ignored
 8. [Details and sources](#8-details-and-sources): files, limits, links
 
 Related: [AGENTS.md](../AGENTS.md), [docs/checks.md](checks.md) (manual checks), the pull request template.
@@ -136,23 +136,32 @@ Run them on your PC with `./gradlew runGameTestServer` (`gradlew.bat runGameTest
 
 ## 7. AI review and other options
 
-**Two AI reviewers are installed on this repository, and as of 2026-12-20 neither of them reviews a pull request by itself. Do not wait for them before a merge.**
+**Quality here rests on three things: the three CI checks, a critic round by Claude in the project chat, and your test in game. The two free AI reviewers on this repository do not work and are ignored (the author's decision, 2026-12-20).**
 
-Default: ask Claude for a review of the pull request in the project chat before you merge, the way the critic rounds were done.
+Default: before a merge, look at the three checks, read the critics' report, run "Test on your PC". Do not wait for CodeRabbit or Copilot.
 
-| Reviewer | What it did on #18 and #21 | What would make it review |
+| Reviewer | What it did on #18 and #21 | Why it is ignored |
 |---|---|---|
-| CodeRabbit | On a draft it posts "Draft PR not reviewed". When #21 left draft it posted that the repository gets no automatic reviews because it has fewer than 10 stars, and reported "Review skipped: manual review required" | Its comment has a **Trigger review** checkbox. Not tried here |
-| GitHub Copilot code review | Answered both times that it could not review because the account that asked has no quota left | Copilot quota on your GitHub account |
+| CodeRabbit | Skipped drafts, then posted that the repository gets no automatic reviews and reported "Review skipped: manual review required" | Free reviews are rationed and need a manual trigger each time |
+| GitHub Copilot code review | Answered both times that it could not review because the account has no quota left | No quota on the author's account |
 
-Neither is one of the three checks, and neither should be a required check: a review is advice, and it can be wrong.
+Neither is one of the three checks. Never add either as a required check: a pull request would then wait on a review that does not come.
 
-Options that are not set up, because each is your decision:
+### Remove them (optional, about 3 minutes)
 
-| Option | What it adds | What it needs from you | Cost |
+**Removing them only stops their comments on every pull request. It changes nothing in the checks.**
+
+Both are account settings, so only the author can do this:
+
+1. CodeRabbit: profile picture > **Settings** > **Applications** > **Installed GitHub Apps** > next to CodeRabbit click **Configure** > **Uninstall**. To keep it on other repositories, choose **Only select repositories** there and clear EF-Sorcery instead.
+2. Copilot: profile picture > **Copilot settings** > **Code review** > turn off **Automatic Copilot code review**.
+
+Options that are not set up, because each is the author's decision:
+
+| Option | What it adds | What it needs | Cost |
 |---|---|---|---|
-| Claude review on each pull request | Claude reads the diff and comments | In Claude Code on your PC: `/install-github-app`, pick the review workflow, about 10 minutes. It stores a secret in the repository | With a subscription token it uses your Claude plan limits. With an API key it is billed per use. It skips draft pull requests |
-| Client start in CI | A check that the game window opens | Nothing, but it needs a fake display and is slow and unreliable | Not recommended; you start the client anyway to test |
+| Claude review on each pull request, as a workflow | Claude reads the diff and comments on the pull request | In Claude Code on a PC: `/install-github-app`, pick the review workflow, about 10 minutes. It stores a secret in the repository | With a subscription token it uses the Claude plan limits. With an API key it is billed per use. It skips draft pull requests |
+| Client start in CI | A check that the game window opens | Nothing, but it needs a fake display and is slow and unreliable | Not recommended; the client is started anyway to test |
 | Code scanning (CodeQL) | Generic Java security warnings | One click in Settings > Advanced Security | Free for public repositories; little use for a mod |
 
 ## 8. Details and sources
@@ -181,3 +190,5 @@ Options that are not set up, because each is your decision:
 - ModDevGradle run types: <https://docs.neoforged.net/toolchain/docs/plugins/mdg/>
 - GitHub rulesets, available rules: <https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets>
 - Claude Code GitHub Actions (AI review option): <https://code.claude.com/docs/en/github-actions>
+- Removing an installed GitHub App: <https://docs.github.com/en/apps/using-github-apps/reviewing-and-modifying-installed-github-apps>
+- Automatic Copilot code review setting: <https://docs.github.com/en/copilot/how-tos/copilot-on-github/set-up-copilot/configure-automatic-review>
