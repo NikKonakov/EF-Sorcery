@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.cemoves;
 
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import java.util.List;
 import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -19,11 +20,12 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
  * <p>
  * Lets a Sorcerer hold Epic Fight's guard with bare hands, and with anything in the hand that is
  * not a weapon: bread, a torch, a block, a pickaxe. So CE Guard (step 6.1) can be used without a
- * weapon, and the block does not stop working because something ended up in the hand. It adds no
- * animation of its own: it points at three clips Epic Fight already has (its greatsword guard) and plays them at run
- * time. Nothing from Epic Fight is copied into this mod. When the Divergent Fist moveset gets its
- * own guard clips, the clips in the moveset win over this stand-in; the fallback for plain items
- * and tools then needs a clip of its own, or stays on these.
+ * weapon, and the block does not stop working because something ended up in the hand. The pose
+ * and the recoil are this mod's TEMPORARY cross guard clips (see the end of this comment); the
+ * guard break is a clip Epic Fight already has, played at run time. Nothing from Epic Fight is
+ * copied into this mod. When the Divergent Fist moveset gets its own guard clips, the clips in
+ * the moveset win over this stand-in; the fallback for plain items and tools then needs a clip
+ * of its own, or stays on these.
  * <p>
  * Why it is needed (read in Epic Fight 21.17.3, {@code skill/guard/GuardSkill.java}): the guard
  * can be held only when the weapon's moveset has a guard clip, or when the guard skill lists the
@@ -63,12 +65,16 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
  *       Suggested id {@code biped/skill/divergent_fist_guard_break}. Epic Fight's common one
  *       can stay if no own clip is made.</li>
  * </ul>
- * Until then the stand-in plays Epic Fight's greatsword guard. No shipped guard has crossed
- * forearms. The joint positions of all seven shipped guard poses were computed from the clip
- * files and compared (Dec 20): in the greatsword guard both forearms come up and the hands meet
- * in front of the face, which is the nearest to the X. The sword guard uses one arm, the dual
- * sword guard holds the arms apart and forward (the author's screenshot), the longsword guard
- * puts both fists beside the right ear, the spear guard holds one hand low and one high.
+ * <b>Until then: the temporary cross (the author asked for it on Dec 20).</b> No guard that
+ * Epic Fight ships has crossed forearms: its greatsword guard was tried and the hands only meet
+ * in front of the face. So the pose and the recoil are two clips of this mod,
+ * {@code biped/skill/cross_guard_temp} and {@code biped/skill/cross_guard_temp_hit}. They are a
+ * static pose and a four-key recoil computed from a pose table by
+ * {@code tools/cross-guard/make_cross_guard.py}, not hand-made animation: change the table,
+ * run the script, and the two files are written again. The guard break still plays Epic Fight's
+ * common stagger. The animation owner's clips replace all of this through the three methods at
+ * the bottom of the class; the two clip files, their data file, their two lines in
+ * {@code registry/SorceryAnimations} and the script are then deleted.
  */
 public final class BareHandGuard {
     private BareHandGuard() {}
@@ -133,14 +139,14 @@ public final class BareHandGuard {
 
     // The three clips of the stand-in. To put the real clips in, change these three lines.
 
-    /** The pose while the guard is held. */
+    /** The pose while the guard is held: the temporary cross. */
     private static AnimationAccessor<? extends StaticAnimation> guardPose() {
-        return Animations.GREATSWORD_GUARD;
+        return SorceryAnimations.TEMP_CROSS_GUARD;
     }
 
-    /** The recoil when a hit is blocked. */
+    /** The recoil when a hit is blocked: the temporary cross, pushed back. */
     private static AnimationAccessor<? extends StaticAnimation> guardHit() {
-        return Animations.GREATSWORD_GUARD_HIT;
+        return SorceryAnimations.TEMP_CROSS_GUARD_HIT;
     }
 
     /** The stagger when the guard breaks. */
