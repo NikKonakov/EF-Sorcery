@@ -49,7 +49,7 @@ Default: do not merge while a check is red, and still run "Test on your PC" befo
 | `animations` | A registered Epic Fight clip with no file, or a clip with unsorted keys | The move does not play, or plays wrong |
 | `sounds-particles` | A registered sound missing from `sounds.json`, a particle with no file | Silence, or an invisible effect |
 | `data-ids` | A typo in an id inside a tag, loot table or loot modifier | A Cursed mob drops nothing or stops being undead |
-| `sides` | Common code that uses a client-only class | Single player works, a dedicated server crashes |
+| `sides` | Common code that uses a client-only class, or one of the mod's own `client` classes. Reviewed exceptions are listed in `ALLOWED_CLIENT_USES` at the top of `check_repo.py` | Single player works, a dedicated server crashes |
 | `known-traps` | A trap from `AGENTS.md`: `setModifiedDamage`, the placeholder namespace `efsorcery` | Damage changes that do nothing |
 | `mod-metadata` | A broken `neoforge.mods.toml` or `pack.mcmeta` | The mod does not load |
 | `committed-files` | `CLAUDE.local.md`, `run/`, logs, jars, files over 5 MB, merge conflict markers, Russian text | Private or generated files in a public repository |
@@ -61,6 +61,8 @@ Run the same rules on your PC or in a cloud session, in a few seconds:
 ```bash
 python3 tools/ci/check_repo.py
 ```
+
+It needs Python 3.11 or newer. On Windows the command is `python tools\ci\check_repo.py`.
 
 ## 3. When a check is red
 
@@ -108,6 +110,12 @@ Open **Settings > Rules > Rulesets > Default** and set:
 | Require branches to be up to date before merging | Off | With it on, every merge forces every other open pull request to update first |
 
 Then press **Save changes**. Type each check name into the search box; a name shows up there once the check has run, and all three have run on `main`.
+
+Three things change once the ruleset is active:
+
+- Nothing can be pushed straight to `main` any more, from your PC or from GitHub's web editor. A tick in the roadmap or a line in `docs/ai-notes.md` goes into the next pull request.
+- If a check cannot run at all, for example a download server is down for hours, set Enforcement status back to Disabled, merge, and set it to Active again.
+- Keep all three names in the list. `server-start` is skipped when `build` fails, and GitHub counts a skipped check as passed, so `server-start` alone would let a broken build through.
 
 ## 6. Add a GameTest
 
@@ -172,15 +180,16 @@ Options that are not set up, because each is the author's decision:
 |---|---|
 | `.github/workflows/build.yml` | The workflow: jobs `build`, `static-checks`, `server-start` |
 | `tools/ci/check_repo.py` | The 12 rules. One function per rule, named `check_<rule>` |
-| `tools/ci/test_check_repo.py` | 30 tests that break a small fake mod once per rule and expect the rule to notice |
+| `tools/ci/test_check_repo.py` | 33 tests that break a small fake mod once per rule and expect the rule to notice |
 | `tools/ci/test_summary.py` | Writes the unit test table on the Summary page |
-| `tools/ci/check_server_log.py` | Reads the server log: at least one GameTest ran, no error about the mod |
+| `tools/ci/check_server_log.py` | Reads the server log: at least one GameTest ran, names each failed GameTest, no error about the mod |
+| `tools/ci/test_check_server_log.py` | 4 tests of that reader, on log lines copied from real runs |
 | `tools/ci/gradle_retry.sh` | Runs Gradle again when a download server refuses the runner |
 | `tools/ci/make_empty_structure.py` | Wrote `data/epicfight_sorcery/structure/empty.nbt`, the 3x3x3 air cube the GameTests run in |
 
 **Limits**
 
-- `static-checks` reads files; it does not run the game. It knows the usual patterns of this repository (`DeferredRegister`, `nextAccessor`, `fromNamespaceAndPath`). An id that the code builds from parts at run time is not followed. The unit tests `BookLangTest` and `DataFilesTest` cover those.
+- `static-checks` reads files; it does not run the game. It knows the usual patterns of this repository (`DeferredRegister`, `nextAccessor`, `fromNamespaceAndPath`). An id that the code builds from parts at run time is not followed. The unit tests `BookLangTest` and `DataFilesTest` cover the book's keys and the Cursed mobs' files; a run-time key that neither test lists is checked by nobody.
 - `server-start` uses NeoForge's game test server. It needs no EULA file and stops by itself. It loads the same dev-only mods as `runServer`.
 - A check proves that something is not broken in a known way. It does not prove that a feature works.
 

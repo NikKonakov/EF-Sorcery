@@ -26,7 +26,7 @@ The step is done when every "Done when" item of its row is met or named as unmet
 
 Where a pull request template exists, fill it in and keep these four parts inside it.
 
-Cloud sessions cannot reach the NeoForge and Modrinth Maven hosts, so `./gradlew build` only works on the author's PC or in CI. A cloud session type-checks what it can and reports "Not built". `tools/ci/check_repo.py` needs only Python, so a cloud session runs it before every push. The pull request's own checks (`build`, `static-checks`, `server-start`) are the real build: read them after you push and fix what is red.
+Cloud sessions cannot reach the NeoForge and Modrinth Maven hosts, so `./gradlew build` only works on the author's PC or in CI. A cloud session type-checks what it can and reports "Not built". The commands of the `static-checks` job need only Python 3.11 or newer, so a cloud session runs them before every push: `python3 tools/ci/check_repo.py`, `python3 tools/clean_animations.py --check src/main/resources/assets/epicfight_sorcery/animmodels`, and, after a change under `tools/ci/`, `python3 tools/ci/test_check_repo.py` and `python3 tools/ci/test_check_server_log.py`. The pull request's own checks (`build`, `static-checks`, `server-start`) are the real build: read them after you push and fix what is red.
 
 ## Working with the author
 
@@ -37,7 +37,7 @@ Cloud sessions cannot reach the NeoForge and Modrinth Maven hosts, so `./gradlew
 
 ## Code rules
 
-- **The server decides, the client draws.** Game state changes on the server. Client code sits in a `client` package behind a client-only entry point, so a dedicated server never loads it.
+- **The server decides, the client draws.** Game state changes on the server. Client code sits in a `client` package behind a client-only entry point, so a dedicated server never loads it. One exception: a method that Epic Fight makes a common class override with client types in its signature, such as `Skill.drawOnGui`. Its body only calls a helper in `client/`, and the file with the classes it names goes into `ALLOWED_CLIENT_USES` in `tools/ci/check_repo.py` in the same pull request, for the author to review.
 - **Sorcery state lives in the mod's own player data** (a NeoForge data attachment, from step 1.2) and reaches clients through the mod's own payload. Read and change it through `data/SorceryPlayers`: `get(serverPlayer)` is the server's `SorceryData`, `view(player)` is the read-only copy that also works on clients. A setter marks the data changed and the player tick sends it, so features send no packets for it. A new saved field goes into `SorceryData.CODEC` and `debugFill()`; `SorceryDataTest` fails if either is missed. One codec group holds at most 16 fields and 14 are used; put related fields into a nested record before the limit.
 - **Every tunable gameplay number is a config value** in `config/SorceryConfig` (from step 1.5), a server config and the mod's only config file. Add the key to `SorceryConfigTest` too. Call `get()` on a value only while a world is running. A display-only setting of one player, such as a HUD position, belongs in a client config, which the mod does not have yet.
 - **One `/sorcery` command.** `command/SorceryCommand` is the only class that registers `/sorcery`. A new subcommand goes there and carries the operator check, like the others.

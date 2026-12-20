@@ -5,6 +5,8 @@
 GameTest fails. Two things it does not notice:
 
   1. The server ran no GameTest at all. Then "0 tests failed" means nothing.
+     This script also names each failed GameTest with its message, so the
+     Summary page says which test failed without reading the whole log.
   2. The server logged an error about this mod and carried on. Minecraft does
      that for most broken data files: it logs "Couldn't parse data file ..."
      and starts without the loot table, recipe or tag.
@@ -25,6 +27,10 @@ OURS = ("epicfight_sorcery", "com.sorcery.")
 # A log entry starts with "[time] [thread/LEVEL]"; the lines after it (a stack trace) belong to it.
 ENTRY_START = re.compile(r"^\[[^\]]*\] \[[^\]]*/(?P<level>[A-Z]+)\]")
 TESTS_PASSED = re.compile(r"All (\d+) required tests passed")
+TESTS_FAILED = re.compile(r"(\d+) required tests failed")
+# The line the game logs for one failed test, as seen in a real run:
+# "throwawayfailingtest failed at -10498745, -60, -5307434! <message>".
+TEST_FAILURE = re.compile(r"\]: (\S+) failed(?: at [-\d, ]+)?! (.*)")
 # Errors every fresh server logs. They say nothing about any mod.
 HARMLESS = (
     "Failed to load properties from file: server.properties",  # the file does not exist before the first start
@@ -43,23 +49,28 @@ def read_entries(text):
     return entries
 
 
-def main():
-    path = Path(sys.argv[1] if len(sys.argv) > 1 else "run/logs/latest.log")
-    if not path.is_file():
-        print("::error::%s does not exist: the server did not get far enough to write a log. Read the step above." % path)
-        return 1
-    entries = read_entries(path.read_text(encoding="utf-8", errors="replace"))
+def judge(log_text):
+    """Reads the text of a server log. Returns (problems, lines of the report); no problems means clean."""
+    entries = read_entries(log_text)
 
     passed = [int(m.group(1)) for _, text in entries for m in [TESTS_PASSED.search(text)] if m]
+    failed_tests = [m.groups() for _, text in entries for m in [TEST_FAILURE.search(text)] if m]
+    some_failed = failed_tests or any(TESTS_FAILED.search(text) for _, text in entries)
+    # A failed test has its own line in the report below, so it is not counted as an error of a mod.
     errors = [text for level, text in entries
-              if level in ("ERROR", "FATAL") and not any(known in text for known in HARMLESS)]
+              if level in ("ERROR", "FATAL") and not TEST_FAILURE.search(text)
+              and not any(known in text for known in HARMLESS)]
     ours = [text for text in errors if any(mark in text for mark in OURS)]
     others = [text for text in errors if text not in ours]
     warnings = [text for level, text in entries if level == "WARN" and any(mark in text for mark in OURS)]
 
     problems = []
-    if not passed or passed[-1] < 1:
-        problems.append("No GameTest ran. The log has no line \"All N required tests passed\" with N of 1 or more.")
+    if some_failed:
+        names = "; ".join("%s (%s)" % (name, message.strip()) for name, message in failed_tests) or "see the log"
+        problems.append("%d GameTest(s) failed: %s" % (len(failed_tests) or 1, names))
+    elif not passed or passed[-1] < 1:
+        problems.append("No GameTest ran. The server stopped before the tests, or the mod has none. "
+                        "Read the errors below and the output of the step above.")
     if ours:
         problems.append("The server logged %d error(s) about this mod." % len(ours))
 
@@ -75,6 +86,16 @@ def main():
     if others:
         lines += ["", "%d error(s) in the log are not about this mod and do not fail the check. First lines:" % len(others), "", "```"]
         lines += [text.splitlines()[0][:300] for text in others[:10]] + ["```"]
+
+    return problems, lines
+
+
+def main():
+    path = Path(sys.argv[1] if len(sys.argv) > 1 else "run/logs/latest.log")
+    if not path.is_file():
+        print("::error::%s does not exist: the server did not get far enough to write a log. Read the step above." % path)
+        return 1
+    problems, lines = judge(path.read_text(encoding="utf-8", errors="replace"))
 
     print("\n".join(lines))
     if os.environ.get("GITHUB_ACTIONS") == "true":
