@@ -58,4 +58,13 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<CombatState>> COMBAT_STATE =
         REGISTRY.register("combat_state", () -> AttachmentType.builder(() -> new CombatState()).build());
+
+    /**
+     * {@code epicfight_sorcery:charge_key_held}: on the server, whether a player holds the Charge
+     * key right now (roadmap step 2.6). Use {@link com.sorcery.epicfightsorcery.ce.BufferCharge}
+     * to read and set it. Unsaved and not copied on death: after a relog or a respawn the key
+     * counts as released until the client says it is down.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> CHARGE_KEY_HELD =
+        REGISTRY.register("charge_key_held", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
 }

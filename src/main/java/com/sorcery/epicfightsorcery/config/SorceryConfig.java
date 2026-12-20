@@ -12,7 +12,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * defaults come from section 12 of the game design doc, so a balance change needs no rebuild.
  * The Cursed mob strength, awakening and Reinforcement keys were added by milestone M5, and the
  * cursed energy capacity, reserve, charge cost and out-of-combat charge speed by step 2.1, and
- * the two combat keys by step 2.2. None
+ * the two combat keys by step 2.2 and the charged hit's bonus by step 2.6. None
  * of those is in the design doc's list yet; {@code SorceryConfigTest} names them.
  * <p>
  * This is a NeoForge <b>server</b> config: the file is {@code config/epicfight_sorcery-server.toml},
@@ -57,6 +57,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue BUFFER_CHARGE_SPEED_IN_COMBAT;
     public static final ModConfigSpec.DoubleValue BUFFER_CHARGE_SPEED_OUT_OF_COMBAT;
     public static final ModConfigSpec.DoubleValue BUFFER_CE_COST_FULL;
+    public static final ModConfigSpec.DoubleValue BUFFER_CHARGED_HIT_BONUS;
 
     // ---- combat: what counts as a real fight (step 2.2; not in the design doc's key list yet) ----
     public static final ModConfigSpec.DoubleValue COMBAT_NEAR_RADIUS;
@@ -176,6 +177,10 @@ public final class SorceryConfig {
             .comment("Cursed energy it costs to charge an empty Buffer to full. A part of the Buffer costs that part of it.",
                 "0 makes charging free. Not in the design doc. Playtest value: first guess.")
             .defineInRange("ceCostFull", 20.0, 0.0, 100000.0));
+        BUFFER_CHARGED_HIT_BONUS = track(builder
+            .comment("Extra damage of the hit that spends a full Buffer, as a share of the hit's own damage. 1.0 = +100%, double damage.",
+                "A part-full Buffer gives that part of it. Not in the design doc. Playtest value: first guess.")
+            .defineInRange("chargedHitBonus", 1.0, 0.0, 100.0));
         builder.pop();
 
         builder.comment("What counts as a real fight. A fight with a mob starts when that mob attacks the player.").push("combat");
@@ -351,7 +356,8 @@ public final class SorceryConfig {
             BUFFER_LEAK_PER_SECOND.get().floatValue(),
             BUFFER_CHARGE_SPEED_IN_COMBAT.get().floatValue(),
             BUFFER_CHARGE_SPEED_OUT_OF_COMBAT.get().floatValue(),
-            BUFFER_CE_COST_FULL.get().floatValue());
+            BUFFER_CE_COST_FULL.get().floatValue(),
+            BUFFER_CHARGED_HIT_BONUS.get().floatValue());
     }
 
     /** Every config value, in file order. */

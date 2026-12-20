@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.ce.BufferCharge;
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
@@ -203,6 +204,68 @@ public final class FightRulesGameTests {
         zombie.discard();
         cow.discard();
         fromSpawner.discard();
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * The Buffer in a running server (step 2.6): holding the Charge key fills it from the
+     * cursed energy pool, a Human cannot charge, a Buffer left alone leaks, and one hit spends
+     * all of it for the multiplier the config gives.
+     * <p>
+     * No key is pressed and no punch is thrown: the test calls the same methods the key packet,
+     * the player tick and Epic Fight's hook call. That the key reaches the server and that the
+     * hook fires shows only in game.
+     */
+    @GameTest(template = "empty")
+    public static void theBufferChargesLeaksAndIsSpentOnOneHit(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-buffer-test");
+        SorceryData data = SorceryPlayers.get(player);
+        CeTuning tuning = SorceryConfig.ceTuning();
+        helper.assertTrue(tuning.chargedHitBonus() == SorceryConfig.BUFFER_CHARGED_HIT_BONUS.get().floatValue(),
+            "buffer.chargedHitBonus did not reach the CE numbers");
+
+        // A Human who holds the key charges nothing.
+        BufferCharge.setKeyHeld(player, true);
+        helper.assertTrue(BufferCharge.isCharging(player), "the held Charge key was not remembered");
+        BufferCharge.charge(player);
+        helper.assertTrue(data.getBuffer() == 0.0F, "a Human charged the Buffer");
+
+        // A Sorcerer out of combat: one tick moves a little cursed energy into the Buffer.
+        data.awaken();
+        data.setCursedEnergy(tuning.capacity());
+        BufferCharge.charge(player);
+        float oneTick = tuning.chargePerSecondOutOfCombat() / CeTuning.TICKS_PER_SECOND;
+        helper.assertTrue(Math.abs(data.getBuffer() - oneTick) < 0.0001F,
+            "one tick of charging gave a Buffer of " + data.getBuffer() + ", expected " + oneTick);
+        float paid = tuning.capacity() - data.getCursedEnergy();
+        helper.assertTrue(Math.abs(paid - oneTick * tuning.ceCostOfFullBuffer()) < 0.001F,
+            "one tick of charging cost " + paid + " cursed energy, expected " + oneTick * tuning.ceCostOfFullBuffer());
+
+        // With an empty pool the Buffer cannot grow.
+        data.setCursedEnergy(0.0F);
+        float before = data.getBuffer();
+        BufferCharge.charge(player);
+        helper.assertTrue(data.getBuffer() == before, "the Buffer grew with no cursed energy to pay for it");
+
+        // Released: a Buffer left alone leaks.
+        BufferCharge.setKeyHeld(player, false);
+        helper.assertTrue(!BufferCharge.isCharging(player), "the released Charge key still counts as held");
+        data.setBuffer(1.0F);
+        BufferCharge.leak(player, 20);
+        float afterLeak = Math.max(0.0F, 1.0F - tuning.bufferLeakPerSecond());
+        helper.assertTrue(Math.abs(data.getBuffer() - afterLeak) < 0.0001F,
+            "after one second a full Buffer is " + data.getBuffer() + ", expected " + afterLeak);
+
+        // One hit spends everything. The stand-in player wears no armor and holds nothing.
+        data.setBuffer(1.0F);
+        float multiplier = BufferCharge.spendOnHit(player);
+        float expected = 1.0F + tuning.chargedHitBonus();
+        helper.assertTrue(Math.abs(multiplier - expected) < 0.0001F,
+            "a full Buffer multiplies the hit by " + multiplier + ", expected " + expected);
+        helper.assertTrue(data.getBuffer() == 0.0F, "the Buffer is not empty after the charged hit");
+        helper.assertTrue(BufferCharge.spendOnHit(player) == 1.0F, "an empty Buffer made a hit stronger");
+
         data.reset();
         helper.succeed();
     }

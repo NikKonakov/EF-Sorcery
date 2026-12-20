@@ -19,6 +19,7 @@ package com.sorcery.epicfightsorcery.ce;
  * @param chargePerSecondInCombat    {@code buffer.chargeSpeedInCombat}: share of a full Buffer charged per second in combat
  * @param chargePerSecondOutOfCombat {@code buffer.chargeSpeedOutOfCombat}: the same, out of combat
  * @param ceCostOfFullBuffer         {@code buffer.ceCostFull}: cursed energy it costs to charge an empty Buffer to full
+ * @param chargedHitBonus            {@code buffer.chargedHitBonus}: extra damage of a hit that spends a full Buffer; 1.0 means +100%
  */
 public record CeTuning(
     int armorFreePoints,
@@ -32,7 +33,8 @@ public record CeTuning(
     float bufferLeakPerSecond,
     float chargePerSecondInCombat,
     float chargePerSecondOutOfCombat,
-    float ceCostOfFullBuffer) {
+    float ceCostOfFullBuffer,
+    float chargedHitBonus) {
 
     /** Game ticks in one second. Per-second config values are divided by this for one tick. */
     public static final int TICKS_PER_SECOND = 20;

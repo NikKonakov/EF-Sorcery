@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.network;
 
+import com.sorcery.epicfightsorcery.ce.BufferCharge;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.feat.FeatNetwork;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -29,6 +30,8 @@ public final class SorceryPayloads {
         registrar.playToClient(SorceryStatePayload.TYPE, SorceryStatePayload.STREAM_CODEC, SorceryPayloads::handleState);
         // Step 2.3: "you earned this feat", which shows the toast.
         FeatNetwork.register(registrar);
+        // Step 2.6: "the Charge key went down or came up", from a client to the server.
+        BufferCharge.registerPayloads(registrar);
     }
 
     /**

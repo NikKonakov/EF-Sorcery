@@ -31,7 +31,8 @@ class CeModelTest {
             0.02F,  // Buffer leak per second
             0.5F,   // Buffer charge per second in combat
             0.25F,  // Buffer charge per second out of combat
-            20.0F); // CE cost of a full Buffer
+            20.0F,  // CE cost of a full Buffer
+            1.0F);  // extra damage of a hit with a full Buffer: 1.0 = +100%
     }
 
     // =====================================================================
@@ -356,7 +357,7 @@ class CeModelTest {
 
     @Test
     void aCostOfZeroMakesChargingFree() {
-        CeTuning free = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.05F, 100.0F, 20.0F, 0.02F, 0.5F, 0.25F, 0.0F);
+        CeTuning free = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.05F, 100.0F, 20.0F, 0.02F, 0.5F, 0.25F, 0.0F, 1.0F);
         CeModel.Charge charge = CeModel.chargeTick(0.0F, 0.0F, true, free);
         assertEquals(0.025F, charge.buffer(), CLOSE);
         assertEquals(0.0F, charge.cursedEnergy(), 0.0F);
@@ -392,7 +393,54 @@ class CeModelTest {
 
     @Test
     void aLeakOfZeroKeepsTheBufferForGood() {
-        CeTuning noLeak = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.05F, 100.0F, 20.0F, 0.0F, 0.5F, 0.25F, 20.0F);
+        CeTuning noLeak = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.05F, 100.0F, 20.0F, 0.0F, 0.5F, 0.25F, 20.0F, 1.0F);
         assertEquals(0.5F, CeModel.leakTick(0.5F, noLeak), 0.0F);
+    }
+
+    @Test
+    void oneSecondOfLeakInOneStepGivesTheSameAsTwentyTicks() {
+        // The game leaks once a second and not every tick, to send fewer updates (step 2.6).
+        float tickByTick = 0.5F;
+        for (int tick = 0; tick < 20; tick++) {
+            tickByTick = CeModel.leakTick(tickByTick, DEFAULTS);
+        }
+        assertEquals(0.48F, CeModel.leak(0.5F, 20, DEFAULTS), CLOSE);
+        assertEquals(tickByTick, CeModel.leak(0.5F, 20, DEFAULTS), CLOSE);
+        assertEquals(0.0F, CeModel.leak(0.01F, 20, DEFAULTS), 0.0F);
+        assertEquals(0.5F, CeModel.leak(0.5F, 0, DEFAULTS), 0.0F);
+    }
+
+    // =====================================================================
+    // The charged hit: the whole Buffer on one hit (step 2.6)
+    // =====================================================================
+
+    @Test
+    void aHitWithAFullBufferDealsDoubleDamage() {
+        assertEquals(2.0F, CeModel.chargedHitMultiplier(1.0F, 1.0F, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void aHitWithHalfABufferDealsHalfOfTheBonus() {
+        assertEquals(1.5F, CeModel.chargedHitMultiplier(0.5F, 1.0F, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void aHitWithAnEmptyBufferIsAnOrdinaryHit() {
+        assertEquals(1.0F, CeModel.chargedHitMultiplier(0.0F, 1.0F, DEFAULTS), 0.0F);
+    }
+
+    @Test
+    void heavyArmorWeakensTheChargedHitButNeverBelowAnOrdinaryHit() {
+        float diamond = CeModel.armorStrength(20, DEFAULTS);
+        // 30% of the bonus is left: +30% damage instead of +100%.
+        assertEquals(1.3F, CeModel.chargedHitMultiplier(1.0F, diamond, DEFAULTS), CLOSE);
+        assertEquals(1.0F, CeModel.chargedHitMultiplier(1.0F, 0.0F, DEFAULTS), 0.0F);
+    }
+
+    @Test
+    void aBrokenBufferValueNeverLowersOrExplodesTheDamage() {
+        assertEquals(1.0F, CeModel.chargedHitMultiplier(Float.NaN, 1.0F, DEFAULTS), 0.0F);
+        assertEquals(1.0F, CeModel.chargedHitMultiplier(-1.0F, 1.0F, DEFAULTS), 0.0F);
+        assertEquals(2.0F, CeModel.chargedHitMultiplier(7.0F, 1.0F, DEFAULTS), CLOSE);
     }
 }

@@ -171,7 +171,29 @@ public final class CeModel {
 
     /** One tick of a Buffer that is not being charged: it leaks slowly and never drops below empty. */
     public static float leakTick(float buffer, CeTuning tuning) {
-        return Math.max(0.0F, buffer - perTick(tuning.bufferLeakPerSecond()));
+        return leak(buffer, 1, tuning);
+    }
+
+    /** The same leak over several ticks in one step. The game calls it once a second with {@code ticks = 20}. */
+    public static float leak(float buffer, int ticks, CeTuning tuning) {
+        if (ticks <= 0) {
+            return buffer;
+        }
+        return Math.max(0.0F, buffer - perTick(tuning.bufferLeakPerSecond()) * ticks);
+    }
+
+    /**
+     * The number a charged hit's damage is multiplied by: the hit that spends the whole Buffer.
+     * <p>
+     * An empty Buffer gives 1 (an ordinary hit). A full one adds {@link CeTuning#chargedHitBonus}:
+     * with the default of 1.0 the hit deals double damage. Armor weakens the added part only, so
+     * a charged hit is never weaker than an ordinary one.
+     *
+     * @param buffer   the Buffer at the moment of the hit, 0 to 1
+     * @param strength {@link #armorStrength} of the Sorcerer
+     */
+    public static float chargedHitMultiplier(float buffer, float strength, CeTuning tuning) {
+        return 1.0F + clamp01(buffer) * Math.max(0.0F, tuning.chargedHitBonus()) * clamp01(strength);
     }
 
     // =====================================================================

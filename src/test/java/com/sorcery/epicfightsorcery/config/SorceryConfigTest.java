@@ -36,6 +36,8 @@ class SorceryConfigTest {
         // Added by step 2.1 as well.
         keys.put("buffer.chargeSpeedOutOfCombat", null);
         keys.put("buffer.ceCostFull", null);
+        // Added by step 2.6 (charged hit).
+        keys.put("buffer.chargedHitBonus", null);
         // Added by step 2.2 (combat tracker). Not in the design doc's section 12 yet; first guesses.
         keys.put("combat.nearRadius", null);
         keys.put("combat.memorySeconds", null);
