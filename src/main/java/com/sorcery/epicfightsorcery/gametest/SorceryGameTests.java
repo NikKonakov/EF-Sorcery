@@ -12,6 +12,8 @@ import net.minecraft.world.entity.EntityType;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.registry.entries.EpicFightSkills;
+import yesman.epicfight.world.capabilities.item.CapabilityItem;
 
 /**
  * Tests that run inside a real dedicated server, with no player and no window.
@@ -88,6 +90,23 @@ public final class SorceryGameTests {
         helper.assertTrue(staminaPerFullBuffer >= 0.0, "guard.staminaPerFullBuffer is negative: " + staminaPerFullBuffer);
         double hpFraction = SorceryConfig.GUARD_FEAT_HP_FRACTION.get();
         helper.assertTrue(hpFraction >= 0.0 && hpFraction <= 1.0, "guard.feat.hpFraction is outside 0 to 1: " + hpFraction);
+        helper.succeed();
+    }
+
+    /**
+     * Epic Fight's guard accepts bare hands (the stand-in in {@code cemoves/BareHandGuard}).
+     * <p>
+     * The stand-in changes each guard skill while Epic Fight builds it, and that works only if
+     * the mod's listener was registered before the skills were built. Nothing fails loudly when
+     * it is late: a Sorcerer simply cannot raise the guard without a weapon. This test reads the
+     * finished skill in a running server. "Fist" is the weapon category of an empty hand. All
+     * guard skills go through the same listener, so the plain guard speaks for the others.
+     */
+    @GameTest(template = "empty")
+    public static void guardAcceptsBareHands(GameTestHelper helper) {
+        helper.assertTrue(
+            EpicFightSkills.GUARD.get().getAvailableWeaponCategories().contains(CapabilityItem.WeaponCategories.FIST),
+            "Epic Fight's guard skill does not list the fist category: the bare-hand stand-in was not applied");
         helper.succeed();
     }
 

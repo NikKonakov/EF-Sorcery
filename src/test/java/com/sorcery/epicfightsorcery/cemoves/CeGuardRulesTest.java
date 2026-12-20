@@ -204,6 +204,32 @@ class CeGuardRulesTest {
         assertTrue(BookFeats.ALL.contains(CeGuardRules.FEAT));
     }
 
+    @Test
+    void aSorcererWithEmptyHandsMayGuard() {
+        assertTrue(CeGuardRules.mayGuardBareHanded(true, true, true));
+    }
+
+    @Test
+    void aSorcererHoldingAPlainItemMayNotGuard() {
+        // Bread or a torch: Epic Fight knows nothing about it, and the hand is not empty.
+        assertFalse(CeGuardRules.mayGuardBareHanded(true, true, false));
+    }
+
+    @Test
+    void aSorcererWithAFistWeaponMayGuard() {
+        // A weapon of the "fist" kind that Epic Fight knows, such as the Divergent Fist preset.
+        assertTrue(CeGuardRules.mayGuardBareHanded(true, false, false));
+        assertTrue(CeGuardRules.mayGuardBareHanded(true, false, true));
+    }
+
+    @Test
+    void aHumanMayNeverGuardBareHanded() {
+        assertFalse(CeGuardRules.mayGuardBareHanded(false, true, true));
+        assertFalse(CeGuardRules.mayGuardBareHanded(false, true, false));
+        assertFalse(CeGuardRules.mayGuardBareHanded(false, false, false));
+        assertFalse(CeGuardRules.mayGuardBareHanded(false, false, true));
+    }
+
     private static SorceryData sorcererWithCeGuard() {
         SorceryData data = new SorceryData();
         data.awaken();
