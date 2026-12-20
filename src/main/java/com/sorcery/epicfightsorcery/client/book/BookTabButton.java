@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.book;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
 
@@ -24,7 +25,11 @@ final class BookTabButton extends AbstractButton {
         this.tab = tab;
         this.selected = selected;
         this.action = action;
-        this.setTooltip(Tooltip.create(this.getMessage()));
+        // The tooltip: the tab's name, and under it one grey line that says what the tab is for.
+        this.setTooltip(Tooltip.create(Component.empty()
+                .append(this.getMessage())
+                .append("\n")
+                .append(Component.translatable(tab.hintKey()).withStyle(ChatFormatting.GRAY))));
     }
 
     @Override

@@ -2,17 +2,16 @@ package com.sorcery.epicfightsorcery;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -29,17 +28,26 @@ class DataFilesTest {
 
     private static final String MOD = "epicfight_sorcery";
 
+    /**
+     * The mod's resource folder, relative to the project folder that Gradle runs the tests in.
+     * The files are read from disk and not from the classpath, because vanilla has files of the
+     * same name (for example tags/entity_type/zombies.json) and the classpath may hand back those.
+     */
+    private static final Path RESOURCES = Path.of("src", "main", "resources");
+
+    private static Path file(String path) {
+        return RESOURCES.resolve(path.substring(1));
+    }
+
     private static JsonObject json(String path) throws IOException {
-        try (InputStream in = DataFilesTest.class.getResourceAsStream(path)) {
-            assertNotNull(in, "missing file: " + path);
-            try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
-                return JsonParser.parseReader(reader).getAsJsonObject();
-            }
+        assertTrue(Files.isRegularFile(file(path)), "missing file: " + file(path));
+        try (Reader reader = Files.newBufferedReader(file(path), StandardCharsets.UTF_8)) {
+            return JsonParser.parseReader(reader).getAsJsonObject();
         }
     }
 
     private static boolean exists(String path) {
-        return DataFilesTest.class.getResource(path) != null;
+        return Files.isRegularFile(file(path));
     }
 
     private static List<String> values(String tagPath) throws IOException {

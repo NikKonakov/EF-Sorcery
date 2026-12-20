@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.awakening.Awakening;
 import com.sorcery.epicfightsorcery.awakening.Reinforcement;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorceryItems;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import yesman.epicfight.api.event.EpicFightEventHooks;
@@ -34,7 +35,9 @@ public final class SorceryWorld {
         EpicFightEventHooks.Entity.MODIFY_ATTACK_DAMAGE.registerEvent(Reinforcement::onModifyAttackDamage);
 
         // NeoForge.EVENT_BUS carries events of the running game.
-        NeoForge.EVENT_BUS.addListener(CursedSpawns::onFinalizeSpawn);
-        NeoForge.EVENT_BUS.addListener(Awakening::onLivingDeath);
+        // LOWEST = after every other mod's listeners. A spawn that another mod vetoes, or a
+        // death that another mod cancels (a revive), has then already been settled.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CursedSpawns::onFinalizeSpawn);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Awakening::onLivingDeath);
     }
 }

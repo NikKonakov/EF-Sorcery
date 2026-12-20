@@ -40,7 +40,7 @@ class BookStateTest {
         assertEquals(TechniqueStage.NONE, book.stage());
         assertEquals(BookFeats.ALL.size(), book.feats().size());
         assertEquals(0, book.doneFeatCount());
-        assertFalse(book.hasNew(), "a new player gets no \"!\" icon");
+        assertTrue(book.hasNew(), "a new player gets the \"!\" icon until they open the book once");
     }
 
     @Test
@@ -87,6 +87,8 @@ class BookStateTest {
     @Test
     void newProgressShowsTheBadgeUntilTheBookIsOpened() {
         SorceryData data = new SorceryData();
+        data.markBookSeen();
+        assertFalse(bookOf(data).hasNew());
 
         data.grantFeat(CE_GUARD_FEAT);
         assertTrue(bookOf(data).hasNew());

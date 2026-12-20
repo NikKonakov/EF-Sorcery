@@ -2,11 +2,14 @@ package com.sorcery.epicfightsorcery.item;
 
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
@@ -32,6 +35,14 @@ public class CursedRelicItem extends Item {
 
     public CursedRelicItem(Properties properties) {
         super(properties);
+    }
+
+    /** The grey line under the item's name. It tells a new player what the relic is for. */
+    @Override
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents,
+            TooltipFlag tooltipFlag) {
+        tooltipComponents.add(Component.translatable("item.epicfight_sorcery.cursed_relic.tooltip")
+                .withStyle(ChatFormatting.GRAY));
     }
 
     @Override
