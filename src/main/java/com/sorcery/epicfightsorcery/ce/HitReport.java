@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.ce;
 
 import com.sorcery.epicfightsorcery.awakening.Reinforcement;
+import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -56,6 +57,8 @@ public final class HitReport {
         }
 
         if (charged != null) {
+            // Temporary stand-in for the presentation side's hit effect.
+            ChargeEffects.chargedHit(target, charged.bufferSpent());
             // "true" puts the line above the hotbar instead of into the chat.
             player.displayClientMessage(Component.translatable("message.epicfight_sorcery.charged_hit",
                 oneDecimal(damage), oneDecimal(charged.extraDamage()), percent(charged.bufferSpent())), true);
@@ -93,7 +96,11 @@ public final class HitReport {
         } else {
             line.append("Not charged: the Buffer was empty. ");
         }
-        return line.append("Cursed energy ").append(oneDecimal(ceBefore)).append(" -> ").append(oneDecimal(ceAfter)).append('.').toString();
+        line.append("Cursed energy ").append(oneDecimal(ceBefore)).append(" -> ").append(oneDecimal(ceAfter)).append(". ");
+        // The combat label and the regeneration rule follow this answer.
+        return line.append(CombatTracker.isInCombat(player)
+            ? "Real fight: yes."
+            : "Real fight: no (it starts when a mob attacks you; never in creative mode).").toString();
     }
 
     private static String carrierName(CeModel.Carrier carrier) {

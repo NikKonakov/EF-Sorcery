@@ -16,8 +16,10 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
+import yesman.epicfight.api.event.types.player.TogglePlayerModeEvent;
 import yesman.epicfight.api.utils.math.ValueModifier;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 import yesman.epicfight.world.capabilities.item.CapabilityItem;
 import yesman.epicfight.world.capabilities.item.WeaponCategory;
 
@@ -25,6 +27,9 @@ import yesman.epicfight.world.capabilities.item.WeaponCategory;
  * The Buffer in the running game (roadmap step 2.6): holding the Charge key moves cursed energy
  * into the Buffer, a Buffer that is left alone leaks slowly, and the next melee hit spends all
  * of it for extra damage, in Epic Fight's battle mode and outside it.
+ * <p>
+ * A Sorcerer who enters battle mode also gets a small charge at once, at the usual price
+ * ({@link #enterBattleMode}).
  * <p>
  * Like {@link CursedEnergy}, this class only connects the game to {@link CeModel}. Everything
  * runs on the server. The client's part is one packet, "key down" or "key up".
@@ -44,6 +49,9 @@ public final class BufferCharge {
         // LOWEST makes this listener run after Epic Fight's own, which applies Reinforcement
         // to the same event, so the charge is always added last.
         gameBus.addListener(EventPriority.LOWEST, BufferCharge::beforeVanillaHitDealt);
+        // Epic Fight posts this when a player switches between vanilla mode and battle mode,
+        // on the client and on the server.
+        EpicFightEventHooks.Player.TOGGLE_MODE.registerEvent(BufferCharge::onModeToggled);
     }
 
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
@@ -102,11 +110,52 @@ public final class BufferCharge {
         if (!data.isSorcerer()) {
             return;
         }
+        float before = data.getBuffer();
         CeModel.Charge charged = CeModel.chargeTick(
-            data.getBuffer(), data.getCursedEnergy(), CombatTracker.isInCombat(player), SorceryConfig.ceTuning());
+            before, data.getCursedEnergy(), CombatTracker.isInCombat(player), SorceryConfig.ceTuning());
         // Both setters do nothing when the value did not change, so a full Buffer sends no updates.
         data.setBuffer(charged.buffer());
         data.setCursedEnergy(charged.cursedEnergy());
+        // What everybody sees: an aura while the Buffer grows, a burst when it becomes full.
+        ChargeEffects.charging(player, CeModel.chargeLook(before, charged.buffer()));
+    }
+
+    // =====================================================================
+    // The small charge on entering battle mode
+    // =====================================================================
+
+    /** A player switched mode. Only the switch into battle mode, on the server, matters here. */
+    private static void onModeToggled(TogglePlayerModeEvent event) {
+        if (event.getPlayerMode() == PlayerPatch.PlayerMode.EPICFIGHT
+                && event.getPlayerPatch().getOriginal() instanceof ServerPlayer player) {
+            enterBattleMode(player);
+        }
+    }
+
+    /**
+     * A Sorcerer who enters battle mode charges the fists a little: the Buffer is raised to
+     * {@code buffer.battleModeCharge}, paid from the pool at the price of any charge.
+     * <p>
+     * The Buffer is raised to a level, not by an amount, so switching the mode off and on again
+     * gives nothing more, and every bit of it costs cursed energy.
+     *
+     * @return true when the Buffer grew
+     */
+    public static boolean enterBattleMode(ServerPlayer player) {
+        SorceryData data = SorceryPlayers.get(player);
+        if (!data.isSorcerer() || !player.isAlive() || player.isSpectator()) {
+            return false;
+        }
+        float before = data.getBuffer();
+        float level = SorceryConfig.BUFFER_BATTLE_MODE_CHARGE.get().floatValue();
+        CeModel.Charge charged = CeModel.chargeUpTo(before, data.getCursedEnergy(), level, SorceryConfig.ceTuning());
+        if (!(charged.buffer() > before)) {
+            return false;
+        }
+        data.setBuffer(charged.buffer());
+        data.setCursedEnergy(charged.cursedEnergy());
+        ChargeEffects.battleModeCharge(player);
+        return true;
     }
 
     /** A Buffer that is not being charged leaks away slowly. */

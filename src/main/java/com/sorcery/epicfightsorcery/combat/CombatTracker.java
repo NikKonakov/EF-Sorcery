@@ -18,6 +18,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -48,6 +49,7 @@ public final class CombatTracker {
         gameBus.addListener(EventPriority.LOWEST, true, LivingIncomingDamageEvent.class, CombatTracker::onAttacked);
         gameBus.addListener(CombatTracker::onDamaged);
         gameBus.addListener(CombatTracker::onPlayerTick);
+        gameBus.addListener(CombatTracker::onChangedDimension);
     }
 
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
@@ -196,6 +198,18 @@ public final class CombatTracker {
         player.setData(SorceryAttachments.COMBAT_STATE_SENT, inCombat);
         PacketDistributor.sendToPlayer(player, new CombatStatePayload(inCombat));
         return true;
+    }
+
+    /**
+     * A player went through a portal. Their client builds a new player object for the new
+     * dimension, and what that client was told about the fight is gone with the old object. So
+     * the server forgets that it said anything, and {@link #tellClient} says it again on the
+     * next tick if a fight is still on.
+     */
+    private static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            player.setData(SorceryAttachments.COMBAT_STATE_SENT, false);
+        }
     }
 
     /**

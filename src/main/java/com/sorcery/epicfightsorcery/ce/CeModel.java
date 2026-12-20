@@ -177,8 +177,28 @@ public final class CeModel {
      */
     public static Charge chargeTick(float buffer, float cursedEnergy, boolean inCombat, CeTuning tuning) {
         float speed = inCombat ? tuning.chargePerSecondInCombat() : tuning.chargePerSecondOutOfCombat();
-        float step = Math.min(perTick(speed), 1.0F - buffer);
+        return chargeBy(buffer, cursedEnergy, Math.min(perTick(speed), 1.0F - buffer), tuning);
+    }
+
+    /**
+     * Raises the Buffer to {@code target} in one go, if it is below it, at the same price as
+     * charging with the key. A Buffer that already holds as much stays as it is, and a pool
+     * that cannot pay for all of it pays for what it can.
+     * <p>
+     * It is the small charge a Sorcerer gets on entering battle mode. Because the Buffer is
+     * raised to a level and not by an amount, and because it is paid for, switching the mode
+     * on and off again and again gains nothing.
+     *
+     * @param target the level to reach, 0 to 1
+     */
+    public static Charge chargeUpTo(float buffer, float cursedEnergy, float target, CeTuning tuning) {
+        return chargeBy(buffer, cursedEnergy, clamp01(target) - buffer, tuning);
+    }
+
+    /** Moves {@code step} of a full Buffer from the pool into the Buffer, or as much as the pool can pay for. */
+    private static Charge chargeBy(float buffer, float cursedEnergy, float step, CeTuning tuning) {
         if (!(step > 0.0F)) {
+            // Also true for NaN.
             return new Charge(buffer, cursedEnergy);
         }
         float fullPrice = tuning.ceCostOfFullBuffer();
@@ -194,6 +214,32 @@ public final class CeModel {
             return new Charge(buffer + affordable, 0.0F);
         }
         return new Charge(buffer + step, cursedEnergy - price);
+    }
+
+    /** What a tick of holding the Charge key looks like to the people around: the rule behind the charging aura. */
+    public enum ChargeLook {
+        /** Nothing is charging: the key does nothing, for example because the pool is empty. */
+        NONE,
+        /** The Buffer grew and is not full yet. */
+        CHARGING,
+        /** This tick filled the Buffer. It happens once per charge. */
+        JUST_FULL,
+        /** The Buffer was full already and the key is still held. */
+        FULL
+    }
+
+    /**
+     * Compares the Buffer before and after one tick of {@link #chargeTick}.
+     * <p>
+     * The look follows what really happened, not the key: a held key with an empty pool charges
+     * nothing, so it shows nothing.
+     */
+    public static ChargeLook chargeLook(float bufferBefore, float bufferAfter) {
+        if (bufferAfter >= 1.0F) {
+            return bufferBefore < 1.0F ? ChargeLook.JUST_FULL : ChargeLook.FULL;
+        }
+        // Both comparisons are false for NaN, which ends as NONE.
+        return bufferAfter > bufferBefore ? ChargeLook.CHARGING : ChargeLook.NONE;
     }
 
     /** One tick of a Buffer that is not being charged: it leaks slowly and never drops below empty. */

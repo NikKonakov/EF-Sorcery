@@ -30,8 +30,8 @@ class CeModelTest {
             100.0F, // capacity
             30.0F,  // reserve
             0.02F,  // Buffer leak per second
-            0.5F,   // Buffer charge per second in combat
-            0.25F,  // Buffer charge per second out of combat
+            1.0F,   // Buffer charge per second in combat
+            0.5F,   // Buffer charge per second out of combat
             20.0F,  // CE cost of a full Buffer
             6.0F);  // damage a fist hit with a full Buffer adds
     }
@@ -317,22 +317,22 @@ class CeModelTest {
 
     @Test
     void oneTickOfChargingInCombatMovesCursedEnergyIntoTheBuffer() {
-        // 0.5 of the Buffer per second is 0.025 per tick; a full Buffer costs 20 CE, so 0.5 CE.
+        // A whole Buffer per second is 0.05 per tick; a full Buffer costs 20 CE, so 1 CE.
         CeModel.Charge charge = CeModel.chargeTick(0.0F, 50.0F, true, DEFAULTS);
-        assertEquals(0.025F, charge.buffer(), CLOSE);
-        assertEquals(49.5F, charge.cursedEnergy(), CLOSE);
+        assertEquals(0.05F, charge.buffer(), CLOSE);
+        assertEquals(49.0F, charge.cursedEnergy(), CLOSE);
     }
 
     @Test
     void chargingIsFasterInCombatThanOutOfCombat() {
         float inCombat = CeModel.chargeTick(0.0F, 50.0F, true, DEFAULTS).buffer();
         float outOfCombat = CeModel.chargeTick(0.0F, 50.0F, false, DEFAULTS).buffer();
-        assertEquals(0.0125F, outOfCombat, CLOSE);
+        assertEquals(0.025F, outOfCombat, CLOSE);
         assertTrue(inCombat > outOfCombat);
     }
 
     @Test
-    void aFullChargeTakesTwoSecondsInCombatAndCostsTheFullPrice() {
+    void aFullChargeTakesOneSecondInCombatAndCostsTheFullPrice() {
         float buffer = 0.0F;
         float cursedEnergy = 50.0F;
         int ticks = 0;
@@ -343,7 +343,8 @@ class CeModelTest {
             ticks++;
         }
         assertEquals(1.0F, buffer, 0.0F);
-        assertTrue(ticks >= 40 && ticks <= 41, "took " + ticks + " ticks");
+        // It was two seconds until the author found the charge slow in play.
+        assertTrue(ticks >= 20 && ticks <= 21, "took " + ticks + " ticks");
         assertEquals(30.0F, cursedEnergy, 0.001F);
     }
 
@@ -356,7 +357,7 @@ class CeModelTest {
 
     @Test
     void theLastTickOfAChargeTakesOnlyWhatStillFits() {
-        // 0.99 full: only 0.01 of the Buffer is missing, which costs 0.2 CE and not 0.5.
+        // 0.99 full: only 0.01 of the Buffer is missing, which costs 0.2 CE and not 1.
         CeModel.Charge charge = CeModel.chargeTick(0.99F, 50.0F, true, DEFAULTS);
         assertEquals(1.0F, charge.buffer(), 0.0F);
         assertEquals(49.8F, charge.cursedEnergy(), CLOSE);
@@ -394,6 +395,110 @@ class CeModelTest {
         CeModel.Charge charge = CeModel.chargeTick(0.0F, 0.0F, true, free);
         assertEquals(0.025F, charge.buffer(), CLOSE);
         assertEquals(0.0F, charge.cursedEnergy(), 0.0F);
+    }
+
+    // =====================================================================
+    // The small charge on entering battle mode
+    // (added after the author's play-test of milestone M2)
+    // =====================================================================
+
+    @Test
+    void enteringBattleModeRaisesAnEmptyBufferToTheLevelAndPaysForIt() {
+        // A quarter of a Buffer costs a quarter of 20.
+        CeModel.Charge charge = CeModel.chargeUpTo(0.0F, 50.0F, 0.25F, DEFAULTS);
+        assertEquals(0.25F, charge.buffer(), CLOSE);
+        assertEquals(45.0F, charge.cursedEnergy(), CLOSE);
+    }
+
+    @Test
+    void switchingTheModeOnAgainGivesNothingMore() {
+        CeModel.Charge first = CeModel.chargeUpTo(0.0F, 50.0F, 0.25F, DEFAULTS);
+        CeModel.Charge second = CeModel.chargeUpTo(first.buffer(), first.cursedEnergy(), 0.25F, DEFAULTS);
+        assertEquals(first.buffer(), second.buffer(), 0.0F);
+        assertEquals(first.cursedEnergy(), second.cursedEnergy(), 0.0F);
+    }
+
+    @Test
+    void aBufferAboveTheLevelIsLeftAlone() {
+        CeModel.Charge charge = CeModel.chargeUpTo(0.6F, 50.0F, 0.25F, DEFAULTS);
+        assertEquals(0.6F, charge.buffer(), 0.0F);
+        assertEquals(50.0F, charge.cursedEnergy(), 0.0F);
+    }
+
+    @Test
+    void aPartlyChargedBufferPaysOnlyForTheMissingPart() {
+        // 0.1 is there, 0.15 is missing: 3 CE.
+        CeModel.Charge charge = CeModel.chargeUpTo(0.1F, 50.0F, 0.25F, DEFAULTS);
+        assertEquals(0.25F, charge.buffer(), CLOSE);
+        assertEquals(47.0F, charge.cursedEnergy(), CLOSE);
+    }
+
+    @Test
+    void anEmptyPoolGivesNoChargeAndASmallPoolGivesWhatItCanPayFor() {
+        CeModel.Charge none = CeModel.chargeUpTo(0.0F, 0.0F, 0.25F, DEFAULTS);
+        assertEquals(0.0F, none.buffer(), 0.0F);
+        assertEquals(0.0F, none.cursedEnergy(), 0.0F);
+
+        // 2 CE pay for a tenth of the Buffer.
+        CeModel.Charge some = CeModel.chargeUpTo(0.0F, 2.0F, 0.25F, DEFAULTS);
+        assertEquals(0.1F, some.buffer(), CLOSE);
+        assertEquals(0.0F, some.cursedEnergy(), 0.0F);
+    }
+
+    @Test
+    void aBrokenLevelNeverLowersTheBufferOrOverfillsIt() {
+        assertEquals(0.4F, CeModel.chargeUpTo(0.4F, 50.0F, -1.0F, DEFAULTS).buffer(), 0.0F);
+        assertEquals(0.4F, CeModel.chargeUpTo(0.4F, 50.0F, Float.NaN, DEFAULTS).buffer(), 0.0F);
+        assertEquals(1.0F, CeModel.chargeUpTo(0.4F, 50.0F, 9.0F, DEFAULTS).buffer(), CLOSE);
+    }
+
+    // =====================================================================
+    // What charging looks like: the rule behind the charging aura
+    // (added after the author's play-test of milestone M2)
+    // =====================================================================
+
+    @Test
+    void aBufferThatGrowsLooksLikeCharging() {
+        assertEquals(CeModel.ChargeLook.CHARGING, CeModel.chargeLook(0.2F, 0.25F));
+    }
+
+    @Test
+    void theTickThatFillsTheBufferLooksDifferentFromHoldingAFullOne() {
+        assertEquals(CeModel.ChargeLook.JUST_FULL, CeModel.chargeLook(0.95F, 1.0F));
+        assertEquals(CeModel.ChargeLook.FULL, CeModel.chargeLook(1.0F, 1.0F));
+    }
+
+    @Test
+    void aBufferThatCannotGrowShowsNothing() {
+        // The key is held but the pool is empty: nothing is charging, so nothing is shown.
+        assertEquals(CeModel.ChargeLook.NONE, CeModel.chargeLook(0.3F, 0.3F));
+        assertEquals(CeModel.ChargeLook.NONE, CeModel.chargeLook(0.0F, 0.0F));
+        assertEquals(CeModel.ChargeLook.NONE, CeModel.chargeLook(Float.NaN, Float.NaN));
+    }
+
+    @Test
+    void chargingThroughAWholeBufferShowsEachLookInOrder() {
+        float buffer = 0.0F;
+        float cursedEnergy = 50.0F;
+        boolean sawCharging = false;
+        int justFull = 0;
+        for (int tick = 0; tick < 40; tick++) {
+            CeModel.Charge charge = CeModel.chargeTick(buffer, cursedEnergy, true, DEFAULTS);
+            CeModel.ChargeLook look = CeModel.chargeLook(buffer, charge.buffer());
+            if (look == CeModel.ChargeLook.CHARGING) {
+                assertEquals(0, justFull, "the Buffer charged again after it was full");
+                sawCharging = true;
+            } else if (look == CeModel.ChargeLook.JUST_FULL) {
+                justFull++;
+            } else {
+                assertEquals(CeModel.ChargeLook.FULL, look);
+                assertEquals(1, justFull, "a full Buffer was held before the tick that filled it");
+            }
+            buffer = charge.buffer();
+            cursedEnergy = charge.cursedEnergy();
+        }
+        assertTrue(sawCharging);
+        assertEquals(1, justFull, "the Buffer must become full exactly once");
     }
 
     // =====================================================================

@@ -258,6 +258,17 @@ public final class FightRulesGameTests {
         helper.assertTrue(Math.abs(paid - oneTick * tuning.ceCostOfFullBuffer()) < 0.001F,
             "one tick of charging cost " + paid + " cursed energy, expected " + oneTick * tuning.ceCostOfFullBuffer());
 
+        // The last tick of a charge fills the Buffer, and a full Buffer takes nothing more. These
+        // two ticks also run the temporary particle effects of a full Buffer in a real level.
+        data.setBuffer(0.999F);
+        BufferCharge.charge(player);
+        helper.assertTrue(data.getBuffer() >= 1.0F, "the last tick of charging left the Buffer at " + data.getBuffer());
+        float poolAtFull = data.getCursedEnergy();
+        BufferCharge.charge(player);
+        helper.assertTrue(data.getBuffer() == 1.0F && data.getCursedEnergy() == poolAtFull,
+            "holding the key on a full Buffer changed the Buffer or the pool");
+        data.setBuffer(0.25F);
+
         // With an empty pool the Buffer cannot grow.
         data.setCursedEnergy(0.0F);
         float before = data.getBuffer();
@@ -368,6 +379,51 @@ public final class FightRulesGameTests {
         helper.assertTrue(data.getCursedEnergy() == pool && data.isSorcerer(), "death took cursed energy or the path");
 
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * A Sorcerer who enters battle mode gets a small charge: the Buffer is raised to the
+     * config's level and paid for, a Human gets nothing, and entering again gives nothing more.
+     * <p>
+     * No key is pressed: the test calls the method Epic Fight's mode hook calls. That the hook
+     * fires when the player switches mode shows only in game.
+     */
+    @GameTest(template = "empty")
+    public static void enteringBattleModeChargesTheBufferALittle(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-battle-mode-test");
+        SorceryData data = SorceryPlayers.get(player);
+        CeTuning tuning = SorceryConfig.ceTuning();
+        float level = SorceryConfig.BUFFER_BATTLE_MODE_CHARGE.get().floatValue();
+
+        helper.assertTrue(!BufferCharge.enterBattleMode(player) && data.getBuffer() == 0.0F,
+            "a Human got a charge on entering battle mode");
+
+        data.awaken();
+        data.setCursedEnergy(tuning.capacity());
+        boolean charged = BufferCharge.enterBattleMode(player);
+        helper.assertTrue(charged == (level > 0.0F), "entering battle mode answered " + charged + " for a level of " + level);
+        helper.assertTrue(Math.abs(data.getBuffer() - level) < 0.0001F,
+            "entering battle mode left the Buffer at " + data.getBuffer() + ", expected " + level);
+        float paid = tuning.capacity() - data.getCursedEnergy();
+        helper.assertTrue(Math.abs(paid - level * tuning.ceCostOfFullBuffer()) < 0.001F,
+            "the charge cost " + paid + " cursed energy, expected " + level * tuning.ceCostOfFullBuffer());
+
+        // Off and on again: nothing more, and nothing more to pay.
+        float poolAfter = data.getCursedEnergy();
+        helper.assertTrue(!BufferCharge.enterBattleMode(player), "entering battle mode twice charged twice");
+        helper.assertTrue(data.getCursedEnergy() == poolAfter, "entering battle mode twice cost cursed energy twice");
+
+        // A Buffer that holds more is left alone, and an empty pool gives nothing.
+        data.setBuffer(1.0F);
+        helper.assertTrue(!BufferCharge.enterBattleMode(player) && data.getBuffer() == 1.0F,
+            "entering battle mode changed a full Buffer");
+        data.setBuffer(0.0F);
+        data.setCursedEnergy(0.0F);
+        helper.assertTrue(!BufferCharge.enterBattleMode(player) && data.getBuffer() == 0.0F,
+            "entering battle mode charged the Buffer from an empty pool");
+
         data.reset();
         helper.succeed();
     }
