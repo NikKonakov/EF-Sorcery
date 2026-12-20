@@ -498,8 +498,8 @@ def check_sides(repo, report):
     """Code outside a "client" package does not use client-only classes.
 
     A dedicated server has no screens, keys or renderer. Common code that
-    imports one of those classes crashes the server with NoClassDefFoundError,
-    while single player keeps working, so it is easy to miss.
+    uses one of those classes crashes the server, while single player keeps
+    working, so it is easy to miss.
     """
     client_only = ("net.minecraft.client.", "com.mojang.blaze3d.", "net.neoforged.neoforge.client.", "yesman.epicfight.client.")
     own_client = re.compile(r"com\.sorcery\.\w+\.client\.")
@@ -513,14 +513,16 @@ def check_sides(repo, report):
             class_name = "%s.%s" % (java.package, Path(java.path).stem)
             touches_game_client[class_name] = [i for i in java.imports if i.startswith(client_only)]
 
+    # Finds a client-only class wherever the code names it: in an import or written out in full.
+    anywhere = re.compile(r"\b(?:%s)[\w.]*" % "|".join(re.escape(prefix) for prefix in client_only))
     for java in repo.java:
         if in_client_package(java):
             continue
+        for used in sorted(set(anywhere.findall(java.code))):
+            report.error(java.path, "uses the client-only class %s; move this code into a client package" % used,
+                         java.line_of(used))
         for imported in java.imports:
-            if imported.startswith(client_only):
-                report.error(java.path, "imports the client-only class %s; move this code into a client package" % imported,
-                             java.line_of(imported))
-            elif own_client.match(imported) and touches_game_client.get(imported):
+            if own_client.match(imported) and touches_game_client.get(imported):
                 report.error(java.path, "imports %s, which itself uses client-only classes (%s); a dedicated server would crash"
                              % (imported, touches_game_client[imported][0]), java.line_of(imported))
 

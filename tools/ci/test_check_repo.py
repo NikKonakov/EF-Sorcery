@@ -210,6 +210,10 @@ class CheckRepoTest(unittest.TestCase):
         code = "package com.sorcery.epicfightsorcery.book;\nimport net.minecraft.client.Minecraft;\nclass Extra { }"
         self.expect("sides", "client-only class net.minecraft.client.Minecraft", {JAVA + "book/Extra.java": code})
 
+    def test_sides_common_code_names_a_client_class_in_full(self):
+        code = "package com.sorcery.epicfightsorcery.book;\nclass Extra { Object mc = net.minecraft.client.Minecraft.getInstance(); }"
+        self.expect("sides", "client-only class net.minecraft.client.Minecraft", {JAVA + "book/Extra.java": code})
+
     def test_sides_common_code_imports_own_class_that_uses_the_client(self):
         code = "package com.sorcery.epicfightsorcery.book;\nimport com.sorcery.epicfightsorcery.client.book.BookScreen;\nclass Extra { }"
         self.expect("sides", "dedicated server would crash", {JAVA + "book/Extra.java": code})
