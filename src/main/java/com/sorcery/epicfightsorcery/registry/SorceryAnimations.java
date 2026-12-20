@@ -71,6 +71,13 @@ public final class SorceryAnimations {
     public static AnimationAccessor<StaticAnimation> DIVERGENT_FIST_IDLE;
     public static AnimationAccessor<MovementAnimation> DIVERGENT_FIST_RUN;
 
+    // Lab clips: motion studies made by the presentation agent (Codex), checkpoint 01.
+    // No moveset uses them. They exist so each one can be watched in game with /epicfight animator play
+    // before anyone decides to keep it. docs/codex-intake.md has the table and the test steps.
+    public static AnimationAccessor<AttackAnimation> LAB_FOLDING_REACH;
+    public static AnimationAccessor<AttackAnimation> LAB_BRACED_SWEEP;
+    public static AnimationAccessor<AttackAnimation> LAB_STEP_IN_CROSS;
+
     /** Mod bus listener. Epic Fight fires this event once while mods are being constructed. */
     public static void registerAnimations(AnimationRegistryEvent event) {
         event.newBuilder(EpicFightSorcery.MOD_ID, SorceryAnimations::build);
@@ -158,5 +165,30 @@ public final class SorceryAnimations {
         // Layers and joint masks for this clip are in biped/living/data/divergent_fist_run.json.
         DIVERGENT_FIST_RUN = builder.nextAccessor("biped/living/divergent_fist_run", (accessor) ->
             new MovementAnimation(0.1F, true, accessor, Armatures.BIPED));
+
+        // The three lab clips are registered last, so the ids Epic Fight gives the clips above do not move.
+        // Their hit windows were measured from the fist path of each clip (docs/codex-intake.md, section 6)
+        // and are a first guess for the in-game check, not tuned values.
+
+        // Long left reach out of a coil. The left fist is within 15% of its full reach from 0.42 to 0.60 s.
+        LAB_FOLDING_REACH = builder.nextAccessor("biped/lab/folding_reach", (accessor) ->
+            new AttackAnimation(0.1F, 0.3F, 0.4F, 0.6F, 0.8F, null, Armatures.BIPED.get().toolL, accessor, Armatures.BIPED)
+                .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
+                .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT.get())
+                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, Animations.ReusableSources.CONSTANT_ONE));
+
+        // Wide right swing over a planted left leg. The right fist crosses the body from 0.50 to 0.72 s.
+        LAB_BRACED_SWEEP = builder.nextAccessor("biped/lab/braced_sweep", (accessor) ->
+            new AttackAnimation(0.1F, 0.37F, 0.52F, 0.7F, 1.05F, null, Armatures.BIPED.get().toolR, accessor, Armatures.BIPED)
+                .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
+                .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT.get())
+                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, Animations.ReusableSources.CONSTANT_ONE));
+
+        // Short right straight with a step. The clip moves the body 0.32 blocks forward; the fist is out from 0.2 to 0.28 s.
+        LAB_STEP_IN_CROSS = builder.nextAccessor("biped/lab/step_in_cross", (accessor) ->
+            new AttackAnimation(0.08F, 0.1F, 0.2F, 0.28F, 0.42F, null, Armatures.BIPED.get().toolR, accessor, Armatures.BIPED)
+                .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
+                .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT.get())
+                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, Animations.ReusableSources.CONSTANT_ONE));
     }
 }
