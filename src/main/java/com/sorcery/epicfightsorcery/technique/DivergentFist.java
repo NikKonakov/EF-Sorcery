@@ -98,6 +98,20 @@ public final class DivergentFist {
     /** The second impacts that are on their way. */
     private static final Map<ServerPlayer, DelayedQueue<Pending>> WAITING = new WeakHashMap<>();
 
+    /** True only while {@link #strike} is dealing the second impact's damage. */
+    private static boolean striking;
+
+    /**
+     * True while the damage being worked out right now is a second impact and not a punch.
+     * <p>
+     * {@code Reinforcement} asks this. Epic Fight runs the attacker's base-damage hook for every
+     * damage a player causes, not only for attacks (VanillaEntityEventHooks.onCalculateDamagePre),
+     * so without this question Reinforcement would add its fist bonus to the second impact too.
+     */
+    public static boolean isStriking() {
+        return striking;
+    }
+
     /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
     public static void register(IEventBus gameBus) {
         // Epic Fight posts this on the server after an attack of its battle mode has dealt its damage.
@@ -279,8 +293,14 @@ public final class DivergentFist {
             // (AttackAnimation.java:241-245); the second impact does the same.
             int invulnerableBefore = target.invulnerableTime;
             target.invulnerableTime = 0;
-            landed = target.hurt(source, damage);
-            target.invulnerableTime = invulnerableBefore;
+            striking = true;
+            try {
+                landed = target.hurt(source, damage);
+            } finally {
+                // "finally" runs even if hurt() throws, so the flag can never stay switched on.
+                striking = false;
+                target.invulnerableTime = invulnerableBefore;
+            }
         }
         float dealt = Math.max(0.0F, healthBefore - target.getHealth());
         boolean killed = !target.isAlive();

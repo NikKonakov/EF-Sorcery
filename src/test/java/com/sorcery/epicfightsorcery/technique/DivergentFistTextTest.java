@@ -46,8 +46,8 @@ class DivergentFistTextTest {
     @Test
     void theImpactLineGivesTheDamageAndTheStun() {
         assertEquals(
-            "[hits] Divergent Fist second impact on Zombie: 4.9 damage dealt (4.0 before the target's armor and your Reinforcement). The target is stunned.",
-            DivergentFistText.impact("Zombie", 4.92F, 4.0F, true, false));
+            "[hits] Divergent Fist second impact on Zombie: 3.9 damage dealt (4.0 before the target's armor). The target is stunned.",
+            DivergentFistText.impact("Zombie", 3.94F, 4.0F, true, false));
         assertTrue(DivergentFistText.impact("Zombie", 3.0F, 4.0F, false, true).endsWith("It killed the target."));
     }
 }

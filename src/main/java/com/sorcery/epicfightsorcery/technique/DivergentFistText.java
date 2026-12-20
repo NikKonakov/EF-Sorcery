@@ -39,7 +39,7 @@ public final class DivergentFistText {
     public static String impact(String targetName, float dealt, float planned, boolean stunned, boolean killed) {
         String end = killed ? "It killed the target." : stunned ? "The target is stunned." : "No stun: the target cannot be stunned right now.";
         return PREFIX + " second impact on " + targetName + ": " + oneDecimal(dealt) + " damage dealt ("
-            + oneDecimal(planned) + " before the target's armor and your Reinforcement). " + end;
+            + oneDecimal(planned) + " before the target's armor). " + end;
     }
 
     static int percent(float fraction) {

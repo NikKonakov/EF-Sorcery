@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import net.minecraft.server.level.ServerPlayer;
 import javax.annotation.Nullable;
 import yesman.epicfight.api.event.types.entity.ModifyBaseDamageEvent;
@@ -36,6 +37,12 @@ public final class Reinforcement {
      */
     public static void onModifyAttackDamage(ModifyBaseDamageEvent event) {
         if (!(event.getEntityPatch().getOriginal() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (DivergentFist.isStriking()) {
+            // Epic Fight also asks for the "base damage" of the technique's second impact,
+            // because the player causes it. That impact is not a punch: its number is
+            // divergent.impactDamage, and Reinforcement leaves it alone.
             return;
         }
         ValueModifier modifier = fistModifier(player);
