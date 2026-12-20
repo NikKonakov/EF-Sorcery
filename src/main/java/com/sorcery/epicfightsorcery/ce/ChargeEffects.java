@@ -18,14 +18,15 @@ import net.minecraft.world.entity.LivingEntity;
  *       pulled toward the fists;</li>
  *   <li>the moment the Buffer becomes full: a burst of sparks at the fists, then small blue
  *       flames for as long as the key is held;</li>
- *   <li>the small charge on entering battle mode: one short pull of particles to the fists;</li>
+ *   <li>the stance on entering battle mode: the same aura while the Sorcerer stands still,
+ *       and one strong pull of particles to the fists when the charge is given;</li>
  *   <li>a charged hit that lands: a burst on the target, bigger for a fuller Buffer.</li>
  * </ul>
  * Everything is sent by the server ({@code ServerLevel.sendParticles}), so the player and
  * everybody within 32 blocks see the same thing, and the client needs no code and no packet of
  * the mod's own. That is also why it is plain: the server can only say "these particles, here".
  * <p>
- * The four methods are the four moments. Whoever replaces this class keeps the calls in
+ * The five methods are the five moments. Whoever replaces this class keeps the calls in
  * {@link BufferCharge} and {@link HitReport} and changes what they do.
  */
 public final class ChargeEffects {
@@ -69,8 +70,16 @@ public final class ChargeEffects {
         }
     }
 
-    /** A Sorcerer entered battle mode and the Buffer took its small charge. */
-    public static void battleModeCharge(ServerPlayer player) {
+    /**
+     * One tick of the stance's wind-up: a Sorcerer entered battle mode and stands still, and the
+     * stance is about to charge the Buffer. It looks like charging with the key.
+     */
+    public static void stanceWindup(ServerPlayer player) {
+        charging(player, CeModel.ChargeLook.CHARGING);
+    }
+
+    /** The stance is complete and the Buffer took its small charge. */
+    public static void stanceCharged(ServerPlayer player) {
         if (hidden(player)) {
             return;
         }

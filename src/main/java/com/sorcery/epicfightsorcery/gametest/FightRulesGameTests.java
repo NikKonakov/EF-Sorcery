@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.ce.BufferCharge;
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
+import com.sorcery.epicfightsorcery.ce.StanceWindup;
 import com.sorcery.epicfightsorcery.ce.WeaponTuning;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -25,6 +26,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Silverfish;
@@ -384,48 +387,121 @@ public final class FightRulesGameTests {
     }
 
     /**
-     * A Sorcerer who enters battle mode gets a small charge: the Buffer is raised to the
-     * config's level and paid for, a Human gets nothing, and entering again gives nothing more.
+     * The stance a Sorcerer takes on entering battle mode: the game slows the player for the
+     * config's time and then raises the Buffer to the config's level for free. A Human takes no
+     * stance, there is none when the Buffer holds the level already, it can be taken again to
+     * refill a spent Buffer, and losing health cancels it. The slow-down is gone in every case.
      * <p>
-     * No key is pressed: the test calls the method Epic Fight's mode hook calls. That the hook
-     * fires when the player switches mode shows only in game.
+     * No key is pressed and nobody is hit: the test calls the methods Epic Fight's mode hook and
+     * the player tick call, and lowers the stand-in player's health by hand. That the hook fires
+     * when the player switches mode, and how the slow-down feels, shows only in game.
      */
     @GameTest(template = "empty")
-    public static void enteringBattleModeChargesTheBufferALittle(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-battle-mode-test");
+    public static void theBattleModeStanceSlowsThenChargesTheBuffer(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-stance-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning tuning = SorceryConfig.ceTuning();
         float level = SorceryConfig.BUFFER_BATTLE_MODE_CHARGE.get().floatValue();
+        int windupTicks = (int) Math.round(SorceryConfig.BUFFER_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
+        boolean slows = SorceryConfig.BUFFER_BATTLE_MODE_SLOW.get() > 0.0;
+        player.setHealth(player.getMaxHealth());
 
-        helper.assertTrue(!BufferCharge.enterBattleMode(player) && data.getBuffer() == 0.0F,
-            "a Human got a charge on entering battle mode");
+        helper.assertTrue(!BufferCharge.beginStance(player) && !BufferCharge.isInStanceWindup(player),
+            "a Human took the stance");
+        helper.assertTrue(!isSlowedByStance(player), "a Human was slowed");
 
         data.awaken();
         data.setCursedEnergy(tuning.capacity());
-        boolean charged = BufferCharge.enterBattleMode(player);
-        helper.assertTrue(charged == (level > 0.0F), "entering battle mode answered " + charged + " for a level of " + level);
+        if (!(level > 0.0F) || windupTicks < 2) {
+            // The config switched the stance off or made it instant: nothing more to check here.
+            data.reset();
+            helper.succeed();
+            return;
+        }
+
+        helper.assertTrue(BufferCharge.beginStance(player) && BufferCharge.isInStanceWindup(player),
+            "a Sorcerer could not take the stance");
+        helper.assertTrue(isSlowedByStance(player) == slows, "the stance's slow-down is " + isSlowedByStance(player));
+
+        // Until the last tick of the wind-up nothing is charged.
+        for (int tick = 1; tick < windupTicks; tick++) {
+            StanceWindup.Step step = BufferCharge.tickStance(player);
+            helper.assertTrue(step == StanceWindup.Step.WINDING, "tick " + tick + " of the wind-up answered " + step);
+        }
+        helper.assertTrue(data.getBuffer() == 0.0F, "the stance charged the Buffer before its time was up");
+        StanceWindup.Step last = BufferCharge.tickStance(player);
+        helper.assertTrue(last == StanceWindup.Step.DONE, "the last tick of the wind-up answered " + last);
         helper.assertTrue(Math.abs(data.getBuffer() - level) < 0.0001F,
-            "entering battle mode left the Buffer at " + data.getBuffer() + ", expected " + level);
-        float paid = tuning.capacity() - data.getCursedEnergy();
-        helper.assertTrue(Math.abs(paid - level * tuning.ceCostOfFullBuffer()) < 0.001F,
-            "the charge cost " + paid + " cursed energy, expected " + level * tuning.ceCostOfFullBuffer());
+            "the stance left the Buffer at " + data.getBuffer() + ", expected " + level);
+        helper.assertTrue(data.getCursedEnergy() == tuning.capacity(), "the stance took cursed energy from the pool");
+        helper.assertTrue(!BufferCharge.isInStanceWindup(player) && BufferCharge.tickStance(player) == StanceWindup.Step.IDLE,
+            "a completed stance went on");
+        helper.assertTrue(!isSlowedByStance(player), "the slow-down stayed after the stance was complete");
 
-        // Off and on again: nothing more, and nothing more to pay.
-        float poolAfter = data.getCursedEnergy();
-        helper.assertTrue(!BufferCharge.enterBattleMode(player), "entering battle mode twice charged twice");
-        helper.assertTrue(data.getCursedEnergy() == poolAfter, "entering battle mode twice cost cursed energy twice");
+        // With the charge still there, there is no stance and no slow-down.
+        helper.assertTrue(!BufferCharge.beginStance(player) && !isSlowedByStance(player),
+            "a Sorcerer whose Buffer holds the level already took the stance again");
 
-        // A Buffer that holds more is left alone, and an empty pool gives nothing.
-        data.setBuffer(1.0F);
-        helper.assertTrue(!BufferCharge.enterBattleMode(player) && data.getBuffer() == 1.0F,
-            "entering battle mode changed a full Buffer");
+        // Taken again after the charge was spent: the Buffer is refilled.
         data.setBuffer(0.0F);
-        data.setCursedEnergy(0.0F);
-        helper.assertTrue(!BufferCharge.enterBattleMode(player) && data.getBuffer() == 0.0F,
-            "entering battle mode charged the Buffer from an empty pool");
+        completeStance(player, windupTicks);
+        helper.assertTrue(Math.abs(data.getBuffer() - level) < 0.0001F, "the stance did not refill a spent Buffer");
 
+        // Losing health cancels the stance, with no charge, and the slow-down ends.
+        data.setBuffer(0.0F);
+        BufferCharge.beginStance(player);
+        BufferCharge.tickStance(player);
+        player.setHealth(player.getHealth() - 4.0F);
+        StanceWindup.Step hit = BufferCharge.tickStance(player);
+        helper.assertTrue(hit == StanceWindup.Step.CANCELLED, "losing health answered " + hit);
+        helper.assertTrue(data.getBuffer() == 0.0F && !BufferCharge.isInStanceWindup(player),
+            "a cancelled stance charged the Buffer or went on");
+        helper.assertTrue(!isSlowedByStance(player), "the slow-down stayed after the stance was cancelled");
+
+        player.setHealth(player.getMaxHealth());
         data.reset();
         helper.succeed();
+    }
+
+    private static boolean isSlowedByStance(ServerPlayer player) {
+        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        return speed != null && speed.hasModifier(BufferCharge.STANCE_SLOW_ID);
+    }
+
+    /**
+     * After the last fight, a mob that is after the player keeps them in combat: here, what
+     * "after the player" means in a running server. A zombie that has the player as its target
+     * and is close counts; the same zombie with no target, or too far away, does not.
+     * <p>
+     * The target is set by hand, and the stand-in player is moved to the zombie. That a real
+     * zombie picks a real player as its target, and that a death is noticed, shows only in game.
+     */
+    @GameTest(template = "empty")
+    public static void aMobThatIsAfterThePlayerIsAThreat(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-threat-test");
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        player.setPos(zombie.getX(), zombie.getY(), zombie.getZ());
+
+        helper.assertTrue(!CombatTracker.isThreatened(player, 15.0), "a zombie with no target counts as a threat");
+
+        zombie.setTarget(player);
+        helper.assertTrue(CombatTracker.isThreatened(player, 15.0), "a zombie that is after the player is no threat");
+        helper.assertTrue(!CombatTracker.isThreatened(player, 0.0), "a radius of 0 did not switch the check off");
+
+        player.setPos(zombie.getX() + 40.0, zombie.getY(), zombie.getZ());
+        helper.assertTrue(!CombatTracker.isThreatened(player, 15.0), "a zombie 40 blocks away counts as a threat");
+
+        zombie.discard();
+        helper.succeed();
+    }
+
+    /** Takes the stance and holds it until it is over. */
+    private static void completeStance(ServerPlayer player, int windupTicks) {
+        BufferCharge.beginStance(player);
+        // One tick more than needed does no harm: a stance that is over answers IDLE.
+        for (int tick = 0; tick <= windupTicks; tick++) {
+            BufferCharge.tickStance(player);
+        }
     }
 
     /**

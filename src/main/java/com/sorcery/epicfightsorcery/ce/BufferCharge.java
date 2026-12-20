@@ -1,12 +1,17 @@
 package com.sorcery.epicfightsorcery.ce;
 
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -28,8 +33,8 @@ import yesman.epicfight.world.capabilities.item.WeaponCategory;
  * into the Buffer, a Buffer that is left alone leaks slowly, and the next melee hit spends all
  * of it for extra damage, in Epic Fight's battle mode and outside it.
  * <p>
- * A Sorcerer who enters battle mode also gets a small charge at once, at the usual price
- * ({@link #enterBattleMode}).
+ * A Sorcerer who enters battle mode also takes a stance: they are slowed for a moment, and then
+ * the Buffer gets a small charge for free ({@link #beginStance}, {@link #tickStance}).
  * <p>
  * Like {@link CursedEnergy}, this class only connects the game to {@link CeModel}. Everything
  * runs on the server. The client's part is one packet, "key down" or "key up".
@@ -99,6 +104,7 @@ public final class BufferCharge {
         } else if (player.tickCount % LEAK_INTERVAL_TICKS == 0) {
             leak(player, LEAK_INTERVAL_TICKS);
         }
+        tickStance(player);
     }
 
     /**
@@ -121,41 +127,133 @@ public final class BufferCharge {
     }
 
     // =====================================================================
-    // The small charge on entering battle mode
+    // The stance on entering battle mode
     // =====================================================================
 
-    /** A player switched mode. Only the switch into battle mode, on the server, matters here. */
+    /** The name of the slow-down a player carries during the wind-up; removing it by this name ends it. */
+    public static final ResourceLocation STANCE_SLOW_ID =
+        ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "stance_windup");
+
+    /** A player switched mode, on the client or on the server. Only the server's player matters here. */
     private static void onModeToggled(TogglePlayerModeEvent event) {
-        if (event.getPlayerMode() == PlayerPatch.PlayerMode.EPICFIGHT
-                && event.getPlayerPatch().getOriginal() instanceof ServerPlayer player) {
-            enterBattleMode(player);
+        if (!(event.getPlayerPatch().getOriginal() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (event.getPlayerMode() == PlayerPatch.PlayerMode.EPICFIGHT) {
+            beginStance(player);
+        } else {
+            // Leaving battle mode gives the stance up.
+            stance(player).cancel();
+            setSlowed(player, false);
         }
     }
 
     /**
-     * A Sorcerer who enters battle mode charges the fists a little: the Buffer is raised to
-     * {@code buffer.battleModeCharge}, paid from the pool at the price of any charge.
+     * A Sorcerer who enters battle mode takes a stance to charge the fists: for
+     * {@code buffer.battleModeWindupSeconds} the game slows them by {@code buffer.battleModeSlow},
+     * and then the Buffer is charged a little ({@link #tickStance}). The stance may be taken
+     * again as often as the player likes.
      * <p>
-     * The Buffer is raised to a level, not by an amount, so switching the mode off and on again
-     * gives nothing more, and every bit of it costs cursed energy.
+     * There is no stance, and no slow-down, when it has nothing to give: the Buffer already
+     * holds {@code buffer.battleModeCharge} or more.
      *
-     * @return true when the Buffer grew
+     * @return true when the wind-up started; false for a Human, a dead player or a spectator,
+     *         and when the Buffer is full enough already
      */
-    public static boolean enterBattleMode(ServerPlayer player) {
+    public static boolean beginStance(ServerPlayer player) {
         SorceryData data = SorceryPlayers.get(player);
         if (!data.isSorcerer() || !player.isAlive() || player.isSpectator()) {
             return false;
         }
-        float before = data.getBuffer();
         float level = SorceryConfig.BUFFER_BATTLE_MODE_CHARGE.get().floatValue();
-        CeModel.Charge charged = CeModel.chargeUpTo(before, data.getCursedEnergy(), level, SorceryConfig.ceTuning());
-        if (!(charged.buffer() > before)) {
+        if (!(CeModel.raiseTo(data.getBuffer(), level) > data.getBuffer())) {
             return false;
         }
-        data.setBuffer(charged.buffer());
-        data.setCursedEnergy(charged.cursedEnergy());
-        ChargeEffects.battleModeCharge(player);
+        stance(player).begin(player.getHealth());
+        setSlowed(player, true);
         return true;
+    }
+
+    /**
+     * True while the player is winding the stance up: battle mode was entered, the time has not
+     * run out and the player has not been hit. This is the state a stance pose follows;
+     * {@link #stanceProgress} says how far it has come.
+     */
+    public static boolean isInStanceWindup(ServerPlayer player) {
+        return stance(player).isActive();
+    }
+
+    /** How far the wind-up has come, from 0 to 1; 0 when no stance is being taken. */
+    public static float stanceProgress(ServerPlayer player) {
+        return stance(player).progress(stanceWindupTicks());
+    }
+
+    /**
+     * One tick of the stance. While it lasts the player is slowed and shows the charging aura;
+     * when the time is up the Buffer is raised to {@code buffer.battleModeCharge}, for free.
+     * Being hit cancels it without a charge. Either way the slow-down ends.
+     *
+     * @return what this tick came to; {@code IDLE} when no stance is being taken
+     */
+    public static StanceWindup.Step tickStance(ServerPlayer player) {
+        StanceWindup stance = stance(player);
+        if (!stance.isActive()) {
+            // The usual case: nothing to do.
+            return StanceWindup.Step.IDLE;
+        }
+        SorceryData data = SorceryPlayers.get(player);
+        if (!data.isSorcerer() || !player.isAlive() || player.isSpectator()) {
+            stance.cancel();
+            setSlowed(player, false);
+            return StanceWindup.Step.CANCELLED;
+        }
+        StanceWindup.Step step = stance.tick(player.getHealth(), stanceWindupTicks());
+        if (step == StanceWindup.Step.WINDING) {
+            ChargeEffects.stanceWindup(player);
+            return step;
+        }
+        // Completed or cancelled: the player may move freely again.
+        setSlowed(player, false);
+        if (step == StanceWindup.Step.DONE) {
+            float before = data.getBuffer();
+            float after = CeModel.raiseTo(before, SorceryConfig.BUFFER_BATTLE_MODE_CHARGE.get().floatValue());
+            if (after > before) {
+                data.setBuffer(after);
+                ChargeEffects.stanceCharged(player);
+            }
+        }
+        return step;
+    }
+
+    /**
+     * Puts the wind-up's slow-down on the player or takes it off.
+     * <p>
+     * It is an attribute modifier on movement speed, the same mechanism as a Slowness potion,
+     * so the client slows down by itself and nothing has to be sent. "Transient" means the game
+     * does not save it: a player who logs out in the middle of a wind-up comes back at full speed.
+     */
+    private static void setSlowed(ServerPlayer player, boolean slowed) {
+        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null) {
+            return;
+        }
+        // Taken off first in every case: adding a modifier that is already there is an error.
+        speed.removeModifier(STANCE_SLOW_ID);
+        double slow = SorceryConfig.BUFFER_BATTLE_MODE_SLOW.get();
+        if (slowed && slow > 0.0) {
+            // ADD_MULTIPLIED_TOTAL with -0.8 leaves 20% of the final speed, whatever else changed it.
+            speed.addTransientModifier(
+                new AttributeModifier(STANCE_SLOW_ID, -slow, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+    }
+
+    private static int stanceWindupTicks() {
+        return (int) Math.round(SorceryConfig.BUFFER_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
+    }
+
+    private static StanceWindup stance(ServerPlayer player) {
+        // getData creates an empty one the first time it is asked, so this is never null.
+        return player.getData(SorceryAttachments.STANCE_WINDUP);
     }
 
     /** A Buffer that is not being charged leaks away slowly. */

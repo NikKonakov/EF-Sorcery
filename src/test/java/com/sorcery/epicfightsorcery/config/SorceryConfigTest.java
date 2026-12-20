@@ -40,11 +40,16 @@ class SorceryConfigTest {
         keys.put("buffer.ceCostFull", null);
         // Added by step 2.6 (charged hit).
         keys.put("buffer.chargedHitDamage", null);
-        // Added after the author's play-test of milestone M2: a small charge on entering battle mode.
+        // Added after the author's play-test of milestone M2: the stance on entering battle mode.
         keys.put("buffer.battleModeCharge", null);
+        keys.put("buffer.battleModeWindupSeconds", null);
+        keys.put("buffer.battleModeSlow", null);
         // Added by step 2.2 (combat tracker). Not in the design doc's section 12 yet; first guesses.
         keys.put("combat.nearRadius", null);
         keys.put("combat.memorySeconds", null);
+        // Added after the author's play-test of milestone M2: combat does not end on the tick of a kill.
+        keys.put("combat.lingerAfterKillSeconds", null);
+        keys.put("combat.threatRadius", null);
         keys.put("weapon.efficiency", null);
         keys.put("weapon.extraDurabilityLoss", null);
         // Added by step 2.7 (weapons). Not in the design doc's section 12 yet; first guesses.

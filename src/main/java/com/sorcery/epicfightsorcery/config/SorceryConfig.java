@@ -62,6 +62,10 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue BUFFER_CE_COST_FULL;
     public static final ModConfigSpec.DoubleValue BUFFER_CHARGED_HIT_DAMAGE;
     public static final ModConfigSpec.DoubleValue BUFFER_BATTLE_MODE_CHARGE;
+    public static final ModConfigSpec.DoubleValue BUFFER_BATTLE_MODE_WINDUP_SECONDS;
+    public static final ModConfigSpec.DoubleValue BUFFER_BATTLE_MODE_SLOW;
+    public static final ModConfigSpec.DoubleValue COMBAT_LINGER_AFTER_KILL_SECONDS;
+    public static final ModConfigSpec.DoubleValue COMBAT_THREAT_RADIUS;
 
     // ---- combat: what counts as a real fight (step 2.2; not in the design doc's key list yet) ----
     public static final ModConfigSpec.DoubleValue COMBAT_NEAR_RADIUS;
@@ -203,11 +207,23 @@ public final class SorceryConfig {
                 "charged punch still hits about as hard as a diamond sword. Not in the design doc. Playtest value: first guess.")
             .defineInRange("chargedHitDamage", 6.0, 0.0, 1000.0));
         BUFFER_BATTLE_MODE_CHARGE = track(builder
-            .comment("How full the Buffer is made when a Sorcerer enters Epic Fight's battle mode, from 0 to 1. 0.25 = a quarter.",
-                "A Buffer that holds this much already is left alone, and the charge is paid from the pool like any other,",
-                "so switching the mode off and on gains nothing. 0 switches it off.",
+            .comment("How full the Buffer is made by the stance a Sorcerer takes on entering Epic Fight's battle mode, from 0 to 1.",
+                "0.25 = a quarter. It is given at the end of the stance's wind-up (battleModeWindupSeconds) and takes no",
+                "cursed energy. With a Buffer that holds this much already there is no stance. The stance can be taken",
+                "again and again by leaving and entering battle mode. 0 switches the stance off.",
                 "Not in the design doc; asked for by the author after the first play-test. Playtest value: first guess.")
             .defineInRange("battleModeCharge", 0.25, 0.0, 1.0));
+        BUFFER_BATTLE_MODE_WINDUP_SECONDS = track(builder
+            .comment("Seconds the stance's wind-up lasts after a Sorcerer enters battle mode, before it charges the Buffer.",
+                "For this time the Sorcerer is slowed by battleModeSlow. Losing health before the end cancels the stance,",
+                "with no charge. Not in the design doc; asked for by the author after the first play-test.",
+                "Playtest value: first guess.")
+            .defineInRange("battleModeWindupSeconds", 1.5, 0.0, 60.0));
+        BUFFER_BATTLE_MODE_SLOW = track(builder
+            .comment("Share of the movement speed a Sorcerer loses during the stance's wind-up. 0.8 leaves a fifth of the speed,",
+                "1.0 holds the Sorcerer in place, 0 does not slow at all.",
+                "Not in the design doc; asked for by the author after the first play-test. Playtest value: first guess.")
+            .defineInRange("battleModeSlow", 0.8, 0.0, 1.0));
         builder.pop();
 
         builder.comment("What counts as a real fight. A fight with a mob starts when that mob attacks the player.").push("combat");
@@ -219,6 +235,17 @@ public final class SorceryConfig {
             .comment("Seconds a fight stays open after the last blow between the player and the mob, in either direction.",
                 "Not in the design doc. Playtest value: first guess.")
             .defineInRange("memorySeconds", 10.0, 0.05, 600.0));
+        COMBAT_LINGER_AFTER_KILL_SECONDS = track(builder
+            .comment("Seconds the player stays in combat after a mob they were fighting has died, so that a kill in the middle",
+                "of a group does not end combat at once. Until then combat ended on the very tick of the kill.",
+                "Not in the design doc; asked for by the author after the first play-test. Playtest value: his number.")
+            .defineInRange("lingerAfterKillSeconds", 10.0, 0.0, 600.0));
+        COMBAT_THREAT_RADIUS = track(builder
+            .comment("After the last fight is over, the player stays in combat for as long as a mob that is after them (it has",
+                "the player as its target) is within this many blocks. Such a mob does not start combat, and this time",
+                "does not count as combat time for the technique ladder. 0 switches it off.",
+                "Not in the design doc; asked for by the author after the first play-test. Playtest value: his number.")
+            .defineInRange("threatRadius", 15.0, 0.0, 128.0));
         builder.pop();
 
         builder.comment("A weapon infused with cursed energy, compared with fists.").push("weapon");

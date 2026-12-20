@@ -398,58 +398,28 @@ class CeModelTest {
     }
 
     // =====================================================================
-    // The small charge on entering battle mode
+    // The charge of the battle-mode stance
     // (added after the author's play-test of milestone M2)
     // =====================================================================
 
     @Test
-    void enteringBattleModeRaisesAnEmptyBufferToTheLevelAndPaysForIt() {
-        // A quarter of a Buffer costs a quarter of 20.
-        CeModel.Charge charge = CeModel.chargeUpTo(0.0F, 50.0F, 0.25F, DEFAULTS);
-        assertEquals(0.25F, charge.buffer(), CLOSE);
-        assertEquals(45.0F, charge.cursedEnergy(), CLOSE);
+    void theStanceRaisesAnEmptyBufferToItsLevel() {
+        assertEquals(0.25F, CeModel.raiseTo(0.0F, 0.25F), CLOSE);
+        assertEquals(0.25F, CeModel.raiseTo(0.1F, 0.25F), CLOSE);
     }
 
     @Test
-    void switchingTheModeOnAgainGivesNothingMore() {
-        CeModel.Charge first = CeModel.chargeUpTo(0.0F, 50.0F, 0.25F, DEFAULTS);
-        CeModel.Charge second = CeModel.chargeUpTo(first.buffer(), first.cursedEnergy(), 0.25F, DEFAULTS);
-        assertEquals(first.buffer(), second.buffer(), 0.0F);
-        assertEquals(first.cursedEnergy(), second.cursedEnergy(), 0.0F);
+    void theStanceNeverLowersABufferThatHoldsMore() {
+        assertEquals(0.6F, CeModel.raiseTo(0.6F, 0.25F), 0.0F);
+        // Taking the stance again right away gives nothing more.
+        assertEquals(0.25F, CeModel.raiseTo(CeModel.raiseTo(0.0F, 0.25F), 0.25F), CLOSE);
     }
 
     @Test
-    void aBufferAboveTheLevelIsLeftAlone() {
-        CeModel.Charge charge = CeModel.chargeUpTo(0.6F, 50.0F, 0.25F, DEFAULTS);
-        assertEquals(0.6F, charge.buffer(), 0.0F);
-        assertEquals(50.0F, charge.cursedEnergy(), 0.0F);
-    }
-
-    @Test
-    void aPartlyChargedBufferPaysOnlyForTheMissingPart() {
-        // 0.1 is there, 0.15 is missing: 3 CE.
-        CeModel.Charge charge = CeModel.chargeUpTo(0.1F, 50.0F, 0.25F, DEFAULTS);
-        assertEquals(0.25F, charge.buffer(), CLOSE);
-        assertEquals(47.0F, charge.cursedEnergy(), CLOSE);
-    }
-
-    @Test
-    void anEmptyPoolGivesNoChargeAndASmallPoolGivesWhatItCanPayFor() {
-        CeModel.Charge none = CeModel.chargeUpTo(0.0F, 0.0F, 0.25F, DEFAULTS);
-        assertEquals(0.0F, none.buffer(), 0.0F);
-        assertEquals(0.0F, none.cursedEnergy(), 0.0F);
-
-        // 2 CE pay for a tenth of the Buffer.
-        CeModel.Charge some = CeModel.chargeUpTo(0.0F, 2.0F, 0.25F, DEFAULTS);
-        assertEquals(0.1F, some.buffer(), CLOSE);
-        assertEquals(0.0F, some.cursedEnergy(), 0.0F);
-    }
-
-    @Test
-    void aBrokenLevelNeverLowersTheBufferOrOverfillsIt() {
-        assertEquals(0.4F, CeModel.chargeUpTo(0.4F, 50.0F, -1.0F, DEFAULTS).buffer(), 0.0F);
-        assertEquals(0.4F, CeModel.chargeUpTo(0.4F, 50.0F, Float.NaN, DEFAULTS).buffer(), 0.0F);
-        assertEquals(1.0F, CeModel.chargeUpTo(0.4F, 50.0F, 9.0F, DEFAULTS).buffer(), CLOSE);
+    void aBrokenStanceLevelNeverLowersTheBufferOrOverfillsIt() {
+        assertEquals(0.4F, CeModel.raiseTo(0.4F, -1.0F), 0.0F);
+        assertEquals(0.4F, CeModel.raiseTo(0.4F, Float.NaN), 0.0F);
+        assertEquals(1.0F, CeModel.raiseTo(0.4F, 9.0F), 0.0F);
     }
 
     // =====================================================================

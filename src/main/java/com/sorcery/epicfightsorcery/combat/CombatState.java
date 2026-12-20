@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.combat;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 /**
@@ -11,9 +12,19 @@ import java.util.function.Predicate;
  * <p>
  * A fight with a mob starts when that mob attacks the player. It goes on while blows are
  * exchanged and the mob stays near, and it is over when the mob dies, falls behind or nothing
- * has happened between the two for a while. The player is "in combat" while at least one such
- * fight is open. Hitting a mob that never attacked opens nothing: that is what keeps a training
- * dummy, a cow or an AFK spot next to a trapped zombie from counting.
+ * has happened between the two for a while. Hitting a mob that never attacked opens nothing:
+ * that is what keeps a training dummy, a cow or an AFK spot next to a trapped zombie from
+ * counting.
+ * <p>
+ * The player is "in combat" while at least one such fight is open, and a little longer (added
+ * after the author's play-test of milestone M2, where combat dropped the moment a mob died):
+ * <ul>
+ *   <li>for a set time after a mob the player was fighting has died;</li>
+ *   <li>and after the last fight is over, for as long as some mob that is after the player is
+ *       still close by.</li>
+ * </ul>
+ * Neither of the two starts combat, and neither is an open fight: {@link #inOpenFight} stays
+ * the strict answer, for the things that must not be farmed by standing near a trapped mob.
  * <p>
  * The class is plain Java: mobs are known only by their id, time is a counter that
  * {@link #tick} moves, and "near" is a question the caller answers. So {@code CombatStateTest}
@@ -29,6 +40,19 @@ public final class CombatState {
 
     /** Ticks this state has lived through. Only differences between two values matter. */
     private long now;
+
+    /**
+     * How often, in ticks, the state asks whether a mob that is after the player is close by.
+     * The game's answer is a search through the mobs around the player, so it is not asked every
+     * tick. Combat can outlast the last such mob by up to this long: half a second.
+     */
+    public static final int THREAT_CHECK_TICKS = 10;
+
+    /** With no open fight, combat lasts while {@link #now} is not past this. -1: not at all. */
+    private long combatUntil = -1;
+
+    /** The value of {@link #now} at which the next question about a mob close by is due. */
+    private long nextThreatCheck;
 
     /** A mob's attack reached the player: opens the fight with it, or keeps it going. */
     public void opponentAttacked(UUID opponent) {
@@ -49,21 +73,58 @@ public final class CombatState {
     }
 
     /**
+     * A mob died. If the player was fighting it, that fight is over, and combat lasts
+     * {@code lingerTicks} longer, so that a kill in the middle of a group does not drop the
+     * player out of combat. The death of any other mob changes nothing.
+     */
+    public void opponentDied(UUID opponent, int lingerTicks) {
+        if (lastBlow.remove(opponent) != null) {
+            combatUntil = Math.max(combatUntil, now + Math.max(0, lingerTicks));
+        }
+    }
+
+    /**
      * One game tick. Ends every fight that has gone quiet for longer than {@code memoryTicks},
-     * and every fight whose mob is no longer near.
+     * and every fight whose mob is no longer near. When no fight is left but combat is not over
+     * yet, it asks now and then whether a mob that is after the player is close by, and stays
+     * in combat while the answer is yes.
      *
      * @param memoryTicks how many ticks a fight stays open after its last blow
      * @param stillNear   asked for each mob in an open fight: is it alive and close enough?
+     * @param threatened  is a mob that is after the player close by? Asked only when the answer
+     *                    can change something: never at peace and never during an open fight
      * @return true when the player is in combat after this tick
      */
-    public boolean tick(int memoryTicks, Predicate<UUID> stillNear) {
+    public boolean tick(int memoryTicks, Predicate<UUID> stillNear, BooleanSupplier threatened) {
         now++;
+        boolean hadFight = !lastBlow.isEmpty();
         lastBlow.entrySet().removeIf(fight -> now - fight.getValue() > memoryTicks || !stillNear.test(fight.getKey()));
+        if (lastBlow.isEmpty()) {
+            // Either the last fight ended on this very tick, or combat is running on borrowed time.
+            boolean dueNow = hadFight || (now <= combatUntil && now >= nextThreatCheck);
+            if (dueNow) {
+                nextThreatCheck = now + THREAT_CHECK_TICKS;
+                if (threatened.getAsBoolean()) {
+                    combatUntil = Math.max(combatUntil, now + THREAT_CHECK_TICKS);
+                }
+            }
+        }
         return inCombat();
     }
 
-    /** True while at least one fight is open. */
+    /**
+     * True while the player is in combat: a fight is open, a mob they were fighting died a
+     * moment ago, or a mob that is after them is still close by after the last fight.
+     */
     public boolean inCombat() {
+        return !lastBlow.isEmpty() || now <= combatUntil;
+    }
+
+    /**
+     * The strict answer: true only while at least one fight is open, which takes a mob that
+     * attacked the player and blows that go on. Use it for what must not grow by waiting.
+     */
+    public boolean inOpenFight() {
         return !lastBlow.isEmpty();
     }
 
@@ -80,5 +141,6 @@ public final class CombatState {
     /** Ends every fight at once, for example when the player switches to creative mode. */
     public void clear() {
         lastBlow.clear();
+        combatUntil = -1;
     }
 }

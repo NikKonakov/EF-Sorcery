@@ -177,28 +177,8 @@ public final class CeModel {
      */
     public static Charge chargeTick(float buffer, float cursedEnergy, boolean inCombat, CeTuning tuning) {
         float speed = inCombat ? tuning.chargePerSecondInCombat() : tuning.chargePerSecondOutOfCombat();
-        return chargeBy(buffer, cursedEnergy, Math.min(perTick(speed), 1.0F - buffer), tuning);
-    }
-
-    /**
-     * Raises the Buffer to {@code target} in one go, if it is below it, at the same price as
-     * charging with the key. A Buffer that already holds as much stays as it is, and a pool
-     * that cannot pay for all of it pays for what it can.
-     * <p>
-     * It is the small charge a Sorcerer gets on entering battle mode. Because the Buffer is
-     * raised to a level and not by an amount, and because it is paid for, switching the mode
-     * on and off again and again gains nothing.
-     *
-     * @param target the level to reach, 0 to 1
-     */
-    public static Charge chargeUpTo(float buffer, float cursedEnergy, float target, CeTuning tuning) {
-        return chargeBy(buffer, cursedEnergy, clamp01(target) - buffer, tuning);
-    }
-
-    /** Moves {@code step} of a full Buffer from the pool into the Buffer, or as much as the pool can pay for. */
-    private static Charge chargeBy(float buffer, float cursedEnergy, float step, CeTuning tuning) {
+        float step = Math.min(perTick(speed), 1.0F - buffer);
         if (!(step > 0.0F)) {
-            // Also true for NaN.
             return new Charge(buffer, cursedEnergy);
         }
         float fullPrice = tuning.ceCostOfFullBuffer();
@@ -214,6 +194,22 @@ public final class CeModel {
             return new Charge(buffer + affordable, 0.0F);
         }
         return new Charge(buffer + step, cursedEnergy - price);
+    }
+
+    /**
+     * The charge of the stance a Sorcerer takes on entering battle mode: the Buffer is raised to
+     * {@code level} if it holds less, and left alone if it holds as much or more.
+     * <p>
+     * It takes nothing from the pool. Its price is the time the Sorcerer has to stand still
+     * before it is given ({@link StanceWindup}). Because the Buffer is raised to a level and
+     * not by an amount, taking the stance again and again never stacks.
+     *
+     * @param level the level to reach, 0 to 1
+     */
+    public static float raiseTo(float buffer, float level) {
+        float goal = clamp01(level);
+        // The comparison is false for a NaN Buffer, which is then left as it is.
+        return buffer < goal ? goal : buffer;
     }
 
     /** What a tick of holding the Charge key looks like to the people around: the rule behind the charging aura. */

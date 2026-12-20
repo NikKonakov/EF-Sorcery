@@ -14,9 +14,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -48,6 +50,7 @@ public final class CombatTracker {
         // so this listener has to run after Epic Fight's and must not be skipped.
         gameBus.addListener(EventPriority.LOWEST, true, LivingIncomingDamageEvent.class, CombatTracker::onAttacked);
         gameBus.addListener(CombatTracker::onDamaged);
+        gameBus.addListener(CombatTracker::onDeath);
         gameBus.addListener(CombatTracker::onPlayerTick);
         gameBus.addListener(CombatTracker::onChangedDimension);
     }
@@ -62,9 +65,43 @@ public final class CombatTracker {
     // Questions other features ask
     // =====================================================================
 
-    /** True while the player is in a real fight: a mob that attacked them is still near. */
+    /**
+     * True while the player is in combat: a mob that attacked them is still near, a mob they
+     * were fighting died a moment ago, or a mob that is after them is still close by after the
+     * last fight. The combat label, regeneration and the charge speed ask this.
+     */
     public static boolean isInCombat(ServerPlayer player) {
         return state(player).inCombat();
+    }
+
+    /**
+     * The strict answer: true only while a fight with a mob that attacked the player is open.
+     * Combat time for the technique ladder counts this, so that it cannot be collected by
+     * waiting next to a mob that cannot reach the player.
+     */
+    public static boolean isInOpenFight(ServerPlayer player) {
+        return state(player).inOpenFight();
+    }
+
+    /**
+     * Is a mob that is after the player close by? "After the player" means the mob has the
+     * player as its target, whatever kind of mob it is: a zombie that has seen them, a wolf
+     * they made angry. A mob that can never be an opponent (from a spawner, on the exclusion
+     * tag) does not count.
+     *
+     * @param radius how close, in blocks; 0 or less answers false
+     */
+    public static boolean isThreatened(ServerPlayer player, double radius) {
+        if (!(radius > 0.0)) {
+            return false;
+        }
+        // The box is only the first, cheap cut; the distance check below makes it a sphere.
+        AABB box = player.getBoundingBox().inflate(radius);
+        return !player.serverLevel().getEntitiesOfClass(Mob.class, box, mob ->
+            mob.isAlive()
+                && mob.getTarget() == player
+                && mob.distanceToSqr(player) <= radius * radius
+                && canBeOpponent(mob)).isEmpty();
     }
 
     /** How many mobs the player is fighting right now. */
@@ -144,6 +181,23 @@ public final class CombatTracker {
     }
 
     /**
+     * A living entity died. For every player who was fighting it, that fight is over and combat
+     * lasts a little longer ({@code combat.lingerAfterKillSeconds}). It does not matter who or
+     * what killed the mob.
+     */
+    private static void onDeath(LivingDeathEvent event) {
+        LivingEntity dead = event.getEntity();
+        if (!(dead.level() instanceof ServerLevel level) || dead instanceof Player) {
+            return;
+        }
+        int lingerTicks = (int) Math.round(SorceryConfig.COMBAT_LINGER_AFTER_KILL_SECONDS.get() * TICKS_PER_SECOND);
+        for (ServerPlayer player : level.players()) {
+            // opponentDied does nothing for a player who was not fighting this mob.
+            state(player).opponentDied(dead.getUUID(), lingerTicks);
+        }
+    }
+
+    /**
      * Once per tick per player: end the fights that are over, count combat time, and tell the
      * client when the answer changed. This is the player tick and not the level tick, which
      * runs once for every loaded dimension.
@@ -168,10 +222,15 @@ public final class CombatTracker {
 
         double radius = SorceryConfig.COMBAT_NEAR_RADIUS.get();
         int memoryTicks = (int) Math.round(SorceryConfig.COMBAT_MEMORY_SECONDS.get() * TICKS_PER_SECOND);
+        double threatRadius = SorceryConfig.COMBAT_THREAT_RADIUS.get();
         ServerLevel level = player.serverLevel();
-        boolean inCombat = state.tick(memoryTicks, opponent -> isNear(level, player, opponent, radius));
+        state.tick(memoryTicks,
+            opponent -> isNear(level, player, opponent, radius),
+            () -> isThreatened(player, threatRadius));
 
-        if (inCombat) {
+        // An open fight only: the time after a kill, and the time a mob is merely still
+        // coming, keep the player in combat but must not fill the ladder's clock.
+        if (state.inOpenFight()) {
             SorceryData data = SorceryPlayers.get(player);
             if (data.isSorcerer()) {
                 // Combat time is kept per technique stage; the ladder gates of M6 read it.
