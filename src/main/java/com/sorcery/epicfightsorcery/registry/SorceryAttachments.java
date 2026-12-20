@@ -84,4 +84,12 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> CLIENT_IN_COMBAT =
         REGISTRY.register("client_in_combat", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
+
+    /**
+     * {@code epicfight_sorcery:debug_hits}: on the server, whether this player asked for a chat
+     * line about every melee hit ({@code /sorcery debug hits}). Unsaved: it is off again after a
+     * relog or a death.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> DEBUG_HITS =
+        REGISTRY.register("debug_hits", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
 }

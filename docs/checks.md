@@ -5,7 +5,7 @@ As of 19 December 2026. Read from source code. Nothing here was run in game yet.
 **Contents**
 
 1. [Start here](#1-start-here): the four answers and your next steps
-2. [Default keys](#2-default-keys): Charge on Z, Book on B
+2. [Default keys](#2-default-keys): Charge on mouse button 4, Book on B
 3. [Epic Fight menu button](#3-epic-fight-menu-button): no API, no button
 4. [Advancement ids](#4-advancement-ids): both exist in 1.21.1
 5. [Great Swordsman](#5-great-swordsman): no jar to depend on
@@ -27,12 +27,13 @@ Related: [roadmap step 0.2](roadmap-v0.1.md), [Epic Fight guide](research/epic-f
 
 Next steps:
 
-- [ ] Say yes to Z and B, or pick another option in section 2
+- [x] Charge: the author chose a side mouse button on Dec 20, after playing; the default is mouse button 4
+- [ ] Say yes to B for the book, or pick another option in section 2
 - [ ] Run the three checks in section 6 (estimate: 15 minutes)
 
 ## 2. Default keys
 
-**Default pick: Z for Charge and B for Book. No mod in the table below binds either key.**
+**Default: mouse button 4 for Charge (the author's decision of Dec 20) and B for Book. No mod in the table below binds either.**
 
 Keys already taken:
 
@@ -53,8 +54,8 @@ The vanilla row is the standard Controls list, written from memory. Section 6 ch
 
 | Option | Why | Catch |
 | --- | --- | --- |
-| 1. Z (default) | Free in every row above | A stretch for the left hand while holding A |
-| 2. Mouse button 4 | Easiest to hold while moving. Free in every row above | Not every mouse has a side button |
+| 1. Mouse button 4 (default since Dec 20) | Easiest to hold while moving and attacking: the thumb is free. Free in every row above. It is the side button browsers use for "back"; the Controls screen calls it "Button 4" | Not every mouse has a side button; such a player rebinds |
+| 2. Z (the first default) | Free in every row above | A stretch for the left hand while holding A; the author found it awkward in a fight |
 | 3. V | Best reach from D | Drawlade Counter binds V |
 
 C and X are not offered: vanilla binds them (save and load hotbar), so the Controls screen marks them red.
@@ -68,6 +69,8 @@ The vanilla row lists only keys that can be rebound. Vanilla also has fixed shor
 | 1. B (default) | "B for book". Free in every row above | Backpack and minimap mods often default to B (from memory, not checked). Players in big packs rebind. Ctrl+B is vanilla's narrator shortcut and sprint is Left Ctrl, so B pressed while sprinting most likely switches the narrator too (from memory of vanilla 1.21.1, to confirm in game: hold Left Ctrl, press B) |
 | 2. H | Free in every row above | No link to the word "book" |
 | 3. J | "J for journal" | JourneyMap defaults to J (from memory, not checked) |
+
+A world that was already started with the old default keeps Z: Minecraft saves every key in `options.txt` the first time it sees it. To get the new default, open Options > Controls > Key Binds, find "Charge Cursed Energy (hold)" and press Reset next to it.
 
 Notes for the steps that register the keys (2.6 and M7):
 
@@ -135,7 +138,7 @@ To get the jar (not tried: my session cannot build NeoForge projects):
 
 **Three checks, one `runClient` session. Tick each when done.**
 
-- [ ] **Keys:** open Options > Controls > Key Binds and look for any line bound to Z or B. Expected: on Z only "Charge Cursed Energy (hold)" (the Charge key of step 2.6), and on B only "Open Sorcery Book" (the book key of M7), neither marked red.
+- [ ] **Keys:** open Options > Controls > Key Binds and look for the lines "Charge Cursed Energy (hold)" and "Open Sorcery Book". Expected: Charge is on "Button 4" (the Charge key of step 2.6; on Z if your options file is from before Dec 20, see the note in section 2), and on B only "Open Sorcery Book" (the book key of M7), neither marked red.
 - [ ] **Advancements:** in a world with cheats, run `/advancement grant @s only minecraft:nether/obtain_blaze_rod`, then `/advancement grant @s only minecraft:end/root`. Expected: each answers that the advancement was granted.
 - [ ] **Great Swordsman:** with its jar in `run/mods/`, the game reaches the title screen, a world opens, R switches to Epic Fight mode and a punch lands. Then remove the jar.
 

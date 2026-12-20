@@ -100,7 +100,9 @@ public final class CursedEnergy {
         float damage = event.getModifiedDamage();
         // If the "before" hook did not run for this hit, the health left plus the damage is the
         // best guess. It is exact unless the hit killed.
+        float ceBefore = SorceryPlayers.get(player).getCursedEnergy();
         hitDealt(player, target, damage, healthBefore != null ? healthBefore : target.getHealth() + damage);
+        HitReport.landed(player, target, damage, ceBefore, SorceryPlayers.get(player).getCursedEnergy());
     }
 
     /**
@@ -135,7 +137,9 @@ public final class CursedEnergy {
         LivingEntity target = event.getEntity();
         Float healthBefore = HEALTH_BEFORE_HIT.remove(target);
         float damage = event.getNewDamage();
+        float ceBefore = SorceryPlayers.get(player).getCursedEnergy();
         hitDealt(player, target, damage, healthBefore != null ? healthBefore : target.getHealth() + damage);
+        HitReport.landed(player, target, damage, ceBefore, SorceryPlayers.get(player).getCursedEnergy());
     }
 
     /**

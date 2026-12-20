@@ -8,6 +8,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
+import com.sorcery.epicfightsorcery.ce.HitReport;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
@@ -150,7 +151,8 @@ public final class SorceryCommand {
                     Commands.argument("feat", ResourceLocationArgument.id()).suggests(FEAT_SUGGESTIONS),
                     SorceryCommand::revokeFeat))))
             .then(Commands.literal("debug").requires(OPERATOR)
-                .then(targeted(Commands.literal("fill"), SorceryCommand::debugFill)))
+                .then(targeted(Commands.literal("fill"), SorceryCommand::debugFill))
+                .then(targeted(Commands.literal("hits"), SorceryCommand::debugHits)))
             .then(targeted(Commands.literal("reset").requires(OPERATOR), SorceryCommand::reset)));
     }
 
@@ -353,6 +355,15 @@ public final class SorceryCommand {
     private static int debugFill(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         SorceryPlayers.get(target).debugFill();
         say(context, "Filled every Sorcery value of " + name(target) + " with test data. Check it with /sorcery inspect.");
+        return 1;
+    }
+
+    /** Switches the chat line about every melee hit on or off (see {@code ce/HitReport}). */
+    private static int debugHits(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        boolean on = HitReport.toggleDebug(target);
+        say(context, on
+            ? name(target) + " now gets a chat line for every melee hit: damage, what the Buffer added, cursed energy before and after. Run the command again to switch it off."
+            : "The chat line for every melee hit is off for " + name(target) + ".");
         return 1;
     }
 
