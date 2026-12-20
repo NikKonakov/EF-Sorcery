@@ -170,14 +170,16 @@ public final class SorceryAnimations {
         // Their hit windows were measured from the fist path of each clip (docs/codex-intake.md, section 6)
         // and are a first guess for the in-game check, not tuned values.
 
-        // Long left reach out of a coil. The left fist is within 15% of its full reach from 0.42 to 0.60 s.
+        // Long left reach out of a coil. The left fist is within 15% of its full reach from 0.42 to 0.60 s;
+        // the hit window opens a little earlier, at 0.40 s.
         LAB_FOLDING_REACH = builder.nextAccessor("biped/lab/folding_reach", (accessor) ->
             new AttackAnimation(0.1F, 0.3F, 0.4F, 0.6F, 0.8F, null, Armatures.BIPED.get().toolL, accessor, Armatures.BIPED)
                 .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
                 .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT.get())
                 .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, Animations.ReusableSources.CONSTANT_ONE));
 
-        // Wide right swing over a planted left leg. The right fist crosses the body from 0.50 to 0.72 s.
+        // Wide right swing over a planted left leg. The right fist crosses the body from 0.50 to 0.72 s;
+        // the hit window is the middle of that, 0.52 to 0.70 s.
         LAB_BRACED_SWEEP = builder.nextAccessor("biped/lab/braced_sweep", (accessor) ->
             new AttackAnimation(0.1F, 0.37F, 0.52F, 0.7F, 1.05F, null, Armatures.BIPED.get().toolR, accessor, Armatures.BIPED)
                 .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)

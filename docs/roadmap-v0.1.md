@@ -228,7 +228,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 | --- | --- | --- | --- | --- |
 | 8.1 Balance pass | Fill every "Playtest" value in config | CE gain and regen, Buffer leak and charge speed, weapon efficiency, Cursed mob chances (first one after about 1–2 h). Fixed test fights: 5 zombies, a Vindicator, an Iron Golem, as Sorcerer and as Human | Each value has a number and a one-line reason | Play the three fights on both paths; if Sorcerer clearly wins, note it for the "weaker start" fallback |
 | 8.2 Compatibility and servers | Works beside other addons and on a server | `./gradlew runServer`: client-only classes never load on the dedicated server; animation JSON ships in the jar. Test with Great Swordsman and one more Epic Fight addon | No crash; effects show for all players | Dedicated server plus 2 clients: Black Flash, Zone aura and the book work for both |
-| 8.3 Release files | v0.1 ready to upload | Version number, changelog, credits file, licence (copying Epic Fight code makes the mod GPL-3.0), screenshots | Release jar builds; files are ready | Install the jar in a clean modpack, play 15 minutes |
+| 8.3 Release files | v0.1 ready to upload | Version number, changelog, credits file, licence (copying Epic Fight code makes the mod GPL-3.0), screenshots. Remove the lab clips: every file under `animmodels/animations/biped/lab/` and every `LAB_` accessor in `SorceryAnimations` (`docs/codex-intake.md`, section 7) | Release jar builds and holds no `biped/lab` clip; files are ready | Install the jar in a clean modpack, play 15 minutes |
 
 - **Uploading to CurseForge or Modrinth is yours to do:** it is a public post. v0.1 ships without music; if Lodestone support ships, list it as an optional dependency.
 
