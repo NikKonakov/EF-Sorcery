@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.ce.StanceWindup;
 import com.sorcery.epicfightsorcery.combat.CombatState;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
@@ -84,6 +85,15 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> CLIENT_IN_COMBAT =
         REGISTRY.register("client_in_combat", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
+
+    /**
+     * {@code epicfight_sorcery:stance_windup}: on the server, the wind-up of the stance a
+     * Sorcerer takes on entering battle mode. Use
+     * {@link com.sorcery.epicfightsorcery.ce.BufferCharge} to read it. Unsaved and not copied on
+     * death: a stance does not survive a relog or a respawn.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<StanceWindup>> STANCE_WINDUP =
+        REGISTRY.register("stance_windup", () -> AttachmentType.builder(() -> new StanceWindup()).build());
 
     /**
      * {@code epicfight_sorcery:debug_hits}: on the server, whether this player asked for a chat

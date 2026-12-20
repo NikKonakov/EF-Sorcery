@@ -28,8 +28,8 @@ import yesman.epicfight.world.capabilities.item.WeaponCategory;
  * into the Buffer, a Buffer that is left alone leaks slowly, and the next melee hit spends all
  * of it for extra damage, in Epic Fight's battle mode and outside it.
  * <p>
- * A Sorcerer who enters battle mode also gets a small charge at once, at the usual price
- * ({@link #enterBattleMode}).
+ * A Sorcerer who enters battle mode also takes a stance: after standing still for a moment the
+ * Buffer gets a small charge for free ({@link #beginStance}, {@link #tickStance}).
  * <p>
  * Like {@link CursedEnergy}, this class only connects the game to {@link CeModel}. Everything
  * runs on the server. The client's part is one packet, "key down" or "key up".
@@ -99,6 +99,7 @@ public final class BufferCharge {
         } else if (player.tickCount % LEAK_INTERVAL_TICKS == 0) {
             leak(player, LEAK_INTERVAL_TICKS);
         }
+        tickStance(player);
     }
 
     /**
@@ -121,41 +122,96 @@ public final class BufferCharge {
     }
 
     // =====================================================================
-    // The small charge on entering battle mode
+    // The stance on entering battle mode
     // =====================================================================
 
-    /** A player switched mode. Only the switch into battle mode, on the server, matters here. */
+    /** Tunes how far from the starting spot still counts as standing still, in blocks. */
+    private static final double STANCE_MAX_DRIFT = 0.5;
+
+    /** A player switched mode, on the client or on the server. Only the server's player matters here. */
     private static void onModeToggled(TogglePlayerModeEvent event) {
-        if (event.getPlayerMode() == PlayerPatch.PlayerMode.EPICFIGHT
-                && event.getPlayerPatch().getOriginal() instanceof ServerPlayer player) {
-            enterBattleMode(player);
+        if (!(event.getPlayerPatch().getOriginal() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (event.getPlayerMode() == PlayerPatch.PlayerMode.EPICFIGHT) {
+            beginStance(player);
+        } else {
+            // Leaving battle mode gives the stance up.
+            stance(player).cancel();
         }
     }
 
     /**
-     * A Sorcerer who enters battle mode charges the fists a little: the Buffer is raised to
-     * {@code buffer.battleModeCharge}, paid from the pool at the price of any charge.
-     * <p>
-     * The Buffer is raised to a level, not by an amount, so switching the mode off and on again
-     * gives nothing more, and every bit of it costs cursed energy.
+     * A Sorcerer who enters battle mode takes a stance: they stand still for
+     * {@code buffer.battleModeWindupSeconds}, and then the fists are charged a little
+     * ({@link #tickStance}). The stance may be taken again as often as the player likes.
      *
-     * @return true when the Buffer grew
+     * @return true when the wind-up started; false for a Human, a dead player or a spectator
      */
-    public static boolean enterBattleMode(ServerPlayer player) {
+    public static boolean beginStance(ServerPlayer player) {
+        if (!SorceryPlayers.get(player).isSorcerer() || !player.isAlive() || player.isSpectator()) {
+            return false;
+        }
+        stance(player).begin(player.getX(), player.getZ(), player.getHealth());
+        return true;
+    }
+
+    /**
+     * True while the player is winding the stance up: battle mode was entered, the time has not
+     * run out, and the player has neither moved nor been hit. This is the state a stance pose
+     * follows; {@link #stanceProgress} says how far it has come.
+     */
+    public static boolean isInStanceWindup(ServerPlayer player) {
+        return stance(player).isActive();
+    }
+
+    /** How far the wind-up has come, from 0 to 1; 0 when no stance is being taken. */
+    public static float stanceProgress(ServerPlayer player) {
+        return stance(player).progress(stanceWindupTicks());
+    }
+
+    /**
+     * One tick of the stance. While the player stands still it shows the charging aura; when the
+     * time is up the Buffer is raised to {@code buffer.battleModeCharge}, for free. Moving away
+     * or being hit cancels it without a charge.
+     *
+     * @return what this tick came to; {@code IDLE} when no stance is being taken
+     */
+    public static StanceWindup.Step tickStance(ServerPlayer player) {
+        StanceWindup stance = stance(player);
+        if (!stance.isActive()) {
+            // The usual case: nothing to do.
+            return StanceWindup.Step.IDLE;
+        }
         SorceryData data = SorceryPlayers.get(player);
         if (!data.isSorcerer() || !player.isAlive() || player.isSpectator()) {
-            return false;
+            stance.cancel();
+            return StanceWindup.Step.CANCELLED;
         }
-        float before = data.getBuffer();
         float level = SorceryConfig.BUFFER_BATTLE_MODE_CHARGE.get().floatValue();
-        CeModel.Charge charged = CeModel.chargeUpTo(before, data.getCursedEnergy(), level, SorceryConfig.ceTuning());
-        if (!(charged.buffer() > before)) {
-            return false;
+        float before = data.getBuffer();
+        float after = CeModel.raiseTo(before, level);
+        StanceWindup.Step step = stance.tick(
+            player.getX(), player.getZ(), player.getHealth(), stanceWindupTicks(), STANCE_MAX_DRIFT);
+        if (after > before) {
+            // The aura follows what happens: a Buffer that the stance cannot raise shows nothing.
+            if (step == StanceWindup.Step.WINDING) {
+                ChargeEffects.stanceWindup(player);
+            } else if (step == StanceWindup.Step.DONE) {
+                data.setBuffer(after);
+                ChargeEffects.stanceCharged(player);
+            }
         }
-        data.setBuffer(charged.buffer());
-        data.setCursedEnergy(charged.cursedEnergy());
-        ChargeEffects.battleModeCharge(player);
-        return true;
+        return step;
+    }
+
+    private static int stanceWindupTicks() {
+        return (int) Math.round(SorceryConfig.BUFFER_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
+    }
+
+    private static StanceWindup stance(ServerPlayer player) {
+        // getData creates an empty one the first time it is asked, so this is never null.
+        return player.getData(SorceryAttachments.STANCE_WINDUP);
     }
 
     /** A Buffer that is not being charged leaks away slowly. */

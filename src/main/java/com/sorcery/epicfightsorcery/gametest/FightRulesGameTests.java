@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.ce.BufferCharge;
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
+import com.sorcery.epicfightsorcery.ce.StanceWindup;
 import com.sorcery.epicfightsorcery.ce.WeaponTuning;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -384,48 +385,77 @@ public final class FightRulesGameTests {
     }
 
     /**
-     * A Sorcerer who enters battle mode gets a small charge: the Buffer is raised to the
-     * config's level and paid for, a Human gets nothing, and entering again gives nothing more.
+     * The stance a Sorcerer takes on entering battle mode: after standing still for the config's
+     * time the Buffer is raised to the config's level for free, a Human takes no stance, the
+     * stance can be taken again to refill a spent Buffer, and walking away cancels it.
      * <p>
-     * No key is pressed: the test calls the method Epic Fight's mode hook calls. That the hook
-     * fires when the player switches mode shows only in game.
+     * No key is pressed and nobody walks: the test calls the methods Epic Fight's mode hook and
+     * the player tick call, and moves the stand-in player by hand. That the hook fires when the
+     * player switches mode shows only in game.
      */
     @GameTest(template = "empty")
-    public static void enteringBattleModeChargesTheBufferALittle(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-battle-mode-test");
+    public static void theBattleModeStanceChargesTheBufferAfterStandingStill(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-stance-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning tuning = SorceryConfig.ceTuning();
         float level = SorceryConfig.BUFFER_BATTLE_MODE_CHARGE.get().floatValue();
+        int windupTicks = (int) Math.round(SorceryConfig.BUFFER_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
 
-        helper.assertTrue(!BufferCharge.enterBattleMode(player) && data.getBuffer() == 0.0F,
-            "a Human got a charge on entering battle mode");
+        helper.assertTrue(!BufferCharge.beginStance(player) && !BufferCharge.isInStanceWindup(player),
+            "a Human took the stance");
 
         data.awaken();
         data.setCursedEnergy(tuning.capacity());
-        boolean charged = BufferCharge.enterBattleMode(player);
-        helper.assertTrue(charged == (level > 0.0F), "entering battle mode answered " + charged + " for a level of " + level);
+        helper.assertTrue(BufferCharge.beginStance(player) && BufferCharge.isInStanceWindup(player),
+            "a Sorcerer could not take the stance");
+
+        // Until the last tick of the wind-up nothing is charged.
+        for (int tick = 1; tick < windupTicks; tick++) {
+            StanceWindup.Step step = BufferCharge.tickStance(player);
+            helper.assertTrue(step == StanceWindup.Step.WINDING, "tick " + tick + " of the wind-up answered " + step);
+        }
+        helper.assertTrue(data.getBuffer() == 0.0F, "the stance charged the Buffer before its time was up");
+        StanceWindup.Step last = BufferCharge.tickStance(player);
+        helper.assertTrue(last == StanceWindup.Step.DONE, "the last tick of the wind-up answered " + last);
         helper.assertTrue(Math.abs(data.getBuffer() - level) < 0.0001F,
-            "entering battle mode left the Buffer at " + data.getBuffer() + ", expected " + level);
-        float paid = tuning.capacity() - data.getCursedEnergy();
-        helper.assertTrue(Math.abs(paid - level * tuning.ceCostOfFullBuffer()) < 0.001F,
-            "the charge cost " + paid + " cursed energy, expected " + level * tuning.ceCostOfFullBuffer());
+            "the stance left the Buffer at " + data.getBuffer() + ", expected " + level);
+        helper.assertTrue(data.getCursedEnergy() == tuning.capacity(), "the stance took cursed energy from the pool");
+        helper.assertTrue(!BufferCharge.isInStanceWindup(player) && BufferCharge.tickStance(player) == StanceWindup.Step.IDLE,
+            "a completed stance went on");
 
-        // Off and on again: nothing more, and nothing more to pay.
-        float poolAfter = data.getCursedEnergy();
-        helper.assertTrue(!BufferCharge.enterBattleMode(player), "entering battle mode twice charged twice");
-        helper.assertTrue(data.getCursedEnergy() == poolAfter, "entering battle mode twice cost cursed energy twice");
+        // Taken again with the charge still there: nothing more.
+        completeStance(player, windupTicks);
+        helper.assertTrue(Math.abs(data.getBuffer() - level) < 0.0001F, "taking the stance twice charged twice: " + data.getBuffer());
 
-        // A Buffer that holds more is left alone, and an empty pool gives nothing.
-        data.setBuffer(1.0F);
-        helper.assertTrue(!BufferCharge.enterBattleMode(player) && data.getBuffer() == 1.0F,
-            "entering battle mode changed a full Buffer");
+        // Taken again after the charge was spent: the Buffer is refilled.
         data.setBuffer(0.0F);
-        data.setCursedEnergy(0.0F);
-        helper.assertTrue(!BufferCharge.enterBattleMode(player) && data.getBuffer() == 0.0F,
-            "entering battle mode charged the Buffer from an empty pool");
+        completeStance(player, windupTicks);
+        helper.assertTrue(Math.abs(data.getBuffer() - level) < 0.0001F, "the stance did not refill a spent Buffer");
+
+        // Walking away cancels the stance, with no charge.
+        if (windupTicks > 1) {
+            data.setBuffer(0.0F);
+            BufferCharge.beginStance(player);
+            BufferCharge.tickStance(player);
+            player.setPos(player.getX() + 2.0, player.getY(), player.getZ());
+            StanceWindup.Step moved = BufferCharge.tickStance(player);
+            helper.assertTrue(moved == StanceWindup.Step.CANCELLED, "walking away answered " + moved);
+            helper.assertTrue(data.getBuffer() == 0.0F && !BufferCharge.isInStanceWindup(player),
+                "a cancelled stance charged the Buffer or went on");
+            player.setPos(player.getX() - 2.0, player.getY(), player.getZ());
+        }
 
         data.reset();
         helper.succeed();
+    }
+
+    /** Takes the stance and stands still until it is over. */
+    private static void completeStance(ServerPlayer player, int windupTicks) {
+        BufferCharge.beginStance(player);
+        // One tick more than needed does no harm: a stance that is over answers IDLE.
+        for (int tick = 0; tick <= windupTicks; tick++) {
+            BufferCharge.tickStance(player);
+        }
     }
 
     /**

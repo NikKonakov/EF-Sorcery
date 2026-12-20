@@ -61,6 +61,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue BUFFER_CE_COST_FULL;
     public static final ModConfigSpec.DoubleValue BUFFER_CHARGED_HIT_DAMAGE;
     public static final ModConfigSpec.DoubleValue BUFFER_BATTLE_MODE_CHARGE;
+    public static final ModConfigSpec.DoubleValue BUFFER_BATTLE_MODE_WINDUP_SECONDS;
 
     // ---- combat: what counts as a real fight (step 2.2; not in the design doc's key list yet) ----
     public static final ModConfigSpec.DoubleValue COMBAT_NEAR_RADIUS;
@@ -199,11 +200,17 @@ public final class SorceryConfig {
                 "charged punch still hits about as hard as a diamond sword. Not in the design doc. Playtest value: first guess.")
             .defineInRange("chargedHitDamage", 6.0, 0.0, 1000.0));
         BUFFER_BATTLE_MODE_CHARGE = track(builder
-            .comment("How full the Buffer is made when a Sorcerer enters Epic Fight's battle mode, from 0 to 1. 0.25 = a quarter.",
-                "A Buffer that holds this much already is left alone, and the charge is paid from the pool like any other,",
-                "so switching the mode off and on gains nothing. 0 switches it off.",
+            .comment("How full the Buffer is made by the stance a Sorcerer takes on entering Epic Fight's battle mode, from 0 to 1.",
+                "0.25 = a quarter. It is given after the Sorcerer has stood still for battleModeWindupSeconds and takes no",
+                "cursed energy. A Buffer that holds this much already is left alone. The stance can be taken again and",
+                "again by leaving and entering battle mode. 0 switches the charge off.",
                 "Not in the design doc; asked for by the author after the first play-test. Playtest value: first guess.")
             .defineInRange("battleModeCharge", 0.25, 0.0, 1.0));
+        BUFFER_BATTLE_MODE_WINDUP_SECONDS = track(builder
+            .comment("Seconds a Sorcerer has to stand still after entering battle mode before the stance charges the Buffer.",
+                "Walking away or losing health before that cancels the stance, with no charge.",
+                "Not in the design doc; asked for by the author after the first play-test. Playtest value: first guess.")
+            .defineInRange("battleModeWindupSeconds", 1.5, 0.0, 60.0));
         builder.pop();
 
         builder.comment("What counts as a real fight. A fight with a mob starts when that mob attacks the player.").push("combat");
