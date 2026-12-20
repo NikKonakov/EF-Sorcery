@@ -81,6 +81,8 @@ class SorceryConfigTest {
         keys.put("cursedMob.buffEffect", null);
         keys.put("cursedMob.buffAmplifier", null);
         keys.put("awakening.hpFraction", null);
+        // Added after the author's play-test of milestone M2: a Sorcerer's plain fist hits harder.
+        keys.put("reinforcement.fistDamageBonus", null);
         keys.put("reinforcement.fistDamageMultiplier", null);
         return keys;
     }
@@ -114,6 +116,14 @@ class SorceryConfigTest {
     void hitsGiveMoreCursedEnergyThanBeingHit() {
         // The one relation the design doc fixes for the Playtest values: dealt > taken.
         assertTrue(SorceryConfig.CE_GAIN_ON_HIT_DEALT.getDefault() > SorceryConfig.CE_GAIN_ON_HIT_TAKEN.getDefault());
+    }
+
+    @Test
+    void aChargeAddsMoreToAFistThanReinforcementDoes() {
+        // The plain fist was made stronger and the charge weaker (the author's play-test of
+        // milestone M2). The charge must stay the bigger part, or charging is not worth its
+        // cursed energy.
+        assertTrue(SorceryConfig.BUFFER_CHARGED_HIT_DAMAGE.getDefault() > SorceryConfig.REINFORCEMENT_FIST_DAMAGE_BONUS.getDefault());
     }
 
     @Test
