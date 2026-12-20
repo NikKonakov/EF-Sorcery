@@ -235,7 +235,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 | 6.4 Mastery stage | Overcharge fits into combos | Shorter, cheaper Overcharge. Feat: one series CE Rush → charged hit → Overcharged Divergent Fist (a short server-side sequence tracker). Gate: "Into Fire" AND any Cursed mob killed, OR 60 min in Control | The combo is detected and unlocks Mastery | Use `/advancement grant` and `/sorcery set stage control`, then do the combo |
 | 6.5 Maximum stage | The delayed impact becomes a wave | Second impact hits every mob in a radius around the target. Feat: kill a Cursed mob without taking a hit. Gate: "The End?" OR 120 min in Mastery | Wave hits a group | Punch one zombie in a group of 4: all take the impact |
 
-**Status on Dec 20: step 6.1 is written and waits in a draft pull request; steps 6.2 to 6.5 are not started, because each one needs a step of M2 or M3 that is not in main.** Nothing of M6 has been played in game. Since your decision of Dec 20 the whole milestone is delivered as one pull request: #28 is that pull request, the later steps are added to it, and it is merged when all five steps are written and green.
+**Status on Dec 20: step 6.1 is written and waits in a draft pull request; steps 6.2 to 6.5 are not started, because each one needs a step of M2 or M3 that is not in main.** Nothing of M6 has been played in game. Since your decision of Dec 20 the whole milestone is delivered as one pull request: #28 is that pull request, the later steps are added to it, and when all five steps are written and green it is shown to you first and merged on your word.
 
 | Step | State | Gap to the row above, or what the step waits for |
 | --- | --- | --- |
