@@ -154,10 +154,29 @@ Milestone M2 keeps its GameTests in a class of its own, `gametest/FightRulesGame
 - `aChargedWeaponHitIsWeakerAndCostsMoreThanAFist`: Epic Fight tells an iron sword from a fist and a stick, a charged sword hit is weaker, takes extra cursed energy and wears the sword, an unbreakable sword pays cursed energy instead, and death empties the Buffer but keeps the pool (step 2.7). It calls the method directly, with the item a stand-in player holds.
 - `theBattleModeStanceSlowsThenChargesTheBuffer`: a Sorcerer who takes the stance is slowed for the config's time and then gets the Buffer raised to the config's level for free; a Human takes no stance, there is none when the Buffer holds the level already, it refills a spent Buffer when taken again, losing health cancels it, and the slow-down is gone in every case. It calls the methods Epic Fight's mode hook and the player tick call.
 - `aMobThatIsAfterThePlayerIsAThreat`: a zombie that has the player as its target and is close keeps them in combat after the last fight; the same zombie with no target, or 40 blocks away, does not. The target is set by hand.
-- `aSorcerersBareFistHitsHarderThanAHumans`: Reinforcement adds the config's bonus to a Sorcerer's bare fist and then applies the config's multiplier, and does nothing for a Human or with a sword in hand. It asks for the modifier and lets Epic Fight's calculator work it out; no punch is thrown.
-- `theClientIsToldWhenAFightStartsAndEnds`: the combat packet is sent when a fight starts and when it ends, and not in between. A stand-in player has no client, so nothing is shown.
+- `aSorcerersBareFistHitsHarderThanAHumans`: Reinforcement adds the config's bonus to a Sorcerer's bare fist and then applies the config's multiplier, and does nothing for a Human or with a sword in hand. It asks the rule who it applies to and what it makes of a fist of 1; no punch is thrown. The punch itself is in `RealEventGameTests`.
+- `theClientIsToldWhenAFightStartsAndEnds`: "in combat" travels in the synced state: the per-tick sync sends an update when a fight starts and when it ends, and nothing in between. A stand-in player has no client, so nothing is shown.
 
-A test that needs a player uses NeoForge's fake player (`testPlayer` in that class): a real server-side player object with no client behind it.
+A test that needs a player uses NeoForge's fake player (`testPlayer` in that class): a real server-side player object with no client behind it. The game never ticks a fake player, cannot hurt it and never adds it to a level, so these tests prove the rules, not that the game calls them.
+
+### Tests through real events
+
+**`gametest/RealEventGameTests.java` checks the wiring: that the mod listens to the right event, registers its packets and its command, and tells clients what it should. Nothing of the mod is called to make a thing happen.**
+
+These tests use a real player from `gametest/TestPlayers.java`: `TestPlayers.join(helper)` lets a survival player join the test server, as NeoForge's own test framework does. The game ticks this player and can hurt them. In place of a client the player has a list in memory: `TestPlayers.received(player, SomePayload.class)` reads the packets the server sent, and `TestPlayers.sendFromClient(player, payload)` hands the server a packet as if the client had sent it.
+
+| Test | Passes when |
+|---|---|
+| `aPunchGivesCursedEnergyAndAnArrowDoesNot` | A Sorcerer's arrow gives no cursed energy and leaves the Buffer alone; a punch gives cursed energy and spends the Buffer, as a vanilla punch and as a battle mode attack |
+| `reinforcementMakesOnlyThePunchStronger` | A Sorcerer's punch on a pig does exactly the damage the Reinforcement rule gives, on both roads; thorns and an arrow do the same damage for a Sorcerer as for a Human |
+| `aMobsHitStartsAFightAndThePlayersClientIsTold` | A husk's hit starts a fight and gives cursed energy, and the next player tick sends "in combat" to the player's client |
+| `aPlayerWhoComesIntoViewLearnsTheStanceAndNoNumbers` | A player who starts to see another player half way through the stance is sent the stance flag, and is not sent that player's cursed energy, Buffer or progress |
+| `aRespawnKeepsThePathEmptiesTheBufferAndTellsTheClient` | The server's respawn call keeps the path and the cursed energy, empties the Buffer, forgets the held Charge key and sends the client the whole state |
+| `thePacketsAreRegisteredAndReachTheirHandlers` | All five packets are registered in their direction; the Charge key, the path choice and "book opened" reach the server's rules; a feat and the new state are sent to the client |
+| `onlyAnOperatorCanUseTheSorceryCommand` | `/sorcery set path sorcerer` changes nothing for a plain player and works for an operator |
+| `aLowHealthPunchKillAwakensAndAnArrowKillDoesNot` | A Human who ate a relic awakens by a punch kill at low health, not by an arrow kill, and the client is told the new path |
+
+What they still cannot show: there is no client and no second machine. A label on the screen, a pose, and which players the game picks as watchers are checked in game. A test player cannot be hurt for the first 3 seconds after joining (vanilla spawn protection); a test in which the player takes damage waits 70 ticks first and sets `timeoutTicks = 200`.
 
 ## 7. AI review and other options
 
