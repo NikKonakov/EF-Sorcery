@@ -1,10 +1,10 @@
 # EF:Sorcery — v0.1 Roadmap
 
-As of Dec 15, 2026
+As of Dec 15, 2026 for the plan. Step status and section 14 were updated on Dec 20, 2026, against main at commit `f593d19`.
 
-> Exported from the Claude Doc of the same name. The live, editable copy (with its diagrams) is the Claude Doc; this file is a snapshot for the repo.
+> Exported from the Claude Doc of the same name. The live, editable copy (with its diagrams) is the Claude Doc; this file is a snapshot for the repo. Since Dec 20 this file is ahead of the Claude Doc: the status tables and the new rows of section 14 exist only here.
 
-v0.1 ships in 9 milestones and about 43 one-session steps (estimate), built on Game Design v2, the two research guides and the work merged into the repo on Dec 14 and 15. Since Dec 15 the plan is worked with AI agents: they write each step as a pull request, and you decide, review, test in game and merge (section 2). None of the code has been built or played in game yet.
+v0.1 ships in 9 milestones and about 43 one-session steps (estimate), built on Game Design v2, the two research guides and the work merged into the repo on Dec 14 and 15. Since Dec 15 the plan is worked with AI agents: they write each step as a pull request, and you decide, review, test in game and merge (section 2). Status on Dec 20: steps 0.1 to 0.3, 1.2 to 1.5, 5.1 to 5.6 and 7.1 to 7.4 are in main and pass the CI checks, and almost none of it has been played in game. Sections 4, 5, 9 and 11 each have a status table under their step table.
 
 **Contents**
 
@@ -21,7 +21,7 @@ v0.1 ships in 9 milestones and about 43 one-session steps (estimate), built on G
 11. [M7 Book and path choice](#mjms5yqqems.18986): book screen, tabs
 12. [M8 Playtest and release](#mjms5yqqems.20698): balance, servers, files
 13. [Reuse map](#mjms5yqqems.22060): what is already built
-14. [Open questions](#mjms5yqqems.23324): nine open decisions
+14. [Open questions](#mjms5yqqems.23324): 20 open decisions, each with a default
 15. [Sources](#mjms5yqqems.24570): docs and files used
 
 Related: [Game Design v2](https://claude.ai/artifact/VRq83NAsUnm9zWa2okAyC7) (source of truth) · [Epic Fight API & addons guide](https://claude.ai/artifact/8UnyJriTbMJt5ZmWwWQDx8) · [VFX guide](https://claude.ai/artifact/HMuhyiM4JQCvWpR7mzDzQG)
@@ -30,13 +30,14 @@ Related: [Game Design v2](https://claude.ai/artifact/VRq83NAsUnm9zWa2okAyC7) (so
 
 **Work each step with an AI agent: it writes the pull request, and you review, test in game and merge. Start by building main and playing the Divergent Fist clips, then step 0.3 sets the repo up for agents; the biggest risk, the bare-hand mixin, is tested early in 3.1.**
 
+- **Status on Dec 20:** M0, most of M1 (1.2 to 1.5), M5 and M7 are in main, written by agents and merged by you on Dec 19 and 20. Next in the default order: step 1.1, then M2. Each of those milestones has a status table with what is in main and what each step still lacks.
 - **New on Dec 15: the plan is worked with AI agents.** Section 2 says who does what and which AI skill each milestone trains. The game design and the step order did not change.
 - **Order (default):** M0 setup → M1 foundation → M2 fight rules and CE → M3 Divergent Fist → M4 Black Flash and Zone → M5 world and awakening → M6 CE moves and ladder → M7 book UI → M8 release.
 - **Why the headline comes early:** Black Flash and Zone (M4) come right after Divergent Fist, before relics and mobs. The debug command lets you play as a Sorcerer without the awakening loop, so the riskiest and most fun part is tested first.
-- **Already on GitHub main (unbuilt, untested in game):** the 10 Divergent Fist clips, their moveset and the `divergent_fist` preset (PR #1, merge 9d1e941); the item textures; this roadmap as `docs/roadmap-v0.1.md` and the research under `docs/research/`. README.md and ROADMAP.md are rewritten for this plan in PR #3 (open, yours to merge).
+- **On GitHub main since Dec 14 and 15 (built by CI since, not played in game):** the 10 Divergent Fist clips, their moveset and the `divergent_fist` preset (PR #1, merge 9d1e941); the item textures; this roadmap as `docs/roadmap-v0.1.md` and the research under `docs/research/`. README.md and ROADMAP.md were rewritten for this plan in PR #3 (merged).
 - **Already drafted (unbuilt):** the VFX code with hit-stop, 3 screen-flash variants, Lodestone and own-code adapters and a settings screen, in project files `ef-sorcery/vfx/` and as a reference copy in `docs/research/vfx/`. Step 1.1 moves it into the mod.
 - **Step size:** one coding session, about 1–3 hours (estimate). Each step's row is also the agent's brief: goal, code and APIs, done-criteria and a test on your PC.
-- **Nothing here was built or run.** Step 0.3 adds a CI build for every pull request; the "Test on your PC" checks stay yours.
+- **Built and tested by CI, barely played.** Since step 0.3 GitHub Actions builds every pull request and runs the unit tests; since PR #21 it also checks the resource and data files and starts a server. In game you started main once on Dec 19, before PR #18: it launched with Epic Fight and the book opened. The "Test on your PC" checks stay yours; the newest full list is in the description of PR #18, and PR #20 adds the steps for its own changes.
 
 **How to run a step:**
 
@@ -49,10 +50,11 @@ Related: [Game Design v2](https://claude.ai/artifact/VRq83NAsUnm9zWa2okAyC7) (so
 
 - [ ] Skim Start here, section 2, steps 0.3, 1.1, 3.1, 3.4 and the open questions in section 14 (10 min)
 - [ ] Answer the 3 comments in Game Design v2 (5 min)
-- [ ] Session 1: commit your local December work, merge PR #3 and `git pull` (fix README.md and ROADMAP.md by hand if git asks), `./gradlew build`, then step 3.4: play each Divergent Fist clip (1–2 h)
-- [ ] Session 2: step 0.3, set the repo up for agents (1–2 h)
-- [ ] Session 3: step 0.1 as your first full loop with an agent (1 h)
-- [ ] Session 4: step 0.2, pre-coding checks (1 h)
+- [ ] Play main in game with the checklist in the description of PR #18 (parts A to E)
+- [ ] Session 1: commit your local December work and `git pull` (PR #3 is merged; fix README.md and ROADMAP.md by hand if git asks), `./gradlew build`, then step 3.4: play each Divergent Fist clip (1–2 h)
+- [x] Session 2: step 0.3, set the repo up for agents. In main; one click in GitHub settings is open, see the status table in section 4
+- [x] Session 3: step 0.1. In main through #7 and #18
+- [ ] Session 4: step 0.2, pre-coding checks. The answers are in `docs/checks.md` (#8); its three in-game checks (section 6) are open (15 min, estimate)
 - [ ] Session 5: step 1.1, VFX quick win: Black Flash on a test command (1–2 h)
 
 ## 2. How we work with AI
@@ -110,6 +112,14 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 | 0.2 Pre-coding checks | Settle the design doc's section 13 list | Pick free default keys for Charge and Book (not N: Drawlade Counter and Epic Skills use it); read whether the Epic Fight menu API allows a button; add Great Swordsman to dev `runtimeOnly` | Answers written in a short `docs/checks.md` | Controls screen shows no conflict for the two keys; `/advancement grant @s only minecraft:nether/obtain_blaze_rod` and `minecraft:end/root` both work; game starts with Great Swordsman installed |
 | 0.3 Set the repo up for agents | Agents know the project rules, and every pull request gets built | `CLAUDE.md`: mod id, package, Epic Fight 21.17.3, build and test commands, the known traps (ROADMAP.md and the trap notes in this doc), rules: branch and pull request, never push to `main`, no Epic Fight assets. A GitHub Actions workflow that runs `./gradlew build` and the tests on JDK 21 for every pull request. A pull request template with the review checklist. An empty `docs/ai-notes.md`. In GitHub settings, require the build check before merging (your click) | A test pull request shows a green build check | Ask an agent for a one-line change: the check runs and passes. Break the build on purpose: the check goes red |
 
+**Status on Dec 20: all three steps are in main; one click of yours and three in-game checks are open.** "In main" means merged and green in CI. It does not mean played in game: only the start-up and the book screen were tried in game, once, on Dec 19. The gaps were read in the code of main at commit `f593d19`.
+
+| Step | In main through | Gap to the row above |
+| --- | --- | --- |
+| 0.1 | #7, #18 | None in code: the dev-only mods are `runtimeOnly`, and no "mana" is left in `src/` or the mod description. `runClient` was not tried by an agent |
+| 0.2 | #8 | Great Swordsman is not in `runtimeOnly`: it has no published jar, so that check is done by hand (`docs/checks.md` section 5). The three in-game checks of `docs/checks.md` section 6 are open |
+| 0.3 | #4, #5, #6, #21 | The rules file for agents is `AGENTS.md`; `CLAUDE.md` points to it. CI has three checks since #21: `build`, `static-checks`, `server-start` (`docs/ci.md`). Requiring the checks before a merge is your click: the ruleset "Default" is switched off. The "break the build on purpose" test was not run |
+
 - **Mod id is settled:** the repo uses `epicfight_sorcery` (package `com.sorcery.epicfightsorcery`). It sorts before "greatswordsman", so Great Swordsman's enum bug does not hit it; the start-up check in 0.2 confirms it.
 
 ## 5. M1 Foundation
@@ -124,6 +134,16 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 | 1.4 Admin and dev command | Read and set hidden values | `/sorcery inspect <player>` (design section 11) shows every hidden value; dev-only setters: `/sorcery set path`, `set stage`, `set ce`, `feat grant`, op level 2 | Inspect prints all fields | Run inspect and each setter in survival |
 | 1.5 Config and skill slot | Every tunable number in one file; a home for Sorcery skills | `ModConfigSpec` with every key from design section 12 (defaults as listed, "Playtest" ones get a first guess); `SORCERY_TECHNIQUE` SkillCategory and SkillSlot enums via `registerEnumCls` plus `epicfight.skill_slot.*` lang keys | Config file appears with all keys; slot registers | Edit one value, reload, see it in inspect; game starts with Great Swordsman installed |
 
+**Status on Dec 20: steps 1.2 to 1.5 are in main through #18; step 1.1 is not started.** "In main" means merged and green in CI. It does not mean played in game: only the start-up and the book screen were tried in game, once, on Dec 19. The gaps were read in the code of main at commit `f593d19`.
+
+| Step | In main through | Gap to the row above |
+| --- | --- | --- |
+| 1.1 | Not started | The VFX code is still outside the build, in `docs/research/vfx/` |
+| 1.2 | #18 | Buffer, Flow, Spark and the Zone timer are saved with the player, so they also survive a relog (question 15). The row's "CE reserve" is the saved `cursed_energy` value; the relic's reserve has no field yet (question 12) |
+| 1.3 | #18 | The LAN test with a second client was not run |
+| 1.4 | #18 | More subcommands than the row lists: `set buffer`, `set flow`, `set spark`, `set zone`, `feat revoke`, `debug fill`, `reset`, `config` |
+| 1.5 | #18 | No `hud.bookIconPosition` key: the icon's corner is a constant in code. "See it in inspect" is `/sorcery config`. No config screen. The slots are `SORCERY_CE_INFUSE` and `SORCERY_TECHNIQUE` |
+
 - **Use prefixed enum names** like `SORCERY_TECHNIQUE`: the docs' slot example (PASSIVE4, PASSIVE5) now crashes.
 - **Keep CE out of Epic Fight's skill data:** it is cleared on unequip, never saved, and the server trusts client values.
 
@@ -133,7 +153,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 
 | Step | Goal | Code and APIs | Done when | Test on your PC |
 | --- | --- | --- | --- | --- |
-| 2.1 CE math with tests | All CE numbers in plain Java, proven by tests | `CeModel` with no Minecraft imports: gain on hit dealt and taken, slow regen out of combat, Buffer charge speed in and out of combat, leak, armor curve (100% at 7 points, straight line to 30% at 20); JUnit tests | `./gradlew test` is green; armor tests hit 11 ≈ 78%, 12 ≈ 73%, 15 ≈ 57% | Nothing in game: tests only |
+| 2.1 CE math with tests | All CE numbers in plain Java, proven by tests | `CeModel` with no Minecraft imports: gain on hit dealt and taken, slow regen out of combat, Buffer charge speed in and out of combat, leak, armor curve (100% at 7 points, straight line to 30% at 20); JUnit tests. Decide the relic's permanent CE reserve here: (a) a one-time grant of N cursed energy, or (b) a floor or capacity that cursed energy returns to (open question 12, review finding X-7) | `./gradlew test` is green; armor tests hit 11 ≈ 78%, 12 ≈ 73%, 15 ≈ 57% | Nothing in game: tests only |
 | 2.2 Combat tracker | One answer to "is this a real fight?" | Server class: hostile mob that hit you and is near; players never count; `sorcery:feat_excluded` entity tag; spawner and farm mobs flagged at spawn (`FinalizeSpawnEvent` spawn type into an entity attachment); no creative or peaceful. Counts combat time per stage | Inspect shows "in combat" and the minute counters | Stand AFK near a zombie that never hit you: no time counts. Get hit: it counts. A spawner zombie: never counts |
 | 2.3 Feat framework | Feats granted once, from real fights only | Feat registry (ids), grant-once into 1.2 data, toast and sound, list of done and "???" for the book, gates read from config (design section 9) | `/sorcery feat grant` and a real trigger both grant once | Grant a test feat twice: one toast only; inspect lists it |
 | 2.4 CE gain live | CE comes from fighting | Global hooks in the mod constructor: `DELIVER_DAMAGE_POST` (gain = min(final damage, target health)), `TAKE_DAMAGE_POST`, `KILL_ENTITY`; regen out of combat per tick; armor multiplier from `player.getArmorValue()`; Sorcerers only | CE rises on hits, less on hits taken | Punch a zombie bare-handed, then in a full diamond set: gain drops to about 30% |
@@ -182,12 +202,23 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 
 | Step | Goal | Code and APIs | Done when | Test on your PC |
 | --- | --- | --- | --- | --- |
-| 5.1 Cursed Relic item | The relic exists and can be eaten | Item `cursed_relic` with `FoodProperties.alwaysEdible()`; its model and the 4 animated talisman stages are already in the repo (`assets/epicfight_sorcery/`, model on stage 2 `cursed_relic_talisman_2_stirring`); Human eats: small permanent CE reserve (one charged hit), once only; Sorcerer can't eat it (open question 2) | Eating works once per player | `/give` two relics as a Human: the first adds the reserve in inspect, the second does nothing; as a Sorcerer it can't be eaten. The icon animates in the hotbar |
+| 5.1 Cursed Relic item | The relic exists and can be eaten | Item `cursed_relic` with `FoodProperties.alwaysEdible()`; its model and the 4 animated talisman stages are already in the repo (`assets/epicfight_sorcery/`, model on stage 2 `cursed_relic_talisman_2_stirring`); Human eats: small permanent CE reserve (one charged hit), once only (the reserve is not built yet and waits for step 2.1: open question 12); Sorcerer can't eat it (open question 2) | Eating works once per player | `/give` two relics as a Human: the first sets "Relic eaten: yes" in inspect (the reserve waits for step 2.1, open question 12), the second does nothing; as a Sorcerer it can't be eaten. The icon animates in the hotbar |
 | 5.2 First Cursed mob | One cursed variant that fights in Epic Fight style | `cursed_zombie` extends Zombie; patch extends `ZombiePatch` via `EpicFightEventHooks.Registry.ENTITY_PATCH`; armature and patched renderer; stronger attributes, a buff; visible aura (reuse `EmberParticle` in another colour); spawn egg; entity tag `sorcery:cursed_mobs` | It spawns from an egg and fights with Epic Fight animations | Spawn one: aura visible, hits harder than a zombie, Epic Fight attacks |
 | 5.3 Relic drop | Always exactly one relic | Global loot modifier keyed on `sorcery:cursed_mobs` with `killed_by_player`, in `data/neoforge/loot_modifiers/global_loot_modifiers.json` (not `data/forge/`) | Every kill drops exactly 1 | Kill 10 with a Looting III sword: exactly 10 relics |
 | 5.4 More Cursed variants | Cover the v0.1 mob list | Repeat the 5.2 pattern; which mobs are in v0.1 is open question 4 | Each listed mob has a variant | Spawn each one and fight it |
 | 5.5 Natural spawning | First Cursed mob after about 1–2 h | On a vanilla hostile's spawn, roll `cursedMob.chanceWorld`, or `chanceStructures` when inside a dungeon, mineshaft or ancient city (`structureManager().getStructureWithPieceAt`), then convert to the variant. This approach is a proposal to confirm | Chances come from config | Set a high debug chance and see conversions; then a normal survival run with the real chance |
 | 5.6 Awakening | Human to Sorcerer in three steps | After eating a relic, a kill of any hostile mob at ≤ ½ HP with your own melee killing blow sets path Sorcerer and gives Reinforcement (more fist damage via `MODIFY_ATTACK_DAMAGE`); toast, sound, a small flash | The full loop works in survival | New world as Human: kill a Cursed mob, eat the relic, drop to half HP, kill a zombie: you awaken and the Buffer bar appears |
+
+**Status on Dec 20: all six steps are in main through #18; the relic's CE reserve is the one promised part that is not built.** "In main" means merged and green in CI. It does not mean played in game: only the start-up and the book screen were tried in game, once, on Dec 19. The gaps were read in the code of main at commit `f593d19`.
+
+| Step | In main through | Gap to the row above |
+| --- | --- | --- |
+| 5.1 | #18, #20 | Eating sets only the "Relic eaten" flag. The CE reserve is not built and waits for step 2.1 (question 12). A refused relic stays whole and is blocked for 3 seconds (question 19) |
+| 5.2 | #18 | The aura is a vanilla dust particle, not `EmberParticle`. The tag is `epicfight_sorcery:cursed_mobs`, not `sorcery:cursed_mobs`. Strength numbers: question 21. Vanilla despawn, sunlight and baby rules apply (question 16) |
+| 5.3 | #18 | None found in code. The Looting test was not run |
+| 5.4 | #18 | None: zombie, husk, skeleton and spider, the default of question 4 |
+| 5.5 | #18 | "Inside a dungeon" is read as "the mob came from a monster spawner"; mineshaft and ancient city are checked by structure. `chanceWorld` is 0.005 and `chanceStructures` is 0.2 |
+| 5.6 | #18 | A title on screen, not a toast. "The Buffer bar appears" waits for step 2.5. A spawner mob counts for the kill (question 17). For Reinforcement, "fists" means "main hand empty" (question 18) |
 
 - **Cursed mobs use own entity types,** not tags on vanilla mobs: the patch is built before saved tags load, so a tag branch may never match.
 - **Spawner question:** spawner mobs never count for feats (2.2), but Cursed mobs should be common in dungeons. See open question 5.
@@ -218,6 +249,15 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 | 7.3 CE, Technique and Feats tabs | All progress in one place | CE steps open and locked; Divergent Fist stat circle (Power D, Speed C, Range E, Cost B, Precision D, Mastery A, Potential B, colours from design section 8) and the ladder stage; done feats plus "???" | Tabs match inspect | Compare each tab against `/sorcery inspect` after granting a few feats |
 | 7.4 Ways in | Open the book from three places | Inventory tab button; "!" icon (`new_badge.png`) only when something is new, position from `hud.bookIconPosition`; Epic Fight menu button only if 0.2 found it possible | All entry points open the book | Earn a feat: "!" appears, opening the book hides it; inventory button works |
 
+**Status on Dec 20: all four steps are in main through #9, #18 and #20.** "In main" means merged and green in CI. It does not mean played in game: only the start-up and the book screen were tried in game, once, on Dec 19. The gaps were read in the code of main at commit `f593d19`.
+
+| Step | In main through | Gap to the row above |
+| --- | --- | --- |
+| 7.1 | #9, #18 | None found in code. You opened the screen once in game on Dec 19; GUI scales 1 to 4 were not tried |
+| 7.2 | #9, #18 | "The Buffer bar appears" waits for step 2.5. Picking Human uses up the one-time choice (question 13). A Human who never used the cards can pick Sorcerer later, also after a relic (question 14) |
+| 7.3 | #9, #18, #20 | The feat list is the stand-in `book/BookFeats` until step 2.3 builds the feat registry (question 20) |
+| 7.4 | #9, #18, #20 | The "!" icon shows the book key and cannot be clicked. Its corner is a constant, bottom right. Since #20 it shows from the first login (question 22). No Epic Fight menu button: Epic Fight has no API for one (`docs/checks.md` section 3). The inventory tab exists only in the survival inventory |
+
 - **Sorcery book item:** the eye book texture (9.6 s eye cycle) and a `sorcery_book` model are in the repo, but the design doc names only a screen. Whether a held book item exists too is open question 7.
 
 ## 12. M8 Playtest and release
@@ -234,24 +274,24 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 
 ## 13. Reuse map
 
-**Much of v0.1 is already drafted: the Divergent Fist clips and textures are on GitHub main, the VFX code waits in project files, and none of it has been built or run yet.**
+**Much of v0.1 is already drafted: the Divergent Fist clips and textures are on GitHub main and the VFX code waits in project files. What is in main is built by CI; none of it has been played in game beyond one start-up on Dec 19.**
 
 | What exists | Where | Used in | State |
 | --- | --- | --- | --- |
-| Divergent Fist: 10 clips, `SorceryAnimations`, `SorceryMovesets`, the `divergent_fist` preset, a stick test datapack | Repo main (PR #1, merge 9d1e941, Dec 14) | 3.1, 3.4 | Type-checked against stubs; not built, not played in game |
+| Divergent Fist: 10 clips, `SorceryAnimations`, `SorceryMovesets`, the `divergent_fist` preset, a stick test datapack | Repo main (PR #1, merge 9d1e941, Dec 14) | 3.1, 3.4 | Built by CI as part of main; not played in game |
 | VFX code: bolts, embers, shake, 3 screen-flash variants, 3-tick hit-stop, Zone aura, sync payloads, Lodestone and own-code adapters, settings screen, music code (off) | Project files `ef-sorcery/vfx/` (26 Java files); reference copy in repo `docs/research/vfx/`, outside the build | 1.1, 4.2, 4.3, 4.6, 5.2 | Syntax-checked only; expect small fixes on first build |
 | Lodestone setup lines | `LODESTONE.md` next to the VFX code | 1.1 | Lodestone build number still to fill in |
-| Item textures: eye book (9.6 s eye cycle), talisman in 4 curse stages, models and names | Repo `src/main/resources/assets/epicfight_sorcery/` | 5.1, 7.1 | Approved Dec 13; items not registered yet |
+| Item textures: eye book (9.6 s eye cycle), talisman in 4 curse stages, models and names | Repo `src/main/resources/assets/epicfight_sorcery/` | 5.1, 7.1 | Approved Dec 13. `cursed_relic` is registered (step 5.1); the book has no item (question 7) |
 | Book tab sprites and the "!" badge | Repo `assets/epicfight_sorcery/textures/gui/sprites/book/` | 7.1, 7.4 | Ready |
 | Bare-hand mixin sketch | Repo `docs/research/bare-hand-divergent-fist.md` | 3.1 | Read from code, not tested in game |
 | Epic Fight API notes with file:line references | Repo `docs/research/notes/` (r1–r8) | All code steps | Read at Epic Fight 21.17.3, commit 48910370 |
 | Animation synthesis script and a sample punch | Repo `tools/anim-synth/` | Optional new clips | Round-trip tested on 269 files; not tested in game |
 | Texture generator scripts | Repo `tools/textures/` | Texture changes | Run with `--modid epicfight_sorcery` |
-| Short plan: roles, step loop, AI skills, traps | Repo `ROADMAP.md` | Every session | Rewritten Dec 15 in PR #3 (open); step detail stays in this doc (`docs/roadmap-v0.1.md`) |
+| Short plan: roles, step loop, AI skills, traps | Repo `ROADMAP.md` | Every session | Rewritten Dec 15 in PR #3 (merged); step detail stays in this doc (`docs/roadmap-v0.1.md`) |
 
 ## 14. Open questions
 
-**Nine questions are open; each has a default, so no step waits on them, and each names the step it changes. Two are settled and listed below the table.**
+**Twenty questions are open; each has a default, so no step waits on them, and each names the step it changes. Questions 13 to 22 are choices the code in main already made: their default is what main does today, so say only what you want changed. What is settled is listed below the table.**
 
 | # | Question | Default until you decide | Step | From |
 | --- | --- | --- | --- | --- |
@@ -264,11 +304,30 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 | 8 | At full Flow, is every next fist hit a Black Flash, or is there a chance or timing? | Every next landed Divergent Fist hit | 4.2 | Roadmap |
 | 9 | How is "a stronger enemy" measured for the Spark meter? | Max HP above the player's | 3.3 | Roadmap |
 | 11 | Do the 4 talisman stages mean anything in game (for example, a stronger mob drops a later stage), or are they looks only? | Looks only; every relic shows stage 2 | 5.1, 5.3 | Texture notes |
+| 12 | What is the relic's permanent CE reserve: a one-time grant of cursed energy, or a floor or capacity that cursed energy returns to? And does a Sorcerer who chose the path in the book get it too? | Decide with the CE maths of step 2.1; until then a relic sets only the "eaten" flag and nobody has a reserve | 2.1, 5.1 | Review rounds 1 and 2 (X-7) |
+| 13 | Does confirming the Human card use up the one-time path choice? | Yes (`book/SorceryBook.java`) | 7.2 | Code in main; review 9-S5 |
+| 14 | May a Human who never used the cards pick Sorcerer in the book at any time, also after eating a relic? That skips the half-health kill | Yes, the book allows it (`book/BookRules.java`) | 5.6, 7.2 | Code in main; review X-12 |
+| 15 | Do Buffer, Flow, Spark and the Zone timer survive leaving and joining the world? | Yes: saved with the player, cleared only on death (`data/SorceryData.java`) | 1.2 | Code in main; review 16-D2 |
+| 16 | Do Cursed mobs despawn, burn in sunlight and spawn as babies like their vanilla twins? | Yes: the Cursed classes change none of these vanilla rules (`entity/`) | 5.2, 5.4 | Code in main; review 11-4 |
+| 17 | Does a mob from a monster spawner count for the awakening kill? | Yes: the kill check does not look at how the mob spawned (`awakening/Awakening.java`) | 5.6, 2.2 | Code in main; review 15-3 |
+| 18 | What counts as "fists" for Reinforcement? Row 3.1 counts a torch in hand as fists | Main hand empty; any item in the main hand, a torch too, switches the bonus off (`awakening/Reinforcement.java`) | 5.6, 3.1 | Code in main; review X-13 |
+| 19 | How long is a refused relic blocked (for a Sorcerer, or a second relic)? | 3 seconds, and the relic stays whole (`item/CursedRelicItem.java`) | 5.1 | Code in main; review round 2 |
+| 20 | Are the feats these seven: `ce_guard`, `ce_rush`, `black_flash`, `spark`, `control`, `mastery`, `maximum`? | Yes, as the book lists them (`book/BookFeats.java`), until step 2.3 builds the feat registry | 2.3, 7.3 | Code in main; review X-5 |
+| 21 | How strong is a Cursed mob? | Health x2, damage x1.5, speed x1.1, Resistance I; all are config keys under `cursedMob` | 5.2 | Code in main; declared before only in the closed PR #11 |
+| 22 | Does the "!" icon show from a player's first login, before anything is earned? Row 7.2 says "nothing on first join" | Yes since PR #20: a new player sees the "!" with the book key until the book is opened once | 7.2, 7.4 | PR #20; review 20-3 |
 
 **Settled:**
 
 - **6 Mod id:** `epicfight_sorcery`, as in the repo. It sorts before "greatswordsman", so the enum bug does not apply.
 - **10 Combat music:** none in the first release (your call on Dec 14); the code stays in, switched off.
+
+**Taken on Dec 19 as the defaults of review round 1.** You were told that day that these apply unless you say otherwise, and you have not changed them. They are in the code of main. One word from you changes any of them.
+
+- **Book key:** B (`client/book/BookKeys.java`). Charge stays planned on Z (`docs/checks.md` section 2).
+- **Cursed mobs on cursed ground:** `cursedMob.chanceStructures` is 0.2.
+- **The "!" icon:** bottom right, lifted above Epic Fight's skill icon.
+- **Skill slot name:** `SORCERY_CE_INFUSE`, renamed from `SORCERY_MANA_INFUSE`.
+- **The relic's CE reserve:** decided with the CE maths of step 2.1 and not built until then. It stays open as question 12.
 
 ## 15. Sources
 

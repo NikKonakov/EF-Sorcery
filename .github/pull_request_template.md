@@ -30,4 +30,5 @@ For the author, before merging:
 - [ ] I asked about every line I could not explain
 - [ ] No known trap from `AGENTS.md` is repeated
 - [ ] I ran "Test on your PC" in game
-- [ ] After merging: tick the step and add one line to `docs/ai-notes.md`
+- [ ] The step's row in the status table of `docs/roadmap-v0.1.md` names this pull request and its gaps
+- [ ] After merging: add one line to `docs/ai-notes.md`

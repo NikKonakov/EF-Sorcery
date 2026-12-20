@@ -1,6 +1,6 @@
 # EF:Sorcery roadmap
 
-As of Dec 15, 2026. The short plan for v0.1 and how the work is done. Every step in detail, with its code, done-criteria and in-game test: [docs/roadmap-v0.1.md](docs/roadmap-v0.1.md). The live copy of that plan is a Claude Doc; the file in `docs/` is a snapshot.
+As of Dec 15, 2026 for the plan; step status as of Dec 20, 2026 is in the status tables of `docs/roadmap-v0.1.md` (sections 4, 5, 9 and 11). The short plan for v0.1 and how the work is done. Every step in detail, with its code, done-criteria and in-game test: [docs/roadmap-v0.1.md](docs/roadmap-v0.1.md). The live copy of that plan is a Claude Doc; the file in `docs/` is a snapshot.
 
 1. [Start here](#start-here): the plan in one line and next steps
 2. [How we work with AI](#how-we-work-with-ai): who does what
@@ -15,10 +15,11 @@ Replaces the plan of 18 Nov 2026 (M0 to M4, "type the code yourself"), which is 
 
 **v0.1 is built with AI agents: they write each step as a small pull request, and you decide, review, test in game and merge. Each milestone also trains one skill of working with AI.**
 
-- [ ] Merge this README and ROADMAP rewrite with your local December edits (10 min)
+- [ ] Play main in game with the checklist in the description of PR #18
+- [ ] Bring your local December edits into main; the README and ROADMAP rewrite (PR #3) is merged (10 min)
 - [ ] `git pull`, `./gradlew build`, then step 3.4: play each Divergent Fist clip (1 to 2 h)
-- [ ] Step 0.3: set up the repo for agents, so every later pull request is built automatically (1 to 2 h)
-- [ ] Step 0.1 as your first full loop with an agent (1 h)
+- [x] Step 0.3: set up the repo for agents, so every later pull request is built automatically. In main through #4, #5, #6 and #21
+- [x] Step 0.1. In main through #7 and #18
 
 ## How we work with AI
 

@@ -14,7 +14,8 @@ Work arrives as one step of `docs/roadmap-v0.1.md`, for example "step 1.2". The 
 2. Branch from the latest `main`, named `<your tool>/step-<number>-<slug>`, for example `claude/step-1-2-player-data`.
 3. Build the step and only the step. An idea outside it goes into the pull request under "Not done".
 4. Run `./gradlew build` (`gradlew.bat build` on Windows). It compiles the mod and runs the tests. Then run `python3 tools/ci/check_repo.py`, which reads the resource and data files for mistakes the build cannot see.
-5. Open a draft pull request against `main` and stop. The author merges.
+5. Open a draft pull request against `main`.
+6. In the same pull request, add or update your step's row in the status table under its milestone in `docs/roadmap-v0.1.md`: the pull request number and every gap to the step's row. A design choice you made that section 14 does not list becomes a new question there, with what your code does as the default. Then stop. The author merges.
 
 The step is done when every "Done when" item of its row is met or named as unmet in the pull request, and the description has these four parts:
 
