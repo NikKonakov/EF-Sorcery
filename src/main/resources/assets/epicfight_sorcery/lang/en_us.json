@@ -72,6 +72,7 @@
 
   "book.epicfight_sorcery.feats.count": "%s: %s of %s done",
   "book.epicfight_sorcery.feats.none": "No feats are known yet.",
+  "toast.epicfight_sorcery.feat": "Feat earned",
   "feat.epicfight_sorcery.ce_guard": "CE Guard",
   "feat.epicfight_sorcery.ce_guard.desc": "Survived a blocked hit worth a large part of your health.",
   "feat.epicfight_sorcery.ce_rush": "CE Rush",

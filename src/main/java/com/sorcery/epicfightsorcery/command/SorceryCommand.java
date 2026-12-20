@@ -7,7 +7,6 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
-import com.sorcery.epicfightsorcery.book.BookFeats;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
@@ -15,6 +14,9 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.feat.Feat;
+import com.sorcery.epicfightsorcery.feat.FeatGrants;
+import com.sorcery.epicfightsorcery.feat.Feats;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -48,8 +50,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery set ce &lt;amount&gt; [player]
  * /sorcery set buffer|flow|spark &lt;0..1&gt; [player]
  * /sorcery set zone &lt;seconds&gt; [player]
- * /sorcery feat grant &lt;id&gt; [player]
- * /sorcery feat revoke &lt;id&gt; [player]               takes a feat back, for example a mistyped one
+ * /sorcery feat grant &lt;id&gt; [player]                grants a feat of the registry: toast, "!", and its step or stage opens
+ * /sorcery feat revoke &lt;id&gt; [player]               takes a feat back; what it opened stays open
  * /sorcery debug fill [player]                    recognisable test values in every field
  * /sorcery reset [player]                         back to a brand new player
  * </pre>
@@ -95,12 +97,11 @@ public final class SorceryCommand {
     };
 
     /**
-     * Offers the feats the book lists while typing. Any other well-formed id is still accepted,
-     * because the feat registry is step 2.3. Type the id in full: "ce_guard" alone would be read
-     * as "minecraft:ce_guard", which the book does not list.
+     * Offers the feats of the feat registry (step 2.3) while typing. Type the id in full:
+     * "ce_guard" alone would be read as "minecraft:ce_guard", which is not a feat.
      */
     private static final SuggestionProvider<CommandSourceStack> FEAT_SUGGESTIONS =
-        (context, builder) -> SharedSuggestionProvider.suggestResource(BookFeats.ALL, builder);
+        (context, builder) -> SharedSuggestionProvider.suggestResource(Feats.ids(), builder);
 
     /** What a subcommand does once its target player is known. */
     @FunctionalInterface
@@ -304,11 +305,17 @@ public final class SorceryCommand {
     }
 
     private static int grantFeat(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        ResourceLocation feat = ResourceLocationArgument.getId(context, "feat");
-        if (!SorceryPlayers.get(target).grantFeat(feat)) {
-            return fail(context, name(target) + " already has the feat " + feat + ".");
+        ResourceLocation id = ResourceLocationArgument.getId(context, "feat");
+        Optional<Feat> feat = Feats.byId(id);
+        if (feat.isEmpty()) {
+            return fail(context, "Unknown feat " + id + ". The feats are: " + joinIds(Feats.ids()) + ".");
         }
-        say(context, "Granted the feat " + feat + " to " + name(target) + ".");
+        // The same grant a real feat uses, without its rules: recorded once, opens its step or
+        // stage, sets the book's "!" and shows the toast.
+        if (!FeatGrants.grant(target, feat.get())) {
+            return fail(context, name(target) + " already has the feat " + id + ".");
+        }
+        say(context, "Granted the feat " + id + " to " + name(target) + ". It opens " + whatItOpens(feat.get()) + ".");
         return 1;
     }
 
@@ -317,8 +324,27 @@ public final class SorceryCommand {
         if (!SorceryPlayers.get(target).revokeFeat(feat)) {
             return fail(context, name(target) + " does not have the feat " + feat + ".");
         }
-        say(context, "Took the feat " + feat + " back from " + name(target) + ".");
+        say(context, "Took the feat " + feat + " back from " + name(target) + ". What it opened stays open; use /sorcery reset to start over.");
         return 1;
+    }
+
+    /** For the grant message: the CE step or technique stage a feat opens. */
+    private static String whatItOpens(Feat feat) {
+        if (feat.ceStep().isPresent()) {
+            return "the CE step " + feat.ceStep().get().id();
+        }
+        if (feat.stage().isPresent()) {
+            return "the technique stage " + feat.stage().get().id();
+        }
+        return "nothing";
+    }
+
+    private static String joinIds(List<ResourceLocation> ids) {
+        List<String> texts = new ArrayList<>();
+        for (ResourceLocation id : ids) {
+            texts.add(id.toString());
+        }
+        return String.join(", ", texts);
     }
 
     private static int debugFill(CommandContext<CommandSourceStack> context, ServerPlayer target) {
