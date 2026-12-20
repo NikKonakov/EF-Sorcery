@@ -51,7 +51,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery set path &lt;human|sorcerer&gt; [player]
  * /sorcery set stage &lt;none|spark|control|mastery|maximum&gt; [player]
  * /sorcery set ce &lt;amount&gt; [player]
- * /sorcery set buffer|flow|spark &lt;0..1&gt; [player]
+ * /sorcery set focus|flow|spark &lt;0..1&gt; [player]
  * /sorcery set zone &lt;seconds&gt; [player]
  * /sorcery feat grant &lt;id&gt; [player]                grants a feat of the registry: toast, "!", and its step or stage opens
  * /sorcery feat revoke &lt;id&gt; [player]               takes a feat back; what it opened stays open
@@ -144,9 +144,9 @@ public final class SorceryCommand {
                 .then(Commands.literal("ce").then(targeted(
                     Commands.argument("amount", FloatArgumentType.floatArg(0.0F)),
                     SorceryCommand::setCursedEnergy)))
-                .then(Commands.literal("buffer").then(targeted(
+                .then(Commands.literal("focus").then(targeted(
                     Commands.argument("value", FloatArgumentType.floatArg(0.0F, 1.0F)),
-                    SorceryCommand::setBuffer)))
+                    SorceryCommand::setFocus)))
                 .then(Commands.literal("flow").then(targeted(
                     Commands.argument("value", FloatArgumentType.floatArg(0.0F, 1.0F)),
                     SorceryCommand::setFlow)))
@@ -234,8 +234,9 @@ public final class SorceryCommand {
         }
         lines.add("Combat minutes: " + String.join(", ", minutes));
 
-        lines.add("Buffer: " + percent(data.getBuffer()) + "  Flow: " + percent(data.getFlow())
-            + "  Spark: " + percent(data.getSpark()));
+        // Two lines on purpose: Focus (the bar the player sees) and Flow (hidden) have similar names.
+        lines.add("Focus (charge for the next hit): " + percent(data.getFocus()));
+        lines.add("Hidden meters: Flow " + percent(data.getFlow()) + ", Spark " + percent(data.getSpark()));
         lines.add(data.isInZone()
             ? "Zone: " + oneDecimal(data.getZoneTicksLeft() / 20.0F) + " s left, chains " + data.getZoneChains()
             : "Zone: not active");
@@ -305,10 +306,10 @@ public final class SorceryCommand {
         return 1;
     }
 
-    private static int setBuffer(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+    private static int setFocus(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         float value = FloatArgumentType.getFloat(context, "value");
-        SorceryPlayers.get(target).setBuffer(value);
-        say(context, "Buffer of " + name(target) + " set to " + percent(value) + ".");
+        SorceryPlayers.get(target).setFocus(value);
+        say(context, "Focus of " + name(target) + " set to " + percent(value) + ".");
         return 1;
     }
 
@@ -404,7 +405,7 @@ public final class SorceryCommand {
 
     /**
      * The guard check: answers whether the player can block right now and whether CE Guard will
-     * pay, line by line, and switches on chat lines for that player's guards, blocks and Buffer
+     * pay, line by line, and switches on chat lines for that player's guards, blocks and Focus
      * payments. Made for testing CE Guard, where nothing else on screen shows that it ran.
      */
     private static int debugGuard(CommandContext<CommandSourceStack> context, ServerPlayer target) {
@@ -425,7 +426,7 @@ public final class SorceryCommand {
     private static int debugHits(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         boolean on = HitReport.toggleDebug(target);
         say(context, on
-            ? name(target) + " now gets a chat line for every melee hit: damage, what the Buffer added, cursed energy before and after. Run the command again to switch it off."
+            ? name(target) + " now gets a chat line for every melee hit: damage, what the Focus added, cursed energy before and after. Run the command again to switch it off."
             : "The chat line for every melee hit is off for " + name(target) + ".");
         return 1;
     }

@@ -21,7 +21,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * CE Guard, the second step of the cursed energy track (roadmap step 6.1): when a Sorcerer blocks
- * with Epic Fight's guard, the Buffer pays the stamina the block costs. The feat that opens it is
+ * with Epic Fight's guard, the Focus pays the stamina the block costs. The feat that opens it is
  * blocking a hit worth more than half of your health.
  * <p>
  * This class only listens to Epic Fight and checks who is asking; the numbers are in
@@ -58,7 +58,7 @@ public final class CeGuard {
      * <p>
      * A block is recognised by three things together: the skill is a guard (parry and impact
      * guard extend {@link GuardSkill}), it asks for stamina, and the player is holding that guard
-     * right now. Raising the guard costs 0 stamina, and a cost of 0 leaves the Buffer alone, so
+     * right now. Raising the guard costs 0 stamina, and a cost of 0 leaves the Focus alone, so
      * only a blocked hit draws on it.
      */
     private static void onConsumeSkill(SkillConsumeEvent event) {
@@ -70,27 +70,27 @@ public final class CeGuard {
         }
         ServerPlayer player = playerPatch.getOriginal();
         SorceryData data = SorceryPlayers.get(player);
-        float staminaPerFullBuffer = SorceryConfig.GUARD_STAMINA_PER_FULL_BUFFER.get().floatValue();
+        float staminaPerFullFocus = SorceryConfig.GUARD_STAMINA_PER_FULL_FOCUS.get().floatValue();
         float cost = event.getAmount();
-        float bufferBefore = data.getBuffer();
+        float focusBefore = data.getFocus();
         // The armor rule (design section 3): cursed energy is weaker in heavy armor, so the
-        // same Buffer pays for less stamina. The curve is the one every CE feature uses.
+        // same Focus pays for less stamina. The curve is the one every CE feature uses.
         float ceStrength = CeModel.armorStrength(player.getArmorValue(), SorceryConfig.ceTuning());
-        float staminaLeftToPay = CeGuardRules.payFromBuffer(data, cost, staminaPerFullBuffer, ceStrength);
+        float staminaLeftToPay = CeGuardRules.payFromFocus(data, cost, staminaPerFullFocus, ceStrength);
         // setAmount is read back by Epic Fight right after the listeners ran.
         event.setAmount(staminaLeftToPay);
 
         // Only for a player who typed /sorcery debug guard.
         if (cost > 0.0F && GuardDebug.isWatching(player)) {
             GuardDebug.tell(player, GuardDebugText.payment(data.isSorcerer(), data.hasCeStep(CeStep.CE_GUARD),
-                cost, bufferBefore, data.getBuffer(), staminaLeftToPay));
+                cost, focusBefore, data.getFocus(), staminaLeftToPay));
         }
     }
 
     /**
      * Epic Fight fires this for every hit that is about to reach a living entity. A guard that
-     * blocks the hit cancels the event and sets its result to BLOCKED; by then the Buffer payment
-     * above has already happened, so the block that earns the feat is never paid by the Buffer.
+     * blocks the hit cancels the event and sets its result to BLOCKED; by then the Focus payment
+     * above has already happened, so the block that earns the feat is never paid by the Focus.
      */
     private static void onDamageIncome(TakeDamageEvent.Income event, EventContext context) {
         if (event.getResult() != AttackResult.ResultType.BLOCKED

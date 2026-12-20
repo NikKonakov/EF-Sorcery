@@ -3,11 +3,11 @@ package com.sorcery.epicfightsorcery.ce;
 /**
  * The wind-up of the stance a Sorcerer takes on entering battle mode (asked for by the author
  * after the play-test of milestone M2): for a moment the Sorcerer is slowed almost to a
- * standstill, and only then the Buffer gets its charge. That moment of being an easy target is
+ * standstill, and only then the Focus gets its charge. That moment of being an easy target is
  * the price.
  * <p>
  * One of these belongs to each player, on the server. It is pure Java and knows nothing of
- * Minecraft: {@link BufferCharge} tells it how much health the player has, once a tick, does
+ * Minecraft: {@link FocusCharge} tells it how much health the player has, once a tick, does
  * what the answer says, and slows the player while {@link #isActive} is true.
  * <p>
  * The rules:

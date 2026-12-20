@@ -20,7 +20,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * STAND-IN: the pose of the battle-mode stance.
  * <p>
  * A Sorcerer who turns battle mode on takes a stance: for a moment they are slowed, then the
- * Buffer gets a small charge (milestone M2, {@code ce/BufferCharge.beginStance}; the author's
+ * Focus gets a small charge (milestone M2, {@code ce/FocusCharge.beginStance}; the author's
  * request of Dec 20). While that wind-up lasts, this class shows the player in the Divergent
  * Fist stance instead of Epic Fight's idle or walk. It plays the stance clip this mod already
  * has, {@code biped/living/divergent_fist_idle}; nothing new is animated here. When the wind-up

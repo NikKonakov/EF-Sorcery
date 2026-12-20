@@ -29,40 +29,40 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
 import yesman.epicfight.world.capabilities.item.WeaponCategory;
 
 /**
- * The Buffer in the running game (roadmap step 2.6): holding the Charge key moves cursed energy
- * into the Buffer, a Buffer that is left alone leaks slowly, and the next melee hit spends all
+ * The Focus in the running game (roadmap step 2.6): holding the Charge key moves cursed energy
+ * into the Focus, a Focus that is left alone leaks slowly, and the next melee hit spends all
  * of it for extra damage, in Epic Fight's battle mode and outside it.
  * <p>
  * A Sorcerer who enters battle mode also takes a stance: they are slowed for a moment, and then
- * the Buffer gets a small charge for free ({@link #beginStance}, {@link #tickStance}).
+ * the Focus gets a small charge for free ({@link #beginStance}, {@link #tickStance}).
  * <p>
  * Like {@link CursedEnergy}, this class only connects the game to {@link CeModel}. Everything
  * runs on the server. The client's part is one packet, "key down" or "key up".
  */
-public final class BufferCharge {
-    private BufferCharge() {}
+public final class FocusCharge {
+    private FocusCharge() {}
 
     /** The leak runs once a second, not every tick, so clients get one update a second. */
     private static final int LEAK_INTERVAL_TICKS = 20;
 
     /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
     public static void register(IEventBus gameBus) {
-        gameBus.addListener(BufferCharge::onPlayerTick);
+        gameBus.addListener(FocusCharge::onPlayerTick);
         // Epic Fight posts this on the server just before it works out an attack's damage.
-        EpicFightEventHooks.Entity.DELIVER_DAMAGE_PRE.registerEvent(BufferCharge::beforeHitDealt);
+        EpicFightEventHooks.Entity.DELIVER_DAMAGE_PRE.registerEvent(FocusCharge::beforeHitDealt);
         // A plain vanilla punch or swing, made outside battle mode, never reaches that hook.
         // LOWEST makes this listener run after Epic Fight's own, which applies Reinforcement
         // to the same event, so the charge is always added last.
-        gameBus.addListener(EventPriority.LOWEST, BufferCharge::beforeVanillaHitDealt);
+        gameBus.addListener(EventPriority.LOWEST, FocusCharge::beforeVanillaHitDealt);
         // Epic Fight posts this when a player switches between vanilla mode and battle mode,
         // on the client and on the server.
-        EpicFightEventHooks.Player.TOGGLE_MODE.registerEvent(BufferCharge::onModeToggled);
+        EpicFightEventHooks.Player.TOGGLE_MODE.registerEvent(FocusCharge::onModeToggled);
     }
 
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
     public static void registerPayloads(PayloadRegistrar registrar) {
         // playToServer: this packet only ever travels from a client to the server.
-        registrar.playToServer(ChargeKeyPayload.TYPE, ChargeKeyPayload.STREAM_CODEC, BufferCharge::onChargeKey);
+        registrar.playToServer(ChargeKeyPayload.TYPE, ChargeKeyPayload.STREAM_CODEC, FocusCharge::onChargeKey);
     }
 
     // =====================================================================
@@ -109,21 +109,21 @@ public final class BufferCharge {
 
     /**
      * One tick of charging for a Sorcerer: faster in a real fight than outside one, paid from
-     * the cursed energy pool, and with no effect on movement. A full Buffer just holds.
+     * the cursed energy pool, and with no effect on movement. A full Focus just holds.
      */
     public static void charge(ServerPlayer player) {
         SorceryData data = SorceryPlayers.get(player);
         if (!data.isSorcerer()) {
             return;
         }
-        float before = data.getBuffer();
+        float before = data.getFocus();
         CeModel.Charge charged = CeModel.chargeTick(
             before, data.getCursedEnergy(), CombatTracker.isInCombat(player), SorceryConfig.ceTuning());
-        // Both setters do nothing when the value did not change, so a full Buffer sends no updates.
-        data.setBuffer(charged.buffer());
+        // Both setters do nothing when the value did not change, so a full Focus sends no updates.
+        data.setFocus(charged.focus());
         data.setCursedEnergy(charged.cursedEnergy());
-        // What everybody sees: an aura while the Buffer grows, a burst when it becomes full.
-        ChargeEffects.charging(player, CeModel.chargeLook(before, charged.buffer()));
+        // What everybody sees: an aura while the Focus grows, a burst when it becomes full.
+        ChargeEffects.charging(player, CeModel.chargeLook(before, charged.focus()));
     }
 
     // =====================================================================
@@ -150,23 +150,23 @@ public final class BufferCharge {
 
     /**
      * A Sorcerer who enters battle mode takes a stance to charge the fists: for
-     * {@code buffer.battleModeWindupSeconds} the game slows them by {@code buffer.battleModeSlow},
-     * and then the Buffer is charged a little ({@link #tickStance}). The stance may be taken
+     * {@code focus.battleModeWindupSeconds} the game slows them by {@code focus.battleModeSlow},
+     * and then the Focus is charged a little ({@link #tickStance}). The stance may be taken
      * again as often as the player likes.
      * <p>
-     * There is no stance, and no slow-down, when it has nothing to give: the Buffer already
-     * holds {@code buffer.battleModeCharge} or more.
+     * There is no stance, and no slow-down, when it has nothing to give: the Focus already
+     * holds {@code focus.battleModeCharge} or more.
      *
      * @return true when the wind-up started; false for a Human, a dead player or a spectator,
-     *         and when the Buffer is full enough already
+     *         and when the Focus is full enough already
      */
     public static boolean beginStance(ServerPlayer player) {
         SorceryData data = SorceryPlayers.get(player);
         if (!data.isSorcerer() || !player.isAlive() || player.isSpectator()) {
             return false;
         }
-        float level = SorceryConfig.BUFFER_BATTLE_MODE_CHARGE.get().floatValue();
-        if (!(CeModel.raiseTo(data.getBuffer(), level) > data.getBuffer())) {
+        float level = SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get().floatValue();
+        if (!(CeModel.raiseTo(data.getFocus(), level) > data.getFocus())) {
             return false;
         }
         stance(player).begin(player.getHealth());
@@ -190,7 +190,7 @@ public final class BufferCharge {
 
     /**
      * One tick of the stance. While it lasts the player is slowed and shows the charging aura;
-     * when the time is up the Buffer is raised to {@code buffer.battleModeCharge}, for free.
+     * when the time is up the Focus is raised to {@code focus.battleModeCharge}, for free.
      * Being hit cancels it without a charge. Either way the slow-down ends.
      *
      * @return what this tick came to; {@code IDLE} when no stance is being taken
@@ -215,10 +215,10 @@ public final class BufferCharge {
         // Completed or cancelled: the player may move freely again.
         setSlowed(player, false);
         if (step == StanceWindup.Step.DONE) {
-            float before = data.getBuffer();
-            float after = CeModel.raiseTo(before, SorceryConfig.BUFFER_BATTLE_MODE_CHARGE.get().floatValue());
+            float before = data.getFocus();
+            float after = CeModel.raiseTo(before, SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get().floatValue());
             if (after > before) {
-                data.setBuffer(after);
+                data.setFocus(after);
                 ChargeEffects.stanceCharged(player);
             }
         }
@@ -239,7 +239,7 @@ public final class BufferCharge {
         }
         // Taken off first in every case: adding a modifier that is already there is an error.
         speed.removeModifier(STANCE_SLOW_ID);
-        double slow = SorceryConfig.BUFFER_BATTLE_MODE_SLOW.get();
+        double slow = SorceryConfig.FOCUS_BATTLE_MODE_SLOW.get();
         if (slowed && slow > 0.0) {
             // ADD_MULTIPLIED_TOTAL with -0.8 leaves 20% of the final speed, whatever else changed it.
             speed.addTransientModifier(
@@ -248,7 +248,7 @@ public final class BufferCharge {
     }
 
     private static int stanceWindupTicks() {
-        return (int) Math.round(SorceryConfig.BUFFER_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
+        return (int) Math.round(SorceryConfig.FOCUS_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
     }
 
     private static StanceWindup stance(ServerPlayer player) {
@@ -256,11 +256,11 @@ public final class BufferCharge {
         return player.getData(SorceryAttachments.STANCE_WINDUP);
     }
 
-    /** A Buffer that is not being charged leaks away slowly. */
+    /** A Focus that is not being charged leaks away slowly. */
     public static void leak(ServerPlayer player, int ticks) {
         SorceryData data = SorceryPlayers.get(player);
-        if (data.getBuffer() > 0.0F) {
-            data.setBuffer(CeModel.leak(data.getBuffer(), ticks, SorceryConfig.ceTuning()));
+        if (data.getFocus() > 0.0F) {
+            data.setFocus(CeModel.leak(data.getFocus(), ticks, SorceryConfig.ceTuning()));
         }
     }
 
@@ -268,13 +268,13 @@ public final class BufferCharge {
     // The charged hit
     // =====================================================================
 
-    /** A Sorcerer's own melee attack is about to deal damage: spend the Buffer on it. */
+    /** A Sorcerer's own melee attack is about to deal damage: spend the Focus on it. */
     private static void beforeHitDealt(DealDamageEvent.Pre event) {
         if (!(event.getEntityPatch().getOriginal() instanceof ServerPlayer player)) {
             return;
         }
         // For a melee hit the player is also the "direct" cause. For an arrow or a thrown
-        // trident the direct cause is the projectile, and the Buffer stays for the next fist.
+        // trident the direct cause is the projectile, and the Focus stays for the next fist.
         if (event.getDamageSource().getDirectEntity() != player) {
             return;
         }
@@ -301,7 +301,7 @@ public final class BufferCharge {
     }
 
     /**
-     * Spends the whole Buffer on one hit and says how much damage that adds. A fist gets
+     * Spends the whole Focus on one hit and says how much damage that adds. A fist gets
      * the most out of it. A weapon gets less, takes extra cursed energy from the pool and wears
      * faster; a weapon that cannot wear pays more cursed energy instead (step 2.7).
      *
@@ -310,19 +310,19 @@ public final class BufferCharge {
      */
     public static float spendOnHit(ServerPlayer player, ItemStack usedItem) {
         SorceryData data = SorceryPlayers.get(player);
-        if (!data.isSorcerer() || !(data.getBuffer() > 0.0F)) {
+        if (!data.isSorcerer() || !(data.getFocus() > 0.0F)) {
             return 0.0F;
         }
         CeTuning tuning = SorceryConfig.ceTuning();
         float strength = CeModel.armorStrength(player.getArmorValue(), tuning);
         CeModel.Carrier carrier = carrierOf(usedItem);
-        float bufferSpent = data.getBuffer();
+        float focusSpent = data.getFocus();
         CeModel.ChargedHit hit = CeModel.chargedHit(
-            bufferSpent, data.getCursedEnergy(), strength, carrier, tuning, SorceryConfig.weaponTuning());
+            focusSpent, data.getCursedEnergy(), strength, carrier, tuning, SorceryConfig.weaponTuning());
         // For the line the player reads once the hit has landed.
-        HitReport.charged(player, bufferSpent, hit.extraDamage(), carrier);
+        HitReport.charged(player, focusSpent, hit.extraDamage(), carrier);
 
-        data.setBuffer(0.0F);
+        data.setFocus(0.0F);
         data.setCursedEnergy(hit.cursedEnergy());
         if (hit.extraDurabilityLoss() > 0) {
             // Vanilla's own wear call: it respects Unbreaking and creative mode, and breaks the

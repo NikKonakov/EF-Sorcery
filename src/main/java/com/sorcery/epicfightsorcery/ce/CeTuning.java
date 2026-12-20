@@ -16,11 +16,11 @@ package com.sorcery.epicfightsorcery.ce;
  * @param fastRegenPerSecond         {@code ce.regenToReserve}: cursed energy per second, out of combat, below the reserve (the fast part)
  * @param capacity                   {@code ce.capacity}: the most cursed energy a Sorcerer can hold
  * @param reserve                    {@code ce.reserve}: the amount cursed energy comes back to fast, out of combat
- * @param bufferLeakPerSecond        {@code buffer.leakPerSecond}: share of a full Buffer lost per second
- * @param chargePerSecondInCombat    {@code buffer.chargeSpeedInCombat}: share of a full Buffer charged per second in combat
- * @param chargePerSecondOutOfCombat {@code buffer.chargeSpeedOutOfCombat}: the same, out of combat
- * @param ceCostOfFullBuffer         {@code buffer.ceCostFull}: cursed energy it costs to charge an empty Buffer to full
- * @param chargedHitDamage           {@code buffer.chargedHitDamage}: damage a fist hit adds when it spends a full Buffer
+ * @param focusLeakPerSecond        {@code focus.leakPerSecond}: share of a full Focus lost per second
+ * @param chargePerSecondInCombat    {@code focus.chargeSpeedInCombat}: share of a full Focus charged per second in combat
+ * @param chargePerSecondOutOfCombat {@code focus.chargeSpeedOutOfCombat}: the same, out of combat
+ * @param ceCostOfFullFocus         {@code focus.ceCostFull}: cursed energy it costs to charge an empty Focus to full
+ * @param chargedHitDamage           {@code focus.chargedHitDamage}: damage a fist hit adds when it spends a full Focus
  */
 public record CeTuning(
     int armorFreePoints,
@@ -32,10 +32,10 @@ public record CeTuning(
     float fastRegenPerSecond,
     float capacity,
     float reserve,
-    float bufferLeakPerSecond,
+    float focusLeakPerSecond,
     float chargePerSecondInCombat,
     float chargePerSecondOutOfCombat,
-    float ceCostOfFullBuffer,
+    float ceCostOfFullFocus,
     float chargedHitDamage) {
 
     /** Game ticks in one second. Per-second config values are divided by this for one tick. */

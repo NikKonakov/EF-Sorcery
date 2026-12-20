@@ -14,7 +14,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * The Cursed mob strength, awakening and Reinforcement keys were added by milestone M5, and the
  * cursed energy capacity, reserve, charge cost and out-of-combat charge speed by step 2.1, and
  * the two combat keys by step 2.2 and the charged hit's bonus by step 2.6, and
- * {@code guard.staminaPerFullBuffer} by step 6.1. None of those is in the design doc's list
+ * {@code guard.staminaPerFullFocus} by step 6.1. None of those is in the design doc's list
  * yet; {@code SorceryConfigTest} names them.
  * <p>
  * This is a NeoForge <b>server</b> config: the file is {@code config/epicfight_sorcery-server.toml},
@@ -55,15 +55,15 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue CE_CAPACITY;
     public static final ModConfigSpec.DoubleValue CE_RESERVE;
 
-    // ---- buffer ----
-    public static final ModConfigSpec.DoubleValue BUFFER_LEAK_PER_SECOND;
-    public static final ModConfigSpec.DoubleValue BUFFER_CHARGE_SPEED_IN_COMBAT;
-    public static final ModConfigSpec.DoubleValue BUFFER_CHARGE_SPEED_OUT_OF_COMBAT;
-    public static final ModConfigSpec.DoubleValue BUFFER_CE_COST_FULL;
-    public static final ModConfigSpec.DoubleValue BUFFER_CHARGED_HIT_DAMAGE;
-    public static final ModConfigSpec.DoubleValue BUFFER_BATTLE_MODE_CHARGE;
-    public static final ModConfigSpec.DoubleValue BUFFER_BATTLE_MODE_WINDUP_SECONDS;
-    public static final ModConfigSpec.DoubleValue BUFFER_BATTLE_MODE_SLOW;
+    // ---- focus ----
+    public static final ModConfigSpec.DoubleValue FOCUS_LEAK_PER_SECOND;
+    public static final ModConfigSpec.DoubleValue FOCUS_CHARGE_SPEED_IN_COMBAT;
+    public static final ModConfigSpec.DoubleValue FOCUS_CHARGE_SPEED_OUT_OF_COMBAT;
+    public static final ModConfigSpec.DoubleValue FOCUS_CE_COST_FULL;
+    public static final ModConfigSpec.DoubleValue FOCUS_CHARGED_HIT_DAMAGE;
+    public static final ModConfigSpec.DoubleValue FOCUS_BATTLE_MODE_CHARGE;
+    public static final ModConfigSpec.DoubleValue FOCUS_BATTLE_MODE_WINDUP_SECONDS;
+    public static final ModConfigSpec.DoubleValue FOCUS_BATTLE_MODE_SLOW;
     public static final ModConfigSpec.DoubleValue COMBAT_LINGER_AFTER_KILL_SECONDS;
     public static final ModConfigSpec.DoubleValue COMBAT_THREAT_RADIUS;
 
@@ -78,7 +78,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue WEAPON_UNBREAKABLE_EXTRA_CE_COST;
 
     // ---- CE Guard (step 6.1; not in the design doc's key list yet) ----
-    public static final ModConfigSpec.DoubleValue GUARD_STAMINA_PER_FULL_BUFFER;
+    public static final ModConfigSpec.DoubleValue GUARD_STAMINA_PER_FULL_FOCUS;
 
     // ---- CE track feats ----
     public static final ModConfigSpec.DoubleValue GUARD_FEAT_HP_FRACTION;
@@ -172,54 +172,56 @@ public final class SorceryConfig {
                 "Not in the design doc; the author's decision of Dec 20. Playtest value: first guess.")
             .defineInRange("regenToReserve", 1.5, 0.0, 1000.0));
         CE_CAPACITY = track(builder
-            .comment("The most cursed energy a Sorcerer can hold. 100 is five full Buffer charges at the default cost.",
+            .comment("The most cursed energy a Sorcerer can hold. 100 is five full Focus charges at the default cost.",
                 "Not in the design doc. Playtest value: first guess.")
             .defineInRange("capacity", 100.0, 0.0, 100000.0));
         CE_RESERVE = track(builder
             .comment("The reserve a Cursed Relic gives for good, and every Sorcerer has: out of combat, cursed energy",
                 "below this amount comes back fast (ce.regenToReserve); above it only slowly (ce.regenOutOfCombat).",
                 "Eating a relic or awakening fills the pool to it once. 30 is one and a half full charges at the",
-                "default cost; the design doc asks for at least 'enough for one charged hit' (buffer.ceCostFull).")
+                "default cost; the design doc asks for at least 'enough for one charged hit' (focus.ceCostFull).")
             .defineInRange("reserve", 30.0, 0.0, 100000.0));
         builder.pop();
 
-        builder.comment("The Buffer holds a charge for the next hit. It is measured from 0 (empty) to 1 (full).").push("buffer");
-        BUFFER_LEAK_PER_SECOND = track(builder
-            .comment("Share of a full Buffer that leaks away per second. Slow by design. Playtest value: first guess.")
+        builder.comment("Focus holds a charge for the next hit. It is measured from 0 (empty) to 1 (full).",
+            "Until December 2026 it was called the Buffer and this section was named 'buffer'. An old 'buffer' section",
+            "is not read: the game removes it from this file and the numbers here start from the defaults.").push("focus");
+        FOCUS_LEAK_PER_SECOND = track(builder
+            .comment("Share of a full Focus that leaks away per second. Slow by design. Playtest value: first guess.")
             .defineInRange("leakPerSecond", 0.02, 0.0, 1.0));
-        BUFFER_CHARGE_SPEED_IN_COMBAT = track(builder
-            .comment("Share of a full Buffer charged per second while in combat. Faster than out of combat.",
-                "1.0 fills an empty Buffer in 1 second. It was 0.5 (2 seconds) until the author found the charge slow in play.",
+        FOCUS_CHARGE_SPEED_IN_COMBAT = track(builder
+            .comment("Share of a full Focus charged per second while in combat. Faster than out of combat.",
+                "1.0 fills an empty Focus in 1 second. It was 0.5 (2 seconds) until the author found the charge slow in play.",
                 "Playtest value: first guess.")
             .defineInRange("chargeSpeedInCombat", 1.0, 0.0, 20.0));
-        BUFFER_CHARGE_SPEED_OUT_OF_COMBAT = track(builder
-            .comment("Share of a full Buffer charged per second while out of combat. Keep it below chargeSpeedInCombat.",
-                "0.5 fills an empty Buffer in 2 seconds; it was 0.25 (4 seconds). Not in the design doc. Playtest value: first guess.")
+        FOCUS_CHARGE_SPEED_OUT_OF_COMBAT = track(builder
+            .comment("Share of a full Focus charged per second while out of combat. Keep it below chargeSpeedInCombat.",
+                "0.5 fills an empty Focus in 2 seconds; it was 0.25 (4 seconds). Not in the design doc. Playtest value: first guess.")
             .defineInRange("chargeSpeedOutOfCombat", 0.5, 0.0, 20.0));
-        BUFFER_CE_COST_FULL = track(builder
-            .comment("Cursed energy it costs to charge an empty Buffer to full. A part of the Buffer costs that part of it.",
+        FOCUS_CE_COST_FULL = track(builder
+            .comment("Cursed energy it costs to charge an empty Focus to full. A part of the Focus costs that part of it.",
                 "0 makes charging free. Not in the design doc. Playtest value: first guess.")
             .defineInRange("ceCostFull", 20.0, 0.0, 100000.0));
-        BUFFER_CHARGED_HIT_DAMAGE = track(builder
-            .comment("Damage a bare-fist hit adds when it spends a full Buffer. A part-full Buffer adds that part of it.",
+        FOCUS_CHARGED_HIT_DAMAGE = track(builder
+            .comment("Damage a bare-fist hit adds when it spends a full Focus. A part-full Focus adds that part of it.",
                 "It is added, not multiplied: a bare fist deals only a few points of damage, so doubling it would hardly show.",
                 "It was 8 before reinforcement.fistDamageBonus made every fist hit of a Sorcerer stronger. With 6, a fully",
                 "charged punch still hits about as hard as a diamond sword. Not in the design doc. Playtest value: first guess.")
             .defineInRange("chargedHitDamage", 6.0, 0.0, 1000.0));
-        BUFFER_BATTLE_MODE_CHARGE = track(builder
-            .comment("How full the Buffer is made by the stance a Sorcerer takes on entering Epic Fight's battle mode, from 0 to 1.",
+        FOCUS_BATTLE_MODE_CHARGE = track(builder
+            .comment("How full the Focus is made by the stance a Sorcerer takes on entering Epic Fight's battle mode, from 0 to 1.",
                 "0.25 = a quarter. It is given at the end of the stance's wind-up (battleModeWindupSeconds) and takes no",
-                "cursed energy. With a Buffer that holds this much already there is no stance. The stance can be taken",
+                "cursed energy. With a Focus that holds this much already there is no stance. The stance can be taken",
                 "again and again by leaving and entering battle mode. 0 switches the stance off.",
                 "Not in the design doc; asked for by the author after the first play-test. Playtest value: first guess.")
             .defineInRange("battleModeCharge", 0.25, 0.0, 1.0));
-        BUFFER_BATTLE_MODE_WINDUP_SECONDS = track(builder
-            .comment("Seconds the stance's wind-up lasts after a Sorcerer enters battle mode, before it charges the Buffer.",
+        FOCUS_BATTLE_MODE_WINDUP_SECONDS = track(builder
+            .comment("Seconds the stance's wind-up lasts after a Sorcerer enters battle mode, before it charges the Focus.",
                 "For this time the Sorcerer is slowed by battleModeSlow. Losing health before the end cancels the stance,",
                 "with no charge. Not in the design doc; asked for by the author after the first play-test.",
                 "Playtest value: first guess.")
             .defineInRange("battleModeWindupSeconds", 1.5, 0.0, 60.0));
-        BUFFER_BATTLE_MODE_SLOW = track(builder
+        FOCUS_BATTLE_MODE_SLOW = track(builder
             .comment("Share of the movement speed a Sorcerer loses during the stance's wind-up. 0.8 leaves a fifth of the speed,",
                 "1.0 holds the Sorcerer in place, 0 does not slow at all.",
                 "Not in the design doc; asked for by the author after the first play-test. Playtest value: first guess.")
@@ -250,14 +252,14 @@ public final class SorceryConfig {
 
         builder.comment("A weapon infused with cursed energy, compared with fists.").push("weapon");
         WEAPON_EFFICIENCY = track(builder
-            .comment("Share of buffer.chargedHitDamage a weapon adds on a charged hit (1.0 = as much as a fist). Playtest value: first guess.")
+            .comment("Share of focus.chargedHitDamage a weapon adds on a charged hit (1.0 = as much as a fist). Playtest value: first guess.")
             .defineInRange("efficiency", 0.6, 0.0, 1.0));
         WEAPON_EXTRA_DURABILITY_LOSS = track(builder
             .comment("Extra durability a weapon loses on a charged hit. Playtest value: first guess.")
             .defineInRange("extraDurabilityLoss", 2, 0, 1000));
         WEAPON_EXTRA_CE_COST = track(builder
-            .comment("Cursed energy a charged weapon hit takes from the pool on top, as a share of what the spent Buffer cost",
-                "(buffer.ceCostFull). 0.5 = a weapon charge costs half as much again as a fist charge. If the pool cannot pay,",
+            .comment("Cursed energy a charged weapon hit takes from the pool on top, as a share of what the spent Focus cost",
+                "(focus.ceCostFull). 0.5 = a weapon charge costs half as much again as a fist charge. If the pool cannot pay,",
                 "the hit is weaker by the unpaid part. Not in the design doc. Playtest value: first guess.")
             .defineInRange("extraCeCost", 0.5, 0.0, 100.0));
         WEAPON_UNBREAKABLE_EXTRA_CE_COST = track(builder
@@ -266,11 +268,11 @@ public final class SorceryConfig {
             .defineInRange("unbreakableExtraCeCost", 0.5, 0.0, 100.0));
         builder.pop();
 
-        builder.comment("CE Guard: when a Sorcerer blocks with Epic Fight's guard, the Buffer pays the stamina the block costs.").push("guard");
-        GUARD_STAMINA_PER_FULL_BUFFER = track(builder
-            .comment("Stamina a full Buffer can pay for. A player has 15 stamina by default, so 3.0 is a fifth of the bar.",
+        builder.comment("CE Guard: when a Sorcerer blocks with Epic Fight's guard, the Focus pays the stamina the block costs.").push("guard");
+        GUARD_STAMINA_PER_FULL_FOCUS = track(builder
+            .comment("Stamina a full Focus can pay for. A player has 15 stamina by default, so 3.0 is a fifth of the bar.",
                 "0 switches CE Guard's payment off. Playtest value: first guess.")
-            .defineInRange("staminaPerFullBuffer", 3.0, 0.0, 1000.0));
+            .defineInRange("staminaPerFullFocus", 3.0, 0.0, 1000.0));
         builder.push("feat");
         GUARD_FEAT_HP_FRACTION = track(builder
             .comment("CE Guard feat: survive, while blocking, a hit worth more than this share of your max health.")
@@ -428,11 +430,11 @@ public final class SorceryConfig {
             CE_REGEN_TO_RESERVE.get().floatValue(),
             CE_CAPACITY.get().floatValue(),
             CE_RESERVE.get().floatValue(),
-            BUFFER_LEAK_PER_SECOND.get().floatValue(),
-            BUFFER_CHARGE_SPEED_IN_COMBAT.get().floatValue(),
-            BUFFER_CHARGE_SPEED_OUT_OF_COMBAT.get().floatValue(),
-            BUFFER_CE_COST_FULL.get().floatValue(),
-            BUFFER_CHARGED_HIT_DAMAGE.get().floatValue());
+            FOCUS_LEAK_PER_SECOND.get().floatValue(),
+            FOCUS_CHARGE_SPEED_IN_COMBAT.get().floatValue(),
+            FOCUS_CHARGE_SPEED_OUT_OF_COMBAT.get().floatValue(),
+            FOCUS_CE_COST_FULL.get().floatValue(),
+            FOCUS_CHARGED_HIT_DAMAGE.get().floatValue());
     }
 
     /** The weapon numbers as plain values, for the charged hit in {@link com.sorcery.epicfightsorcery.ce.CeModel}. */

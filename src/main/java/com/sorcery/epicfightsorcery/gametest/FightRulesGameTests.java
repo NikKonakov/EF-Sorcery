@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.gametest;
 import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.awakening.Reinforcement;
-import com.sorcery.epicfightsorcery.ce.BufferCharge;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
@@ -91,10 +91,10 @@ public final class FightRulesGameTests {
 
         helper.assertTrue(tuning.capacity() == SorceryConfig.CE_CAPACITY.get().floatValue(), "ce.capacity did not reach the CE numbers");
         helper.assertTrue(tuning.reserve() == SorceryConfig.CE_RESERVE.get().floatValue(), "ce.reserve did not reach the CE numbers");
-        helper.assertTrue(tuning.ceCostOfFullBuffer() == SorceryConfig.BUFFER_CE_COST_FULL.get().floatValue(),
-            "buffer.ceCostFull did not reach the CE numbers");
-        helper.assertTrue(tuning.chargePerSecondOutOfCombat() == SorceryConfig.BUFFER_CHARGE_SPEED_OUT_OF_COMBAT.get().floatValue(),
-            "buffer.chargeSpeedOutOfCombat did not reach the CE numbers");
+        helper.assertTrue(tuning.ceCostOfFullFocus() == SorceryConfig.FOCUS_CE_COST_FULL.get().floatValue(),
+            "focus.ceCostFull did not reach the CE numbers");
+        helper.assertTrue(tuning.chargePerSecondOutOfCombat() == SorceryConfig.FOCUS_CHARGE_SPEED_OUT_OF_COMBAT.get().floatValue(),
+            "focus.chargeSpeedOutOfCombat did not reach the CE numbers");
         helper.succeed();
     }
 
@@ -235,8 +235,8 @@ public final class FightRulesGameTests {
     }
 
     /**
-     * The Buffer in a running server (step 2.6): holding the Charge key fills it from the
-     * cursed energy pool, a Human cannot charge, a Buffer left alone leaks, and one hit spends
+     * The Focus in a running server (step 2.6): holding the Charge key fills it from the
+     * cursed energy pool, a Human cannot charge, a Focus left alone leaks, and one hit spends
      * all of it for the added damage the config gives.
      * <p>
      * No key is pressed and no punch is thrown: the test calls the same methods the key packet,
@@ -244,64 +244,64 @@ public final class FightRulesGameTests {
      * hook fires shows only in game.
      */
     @GameTest(template = "empty")
-    public static void theBufferChargesLeaksAndIsSpentOnOneHit(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-buffer-test");
+    public static void theFocusChargesLeaksAndIsSpentOnOneHit(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-focus-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning tuning = SorceryConfig.ceTuning();
-        helper.assertTrue(tuning.chargedHitDamage() == SorceryConfig.BUFFER_CHARGED_HIT_DAMAGE.get().floatValue(),
-            "buffer.chargedHitDamage did not reach the CE numbers");
+        helper.assertTrue(tuning.chargedHitDamage() == SorceryConfig.FOCUS_CHARGED_HIT_DAMAGE.get().floatValue(),
+            "focus.chargedHitDamage did not reach the CE numbers");
 
         // A Human who holds the key charges nothing.
-        BufferCharge.setKeyHeld(player, true);
-        helper.assertTrue(BufferCharge.isCharging(player), "the held Charge key was not remembered");
-        BufferCharge.charge(player);
-        helper.assertTrue(data.getBuffer() == 0.0F, "a Human charged the Buffer");
+        FocusCharge.setKeyHeld(player, true);
+        helper.assertTrue(FocusCharge.isCharging(player), "the held Charge key was not remembered");
+        FocusCharge.charge(player);
+        helper.assertTrue(data.getFocus() == 0.0F, "a Human charged the Focus");
 
-        // A Sorcerer out of combat: one tick moves a little cursed energy into the Buffer.
+        // A Sorcerer out of combat: one tick moves a little cursed energy into the Focus.
         data.awaken();
         data.setCursedEnergy(tuning.capacity());
-        BufferCharge.charge(player);
+        FocusCharge.charge(player);
         float oneTick = tuning.chargePerSecondOutOfCombat() / CeTuning.TICKS_PER_SECOND;
-        helper.assertTrue(Math.abs(data.getBuffer() - oneTick) < 0.0001F,
-            "one tick of charging gave a Buffer of " + data.getBuffer() + ", expected " + oneTick);
+        helper.assertTrue(Math.abs(data.getFocus() - oneTick) < 0.0001F,
+            "one tick of charging gave a Focus of " + data.getFocus() + ", expected " + oneTick);
         float paid = tuning.capacity() - data.getCursedEnergy();
-        helper.assertTrue(Math.abs(paid - oneTick * tuning.ceCostOfFullBuffer()) < 0.001F,
-            "one tick of charging cost " + paid + " cursed energy, expected " + oneTick * tuning.ceCostOfFullBuffer());
+        helper.assertTrue(Math.abs(paid - oneTick * tuning.ceCostOfFullFocus()) < 0.001F,
+            "one tick of charging cost " + paid + " cursed energy, expected " + oneTick * tuning.ceCostOfFullFocus());
 
-        // The last tick of a charge fills the Buffer, and a full Buffer takes nothing more. These
-        // two ticks also run the temporary particle effects of a full Buffer in a real level.
-        data.setBuffer(0.999F);
-        BufferCharge.charge(player);
-        helper.assertTrue(data.getBuffer() >= 1.0F, "the last tick of charging left the Buffer at " + data.getBuffer());
+        // The last tick of a charge fills the Focus, and a full Focus takes nothing more. These
+        // two ticks also run the temporary particle effects of a full Focus in a real level.
+        data.setFocus(0.999F);
+        FocusCharge.charge(player);
+        helper.assertTrue(data.getFocus() >= 1.0F, "the last tick of charging left the Focus at " + data.getFocus());
         float poolAtFull = data.getCursedEnergy();
-        BufferCharge.charge(player);
-        helper.assertTrue(data.getBuffer() == 1.0F && data.getCursedEnergy() == poolAtFull,
-            "holding the key on a full Buffer changed the Buffer or the pool");
-        data.setBuffer(0.25F);
+        FocusCharge.charge(player);
+        helper.assertTrue(data.getFocus() == 1.0F && data.getCursedEnergy() == poolAtFull,
+            "holding the key on a full Focus changed the Focus or the pool");
+        data.setFocus(0.25F);
 
-        // With an empty pool the Buffer cannot grow.
+        // With an empty pool the Focus cannot grow.
         data.setCursedEnergy(0.0F);
-        float before = data.getBuffer();
-        BufferCharge.charge(player);
-        helper.assertTrue(data.getBuffer() == before, "the Buffer grew with no cursed energy to pay for it");
+        float before = data.getFocus();
+        FocusCharge.charge(player);
+        helper.assertTrue(data.getFocus() == before, "the Focus grew with no cursed energy to pay for it");
 
-        // Released: a Buffer left alone leaks.
-        BufferCharge.setKeyHeld(player, false);
-        helper.assertTrue(!BufferCharge.isCharging(player), "the released Charge key still counts as held");
-        data.setBuffer(1.0F);
-        BufferCharge.leak(player, 20);
-        float afterLeak = Math.max(0.0F, 1.0F - tuning.bufferLeakPerSecond());
-        helper.assertTrue(Math.abs(data.getBuffer() - afterLeak) < 0.0001F,
-            "after one second a full Buffer is " + data.getBuffer() + ", expected " + afterLeak);
+        // Released: a Focus left alone leaks.
+        FocusCharge.setKeyHeld(player, false);
+        helper.assertTrue(!FocusCharge.isCharging(player), "the released Charge key still counts as held");
+        data.setFocus(1.0F);
+        FocusCharge.leak(player, 20);
+        float afterLeak = Math.max(0.0F, 1.0F - tuning.focusLeakPerSecond());
+        helper.assertTrue(Math.abs(data.getFocus() - afterLeak) < 0.0001F,
+            "after one second a full Focus is " + data.getFocus() + ", expected " + afterLeak);
 
         // One hit spends everything. The stand-in player wears no armor and holds nothing.
-        data.setBuffer(1.0F);
-        float added = BufferCharge.spendOnHit(player, ItemStack.EMPTY);
+        data.setFocus(1.0F);
+        float added = FocusCharge.spendOnHit(player, ItemStack.EMPTY);
         float expected = tuning.chargedHitDamage();
         helper.assertTrue(Math.abs(added - expected) < 0.0001F,
-            "a full Buffer adds " + added + " damage to a fist hit, expected " + expected);
-        helper.assertTrue(data.getBuffer() == 0.0F, "the Buffer is not empty after the charged hit");
-        helper.assertTrue(BufferCharge.spendOnHit(player, ItemStack.EMPTY) == 0.0F, "an empty Buffer made a hit stronger");
+            "a full Focus adds " + added + " damage to a fist hit, expected " + expected);
+        helper.assertTrue(data.getFocus() == 0.0F, "the Focus is not empty after the charged hit");
+        helper.assertTrue(FocusCharge.spendOnHit(player, ItemStack.EMPTY) == 0.0F, "an empty Focus made a hit stronger");
 
         data.reset();
         helper.succeed();
@@ -332,45 +332,45 @@ public final class FightRulesGameTests {
         unbreakable.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
 
         // What Epic Fight and vanilla say about the items.
-        helper.assertTrue(BufferCharge.carrierOf(ItemStack.EMPTY) == CeModel.Carrier.FIST, "an empty hand is not a fist");
-        helper.assertTrue(BufferCharge.carrierOf(new ItemStack(Items.STICK)) == CeModel.Carrier.FIST, "a stick is not swung like a fist");
-        helper.assertTrue(BufferCharge.carrierOf(sword) == CeModel.Carrier.WEAPON, "an iron sword is not a weapon");
-        helper.assertTrue(BufferCharge.carrierOf(unbreakable) == CeModel.Carrier.UNBREAKABLE_WEAPON,
+        helper.assertTrue(FocusCharge.carrierOf(ItemStack.EMPTY) == CeModel.Carrier.FIST, "an empty hand is not a fist");
+        helper.assertTrue(FocusCharge.carrierOf(new ItemStack(Items.STICK)) == CeModel.Carrier.FIST, "a stick is not swung like a fist");
+        helper.assertTrue(FocusCharge.carrierOf(sword) == CeModel.Carrier.WEAPON, "an iron sword is not a weapon");
+        helper.assertTrue(FocusCharge.carrierOf(unbreakable) == CeModel.Carrier.UNBREAKABLE_WEAPON,
             "an unbreakable iron sword is not an unbreakable weapon");
 
         data.awaken();
         float pool = tuning.capacity();
 
         // A fist: the full bonus, nothing more to pay.
-        data.setBuffer(1.0F);
+        data.setFocus(1.0F);
         data.setCursedEnergy(pool);
-        float fist = BufferCharge.spendOnHit(player, ItemStack.EMPTY);
+        float fist = FocusCharge.spendOnHit(player, ItemStack.EMPTY);
         helper.assertTrue(data.getCursedEnergy() == pool, "a charged fist hit took cursed energy from the pool");
 
         // A sword in the main hand.
         player.setItemInHand(InteractionHand.MAIN_HAND, sword);
-        data.setBuffer(1.0F);
+        data.setFocus(1.0F);
         data.setCursedEnergy(pool);
-        float withSword = BufferCharge.spendOnHit(player, sword);
+        float withSword = FocusCharge.spendOnHit(player, sword);
         float swordPaid = pool - data.getCursedEnergy();
         if (weapon.efficiency() < 1.0F && tuning.chargedHitDamage() > 0.0F) {
             helper.assertTrue(withSword < fist, "a charged sword hit adds " + withSword + " damage, not less than a fist hit (" + fist + ")");
         }
         helper.assertTrue(withSword >= 0.0F, "a charged sword hit is weaker than an ordinary hit");
-        float expectedPaid = tuning.ceCostOfFullBuffer() * weapon.extraCeCost();
+        float expectedPaid = tuning.ceCostOfFullFocus() * weapon.extraCeCost();
         helper.assertTrue(Math.abs(swordPaid - expectedPaid) < 0.001F,
             "a charged sword hit took " + swordPaid + " extra cursed energy, expected " + expectedPaid);
         helper.assertTrue(sword.getDamageValue() == weapon.extraDurabilityLoss(),
             "the sword lost " + sword.getDamageValue() + " durability, expected " + weapon.extraDurabilityLoss());
-        helper.assertTrue(data.getBuffer() == 0.0F, "the Buffer is not empty after the charged sword hit");
+        helper.assertTrue(data.getFocus() == 0.0F, "the Focus is not empty after the charged sword hit");
 
         // An unbreakable sword: no wear, more cursed energy.
         player.setItemInHand(InteractionHand.MAIN_HAND, unbreakable);
-        data.setBuffer(1.0F);
+        data.setFocus(1.0F);
         data.setCursedEnergy(pool);
-        BufferCharge.spendOnHit(player, unbreakable);
+        FocusCharge.spendOnHit(player, unbreakable);
         float unbreakablePaid = pool - data.getCursedEnergy();
-        float expectedUnbreakablePaid = tuning.ceCostOfFullBuffer() * (weapon.extraCeCost() + weapon.unbreakableExtraCeCost());
+        float expectedUnbreakablePaid = tuning.ceCostOfFullFocus() * (weapon.extraCeCost() + weapon.unbreakableExtraCeCost());
         helper.assertTrue(Math.abs(unbreakablePaid - expectedUnbreakablePaid) < 0.001F,
             "a charged unbreakable sword hit took " + unbreakablePaid + " extra cursed energy, expected " + expectedUnbreakablePaid);
         helper.assertTrue(unbreakable.getDamageValue() == 0, "an unbreakable sword lost durability");
@@ -378,14 +378,14 @@ public final class FightRulesGameTests {
         // An uncharged sword hit costs nothing and wears nothing extra.
         int wearBefore = sword.getDamageValue();
         data.setCursedEnergy(pool);
-        helper.assertTrue(BufferCharge.spendOnHit(player, sword) == 0.0F, "an empty Buffer made a sword hit stronger");
+        helper.assertTrue(FocusCharge.spendOnHit(player, sword) == 0.0F, "an empty Focus made a sword hit stronger");
         helper.assertTrue(data.getCursedEnergy() == pool && sword.getDamageValue() == wearBefore,
-            "a sword hit with an empty Buffer cost cursed energy or durability");
+            "a sword hit with an empty Focus cost cursed energy or durability");
 
-        // What death costs, on the data of a running server (step 1.2): the Buffer goes, the pool stays.
-        data.setBuffer(1.0F);
+        // What death costs, on the data of a running server (step 1.2): the Focus goes, the pool stays.
+        data.setFocus(1.0F);
         data.clearOnDeath();
-        helper.assertTrue(data.getBuffer() == 0.0F, "death did not empty the Buffer");
+        helper.assertTrue(data.getFocus() == 0.0F, "death did not empty the Focus");
         helper.assertTrue(data.getCursedEnergy() == pool && data.isSorcerer(), "death took cursed energy or the path");
 
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -395,25 +395,25 @@ public final class FightRulesGameTests {
 
     /**
      * The stance a Sorcerer takes on entering battle mode: the game slows the player for the
-     * config's time and then raises the Buffer to the config's level for free. A Human takes no
-     * stance, there is none when the Buffer holds the level already, it can be taken again to
-     * refill a spent Buffer, and losing health cancels it. The slow-down is gone in every case.
+     * config's time and then raises the Focus to the config's level for free. A Human takes no
+     * stance, there is none when the Focus holds the level already, it can be taken again to
+     * refill a spent Focus, and losing health cancels it. The slow-down is gone in every case.
      * <p>
      * No key is pressed and nobody is hit: the test calls the methods Epic Fight's mode hook and
      * the player tick call, and lowers the stand-in player's health by hand. That the hook fires
      * when the player switches mode, and how the slow-down feels, shows only in game.
      */
     @GameTest(template = "empty")
-    public static void theBattleModeStanceSlowsThenChargesTheBuffer(GameTestHelper helper) {
+    public static void theBattleModeStanceSlowsThenChargesTheFocus(GameTestHelper helper) {
         ServerPlayer player = testPlayer(helper, "sorcery-stance-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning tuning = SorceryConfig.ceTuning();
-        float level = SorceryConfig.BUFFER_BATTLE_MODE_CHARGE.get().floatValue();
-        int windupTicks = (int) Math.round(SorceryConfig.BUFFER_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
-        boolean slows = SorceryConfig.BUFFER_BATTLE_MODE_SLOW.get() > 0.0;
+        float level = SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get().floatValue();
+        int windupTicks = (int) Math.round(SorceryConfig.FOCUS_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
+        boolean slows = SorceryConfig.FOCUS_BATTLE_MODE_SLOW.get() > 0.0;
         player.setHealth(player.getMaxHealth());
 
-        helper.assertTrue(!BufferCharge.beginStance(player) && !BufferCharge.isInStanceWindup(player),
+        helper.assertTrue(!FocusCharge.beginStance(player) && !FocusCharge.isInStanceWindup(player),
             "a Human took the stance");
         helper.assertTrue(!isSlowedByStance(player), "a Human was slowed");
 
@@ -426,43 +426,43 @@ public final class FightRulesGameTests {
             return;
         }
 
-        helper.assertTrue(BufferCharge.beginStance(player) && BufferCharge.isInStanceWindup(player),
+        helper.assertTrue(FocusCharge.beginStance(player) && FocusCharge.isInStanceWindup(player),
             "a Sorcerer could not take the stance");
         helper.assertTrue(isSlowedByStance(player) == slows, "the stance's slow-down is " + isSlowedByStance(player));
 
         // Until the last tick of the wind-up nothing is charged.
         for (int tick = 1; tick < windupTicks; tick++) {
-            StanceWindup.Step step = BufferCharge.tickStance(player);
+            StanceWindup.Step step = FocusCharge.tickStance(player);
             helper.assertTrue(step == StanceWindup.Step.WINDING, "tick " + tick + " of the wind-up answered " + step);
         }
-        helper.assertTrue(data.getBuffer() == 0.0F, "the stance charged the Buffer before its time was up");
-        StanceWindup.Step last = BufferCharge.tickStance(player);
+        helper.assertTrue(data.getFocus() == 0.0F, "the stance charged the Focus before its time was up");
+        StanceWindup.Step last = FocusCharge.tickStance(player);
         helper.assertTrue(last == StanceWindup.Step.DONE, "the last tick of the wind-up answered " + last);
-        helper.assertTrue(Math.abs(data.getBuffer() - level) < 0.0001F,
-            "the stance left the Buffer at " + data.getBuffer() + ", expected " + level);
+        helper.assertTrue(Math.abs(data.getFocus() - level) < 0.0001F,
+            "the stance left the Focus at " + data.getFocus() + ", expected " + level);
         helper.assertTrue(data.getCursedEnergy() == tuning.capacity(), "the stance took cursed energy from the pool");
-        helper.assertTrue(!BufferCharge.isInStanceWindup(player) && BufferCharge.tickStance(player) == StanceWindup.Step.IDLE,
+        helper.assertTrue(!FocusCharge.isInStanceWindup(player) && FocusCharge.tickStance(player) == StanceWindup.Step.IDLE,
             "a completed stance went on");
         helper.assertTrue(!isSlowedByStance(player), "the slow-down stayed after the stance was complete");
 
         // With the charge still there, there is no stance and no slow-down.
-        helper.assertTrue(!BufferCharge.beginStance(player) && !isSlowedByStance(player),
-            "a Sorcerer whose Buffer holds the level already took the stance again");
+        helper.assertTrue(!FocusCharge.beginStance(player) && !isSlowedByStance(player),
+            "a Sorcerer whose Focus holds the level already took the stance again");
 
-        // Taken again after the charge was spent: the Buffer is refilled.
-        data.setBuffer(0.0F);
+        // Taken again after the charge was spent: the Focus is refilled.
+        data.setFocus(0.0F);
         completeStance(player, windupTicks);
-        helper.assertTrue(Math.abs(data.getBuffer() - level) < 0.0001F, "the stance did not refill a spent Buffer");
+        helper.assertTrue(Math.abs(data.getFocus() - level) < 0.0001F, "the stance did not refill a spent Focus");
 
         // Losing health cancels the stance, with no charge, and the slow-down ends.
-        data.setBuffer(0.0F);
-        BufferCharge.beginStance(player);
-        BufferCharge.tickStance(player);
+        data.setFocus(0.0F);
+        FocusCharge.beginStance(player);
+        FocusCharge.tickStance(player);
         player.setHealth(player.getHealth() - 4.0F);
-        StanceWindup.Step hit = BufferCharge.tickStance(player);
+        StanceWindup.Step hit = FocusCharge.tickStance(player);
         helper.assertTrue(hit == StanceWindup.Step.CANCELLED, "losing health answered " + hit);
-        helper.assertTrue(data.getBuffer() == 0.0F && !BufferCharge.isInStanceWindup(player),
-            "a cancelled stance charged the Buffer or went on");
+        helper.assertTrue(data.getFocus() == 0.0F && !FocusCharge.isInStanceWindup(player),
+            "a cancelled stance charged the Focus or went on");
         helper.assertTrue(!isSlowedByStance(player), "the slow-down stayed after the stance was cancelled");
 
         player.setHealth(player.getMaxHealth());
@@ -472,7 +472,7 @@ public final class FightRulesGameTests {
 
     private static boolean isSlowedByStance(ServerPlayer player) {
         AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        return speed != null && speed.hasModifier(BufferCharge.STANCE_SLOW_ID);
+        return speed != null && speed.hasModifier(FocusCharge.STANCE_SLOW_ID);
     }
 
     /**
@@ -504,10 +504,10 @@ public final class FightRulesGameTests {
 
     /** Takes the stance and holds it until it is over. */
     private static void completeStance(ServerPlayer player, int windupTicks) {
-        BufferCharge.beginStance(player);
+        FocusCharge.beginStance(player);
         // One tick more than needed does no harm: a stance that is over answers IDLE.
         for (int tick = 0; tick <= windupTicks; tick++) {
-            BufferCharge.tickStance(player);
+            FocusCharge.tickStance(player);
         }
     }
 

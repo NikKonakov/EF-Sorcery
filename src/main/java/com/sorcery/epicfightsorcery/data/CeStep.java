@@ -11,9 +11,9 @@ import java.util.Optional;
 public enum CeStep {
     /** Passive: cursed energy in the fists, more damage. Given at awakening. */
     REINFORCEMENT("reinforcement"),
-    /** On an Epic Fight block, the Buffer is spent to cut the damage taken. */
+    /** On an Epic Fight block, the Focus is spent to cut the damage taken. */
     CE_GUARD("ce_guard"),
-    /** The dash attack with a charged Buffer: longer, faster, cursed energy damage. */
+    /** The dash attack with a charged Focus: longer, faster, cursed energy damage. */
     CE_RUSH("ce_rush"),
     /** The peak of the track: a full Flow meter turns the next hit into a Black Flash. */
     BLACK_FLASH("black_flash");

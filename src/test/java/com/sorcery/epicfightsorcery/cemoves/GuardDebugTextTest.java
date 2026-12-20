@@ -21,8 +21,8 @@ class GuardDebugTextTest {
 
         assertEquals("Guard check for Steve", lines.get(0));
         assertTrue(lines.contains("=> You can block: hold the right mouse button and face the attacker."));
-        assertTrue(lines.contains("=> CE Guard will pay for the next block from the Buffer."));
-        assertTrue(lines.contains("[ok] 6. Buffer: 100%"));
+        assertTrue(lines.contains("=> CE Guard will pay for the next block from the Focus."));
+        assertTrue(lines.contains("[ok] 6. Focus: 100%"));
         assertFalse(String.join("\n", lines).contains("[NO]"));
     }
 
@@ -61,9 +61,9 @@ class GuardDebugTextTest {
     }
 
     @Test
-    void anEmptyBufferOrAClosedStepMeansStaminaPays() {
+    void anEmptyFocusOrAClosedStepMeansStaminaPays() {
         List<String> empty = GuardDebugText.checklist("Steve", true, SKILL, "nothing", null, true, true, 0.0F);
-        assertTrue(empty.contains("[NO] 6. Buffer: 0%, nothing to pay with. Type /sorcery set buffer 1"));
+        assertTrue(empty.contains("[NO] 6. Focus: 0%, nothing to pay with. Type /sorcery set focus 1"));
         assertTrue(empty.contains("=> CE Guard will not pay for a block yet. Stamina pays."));
 
         List<String> closed = GuardDebugText.checklist("Steve", true, SKILL, "nothing", null, true, false, 1.0F);
@@ -74,20 +74,20 @@ class GuardDebugTextTest {
     @Test
     void aPaymentLineShowsWhoPaidWhat() {
         assertEquals(
-            "Block cost 0.60 stamina. CE Guard: the Buffer paid 0.60 (Buffer 100% -> 80%), stamina pays 0.00.",
+            "Block cost 0.60 stamina. CE Guard: the Focus paid 0.60 (Focus 100% -> 80%), stamina pays 0.00.",
             GuardDebugText.payment(true, true, 0.6F, 1.0F, 0.8F, 0.0F));
         assertEquals(
-            "Block cost 0.60 stamina. CE Guard: the Buffer paid 0.30 (Buffer 10% -> 0%), stamina pays 0.30.",
+            "Block cost 0.60 stamina. CE Guard: the Focus paid 0.30 (Focus 10% -> 0%), stamina pays 0.30.",
             GuardDebugText.payment(true, true, 0.6F, 0.1F, 0.0F, 0.3F));
     }
 
     @Test
-    void aPaymentLineSaysWhyTheBufferPaidNothing() {
+    void aPaymentLineSaysWhyTheFocusPaidNothing() {
         assertEquals("Block cost 0.60 stamina. A Human has no CE Guard: stamina pays all of it.",
             GuardDebugText.payment(false, false, 0.6F, 1.0F, 1.0F, 0.6F));
         assertEquals("Block cost 0.60 stamina. CE Guard is not open yet: stamina pays all of it.",
             GuardDebugText.payment(true, false, 0.6F, 1.0F, 1.0F, 0.6F));
-        assertEquals("Block cost 0.60 stamina. CE Guard: the Buffer is empty, stamina pays all of it.",
+        assertEquals("Block cost 0.60 stamina. CE Guard: the Focus is empty, stamina pays all of it.",
             GuardDebugText.payment(true, true, 0.6F, 0.0F, 0.0F, 0.6F));
     }
 

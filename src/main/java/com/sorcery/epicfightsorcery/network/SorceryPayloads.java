@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.network;
 
-import com.sorcery.epicfightsorcery.ce.BufferCharge;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.feat.FeatNetwork;
@@ -32,7 +32,7 @@ public final class SorceryPayloads {
         // Step 2.3: "you earned this feat", which shows the toast.
         FeatNetwork.register(registrar);
         // Step 2.6: "the Charge key went down or came up", from a client to the server.
-        BufferCharge.registerPayloads(registrar);
+        FocusCharge.registerPayloads(registrar);
         // After the author's review of M2: "you are in a fight" or "you are not", for the combat indicator.
         CombatTracker.registerPayloads(registrar);
     }

@@ -21,11 +21,11 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * Client-only debug command {@code /sorceryview [player]}: prints what <b>this client</b> was
- * told about a player. It is how step 1.3 is checked in game, because until the Buffer bar of
+ * told about a player. It is how step 1.3 is checked in game, because until the Focus bar of
  * step 2.5 exists nothing on screen shows the synced state.
  * <p>
  * Compare its output with {@code /sorcery inspect}, which prints what the server has. The two
- * must agree on path, cursed energy, Buffer and stage. Flow, Spark and combat time are missing
+ * must agree on path, cursed energy, Focus and stage. Flow, Spark and combat time are missing
  * here on purpose: the server never sends them.
  * <p>
  * {@code dist = Dist.CLIENT} makes NeoForge load this class only on a game client, so it may
@@ -74,7 +74,7 @@ public final class SorceryViewClient {
         lines.add("What this client knows about " + target.getGameProfile().getName());
         lines.add("Path: " + view.path().id());
         lines.add("Cursed energy: " + String.format(Locale.ROOT, "%.1f", view.cursedEnergy()));
-        lines.add("Buffer: " + Math.round(view.buffer() * 100.0F) + "%");
+        lines.add("Focus: " + Math.round(view.focus() * 100.0F) + "%");
         lines.add("Technique stage: " + view.techniqueStage().id());
         lines.add("Divergent Fist hands: " + (view.divergentFist() ? "yes" : "no"));
         if (view.progress().isPresent()) {

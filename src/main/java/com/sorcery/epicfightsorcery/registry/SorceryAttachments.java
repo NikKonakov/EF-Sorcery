@@ -62,7 +62,7 @@ public final class SorceryAttachments {
 
     /**
      * {@code epicfight_sorcery:charge_key_held}: on the server, whether a player holds the Charge
-     * key right now (roadmap step 2.6). Use {@link com.sorcery.epicfightsorcery.ce.BufferCharge}
+     * key right now (roadmap step 2.6). Use {@link com.sorcery.epicfightsorcery.ce.FocusCharge}
      * to read and set it. Unsaved and not copied on death: after a relog or a respawn the key
      * counts as released until the client says it is down.
      */
@@ -89,7 +89,7 @@ public final class SorceryAttachments {
     /**
      * {@code epicfight_sorcery:stance_windup}: on the server, the wind-up of the stance a
      * Sorcerer takes on entering battle mode. Use
-     * {@link com.sorcery.epicfightsorcery.ce.BufferCharge} to read it. Unsaved and not copied on
+     * {@link com.sorcery.epicfightsorcery.ce.FocusCharge} to read it. Unsaved and not copied on
      * death: a stance does not survive a relog or a respawn.
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<StanceWindup>> STANCE_WINDUP =

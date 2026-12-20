@@ -15,7 +15,7 @@ v0.1 is a player-versus-environment (PvE) release with two paths, Sorcerer and H
 
 | Feature | What it does |
 |---|---|
-| **Cursed energy (CE)** | Earned in real fights, not by standing still. Charge it into the Buffer while you move, then spend it all on one hit, a guard or a rush |
+| **Cursed energy (CE)** | Earned in real fights, not by standing still. Charge it into the Focus while you move, then spend it all on one hit, a guard or a rush |
 | **Divergent Fist** | A Sorcerer's bare hands get their own moveset. A hit lands twice: the punch, then a delayed cursed-energy impact. It grows through four stages: Spark, Control, Mastery and Maximum |
 | **Black Flash and the Zone** | Keep a clean rhythm of hits to fill Flow, and the next Divergent Fist hit becomes a Black Flash. It opens the Zone, where hits on a timing ring chain more Black Flashes |
 | **Cursed mobs and relics** | Rare cursed variants of hostile mobs, each dropping one Cursed Relic |
@@ -30,7 +30,7 @@ Progress comes from feats in real fights, so AFK farms earn nothing. Every numbe
 |---|---|
 | M0 Finish setup | Clean repo, pre-coding checks, the repo set up for AI agents |
 | M1 Foundation | Player data, sync, debug commands, config, first Black Flash effect |
-| M2 Fight rules and CE | Combat tracker, feats, CE gain, Buffer and charged hit |
+| M2 Fight rules and CE | Combat tracker, feats, CE gain, Focus and charged hit |
 | M3 Divergent Fist | Bare-hand moveset, delayed second impact, Spark stage |
 | M4 Black Flash and Zone | Flow meter, Black Flash, Zone and timing ring |
 | M5 World and awakening | Cursed mobs, relics, the awakening |
