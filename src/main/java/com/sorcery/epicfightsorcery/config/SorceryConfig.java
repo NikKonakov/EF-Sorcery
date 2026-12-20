@@ -346,6 +346,7 @@ public final class SorceryConfig {
             .defineInRange("sparkMinBuffer", 0.9, 0.0, 1.0));
         DIVERGENT_CONTROL_BUFFER_COST = track(builder
             .comment("Control stage: the share of the Buffer one technique costs. 0.2 = a fifth, so a full Buffer holds five.",
+                "In play the Buffer's leak (buffer.leakPerSecond) usually takes the fifth one unless Charge is held between hits.",
                 "A fist hit with at least this much in the Buffer fires the technique and takes only this share.",
                 "Not in the design doc; 20% is the author's example of Dec 20.")
             .defineInRange("controlBufferCost", 0.2, 0.01, 1.0));
