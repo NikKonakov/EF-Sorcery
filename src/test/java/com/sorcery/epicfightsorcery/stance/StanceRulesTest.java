@@ -8,27 +8,30 @@ import org.junit.jupiter.api.Test;
 class StanceRulesTest {
 
     @Test
-    void aSorcererWithEmptyHandsStandsInTheStanceInBattleMode() {
-        assertTrue(StanceRules.takesStance(true, true, true, true));
+    void theStanceIsShownWhileTheWindupLasts() {
+        assertTrue(StanceRules.showsStance(true, true));
     }
 
     @Test
-    void aHumanKeepsThePlainIdle() {
-        assertFalse(StanceRules.takesStance(false, true, true, true));
+    void standingStillWithoutAWindupKeepsThePlainIdle() {
+        assertFalse(StanceRules.showsStance(false, true));
     }
 
     @Test
-    void vanillaModeKeepsThePlainIdle() {
-        assertFalse(StanceRules.takesStance(true, false, true, true));
+    void crouchingSwimmingAndAttackingAreLeftAloneEvenInAWindup() {
+        assertFalse(StanceRules.showsStance(true, false));
+        assertFalse(StanceRules.showsStance(false, false));
     }
 
     @Test
-    void anythingInTheMainHandKeepsThePlainIdle() {
-        assertFalse(StanceRules.takesStance(true, true, false, true));
+    void clientsHearOfTheStartAndTheEndOfAWindup() {
+        assertTrue(StanceRules.mustTellClients(true, false));
+        assertTrue(StanceRules.mustTellClients(false, true));
     }
 
     @Test
-    void walkingCrouchingAndAttackingAreLeftAlone() {
-        assertFalse(StanceRules.takesStance(true, true, true, false));
+    void clientsHearNothingWhileNothingChanges() {
+        assertFalse(StanceRules.mustTellClients(true, true));
+        assertFalse(StanceRules.mustTellClients(false, false));
     }
 }

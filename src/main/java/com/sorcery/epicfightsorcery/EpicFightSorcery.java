@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.cemoves.BareHandGuard;
 import com.sorcery.epicfightsorcery.cemoves.CeGuard;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
+import com.sorcery.epicfightsorcery.stance.StanceSync;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryItemPresets;
 import com.sorcery.epicfightsorcery.registry.SorceryMovesets;
@@ -71,6 +72,8 @@ public class EpicFightSorcery {
         SorcererGuardSkill.init();
         // Test help: /sorcery debug guard switches on chat lines for guards, blocks and payments.
         GuardDebug.init();
+        // STAND-IN: clients are told who is taking the battle-mode stance of M2, so they can draw the pose.
+        StanceSync.init(modEventBus);
 
         // TODO: register entity patches (EntityPatchRegistryEvent) and skills
         // on modEventBus as the addon grows. See

@@ -34,7 +34,7 @@ The author asked for this file on Dec 20, after the guard work in pull request #
 | 5 | Even a Sorcerer cannot block until a skill command is typed | Guard is a learned skill. With an empty guard slot there is nothing to cast | The mod puts Epic Fight's Guard into the empty guard slot of every Sorcerer | `cemoves/SorcererGuardSkill` |
 | 6 | The guard pose is not a cross: one arm, then arms apart, then hands only meeting | No guard clip Epic Fight ships has crossed forearms. All seven were measured from their clip files | A temporary cross computed from numbers, until the animation owner's clips | `tools/cross-guard/make_cross_guard.py`, `biped/skill/cross_guard_temp*` |
 | 7 | While guarding, the character looks to the right | The first cross moved the torso, head and arms but not the hips. Epic Fight's idle turns the hips 31 degrees to the right and turns the head back (trap 3.3) | The pose uses the mask `root_upper_joints`, as Epic Fight's own guards do, and its hips face straight ahead | `biped/skill/data/cross_guard_temp.json` |
-| 8 | Wanted: a fighting stance when battle mode is turned on | The Divergent Fist moveset, with its stance, is not on a Sorcerer's hands until roadmap step 3.1 | The existing stance clip is played for a Sorcerer who stands still with an empty main hand | `client/SorcererStance` |
+| 8 | Wanted: a fighting stance while battle mode is being activated | The Divergent Fist moveset, with its stance, is not on a Sorcerer's hands until roadmap step 3.1; the wind-up of the stance runs on the server only | The existing stance clip is played while the wind-up lasts; the server tells the clients who is in it | `client/SorcererStance`, `stance/StanceSync` |
 
 The author's screenshot of the cross shows rows 1, 5 and 6 at work: a Sorcerer holding the crossed guard with empty hands, with no skill command. Rows 2, 3, 4, 7 and 8 wait for his word.
 
@@ -101,7 +101,7 @@ The author's screenshot of the cross shows rows 1, 5 and 6 at work: a Sorcerer h
 
 - **What happens:** a client decides every tick what each player is doing, then posts two events that may change the answer: one for the whole-body motion, one for the upper-body layer. A motion with no registered clip falls back to the idle clip.
 - **Read in:** `AbstractClientPlayerPatch.updateMotion`, `EpicFightClientEventHooks.Entity.MODIFY_PLAYER_LIVING_MOTION_BASE` and `..._COMPOSITE`, `ClientAnimator.getLivingMotion`.
-- **Used for:** the stance. Its clip is registered for the motion "confront", which Epic Fight defines and uses for no player (no use found in its source), and "idle" is changed to "confront" for a Sorcerer with an empty main hand.
+- **Used for:** the stance. Its clip is registered for the motion "confront", which Epic Fight defines and uses for no player (no use found in its source), and "idle", "walk" and "run" are changed to "confront" while the player winds the battle-mode stance up.
 - **Avoid:** do not add a motion of our own for this. Motions are an extensible list shared by all mods; an existing unused one costs nothing.
 - **Detail:** "idle" and "in an action" count as the same motion for Epic Fight, so the idle clip is not restarted after an attack. Any other motion, "confront" included, is started again when the attack ends.
 
