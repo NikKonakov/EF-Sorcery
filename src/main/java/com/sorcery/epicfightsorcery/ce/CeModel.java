@@ -96,7 +96,7 @@ public final class CeModel {
     // =====================================================================
 
     /**
-     * The player's reserve: the amount of cursed energy that comes back by itself. A Cursed Relic
+     * The player's reserve: the amount of cursed energy that comes back fast by itself. A Cursed Relic
      * gives it for good, and so does becoming a Sorcerer by any route; a plain Human has none.
      * <p>
      * This is the answer to roadmap question 12: the reserve is a level the pool returns to, not
@@ -115,24 +115,51 @@ public final class CeModel {
     }
 
     /**
-     * One tick of regeneration. Out of combat a pool below the reserve creeps back up to it,
-     * very slowly, and stops there. In combat, and above the reserve, nothing regenerates: the
-     * rest has to come from fighting, so stepping away to recharge never pays.
+     * One tick of regeneration. See {@link #regen}.
      */
     public static float regenTick(float cursedEnergy, float reserve, boolean inCombat, CeTuning tuning) {
         return regen(cursedEnergy, reserve, inCombat, 1, tuning);
     }
 
     /**
-     * The same regeneration over several ticks in one step. The game calls it once a second with
+     * Regeneration over a number of ticks. The game calls it once a second with
      * {@code ticks = 20}: the result is the same as twenty single ticks, and the clients get one
      * update a second instead of twenty.
+     * <p>
+     * It runs out of combat only. While the player is in a real fight nothing regenerates:
+     * there, cursed energy comes from the fight alone.
+     * <p>
+     * It has two speeds (the author's decision of Dec 20). Below the reserve the pool comes back
+     * fast, so a fight never starts empty for long. From the reserve up to the capacity it comes
+     * back much slower, so that running from a fight, or waiting before one, to fill the pool is
+     * not worth the time. A step that crosses the reserve uses each speed for its part.
      */
     public static float regen(float cursedEnergy, float reserve, boolean inCombat, int ticks, CeTuning tuning) {
-        if (inCombat || ticks <= 0 || cursedEnergy >= reserve) {
+        if (inCombat || ticks <= 0 || !(reserve > 0.0F)) {
             return cursedEnergy;
         }
-        return Math.min(reserve, cursedEnergy + perTick(tuning.regenPerSecond()) * ticks);
+        float slow = atLeastZero(tuning.regenPerSecond());
+        // The fast part is never slower than the slow part, whatever the config says.
+        float fast = Math.max(slow, atLeastZero(tuning.fastRegenPerSecond()));
+        float seconds = ticks / (float) CeTuning.TICKS_PER_SECOND;
+        float result = cursedEnergy;
+
+        if (result < reserve) {
+            if (!(fast > 0.0F)) {
+                return cursedEnergy;
+            }
+            float secondsToReserve = (reserve - result) / fast;
+            if (secondsToReserve >= seconds) {
+                return Math.min(reserve, result + fast * seconds);
+            }
+            result = reserve;
+            seconds -= secondsToReserve;
+        }
+        // Cursed energy above the capacity, set by a command, is left alone.
+        if (result < tuning.capacity()) {
+            result = Math.min(tuning.capacity(), result + slow * seconds);
+        }
+        return result;
     }
 
     // =====================================================================

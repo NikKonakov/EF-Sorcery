@@ -153,7 +153,7 @@ public final class FightRulesGameTests {
     /**
      * Cursed energy in a running server (step 2.4): a Sorcerer gains it for a hit on a hostile
      * mob, a Human does not, a cow and a spawner mob give nothing, and the reserve is filled and
-     * regenerated as decided in step 2.1.
+     * regenerated at its two speeds.
      * <p>
      * The hits are made by calling {@code CursedEnergy.hitDealt} with a stand-in player; no
      * punch is thrown. So this test proves the rules and the config behind them, not that Epic
@@ -197,15 +197,22 @@ public final class FightRulesGameTests {
         CursedEnergy.hitTaken(player, zombie, 4.0F);
         helper.assertTrue(Math.abs(data.getCursedEnergy() - expected) < 0.001F, "a hit outside a real fight gave cursed energy");
 
-        // Out of combat an emptied pool creeps back, and never past the reserve.
+        // Out of combat an emptied pool comes back fast up to the reserve...
         data.setCursedEnergy(0.0F);
         CursedEnergy.regenerate(player, 20);
-        float afterOneSecond = Math.min(reserve, tuning.regenPerSecond());
+        float fast = Math.max(tuning.regenPerSecond(), tuning.fastRegenPerSecond());
+        float afterOneSecond = Math.min(reserve, fast);
         helper.assertTrue(Math.abs(data.getCursedEnergy() - afterOneSecond) < 0.001F,
-            "one second of regeneration gave " + data.getCursedEnergy() + ", expected " + afterOneSecond);
-        data.setCursedEnergy(reserve + 30.0F);
+            "one second of regeneration from empty gave " + data.getCursedEnergy() + ", expected " + afterOneSecond);
+        // ...and much slower from there to the capacity.
+        float above = Math.min(tuning.capacity(), reserve + 30.0F);
+        data.setCursedEnergy(above);
         CursedEnergy.regenerate(player, 20);
-        helper.assertTrue(data.getCursedEnergy() == reserve + 30.0F, "cursed energy above the reserve changed out of combat");
+        float slowlyMore = Math.min(tuning.capacity(), above + tuning.regenPerSecond());
+        helper.assertTrue(Math.abs(data.getCursedEnergy() - slowlyMore) < 0.001F,
+            "one second of regeneration above the reserve gave " + data.getCursedEnergy() + ", expected " + slowlyMore);
+        helper.assertTrue(tuning.fastRegenPerSecond() == SorceryConfig.CE_REGEN_TO_RESERVE.get().floatValue(),
+            "ce.regenToReserve did not reach the CE numbers");
 
         zombie.discard();
         cow.discard();

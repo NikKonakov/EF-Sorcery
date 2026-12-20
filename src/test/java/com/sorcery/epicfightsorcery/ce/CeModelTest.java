@@ -25,9 +25,10 @@ class CeModelTest {
             armorFreePoints, armorFullPenaltyPoints, armorMaxPenalty,
             1.0F,   // CE per point of damage dealt
             0.5F,   // CE per point of damage taken
-            0.05F,  // CE per second out of combat
+            0.1F,   // CE per second out of combat, above the reserve: the slow part
+            1.5F,   // CE per second out of combat, below the reserve: the fast part
             100.0F, // capacity
-            20.0F,  // reserve
+            30.0F,  // reserve
             0.02F,  // Buffer leak per second
             0.5F,   // Buffer charge per second in combat
             0.25F,  // Buffer charge per second out of combat
@@ -185,13 +186,13 @@ class CeModelTest {
     @Test
     void everySorcererHasTheReserve() {
         // Also a Sorcerer who chose the path in the book and never ate a relic.
-        assertEquals(20.0F, CeModel.reserveOf(true, false, DEFAULTS), CLOSE);
-        assertEquals(20.0F, CeModel.reserveOf(true, true, DEFAULTS), CLOSE);
+        assertEquals(30.0F, CeModel.reserveOf(true, false, DEFAULTS), CLOSE);
+        assertEquals(30.0F, CeModel.reserveOf(true, true, DEFAULTS), CLOSE);
     }
 
     @Test
     void aHumanWhoAteARelicHasTheReserveToo() {
-        assertEquals(20.0F, CeModel.reserveOf(false, true, DEFAULTS), CLOSE);
+        assertEquals(30.0F, CeModel.reserveOf(false, true, DEFAULTS), CLOSE);
     }
 
     @Test
@@ -202,81 +203,112 @@ class CeModelTest {
     @Test
     void theReserveIsEnoughForOneFullCharge() {
         // The design doc: "a small permanent CE reserve: enough for one charged hit".
-        assertEquals(DEFAULTS.ceCostOfFullBuffer(), CeModel.reserveOf(true, true, DEFAULTS), CLOSE);
+        assertTrue(CeModel.reserveOf(true, true, DEFAULTS) >= DEFAULTS.ceCostOfFullBuffer());
     }
 
     @Test
     void eatingARelicOrAwakeningFillsCursedEnergyUpToTheReserve() {
-        assertEquals(20.0F, CeModel.fillToReserve(0.0F, 20.0F), CLOSE);
-        assertEquals(20.0F, CeModel.fillToReserve(12.5F, 20.0F), CLOSE);
+        assertEquals(30.0F, CeModel.fillToReserve(0.0F, 30.0F), CLOSE);
+        assertEquals(30.0F, CeModel.fillToReserve(12.5F, 30.0F), CLOSE);
     }
 
     @Test
     void fillingToTheReserveNeverTakesCursedEnergyAway() {
-        assertEquals(64.0F, CeModel.fillToReserve(64.0F, 20.0F), CLOSE);
+        assertEquals(64.0F, CeModel.fillToReserve(64.0F, 30.0F), CLOSE);
     }
 
     // =====================================================================
-    // Regeneration: very slow, out of combat, and only back to the reserve
+    // Regeneration, out of combat only: fast up to the reserve, much slower
+    // from there to the capacity (the author's decision of Dec 20)
     // =====================================================================
 
     @Test
-    void outOfCombatCursedEnergyBelowTheReserveCreepsBack() {
-        // 0.05 per second is 0.0025 per tick.
-        assertEquals(5.0025F, CeModel.regenTick(5.0F, 20.0F, false, DEFAULTS), CLOSE);
+    void belowTheReserveCursedEnergyComesBackFast() {
+        // 1.5 per second is 0.075 per tick.
+        assertEquals(5.075F, CeModel.regenTick(5.0F, 30.0F, false, DEFAULTS), CLOSE);
+        assertEquals(6.5F, CeModel.regen(5.0F, 30.0F, false, 20, DEFAULTS), CLOSE);
     }
 
     @Test
-    void anEmptyPoolNeedsAbout400SecondsToReachTheReserve() {
+    void anEmptyPoolNeedsAbout20SecondsToReachTheReserve() {
         float cursedEnergy = 0.0F;
         int ticks = 0;
-        while (cursedEnergy < 20.0F) {
-            cursedEnergy = CeModel.regenTick(cursedEnergy, 20.0F, false, DEFAULTS);
+        // The second condition ends the loop if regeneration ever stops working, so the test fails instead of hanging.
+        while (cursedEnergy < 30.0F && ticks < 100_000) {
+            cursedEnergy = CeModel.regenTick(cursedEnergy, 30.0F, false, DEFAULTS);
             ticks++;
         }
         int seconds = ticks / CeTuning.TICKS_PER_SECOND;
-        assertTrue(seconds >= 395 && seconds <= 405, "took " + seconds + " seconds");
+        assertTrue(seconds >= 19 && seconds <= 21, "took " + seconds + " seconds");
     }
 
     @Test
-    void regenerationStopsExactlyAtTheReserve() {
-        assertEquals(20.0F, CeModel.regenTick(19.9999F, 20.0F, false, DEFAULTS), 0.0F);
-        assertEquals(20.0F, CeModel.regenTick(20.0F, 20.0F, false, DEFAULTS), 0.0F);
+    void aboveTheReserveCursedEnergyComesBackMuchSlower() {
+        // 0.1 per second: fifteen times slower than below the reserve.
+        assertEquals(30.1F, CeModel.regen(30.0F, 30.0F, false, 20, DEFAULTS), CLOSE);
+        assertEquals(64.1F, CeModel.regen(64.0F, 30.0F, false, 20, DEFAULTS), CLOSE);
     }
 
     @Test
-    void cursedEnergyAboveTheReserveDoesNotRegenerateAndDoesNotDrain() {
-        // Stepping away to recharge never pays: the rest has to come from fighting.
-        assertEquals(64.0F, CeModel.regenTick(64.0F, 20.0F, false, DEFAULTS), 0.0F);
+    void fromTheReserveToTheCapacityTakesMoreThanTenMinutes() {
+        // Waiting around, or running from a fight to refill, is not worth it.
+        float cursedEnergy = 30.0F;
+        int seconds = 0;
+        while (cursedEnergy < 100.0F && seconds < 100_000) {
+            cursedEnergy = CeModel.regen(cursedEnergy, 30.0F, false, 20, DEFAULTS);
+            seconds++;
+        }
+        assertTrue(seconds >= 690 && seconds <= 710, "took " + seconds + " seconds");
+    }
+
+    @Test
+    void aStepThatCrossesTheReserveUsesEachSpeedForItsPart() {
+        // From 29.25 the fast part needs half a second; the other half second is slow: 30.05.
+        assertEquals(30.05F, CeModel.regen(29.25F, 30.0F, false, 20, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void regenerationStopsExactlyAtTheCapacity() {
+        assertEquals(100.0F, CeModel.regen(99.99F, 30.0F, false, 20, DEFAULTS), 0.0F);
+        assertEquals(100.0F, CeModel.regen(100.0F, 30.0F, false, 20, DEFAULTS), 0.0F);
+        // More than the capacity, set by a command: regeneration never takes it away.
+        assertEquals(150.0F, CeModel.regen(150.0F, 30.0F, false, 20, DEFAULTS), 0.0F);
     }
 
     @Test
     void nothingRegeneratesInCombat() {
-        assertEquals(5.0F, CeModel.regenTick(5.0F, 20.0F, true, DEFAULTS), 0.0F);
+        // In a fight cursed energy comes from the fight alone.
+        assertEquals(5.0F, CeModel.regenTick(5.0F, 30.0F, true, DEFAULTS), 0.0F);
+        assertEquals(5.0F, CeModel.regen(5.0F, 30.0F, true, 20, DEFAULTS), 0.0F);
+        assertEquals(64.0F, CeModel.regen(64.0F, 30.0F, true, 20, DEFAULTS), 0.0F);
     }
 
     @Test
     void aPlayerWithNoReserveRegeneratesNothing() {
         assertEquals(0.0F, CeModel.regenTick(0.0F, 0.0F, false, DEFAULTS), 0.0F);
+        assertEquals(40.0F, CeModel.regen(40.0F, 0.0F, false, 20, DEFAULTS), 0.0F);
     }
 
     @Test
     void oneSecondOfRegenerationInOneStepGivesTheSameAsTwentyTicks() {
         // The game regenerates once a second and not every tick, to send fewer updates (step 2.4).
-        float tickByTick = 5.0F;
+        float tickByTick = 29.0F;
         for (int tick = 0; tick < 20; tick++) {
-            tickByTick = CeModel.regenTick(tickByTick, 20.0F, false, DEFAULTS);
+            tickByTick = CeModel.regenTick(tickByTick, 30.0F, false, DEFAULTS);
         }
-        assertEquals(5.05F, CeModel.regen(5.0F, 20.0F, false, 20, DEFAULTS), CLOSE);
-        assertEquals(tickByTick, CeModel.regen(5.0F, 20.0F, false, 20, DEFAULTS), CLOSE);
+        assertEquals(tickByTick, CeModel.regen(29.0F, 30.0F, false, 20, DEFAULTS), 0.001F);
     }
 
     @Test
-    void aLongStepOfRegenerationStillStopsAtTheReserve() {
-        assertEquals(20.0F, CeModel.regen(19.99F, 20.0F, false, 20, DEFAULTS), 0.0F);
-        assertEquals(64.0F, CeModel.regen(64.0F, 20.0F, false, 20, DEFAULTS), 0.0F);
-        assertEquals(5.0F, CeModel.regen(5.0F, 20.0F, true, 20, DEFAULTS), 0.0F);
-        assertEquals(5.0F, CeModel.regen(5.0F, 20.0F, false, 0, DEFAULTS), 0.0F);
+    void aStepOfNoTicksChangesNothing() {
+        assertEquals(5.0F, CeModel.regen(5.0F, 30.0F, false, 0, DEFAULTS), 0.0F);
+    }
+
+    @Test
+    void theFastPartIsNeverSlowerThanTheSlowPart() {
+        // A config with the two speeds swapped must not make the pool crawl below the reserve.
+        CeTuning swapped = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 2.0F, 0.0F, 100.0F, 30.0F, 0.02F, 0.5F, 0.25F, 20.0F, 8.0F);
+        assertEquals(7.0F, CeModel.regen(5.0F, 30.0F, false, 20, swapped), CLOSE);
     }
 
     // =====================================================================
@@ -343,7 +375,7 @@ class CeModelTest {
     }
 
     @Test
-    void theReserveAlonePaysForExactlyOneFullBuffer() {
+    void theReservePaysForOneFullBufferAndHalfOfTheNext() {
         float buffer = 0.0F;
         float cursedEnergy = CeModel.reserveOf(true, false, DEFAULTS);
         for (int tick = 0; tick < 200; tick++) {
@@ -351,13 +383,14 @@ class CeModelTest {
             buffer = charge.buffer();
             cursedEnergy = charge.cursedEnergy();
         }
+        // 30 in the pool, 20 for a full Buffer: 10 are left, half of the next charge.
         assertEquals(1.0F, buffer, 0.001F);
-        assertEquals(0.0F, cursedEnergy, 0.001F);
+        assertEquals(10.0F, cursedEnergy, 0.001F);
     }
 
     @Test
     void aCostOfZeroMakesChargingFree() {
-        CeTuning free = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.05F, 100.0F, 20.0F, 0.02F, 0.5F, 0.25F, 0.0F, 1.0F);
+        CeTuning free = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.1F, 1.5F, 100.0F, 30.0F, 0.02F, 0.5F, 0.25F, 0.0F, 8.0F);
         CeModel.Charge charge = CeModel.chargeTick(0.0F, 0.0F, true, free);
         assertEquals(0.025F, charge.buffer(), CLOSE);
         assertEquals(0.0F, charge.cursedEnergy(), 0.0F);
@@ -393,7 +426,7 @@ class CeModelTest {
 
     @Test
     void aLeakOfZeroKeepsTheBufferForGood() {
-        CeTuning noLeak = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.05F, 100.0F, 20.0F, 0.0F, 0.5F, 0.25F, 20.0F, 1.0F);
+        CeTuning noLeak = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.1F, 1.5F, 100.0F, 30.0F, 0.0F, 0.5F, 0.25F, 20.0F, 8.0F);
         assertEquals(0.5F, CeModel.leakTick(0.5F, noLeak), 0.0F);
     }
 
@@ -539,7 +572,7 @@ class CeModelTest {
 
     @Test
     void whenChargingIsFreeAWeaponOwesNoCursedEnergy() {
-        CeTuning free = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.05F, 100.0F, 20.0F, 0.02F, 0.5F, 0.25F, 0.0F, 8.0F);
+        CeTuning free = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.1F, 1.5F, 100.0F, 30.0F, 0.02F, 0.5F, 0.25F, 0.0F, 8.0F);
         CeModel.ChargedHit sword = CeModel.chargedHit(1.0F, 0.0F, 1.0F, CeModel.Carrier.WEAPON, free, WEAPON_DEFAULTS);
         assertEquals(4.8F, sword.extraDamage(), CLOSE);
         assertEquals(0.0F, sword.cursedEnergy(), 0.0F);

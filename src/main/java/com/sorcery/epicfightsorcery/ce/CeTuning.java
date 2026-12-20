@@ -12,9 +12,10 @@ package com.sorcery.epicfightsorcery.ce;
  * @param armorMaxPenalty            {@code armor.maxPenalty}: share of strength lost at that point, 0 to 1
  * @param gainPerDamageDealt         {@code ce.gainOnHitDealt}: cursed energy per point of damage dealt
  * @param gainPerDamageTaken         {@code ce.gainOnHitTaken}: cursed energy per point of damage taken
- * @param regenPerSecond             {@code ce.regenOutOfCombat}: cursed energy per second, out of combat, below the reserve
+ * @param regenPerSecond             {@code ce.regenOutOfCombat}: cursed energy per second, out of combat, from the reserve up to the capacity (the slow part)
+ * @param fastRegenPerSecond         {@code ce.regenToReserve}: cursed energy per second, out of combat, below the reserve (the fast part)
  * @param capacity                   {@code ce.capacity}: the most cursed energy a Sorcerer can hold
- * @param reserve                    {@code ce.reserve}: the amount cursed energy regenerates back to out of combat
+ * @param reserve                    {@code ce.reserve}: the amount cursed energy comes back to fast, out of combat
  * @param bufferLeakPerSecond        {@code buffer.leakPerSecond}: share of a full Buffer lost per second
  * @param chargePerSecondInCombat    {@code buffer.chargeSpeedInCombat}: share of a full Buffer charged per second in combat
  * @param chargePerSecondOutOfCombat {@code buffer.chargeSpeedOutOfCombat}: the same, out of combat
@@ -28,6 +29,7 @@ public record CeTuning(
     float gainPerDamageDealt,
     float gainPerDamageTaken,
     float regenPerSecond,
+    float fastRegenPerSecond,
     float capacity,
     float reserve,
     float bufferLeakPerSecond,

@@ -28,6 +28,8 @@ class SorceryConfigTest {
         keys.put("ce.gainOnHitDealt", null);
         keys.put("ce.gainOnHitTaken", null);
         keys.put("ce.regenOutOfCombat", null);
+        // Added after the author's review of milestone M2: the fast part of regeneration.
+        keys.put("ce.regenToReserve", null);
         // Added by step 2.1 (CE maths). Not in the design doc's section 12 yet; first guesses.
         keys.put("ce.capacity", null);
         keys.put("ce.reserve", null);
@@ -123,8 +125,14 @@ class SorceryConfigTest {
     @Test
     void theReserveIsEnoughForOneChargedHitAndFitsIntoThePool() {
         // Design doc section 3: a relic gives "a small permanent CE reserve: enough for one charged hit".
-        assertEquals(SorceryConfig.BUFFER_CE_COST_FULL.getDefault(), SorceryConfig.CE_RESERVE.getDefault());
+        assertTrue(SorceryConfig.CE_RESERVE.getDefault() >= SorceryConfig.BUFFER_CE_COST_FULL.getDefault());
         assertTrue(SorceryConfig.CE_RESERVE.getDefault() <= SorceryConfig.CE_CAPACITY.getDefault());
+    }
+
+    @Test
+    void cursedEnergyComesBackMuchFasterBelowTheReserveThanAboveIt() {
+        // The author's decision of Dec 20: fast up to the reserve, much slower up to the capacity.
+        assertTrue(SorceryConfig.CE_REGEN_TO_RESERVE.getDefault() >= 5.0 * SorceryConfig.CE_REGEN_OUT_OF_COMBAT.getDefault());
     }
 
     @Test

@@ -50,6 +50,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue CE_GAIN_ON_HIT_DEALT;
     public static final ModConfigSpec.DoubleValue CE_GAIN_ON_HIT_TAKEN;
     public static final ModConfigSpec.DoubleValue CE_REGEN_OUT_OF_COMBAT;
+    public static final ModConfigSpec.DoubleValue CE_REGEN_TO_RESERVE;
     public static final ModConfigSpec.DoubleValue CE_CAPACITY;
     public static final ModConfigSpec.DoubleValue CE_RESERVE;
 
@@ -151,18 +152,25 @@ public final class SorceryConfig {
             .comment("Cursed energy gained per point of damage taken. Keep it below gainOnHitDealt. Playtest value: first guess.")
             .defineInRange("gainOnHitTaken", 0.5, 0.0, 1000.0));
         CE_REGEN_OUT_OF_COMBAT = track(builder
-            .comment("Cursed energy regenerated per second out of combat, and only while it is below ce.reserve.",
-                "Very slow by design. Playtest value: first guess.")
-            .defineInRange("regenOutOfCombat", 0.05, 0.0, 1000.0));
+            .comment("Cursed energy regenerated per second out of combat, from ce.reserve up to ce.capacity: the slow part.",
+                "Slow on purpose, so that leaving a fight or waiting before one to fill the pool is not worth the time.",
+                "0.1 = almost 12 minutes from 30 to 100. In a fight nothing regenerates. Playtest value: first guess.")
+            .defineInRange("regenOutOfCombat", 0.1, 0.0, 1000.0));
+        CE_REGEN_TO_RESERVE = track(builder
+            .comment("Cursed energy regenerated per second out of combat while it is below ce.reserve: the fast part.",
+                "1.5 = 20 seconds from empty to a reserve of 30. Never slower than ce.regenOutOfCombat.",
+                "Not in the design doc; the author's decision of Dec 20. Playtest value: first guess.")
+            .defineInRange("regenToReserve", 1.5, 0.0, 1000.0));
         CE_CAPACITY = track(builder
             .comment("The most cursed energy a Sorcerer can hold. 100 is five full Buffer charges at the default cost.",
                 "Not in the design doc. Playtest value: first guess.")
             .defineInRange("capacity", 100.0, 0.0, 100000.0));
         CE_RESERVE = track(builder
             .comment("The reserve a Cursed Relic gives for good, and every Sorcerer has: out of combat, cursed energy",
-                "below this amount regenerates back up to it and no further. Eating a relic or awakening fills the",
-                "pool to it once. Keep it equal to buffer.ceCostFull: the design doc says 'enough for one charged hit'.")
-            .defineInRange("reserve", 20.0, 0.0, 100000.0));
+                "below this amount comes back fast (ce.regenToReserve); above it only slowly (ce.regenOutOfCombat).",
+                "Eating a relic or awakening fills the pool to it once. 30 is one and a half full charges at the",
+                "default cost; the design doc asks for at least 'enough for one charged hit' (buffer.ceCostFull).")
+            .defineInRange("reserve", 30.0, 0.0, 100000.0));
         builder.pop();
 
         builder.comment("The Buffer holds a charge for the next hit. It is measured from 0 (empty) to 1 (full).").push("buffer");
@@ -364,6 +372,7 @@ public final class SorceryConfig {
             CE_GAIN_ON_HIT_DEALT.get().floatValue(),
             CE_GAIN_ON_HIT_TAKEN.get().floatValue(),
             CE_REGEN_OUT_OF_COMBAT.get().floatValue(),
+            CE_REGEN_TO_RESERVE.get().floatValue(),
             CE_CAPACITY.get().floatValue(),
             CE_RESERVE.get().floatValue(),
             BUFFER_LEAK_PER_SECOND.get().floatValue(),
