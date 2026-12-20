@@ -10,20 +10,11 @@ import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryItemPresets;
 import com.sorcery.epicfightsorcery.registry.SorceryMovesets;
 import com.sorcery.epicfightsorcery.world.SorceryWorld;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import yesman.epicfight.api.event.EpicFightEventHooks;
-import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.skill.SkillCategory;
 import yesman.epicfight.skill.SkillSlot;
-import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 /**
  * Entry point of the Epic Fight: Sorcery addon.
@@ -66,7 +57,7 @@ public class EpicFightSorcery {
         // Milestone M6: CE Guard (step 6.1), the Buffer pays the stamina of an Epic Fight block.
         CeGuard.init();
         // PLACEHOLDER until the Divergent Fist moveset has its own guard clips: a Sorcerer can
-        // hold Epic Fight's guard with bare hands or a plain item, shown with Epic Fight's greatsword guard clips.
+        // hold Epic Fight's guard with bare hands or a plain item, shown with the temporary cross guard.
         BareHandGuard.init();
         // A Sorcerer is given Epic Fight's Guard skill when the guard slot is empty.
         SorcererGuardSkill.init();
@@ -74,23 +65,5 @@ public class EpicFightSorcery {
         GuardDebug.init();
         // STAND-IN: clients are told who is taking the battle-mode stance of M2, so they can draw the pose.
         StanceSync.init(modEventBus);
-
-        // TODO: register entity patches (EntityPatchRegistryEvent) and skills
-        // on modEventBus as the addon grows. See
-        // docs/universal_docs/Starting.en.md in the Epic Fight repository for
-        // the exact event hooks.
-
-        //Training Material 1.
-        EpicFightEventHooks.Entity.DELIVER_DAMAGE_POST.registerEvent(EpicFightSorcery::OnLivingEntityDamaged);
     }
-
-    private static void OnLivingEntityDamaged(DealDamageEvent.Post post) {
-        if (post.getEntityPatch().getOriginal() instanceof ServerPlayer p) {
-            p.sendSystemMessage(Component.literal("Dealt " + post.getModifiedDamage() + " damage to " + post.getTarget().getName().getString()));
-            p.serverLevel().sendParticles(ParticleTypes.CRIT, p.getX(), p.getY() + 1, p.getZ(), 10, 0.5, 0.5, 0.5, 0.1);
-        }
-    }
-
-
-
 }
