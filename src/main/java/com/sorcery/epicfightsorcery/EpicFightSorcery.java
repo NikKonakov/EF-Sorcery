@@ -5,9 +5,11 @@ import com.sorcery.epicfightsorcery.cemoves.BareHandGuard;
 import com.sorcery.epicfightsorcery.cemoves.CeGuard;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
+import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.stance.StanceSync;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
+import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
 import com.sorcery.epicfightsorcery.registry.SorceryItemPresets;
 import com.sorcery.epicfightsorcery.registry.SorceryMovesets;
 import com.sorcery.epicfightsorcery.world.SorceryWorld;
@@ -61,6 +63,11 @@ public class EpicFightSorcery {
         // Milestone M3, step 3.1: a Sorcerer's empty main hand uses the Divergent Fist moveset.
         // The swap itself is the mixin mixin/LivingEntityPatchMixin; this is its helper.
         SorcererFist.init();
+        // The bare-hand fighting styles (the author's request of Dec 20): one moveset and preset per
+        // style, and the three numbers a style changes.
+        SorceryFightingStyles.MOVESETS.register(modEventBus);
+        SorceryFightingStyles.PRESETS.register(modEventBus);
+        FightingStyleEffects.init();
 
         // Milestone M5: Cursed Relic, Cursed mobs and the awakening.
         SorceryWorld.init(modEventBus);

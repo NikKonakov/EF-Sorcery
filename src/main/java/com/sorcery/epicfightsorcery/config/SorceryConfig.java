@@ -2,6 +2,8 @@ package com.sorcery.epicfightsorcery.config;
 
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.WeaponTuning;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -106,6 +108,17 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue DIVERGENT_STUN_SECONDS;
     public static final ModConfigSpec.DoubleValue DIVERGENT_SPARK_MIN_BUFFER;
     public static final ModConfigSpec.DoubleValue DIVERGENT_CONTROL_BUFFER_COST;
+
+    // ---- bare-hand fighting styles (the author's request of Dec 20; not in the design doc) ----
+    public static final ModConfigSpec.DoubleValue STYLE_ITADORI_ATTACK_SPEED;
+    public static final ModConfigSpec.DoubleValue STYLE_ITADORI_FIST_DAMAGE;
+    public static final ModConfigSpec.DoubleValue STYLE_ITADORI_IMPACT_DAMAGE;
+    public static final ModConfigSpec.DoubleValue STYLE_TODO_ATTACK_SPEED;
+    public static final ModConfigSpec.DoubleValue STYLE_TODO_FIST_DAMAGE;
+    public static final ModConfigSpec.DoubleValue STYLE_TODO_IMPACT_DAMAGE;
+    public static final ModConfigSpec.DoubleValue STYLE_MAHITO_ATTACK_SPEED;
+    public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FIST_DAMAGE;
+    public static final ModConfigSpec.DoubleValue STYLE_MAHITO_IMPACT_DAMAGE;
 
     // ---- technique ladder gates ----
     public static final ModConfigSpec.IntValue LADDER_CONTROL_SPARK_KILLS;
@@ -352,6 +365,29 @@ public final class SorceryConfig {
             .defineInRange("controlBufferCost", 0.2, 0.01, 1.0));
         builder.pop();
 
+        builder.comment("Bare-hand fighting styles of a Sorcerer: /sorcery set style <divergent|itadori|todo|mahito>.",
+            "Each style has three multipliers; 1.0 changes nothing. The style 'divergent' is the baseline and has none.",
+            "attackSpeed: how fast the bare hands swing (only clips that follow attack speed change).",
+            "fistDamage: the damage of a bare-fist hit, after Reinforcement's bonus.",
+            "impactDamage: the damage of Divergent Fist's second impact (divergent.impactDamage).",
+            "All nine numbers are first guesses for the playtest, and what each style means is the author's to change.").push("style");
+        builder.comment("Step-in: close-range pressure. Faster hits, each a little weaker.").push("itadori");
+        STYLE_ITADORI_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 1.15, 0.1, 10.0));
+        STYLE_ITADORI_FIST_DAMAGE = track(builder.comment("Multiplier on the damage of a bare-fist hit in this style. 1.0 = unchanged.").defineInRange("fistDamage", 0.9, 0.1, 10.0));
+        STYLE_ITADORI_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the technique's second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.0, 0.1, 10.0));
+        builder.pop();
+        builder.comment("Braced: heavy hits. Slower, each one stronger.").push("todo");
+        STYLE_TODO_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 0.85, 0.1, 10.0));
+        STYLE_TODO_FIST_DAMAGE = track(builder.comment("Multiplier on the damage of a bare-fist hit in this style. 1.0 = unchanged.").defineInRange("fistDamage", 1.25, 0.1, 10.0));
+        STYLE_TODO_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the technique's second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.0, 0.1, 10.0));
+        builder.pop();
+        builder.comment("Folding: the technique first. Weaker fists, a stronger second impact.").push("mahito");
+        STYLE_MAHITO_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 1.0, 0.1, 10.0));
+        STYLE_MAHITO_FIST_DAMAGE = track(builder.comment("Multiplier on the damage of a bare-fist hit in this style. 1.0 = unchanged.").defineInRange("fistDamage", 0.85, 0.1, 10.0));
+        STYLE_MAHITO_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the technique's second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.5, 0.1, 10.0));
+        builder.pop();
+        builder.pop();
+
         builder.comment("Gates of the technique ladder. Modpack authors can swap in their own advancements and times.").push("ladder");
         builder.push("control");
         LADDER_CONTROL_SPARK_KILLS = track(builder
@@ -485,6 +521,30 @@ public final class SorceryConfig {
             DIVERGENT_STUN_SECONDS.get().floatValue(),
             LADDER_CONTROL_SPARK_KILLS.get(),
             LADDER_CONTROL_COMBAT_MINUTES.get());
+    }
+
+    /**
+     * The three multipliers of a fighting style, read from the config and handed to
+     * {@link FightingStyleRules}. The default style has no keys and changes nothing. Like
+     * {@link #ceTuning()}, call it only while a world is running.
+     */
+    public static FightingStyleRules.Modifiers styleModifiers(FightingStyle style) {
+        FightingStyleRules.Modifiers configured = switch (style) {
+            case DIVERGENT -> FightingStyleRules.Modifiers.PLAIN;
+            case STEP_IN -> new FightingStyleRules.Modifiers(
+                STYLE_ITADORI_ATTACK_SPEED.get().floatValue(),
+                STYLE_ITADORI_FIST_DAMAGE.get().floatValue(),
+                STYLE_ITADORI_IMPACT_DAMAGE.get().floatValue());
+            case BRACED -> new FightingStyleRules.Modifiers(
+                STYLE_TODO_ATTACK_SPEED.get().floatValue(),
+                STYLE_TODO_FIST_DAMAGE.get().floatValue(),
+                STYLE_TODO_IMPACT_DAMAGE.get().floatValue());
+            case FOLDING -> new FightingStyleRules.Modifiers(
+                STYLE_MAHITO_ATTACK_SPEED.get().floatValue(),
+                STYLE_MAHITO_FIST_DAMAGE.get().floatValue(),
+                STYLE_MAHITO_IMPACT_DAMAGE.get().floatValue());
+        };
+        return FightingStyleRules.modifiersOf(style, configured);
     }
 
     /** Every config value, in file order. */

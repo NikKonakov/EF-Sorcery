@@ -22,7 +22,7 @@ public final class SorceryPayloads {
      * The version of this packet set. A client and a server with different versions refuse to
      * connect instead of misreading each other, so raise it whenever a payload's layout changes.
      */
-    private static final String PROTOCOL_VERSION = "1";
+    private static final String PROTOCOL_VERSION = "2";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {

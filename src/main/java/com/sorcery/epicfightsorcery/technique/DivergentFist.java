@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
+import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.List;
@@ -276,7 +277,8 @@ public final class DivergentFist {
         }
         DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
         float strength = CeModel.armorStrength(player.getArmorValue(), SorceryConfig.ceTuning());
-        float damage = DivergentFistRules.impactDamage(strength, tuning);
+        // The fighting style of the bare hands scales the impact (config section "style"); the default style does not.
+        float damage = FightingStyleEffects.impactDamage(player, DivergentFistRules.impactDamage(strength, tuning));
         // Asked before the damage: a mob that is dead a moment later is no longer "being fought".
         boolean countsForFeats = FeatGrants.mayEarn(player) && FeatGrants.counts(player, target);
         // Absorption hearts (the yellow ones) are counted with the health: damage they soak up is damage dealt.

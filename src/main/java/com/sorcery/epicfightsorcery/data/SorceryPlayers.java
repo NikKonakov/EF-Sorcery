@@ -1,7 +1,9 @@
 package com.sorcery.epicfightsorcery.data;
 
+import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.network.SorceryStatePayload;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -65,6 +67,19 @@ public final class SorceryPlayers {
             return get(serverPlayer).usesDivergentFist();
         }
         return player.getData(SorceryAttachments.CLIENT_VIEW).divergentFist();
+    }
+
+    /**
+     * The fighting style this player's bare hands use right now, on either side, or empty when
+     * no style applies (a Human). Cheap enough to call every tick and every frame.
+     */
+    public static Optional<FightingStyle> fightingStyleInUse(Player player) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            SorceryData data = get(serverPlayer);
+            return FightingStyleRules.inUse(data.usesDivergentFist(), data.getFightingStyle());
+        }
+        SorceryView view = player.getData(SorceryAttachments.CLIENT_VIEW);
+        return FightingStyleRules.inUse(view.divergentFist(), view.fightingStyle());
     }
 
     /**

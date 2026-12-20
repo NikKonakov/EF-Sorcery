@@ -13,10 +13,12 @@ import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.fist.FightingStyleText;
 import com.sorcery.epicfightsorcery.feat.Feat;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
@@ -50,6 +52,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery config                                 every config value as the game sees it now
  * /sorcery set path &lt;human|sorcerer&gt; [player]
  * /sorcery set stage &lt;none|spark|control|mastery|maximum&gt; [player]
+ * /sorcery set style &lt;divergent|itadori|todo|mahito&gt; [player]   the fighting style of a Sorcerer's bare hands
  * /sorcery set ce &lt;amount&gt; [player]
  * /sorcery set buffer|flow|spark &lt;0..1&gt; [player]
  * /sorcery set zone &lt;seconds&gt; [player]
@@ -102,6 +105,14 @@ public final class SorceryCommand {
         return SharedSuggestionProvider.suggest(ids, builder);
     };
 
+    private static final SuggestionProvider<CommandSourceStack> STYLE_SUGGESTIONS = (context, builder) -> {
+        List<String> ids = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            ids.add(style.id());
+        }
+        return SharedSuggestionProvider.suggest(ids, builder);
+    };
+
     /**
      * Offers the feats of the feat registry (step 2.3) while typing. Type the id in full:
      * "ce_guard" alone would be read as "minecraft:ce_guard", which is not a feat.
@@ -141,6 +152,9 @@ public final class SorceryCommand {
                 .then(Commands.literal("stage").then(targeted(
                     Commands.argument("stage", StringArgumentType.word()).suggests(STAGE_SUGGESTIONS),
                     SorceryCommand::setStage)))
+                .then(Commands.literal("style").then(targeted(
+                    Commands.argument("style", StringArgumentType.word()).suggests(STYLE_SUGGESTIONS),
+                    SorceryCommand::setStyle)))
                 .then(Commands.literal("ce").then(targeted(
                     Commands.argument("amount", FloatArgumentType.floatArg(0.0F)),
                     SorceryCommand::setCursedEnergy)))
@@ -210,6 +224,9 @@ public final class SorceryCommand {
         lines.add("CE steps: " + (stepIds.isEmpty() ? "none" : String.join(", ", stepIds)));
 
         lines.add("Technique stage: " + data.getTechniqueStage().id());
+        lines.add("Fighting style: " + FightingStyleText.describe(data.getFightingStyle(),
+            SorceryConfig.styleModifiers(data.getFightingStyle()))
+            + (data.usesDivergentFist() ? "" : " Not in use: a style shapes a Sorcerer's bare hands only."));
         lines.add("Kills by the technique's second impact at Spark: " + data.getTechniqueKills()
             + " (Control opens at " + SorceryConfig.LADDER_CONTROL_SPARK_KILLS.get() + ", or after "
             + SorceryConfig.LADDER_CONTROL_COMBAT_MINUTES.get() + " combat minutes at Spark)");
@@ -298,6 +315,21 @@ public final class SorceryCommand {
         }
         SorceryPlayers.get(target).setTechniqueStage(stage.get());
         say(context, "Technique stage of " + name(target) + " set to " + stage.get().id() + ". " + whatTheStageDoes(stage.get()));
+        return 1;
+    }
+
+    private static int setStyle(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        String id = StringArgumentType.getString(context, "style");
+        Optional<FightingStyle> style = FightingStyle.byId(id);
+        if (style.isEmpty()) {
+            return fail(context, "Unknown style \"" + id + "\". Use divergent, itadori, todo or mahito.");
+        }
+        SorceryData data = SorceryPlayers.get(target);
+        data.setFightingStyle(style.get());
+        // fist/SorcererFist sees the change in the next player tick and has Epic Fight send the new moves.
+        say(context, "Fighting style of " + name(target) + " set to "
+            + FightingStyleText.describe(style.get(), SorceryConfig.styleModifiers(style.get()))
+            + (data.usesDivergentFist() ? "" : " It does nothing until " + name(target) + " is a Sorcerer."));
         return 1;
     }
 

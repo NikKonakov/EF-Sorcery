@@ -2,12 +2,18 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
+import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -26,7 +32,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.capabilities.item.CapabilityItem;
 
 /**
- * GameTests of the bare-hand moveset (roadmap step 3.1). They run inside the real dedicated
+ * GameTests of the bare-hand moveset (roadmap step 3.1) and of the fighting styles built on it. They run inside the real dedicated
  * server of the "server-start" check, like the ones in {@link SorceryGameTests}, which explains
  * how such a test works.
  * <p>
@@ -69,7 +75,7 @@ public final class BareHandGameTests {
             "a Human's empty hand is no longer Epic Fight's empty hand");
 
         data.awaken();
-        CapabilityItem fist = SorcererFist.capability();
+        CapabilityItem fist = SorcererFist.capability(FightingStyle.DIVERGENT);
         helper.assertTrue(fist != null, "the Divergent Fist preset could not be built in a running server");
         CapabilityItem held = patch.getHoldingItemCapability(InteractionHand.MAIN_HAND);
         helper.assertTrue(held == fist, "the mixin did not give a Sorcerer's empty main hand the Divergent Fist capability");
@@ -107,6 +113,70 @@ public final class BareHandGameTests {
         data.reset();
         helper.assertTrue(patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).isEmpty(),
             "the Divergent Fist moves stayed on a player who is a Human again");
+        helper.succeed();
+    }
+
+    /**
+     * Each fighting style gives the empty hand its own capability, whose ground combo differs
+     * from the Divergent Fist one in exactly the hit the rule names, with the delivered study
+     * clip in that place; the style's numbers come from the loaded config.
+     */
+    @GameTest(template = "empty")
+    public static void everyFightingStyleSwapsItsOneHitOfTheCombo(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery_test_styles");
+        SorceryData data = SorceryPlayers.get(player);
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        data.awaken();
+
+        List<AnimationAccessor<? extends AttackAnimation>> plain =
+            SorcererFist.capability(FightingStyle.DIVERGENT).getAutoAttackMotion(patch);
+        Map<FightingStyle, AnimationAccessor<? extends AttackAnimation>> ownClip = Map.of(
+            FightingStyle.STEP_IN, SorceryAnimations.LAB_STEP_IN_CROSS,
+            FightingStyle.BRACED, SorceryAnimations.LAB_BRACED_SWEEP,
+            FightingStyle.FOLDING, SorceryAnimations.LAB_FOLDING_REACH);
+
+        for (FightingStyle style : FightingStyle.values()) {
+            data.setFightingStyle(style);
+            CapabilityItem held = patch.getHoldingItemCapability(InteractionHand.MAIN_HAND);
+            helper.assertTrue(held == SorcererFist.capability(style) && held != null,
+                "the empty hand of a Sorcerer in the style " + style.id() + " does not hold that style's capability");
+            helper.assertTrue(SorcererFist.styleOf(held).equals(Optional.of(style)),
+                "the capability of the style " + style.id() + " is not recognised as that style's");
+            helper.assertTrue(held.getWeaponCategory() == CapabilityItem.WeaponCategories.FIST,
+                "the style " + style.id() + " is not in the fist category");
+
+            List<AnimationAccessor<? extends AttackAnimation>> combo = held.getAutoAttackMotion(patch);
+            helper.assertTrue(combo != null && combo.size() == plain.size(),
+                "the combo of the style " + style.id() + " has another length than the Divergent Fist combo");
+            int swapped = FightingStyleRules.swappedComboHit(style);
+            for (int hit = 0; hit < combo.size(); hit++) {
+                if (hit == swapped) {
+                    helper.assertTrue(combo.get(hit).equals(ownClip.get(style)),
+                        "hit " + (hit + 1) + " of the style " + style.id() + " is not its own clip");
+                } else {
+                    helper.assertTrue(combo.get(hit).equals(plain.get(hit)),
+                        "hit " + (hit + 1) + " of the style " + style.id() + " differs from the Divergent Fist combo");
+                }
+            }
+
+            FightingStyleRules.Modifiers modifiers = SorceryConfig.styleModifiers(style);
+            helper.assertTrue(Math.abs(FightingStyleEffects.impactDamage(player, 4.0F) - 4.0F * modifiers.impactDamage()) < 0.0001F,
+                "the second impact of the style " + style.id() + " does not use style." + style.id() + ".impactDamage");
+        }
+        helper.assertTrue(SorceryConfig.styleModifiers(FightingStyle.DIVERGENT).isPlain(), "the default style changes a number");
+        helper.assertTrue(SorceryConfig.styleModifiers(FightingStyle.STEP_IN).attackSpeed()
+                == SorceryConfig.STYLE_ITADORI_ATTACK_SPEED.get().floatValue(),
+            "style.itadori.attackSpeed did not reach the style's numbers");
+
+        // A Human has no style in use, whatever is saved.
+        data.reset();
+        data.setFightingStyle(FightingStyle.BRACED);
+        helper.assertTrue(patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).isEmpty(),
+            "a Human with a saved style got a Sorcerer's bare-hand moves");
+        helper.assertTrue(FightingStyleEffects.impactDamage(player, 4.0F) == 4.0F, "a Human's style changed the second impact");
+
+        data.reset();
         helper.succeed();
     }
 }

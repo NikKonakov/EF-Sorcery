@@ -52,6 +52,8 @@ public final class SorceryData {
     private final EnumMap<TechniqueStage, Integer> combatTicks = new EnumMap<>(TechniqueStage.class);
     /** Kills made by Divergent Fist's second impact while at the Spark stage. Enough of them open Control. */
     private int techniqueKills;
+    /** The fighting style of the bare hands. Chosen once in a while, kept on death like the path. */
+    private FightingStyle fightingStyle = FightingStyle.DEFAULT;
     /** Starts as true: a new player has not looked at the book yet, and the "!" icon tells them it exists. */
     private boolean unseenProgress = true;
 
@@ -76,7 +78,7 @@ public final class SorceryData {
     private SorceryData(SorceryPath path, boolean pathChosen, float cursedEnergy, boolean relicEaten, List<String> ceStepIds,
                         TechniqueStage techniqueStage, List<String> featIds, Map<String, Integer> combatTicksByStageId,
                         boolean unseenProgress, float buffer, float flow, float spark, int zoneTicksLeft, int zoneChains,
-                        int techniqueKills) {
+                        int techniqueKills, FightingStyle fightingStyle) {
         this.path = path;
         this.pathChosen = pathChosen;
         this.cursedEnergy = atLeastZero(cursedEnergy);
@@ -106,6 +108,7 @@ public final class SorceryData {
         this.zoneTicksLeft = Math.max(0, zoneTicksLeft);
         this.zoneChains = this.zoneTicksLeft > 0 ? Math.max(0, zoneChains) : 0;
         this.techniqueKills = Math.max(0, techniqueKills);
+        this.fightingStyle = fightingStyle;
     }
 
     // =====================================================================
@@ -117,6 +120,9 @@ public final class SorceryData {
 
     private static final Codec<TechniqueStage> STAGE_CODEC =
         Codec.STRING.xmap(id -> TechniqueStage.byId(id).orElse(TechniqueStage.NONE), TechniqueStage::id);
+
+    private static final Codec<FightingStyle> STYLE_CODEC =
+        Codec.STRING.xmap(id -> FightingStyle.byId(id).orElse(FightingStyle.DEFAULT), FightingStyle::id);
 
     /**
      * How the data is written to and read from the player's save file.
@@ -148,7 +154,8 @@ public final class SorceryData {
         Codec.FLOAT.lenientOptionalFieldOf("spark", 0.0F).forGetter(data -> data.spark),
         Codec.INT.lenientOptionalFieldOf("zone_ticks_left", 0).forGetter(data -> data.zoneTicksLeft),
         Codec.INT.lenientOptionalFieldOf("zone_chains", 0).forGetter(data -> data.zoneChains),
-        Codec.INT.lenientOptionalFieldOf("technique_kills", 0).forGetter(data -> data.techniqueKills)
+        Codec.INT.lenientOptionalFieldOf("technique_kills", 0).forGetter(data -> data.techniqueKills),
+        STYLE_CODEC.lenientOptionalFieldOf("fighting_style", FightingStyle.DEFAULT).forGetter(data -> data.fightingStyle)
     ).apply(instance, SorceryData::new));
 
     private List<String> ceStepIds() {
@@ -229,6 +236,24 @@ public final class SorceryData {
      */
     public boolean usesDivergentFist() {
         return isSorcerer();
+    }
+
+    /**
+     * The fighting style of this player's bare hands. It is kept for a Human too, so a player who
+     * becomes a Sorcerer again finds it as it was, but it only does something while
+     * {@link #usesDivergentFist} is true.
+     */
+    public FightingStyle getFightingStyle() {
+        return fightingStyle;
+    }
+
+    /** Sets the fighting style. Every watcher is told, because other players see the moves. */
+    public void setFightingStyle(FightingStyle style) {
+        Objects.requireNonNull(style, "style");
+        if (fightingStyle != style) {
+            fightingStyle = style;
+            viewDirty = true;
+        }
     }
 
     /** The cursed energy (CE) the player holds right now. Never negative. */
@@ -471,6 +496,7 @@ public final class SorceryData {
         feats.clear();
         combatTicks.clear();
         techniqueKills = 0;
+        fightingStyle = FightingStyle.DEFAULT;
         unseenProgress = true;
         buffer = 0.0F;
         flow = 0.0F;
@@ -498,6 +524,7 @@ public final class SorceryData {
         setCombatTicks(TechniqueStage.SPARK, 5 * TICKS_PER_MINUTE);
         setCombatTicks(TechniqueStage.CONTROL, 12 * TICKS_PER_MINUTE);
         setTechniqueKills(3);
+        setFightingStyle(FightingStyle.BRACED);
         // A new player starts with "unseen progress" set, so the recognisable test value is "seen".
         markBookSeen();
         setBuffer(0.75F);
@@ -542,7 +569,7 @@ public final class SorceryData {
         Optional<SorceryView.Progress> progress = withProgress
             ? Optional.of(new SorceryView.Progress(ceSteps, feats, relicEaten, pathChosen, unseenProgress))
             : Optional.empty();
-        return new SorceryView(path, cursedEnergy, buffer, techniqueStage, usesDivergentFist(), progress);
+        return new SorceryView(path, cursedEnergy, buffer, techniqueStage, usesDivergentFist(), fightingStyle, progress);
     }
 
     // =====================================================================

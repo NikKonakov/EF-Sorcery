@@ -262,6 +262,22 @@ class SorceryDataTest {
     }
 
     @Test
+    void theFightingStyleIsSavedKeptOnDeathAndShownToEveryone() {
+        SorceryData data = new SorceryData();
+        assertEquals(FightingStyle.DEFAULT, data.getFightingStyle(), "a new player has the default style");
+        data.clearSyncFlags();
+
+        data.setFightingStyle(FightingStyle.STEP_IN);
+        assertTrue(data.needsViewSync(), "other players see the moves, so every watcher is told");
+        assertFalse(data.needsProgressSync());
+        assertEquals(FightingStyle.STEP_IN, data.toView(false).fightingStyle());
+
+        data.clearOnDeath();
+        assertEquals(FightingStyle.STEP_IN, data.getFightingStyle(), "death keeps the style");
+        assertEquals(FightingStyle.STEP_IN, saveAndLoad(data).getFightingStyle());
+    }
+
+    @Test
     void resetGoesBackToANewPlayer() throws Exception {
         SorceryData data = new SorceryData();
         data.debugFill();
@@ -472,6 +488,7 @@ class SorceryDataTest {
         assertThrows(NullPointerException.class, () -> data.setPath(null));
         assertThrows(NullPointerException.class, () -> data.setTechniqueStage(null));
         assertThrows(NullPointerException.class, () -> data.grantFeat(null));
+        assertThrows(NullPointerException.class, () -> data.setFightingStyle(null));
     }
 
     @Test

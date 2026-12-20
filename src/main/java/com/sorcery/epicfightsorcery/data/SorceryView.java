@@ -20,15 +20,17 @@ import net.minecraft.resources.ResourceLocation;
  * @param buffer         the Buffer charge, 0 to 1 (the HUD bar)
  * @param techniqueStage the stage on the technique ladder
  * @param divergentFist  true when the player's bare hands use the Divergent Fist moveset
+ * @param fightingStyle  the fighting style of those bare hands; clients need it for every player
+ *                       they see, because it decides which moves Epic Fight shows
  * @param progress       only for your own player: CE steps, feats, the relic flag, the path
  *                       choice flag and the "unseen progress" flag. Empty for other players.
  */
 public record SorceryView(SorceryPath path, float cursedEnergy, float buffer, TechniqueStage techniqueStage,
-                          boolean divergentFist, Optional<Progress> progress) {
+                          boolean divergentFist, FightingStyle fightingStyle, Optional<Progress> progress) {
 
     /** The view of a player nothing is known about yet: a plain Human. */
     public static final SorceryView DEFAULT =
-        new SorceryView(SorceryPath.HUMAN, 0.0F, 0.0F, TechniqueStage.NONE, false, Optional.empty());
+        new SorceryView(SorceryPath.HUMAN, 0.0F, 0.0F, TechniqueStage.NONE, false, FightingStyle.DEFAULT, Optional.empty());
 
     /**
      * The part of the view that only the player's own client receives. The book screen reads it.
@@ -69,6 +71,6 @@ public record SorceryView(SorceryPath path, float cursedEnergy, float buffer, Te
         if (progress.isPresent() || previous.progress.isEmpty()) {
             return this;
         }
-        return new SorceryView(path, cursedEnergy, buffer, techniqueStage, divergentFist, previous.progress);
+        return new SorceryView(path, cursedEnergy, buffer, techniqueStage, divergentFist, fightingStyle, previous.progress);
     }
 }

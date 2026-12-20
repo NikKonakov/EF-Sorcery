@@ -73,6 +73,17 @@ class SorceryConfigTest {
         keys.put("divergent.stunSeconds", null);
         keys.put("divergent.sparkMinBuffer", null);
         keys.put("divergent.controlBufferCost", 0.2);
+        // Added with the bare-hand fighting styles (the author's request of Dec 20). Not in the
+        // design doc; all nine are first guesses.
+        keys.put("style.itadori.attackSpeed", null);
+        keys.put("style.itadori.fistDamage", null);
+        keys.put("style.itadori.impactDamage", null);
+        keys.put("style.todo.attackSpeed", null);
+        keys.put("style.todo.fistDamage", null);
+        keys.put("style.todo.impactDamage", null);
+        keys.put("style.mahito.attackSpeed", null);
+        keys.put("style.mahito.fistDamage", null);
+        keys.put("style.mahito.impactDamage", null);
         keys.put("ladder.control.sparkKills", 5);
         keys.put("ladder.control.combatMinutes", 60);
         keys.put("ladder.mastery.advancements", List.of("minecraft:nether/obtain_blaze_rod"));
@@ -165,6 +176,24 @@ class SorceryConfigTest {
         // The author's wording of Dec 20: Spark puts the whole Buffer into the hit, the next
         // stage works the same for a part of it.
         assertTrue(SorceryConfig.DIVERGENT_CONTROL_BUFFER_COST.getDefault() < SorceryConfig.DIVERGENT_SPARK_MIN_BUFFER.getDefault());
+    }
+
+    @Test
+    void everyCharacterStyleGivesSomethingUpForWhatItGains() {
+        // A style with every number at 1 or above would simply be better than the default one.
+        double[][] styles = {
+            {SorceryConfig.STYLE_ITADORI_ATTACK_SPEED.getDefault(), SorceryConfig.STYLE_ITADORI_FIST_DAMAGE.getDefault(),
+                SorceryConfig.STYLE_ITADORI_IMPACT_DAMAGE.getDefault()},
+            {SorceryConfig.STYLE_TODO_ATTACK_SPEED.getDefault(), SorceryConfig.STYLE_TODO_FIST_DAMAGE.getDefault(),
+                SorceryConfig.STYLE_TODO_IMPACT_DAMAGE.getDefault()},
+            {SorceryConfig.STYLE_MAHITO_ATTACK_SPEED.getDefault(), SorceryConfig.STYLE_MAHITO_FIST_DAMAGE.getDefault(),
+                SorceryConfig.STYLE_MAHITO_IMPACT_DAMAGE.getDefault()},
+        };
+        for (double[] style : styles) {
+            boolean gains = style[0] > 1.0 || style[1] > 1.0 || style[2] > 1.0;
+            boolean pays = style[0] < 1.0 || style[1] < 1.0 || style[2] < 1.0;
+            assertTrue(gains && pays, "a character style must be better at one thing and worse at another");
+        }
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.network;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
@@ -40,6 +41,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
         buffer.writeFloat(view.buffer());
         buffer.writeEnum(view.techniqueStage());
         buffer.writeBoolean(view.divergentFist());
+        buffer.writeEnum(view.fightingStyle());
         // The progress part is optional: one boolean says whether it follows.
         buffer.writeBoolean(view.progress().isPresent());
         if (view.progress().isPresent()) {
@@ -59,6 +61,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
         float bufferCharge = buffer.readFloat();
         TechniqueStage stage = buffer.readEnum(TechniqueStage.class);
         boolean divergentFist = buffer.readBoolean();
+        FightingStyle fightingStyle = buffer.readEnum(FightingStyle.class);
         Optional<SorceryView.Progress> progress = Optional.empty();
         if (buffer.readBoolean()) {
             List<CeStep> stepList = buffer.readList(buf -> buf.readEnum(CeStep.class));
@@ -70,7 +73,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             steps.addAll(stepList);
             progress = Optional.of(new SorceryView.Progress(steps, new LinkedHashSet<>(featList), relicEaten, pathChosen, unseenProgress));
         }
-        return new SorceryStatePayload(entityId, new SorceryView(path, cursedEnergy, bufferCharge, stage, divergentFist, progress));
+        return new SorceryStatePayload(entityId, new SorceryView(path, cursedEnergy, bufferCharge, stage, divergentFist, fightingStyle, progress));
     }
 
     @Override
