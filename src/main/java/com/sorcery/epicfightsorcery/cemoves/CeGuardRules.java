@@ -55,6 +55,21 @@ public final class CeGuardRules {
     }
 
     /**
+     * True when the right mouse button should only guard and leave the held item alone
+     * ({@code client/GuardUseBlocker}). All five must hold.
+     *
+     * @param sorcerer the player is a Sorcerer; for a Human, Epic Fight's own setting decides
+     * @param battleMode Epic Fight's battle mode is on; in vanilla mode there is no guard
+     * @param canGuard the Guard skill is there and accepts what is held
+     * @param holdsShield a shield is in either hand; then the shield blocks, not the guard
+     * @param guardOnUseKey guard and "use item" are on the same key
+     */
+    public static boolean guardWinsOverItemUse(boolean sorcerer, boolean battleMode, boolean canGuard,
+            boolean holdsShield, boolean guardOnUseKey) {
+        return sorcerer && battleMode && canGuard && !holdsShield && guardOnUseKey;
+    }
+
+    /**
      * True when a blocked hit is big enough for the feat: worth more than {@code hpFraction} of
      * the player's maximum health. {@code damage} is the hit before armor, as Epic Fight reports
      * it for a block.

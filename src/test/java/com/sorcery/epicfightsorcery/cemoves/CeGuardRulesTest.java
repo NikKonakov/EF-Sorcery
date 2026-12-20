@@ -204,6 +204,20 @@ class CeGuardRulesTest {
         assertTrue(BookFeats.ALL.contains(CeGuardRules.FEAT));
     }
 
+    @Test
+    void theGuardWinsOverTheHeldItemForASorcererWhoCanGuard() {
+        assertTrue(CeGuardRules.guardWinsOverItemUse(true, true, true, false, true));
+    }
+
+    @Test
+    void theHeldItemIsUsedWheneverOneConditionIsMissing() {
+        assertFalse(CeGuardRules.guardWinsOverItemUse(false, true, true, false, true), "a Human");
+        assertFalse(CeGuardRules.guardWinsOverItemUse(true, false, true, false, true), "vanilla mode: eating must work");
+        assertFalse(CeGuardRules.guardWinsOverItemUse(true, true, false, false, true), "no Guard skill, or a bow");
+        assertFalse(CeGuardRules.guardWinsOverItemUse(true, true, true, true, true), "a shield must still go up");
+        assertFalse(CeGuardRules.guardWinsOverItemUse(true, true, true, false, false), "guard on another key");
+    }
+
     private static SorceryData sorcererWithCeGuard() {
         SorceryData data = new SorceryData();
         data.awaken();

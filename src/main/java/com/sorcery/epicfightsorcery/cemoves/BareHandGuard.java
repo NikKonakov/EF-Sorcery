@@ -3,7 +3,9 @@ package com.sorcery.epicfightsorcery.cemoves;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import java.util.List;
 import net.minecraft.world.entity.player.Player;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.LivingMotions;
+import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.animation.InitAnimatorEvent;
 import yesman.epicfight.api.event.types.registry.SkillBuilderModificationEvent;
@@ -18,7 +20,7 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
  * Lets a Sorcerer hold Epic Fight's guard with bare hands, and with anything in the hand that is
  * not a weapon: bread, a torch, a block, a pickaxe. So CE Guard (step 6.1) can be used without a
  * weapon, and the block does not stop working because something ended up in the hand. It adds no
- * animation of its own: it points at three clips Epic Fight already has and plays them at run
+ * animation of its own: it points at three clips Epic Fight already has (its dual sword guard) and plays them at run
  * time. Nothing from Epic Fight is copied into this mod. When the Divergent Fist moveset gets its
  * own guard clips, the clips in the moveset win over this stand-in; the fallback for plain items
  * and tools then needs a clip of its own, or stays on these.
@@ -36,19 +38,34 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
  *       reaction. A category is answered with "no clip" for anyone who is not a Sorcerer, and
  *       Epic Fight reads "no clip" as "cannot guard", so Humans stay as they were.</li>
  *   <li>The pose while the guard is held comes from the weapon's moveset. Bare hands have none,
- *       so every player gets Epic Fight's sword guard pose as the default; a weapon with its own
+ *       so every player gets the stand-in pose as the default; a weapon with its own
  *       guard pose replaces it.</li>
  * </ol>
  * What still cannot guard, on purpose: a dagger (Epic Fight gives daggers no guard), a bow, a
  * crossbow and a trident (the right mouse button is their own attack), and a shield (it blocks
  * the vanilla way; Epic Fight's client does not start the guard skill while one is held).
  * <p>
- * While the guard is up, the right mouse button still does what the held item does: bread is
- * eaten, a block is placed. Epic Fight decides that with its own setting ("key conflict resolve
- * scope" in its controls screen), the same way as for its weapons.
+ * While a Sorcerer can guard, the right mouse button does not use the held item: bread is not
+ * eaten, a block is not placed. {@code client/GuardUseBlocker} takes care of that.
  * <p>
- * The clips were made for a sword, so the arms look as if they hold one. That is the price of a
- * stand-in.
+ * <b>What the real clips must look like (the author, Dec 20):</b> the guard is held with both
+ * forearms crossed in an X in front of the body, not with one arm. His reference is Itadori's
+ * cross guard in the fight with Choso (season 2); the clips must be original work. Three clips
+ * are needed, and each has one method below where its accessor goes:
+ * <ul>
+ *   <li>{@link #guardPose()}: the held pose, looping. Like Epic Fight's guard poses it has to
+ *       play on the composite layer with high priority and move only the upper body (see
+ *       Epic Fight's {@code biped/skill/data/guard_sword.json}), so the legs keep walking.
+ *       Suggested id {@code biped/skill/divergent_fist_guard}.</li>
+ *   <li>{@link #guardHit()}: the short recoil when a hit is blocked, a {@code GuardAnimation}.
+ *       Suggested id {@code biped/skill/divergent_fist_guard_hit}.</li>
+ *   <li>{@link #guardBreak()}: the stagger when the guard breaks, a {@code LongHitAnimation}.
+ *       Suggested id {@code biped/skill/divergent_fist_guard_break}. Epic Fight's common one
+ *       can stay if no own clip is made.</li>
+ * </ul>
+ * Until then the stand-in plays Epic Fight's dual sword guard, the one shipped guard where both
+ * arms come up in front of the body. It was made for two crossed swords, so without swords it
+ * is only close to the X he asked for.
  */
 public final class BareHandGuard {
     private BareHandGuard() {}
@@ -92,10 +109,10 @@ public final class BareHandGuard {
         for (CapabilityItem.WeaponCategories category : fallbackCategories()) {
             // Played when a hit is blocked.
             guardBuilder.addGuardMotion(category,
-                (item, playerPatch) -> mayGuard(playerPatch) ? Animations.SWORD_GUARD_HIT : null);
+                (item, playerPatch) -> mayGuard(playerPatch) ? guardHit() : null);
             // Played when the guard breaks.
             guardBuilder.addGuardBreakMotion(category,
-                (item, playerPatch) -> mayGuard(playerPatch) ? Animations.BIPED_COMMON_NEUTRALIZED : null);
+                (item, playerPatch) -> mayGuard(playerPatch) ? guardBreak() : null);
         }
     }
 
@@ -105,9 +122,27 @@ public final class BareHandGuard {
      * asks the functions above before it shows it.
      */
     private static void onInitAnimator(InitAnimatorEvent event) {
-        if (event.getEntityPatch() instanceof PlayerPatch<?> && Animations.SWORD_GUARD != null) {
-            event.getAnimator().addLivingAnimation(LivingMotions.BLOCK, Animations.SWORD_GUARD);
+        AnimationAccessor<? extends StaticAnimation> pose = guardPose();
+        if (event.getEntityPatch() instanceof PlayerPatch<?> && pose != null) {
+            event.getAnimator().addLivingAnimation(LivingMotions.BLOCK, pose);
         }
+    }
+
+    // The three clips of the stand-in. To put the real clips in, change these three lines.
+
+    /** The pose while the guard is held. */
+    private static AnimationAccessor<? extends StaticAnimation> guardPose() {
+        return Animations.SWORD_DUAL_GUARD;
+    }
+
+    /** The recoil when a hit is blocked. */
+    private static AnimationAccessor<? extends StaticAnimation> guardHit() {
+        return Animations.SWORD_DUAL_GUARD_HIT;
+    }
+
+    /** The stagger when the guard breaks. */
+    private static AnimationAccessor<? extends StaticAnimation> guardBreak() {
+        return Animations.BIPED_COMMON_NEUTRALIZED;
     }
 
     /** Asked on the server and on clients; the path of a player is known on both. */
