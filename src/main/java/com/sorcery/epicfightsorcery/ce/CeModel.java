@@ -21,39 +21,172 @@ public final class CeModel {
     /** What one tick of holding the Charge key leaves behind. */
     public record Charge(float buffer, float cursedEnergy) {}
 
+    // =====================================================================
+    // Armor
+    // =====================================================================
+
+    /**
+     * How strong cursed energy is in this much armor, from 1.0 (full strength) down to
+     * {@code 1 - armorMaxPenalty}. Design doc section 3: full strength up to 7 armor points (a
+     * leather set), then a straight line down to 30% at 20 points (a diamond set), and no lower.
+     * <p>
+     * The game passes {@code player.getArmorValue()}, the total of all armor pieces, so armor
+     * from other mods counts too. Everything a Sorcerer does with CE is multiplied by this.
+     */
     public static float armorStrength(int armorPoints, CeTuning tuning) {
-        throw new UnsupportedOperationException("written in the next commit");
+        int free = tuning.armorFreePoints();
+        int full = tuning.armorFullPenaltyPoints();
+        float weakest = 1.0F - clamp01(tuning.armorMaxPenalty());
+        if (armorPoints <= free) {
+            return 1.0F;
+        }
+        if (armorPoints >= full || full <= free) {
+            // The second check is a config with no room between the two points: there is no
+            // line to walk down (and a division by zero to avoid), so heavier armor pays in full.
+            return weakest;
+        }
+        float wayDown = (armorPoints - free) / (float) (full - free);
+        return 1.0F - wayDown * (1.0F - weakest);
     }
 
+    // =====================================================================
+    // Where cursed energy comes from
+    // =====================================================================
+
+    /**
+     * Cursed energy for a hit the Sorcerer landed. Dealing a hit gives the most.
+     * <p>
+     * Only the damage the target could still take counts: 50 damage on a mob with 3 health left
+     * is worth 3, so a huge killing blow farms nothing.
+     *
+     * @param damageDealt        the final damage of the hit, after the target's armor
+     * @param targetHealthBefore the target's health just before the hit
+     * @param strength           {@link #armorStrength} of the Sorcerer
+     */
     public static float gainOnHitDealt(float damageDealt, float targetHealthBefore, float strength, CeTuning tuning) {
-        throw new UnsupportedOperationException("written in the next commit");
+        return countedDamage(damageDealt, targetHealthBefore) * tuning.gainPerDamageDealt() * clamp01(strength);
     }
 
+    /**
+     * Cursed energy for a hit the Sorcerer took. It gives less than dealing one, and it is capped
+     * by the Sorcerer's own health the same way.
+     *
+     * @param damageTaken     the final damage of the hit, after the Sorcerer's armor
+     * @param ownHealthBefore the Sorcerer's health just before the hit
+     * @param strength        {@link #armorStrength} of the Sorcerer
+     */
     public static float gainOnHitTaken(float damageTaken, float ownHealthBefore, float strength, CeTuning tuning) {
-        throw new UnsupportedOperationException("written in the next commit");
+        return countedDamage(damageTaken, ownHealthBefore) * tuning.gainPerDamageTaken() * clamp01(strength);
     }
 
+    /**
+     * Adds a gain to the pool and stops at the capacity. An amount that is already above the
+     * capacity (set by an admin with {@code /sorcery set ce}) is left as it is.
+     */
     public static float add(float cursedEnergy, float gain, CeTuning tuning) {
-        throw new UnsupportedOperationException("written in the next commit");
+        if (!(gain > 0.0F) || cursedEnergy >= tuning.capacity()) {
+            // "!(gain > 0)" is also true for NaN, which "gain <= 0" would let through.
+            return cursedEnergy;
+        }
+        return Math.min(tuning.capacity(), cursedEnergy + gain);
     }
 
+    // =====================================================================
+    // The reserve
+    // =====================================================================
+
+    /**
+     * The player's reserve: the amount of cursed energy that comes back by itself. A Cursed Relic
+     * gives it for good, and so does becoming a Sorcerer by any route; a plain Human has none.
+     * <p>
+     * This is the answer to roadmap question 12: the reserve is a level the pool returns to, not
+     * a one-time gift that a single charged hit would use up for ever.
+     */
     public static float reserveOf(boolean sorcerer, boolean relicEaten, CeTuning tuning) {
-        throw new UnsupportedOperationException("written in the next commit");
+        return (sorcerer || relicEaten) ? Math.max(0.0F, tuning.reserve()) : 0.0F;
     }
 
+    /**
+     * What eating a relic or awakening does to the pool: it is raised to the reserve at once.
+     * Cursed energy that is already higher stays.
+     */
     public static float fillToReserve(float cursedEnergy, float reserve) {
-        throw new UnsupportedOperationException("written in the next commit");
+        return Math.max(cursedEnergy, reserve);
     }
 
+    /**
+     * One tick of regeneration. Out of combat a pool below the reserve creeps back up to it,
+     * very slowly, and stops there. In combat, and above the reserve, nothing regenerates: the
+     * rest has to come from fighting, so stepping away to recharge never pays.
+     */
     public static float regenTick(float cursedEnergy, float reserve, boolean inCombat, CeTuning tuning) {
-        throw new UnsupportedOperationException("written in the next commit");
+        if (inCombat || cursedEnergy >= reserve) {
+            return cursedEnergy;
+        }
+        return Math.min(reserve, cursedEnergy + perTick(tuning.regenPerSecond()));
     }
 
+    // =====================================================================
+    // The Buffer
+    // =====================================================================
+
+    /**
+     * One tick of holding the Charge key: cursed energy moves from the pool into the Buffer.
+     * <p>
+     * The Buffer grows by the charge speed (faster in combat), but never past full and never by
+     * more than the pool can pay for. A whole Buffer costs {@link CeTuning#ceCostOfFullBuffer},
+     * a part of it costs that part of the price.
+     *
+     * @return the Buffer and the pool after the tick; both unchanged when nothing could be charged
+     */
     public static Charge chargeTick(float buffer, float cursedEnergy, boolean inCombat, CeTuning tuning) {
-        throw new UnsupportedOperationException("written in the next commit");
+        float speed = inCombat ? tuning.chargePerSecondInCombat() : tuning.chargePerSecondOutOfCombat();
+        float step = Math.min(perTick(speed), 1.0F - buffer);
+        if (!(step > 0.0F)) {
+            return new Charge(buffer, cursedEnergy);
+        }
+        float fullPrice = tuning.ceCostOfFullBuffer();
+        if (!(fullPrice > 0.0F)) {
+            // A price of zero: charging is free.
+            return new Charge(buffer + step, cursedEnergy);
+        }
+        float price = step * fullPrice;
+        if (price >= cursedEnergy) {
+            // The pool cannot pay for the whole step: it pays for what it can and ends at
+            // exactly zero. Subtracting instead could leave a tiny rounding remainder.
+            float affordable = Math.max(0.0F, cursedEnergy) / fullPrice;
+            return new Charge(buffer + affordable, 0.0F);
+        }
+        return new Charge(buffer + step, cursedEnergy - price);
     }
 
+    /** One tick of a Buffer that is not being charged: it leaks slowly and never drops below empty. */
     public static float leakTick(float buffer, CeTuning tuning) {
-        throw new UnsupportedOperationException("written in the next commit");
+        return Math.max(0.0F, buffer - perTick(tuning.bufferLeakPerSecond()));
+    }
+
+    // =====================================================================
+    // Small helpers
+    // =====================================================================
+
+    /** The part of a hit that counts for cursed energy: never more than the health that was there. */
+    private static float countedDamage(float damage, float healthBefore) {
+        if (!(damage > 0.0F) || !(healthBefore > 0.0F)) {
+            // Also true for NaN, which must not reach the pool.
+            return 0.0F;
+        }
+        return Math.min(damage, healthBefore);
+    }
+
+    /** A per-second value as its share for one tick. Never negative. */
+    private static float perTick(float perSecond) {
+        return perSecond > 0.0F ? perSecond / CeTuning.TICKS_PER_SECOND : 0.0F;
+    }
+
+    private static float clamp01(float value) {
+        if (!(value > 0.0F)) {
+            return 0.0F;
+        }
+        return Math.min(1.0F, value);
     }
 }
