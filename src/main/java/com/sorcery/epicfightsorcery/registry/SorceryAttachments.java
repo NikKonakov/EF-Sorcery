@@ -67,4 +67,29 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> CHARGE_KEY_HELD =
         REGISTRY.register("charge_key_held", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
+
+    /**
+     * {@code epicfight_sorcery:combat_state_sent}: on the server, the last "in combat" answer
+     * that was sent to this player's client. {@code CombatTracker} compares it with the real
+     * answer every tick and sends a packet only when the two differ. Unsaved and not copied on
+     * death, like the fight itself.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> COMBAT_STATE_SENT =
+        REGISTRY.register("combat_state_sent", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
+
+    /**
+     * {@code epicfight_sorcery:client_in_combat}: on a client, whether the server last said that
+     * the local player is in a real fight. The combat indicator reads it. Unsaved; a new player
+     * entity, after a respawn for example, starts with "no".
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> CLIENT_IN_COMBAT =
+        REGISTRY.register("client_in_combat", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
+
+    /**
+     * {@code epicfight_sorcery:debug_hits}: on the server, whether this player asked for a chat
+     * line about every melee hit ({@code /sorcery debug hits}). Unsaved: it is off again after a
+     * relog or a death.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> DEBUG_HITS =
+        REGISTRY.register("debug_hits", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
 }

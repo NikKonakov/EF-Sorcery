@@ -168,8 +168,12 @@ public final class BufferCharge {
         }
         CeTuning tuning = SorceryConfig.ceTuning();
         float strength = CeModel.armorStrength(player.getArmorValue(), tuning);
+        CeModel.Carrier carrier = carrierOf(usedItem);
+        float bufferSpent = data.getBuffer();
         CeModel.ChargedHit hit = CeModel.chargedHit(
-            data.getBuffer(), data.getCursedEnergy(), strength, carrierOf(usedItem), tuning, SorceryConfig.weaponTuning());
+            bufferSpent, data.getCursedEnergy(), strength, carrier, tuning, SorceryConfig.weaponTuning());
+        // For the line the player reads once the hit has landed.
+        HitReport.charged(player, bufferSpent, hit.extraDamage(), carrier);
 
         data.setBuffer(0.0F);
         data.setCursedEnergy(hit.cursedEnergy());
