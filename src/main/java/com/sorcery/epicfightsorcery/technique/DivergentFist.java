@@ -105,6 +105,12 @@ public final class DivergentFist {
     /** While {@link #striking}: ticks since the punch that fired this impact; -1 when that is not known. */
     private static long strikingTicksSincePunch = -1L;
 
+    /** While {@link #striking}: the entity the second impact is aimed at. */
+    private static LivingEntity strikingTarget;
+
+    /** The damage the game says the second impact of this {@link #strike} did to its target's health. */
+    private static float strikingDamageApplied;
+
     /**
      * True while the damage being worked out right now is a second impact and not a punch.
      * <p>
@@ -192,6 +198,11 @@ public final class DivergentFist {
     }
 
     private static void afterVanillaHitDealt(LivingDamageEvent.Post event) {
+        if (striking && event.getEntity() == strikingTarget && event.getSource().is(DAMAGE_TYPE)) {
+            // The second impact itself: remember what the game says it did, for strike().
+            strikingDamageApplied = event.getNewDamage();
+            return;
+        }
         // Null for everything but a vanilla punch or swing, also for the second impact itself:
         // it has its own damage type, so it can never start a third impact.
         ServerPlayer player = CursedEnergy.vanillaMeleeAttacker(event.getSource());
@@ -321,16 +332,26 @@ public final class DivergentFist {
             target.invulnerableTime = 0;
             striking = true;
             strikingTicksSincePunch = ticksSincePunch;
+            strikingTarget = target;
+            strikingDamageApplied = 0.0F;
             try {
                 hurtAccepted = target.hurt(source, damage);
             } finally {
                 // "finally" runs even if hurt() throws, so the flag can never stay switched on.
                 striking = false;
                 strikingTicksSincePunch = -1L;
+                strikingTarget = null;
                 target.invulnerableTime = invulnerableBefore;
             }
         }
-        float dealt = Math.max(0.0F, healthBefore - (target.getHealth() + target.getAbsorptionAmount()));
+        // Two measures, and the larger one counts. The health the target lost is the plain one.
+        // The other is what the game reports for this very hit after armor and resistance
+        // (NeoForge's "damage post" event, see afterVanillaHitDealt): a target that shows the
+        // damage it takes without losing health, such as the target dummy of the dev-only mod
+        // MmmMmmMmmMmm, loses nothing and was still hit. With full resistance both are 0.
+        float dealt = Math.max(Math.max(0.0F, healthBefore - (target.getHealth() + target.getAbsorptionAmount())),
+            strikingDamageApplied);
+        strikingDamageApplied = 0.0F;
         boolean killed = !target.isAlive();
         // hurt() also answers "yes" when the target took the hit and lost nothing: full resistance,
         // or another mod that sets the damage to 0. Such an impact did not land and must not stun.

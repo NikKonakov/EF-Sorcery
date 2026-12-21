@@ -17,18 +17,23 @@ import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -303,6 +308,51 @@ public final class TechniqueGameTests {
             data.reset();
             helper.succeed();
         });
+    }
+
+    /**
+     * The dev-only mod MmmMmmMmmMmm (mod id {@code dummmmmmy}, added to the test build on the
+     * author's word of 2026-12-21) brings its own target dummy. The mod is not compiled against,
+     * so the test finds the dummy's entity type by the mod's namespace. It proves that the mod
+     * loads next to Epic Fight on a server and that a second impact counts as landed on its
+     * dummy, which shows damage instead of dying. Without the mod there is nothing to test.
+     */
+    @GameTest(template = "empty")
+    public static void theSecondImpactLandsOnTheTargetDummyOfTheDevMod(GameTestHelper helper) {
+        if (!ModList.get().isLoaded("dummmmmmy")) {
+            helper.succeed();
+            return;
+        }
+        LivingEntity dummy = null;
+        for (ResourceLocation id : BuiltInRegistries.ENTITY_TYPE.keySet()) {
+            if (id.getNamespace().equals("dummmmmmy") && dummy == null) {
+                Entity made = BuiltInRegistries.ENTITY_TYPE.get(id).create(helper.getLevel());
+                if (made instanceof LivingEntity living) {
+                    dummy = living;
+                } else if (made != null) {
+                    made.discard();
+                }
+            }
+        }
+        helper.assertTrue(dummy != null, "the mod dummmmmmy is loaded but registers no living entity");
+        Vec3 feet = helper.absoluteVec(new Vec3(1.5, 1.0, 1.5));
+        dummy.moveTo(feet.x, feet.y, feet.z, 0.0F, 0.0F);
+        helper.assertTrue(helper.getLevel().addFreshEntity(dummy), "the level refused the mod's target dummy");
+
+        ServerPlayer player = testPlayer(helper, "sorcery-mod-dummy-test");
+        SorceryData data = SorceryPlayers.get(player);
+        data.awaken();
+        data.setTechniqueStage(TechniqueStage.SPARK);
+        DivergentFist.Impact impact = DivergentFist.strike(player, dummy, TechniqueStage.SPARK, 1.0F);
+        if (SorceryConfig.divergentTuning().impactDamage() > 0.0F) {
+            helper.assertTrue(impact.landed() && impact.damage() > 0.0F,
+                "a second impact on the mod's target dummy did not count as landed: damage " + impact.damage());
+        }
+        helper.assertTrue(dummy.isAlive(), "the second impact killed the mod's target dummy");
+
+        dummy.discard();
+        data.reset();
+        helper.succeed();
     }
 
     /**
