@@ -38,6 +38,7 @@ import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
@@ -376,6 +377,8 @@ public final class SorceryCommand {
     private static int setFocus(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         float value = FloatArgumentType.getFloat(context, "value");
         SorceryPlayers.get(target).setFocus(value);
+        // A Focus set by command keeps its level for focus.holdSeconds, like a charged one.
+        FocusCharge.heldFromNow(target);
         say(context, "Focus of " + name(target) + " set to " + percent(value) + ".");
         return 1;
     }
@@ -466,6 +469,7 @@ public final class SorceryCommand {
 
     private static int debugFill(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         SorceryPlayers.get(target).debugFill();
+        FocusCharge.heldFromNow(target);
         say(context, "Filled every Sorcery value of " + name(target) + " with test data. Check it with /sorcery inspect.");
         return 1;
     }
@@ -504,13 +508,19 @@ public final class SorceryCommand {
      * of every hit, when the second impact came and how long a stun lasted.
      */
     private static int debugDummy(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        if (target.serverLevel().getDifficulty() == Difficulty.PEACEFUL) {
+            // The dummy is a husk, and on Peaceful the game removes every monster at once.
+            return fail(context, "A training dummy cannot stand on Peaceful difficulty: Minecraft removes it at once. "
+                + "Use /difficulty easy first.");
+        }
         if (TrainingDummy.spawnInFrontOf(target) == null) {
             tell(context, "No training dummy could be placed in front of " + name(target) + ".");
             return 0;
         }
         say(context, "A training dummy stands in front of " + name(target) + ". It never moves, attacks or dies. "
-            + "Whoever hits it reads in chat: the damage of every hit, how long after the punch the second impact came, "
-            + "and how long each stun lasted. It never attacks, so no \"real fight\" starts on it and no feat is earned: "
+            + "Whoever hits it reads in chat: the damage and the move of every hit, how long after its punch a second "
+            + "impact came, and how long each stun lasted (stuns that overlap are counted as one, so punch once and wait "
+            + "to measure one). It never attacks, so no \"real fight\" starts on it and no feat is earned: "
             + "set the stage first with /sorcery set stage spark. Remove it with /sorcery debug dummy remove.");
         return 1;
     }

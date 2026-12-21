@@ -11,33 +11,33 @@ import org.junit.jupiter.api.Test;
 class TrainingDummyLogTest {
 
     @Test
-    void aPunchIsReportedWithItsDamageAndKind() {
+    void aHitIsReportedWithItsDamageKindAndMove() {
         TrainingDummyLog log = new TrainingDummyLog();
-        assertEquals("[dummy] Hit: 3.8 damage (player_attack).", log.hit(100L, 3.75F, "player_attack", false));
+        assertEquals("[dummy] Hit: 3.8 damage (player_attack), move divergent_fist_auto_2.",
+            log.hit(3.75F, "player_attack", "divergent_fist_auto_2"));
     }
 
     @Test
-    void theSecondImpactSaysHowLongAfterThePunchItCame() {
+    void aHitWithNoKnownMoveNamesNone() {
+        // A vanilla punch outside battle mode plays no attack clip.
         TrainingDummyLog log = new TrainingDummyLog();
-        log.hit(100L, 3.75F, "player_attack", false);
-        assertEquals("[dummy] Second impact: 4.0 damage, 20 ticks (1.0 s) after the latest punch.",
-            log.hit(120L, 4.0F, "divergent_fist", true));
+        assertEquals("[dummy] Hit: 1.0 damage (player_attack).", log.hit(1.0F, "player_attack", ""));
+        assertEquals("[dummy] Hit: 1.0 damage (player_attack).", log.hit(1.0F, "player_attack", null));
     }
 
     @Test
-    void theDelayIsCountedFromTheLatestPunch() {
+    void theSecondImpactSaysHowLongAfterItsOwnPunchItCame() {
+        // Counted from the punch that fired it, not from the latest punch: in the middle of a combo
+        // the latest punch can be a few ticks old while the impact still waited its full second.
         TrainingDummyLog log = new TrainingDummyLog();
-        log.hit(100L, 3.75F, "player_attack", false);
-        log.hit(108L, 3.75F, "player_attack", false);
-        // The impact of the first punch arrives 12 ticks after the second punch.
-        String line = log.hit(120L, 4.0F, "divergent_fist", true);
-        assertTrue(line.contains("12 ticks (0.6 s) after the latest punch"), line);
+        assertEquals("[dummy] Second impact: 4.0 damage, 20 ticks (1.0 s) after the punch that fired it.",
+            log.secondImpact(4.0F, 20L));
     }
 
     @Test
-    void aSecondImpactWithNoPunchBeforeItHasNoDelayToTell() {
+    void aSecondImpactWithNoPunchBehindItHasNoDelayToTell() {
         TrainingDummyLog log = new TrainingDummyLog();
-        assertEquals("[dummy] Second impact: 4.0 damage.", log.hit(120L, 4.0F, "divergent_fist", true));
+        assertEquals("[dummy] Second impact: 4.0 damage.", log.secondImpact(4.0F, -1L));
     }
 
     @Test

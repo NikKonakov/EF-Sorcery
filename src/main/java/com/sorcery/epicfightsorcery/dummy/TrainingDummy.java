@@ -6,7 +6,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -20,6 +19,9 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import yesman.epicfight.api.animation.Animator;
+import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
@@ -37,7 +39,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  *   <li>the tag {@link #TAG}, which Minecraft saves with the entity, so a dummy is still a
  *       dummy after the world is reloaded;</li>
  *   <li>vanilla's "NoAI" switch: it does not walk, look around or attack, and a mob without AI
- *       is also never moved by knockback or gravity;</li>
+ *       is also never moved by knockback or gravity. A flinch animation that moves it is undone
+ *       when the stun ends, see {@link #ANCHORS};</li>
  *   <li>1024 health, the most Minecraft allows, put back to full at the start of every tick.
  *       Its health is not raised in the middle of a hit on purpose: {@code DivergentFist}
  *       measures the health a second impact took to decide whether it landed.</li>
@@ -45,6 +48,9 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * Its stun values are left as they are. In particular it gets no knockback resistance, because
  * Epic Fight shortens the stun of a hit by that attribute (VanillaEntityEventHooks.java:309),
  * and a dummy that shrugs off stuns would lie about the move being tested.
+ * <p>
+ * On Peaceful difficulty Minecraft removes every monster, a dummy too; the command refuses to
+ * make one there.
  * <p>
  * Everything here runs on the server. The words come from {@link TrainingDummyLog}.
  */
@@ -71,6 +77,14 @@ public final class TrainingDummy {
      * WeakHashMap forgets a dummy by itself once the entity object is gone.
      */
     private static final Map<Husk, Watch> WATCHES = new WeakHashMap<>();
+
+    /**
+     * Where each dummy stands. A dummy without AI is not moved by knockback or gravity, but some
+     * of Epic Fight's flinch animations (the long stun, the knockdown) move the entity directly.
+     * When such a stun is over the dummy is put back here. Not saved: after a reload a dummy's
+     * place is wherever it stands when it is first ticked.
+     */
+    private static final Map<Husk, Vec3> ANCHORS = new WeakHashMap<>();
 
     /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
     public static void register(IEventBus gameBus) {
@@ -120,7 +134,11 @@ public final class TrainingDummy {
             maxHealth.setBaseValue(HEALTH);
         }
         dummy.setHealth(dummy.getMaxHealth());
-        return level.addFreshEntity(dummy) ? dummy : null;
+        if (!level.addFreshEntity(dummy)) {
+            return null;
+        }
+        ANCHORS.put(dummy, feet);
+        return dummy;
     }
 
     /**
@@ -133,6 +151,7 @@ public final class TrainingDummy {
             AABB.ofSize(centre, radius * 2.0D, radius * 2.0D, radius * 2.0D), TrainingDummy::isDummy);
         for (Husk dummy : found) {
             WATCHES.remove(dummy);
+            ANCHORS.remove(dummy);
             // discard() takes the entity out of the world with no death animation and no drops.
             dummy.discard();
         }
@@ -150,13 +169,45 @@ public final class TrainingDummy {
         }
         Watch watch = WATCHES.computeIfAbsent(dummy, key -> new Watch());
         watch.lastAttacker = attacker.getUUID();
-        // The short name of the damage type's id: "player_attack" for a punch or an Epic Fight attack.
-        String type = source.typeHolder().unwrapKey().map(ResourceKey::location).map(id -> id.getPath()).orElse("unknown");
-        attacker.sendSystemMessage(Component.literal(watch.log.hit(
-            dummy.level().getGameTime(), event.getNewDamage(), type, source.is(DivergentFist.DAMAGE_TYPE))));
+        float damage = event.getNewDamage();
+        String line;
+        if (source.is(DivergentFist.DAMAGE_TYPE)) {
+            line = watch.log.secondImpact(damage, DivergentFist.ticksSincePunchOfThisImpact());
+        } else {
+            // The short name of the damage type's id: "player_attack" for a punch or an Epic Fight attack.
+            String type = source.typeHolder().unwrapKey().map(key -> key.location().getPath()).orElse("unknown");
+            line = watch.log.hit(damage, type, moveOf(attacker));
+        }
+        attacker.sendSystemMessage(Component.literal(line));
     }
 
-    /** The start of a dummy's tick: back to full health, and a line when a stun has ended. */
+    /**
+     * The short name of the attack clip the player is in, for example "divergent_fist_auto_2";
+     * empty when the player is in no attack clip (a vanilla punch outside battle mode).
+     * <p>
+     * Epic Fight's "animator" of an entity knows the clip that is playing. Between two clips it
+     * plays a short blend, a "link animation"; {@code getRealAnimation} of the blend is the clip
+     * it leads to. This is only a line for a tester, so anything unexpected ends as "not known".
+     */
+    private static String moveOf(ServerPlayer attacker) {
+        try {
+            LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(attacker, LivingEntityPatch.class);
+            if (patch == null) {
+                return "";
+            }
+            Animator animator = patch.getAnimator();
+            DynamicAnimation playing = animator.getPlayerFor(null).getAnimation().get();
+            if (!(playing.getRealAnimation().get() instanceof AttackAnimation)) {
+                return "";
+            }
+            String path = playing.getRealAnimation().registryName().getPath();
+            return path.substring(path.lastIndexOf('/') + 1);
+        } catch (RuntimeException notKnown) {
+            return "";
+        }
+    }
+
+    /** The start of a dummy's tick: back to full health and to its place, and a line when a stun has ended. */
     private static void beforeTick(EntityTickEvent.Pre event) {
         // The event runs for every entity on both sides; nearly always it ends at this line.
         if (!(event.getEntity() instanceof Husk dummy) || dummy.level().isClientSide() || !isDummy(dummy)) {
@@ -166,6 +217,11 @@ public final class TrainingDummy {
             dummy.setHealth(dummy.getMaxHealth());
         }
         boolean stunned = isStunned(dummy);
+        Vec3 anchor = ANCHORS.computeIfAbsent(dummy, key -> key.position());
+        // 0.0025 is 0.05 blocks squared: smaller drifts are not worth a teleport packet.
+        if (!stunned && dummy.position().distanceToSqr(anchor) > 0.0025D) {
+            dummy.teleportTo(anchor.x, anchor.y, anchor.z);
+        }
         Watch watch = WATCHES.get(dummy);
         if (watch == null) {
             // Never hit and not stunned: nothing to count, and no entry is made for it.

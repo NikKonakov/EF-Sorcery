@@ -44,6 +44,15 @@ class FocusHoldTest {
     }
 
     @Test
+    void aFocusThatWasEmptiedAndFilledAgainStartsTheHoldAgain() {
+        // Charged, spent on one hit, and much later set to full by a command.
+        FocusHold hold = new FocusHold();
+        hold.charged(1.0F, 1000L);
+        hold.ticksSinceCharged(0.0F, 1040L);
+        assertEquals(0L, hold.ticksSinceCharged(1.0F, 2000L));
+    }
+
+    @Test
     void spendingOrLeakingDoesNotStartTheHoldAgain() {
         FocusHold hold = new FocusHold();
         hold.charged(1.0F, 1000L);

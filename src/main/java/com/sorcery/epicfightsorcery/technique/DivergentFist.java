@@ -72,7 +72,7 @@ public final class DivergentFist {
     private record Armed(LivingEntity target, long gameTime, TechniqueStage stage, float focusSpent, float focusLeft) {}
 
     /** A second impact that is waiting for its tick. */
-    private record Pending(LivingEntity target, TechniqueStage stage, float focusSpent) {}
+    private record Pending(LivingEntity target, TechniqueStage stage, float focusSpent, long punchedAt) {}
 
     /**
      * What a second impact came to.
@@ -102,6 +102,9 @@ public final class DivergentFist {
     /** True only while {@link #strike} is dealing the second impact's damage. */
     private static boolean striking;
 
+    /** While {@link #striking}: ticks since the punch that fired this impact; -1 when that is not known. */
+    private static long strikingTicksSincePunch = -1L;
+
     /**
      * True while the damage being worked out right now is a second impact and not a punch.
      * <p>
@@ -111,6 +114,15 @@ public final class DivergentFist {
      */
     public static boolean isStriking() {
         return striking;
+    }
+
+    /**
+     * While a second impact is dealing its damage: how many ticks ago the punch that fired it
+     * landed. -1 at any other time, and for an impact that was not scheduled by a punch (a
+     * test). The training dummy reads it to tell the tester the delay of each impact.
+     */
+    public static long ticksSincePunchOfThisImpact() {
+        return striking ? strikingTicksSincePunch : -1L;
     }
 
     /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
@@ -221,7 +233,7 @@ public final class DivergentFist {
         }
         int delay = DivergentFistRules.delayTicks(SorceryConfig.divergentTuning());
         WAITING.computeIfAbsent(player, key -> new DelayedQueue<>())
-            .add(new Pending(target, armed.stage(), armed.focusSpent()), now + delay);
+            .add(new Pending(target, armed.stage(), armed.focusSpent(), now), now + delay);
         debug(player, DivergentFistText.armed(armed.stage(), armed.focusSpent(), armed.focusLeft(), delay));
     }
 
@@ -253,7 +265,7 @@ public final class DivergentFist {
             WAITING.remove(player);
         }
         for (Pending pending : due) {
-            strike(player, pending.target(), pending.stage(), pending.focusSpent());
+            strike(player, pending.target(), pending.stage(), pending.focusSpent(), gameTime - pending.punchedAt());
         }
         return due.size();
     }
@@ -271,6 +283,16 @@ public final class DivergentFist {
      * @param focusSpent the share of the Focus the fist hit took, for the same line
      */
     public static Impact strike(ServerPlayer player, LivingEntity target, TechniqueStage stage, float focusSpent) {
+        return strike(player, target, stage, focusSpent, -1L);
+    }
+
+    /**
+     * The same, for an impact that a punch scheduled.
+     *
+     * @param ticksSincePunch ticks since that punch landed, for whoever watches the impact; -1 when not known
+     */
+    private static Impact strike(ServerPlayer player, LivingEntity target, TechniqueStage stage, float focusSpent,
+                                 long ticksSincePunch) {
         if (!player.isAlive() || !target.isAlive() || target.level() != player.level()) {
             debug(player, "[hits] Divergent Fist: the second impact was lost. The target is gone, or you died.");
             return Impact.MISSED;
@@ -298,11 +320,13 @@ public final class DivergentFist {
             int invulnerableBefore = target.invulnerableTime;
             target.invulnerableTime = 0;
             striking = true;
+            strikingTicksSincePunch = ticksSincePunch;
             try {
                 hurtAccepted = target.hurt(source, damage);
             } finally {
                 // "finally" runs even if hurt() throws, so the flag can never stay switched on.
                 striking = false;
+                strikingTicksSincePunch = -1L;
                 target.invulnerableTime = invulnerableBefore;
             }
         }

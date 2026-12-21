@@ -5,8 +5,9 @@ import java.util.Optional;
 
 /**
  * The words a training dummy says to the player who hits it (asked for by the author on
- * 2026-12-21, to test one combo move on a target that stands still): the damage of every hit,
- * how long after the punch Divergent Fist's second impact came, and how long a stun lasted.
+ * 2026-12-21, to test one combo move on a target that stands still): the damage and the move of
+ * every hit, how long after its punch Divergent Fist's second impact came, and how long a stun
+ * lasted.
  * <p>
  * Plain Java with no Minecraft import, so {@code TrainingDummyLogTest} can prove the lines and
  * the counting without a game. {@link TrainingDummy} keeps one of these per dummy and feeds it
@@ -14,36 +15,44 @@ import java.util.Optional;
  */
 public final class TrainingDummyLog {
 
-    /** Game time of the latest hit that was not a second impact. Negative: there was none yet. */
-    private long lastPunchTime = -1L;
-
     /** How many ticks in a row the dummy has been stunned. */
     private int stunnedTicks;
 
     /**
-     * A hit took health from the dummy.
+     * A hit that is not a second impact took health from the dummy.
      *
-     * @param gameTime     the level's game time, in ticks
-     * @param damage       the final damage, after armor
-     * @param damageType   the short name of the damage type, for example "player_attack"
-     * @param secondImpact true for Divergent Fist's second impact, false for every other hit
+     * @param damage     the final damage, after armor
+     * @param damageType the short name of the damage type, for example "player_attack"
+     * @param move       the short name of the attack clip the attacker was in, for example
+     *                   "divergent_fist_auto_2"; empty when it is not known (a vanilla punch)
      * @return the chat line for the attacker
      */
-    public String hit(long gameTime, float damage, String damageType, boolean secondImpact) {
-        if (!secondImpact) {
-            lastPunchTime = gameTime;
-            return "[dummy] Hit: " + oneDecimal(damage) + " damage (" + damageType + ").";
-        }
-        if (lastPunchTime < 0L || gameTime < lastPunchTime) {
+    public String hit(float damage, String damageType, String move) {
+        return "[dummy] Hit: " + oneDecimal(damage) + " damage (" + damageType + ")"
+            + (move == null || move.isEmpty() ? "." : ", move " + move + ".");
+    }
+
+    /**
+     * Divergent Fist's second impact took health from the dummy.
+     *
+     * @param damage          the final damage, after armor
+     * @param ticksSincePunch ticks since the punch that fired this impact landed; negative when not known
+     * @return the chat line for the attacker
+     */
+    public String secondImpact(float damage, long ticksSincePunch) {
+        if (ticksSincePunch < 0L) {
             return "[dummy] Second impact: " + oneDecimal(damage) + " damage.";
         }
-        long ticks = gameTime - lastPunchTime;
-        return "[dummy] Second impact: " + oneDecimal(damage) + " damage, " + ticks(ticks)
-            + " after the latest punch.";
+        return "[dummy] Second impact: " + oneDecimal(damage) + " damage, " + ticks(ticksSincePunch)
+            + " after the punch that fired it.";
     }
 
     /**
      * Call once every game tick.
+     * <p>
+     * Stuns that follow each other without a gap are counted as one: the flinch of a combo
+     * punch and the stun of a second impact that lands during it come out as one number. To
+     * measure one stun alone, punch once and wait.
      *
      * @param stunned true while Epic Fight holds the dummy in a hit animation
      * @return a line when a stun has just ended, with how long it lasted

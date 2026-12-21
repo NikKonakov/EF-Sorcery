@@ -213,8 +213,8 @@ public final class SorceryConfig {
             .defineInRange("leakPerSecond", 0.02, 0.0, 1.0));
         FOCUS_HOLD_SECONDS = track(builder
             .comment("Seconds a charged Focus keeps its level before it starts to leak (leakPerSecond). Counted from the last",
-                "moment the Focus grew: by the Charge key, by the battle-mode stance or by a command. Spending a part of it",
-                "does not start the time again. 0 = the leak starts at once, as it did until Dec 21.",
+                "tick of charging (so from the release of the Charge key), from the battle-mode stance's charge or from a",
+                "command. Spending a part of it does not start the time again. 0 = the leak starts at once, as it did until Dec 21.",
                 "The author's word of Dec 21: 'I charged it, and I have 20 seconds of grace'. It is the same for every",
                 "Sorcerer; whether it should belong to a technique stage instead is open (roadmap question 70).")
             .defineInRange("holdSeconds", 20.0, 0.0, 3600.0));

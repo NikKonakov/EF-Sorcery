@@ -136,8 +136,9 @@ public final class FocusCharge {
         // Both setters do nothing when the value did not change, so a full Focus sends no updates.
         data.setFocus(charged.focus());
         data.setCursedEnergy(charged.cursedEnergy());
-        if (charged.focus() > before) {
-            // The hold before the leak is counted from the last tick that added something.
+        if (charged.focus() > 0.0F) {
+            // The hold before the leak is counted from the last tick of charging, also when a
+            // full Focus is only being held: the 20 seconds start when the key is released.
             hold(player).charged(charged.focus(), player.level().getGameTime());
         }
         // What everybody sees: an aura while the Focus grows, a burst when it becomes full.
@@ -294,11 +295,21 @@ public final class FocusCharge {
     public static void leakAfterHold(ServerPlayer player, int ticks, long gameTime) {
         SorceryData data = SorceryPlayers.get(player);
         float focus = data.getFocus();
+        // Asked also for an empty Focus: the clock has to see the Focus at 0, or it would not
+        // notice that a Focus which is full again later was charged in between.
+        long sinceCharged = hold(player).ticksSinceCharged(focus, gameTime);
         if (!(focus > 0.0F)) {
             return;
         }
-        long sinceCharged = hold(player).ticksSinceCharged(focus, gameTime);
         data.setFocus(CeModel.leakAfterHold(focus, sinceCharged, ticks, holdTicks(), SorceryConfig.ceTuning()));
+    }
+
+    /**
+     * The Focus was set from outside the Charge key and the stance, by a command: its hold
+     * starts now, as after charging.
+     */
+    public static void heldFromNow(ServerPlayer player) {
+        hold(player).charged(SorceryPlayers.get(player).getFocus(), player.level().getGameTime());
     }
 
     /**
@@ -307,10 +318,10 @@ public final class FocusCharge {
      */
     public static float holdSecondsLeft(ServerPlayer player) {
         float focus = SorceryPlayers.get(player).getFocus();
+        long sinceCharged = hold(player).ticksSinceCharged(focus, player.level().getGameTime());
         if (!(focus > 0.0F)) {
             return 0.0F;
         }
-        long sinceCharged = hold(player).ticksSinceCharged(focus, player.level().getGameTime());
         return Math.max(0L, holdTicks() - sinceCharged) / (float) CeTuning.TICKS_PER_SECOND;
     }
 
