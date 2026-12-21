@@ -83,7 +83,7 @@ On Windows, run `gradlew.bat build` instead. Gradle downloads NeoForge, Minecraf
 | `./gradlew runGameTestServer` | Starts a dedicated server with no window, runs the GameTests and stops |
 | `python3 tools/ci/check_repo.py` | Reads the resource and data files for mistakes the build cannot see. Needs only Python 3.11 or newer; on Windows `python tools\ci\check_repo.py` |
 
-All version numbers live in `gradle.properties`. The dev runtime also includes a few performance mods (Sodium, Lithium, FerriteCore and others) to make testing smoother; the addon itself depends only on Epic Fight.
+All version numbers live in `gradle.properties`. The dev runtime also includes a few performance mods (Sodium, Lithium, FerriteCore and others) to make testing smoother, and a target dummy mod (MmmMmmMmmMmm, with Moonlight Lib) to test attacks on; the addon itself depends only on Epic Fight.
 
 ## Project layout
 
