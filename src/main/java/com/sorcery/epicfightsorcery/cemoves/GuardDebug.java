@@ -3,6 +3,8 @@ package com.sorcery.epicfightsorcery.cemoves;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.testui.TestPanel;
+import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -37,6 +39,42 @@ public final class GuardDebug {
     /** Called once from the mod constructor. */
     public static void init() {
         EpicFightEventHooks.Player.CAST_SKILL.registerEvent(GuardDebug::onCastSkill);
+        // The guard's own group on the test panel. The panel only reads; nothing here depends on it.
+        TestPanelSources.register(GuardDebug::panelRows);
+    }
+
+    /**
+     * The guard's rows on the test panel ({@code testui/TestPanelSources}): the short form of
+     * {@link #check}, for a glance while fighting. The chat check stays the place for the reasons.
+     */
+    private static void panelRows(ServerPlayer player, TestPanel.Builder panel) {
+        panel.section("Guard");
+        ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+        if (patch == null) {
+            panel.row("Guard", "Epic Fight is not ready for this player yet");
+            return;
+        }
+        SorceryData data = SorceryPlayers.get(player);
+        SkillContainer container = patch.getSkill(SkillSlots.GUARD);
+        Skill skill = container == null ? null : container.getSkill();
+        boolean handProblem = isShield(player.getMainHandItem()) || isShield(player.getOffhandItem())
+            || (skill instanceof GuardSkill guard
+                && !guard.isHoldingWeaponAvailable(patch, patch.getPrimaryItemCapability(), GuardSkill.BlockType.GUARD));
+        String canBlock;
+        if (!patch.isEpicFightMode()) {
+            canBlock = "no: battle mode is off";
+        } else if (skill == null) {
+            canBlock = "no: no Guard skill";
+        } else if (handProblem) {
+            canBlock = "no: not with what is in the hands";
+        } else {
+            canBlock = "yes";
+        }
+        boolean cePays = data.isSorcerer() && data.hasCeStep(CeStep.CE_GUARD) && data.getBuffer() > 0.0F;
+        panel.row("Guard skill", skill == null ? "none" : String.valueOf(skill.getRegistryName()))
+            .row("Can block now", canBlock)
+            .row("A block is paid by", cePays ? "the Buffer (CE Guard)" : "stamina")
+            .row("Chat lines per block", isWatching(player) ? "on" : "off (/sorcery debug guard)");
     }
 
     /** Switches the chat lines on or off for a player. */

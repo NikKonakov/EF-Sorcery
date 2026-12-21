@@ -88,7 +88,7 @@ public final class TestUiGameTests {
         data.setBuffer(0.5F);
         TestPanel.Snapshot sorcerer = TestPanelSources.snapshot(player);
         List<String> titles = titles(sorcerer);
-        for (String expected : List.of("Player", "Cursed energy", "Buffer", "Last hit", "Epic Fight", "Hidden meters", "Test switches")) {
+        for (String expected : List.of("Player", "Cursed energy", "Buffer", "Last hit", "Epic Fight", "Guard", "Hidden meters", "Test switches")) {
             helper.assertTrue(titles.contains(expected), "a Sorcerer's panel lacks the group " + expected + ": " + titles);
         }
         helper.assertTrue(!titles.contains("Test panel"), "a source of the panel failed; see the server log");
