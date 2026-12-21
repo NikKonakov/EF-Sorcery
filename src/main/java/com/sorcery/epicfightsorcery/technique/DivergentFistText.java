@@ -32,7 +32,7 @@ public final class DivergentFistText {
     /** The fist has landed and the second impact is on its way. */
     public static String armed(TechniqueStage stage, float bufferSpent, float bufferLeft, int delayTicks) {
         return PREFIX + " fires (stage " + stage.id() + "): " + percent(bufferSpent) + "% of the Buffer spent, "
-            + percent(bufferLeft) + "% left. Second impact in " + delayTicks + " ticks.";
+            + percent(bufferLeft) + "% left. Second impact in " + delayTicks + " ticks (" + oneDecimal(delayTicks / 20.0F) + " s).";
     }
 
     /** The second impact has landed. {@code planned} is the damage before the target's armor. */

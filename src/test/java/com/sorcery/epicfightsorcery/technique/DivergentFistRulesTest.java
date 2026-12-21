@@ -28,8 +28,8 @@ class DivergentFistRulesTest {
         0.9F,  // Spark: how full the Buffer must be
         0.2F,  // Control: the share of the Buffer one technique costs
         4.0F,  // damage of the second impact
-        0.3F,  // seconds between the fist and the second impact
-        0.6F,  // seconds the target is stunned
+        1.0F,  // seconds between the fist and the second impact
+        0.8F,  // seconds the target is stunned
         5,     // kills by the technique that open Control
         60);   // minutes of real combat at Spark that also open it
 
@@ -169,8 +169,16 @@ class DivergentFistRulesTest {
     // =====================================================================
 
     @Test
-    void theSecondImpactComesSixTicksAfterTheFist() {
-        assertEquals(6, DivergentFistRules.delayTicks(DEFAULTS));
+    void theSecondImpactComesOneSecondAfterTheFist() {
+        // The author's word of Dec 21, after playing it: at 0.3 seconds the impact fell together
+        // with the punch. One second is 20 game ticks.
+        assertEquals(20, DivergentFistRules.delayTicks(DEFAULTS));
+    }
+
+    @Test
+    void theDelayFollowsTheConfiguredSeconds() {
+        assertEquals(6, DivergentFistRules.delayTicks(new Tuning(0.9F, 0.2F, 4.0F, 0.3F, 0.8F, 5, 60)));
+        assertEquals(30, DivergentFistRules.delayTicks(new Tuning(0.9F, 0.2F, 4.0F, 1.5F, 0.8F, 5, 60)));
     }
 
     @Test

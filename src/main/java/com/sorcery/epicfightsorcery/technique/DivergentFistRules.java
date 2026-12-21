@@ -42,8 +42,8 @@ public final class DivergentFistRules {
      * @param sparkMinBuffer        {@code divergent.sparkMinBuffer}: how full the Buffer must be at Spark for the technique to fire
      * @param controlBufferCost     {@code divergent.controlBufferCost}: the share of the Buffer one technique costs at Control
      * @param impactDamage          {@code divergent.impactDamage}: damage of the second impact
-     * @param delaySeconds          {@code divergent.delaySeconds}: seconds between the fist landing and the second impact
-     * @param stunSeconds           {@code divergent.stunSeconds}: seconds the second impact stuns its target
+     * @param delaySeconds          {@code divergent.impactDelaySeconds}: seconds between the fist landing and the second impact
+     * @param stunSeconds           {@code divergent.impactStunSeconds}: seconds the second impact stuns its target
      * @param controlTechniqueKills {@code ladder.control.sparkKills}: kills by the second impact, at Spark, that open Control
      * @param controlCombatMinutes  {@code ladder.control.combatMinutes}: minutes of real combat at Spark that also open it
      */
@@ -157,8 +157,13 @@ public final class DivergentFistRules {
     // =====================================================================
 
     /**
-     * Game ticks between the fist landing and the second impact: 0.3 seconds are 6 ticks. Never
+     * Game ticks between the fist landing and the second impact: 1 second is 20 ticks. Never
      * less than 1, so the two blows are always two separate moments.
+     * <p>
+     * The delay has to be longer than a punch looks: a Divergent Fist punch stuns its target for
+     * about a third of a second by itself and the next punch of the combo follows as fast, so at
+     * the design doc's 0.3 seconds the second impact fell together with the punch when the
+     * author played it (Dec 21). The default is his "about a second".
      */
     public static int delayTicks(Tuning tuning) {
         float seconds = tuning.delaySeconds();

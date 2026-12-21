@@ -18,6 +18,7 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.fist.FightingStyleText;
 import com.sorcery.epicfightsorcery.feat.Feat;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
@@ -62,6 +63,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery debug fill [player]                    recognisable test values in every field
  * /sorcery debug guard [player]                   can the player block now, and will CE Guard pay; chat lines on
  * /sorcery debug guard off [player]               chat lines off
+ * /sorcery debug dummy [player]                   a training dummy in front of the player: stands still, never dies, reports hits and stuns
+ * /sorcery debug dummy remove [player]            removes the training dummies within 64 blocks of the player
  * /sorcery reset [player]                         back to a brand new player
  * </pre>
  * The setters only change the stored values. They do not play effects or run the rules that
@@ -85,6 +88,9 @@ public final class SorceryCommand {
      */
     private static final Predicate<CommandSourceStack> OPERATOR =
         source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS);
+
+    /** How far around the player {@code /sorcery debug dummy remove} looks, in blocks. */
+    private static final double DUMMY_REMOVE_RADIUS = 64.0D;
 
     /** Offers the path names while typing. Heavenly Restriction is left out: it is locked in v0.1. */
     private static final SuggestionProvider<CommandSourceStack> PATH_SUGGESTIONS = (context, builder) -> {
@@ -185,7 +191,9 @@ public final class SorceryCommand {
                 .then(targeted(Commands.literal("fill"), SorceryCommand::debugFill))
                 .then(targeted(Commands.literal("hits"), SorceryCommand::debugHits))
                 .then(targeted(Commands.literal("guard"), SorceryCommand::debugGuard)
-                    .then(targeted(Commands.literal("off"), SorceryCommand::debugGuardOff))))
+                    .then(targeted(Commands.literal("off"), SorceryCommand::debugGuardOff)))
+                .then(targeted(Commands.literal("dummy"), SorceryCommand::debugDummy)
+                    .then(targeted(Commands.literal("remove"), SorceryCommand::debugDummyRemove))))
             .then(targeted(Commands.literal("reset").requires(OPERATOR), SorceryCommand::reset)));
     }
 
@@ -337,11 +345,15 @@ public final class SorceryCommand {
     private static String whatTheStageDoes(TechniqueStage stage) {
         long sparkPercent = Math.round(SorceryConfig.DIVERGENT_SPARK_MIN_BUFFER.get() * 100.0);
         long controlPercent = Math.round(SorceryConfig.DIVERGENT_CONTROL_BUFFER_COST.get() * 100.0);
+        // What the technique is: the same at every stage that fires it.
+        String secondImpact = " The second impact comes " + oneDecimal(SorceryConfig.DIVERGENT_DELAY_SECONDS.get().floatValue())
+            + " s after the punch, deals " + oneDecimal(SorceryConfig.DIVERGENT_IMPACT_DAMAGE.get().floatValue())
+            + " damage and stuns for " + oneDecimal(SorceryConfig.DIVERGENT_STUN_SECONDS.get().floatValue()) + " s.";
         return switch (stage) {
             case NONE -> "Divergent Fist does not fire; a hit spends the whole Buffer for damage only.";
-            case SPARK -> "Divergent Fist fires on a fist hit with the Buffer at " + sparkPercent + "% or more, and takes all of it.";
-            case CONTROL -> "Divergent Fist fires on a fist hit with the Buffer at " + controlPercent + "% or more, and takes only " + controlPercent + "%.";
-            case MASTERY, MAXIMUM -> "This stage is not built yet: Divergent Fist works as at Control.";
+            case SPARK -> "Divergent Fist fires on a fist hit with the Buffer at " + sparkPercent + "% or more, and takes all of it." + secondImpact;
+            case CONTROL -> "Divergent Fist fires on a fist hit with the Buffer at " + controlPercent + "% or more, and takes only " + controlPercent + "%." + secondImpact;
+            case MASTERY, MAXIMUM -> "This stage is not built yet: Divergent Fist works as at Control." + secondImpact;
         };
     }
 
@@ -475,6 +487,31 @@ public final class SorceryCommand {
             ? name(target) + " now gets a chat line for every melee hit: damage, what the Buffer added, cursed energy before and after. Run the command again to switch it off."
             : "The chat line for every melee hit is off for " + name(target) + ".");
         return 1;
+    }
+
+    /**
+     * Puts a training dummy in front of the player (see {@code dummy/TrainingDummy}): a husk
+     * that stands still, never fights back and never dies, and tells whoever hits it the damage
+     * of every hit, when the second impact came and how long a stun lasted.
+     */
+    private static int debugDummy(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        if (TrainingDummy.spawnInFrontOf(target) == null) {
+            tell(context, "No training dummy could be placed in front of " + name(target) + ".");
+            return 0;
+        }
+        say(context, "A training dummy stands in front of " + name(target) + ". It never moves, attacks or dies. "
+            + "Whoever hits it reads in chat: the damage of every hit, how long after the punch the second impact came, "
+            + "and how long each stun lasted. It never attacks, so no \"real fight\" starts on it and no feat is earned: "
+            + "set the stage first with /sorcery set stage spark. Remove it with /sorcery debug dummy remove.");
+        return 1;
+    }
+
+    private static int debugDummyRemove(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        int removed = TrainingDummy.removeNear(target.serverLevel(), target.position(), DUMMY_REMOVE_RADIUS);
+        say(context, removed == 0
+            ? "No training dummy within " + (int) DUMMY_REMOVE_RADIUS + " blocks of " + name(target) + "."
+            : "Removed " + removed + (removed == 1 ? " training dummy" : " training dummies") + " near " + name(target) + ".");
+        return removed;
     }
 
     private static int reset(CommandContext<CommandSourceStack> context, ServerPlayer target) {

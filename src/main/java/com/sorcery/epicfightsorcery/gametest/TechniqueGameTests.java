@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -23,9 +24,11 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -67,16 +70,16 @@ public final class TechniqueGameTests {
         helper.assertTrue(tuning.impactDamage() == SorceryConfig.DIVERGENT_IMPACT_DAMAGE.get().floatValue(),
             "divergent.impactDamage did not reach the technique's numbers");
         helper.assertTrue(tuning.stunSeconds() == SorceryConfig.DIVERGENT_STUN_SECONDS.get().floatValue(),
-            "divergent.stunSeconds did not reach the technique's numbers");
+            "divergent.impactStunSeconds did not reach the technique's numbers");
         helper.assertTrue(tuning.delaySeconds() == SorceryConfig.DIVERGENT_DELAY_SECONDS.get().floatValue(),
-            "divergent.delaySeconds did not reach the technique's numbers");
+            "divergent.impactDelaySeconds did not reach the technique's numbers");
         helper.assertTrue(tuning.controlTechniqueKills() == SorceryConfig.LADDER_CONTROL_SPARK_KILLS.get(),
             "ladder.control.sparkKills did not reach the technique's numbers");
         helper.succeed();
     }
 
     /**
-     * Spark: a fist hit with a full Buffer spends all of it, and a few ticks later the second
+     * Spark: a fist hit with a full Buffer spends all of it, and after the configured delay the second
      * impact takes health from the same zombie. A half-full Buffer or a sword brings none.
      */
     @GameTest(template = "empty")
@@ -169,6 +172,90 @@ public final class TechniqueGameTests {
         zombie.discard();
         data.reset();
         helper.succeed();
+    }
+
+    /**
+     * What the technique is for (the author's word of 2026-12-21): the second impact comes
+     * clearly after the punch, takes health and stuns. Here a second impact that takes health
+     * from a real zombie puts it into Epic Fight's "hurt" state, which is the stun.
+     */
+    @GameTest(template = "empty")
+    public static void aSecondImpactThatTakesHealthStunsTheTarget(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-stun-test");
+        SorceryData data = SorceryPlayers.get(player);
+        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+
+        data.awaken();
+        data.setTechniqueStage(TechniqueStage.SPARK);
+
+        // The wait between the punch and the impact is the configured seconds, 20 ticks to a second.
+        int expectedDelay = Math.max(1, Math.round(SorceryConfig.DIVERGENT_DELAY_SECONDS.get().floatValue() * 20.0F));
+        helper.assertTrue(DivergentFistRules.delayTicks(tuning) == expectedDelay,
+            "the second impact waits " + DivergentFistRules.delayTicks(tuning) + " ticks, expected " + expectedDelay);
+
+        helper.assertTrue(!TrainingDummy.isStunned(zombie), "the zombie is stunned before anything hit it");
+        float healthBefore = zombie.getHealth();
+        DivergentFist.Impact impact = DivergentFist.strike(player, zombie, TechniqueStage.SPARK, 1.0F);
+        if (tuning.impactDamage() > 0.0F) {
+            helper.assertTrue(impact.landed(), "a second impact with damage did not land on a plain zombie");
+            helper.assertTrue(zombie.getHealth() < healthBefore, "the second impact took no health");
+            if (tuning.stunSeconds() > 0.0F) {
+                helper.assertTrue(impact.stunned(), "a second impact that took health did not stun the zombie");
+                helper.assertTrue(TrainingDummy.isStunned(zombie),
+                    "Epic Fight does not hold the zombie in a hit animation right after the second impact");
+            }
+        }
+
+        zombie.discard();
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * The training dummy of {@code /sorcery debug dummy}: a second impact lands on it and stuns
+     * it like a real mob, and a few ticks later it is at full health again, alive and exactly
+     * where it was put.
+     */
+    @GameTest(template = "empty")
+    public static void theTrainingDummyTakesHitsStandsStillAndNeverDies(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-dummy-test");
+        SorceryData data = SorceryPlayers.get(player);
+        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
+        // absoluteVec turns a position inside the test's own little structure into a world position.
+        Vec3 feet = helper.absoluteVec(new Vec3(1.5, 1.0, 1.5));
+        Husk dummy = TrainingDummy.spawn(helper.getLevel(), feet, 0.0F);
+        helper.assertTrue(dummy != null && TrainingDummy.isDummy(dummy), "no training dummy was made");
+        helper.assertTrue(dummy.isNoAi(), "the training dummy can still act");
+
+        data.awaken();
+        data.setTechniqueStage(TechniqueStage.SPARK);
+        float full = dummy.getMaxHealth();
+        DivergentFist.Impact impact = DivergentFist.strike(player, dummy, TechniqueStage.SPARK, 1.0F);
+        if (tuning.impactDamage() > 0.0F) {
+            helper.assertTrue(impact.landed() && dummy.getHealth() < full, "the second impact did not take health from the dummy");
+            if (tuning.stunSeconds() > 0.0F) {
+                helper.assertTrue(impact.stunned() && TrainingDummy.isStunned(dummy), "the second impact did not stun the dummy");
+            }
+        }
+        // More damage than a zombie's whole health, twice: a dummy must outlive any combo.
+        dummy.invulnerableTime = 0;
+        dummy.hurt(helper.getLevel().damageSources().generic(), 30.0F);
+        dummy.invulnerableTime = 0;
+        dummy.hurt(helper.getLevel().damageSources().generic(), 30.0F);
+        helper.assertTrue(dummy.isAlive(), "60 damage killed the training dummy");
+
+        helper.runAfterDelay(3, () -> {
+            helper.assertTrue(dummy.isAlive(), "the training dummy died");
+            helper.assertTrue(dummy.getHealth() == dummy.getMaxHealth(),
+                "the training dummy did not heal: " + dummy.getHealth() + " of " + dummy.getMaxHealth());
+            helper.assertTrue(dummy.position().distanceTo(feet) < 0.01,
+                "the training dummy moved from " + feet + " to " + dummy.position());
+            helper.assertTrue(TrainingDummy.removeNear(helper.getLevel(), feet, 4.0) == 1, "the training dummy was not removed");
+            helper.assertTrue(!dummy.isAlive(), "a removed training dummy is still in the world");
+            data.reset();
+            helper.succeed();
+        });
     }
 
     /**

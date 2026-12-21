@@ -47,7 +47,7 @@ import yesman.epicfight.world.damagesource.StunType;
  *   <li>{@link #planHit}: just before the hit, {@code BufferCharge} asks how much of the Buffer
  *       the hit takes. If the technique fires, that is remembered.</li>
  *   <li>{@link #landed}: the hit has dealt its damage. The second impact is put on the player's
- *       waiting list, a few ticks ahead.</li>
+ *       waiting list, one second ahead with the default config.</li>
  *   <li>{@link #strike}: the player tick finds the impact due and delivers it.</li>
  * </ol>
  * Everything runs on the server. What a player sees is a line above the hotbar and two vanilla
@@ -226,7 +226,7 @@ public final class DivergentFist {
     }
 
     // =====================================================================
-    // 3. A few ticks later: the second impact
+    // 3. A second later: the second impact
     // =====================================================================
 
     /** The player tick, not the level tick, which runs once for every loaded dimension. */
@@ -291,7 +291,8 @@ public final class DivergentFist {
                 player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE_TYPE),
                 player, player);
             // After any hit a mob ignores weaker damage for half a second (vanilla's
-            // "invulnerable time"), and the fist hit was 0.3 seconds ago. Epic Fight's own
+            // "invulnerable time"), and a later punch of the same combo can have landed a moment
+            // ago, or the configured delay can be shorter than that half second. Epic Fight's own
             // attacks clear that timer around their damage and put it back
             // (AttackAnimation.java:241-245); the second impact does the same.
             int invulnerableBefore = target.invulnerableTime;

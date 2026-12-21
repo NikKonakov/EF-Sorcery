@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery;
 import com.sorcery.epicfightsorcery.ce.BufferCharge;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -24,5 +25,8 @@ final class SorceryFightSetup {
         // on here, with the fight rules, because the charged hit above asks it how much of the
         // Buffer a hit takes.
         DivergentFist.register(NeoForge.EVENT_BUS);
+        // A testing tool, not a game feature: the training dummy of /sorcery debug dummy reports
+        // the hits, second impacts and stuns it takes.
+        TrainingDummy.register(NeoForge.EVENT_BUS);
     }
 }

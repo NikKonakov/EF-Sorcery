@@ -341,8 +341,11 @@ public final class SorceryConfig {
 
         builder.comment("Divergent Fist, the technique: a second impact of cursed energy a moment after the fist lands.").push("divergent");
         DIVERGENT_DELAY_SECONDS = track(builder
-            .comment("Divergent Fist: seconds between the fist landing and the second impact. 0.3 s is 6 game ticks.")
-            .defineInRange("delaySeconds", 0.3, 0.05, 10.0));
+            .comment("Divergent Fist: seconds between the fist landing and the second impact. 1.0 s is 20 game ticks.",
+                "The author's word of Dec 21: 'a second or some short time after the hit'. The design doc's 0.3 s fell",
+                "together with the punch in play, because a punch stuns for about that long by itself.",
+                "The key was delaySeconds until then; the new name makes an old config file take the new default.")
+            .defineInRange("impactDelaySeconds", 1.0, 0.05, 10.0));
         DIVERGENT_IMPACT_DAMAGE = track(builder
             .comment("Damage of the second impact, the same at every stage. Armor heavier than leather weakens it.",
                 "4 is two hearts: the technique is about the stun, the charged hit is about damage.",
@@ -350,8 +353,10 @@ public final class SorceryConfig {
             .defineInRange("impactDamage", 4.0, 0.0, 1000.0));
         DIVERGENT_STUN_SECONDS = track(builder
             .comment("Seconds the second impact stuns its target (an Epic Fight short stun). 0 = no stun.",
-                "Not in the design doc. Playtest value: first guess.")
-            .defineInRange("stunSeconds", 0.6, 0.0, 5.0));
+                "The stun is what the technique is for (the author, Dec 21). 0.8 s is about as long as Epic Fight's own",
+                "long stun, so it can be told from a punch's flinch. Not in the design doc. Playtest value: second guess.",
+                "The key was stunSeconds (0.6) until Dec 21; the new name makes an old config file take the new default.")
+            .defineInRange("impactStunSeconds", 0.8, 0.0, 5.0));
         DIVERGENT_SPARK_MIN_BUFFER = track(builder
             .comment("Spark stage: how full the Buffer must be for a fist hit to fire the technique (1.0 = completely full).",
                 "The hit then spends the whole Buffer. 0.9 leaves a few seconds for the Buffer's leak after the key is released.",

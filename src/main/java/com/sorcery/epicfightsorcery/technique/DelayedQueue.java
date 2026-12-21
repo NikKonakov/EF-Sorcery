@@ -6,9 +6,9 @@ import java.util.List;
 
 /**
  * A waiting list of things that happen at a later game tick. Divergent Fist uses one per player
- * for its second impacts, which land a few ticks after the fist (roadmap step 3.2).
+ * for its second impacts, which land about a second after the fist (roadmap step 3.2).
  * <p>
- * Minecraft has no "run this in 6 ticks" for game logic, so the mod keeps the list itself and
+ * Minecraft has no "run this in 20 ticks" for game logic, so the mod keeps the list itself and
  * asks it every tick what is due. Plain Java with no Minecraft import, so
  * {@code DelayedQueueTest} can prove it. It is used from the server thread only.
  *

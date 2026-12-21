@@ -66,11 +66,13 @@ class SorceryConfigTest {
         keys.put("zone.chainSeconds", 2.4);
         keys.put("zone.maxChains", 4);
         keys.put("zone.ringWindowSeconds", 0.15);
-        keys.put("divergent.delaySeconds", 0.3);
+        // The design doc's divergent.delaySeconds (0.3) became impactDelaySeconds (1.0) on the author's
+        // word of Dec 21, after he played it: at 0.3 seconds the impact fell together with the punch.
+        keys.put("divergent.impactDelaySeconds", 1.0);
         // Added with the first two ladder stages (steps 3.2, 3.3 and 6.3). Not in the design doc's
         // section 12 yet. The Control price of 0.2 is the author's own example, so it is checked.
         keys.put("divergent.impactDamage", null);
-        keys.put("divergent.stunSeconds", null);
+        keys.put("divergent.impactStunSeconds", null);
         keys.put("divergent.sparkMinBuffer", null);
         keys.put("divergent.controlBufferCost", 0.2);
         // Added with the bare-hand fighting styles (the author's request of Dec 20). Not in the
@@ -176,6 +178,15 @@ class SorceryConfigTest {
         // The author's wording of Dec 20: Spark puts the whole Buffer into the hit, the next
         // stage works the same for a part of it.
         assertTrue(SorceryConfig.DIVERGENT_CONTROL_BUFFER_COST.getDefault() < SorceryConfig.DIVERGENT_SPARK_MIN_BUFFER.getDefault());
+    }
+
+    @Test
+    void theSecondImpactComesClearlyAfterThePunchAndStuns() {
+        // The author, Dec 21: the impact must come "a second or some short time" after the hit, and
+        // its point is that it stuns. Half a second is longer than a punch's own flinch.
+        assertTrue(SorceryConfig.DIVERGENT_DELAY_SECONDS.getDefault() >= 0.5);
+        assertTrue(SorceryConfig.DIVERGENT_DELAY_SECONDS.getDefault() <= 1.5);
+        assertTrue(SorceryConfig.DIVERGENT_STUN_SECONDS.getDefault() > 0.0);
     }
 
     @Test

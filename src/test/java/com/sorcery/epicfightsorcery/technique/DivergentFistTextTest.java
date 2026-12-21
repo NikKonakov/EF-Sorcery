@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 /** The lines {@code /sorcery debug hits} prints about Divergent Fist say what a tester needs to know. */
 class DivergentFistTextTest {
 
-    private static final Tuning DEFAULTS = new Tuning(0.9F, 0.2F, 4.0F, 0.3F, 0.6F, 5, 60);
+    private static final Tuning DEFAULTS = new Tuning(0.9F, 0.2F, 4.0F, 1.0F, 0.8F, 5, 60);
 
     @Test
     void aBufferThatIsTooLowSaysHowMuchWasThereAndHowMuchIsNeeded() {
@@ -39,8 +39,8 @@ class DivergentFistTextTest {
     @Test
     void aFiredTechniqueSaysWhatItCostAndWhenTheImpactComes() {
         assertEquals(
-            "[hits] Divergent Fist fires (stage control): 20% of the Buffer spent, 80% left. Second impact in 6 ticks.",
-            DivergentFistText.armed(TechniqueStage.CONTROL, 0.2F, 0.8F, 6));
+            "[hits] Divergent Fist fires (stage control): 20% of the Buffer spent, 80% left. Second impact in 20 ticks (1.0 s).",
+            DivergentFistText.armed(TechniqueStage.CONTROL, 0.2F, 0.8F, 20));
     }
 
     @Test
