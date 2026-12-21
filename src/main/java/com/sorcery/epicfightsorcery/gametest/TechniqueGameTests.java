@@ -2,8 +2,8 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.ce.BufferCharge;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -63,10 +63,10 @@ public final class TechniqueGameTests {
     @GameTest(template = "empty")
     public static void theTechniqueNumbersComeFromTheLoadedConfig(GameTestHelper helper) {
         DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
-        helper.assertTrue(tuning.sparkMinBuffer() == SorceryConfig.DIVERGENT_SPARK_MIN_BUFFER.get().floatValue(),
-            "divergent.sparkMinBuffer did not reach the technique's numbers");
-        helper.assertTrue(tuning.controlBufferCost() == SorceryConfig.DIVERGENT_CONTROL_BUFFER_COST.get().floatValue(),
-            "divergent.controlBufferCost did not reach the technique's numbers");
+        helper.assertTrue(tuning.sparkMinFocus() == SorceryConfig.DIVERGENT_SPARK_MIN_FOCUS.get().floatValue(),
+            "divergent.sparkMinFocus did not reach the technique's numbers");
+        helper.assertTrue(tuning.controlFocusCost() == SorceryConfig.DIVERGENT_CONTROL_FOCUS_COST.get().floatValue(),
+            "divergent.controlFocusCost did not reach the technique's numbers");
         helper.assertTrue(tuning.impactDamage() == SorceryConfig.DIVERGENT_IMPACT_DAMAGE.get().floatValue(),
             "divergent.impactDamage did not reach the technique's numbers");
         helper.assertTrue(tuning.stunSeconds() == SorceryConfig.DIVERGENT_STUN_SECONDS.get().floatValue(),
@@ -79,11 +79,11 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * Spark: a fist hit with a full Buffer spends all of it, and after the configured delay the second
-     * impact takes health from the same zombie. A half-full Buffer or a sword brings none.
+     * Spark: a fist hit with a full Focus spends all of it, and after the configured delay the second
+     * impact takes health from the same zombie. A half-full Focus or a sword brings none.
      */
     @GameTest(template = "empty")
-    public static void atSparkAFullBufferFistHitBringsASecondImpact(GameTestHelper helper) {
+    public static void atSparkAFullFocusFistHitBringsASecondImpact(GameTestHelper helper) {
         ServerPlayer player = testPlayer(helper, "sorcery-spark-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning ce = SorceryConfig.ceTuning();
@@ -94,32 +94,32 @@ public final class TechniqueGameTests {
         data.setTechniqueStage(TechniqueStage.SPARK);
         data.setCursedEnergy(ce.capacity());
 
-        // Half a Buffer is a plain charged hit: all of it is spent and nothing follows.
-        if (tuning.sparkMinBuffer() > 0.5F) {
-            data.setBuffer(0.5F);
-            BufferCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+        // Half a Focus is a plain charged hit: all of it is spent and nothing follows.
+        if (tuning.sparkMinFocus() > 0.5F) {
+            data.setFocus(0.5F);
+            FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
             DivergentFist.landed(player, zombie, 1.0F);
-            helper.assertTrue(data.getBuffer() == 0.0F, "a plain charged hit left something in the Buffer");
-            helper.assertTrue(DivergentFist.waiting(player) == 0, "half a Buffer fired the technique at Spark");
+            helper.assertTrue(data.getFocus() == 0.0F, "a plain charged hit left something in the Focus");
+            helper.assertTrue(DivergentFist.waiting(player) == 0, "half a Focus fired the technique at Spark");
         }
 
-        // A full Buffer in a sword: weapons never fire it.
+        // A full Focus in a sword: weapons never fire it.
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         player.setItemInHand(InteractionHand.MAIN_HAND, sword);
-        data.setBuffer(1.0F);
-        BufferCharge.spendOnHit(player, zombie, sword);
+        data.setFocus(1.0F);
+        FocusCharge.spendOnHit(player, zombie, sword);
         DivergentFist.landed(player, zombie, 1.0F);
         helper.assertTrue(DivergentFist.waiting(player) == 0, "a sword fired the technique");
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
-        // A full Buffer in a fist.
-        data.setBuffer(1.0F);
-        float added = BufferCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+        // A full Focus in a fist.
+        data.setFocus(1.0F);
+        float added = FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
         helper.assertTrue(Math.abs(added - ce.chargedHitDamage()) < 0.0001F,
             "the fist hit that fires the technique adds " + added + " damage, expected the full charge " + ce.chargedHitDamage());
-        helper.assertTrue(data.getBuffer() == 0.0F, "Spark did not take the whole Buffer");
+        helper.assertTrue(data.getFocus() == 0.0F, "Spark did not take the whole Focus");
         DivergentFist.landed(player, zombie, 1.0F);
-        helper.assertTrue(DivergentFist.waiting(player) == 1, "no second impact is on its way after a full-Buffer fist hit");
+        helper.assertTrue(DivergentFist.waiting(player) == 1, "no second impact is on its way after a full-Focus fist hit");
 
         // The second impact waits for its tick, then takes health.
         long now = player.level().getGameTime();
@@ -152,10 +152,10 @@ public final class TechniqueGameTests {
         data.awaken();
         data.setTechniqueStage(TechniqueStage.SPARK);
         data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
-        data.setBuffer(1.0F);
+        data.setFocus(1.0F);
 
         // The technique fires on the fist hit, but the hit ends with 0 damage (blocked, or cut to 0).
-        BufferCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+        FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
         DivergentFist.landed(player, zombie, 0.0F);
         helper.assertTrue(DivergentFist.waiting(player) == 0, "a fist hit that dealt no damage brought a second impact");
 
@@ -170,6 +170,53 @@ public final class TechniqueGameTests {
         }
 
         zombie.discard();
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * The hold of a charged Focus (the author's word of 2026-12-21): for {@code focus.holdSeconds}
+     * after charging the Focus keeps its level, and only then the leak starts. Time "passes" by
+     * telling the rule a later game time, so the test does not wait 20 seconds.
+     */
+    @GameTest(template = "empty")
+    public static void aChargedFocusKeepsItsLevelBeforeItLeaks(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-hold-test");
+        SorceryData data = SorceryPlayers.get(player);
+        CeTuning ce = SorceryConfig.ceTuning();
+        int hold = (int) Math.round(SorceryConfig.FOCUS_HOLD_SECONDS.get() * 20.0);
+        long now = player.level().getGameTime();
+
+        data.awaken();
+        data.setCursedEnergy(ce.capacity());
+        data.setFocus(0.0F);
+        // One tick of the held Charge key: the Focus grows, and the hold starts here.
+        FocusCharge.charge(player);
+        float charged = data.getFocus();
+        helper.assertTrue(charged > 0.0F, "one tick of charging added nothing to the Focus");
+
+        if (hold >= 40) {
+            FocusCharge.leakAfterHold(player, 20, now + 20);
+            helper.assertTrue(data.getFocus() == charged, "the Focus leaked one second after charging: " + data.getFocus());
+            FocusCharge.leakAfterHold(player, 20, now + hold);
+            helper.assertTrue(data.getFocus() == charged, "the Focus leaked before its hold of " + hold + " ticks was over");
+            helper.assertTrue(FocusCharge.holdSecondsLeft(player) > 0.0F, "the hold shows as over right after charging");
+        }
+        if (ce.focusLeakPerSecond() > 0.0F) {
+            // One second after the hold has ended: one second of leak.
+            FocusCharge.leakAfterHold(player, 20, now + hold + 20);
+            helper.assertTrue(data.getFocus() < charged, "the Focus did not leak after its hold was over");
+        }
+
+        // Charging again starts the hold again.
+        data.setFocus(0.5F);
+        FocusCharge.charge(player);
+        float again = data.getFocus();
+        if (hold >= 40 && again > 0.5F) {
+            FocusCharge.leakAfterHold(player, 20, player.level().getGameTime() + 20);
+            helper.assertTrue(data.getFocus() == again, "charging again did not start the hold again");
+        }
+
         data.reset();
         helper.succeed();
     }
@@ -259,7 +306,7 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * Control: the same technique takes only its price from the Buffer, and a second mob hit by
+     * Control: the same technique takes only its price from the Focus, and a second mob hit by
      * the same swing takes nothing.
      */
     @GameTest(template = "empty")
@@ -275,23 +322,23 @@ public final class TechniqueGameTests {
         data.awaken();
         data.setTechniqueStage(TechniqueStage.CONTROL);
         data.setCursedEnergy(ce.capacity());
-        data.setBuffer(1.0F);
+        data.setFocus(1.0F);
 
-        float price = tuning.controlBufferCost();
-        float added = BufferCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+        float price = tuning.controlFocusCost();
+        float added = FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
         float left = price >= 1.0F ? 0.0F : 1.0F - price;
-        helper.assertTrue(Math.abs(data.getBuffer() - left) < 0.001F,
-            "after one technique at Control the Buffer is " + data.getBuffer() + ", expected " + left);
+        helper.assertTrue(Math.abs(data.getFocus() - left) < 0.001F,
+            "after one technique at Control the Focus is " + data.getFocus() + ", expected " + left);
         helper.assertTrue(Math.abs(added - ce.chargedHitDamage() * Math.min(1.0F, price)) < 0.001F,
             "the hit added " + added + " damage, expected the charge of the share that was spent");
         DivergentFist.landed(player, zombie, 1.0F);
         helper.assertTrue(DivergentFist.waiting(player) == 1, "no second impact is on its way at Control");
 
         // The second zombie of the same swing, in the same tick: nothing fires and nothing is taken.
-        float before = data.getBuffer();
-        helper.assertTrue(BufferCharge.spendOnHit(player, second, ItemStack.EMPTY) == 0.0F,
+        float before = data.getFocus();
+        helper.assertTrue(FocusCharge.spendOnHit(player, second, ItemStack.EMPTY) == 0.0F,
             "the second mob of one swing got a charged hit");
-        helper.assertTrue(data.getBuffer() == before, "the second mob of one swing took from the Buffer");
+        helper.assertTrue(data.getFocus() == before, "the second mob of one swing took from the Focus");
         DivergentFist.landed(player, second, 1.0F);
         helper.assertTrue(DivergentFist.waiting(player) == 1, "one swing fired the technique twice");
 
@@ -303,7 +350,7 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * How the stages are reached. A Sorcerer with no stage who puts a full Buffer into a fist
+     * How the stages are reached. A Sorcerer with no stage who puts a full Focus into a fist
      * hit on a mob they are fighting earns Spark, and the technique fires on that very hit. A
      * kill by the second impact is counted, and enough of them open Control.
      * <p>
@@ -312,7 +359,7 @@ public final class TechniqueGameTests {
      * neither, and the test says so loudly if that ever changes.
      */
     @GameTest(template = "empty")
-    public static void sparkIsEarnedByAFullBufferHitAndKillsOpenControl(GameTestHelper helper) {
+    public static void sparkIsEarnedByAFullFocusHitAndKillsOpenControl(GameTestHelper helper) {
         ServerPlayer player = testPlayer(helper, "sorcery-ladder-test");
         SorceryData data = SorceryPlayers.get(player);
         DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
@@ -323,8 +370,8 @@ public final class TechniqueGameTests {
         data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
 
         // Outside a real fight nothing is earned, and the hit is a plain charged hit.
-        data.setBuffer(1.0F);
-        BufferCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+        data.setFocus(1.0F);
+        FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
         DivergentFist.landed(player, zombie, 1.0F);
         helper.assertTrue(data.getTechniqueStage() == TechniqueStage.NONE, "Spark was earned outside a real fight");
         helper.assertTrue(DivergentFist.waiting(player) == 0, "the technique fired with no stage");
@@ -334,10 +381,10 @@ public final class TechniqueGameTests {
         helper.assertTrue(FeatGrants.mayEarn(player) && FeatGrants.counts(player, zombie),
             "the stand-in player cannot earn feats on this server (creative mode or peaceful?), so this test proves nothing");
 
-        data.setBuffer(1.0F);
-        BufferCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+        data.setFocus(1.0F);
+        FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
         DivergentFist.landed(player, zombie, 1.0F);
-        helper.assertTrue(data.getTechniqueStage() == TechniqueStage.SPARK, "a full-Buffer fist hit in a real fight did not earn Spark");
+        helper.assertTrue(data.getTechniqueStage() == TechniqueStage.SPARK, "a full-Focus fist hit in a real fight did not earn Spark");
         helper.assertTrue(data.hasFeat(Feats.SPARK.id()), "the Spark feat is not in the player data");
         helper.assertTrue(DivergentFist.waiting(player) == 1, "the hit that earned Spark did not fire the technique");
 

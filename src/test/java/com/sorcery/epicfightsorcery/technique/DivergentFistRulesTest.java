@@ -25,16 +25,17 @@ class DivergentFistRulesTest {
 
     /** The default config. */
     private static final Tuning DEFAULTS = new Tuning(
-        0.9F,  // Spark: how full the Buffer must be
-        0.2F,  // Control: the share of the Buffer one technique costs
+        0.9F,  // Spark: how full the Focus must be
+        1.0F,  // Spark: the share of the Focus one technique costs; 1 is all of it
+        0.2F,  // Control: the share of the Focus one technique costs
         4.0F,  // damage of the second impact
         1.0F,  // seconds between the fist and the second impact
         0.8F,  // seconds the target is stunned
         5,     // kills by the technique that open Control
         60);   // minutes of real combat at Spark that also open it
 
-    private static Plan plan(TechniqueStage stage, float buffer) {
-        return DivergentFistRules.planHit(stage, buffer, true, false, DEFAULTS);
+    private static Plan plan(TechniqueStage stage, float focus) {
+        return DivergentFistRules.planHit(stage, focus, true, false, DEFAULTS);
     }
 
     // =====================================================================
@@ -42,21 +43,21 @@ class DivergentFistRulesTest {
     // =====================================================================
 
     @Test
-    void withoutAStageAHitSpendsTheWholeBufferAndNothingFires() {
+    void withoutAStageAHitSpendsTheWholeFocusAndNothingFires() {
         Plan plan = plan(TechniqueStage.NONE, 1.0F);
         assertEquals(Verdict.NO_STAGE, plan.verdict());
         assertFalse(plan.fires());
-        assertEquals(1.0F, plan.bufferSpent(), CLOSE);
-        assertEquals(0.0F, plan.bufferLeft(), CLOSE);
+        assertEquals(1.0F, plan.focusSpent(), CLOSE);
+        assertEquals(0.0F, plan.focusLeft(), CLOSE);
     }
 
     @Test
-    void anEmptyBufferSpendsNothingAtAnyStage() {
+    void anEmptyFocusSpendsNothingAtAnyStage() {
         for (TechniqueStage stage : TechniqueStage.values()) {
             Plan plan = plan(stage, 0.0F);
-            assertEquals(Verdict.EMPTY_BUFFER, plan.verdict(), stage.id());
-            assertEquals(0.0F, plan.bufferSpent(), CLOSE);
-            assertEquals(0.0F, plan.bufferLeft(), CLOSE);
+            assertEquals(Verdict.EMPTY_FOCUS, plan.verdict(), stage.id());
+            assertEquals(0.0F, plan.focusSpent(), CLOSE);
+            assertEquals(0.0F, plan.focusLeft(), CLOSE);
         }
     }
 
@@ -65,71 +66,84 @@ class DivergentFistRulesTest {
     // =====================================================================
 
     @Test
-    void atSparkAFullBufferFiresTheTechniqueAndIsSpentWhole() {
+    void atSparkAFullFocusFiresTheTechniqueAndIsSpentWhole() {
         Plan plan = plan(TechniqueStage.SPARK, 1.0F);
         assertTrue(plan.fires());
-        assertEquals(1.0F, plan.bufferSpent(), CLOSE);
-        assertEquals(0.0F, plan.bufferLeft(), CLOSE);
+        assertEquals(1.0F, plan.focusSpent(), CLOSE);
+        assertEquals(0.0F, plan.focusLeft(), CLOSE);
     }
 
     @Test
-    void atSparkABufferThatLeakedALittleStillCounts() {
-        // The Buffer leaks 2% a second once the key is released; 90% is still "full".
+    void theSparkPriceCanBeSetLowerInTheConfig() {
+        // Not the default: every stage's price is a config value (the author's word of 2026-12-21).
+        Tuning halfPrice = new Tuning(0.9F, 0.5F, 0.2F, 4.0F, 1.0F, 0.8F, 5, 60);
+        Plan plan = DivergentFistRules.planHit(TechniqueStage.SPARK, 1.0F, true, false, halfPrice);
+        assertTrue(plan.fires());
+        assertEquals(0.5F, plan.focusSpent(), CLOSE);
+        assertEquals(0.5F, plan.focusLeft(), CLOSE);
+        // What is left is below Spark's threshold of 90%: the next hit is a plain charged hit.
+        assertEquals(Verdict.FOCUS_TOO_LOW,
+            DivergentFistRules.planHit(TechniqueStage.SPARK, plan.focusLeft(), true, false, halfPrice).verdict());
+    }
+
+    @Test
+    void atSparkAFocusThatLeakedALittleStillCounts() {
+        // After its hold the Focus leaks 2% a second; 90% is still "full".
         Plan plan = plan(TechniqueStage.SPARK, 0.92F);
         assertTrue(plan.fires());
-        assertEquals(0.92F, plan.bufferSpent(), CLOSE);
-        assertEquals(0.0F, plan.bufferLeft(), CLOSE);
+        assertEquals(0.92F, plan.focusSpent(), CLOSE);
+        assertEquals(0.0F, plan.focusLeft(), CLOSE);
     }
 
     @Test
-    void atSparkAHalfFullBufferIsAPlainChargedHit() {
+    void atSparkAHalfFullFocusIsAPlainChargedHit() {
         Plan plan = plan(TechniqueStage.SPARK, 0.5F);
-        assertEquals(Verdict.BUFFER_TOO_LOW, plan.verdict());
+        assertEquals(Verdict.FOCUS_TOO_LOW, plan.verdict());
         assertFalse(plan.fires());
         // The hit still spends everything, like any charged hit: the damage is not lost.
-        assertEquals(0.5F, plan.bufferSpent(), CLOSE);
-        assertEquals(0.0F, plan.bufferLeft(), CLOSE);
+        assertEquals(0.5F, plan.focusSpent(), CLOSE);
+        assertEquals(0.0F, plan.focusLeft(), CLOSE);
         // And the plan says how much would have been enough.
-        assertEquals(0.9F, plan.bufferNeeded(), CLOSE);
+        assertEquals(0.9F, plan.focusNeeded(), CLOSE);
     }
 
     // =====================================================================
-    // Control: the same technique for a part of the Buffer
+    // Control: the same technique for a part of the Focus
     // =====================================================================
 
     @Test
-    void atControlTheTechniqueCostsAFifthOfTheBuffer() {
+    void atControlTheTechniqueCostsAFifthOfTheFocus() {
         Plan plan = plan(TechniqueStage.CONTROL, 1.0F);
         assertTrue(plan.fires());
-        assertEquals(0.2F, plan.bufferSpent(), CLOSE);
-        assertEquals(0.8F, plan.bufferLeft(), CLOSE);
+        assertEquals(0.2F, plan.focusSpent(), CLOSE);
+        assertEquals(0.8F, plan.focusLeft(), CLOSE);
     }
 
     @Test
-    void atControlOneFullBufferHoldsFiveTechniques() {
-        float buffer = 1.0F;
+    void atControlOneFullFocusHoldsFiveTechniques() {
+        float focus = 1.0F;
         int fired = 0;
         // The upper bound keeps a broken rule from looping for ever.
         for (int hit = 0; hit < 20; hit++) {
-            Plan plan = plan(TechniqueStage.CONTROL, buffer);
+            Plan plan = plan(TechniqueStage.CONTROL, focus);
             if (!plan.fires()) {
                 break;
             }
             fired++;
-            buffer = plan.bufferLeft();
+            focus = plan.focusLeft();
         }
         assertEquals(5, fired);
-        // No crumb of the Buffer is left behind by rounding.
-        assertEquals(0.0F, buffer);
+        // No crumb of the Focus is left behind by rounding.
+        assertEquals(0.0F, focus);
     }
 
     @Test
-    void atControlABufferBelowThePriceIsAPlainChargedHit() {
+    void atControlAFocusBelowThePriceIsAPlainChargedHit() {
         Plan plan = plan(TechniqueStage.CONTROL, 0.15F);
-        assertEquals(Verdict.BUFFER_TOO_LOW, plan.verdict());
-        assertEquals(0.15F, plan.bufferSpent(), CLOSE);
-        assertEquals(0.0F, plan.bufferLeft(), CLOSE);
-        assertEquals(0.2F, plan.bufferNeeded(), CLOSE);
+        assertEquals(Verdict.FOCUS_TOO_LOW, plan.verdict());
+        assertEquals(0.15F, plan.focusSpent(), CLOSE);
+        assertEquals(0.0F, plan.focusLeft(), CLOSE);
+        assertEquals(0.2F, plan.focusNeeded(), CLOSE);
     }
 
     @Test
@@ -137,7 +151,7 @@ class DivergentFistRulesTest {
         for (TechniqueStage stage : new TechniqueStage[] {TechniqueStage.MASTERY, TechniqueStage.MAXIMUM}) {
             Plan plan = plan(stage, 1.0F);
             assertTrue(plan.fires(), stage.id());
-            assertEquals(0.2F, plan.bufferSpent(), CLOSE);
+            assertEquals(0.2F, plan.focusSpent(), CLOSE);
         }
     }
 
@@ -146,11 +160,11 @@ class DivergentFistRulesTest {
     // =====================================================================
 
     @Test
-    void aWeaponNeverFiresTheTechniqueAndSpendsTheWholeBuffer() {
+    void aWeaponNeverFiresTheTechniqueAndSpendsTheWholeFocus() {
         for (TechniqueStage stage : TechniqueStage.values()) {
             Plan plan = DivergentFistRules.planHit(stage, 1.0F, false, false, DEFAULTS);
             assertEquals(Verdict.NOT_A_FIST, plan.verdict(), stage.id());
-            assertEquals(1.0F, plan.bufferSpent(), CLOSE);
+            assertEquals(1.0F, plan.focusSpent(), CLOSE);
         }
     }
 
@@ -159,9 +173,9 @@ class DivergentFistRulesTest {
         // The second mob of the same swing: the technique has fired this tick already.
         Plan plan = DivergentFistRules.planHit(TechniqueStage.CONTROL, 0.8F, true, true, DEFAULTS);
         assertEquals(Verdict.ALREADY_FIRED, plan.verdict());
-        // The rest of the Buffer stays for the next swing instead of being dumped on mob two.
-        assertEquals(0.0F, plan.bufferSpent(), CLOSE);
-        assertEquals(0.8F, plan.bufferLeft(), CLOSE);
+        // The rest of the Focus stays for the next swing instead of being dumped on mob two.
+        assertEquals(0.0F, plan.focusSpent(), CLOSE);
+        assertEquals(0.8F, plan.focusLeft(), CLOSE);
     }
 
     // =====================================================================
@@ -177,13 +191,13 @@ class DivergentFistRulesTest {
 
     @Test
     void theDelayFollowsTheConfiguredSeconds() {
-        assertEquals(6, DivergentFistRules.delayTicks(new Tuning(0.9F, 0.2F, 4.0F, 0.3F, 0.8F, 5, 60)));
-        assertEquals(30, DivergentFistRules.delayTicks(new Tuning(0.9F, 0.2F, 4.0F, 1.5F, 0.8F, 5, 60)));
+        assertEquals(6, DivergentFistRules.delayTicks(new Tuning(0.9F, 1.0F, 0.2F, 4.0F, 0.3F, 0.8F, 5, 60)));
+        assertEquals(30, DivergentFistRules.delayTicks(new Tuning(0.9F, 1.0F, 0.2F, 4.0F, 1.5F, 0.8F, 5, 60)));
     }
 
     @Test
     void theSecondImpactIsNeverInTheSameTickAsTheFist() {
-        Tuning instant = new Tuning(0.9F, 0.2F, 4.0F, 0.0F, 0.6F, 5, 60);
+        Tuning instant = new Tuning(0.9F, 1.0F, 0.2F, 4.0F, 0.0F, 0.6F, 5, 60);
         assertEquals(1, DivergentFistRules.delayTicks(instant));
     }
 
@@ -221,9 +235,9 @@ class DivergentFistRulesTest {
     // =====================================================================
 
     @Test
-    void theFirstFullBufferFistHitEarnsSpark() {
+    void theFirstFullFocusFistHitEarnsSpark() {
         assertTrue(DivergentFistRules.earnsSpark(TechniqueStage.NONE, 1.0F, true, DEFAULTS));
-        assertFalse(DivergentFistRules.earnsSpark(TechniqueStage.NONE, 0.5F, true, DEFAULTS), "half a Buffer is not the whole force");
+        assertFalse(DivergentFistRules.earnsSpark(TechniqueStage.NONE, 0.5F, true, DEFAULTS), "half a Focus is not the whole force");
         assertFalse(DivergentFistRules.earnsSpark(TechniqueStage.NONE, 1.0F, false, DEFAULTS), "a weapon is not a fist");
         assertFalse(DivergentFistRules.earnsSpark(TechniqueStage.SPARK, 1.0F, true, DEFAULTS), "Spark is earned once");
     }
@@ -252,21 +266,27 @@ class DivergentFistRulesTest {
 
     @Test
     void oddConfigValuesAreReadAsTheNearestSaneOnes() {
-        Tuning odd = new Tuning(-1.0F, 5.0F, -3.0F, Float.NaN, -1.0F, 5, 60);
-        // A Spark threshold below zero: any Buffer that is not empty fires.
-        assertTrue(DivergentFistRules.planHit(TechniqueStage.SPARK, 0.1F, true, false, odd).fires());
-        // A Control price above the whole Buffer: it costs the whole Buffer.
+        Tuning odd = new Tuning(-1.0F, Float.NaN, 5.0F, -3.0F, Float.NaN, -1.0F, 5, 60);
+        // A Spark threshold below zero: any Focus that is not empty fires.
+        Plan atSpark = DivergentFistRules.planHit(TechniqueStage.SPARK, 0.1F, true, false, odd);
+        assertTrue(atSpark.fires());
+        // A Spark price that is no number, or not above zero: the technique is never free, it takes everything.
+        assertEquals(0.1F, atSpark.focusSpent(), CLOSE);
+        assertEquals(0.0F, atSpark.focusLeft(), CLOSE);
+        Tuning freeSpark = new Tuning(0.9F, 0.0F, 0.2F, 4.0F, 1.0F, 0.8F, 5, 60);
+        assertEquals(1.0F, DivergentFistRules.planHit(TechniqueStage.SPARK, 1.0F, true, false, freeSpark).focusSpent(), CLOSE);
+        // A Control price above the whole Focus: it costs the whole Focus.
         Plan plan = DivergentFistRules.planHit(TechniqueStage.CONTROL, 1.0F, true, false, odd);
         assertTrue(plan.fires());
-        assertEquals(1.0F, plan.bufferSpent(), CLOSE);
+        assertEquals(1.0F, plan.focusSpent(), CLOSE);
         assertEquals(0.0F, DivergentFistRules.impactDamage(1.0F, odd), CLOSE);
         assertEquals(1, DivergentFistRules.delayTicks(odd));
     }
 
     @Test
-    void aBufferAboveFullCountsAsFull() {
+    void aFocusAboveFullCountsAsFull() {
         Plan plan = plan(TechniqueStage.CONTROL, 1.7F);
-        assertEquals(0.2F, plan.bufferSpent(), CLOSE);
-        assertEquals(0.8F, plan.bufferLeft(), CLOSE);
+        assertEquals(0.2F, plan.focusSpent(), CLOSE);
+        assertEquals(0.8F, plan.focusLeft(), CLOSE);
     }
 }

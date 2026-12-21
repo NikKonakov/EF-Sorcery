@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
  */
 class StanceWindupTest {
 
-    /** One and a half seconds, the default of {@code buffer.battleModeWindupSeconds}. */
+    /** One and a half seconds, the default of {@code focus.battleModeWindupSeconds}. */
     private static final int WINDUP = 30;
     private final StanceWindup windup = new StanceWindup();
 

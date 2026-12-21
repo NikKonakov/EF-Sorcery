@@ -14,9 +14,9 @@ import java.util.Optional;
 public enum TechniqueStage {
     /** Awakened, but the technique has not shown itself yet. */
     NONE("none"),
-    /** A fist hit that puts a full Buffer into the blow fires the technique. The whole Buffer is spent. */
+    /** A fist hit that puts a full Focus into the blow fires the technique. The whole Focus is spent. */
     SPARK("spark"),
-    /** The technique fires the same way for a part of the Buffer, so one full Buffer holds several. */
+    /** The technique fires the same way for a part of the Focus, so one full Focus holds several. */
     CONTROL("control"),
     /** Not built yet; works like Control. The design doc: a shorter, cheaper technique that fits into combos. */
     MASTERY("mastery"),

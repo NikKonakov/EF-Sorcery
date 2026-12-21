@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.stance;
 /**
  * When a player is shown in the Divergent Fist stance. Plain Java, no game classes, so it can be
  * tested without a running game. The stance belongs to the wind-up a Sorcerer goes through on
- * entering battle mode ({@code ce/BufferCharge.beginStance}, milestone M2); it is not the pose
+ * entering battle mode ({@code ce/FocusCharge.beginStance}, milestone M2); it is not the pose
  * for standing still.
  */
 public final class StanceRules {

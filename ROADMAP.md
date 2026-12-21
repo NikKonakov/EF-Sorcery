@@ -66,7 +66,7 @@ If a step doesn't fit one session, split it before the agent starts. If an agent
 |---|---|---|---|
 | M0 Finish setup | Clean repo, pre-coding checks, repo set up for agents | **Set up the workspace:** `CLAUDE.md`, a CI build on every pull request, a review checklist | 3 |
 | M1 Foundation | Player data, sync, debug commands, config, first Black Flash effect | **Write a good brief:** goal, limits, done-criteria, test | 5 |
-| M2 Fight rules and CE | Combat tracker, feats, CE gain, Buffer and charged hit | **Tests as guardrails:** the agent writes tests first; you read the tests before the code | 7 |
+| M2 Fight rules and CE | Combat tracker, feats, CE gain, Focus and charged hit | **Tests as guardrails:** the agent writes tests first; you read the tests before the code | 7 |
 | M3 Divergent Fist | Bare-hand moveset, delayed second impact, Spark stage | **Review a diff:** use the checklist and ask about every unclear line | 4 |
 | M4 Black Flash and Zone | Flow meter, Black Flash, Zone and timing ring | **Debug with an agent:** reproduce, share logs, test one cause at a time | 6 |
 | M5 World and awakening | Cursed mobs, relics, the awakening | **Run agents in parallel:** separate branches for mobs, loot and items, then choose the merge order | 6 |

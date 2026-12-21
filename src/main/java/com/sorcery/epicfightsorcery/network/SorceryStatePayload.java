@@ -38,7 +38,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
         buffer.writeVarInt(entityId);
         buffer.writeEnum(view.path());
         buffer.writeFloat(view.cursedEnergy());
-        buffer.writeFloat(view.buffer());
+        buffer.writeFloat(view.focus());
         buffer.writeEnum(view.techniqueStage());
         buffer.writeBoolean(view.divergentFist());
         buffer.writeEnum(view.fightingStyle());
@@ -58,7 +58,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
         int entityId = buffer.readVarInt();
         SorceryPath path = buffer.readEnum(SorceryPath.class);
         float cursedEnergy = buffer.readFloat();
-        float bufferCharge = buffer.readFloat();
+        float focusCharge = buffer.readFloat();
         TechniqueStage stage = buffer.readEnum(TechniqueStage.class);
         boolean divergentFist = buffer.readBoolean();
         FightingStyle fightingStyle = buffer.readEnum(FightingStyle.class);
@@ -73,7 +73,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             steps.addAll(stepList);
             progress = Optional.of(new SorceryView.Progress(steps, new LinkedHashSet<>(featList), relicEaten, pathChosen, unseenProgress));
         }
-        return new SorceryStatePayload(entityId, new SorceryView(path, cursedEnergy, bufferCharge, stage, divergentFist, fightingStyle, progress));
+        return new SorceryStatePayload(entityId, new SorceryView(path, cursedEnergy, focusCharge, stage, divergentFist, fightingStyle, progress));
     }
 
     @Override

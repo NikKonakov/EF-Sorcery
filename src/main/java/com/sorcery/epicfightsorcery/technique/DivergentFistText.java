@@ -15,24 +15,24 @@ public final class DivergentFistText {
     private static final String PREFIX = "[hits] Divergent Fist";
 
     /** Why the technique did not fire on a hit. */
-    public static String notFired(DivergentFistRules.Plan plan, TechniqueStage stage, float buffer) {
+    public static String notFired(DivergentFistRules.Plan plan, TechniqueStage stage, float focus) {
         return switch (plan.verdict()) {
             case FIRES -> PREFIX + " fires.";
-            case EMPTY_BUFFER -> PREFIX + " did not fire: the Buffer is empty.";
+            case EMPTY_FOCUS -> PREFIX + " did not fire: the Focus is empty.";
             case NOT_A_FIST -> PREFIX + " did not fire: the hit was made with a weapon, and it is a fist technique.";
-            case NO_STAGE -> PREFIX + " did not fire: no technique stage yet. A fist hit with a full Buffer on a mob "
+            case NO_STAGE -> PREFIX + " did not fire: no technique stage yet. A fist hit with a full Focus on a mob "
                 + "that is fighting you earns Spark; for a test use /sorcery set stage spark.";
-            case BUFFER_TOO_LOW -> PREFIX + " did not fire: the Buffer was at " + percent(buffer) + "%, the stage "
-                + stage.id() + " needs " + percent(plan.bufferNeeded()) + "%. The hit was a plain charged hit.";
+            case FOCUS_TOO_LOW -> PREFIX + " did not fire: the Focus was at " + percent(focus) + "%, the stage "
+                + stage.id() + " needs " + percent(plan.focusNeeded()) + "%. The hit was a plain charged hit.";
             case ALREADY_FIRED -> PREFIX + ": another mob hit by the same swing. The technique fires once per swing; "
-                + "this hit took nothing from the Buffer.";
+                + "this hit took nothing from the Focus.";
         };
     }
 
     /** The fist has landed and the second impact is on its way. */
-    public static String armed(TechniqueStage stage, float bufferSpent, float bufferLeft, int delayTicks) {
-        return PREFIX + " fires (stage " + stage.id() + "): " + percent(bufferSpent) + "% of the Buffer spent, "
-            + percent(bufferLeft) + "% left. Second impact in " + delayTicks + " ticks (" + oneDecimal(delayTicks / 20.0F) + " s).";
+    public static String armed(TechniqueStage stage, float focusSpent, float focusLeft, int delayTicks) {
+        return PREFIX + " fires (stage " + stage.id() + "): " + percent(focusSpent) + "% of the Focus spent, "
+            + percent(focusLeft) + "% left. Second impact in " + delayTicks + " ticks (" + oneDecimal(delayTicks / 20.0F) + " s).";
     }
 
     /** The second impact has landed. {@code planned} is the damage before the target's armor. */

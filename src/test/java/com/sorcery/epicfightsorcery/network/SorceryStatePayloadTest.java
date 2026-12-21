@@ -33,7 +33,7 @@ class SorceryStatePayloadTest {
         SorceryData data = new SorceryData();
         data.awaken();
         data.setCursedEnergy(42.0F);
-        data.setBuffer(0.75F);
+        data.setFocus(0.75F);
         data.setTechniqueStage(TechniqueStage.CONTROL);
         data.unlockCeStep(CeStep.CE_GUARD);
         data.grantFeat(ResourceLocation.fromNamespaceAndPath("epicfight_sorcery", "ce_guard"));

@@ -5,7 +5,7 @@ import net.minecraft.client.KeyMapping;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import org.lwjgl.glfw.GLFW;
 
-/** The key a Sorcerer holds to charge the Buffer. Players can rebind it under Options > Controls. */
+/** The key a Sorcerer holds to charge the Focus. Players can rebind it under Options > Controls. */
 public final class ChargeKey {
 
     /**

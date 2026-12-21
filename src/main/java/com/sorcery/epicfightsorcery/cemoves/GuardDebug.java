@@ -90,7 +90,7 @@ public final class GuardDebug {
         }
 
         return GuardDebugText.checklist(name, patch.isEpicFightMode(), skillId, held, handProblem,
-            data.isSorcerer(), data.hasCeStep(CeStep.CE_GUARD), data.getBuffer());
+            data.isSorcerer(), data.hasCeStep(CeStep.CE_GUARD), data.getFocus());
     }
 
     /**

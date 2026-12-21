@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param path           the player's path
  * @param cursedEnergy   the cursed energy the player holds
- * @param buffer         the Buffer charge, 0 to 1 (the HUD bar)
+ * @param focus         the Focus charge, 0 to 1 (the HUD bar)
  * @param techniqueStage the stage on the technique ladder
  * @param divergentFist  true when the player's bare hands use the Divergent Fist moveset
  * @param fightingStyle  the fighting style of those bare hands; clients need it for every player
@@ -25,7 +25,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param progress       only for your own player: CE steps, feats, the relic flag, the path
  *                       choice flag and the "unseen progress" flag. Empty for other players.
  */
-public record SorceryView(SorceryPath path, float cursedEnergy, float buffer, TechniqueStage techniqueStage,
+public record SorceryView(SorceryPath path, float cursedEnergy, float focus, TechniqueStage techniqueStage,
                           boolean divergentFist, FightingStyle fightingStyle, Optional<Progress> progress) {
 
     /** The view of a player nothing is known about yet: a plain Human. */
@@ -71,6 +71,6 @@ public record SorceryView(SorceryPath path, float cursedEnergy, float buffer, Te
         if (progress.isPresent() || previous.progress.isEmpty()) {
             return this;
         }
-        return new SorceryView(path, cursedEnergy, buffer, techniqueStage, divergentFist, fightingStyle, previous.progress);
+        return new SorceryView(path, cursedEnergy, focus, techniqueStage, divergentFist, fightingStyle, previous.progress);
     }
 }

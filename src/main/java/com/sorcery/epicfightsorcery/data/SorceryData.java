@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.data;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -29,7 +30,7 @@ import net.minecraft.resources.ResourceLocation;
  * <ul>
  *   <li><b>Progress</b> (path, path choice, cursed energy, relic, CE steps, technique stage,
  *       feats, combat time, the book's "unseen progress" flag) is permanent: it survives death.</li>
- *   <li><b>Meters</b> (Buffer, Flow, Spark, Zone) are lost on death, see {@link #clearOnDeath}.</li>
+ *   <li><b>Meters</b> (Focus, Flow, Spark, Zone) are lost on death, see {@link #clearOnDeath}.</li>
  * </ul>
  * Both groups are saved with the player, so logging out and back in changes nothing.
  * <p>
@@ -58,7 +59,7 @@ public final class SorceryData {
     private boolean unseenProgress = true;
 
     // ---- Meters: cleared on death ----
-    private float buffer;
+    private float focus;
     private float flow;
     private float spark;
     private int zoneTicksLeft;
@@ -77,7 +78,7 @@ public final class SorceryData {
      */
     private SorceryData(SorceryPath path, boolean pathChosen, float cursedEnergy, boolean relicEaten, List<String> ceStepIds,
                         TechniqueStage techniqueStage, List<String> featIds, Map<String, Integer> combatTicksByStageId,
-                        boolean unseenProgress, float buffer, float flow, float spark, int zoneTicksLeft, int zoneChains,
+                        boolean unseenProgress, SavedFocus savedFocus, float flow, float spark, int zoneTicksLeft, int zoneChains,
                         int techniqueKills, FightingStyle fightingStyle) {
         this.path = path;
         this.pathChosen = pathChosen;
@@ -102,7 +103,8 @@ public final class SorceryData {
             }
         });
         this.unseenProgress = unseenProgress;
-        this.buffer = fraction(buffer);
+        // A save written before the meter was renamed holds the value under "buffer", see FOCUS_FIELDS.
+        this.focus = fraction(savedFocus.value());
         this.flow = fraction(flow);
         this.spark = fraction(spark);
         this.zoneTicksLeft = Math.max(0, zoneTicksLeft);
@@ -125,6 +127,38 @@ public final class SorceryData {
         Codec.STRING.xmap(id -> FightingStyle.byId(id).orElse(FightingStyle.DEFAULT), FightingStyle::id);
 
     /**
+     * A number that may be missing from the save. "Missing" is {@link Optional#empty}, and an
+     * empty value is not written at all. Focus uses it so that a save without the "focus" key
+     * can be told apart from a save that holds 0.
+     */
+    private static final Codec<Optional<Float>> MAYBE_FLOAT = Codec.FLOAT.xmap(Optional::of, value -> value.orElse(0.0F));
+
+    /**
+     * Focus as it stands in a save: under {@code "focus"}, or under the old key {@code "buffer"}
+     * in a save from before the rename.
+     */
+    private record SavedFocus(Optional<Float> focus, Optional<Float> savedAsBuffer) {
+        /** The new key wins; with neither key the meter is empty. */
+        float value() {
+            return focus.or(() -> savedAsBuffer).orElse(0.0F);
+        }
+    }
+
+    /**
+     * The two keys of Focus as one entry of {@link #CODEC}. A "map codec" is a codec for some
+     * keys of a map and not for a whole value: used inside a group it reads and writes its keys
+     * next to the group's other keys, so the save file looks the same as with two separate
+     * lines. They are one entry because a group holds at most 16, and the data has 17 keys.
+     * <p>
+     * An empty value is not written (it equals the default), which is why {@code "buffer"} is
+     * read but never written: the getter in {@link #CODEC} always leaves it empty.
+     */
+    private static final MapCodec<SavedFocus> FOCUS_FIELDS = RecordCodecBuilder.mapCodec(instance -> instance.group(
+        MAYBE_FLOAT.lenientOptionalFieldOf("focus", Optional.empty()).forGetter(SavedFocus::focus),
+        MAYBE_FLOAT.lenientOptionalFieldOf("buffer", Optional.<Float>empty()).forGetter(SavedFocus::savedAsBuffer)
+    ).apply(instance, SavedFocus::new));
+
+    /**
      * How the data is written to and read from the player's save file.
      * <p>
      * Each line names its key once, and that one name is used for both writing and reading. This
@@ -138,6 +172,10 @@ public final class SorceryData {
      * NeoForge also uses this codec to copy the data to the new player entity on respawn (it
      * writes and re-reads it), so a field that is missing here is lost on death as well as on
      * relog. {@code SorceryDataTest} fails if a field is left out.
+     * <p>
+     * One key is read but never written: {@code "buffer"}. Focus was called Buffer until
+     * December 2026 and was saved under that key. A save that has no {@code "focus"} key yet
+     * takes the value from {@code "buffer"}; the next save writes {@code "focus"} only.
      */
     public static final Codec<SorceryData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
         PATH_CODEC.lenientOptionalFieldOf("path", SorceryPath.HUMAN).forGetter(data -> data.path),
@@ -149,7 +187,7 @@ public final class SorceryData {
         Codec.STRING.listOf().lenientOptionalFieldOf("feats", List.of()).forGetter(SorceryData::featIds),
         Codec.unboundedMap(Codec.STRING, Codec.INT).lenientOptionalFieldOf("combat_ticks", Map.of()).forGetter(SorceryData::combatTicksByStageId),
         Codec.BOOL.lenientOptionalFieldOf("unseen_progress", true).forGetter(data -> data.unseenProgress),
-        Codec.FLOAT.lenientOptionalFieldOf("buffer", 0.0F).forGetter(data -> data.buffer),
+        FOCUS_FIELDS.forGetter(data -> new SavedFocus(Optional.of(data.focus), Optional.empty())),
         Codec.FLOAT.lenientOptionalFieldOf("flow", 0.0F).forGetter(data -> data.flow),
         Codec.FLOAT.lenientOptionalFieldOf("spark", 0.0F).forGetter(data -> data.spark),
         Codec.INT.lenientOptionalFieldOf("zone_ticks_left", 0).forGetter(data -> data.zoneTicksLeft),
@@ -417,14 +455,14 @@ public final class SorceryData {
     // =====================================================================
 
     /** The charge held for the next hit, from 0 (empty) to 1 (full). */
-    public float getBuffer() {
-        return buffer;
+    public float getFocus() {
+        return focus;
     }
 
-    public void setBuffer(float value) {
+    public void setFocus(float value) {
         float clamped = fraction(value);
-        if (buffer != clamped) {
-            buffer = clamped;
+        if (focus != clamped) {
+            focus = clamped;
             viewDirty = true;
         }
     }
@@ -471,11 +509,11 @@ public final class SorceryData {
     }
 
     /**
-     * What death costs: the Buffer, the Flow and Spark meters and an active Zone. All progress
+     * What death costs: the Focus, the Flow and Spark meters and an active Zone. All progress
      * stays. Called for the new player entity after a respawn.
      */
     public void clearOnDeath() {
-        setBuffer(0.0F);
+        setFocus(0.0F);
         setFlow(0.0F);
         setSpark(0.0F);
         setZone(0, 0);
@@ -498,7 +536,7 @@ public final class SorceryData {
         techniqueKills = 0;
         fightingStyle = FightingStyle.DEFAULT;
         unseenProgress = true;
-        buffer = 0.0F;
+        focus = 0.0F;
         flow = 0.0F;
         spark = 0.0F;
         zoneTicksLeft = 0;
@@ -527,7 +565,7 @@ public final class SorceryData {
         setFightingStyle(FightingStyle.BRACED);
         // A new player starts with "unseen progress" set, so the recognisable test value is "seen".
         markBookSeen();
-        setBuffer(0.75F);
+        setFocus(0.75F);
         setFlow(0.5F);
         setSpark(0.25F);
         setZone(100, 2);
@@ -542,7 +580,7 @@ public final class SorceryData {
         return viewDirty || progressDirty;
     }
 
-    /** True when the part every watcher gets (path, cursed energy, Buffer, stage) has changed. */
+    /** True when the part every watcher gets (path, cursed energy, Focus, stage) has changed. */
     public boolean needsViewSync() {
         return viewDirty;
     }
@@ -563,13 +601,13 @@ public final class SorceryData {
      *
      * @param withProgress true for the player's own client, which also gets CE steps, feats, the
      *                     relic flag, the path choice flag and the "unseen progress" flag. Other players
-     *                     get only: path, cursed energy, Buffer, stage and the Divergent Fist flag.
+     *                     get only: path, cursed energy, Focus, stage and the Divergent Fist flag.
      */
     public SorceryView toView(boolean withProgress) {
         Optional<SorceryView.Progress> progress = withProgress
             ? Optional.of(new SorceryView.Progress(ceSteps, feats, relicEaten, pathChosen, unseenProgress))
             : Optional.empty();
-        return new SorceryView(path, cursedEnergy, buffer, techniqueStage, usesDivergentFist(), fightingStyle, progress);
+        return new SorceryView(path, cursedEnergy, focus, techniqueStage, usesDivergentFist(), fightingStyle, progress);
     }
 
     // =====================================================================

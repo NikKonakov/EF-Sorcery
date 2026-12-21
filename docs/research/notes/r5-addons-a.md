@@ -41,10 +41,10 @@ Paths: AA = `addons/ArcaneSan_ascended_arts/src/main/java/net/arcane/ascended_ar
 - `BastardSwordPostureCharge` (WEAPON_PASSIVE, `gameasset/SwordCraftSkills.java:84-88`) listens to `EpicFightEventHooks.Animation.ATTACK_PHASE_END`, server only.
   - It flips the 1H/2H booleans with `container.getDataManager().setDataSync(...)` inside `container.runOnServer` (`skill/weaponpassive/BastardSwordPostureCharge.java:26-61`).
   - It then forces the moveset to re-evaluate with `serverExecutor.updateHeldItem(oldCap, oldCap, stack, stack, hand)` + `modifyLivingMotionByCurrentItem()` (`:64-70`).
-- **This is the template for a CE / Zone value**: register `SkillDataKey<Float>` (CE, Buffer) and `<Boolean>` (Zone) bound to your Sorcery skill class. Mutate them server-side with `setDataSync`, which syncs to the owner. Set the third arg true if other players must see it, e.g. for aura VFX.
+- **This is the template for a CE / Zone value**: register `SkillDataKey<Float>` (CE, Focus) and `<Boolean>` (Zone) bound to your Sorcery skill class. Mutate them server-side with `setDataSync`, which syncs to the owner. Set the third arg true if other players must see it, e.g. for aura VFX.
   - Neither addon adds a real resource. EF `Skill.Resource` is a closed Java enum (`EF skill/Skill.java:559+`), so CE cannot be a `Resource`. Use your own data key and gate in `canExecute`/`executeOnServer`.
 
-**Keybinds (AA)**: `MountainSplitterSkill` implements `ChargeableSkill`. It defines `getKeyMapping()`, hold/charge ticks, `startHolding/onStopHolding`, and client input dampening via `EpicFightClientEventHooks.Control.MAPPED_MOVEMENT_INPUT_UPDATE` (`skill/weaponinnate/MountainSplitterSkill.java:49-133`). It is useful for a held "Buffer" key, but it returns the vanilla `WEAPON_INNATE_SKILL` key. Neither addon registers a new key mapping.
+**Keybinds (AA)**: `MountainSplitterSkill` implements `ChargeableSkill`. It defines `getKeyMapping()`, hold/charge ticks, `startHolding/onStopHolding`, and client input dampening via `EpicFightClientEventHooks.Control.MAPPED_MOVEMENT_INPUT_UPDATE` (`skill/weaponinnate/MountainSplitterSkill.java:49-133`). It is useful for a held "Focus" key, but it returns the vanilla `WEAPON_INNATE_SKILL` key. Neither addon registers a new key mapping.
 
 ## 3. Animations, colliders, categories, movesets, conditionals
 - **Animations**: one static `build(AnimationBuilder)` that assigns `AnimationAccessor` fields via `builder.nextAccessor("biped/combat/...", acc -> new ComboAttackAnimation/DashAttackAnimation/AirSlashAnimation/GuardAnimation/...)` (AA `AscendedAnimations.java:222-800`; GS `SwordCraftAnimations.java:100-280`).
@@ -87,7 +87,7 @@ GS only; AA's mixin list is empty.
 - One base class with a static builder factory setting category and resource.
 - `skill_parameters/*.json` + `loadDatapackParameters` + `attribute_modifiers` for tunable numbers. Use `getTooltipArgsOfScreen` for tooltips.
 - Epic Skills `SkillTreeProvider` with parents and unlock conditions for Spark→Maximum (an optional dependency; guard with `ModList.isLoaded`).
-- `SkillDataKey` registry + `setDataSync` from the server for CE/Buffer/Zone, and `ProviderConditional` DATA_KEY/CUSTOM for state-driven movesets, plus GS's forced cap refresh.
+- `SkillDataKey` registry + `setDataSync` from the server for CE/Focus/Zone, and `ProviderConditional` DATA_KEY/CUSTOM for state-driven movesets, plus GS's forced cap refresh.
 - EF hook bus (`EpicFightEventHooks.*` via `eventListener.registerEvent(..., this)` in `onInitiate`) so listeners auto-unbind with the skill.
 - `MODIFY_SKILL_BUILDER` to add your categories to vanilla skills (emergency escape, guard motions) instead of mixins.
 - `ChargeableSkill` for hold-to-charge; the hit-confirm `reserveAnimation` chain for Black Flash follow-ups.

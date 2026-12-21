@@ -8,6 +8,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.ce.HitReport;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
@@ -55,7 +56,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery set stage &lt;none|spark|control|mastery|maximum&gt; [player]
  * /sorcery set style &lt;divergent|itadori|todo|mahito&gt; [player]   the fighting style of a Sorcerer's bare hands
  * /sorcery set ce &lt;amount&gt; [player]
- * /sorcery set buffer|flow|spark &lt;0..1&gt; [player]
+ * /sorcery set focus|flow|spark &lt;0..1&gt; [player]
  * /sorcery set zone &lt;seconds&gt; [player]
  * /sorcery feat grant &lt;id&gt; [player]                grants a feat of the registry: toast, "!", and its step or stage opens
  * /sorcery feat revoke &lt;id&gt; [player]               takes a feat back; what it opened stays open
@@ -164,9 +165,9 @@ public final class SorceryCommand {
                 .then(Commands.literal("ce").then(targeted(
                     Commands.argument("amount", FloatArgumentType.floatArg(0.0F)),
                     SorceryCommand::setCursedEnergy)))
-                .then(Commands.literal("buffer").then(targeted(
+                .then(Commands.literal("focus").then(targeted(
                     Commands.argument("value", FloatArgumentType.floatArg(0.0F, 1.0F)),
-                    SorceryCommand::setBuffer)))
+                    SorceryCommand::setFocus)))
                 .then(Commands.literal("flow").then(targeted(
                     Commands.argument("value", FloatArgumentType.floatArg(0.0F, 1.0F)),
                     SorceryCommand::setFlow)))
@@ -262,8 +263,14 @@ public final class SorceryCommand {
         }
         lines.add("Combat minutes: " + String.join(", ", minutes));
 
-        lines.add("Buffer: " + percent(data.getBuffer()) + "  Flow: " + percent(data.getFlow())
-            + "  Spark: " + percent(data.getSpark()));
+        // Two lines on purpose: Focus (the bar the player sees) and Flow (hidden) have similar names.
+        float holdLeft = FocusCharge.holdSecondsLeft(target);
+        lines.add("Focus (charge for the next hit): " + percent(data.getFocus())
+            + (data.getFocus() > 0.0F
+                ? (holdLeft > 0.0F ? ", keeps its level for " + oneDecimal(holdLeft) + " more s" : ", leaking")
+                : "")
+            + " (focus.holdSeconds = " + oneDecimal(SorceryConfig.FOCUS_HOLD_SECONDS.get().floatValue()) + ")");
+        lines.add("Hidden meters: Flow " + percent(data.getFlow()) + ", Spark " + percent(data.getSpark()));
         lines.add(data.isInZone()
             ? "Zone: " + oneDecimal(data.getZoneTicksLeft() / 20.0F) + " s left, chains " + data.getZoneChains()
             : "Zone: not active");
@@ -343,16 +350,18 @@ public final class SorceryCommand {
 
     /** One sentence for the tester: what Divergent Fist does at this stage, with the numbers of the config. */
     private static String whatTheStageDoes(TechniqueStage stage) {
-        long sparkPercent = Math.round(SorceryConfig.DIVERGENT_SPARK_MIN_BUFFER.get() * 100.0);
-        long controlPercent = Math.round(SorceryConfig.DIVERGENT_CONTROL_BUFFER_COST.get() * 100.0);
+        long sparkPercent = Math.round(SorceryConfig.DIVERGENT_SPARK_MIN_FOCUS.get() * 100.0);
+        long controlPercent = Math.round(SorceryConfig.DIVERGENT_CONTROL_FOCUS_COST.get() * 100.0);
+        long sparkCostPercent = Math.round(SorceryConfig.DIVERGENT_SPARK_FOCUS_COST.get() * 100.0);
         // What the technique is: the same at every stage that fires it.
         String secondImpact = " The second impact comes " + oneDecimal(SorceryConfig.DIVERGENT_DELAY_SECONDS.get().floatValue())
             + " s after the punch, deals " + oneDecimal(SorceryConfig.DIVERGENT_IMPACT_DAMAGE.get().floatValue())
             + " damage and stuns for " + oneDecimal(SorceryConfig.DIVERGENT_STUN_SECONDS.get().floatValue()) + " s.";
         return switch (stage) {
-            case NONE -> "Divergent Fist does not fire; a hit spends the whole Buffer for damage only.";
-            case SPARK -> "Divergent Fist fires on a fist hit with the Buffer at " + sparkPercent + "% or more, and takes all of it." + secondImpact;
-            case CONTROL -> "Divergent Fist fires on a fist hit with the Buffer at " + controlPercent + "% or more, and takes only " + controlPercent + "%." + secondImpact;
+            case NONE -> "Divergent Fist does not fire; a hit spends the whole Focus for damage only.";
+            case SPARK -> "Divergent Fist fires on a fist hit with the Focus at " + sparkPercent + "% or more, and takes "
+                + (sparkCostPercent >= 100 ? "all of it." : sparkCostPercent + "% of it.") + secondImpact;
+            case CONTROL -> "Divergent Fist fires on a fist hit with the Focus at " + controlPercent + "% or more, and takes only " + controlPercent + "%." + secondImpact;
             case MASTERY, MAXIMUM -> "This stage is not built yet: Divergent Fist works as at Control." + secondImpact;
         };
     }
@@ -364,10 +373,10 @@ public final class SorceryCommand {
         return 1;
     }
 
-    private static int setBuffer(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+    private static int setFocus(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         float value = FloatArgumentType.getFloat(context, "value");
-        SorceryPlayers.get(target).setBuffer(value);
-        say(context, "Buffer of " + name(target) + " set to " + percent(value) + ".");
+        SorceryPlayers.get(target).setFocus(value);
+        say(context, "Focus of " + name(target) + " set to " + percent(value) + ".");
         return 1;
     }
 
@@ -463,7 +472,7 @@ public final class SorceryCommand {
 
     /**
      * The guard check: answers whether the player can block right now and whether CE Guard will
-     * pay, line by line, and switches on chat lines for that player's guards, blocks and Buffer
+     * pay, line by line, and switches on chat lines for that player's guards, blocks and Focus
      * payments. Made for testing CE Guard, where nothing else on screen shows that it ran.
      */
     private static int debugGuard(CommandContext<CommandSourceStack> context, ServerPlayer target) {
@@ -484,7 +493,7 @@ public final class SorceryCommand {
     private static int debugHits(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         boolean on = HitReport.toggleDebug(target);
         say(context, on
-            ? name(target) + " now gets a chat line for every melee hit: damage, what the Buffer added, cursed energy before and after. Run the command again to switch it off."
+            ? name(target) + " now gets a chat line for every melee hit: damage, what the Focus added, cursed energy before and after. Run the command again to switch it off."
             : "The chat line for every melee hit is off for " + name(target) + ".");
         return 1;
     }

@@ -86,12 +86,48 @@ class SorceryDataTest {
     }
 
     @Test
+    void aSaveFromBeforeTheRenameKeepsItsFocus() {
+        // Focus was called Buffer and saved under "buffer" until December 2026.
+        JsonObject oldSave = new JsonObject();
+        oldSave.addProperty("path", "sorcerer");
+        oldSave.addProperty("buffer", 0.75F);
+
+        SorceryData loaded = SorceryData.CODEC.parse(JsonOps.INSTANCE, oldSave).getOrThrow();
+
+        assertEquals(0.75F, loaded.getFocus());
+    }
+
+    @Test
+    void theNewKeyWinsOverTheOldOneAndTheOldOneIsNotWrittenAgain() {
+        JsonObject save = new JsonObject();
+        save.addProperty("buffer", 0.75F);
+        save.addProperty("focus", 0.25F);
+
+        SorceryData loaded = SorceryData.CODEC.parse(JsonOps.INSTANCE, save).getOrThrow();
+        JsonObject written = SorceryData.CODEC.encodeStart(JsonOps.INSTANCE, loaded).getOrThrow().getAsJsonObject();
+
+        assertEquals(0.25F, loaded.getFocus());
+        assertTrue(written.has("focus"), "Focus is saved under the key 'focus'");
+        assertFalse(written.has("buffer"), "the old key 'buffer' is only read, never written");
+    }
+
+    @Test
+    void aBrokenOldKeyDoesNotLockThePlayerOut() {
+        JsonObject save = new JsonObject();
+        save.addProperty("buffer", "not a number");
+
+        SorceryData loaded = SorceryData.CODEC.parse(JsonOps.INSTANCE, save).getOrThrow();
+
+        assertEquals(0.0F, loaded.getFocus());
+    }
+
+    @Test
     void brokenValuesInASaveFallBackInsteadOfFailing() {
         JsonObject save = new JsonObject();
         save.addProperty("path", "a_path_from_the_future");
         save.addProperty("cursed_energy", "not a number");
         save.addProperty("technique_stage", "a_stage_from_the_future");
-        save.addProperty("buffer", 7.5F);
+        save.addProperty("focus", 7.5F);
         save.addProperty("flow", -3.0F);
         save.addProperty("zone_chains", 3);
 
@@ -100,7 +136,7 @@ class SorceryDataTest {
         assertEquals(SorceryPath.HUMAN, loaded.getPath());
         assertEquals(0.0F, loaded.getCursedEnergy());
         assertEquals(TechniqueStage.NONE, loaded.getTechniqueStage());
-        assertEquals(1.0F, loaded.getBuffer(), "a meter above 100% is cut to 100%");
+        assertEquals(1.0F, loaded.getFocus(), "a meter above 100% is cut to 100%");
         assertEquals(0.0F, loaded.getFlow(), "a meter below 0% is raised to 0%");
         assertEquals(0, loaded.getZoneChains(), "chains without a running Zone make no sense");
     }
@@ -126,7 +162,7 @@ class SorceryDataTest {
         SorceryData afterDeath = saveAndLoad(data);
         afterDeath.clearOnDeath();
 
-        assertEquals(0.0F, afterDeath.getBuffer());
+        assertEquals(0.0F, afterDeath.getFocus());
         assertEquals(0.0F, afterDeath.getFlow());
         assertEquals(0.0F, afterDeath.getSpark());
         assertFalse(afterDeath.isInZone());
@@ -202,11 +238,11 @@ class SorceryDataTest {
     void metersStayBetweenZeroAndOne() {
         SorceryData data = new SorceryData();
 
-        data.setBuffer(5.0F);
+        data.setFocus(5.0F);
         data.setFlow(-1.0F);
         data.setSpark(Float.NaN);
 
-        assertEquals(1.0F, data.getBuffer());
+        assertEquals(1.0F, data.getFocus());
         assertEquals(0.0F, data.getFlow());
         assertEquals(0.0F, data.getSpark());
     }
@@ -340,7 +376,7 @@ class SorceryDataTest {
         assertTrue(forOthers.progress().isEmpty());
         assertEquals(SorceryPath.SORCERER, forOthers.path());
         assertEquals(data.getCursedEnergy(), forOthers.cursedEnergy());
-        assertEquals(data.getBuffer(), forOthers.buffer());
+        assertEquals(data.getFocus(), forOthers.focus());
         assertEquals(data.getTechniqueStage(), forOthers.techniqueStage());
         assertTrue(forOthers.divergentFist());
 

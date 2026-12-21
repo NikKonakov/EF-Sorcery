@@ -75,7 +75,7 @@ public class EpicFightSorcery {
         // Milestone M7: the Sorcery book's two packets and the server-side path choice.
         SorceryBook.init(modEventBus);
 
-        // Milestone M6: CE Guard (step 6.1), the Buffer pays the stamina of an Epic Fight block.
+        // Milestone M6: CE Guard (step 6.1), the Focus pays the stamina of an Epic Fight block.
         CeGuard.init();
         // PLACEHOLDER until the Divergent Fist moveset has its own guard clips: a Sorcerer can
         // hold Epic Fight's guard with bare hands or a plain item, shown with Epic Fight's greatsword guard clips.

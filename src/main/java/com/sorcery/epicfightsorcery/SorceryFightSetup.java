@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery;
 
-import com.sorcery.epicfightsorcery.ce.BufferCharge;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
@@ -19,11 +19,11 @@ final class SorceryFightSetup {
         CombatTracker.register(NeoForge.EVENT_BUS);
         // Step 2.4: cursed energy from hits, and its slow regeneration out of combat.
         CursedEnergy.register(NeoForge.EVENT_BUS);
-        // Step 2.6: charging the Buffer, its leak, and the charged hit.
-        BufferCharge.register(NeoForge.EVENT_BUS);
+        // Step 2.6: charging the Focus, its leak, and the charged hit.
+        FocusCharge.register(NeoForge.EVENT_BUS);
         // Steps 3.2, 3.3 and the Control stage of 6.3: Divergent Fist's second impact. It is switched
         // on here, with the fight rules, because the charged hit above asks it how much of the
-        // Buffer a hit takes.
+        // Focus a hit takes.
         DivergentFist.register(NeoForge.EVENT_BUS);
         // A testing tool, not a game feature: the training dummy of /sorcery debug dummy reports
         // the hits, second impacts and stuns it takes.

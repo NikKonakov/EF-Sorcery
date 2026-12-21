@@ -15,8 +15,8 @@ import net.minecraft.world.entity.HumanoidArm;
  * The mod's part of the HUD: two labelled bars left of the hotbar (design doc section 11,
  * roadmap step 2.5, reworked after the author's review of milestone M2).
  * <p>
- * The upper bar is the cursed energy a Sorcerer holds, "CE 57/100". The lower bar is the Buffer,
- * the part already charged for the next hit, "Buffer 85%". Holding the Charge key moves cursed
+ * The upper bar is the cursed energy a Sorcerer holds, "CE 57/100". The lower bar is the Focus,
+ * the part already charged for the next hit, "Focus 85%". Holding the Charge key moves cursed
  * energy from the upper bar into the lower one, and a hit empties the lower one. A small light
  * mark on the upper bar shows the reserve the pool creeps back to out of combat.
  * <p>
@@ -36,14 +36,14 @@ public final class CeHud {
     private static final int FRAME_COLOR = 0xFF000000;
     /** Tunes the empty part of a bar. */
     private static final int EMPTY_COLOR = 0xFF1E1E2A;
-    /** Tunes the cursed energy bar: violet, so it cannot be mixed up with the Buffer. */
+    /** Tunes the cursed energy bar: violet, so it cannot be mixed up with the Focus. */
     private static final int CE_COLOR = 0xFF7A4DE0;
     /** Tunes the reserve mark on the cursed energy bar's frame. */
     private static final int RESERVE_MARK_COLOR = 0xFFE0D4FF;
-    /** Tunes the Buffer bar while it is charging. */
-    private static final int BUFFER_COLOR = 0xFF2F7BEA;
-    /** Tunes the Buffer bar when it is completely full, so "ready" stands out. */
-    private static final int BUFFER_FULL_COLOR = 0xFF21B6E8;
+    /** Tunes the Focus bar while it is charging. */
+    private static final int FOCUS_COLOR = 0xFF2F7BEA;
+    /** Tunes the Focus bar when it is completely full, so "ready" stands out. */
+    private static final int FOCUS_FULL_COLOR = 0xFF21B6E8;
     /** Tunes the labels: white, drawn with the font's usual dark shadow. */
     private static final int TEXT_COLOR = 0xFFFFFFFF;
 
@@ -96,13 +96,13 @@ public final class CeHud {
             CeHudLayout.wholeNumber(view.cursedEnergy()), CeHudLayout.wholeNumber(capacity));
         drawLabel(graphics, minecraft.font, ceLabel, x, ceY, width);
 
-        // ---- The Buffer bar ----
-        int bufferY = CeHudLayout.bufferY(graphics.guiHeight());
-        int bufferFilled = CeHudLayout.filledPixels(view.buffer(), innerWidth);
-        drawBar(graphics, x, bufferY, width, bufferFilled, bufferFilled == innerWidth ? BUFFER_FULL_COLOR : BUFFER_COLOR);
+        // ---- The Focus bar ----
+        int focusY = CeHudLayout.focusY(graphics.guiHeight());
+        int focusFilled = CeHudLayout.filledPixels(view.focus(), innerWidth);
+        drawBar(graphics, x, focusY, width, focusFilled, focusFilled == innerWidth ? FOCUS_FULL_COLOR : FOCUS_COLOR);
 
-        Component bufferLabel = Component.translatable("hud.epicfight_sorcery.buffer", CeHudLayout.percent(view.buffer()));
-        drawLabel(graphics, minecraft.font, bufferLabel, x, bufferY, width);
+        Component focusLabel = Component.translatable("hud.epicfight_sorcery.focus", CeHudLayout.percent(view.focus()));
+        drawLabel(graphics, minecraft.font, focusLabel, x, focusY, width);
     }
 
     /** One bar: a black frame, a dark inside, and the fill growing from the left. */

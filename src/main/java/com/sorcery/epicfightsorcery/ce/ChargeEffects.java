@@ -14,34 +14,34 @@ import net.minecraft.world.entity.LivingEntity;
  * <p>
  * What it shows:
  * <ul>
- *   <li>while a Sorcerer charges the Buffer: a purple aura around the body, with particles
+ *   <li>while a Sorcerer charges the Focus: a purple aura around the body, with particles
  *       pulled toward the fists;</li>
- *   <li>the moment the Buffer becomes full: a burst of sparks at the fists, then small blue
+ *   <li>the moment the Focus becomes full: a burst of sparks at the fists, then small blue
  *       flames for as long as the key is held;</li>
  *   <li>the stance on entering battle mode: the same aura while the Sorcerer stands still,
  *       and one strong pull of particles to the fists when the charge is given;</li>
- *   <li>a charged hit that lands: a burst on the target, bigger for a fuller Buffer.</li>
+ *   <li>a charged hit that lands: a burst on the target, bigger for a fuller Focus.</li>
  * </ul>
  * Everything is sent by the server ({@code ServerLevel.sendParticles}), so the player and
  * everybody within 32 blocks see the same thing, and the client needs no code and no packet of
  * the mod's own. That is also why it is plain: the server can only say "these particles, here".
  * <p>
  * The five methods are the five moments. Whoever replaces this class keeps the calls in
- * {@link BufferCharge} and {@link HitReport} and changes what they do.
+ * {@link FocusCharge} and {@link HitReport} and changes what they do.
  */
 public final class ChargeEffects {
     private ChargeEffects() {}
 
     /** Tunes how often the aura is sent while charging: every this many ticks. */
     private static final int AURA_INTERVAL_TICKS = 2;
-    /** Tunes how often the flames of a full, held Buffer are sent. */
+    /** Tunes how often the flames of a full, held Focus are sent. */
     private static final int FULL_INTERVAL_TICKS = 4;
     /** Tunes how far in front of the body the fists are taken to be, in blocks. */
     private static final double FIST_FORWARD = 0.4;
     /** Tunes the height of the fists above the feet, in blocks. */
     private static final double FIST_HEIGHT = 1.0;
 
-    /** One tick of holding the Charge key, with what that tick did to the Buffer. */
+    /** One tick of holding the Charge key, with what that tick did to the Focus. */
     public static void charging(ServerPlayer player, CeModel.ChargeLook look) {
         if (look == CeModel.ChargeLook.NONE || hidden(player)) {
             return;
@@ -62,7 +62,7 @@ public final class ChargeEffects {
                 send(level, ParticleTypes.ELECTRIC_SPARK, fistX(player), fistY(player), fistZ(player), 24, 0.2, 0.2, 0.2, 0.4);
             case FULL -> {
                 if (player.tickCount % FULL_INTERVAL_TICKS == 0) {
-                    // Blue, like the Buffer bar: the charge is held and ready.
+                    // Blue, like the Focus bar: the charge is held and ready.
                     send(level, ParticleTypes.SOUL_FIRE_FLAME, fistX(player), fistY(player), fistZ(player), 2, 0.15, 0.1, 0.15, 0.01);
                 }
             }
@@ -72,13 +72,13 @@ public final class ChargeEffects {
 
     /**
      * One tick of the stance's wind-up: a Sorcerer entered battle mode and stands still, and the
-     * stance is about to charge the Buffer. It looks like charging with the key.
+     * stance is about to charge the Focus. It looks like charging with the key.
      */
     public static void stanceWindup(ServerPlayer player) {
         charging(player, CeModel.ChargeLook.CHARGING);
     }
 
-    /** The stance is complete and the Buffer took its small charge. */
+    /** The stance is complete and the Focus took its small charge. */
     public static void stanceCharged(ServerPlayer player) {
         if (hidden(player)) {
             return;
@@ -89,15 +89,15 @@ public final class ChargeEffects {
     }
 
     /**
-     * A hit that spent the Buffer has landed on {@code target}.
+     * A hit that spent the Focus has landed on {@code target}.
      *
-     * @param bufferSpent how full the Buffer was, 0 to 1; a fuller one makes a bigger burst
+     * @param focusSpent how full the Focus was, 0 to 1; a fuller one makes a bigger burst
      */
-    public static void chargedHit(LivingEntity target, float bufferSpent) {
+    public static void chargedHit(LivingEntity target, float focusSpent) {
         if (!(target.level() instanceof ServerLevel level)) {
             return;
         }
-        float share = Math.max(0.0F, Math.min(1.0F, bufferSpent));
+        float share = Math.max(0.0F, Math.min(1.0F, focusSpent));
         double x = target.getX();
         double y = target.getY() + target.getBbHeight() * 0.5;
         double z = target.getZ();

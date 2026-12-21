@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** Where the cursed energy bar and the Buffer bar sit and how far they are filled. */
+/** Where the cursed energy bar and the Focus bar sit and how far they are filled. */
 class CeHudLayoutTest {
 
     /** A 1280 x 720 window at GUI scale 3 is 427 x 240 GUI pixels; the hotbar runs from x 122 to 304. */
@@ -64,10 +64,10 @@ class CeHudLayoutTest {
     @Test
     void theTwoBarsTogetherAreAsTallAsTheHotbarAndDoNotOverlap() {
         int ceTop = CeHudLayout.cursedEnergyY(GUI_HEIGHT);
-        int bufferTop = CeHudLayout.bufferY(GUI_HEIGHT);
-        assertEquals(ceTop + CeHudLayout.BAR_HEIGHT, bufferTop);
-        assertEquals(GUI_HEIGHT - 1, bufferTop + CeHudLayout.BAR_HEIGHT);
-        assertEquals(22, bufferTop + CeHudLayout.BAR_HEIGHT - ceTop);
+        int focusTop = CeHudLayout.focusY(GUI_HEIGHT);
+        assertEquals(ceTop + CeHudLayout.BAR_HEIGHT, focusTop);
+        assertEquals(GUI_HEIGHT - 1, focusTop + CeHudLayout.BAR_HEIGHT);
+        assertEquals(22, focusTop + CeHudLayout.BAR_HEIGHT - ceTop);
     }
 
     // ---------------------------------------------------------------
@@ -134,7 +134,7 @@ class CeHudLayoutTest {
     }
 
     @Test
-    void theBufferIsShownAsAPercentageThatNeverLiesAboutEmptyOrFull() {
+    void theFocusIsShownAsAPercentageThatNeverLiesAboutEmptyOrFull() {
         assertEquals(0, CeHudLayout.percent(0.0F));
         assertEquals(1, CeHudLayout.percent(0.001F));
         assertEquals(50, CeHudLayout.percent(0.5F));
@@ -145,7 +145,7 @@ class CeHudLayoutTest {
 
     @Test
     void aLabelIsCenteredAndLeftOutWhenTheBarIsTooNarrowForIt() {
-        // "Buffer 100%" is about 60 pixels wide in Minecraft's font.
+        // "Focus 100%" is about 60 pixels wide in Minecraft's font.
         assertTrue(CeHudLayout.textFits(60, CeHudLayout.MAX_WIDTH));
         assertFalse(CeHudLayout.textFits(60, 36));
         assertEquals(100 + 6, CeHudLayout.textX(100, 72, 60));

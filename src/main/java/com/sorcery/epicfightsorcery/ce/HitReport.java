@@ -19,17 +19,17 @@ import net.minecraft.world.entity.LivingEntity;
  * Two things, both server-side:
  * <ul>
  *   <li>Always: a short line above the hotbar when a charged hit lands, with the damage and how
- *       much of it the Buffer added. It is a stand-in until the presentation side gives a
+ *       much of it the Focus added. It is a stand-in until the presentation side gives a
  *       charged hit its own flash, sound and particles.</li>
  *   <li>With {@code /sorcery debug hits} switched on: one chat line for every melee hit, charged
- *       or not, with the damage, the Buffer and the cursed energy before and after.</li>
+ *       or not, with the damage, the Focus and the cursed energy before and after.</li>
  * </ul>
  */
 public final class HitReport {
     private HitReport() {}
 
     /** What a charge did, remembered from just before the hit until just after it. */
-    private record Charged(float bufferSpent, float extraDamage, CeModel.Carrier carrier, long gameTime) {}
+    private record Charged(float focusSpent, float extraDamage, CeModel.Carrier carrier, long gameTime) {}
 
     /**
      * One entry per player, between the "before" and the "after" event of the same hit. Both
@@ -37,9 +37,9 @@ public final class HitReport {
      */
     private static final Map<ServerPlayer, Charged> PENDING = new WeakHashMap<>();
 
-    /** Called by {@link BufferCharge} at the moment a hit spends the Buffer. */
-    static void charged(ServerPlayer player, float bufferSpent, float extraDamage, CeModel.Carrier carrier) {
-        PENDING.put(player, new Charged(bufferSpent, extraDamage, carrier, player.level().getGameTime()));
+    /** Called by {@link FocusCharge} at the moment a hit spends the Focus. */
+    static void charged(ServerPlayer player, float focusSpent, float extraDamage, CeModel.Carrier carrier) {
+        PENDING.put(player, new Charged(focusSpent, extraDamage, carrier, player.level().getGameTime()));
     }
 
     /**
@@ -58,10 +58,10 @@ public final class HitReport {
 
         if (charged != null) {
             // Temporary stand-in for the presentation side's hit effect.
-            ChargeEffects.chargedHit(target, charged.bufferSpent());
+            ChargeEffects.chargedHit(target, charged.focusSpent());
             // "true" puts the line above the hotbar instead of into the chat.
             player.displayClientMessage(Component.translatable("message.epicfight_sorcery.charged_hit",
-                oneDecimal(damage), oneDecimal(charged.extraDamage()), percent(charged.bufferSpent())), true);
+                oneDecimal(damage), oneDecimal(charged.extraDamage()), percent(charged.focusSpent())), true);
         }
 
         if (player.getData(SorceryAttachments.DEBUG_HITS)) {
@@ -90,11 +90,11 @@ public final class HitReport {
                 .append(" (Reinforcement). ");
         }
         if (charged != null) {
-            line.append("Charged: Buffer ").append(percent(charged.bufferSpent())).append("% spent, +")
+            line.append("Charged: Focus ").append(percent(charged.focusSpent())).append("% spent, +")
                 .append(oneDecimal(charged.extraDamage())).append(" added before the move's own multiplier (")
                 .append(carrierName(charged.carrier())).append("). ");
         } else {
-            line.append("Not charged: the Buffer was empty. ");
+            line.append("Not charged: the Focus was empty. ");
         }
         line.append("Cursed energy ").append(oneDecimal(ceBefore)).append(" -> ").append(oneDecimal(ceAfter)).append(". ");
         // The combat label and the regeneration rule follow this answer.

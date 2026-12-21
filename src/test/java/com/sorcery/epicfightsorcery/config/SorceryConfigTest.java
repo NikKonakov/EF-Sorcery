@@ -33,17 +33,19 @@ class SorceryConfigTest {
         // Added by step 2.1 (CE maths). Not in the design doc's section 12 yet; first guesses.
         keys.put("ce.capacity", null);
         keys.put("ce.reserve", null);
-        keys.put("buffer.leakPerSecond", null);
-        keys.put("buffer.chargeSpeedInCombat", null);
+        keys.put("focus.leakPerSecond", null);
+        // The author's word of Dec 21: a charged Focus keeps its level for 20 seconds before it leaks.
+        keys.put("focus.holdSeconds", 20.0);
+        keys.put("focus.chargeSpeedInCombat", null);
         // Added by step 2.1 as well.
-        keys.put("buffer.chargeSpeedOutOfCombat", null);
-        keys.put("buffer.ceCostFull", null);
+        keys.put("focus.chargeSpeedOutOfCombat", null);
+        keys.put("focus.ceCostFull", null);
         // Added by step 2.6 (charged hit).
-        keys.put("buffer.chargedHitDamage", null);
+        keys.put("focus.chargedHitDamage", null);
         // Added after the author's play-test of milestone M2: the stance on entering battle mode.
-        keys.put("buffer.battleModeCharge", null);
-        keys.put("buffer.battleModeWindupSeconds", null);
-        keys.put("buffer.battleModeSlow", null);
+        keys.put("focus.battleModeCharge", null);
+        keys.put("focus.battleModeWindupSeconds", null);
+        keys.put("focus.battleModeSlow", null);
         // Added by step 2.2 (combat tracker). Not in the design doc's section 12 yet; first guesses.
         keys.put("combat.nearRadius", null);
         keys.put("combat.memorySeconds", null);
@@ -73,8 +75,10 @@ class SorceryConfigTest {
         // section 12 yet. The Control price of 0.2 is the author's own example, so it is checked.
         keys.put("divergent.impactDamage", null);
         keys.put("divergent.impactStunSeconds", null);
-        keys.put("divergent.sparkMinBuffer", null);
-        keys.put("divergent.controlBufferCost", 0.2);
+        keys.put("divergent.sparkMinFocus", null);
+        keys.put("divergent.controlFocusCost", 0.2);
+        // Every stage's price is a config value (the author's word of Dec 21). 1.0 = Spark spends all, his rule of Dec 20.
+        keys.put("divergent.sparkFocusCost", 1.0);
         // Added with the bare-hand fighting styles (the author's request of Dec 20). Not in the
         // design doc; all nine are first guesses.
         keys.put("style.itadori.attackSpeed", null);
@@ -111,7 +115,7 @@ class SorceryConfigTest {
         keys.put("reinforcement.fistDamageBonus", null);
         keys.put("reinforcement.fistDamageMultiplier", null);
         // Added by step 6.1 (CE Guard). Not in the design doc's section 12 yet; a first guess.
-        keys.put("guard.staminaPerFullBuffer", null);
+        keys.put("guard.staminaPerFullFocus", null);
         return keys;
     }
 
@@ -151,19 +155,19 @@ class SorceryConfigTest {
         // The plain fist was made stronger and the charge weaker (the author's play-test of
         // milestone M2). The charge must stay the bigger part, or charging is not worth its
         // cursed energy.
-        assertTrue(SorceryConfig.BUFFER_CHARGED_HIT_DAMAGE.getDefault() > SorceryConfig.REINFORCEMENT_FIST_DAMAGE_BONUS.getDefault());
+        assertTrue(SorceryConfig.FOCUS_CHARGED_HIT_DAMAGE.getDefault() > SorceryConfig.REINFORCEMENT_FIST_DAMAGE_BONUS.getDefault());
     }
 
     @Test
     void chargingIsFasterInCombatThanOutOfCombat() {
         // Design doc section 4: "Charging speed: faster in combat than out of combat."
-        assertTrue(SorceryConfig.BUFFER_CHARGE_SPEED_IN_COMBAT.getDefault() > SorceryConfig.BUFFER_CHARGE_SPEED_OUT_OF_COMBAT.getDefault());
+        assertTrue(SorceryConfig.FOCUS_CHARGE_SPEED_IN_COMBAT.getDefault() > SorceryConfig.FOCUS_CHARGE_SPEED_OUT_OF_COMBAT.getDefault());
     }
 
     @Test
     void theReserveIsEnoughForOneChargedHitAndFitsIntoThePool() {
         // Design doc section 3: a relic gives "a small permanent CE reserve: enough for one charged hit".
-        assertTrue(SorceryConfig.CE_RESERVE.getDefault() >= SorceryConfig.BUFFER_CE_COST_FULL.getDefault());
+        assertTrue(SorceryConfig.CE_RESERVE.getDefault() >= SorceryConfig.FOCUS_CE_COST_FULL.getDefault());
         assertTrue(SorceryConfig.CE_RESERVE.getDefault() <= SorceryConfig.CE_CAPACITY.getDefault());
     }
 
@@ -175,9 +179,9 @@ class SorceryConfigTest {
 
     @Test
     void controlIsCheaperThanSpark() {
-        // The author's wording of Dec 20: Spark puts the whole Buffer into the hit, the next
+        // The author's wording of Dec 20: Spark puts the whole Focus into the hit, the next
         // stage works the same for a part of it.
-        assertTrue(SorceryConfig.DIVERGENT_CONTROL_BUFFER_COST.getDefault() < SorceryConfig.DIVERGENT_SPARK_MIN_BUFFER.getDefault());
+        assertTrue(SorceryConfig.DIVERGENT_CONTROL_FOCUS_COST.getDefault() < SorceryConfig.DIVERGENT_SPARK_MIN_FOCUS.getDefault());
     }
 
     @Test

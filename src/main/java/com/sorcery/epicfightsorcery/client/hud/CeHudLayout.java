@@ -6,7 +6,7 @@ package com.sorcery.epicfightsorcery.client.hud;
  * game window.
  * <p>
  * The bars lie flat, one above the other, left of the hotbar, and together they are as tall as
- * the hotbar. The upper one is the cursed energy a Sorcerer holds; the lower one is the Buffer,
+ * the hotbar. The upper one is the cursed energy a Sorcerer holds; the lower one is the Focus,
  * the part already charged for the next hit. Each is wide enough to carry its own label.
  * <p>
  * They are always on the left. The right side is busy in Epic Fight's battle mode, where the
@@ -68,11 +68,11 @@ public final class CeHudLayout {
 
     /** The top edge of the upper bar, the cursed energy. */
     public static int cursedEnergyY(int guiHeight) {
-        return bufferY(guiHeight) - BAR_HEIGHT;
+        return focusY(guiHeight) - BAR_HEIGHT;
     }
 
-    /** The top edge of the lower bar, the Buffer. Its bottom stands one pixel above the bottom of the screen. */
-    public static int bufferY(int guiHeight) {
+    /** The top edge of the lower bar, the Focus. Its bottom stands one pixel above the bottom of the screen. */
+    public static int focusY(int guiHeight) {
         return guiHeight - 1 - BAR_HEIGHT;
     }
 
@@ -131,17 +131,17 @@ public final class CeHudLayout {
     }
 
     /**
-     * The Buffer as a whole percentage. Like the fill: any charge shows at least 1, and only a
-     * completely full Buffer shows 100.
+     * The Focus as a whole percentage. Like the fill: any charge shows at least 1, and only a
+     * completely full Focus shows 100.
      */
-    public static int percent(float buffer) {
-        if (!(buffer > 0.0F)) {
+    public static int percent(float focus) {
+        if (!(focus > 0.0F)) {
             return 0;
         }
-        if (buffer >= 1.0F) {
+        if (focus >= 1.0F) {
             return 100;
         }
-        return Math.max(1, Math.min(99, (int) (buffer * 100.0F)));
+        return Math.max(1, Math.min(99, (int) (focus * 100.0F)));
     }
 
     /** True when a label of this width fits inside a bar of this width with room to spare. */

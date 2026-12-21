@@ -6,7 +6,7 @@ package com.sorcery.epicfightsorcery.ce;
  *
  * @param efficiency             {@code weapon.efficiency}: strength of a charged weapon hit compared with a charged fist hit, 0 to 1
  * @param extraDurabilityLoss    {@code weapon.extraDurabilityLoss}: extra durability the weapon loses on a charged hit
- * @param extraCeCost            {@code weapon.extraCeCost}: cursed energy a weapon takes on top, as a share of what the spent Buffer cost
+ * @param extraCeCost            {@code weapon.extraCeCost}: cursed energy a weapon takes on top, as a share of what the spent Focus cost
  * @param unbreakableExtraCeCost {@code weapon.unbreakableExtraCeCost}: the same again for a weapon that cannot lose durability
  */
 public record WeaponTuning(

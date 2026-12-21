@@ -26,7 +26,7 @@ public final class GuardDebugText {
      *        the reason it cannot, as a short sentence
      */
     public static List<String> checklist(String playerName, boolean battleMode, String guardSkillId, String held,
-            String handProblem, boolean sorcerer, boolean ceGuardOpen, float buffer) {
+            String handProblem, boolean sorcerer, boolean ceGuardOpen, float focus) {
         List<String> lines = new ArrayList<>();
         lines.add("Guard check for " + playerName);
 
@@ -62,13 +62,13 @@ public final class GuardDebugText {
         lines.add(ceGuardOpen
             ? OK + "5. CE Guard step: open"
             : NO + "5. CE Guard step: not open. Earn the feat, or type /sorcery cestep unlock ce_guard");
-        boolean hasBuffer = buffer > 0.0F;
-        lines.add(hasBuffer
-            ? OK + "6. Buffer: " + percent(buffer)
-            : NO + "6. Buffer: 0%, nothing to pay with. Type /sorcery set buffer 1");
+        boolean hasFocus = focus > 0.0F;
+        lines.add(hasFocus
+            ? OK + "6. Focus: " + percent(focus)
+            : NO + "6. Focus: 0%, nothing to pay with. Type /sorcery set focus 1");
 
-        lines.add(sorcerer && ceGuardOpen && hasBuffer
-            ? "=> CE Guard will pay for the next block from the Buffer."
+        lines.add(sorcerer && ceGuardOpen && hasFocus
+            ? "=> CE Guard will pay for the next block from the Focus."
             : "=> CE Guard will not pay for a block yet. Stamina pays.");
         return lines;
     }
@@ -77,12 +77,12 @@ public final class GuardDebugText {
      * One chat line for a block that cost stamina: who paid how much.
      *
      * @param cost the stamina Epic Fight asked for the block
-     * @param bufferBefore the Buffer before the block, 0 to 1
-     * @param bufferAfter the Buffer after it
+     * @param focusBefore the Focus before the block, 0 to 1
+     * @param focusAfter the Focus after it
      * @param staminaLeftToPay what the stamina bar still pays
      */
-    public static String payment(boolean sorcerer, boolean ceGuardOpen, float cost, float bufferBefore,
-            float bufferAfter, float staminaLeftToPay) {
+    public static String payment(boolean sorcerer, boolean ceGuardOpen, float cost, float focusBefore,
+            float focusAfter, float staminaLeftToPay) {
         String start = "Block cost " + twoDecimals(cost) + " stamina. ";
         if (!sorcerer) {
             return start + "A Human has no CE Guard: stamina pays all of it.";
@@ -90,11 +90,11 @@ public final class GuardDebugText {
         if (!ceGuardOpen) {
             return start + "CE Guard is not open yet: stamina pays all of it.";
         }
-        if (!(bufferBefore > 0.0F)) {
-            return start + "CE Guard: the Buffer is empty, stamina pays all of it.";
+        if (!(focusBefore > 0.0F)) {
+            return start + "CE Guard: the Focus is empty, stamina pays all of it.";
         }
-        return start + "CE Guard: the Buffer paid " + twoDecimals(cost - staminaLeftToPay)
-            + " (Buffer " + percent(bufferBefore) + " -> " + percent(bufferAfter) + "), stamina pays "
+        return start + "CE Guard: the Focus paid " + twoDecimals(cost - staminaLeftToPay)
+            + " (Focus " + percent(focusBefore) + " -> " + percent(focusAfter) + "), stamina pays "
             + twoDecimals(staminaLeftToPay) + ".";
     }
 

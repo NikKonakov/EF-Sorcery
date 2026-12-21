@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceLocation;
  * Client to server: "the Charge key went down" or "the Charge key came up" (roadmap step 2.6).
  * <p>
  * The client sends only these two moments, never an amount. The server does the charging tick
- * by tick, so a modified client cannot fill its Buffer faster or for free.
+ * by tick, so a modified client cannot fill its Focus faster or for free.
  *
  * @param held true when the key is now held down
  */

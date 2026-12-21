@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.stance;
 
-import com.sorcery.epicfightsorcery.ce.BufferCharge;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -16,9 +16,9 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /**
  * Tells clients who is taking the battle-mode stance, so they can draw the pose.
  * <p>
- * The stance itself (the timer, the slow-down, the Buffer charge) is milestone M2's and lives on
- * the server in {@code ce/BufferCharge}. This class only watches
- * {@link BufferCharge#isInStanceWindup} once a tick and sends a packet when the answer changes.
+ * The stance itself (the timer, the slow-down, the Focus charge) is milestone M2's and lives on
+ * the server in {@code ce/FocusCharge}. This class only watches
+ * {@link FocusCharge#isInStanceWindup} once a tick and sends a packet when the answer changes.
  * It changes nothing in the stance.
  * <p>
  * Two lists are kept, one for each side, because in single player the server and the client run
@@ -55,7 +55,7 @@ public final class StanceSync {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        boolean windingUp = BufferCharge.isInStanceWindup(player);
+        boolean windingUp = FocusCharge.isInStanceWindup(player);
         boolean toldAsShown = TOLD_AS_SHOWN.contains(player.getUUID());
         if (!StanceRules.mustTellClients(windingUp, toldAsShown)) {
             return;

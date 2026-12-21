@@ -41,10 +41,10 @@ import yesman.epicfight.world.damagesource.StunType;
  * a moment after a Sorcerer's fist lands, a second impact of cursed energy hits the same target
  * and stuns it.
  * <p>
- * This class only connects, like {@code ce/BufferCharge}: every number and every yes or no
+ * This class only connects, like {@code ce/FocusCharge}: every number and every yes or no
  * comes from {@link DivergentFistRules}. One hit goes through three moments here:
  * <ol>
- *   <li>{@link #planHit}: just before the hit, {@code BufferCharge} asks how much of the Buffer
+ *   <li>{@link #planHit}: just before the hit, {@code FocusCharge} asks how much of the Focus
  *       the hit takes. If the technique fires, that is remembered.</li>
  *   <li>{@link #landed}: the hit has dealt its damage. The second impact is put on the player's
  *       waiting list, one second ahead with the default config.</li>
@@ -62,17 +62,17 @@ public final class DivergentFist {
      * Minecraft has defined damage types since 1.19.4.
      * <p>
      * The mod has its own type so that the second impact is not mistaken for a punch. Vanilla's
-     * "player attack" type would make {@code BufferCharge} spend the Buffer on it and
+     * "player attack" type would make {@code FocusCharge} spend the Focus on it and
      * {@code CursedEnergy} pay cursed energy for it, as if it were a second fist hit.
      */
     public static final ResourceKey<DamageType> DAMAGE_TYPE = ResourceKey.create(Registries.DAMAGE_TYPE,
         ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "divergent_fist"));
 
     /** A hit on which the technique fires, remembered from just before the hit until it has landed. */
-    private record Armed(LivingEntity target, long gameTime, TechniqueStage stage, float bufferSpent, float bufferLeft) {}
+    private record Armed(LivingEntity target, long gameTime, TechniqueStage stage, float focusSpent, float focusLeft) {}
 
     /** A second impact that is waiting for its tick. */
-    private record Pending(LivingEntity target, TechniqueStage stage, float bufferSpent) {}
+    private record Pending(LivingEntity target, TechniqueStage stage, float focusSpent) {}
 
     /**
      * What a second impact came to.
@@ -123,12 +123,12 @@ public final class DivergentFist {
     }
 
     // =====================================================================
-    // 1. Just before the hit: how much of the Buffer does it take?
+    // 1. Just before the hit: how much of the Focus does it take?
     // =====================================================================
 
     /**
-     * Called by {@code BufferCharge} when a Sorcerer's melee hit is about to spend the Buffer.
-     * The answer says how much of the Buffer the hit takes and whether the technique fires.
+     * Called by {@code FocusCharge} when a Sorcerer's melee hit is about to spend the Focus.
+     * The answer says how much of the Focus the hit takes and whether the technique fires.
      *
      * @param target the entity being hit, or null when the caller has none (a test of the plain
      *               charged hit). Without a target nothing can fire.
@@ -137,18 +137,18 @@ public final class DivergentFist {
     public static DivergentFistRules.Plan planHit(ServerPlayer player, LivingEntity target, boolean fist) {
         SorceryData data = SorceryPlayers.get(player);
         DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
-        float buffer = data.getBuffer();
+        float focus = data.getFocus();
         if (target == null || target instanceof Player) {
             // v0.1 is a fight against mobs: the technique does not fire on another player, and
             // the hit stays the plain charged hit of milestone M2.
-            return DivergentFistRules.planHit(TechniqueStage.NONE, buffer, fist, false, tuning);
+            return DivergentFistRules.planHit(TechniqueStage.NONE, focus, fist, false, tuning);
         }
 
         long now = player.level().getGameTime();
         Long firedAt = FIRED_AT.get(player);
         boolean firedThisTick = firedAt != null && firedAt == now;
 
-        if (DivergentFistRules.earnsSpark(data.getTechniqueStage(), buffer, fist, tuning)) {
+        if (DivergentFistRules.earnsSpark(data.getTechniqueStage(), focus, fist, tuning)) {
             // The first stage is earned by doing it: this hit is the feat. Like every feat it
             // needs a real fight, so it does not happen in creative mode or on a mob that never
             // attacked. A granted feat sets the stage to Spark, and the technique fires below.
@@ -158,12 +158,12 @@ public final class DivergentFist {
         }
 
         TechniqueStage stage = data.getTechniqueStage();
-        DivergentFistRules.Plan plan = DivergentFistRules.planHit(stage, buffer, fist, firedThisTick, tuning);
+        DivergentFistRules.Plan plan = DivergentFistRules.planHit(stage, focus, fist, firedThisTick, tuning);
         if (plan.fires()) {
-            ARMED.put(player, new Armed(target, now, stage, plan.bufferSpent(), plan.bufferLeft()));
+            ARMED.put(player, new Armed(target, now, stage, plan.focusSpent(), plan.focusLeft()));
             FIRED_AT.put(player, now);
         } else {
-            debug(player, DivergentFistText.notFired(plan, stage, buffer));
+            debug(player, DivergentFistText.notFired(plan, stage, focus));
         }
         return plan;
     }
@@ -221,8 +221,8 @@ public final class DivergentFist {
         }
         int delay = DivergentFistRules.delayTicks(SorceryConfig.divergentTuning());
         WAITING.computeIfAbsent(player, key -> new DelayedQueue<>())
-            .add(new Pending(target, armed.stage(), armed.bufferSpent()), now + delay);
-        debug(player, DivergentFistText.armed(armed.stage(), armed.bufferSpent(), armed.bufferLeft(), delay));
+            .add(new Pending(target, armed.stage(), armed.focusSpent()), now + delay);
+        debug(player, DivergentFistText.armed(armed.stage(), armed.focusSpent(), armed.focusLeft(), delay));
     }
 
     // =====================================================================
@@ -253,7 +253,7 @@ public final class DivergentFist {
             WAITING.remove(player);
         }
         for (Pending pending : due) {
-            strike(player, pending.target(), pending.stage(), pending.bufferSpent());
+            strike(player, pending.target(), pending.stage(), pending.focusSpent());
         }
         return due.size();
     }
@@ -268,9 +268,9 @@ public final class DivergentFist {
      * The second impact: damage of the mod's own type, then an Epic Fight stun.
      *
      * @param stage       the stage the technique fired at, for the line the player reads
-     * @param bufferSpent the share of the Buffer the fist hit took, for the same line
+     * @param focusSpent the share of the Focus the fist hit took, for the same line
      */
-    public static Impact strike(ServerPlayer player, LivingEntity target, TechniqueStage stage, float bufferSpent) {
+    public static Impact strike(ServerPlayer player, LivingEntity target, TechniqueStage stage, float focusSpent) {
         if (!player.isAlive() || !target.isAlive() || target.level() != player.level()) {
             debug(player, "[hits] Divergent Fist: the second impact was lost. The target is gone, or you died.");
             return Impact.MISSED;
@@ -323,7 +323,7 @@ public final class DivergentFist {
                 : "message.epicfight_sorcery.divergent_fist.impact",
             Component.translatable(BookText.nameKey(stage)),
             DivergentFistText.oneDecimal(dealt),
-            DivergentFistText.percent(bufferSpent)), true);
+            DivergentFistText.percent(focusSpent)), true);
         if (landed) {
             debug(player, DivergentFistText.impact(target.getName().getString(), dealt, damage, stunned, killed));
         } else {

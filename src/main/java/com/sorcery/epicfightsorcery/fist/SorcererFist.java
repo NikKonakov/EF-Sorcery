@@ -40,7 +40,7 @@ import yesman.epicfight.world.capabilities.item.WeaponCapabilityPresets;
  * <p>
  * What stays as it was:
  * <ul>
- *   <li>The weapon category is still "fist". So the Buffer's charged hit, the technique's second
+ *   <li>The weapon category is still "fist". So the Focus's charged hit, the technique's second
  *       impact and the bare-hand guard, which all ask for a fist, work unchanged, and a weapon in
  *       the off hand still takes over as Epic Fight's own rule says.</li>
  *   <li>Damage and attack speed: the preset adds no numbers of its own.</li>

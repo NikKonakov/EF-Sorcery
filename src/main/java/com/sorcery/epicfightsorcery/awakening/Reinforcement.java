@@ -19,7 +19,7 @@ import yesman.epicfight.api.utils.math.ValueModifier;
  * added to the fist's damage, then {@code reinforcement.fistDamageMultiplier}
  * multiplies the sum. With the defaults a fist of 1 becomes (1 + 2) x 1.25 = 3.75.
  * This needs no charge and costs no cursed energy; the charged hit of
- * {@code BufferCharge} comes on top.
+ * {@code FocusCharge} comes on top.
  */
 public final class Reinforcement {
 
