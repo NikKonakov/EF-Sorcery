@@ -1,10 +1,12 @@
 package com.sorcery.epicfightsorcery.registry;
 
+import com.mojang.serialization.Codec;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.StanceWindup;
 import com.sorcery.epicfightsorcery.combat.CombatState;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.testui.TestPanel;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -102,4 +104,32 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> DEBUG_HITS =
         REGISTRY.register("debug_hits", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
+
+    /**
+     * {@code epicfight_sorcery:debug_mode}: on the server, whether debug mode is on for this
+     * player ({@code /sorcery debug on} and {@code off}). Use
+     * {@link com.sorcery.epicfightsorcery.testui.TestUi} to read and set it: a player who never
+     * switched it has no value here, and the starting value depends on how the game was started.
+     * Saved with the player and kept after death, so a choice is made once.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> DEBUG_MODE =
+        REGISTRY.register("debug_mode", () -> AttachmentType.builder(() -> Boolean.FALSE)
+            .serialize(Codec.BOOL)
+            .copyOnDeath()
+            .build());
+
+    /**
+     * {@code epicfight_sorcery:test_panel_sent}: on the server, whether the rows of the test
+     * panel were sent to the client of this player entity. Unsaved and not copied on death: a
+     * new player entity, after a relog or a respawn, gets the rows again at once.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> TEST_PANEL_SENT =
+        REGISTRY.register("test_panel_sent", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
+
+    /**
+     * {@code epicfight_sorcery:client_test_panel}: on a client, the rows of the test panel the
+     * server sent last for the local player. Unsaved; a new player entity starts with "off".
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<TestPanel.Snapshot>> CLIENT_TEST_PANEL =
+        REGISTRY.register("client_test_panel", () -> AttachmentType.builder(() -> TestPanel.Snapshot.OFF).build());
 }

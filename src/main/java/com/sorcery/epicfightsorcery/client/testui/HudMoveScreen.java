@@ -1,0 +1,177 @@
+package com.sorcery.epicfightsorcery.client.testui;
+
+import com.sorcery.epicfightsorcery.client.hud.CeHud;
+import com.sorcery.epicfightsorcery.client.hud.CombatIndicator;
+import com.sorcery.epicfightsorcery.client.hud.HudBox;
+import com.sorcery.epicfightsorcery.client.hud.HudPositions;
+import com.sorcery.epicfightsorcery.client.hud.HudSpots;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.HumanoidArm;
+
+/**
+ * The screen on which the movable parts of the HUD are dragged to a new place: the test panel,
+ * the block of the two bars, and the combat label (the author's request of 2026-12-21).
+ * <p>
+ * It opens with the "Move the test UI" key. The game goes on behind it; the screen only frees
+ * the mouse cursor. Each part has a frame and its name. Holding the left mouse button on a
+ * part and moving the mouse drags it; a part cannot leave the screen. "Reset places" puts every
+ * part back where it is when nobody moved it. Closing the screen, with "Done" or Escape, writes
+ * the places to a file on this computer ({@link HudPositions}), so they are still there in the
+ * next world and after the game was closed.
+ */
+public final class HudMoveScreen extends Screen {
+
+    /** Tunes the frame of a part that can be dragged, and of the one under the mouse or being dragged. */
+    private static final int FRAME_COLOR = 0xFFFFFFFF;
+    private static final int ACTIVE_FRAME_COLOR = 0xFFE8C860;
+    /** Tunes the light wash over a part, so one that is not drawn right now can still be seen and grabbed. */
+    private static final int WASH_COLOR = 0x40FFFFFF;
+    /** Tunes the texts of this screen. */
+    private static final int TEXT_COLOR = 0xFFFFFFFF;
+
+    private static final int BUTTON_WIDTH = 100;
+    private static final int BUTTON_HEIGHT = 20;
+
+    /** One part that can be dragged: its id in the places file, its name on this screen, and where it is. */
+    private record Part(String id, Component name, HudBox box) {}
+
+    /** The id of the part being dragged, or null. */
+    private String dragging;
+    /** Where on the dragged part the mouse took hold, so the part does not jump under the cursor. */
+    private double grabX;
+    private double grabY;
+
+    public HudMoveScreen() {
+        super(Component.translatable("screen.epicfight_sorcery.move_hud.title"));
+    }
+
+    @Override
+    protected void init() {
+        int y = this.height - BUTTON_HEIGHT - 6;
+        int middle = this.width / 2;
+        this.addRenderableWidget(Button.builder(Component.translatable("screen.epicfight_sorcery.move_hud.reset"),
+                button -> HudPositions.reset())
+            .bounds(middle - BUTTON_WIDTH - 4, y, BUTTON_WIDTH, BUTTON_HEIGHT).build());
+        this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> this.onClose())
+            .bounds(middle + 4, y, BUTTON_WIDTH, BUTTON_HEIGHT).build());
+    }
+
+    /** The parts as they are placed right now. Later ones are drawn on top and are grabbed first. */
+    private List<Part> parts() {
+        Minecraft minecraft = Minecraft.getInstance();
+        List<Part> parts = new ArrayList<>();
+        LocalPlayer player = minecraft.player;
+        boolean offhandSlotOnLeft = player != null && player.getMainArm() == HumanoidArm.RIGHT && !player.getOffhandItem().isEmpty();
+        HudBox bars = CeHud.box(this.width, this.height, offhandSlotOnLeft);
+        if (bars.width() > 0) {
+            parts.add(new Part(HudSpots.BARS, Component.translatable("screen.epicfight_sorcery.move_hud.bars"), bars));
+        }
+        parts.add(new Part(HudSpots.COMBAT, Component.translatable("screen.epicfight_sorcery.move_hud.combat"),
+            CombatIndicator.box(this.font, this.width, this.height)));
+        HudBox panel = TestPanelHud.box(minecraft, this.width, this.height);
+        if (panel != null) {
+            parts.add(new Part(HudSpots.PANEL, Component.translatable("screen.epicfight_sorcery.move_hud.panel"), panel));
+        }
+        return parts;
+    }
+
+    /** The part under this point that is drawn last, or null. */
+    private Part partAt(double mouseX, double mouseY) {
+        List<Part> parts = this.parts();
+        for (int i = parts.size() - 1; i >= 0; i--) {
+            if (parts.get(i).box().contains(mouseX, mouseY)) {
+                return parts.get(i);
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        // Draws the two buttons. The HUD itself is drawn by the game behind this screen.
+        super.render(graphics, mouseX, mouseY, partialTick);
+
+        Part hovered = this.dragging == null ? this.partAt(mouseX, mouseY) : null;
+        for (Part part : this.parts()) {
+            HudBox box = part.box();
+            boolean active = part.id().equals(this.dragging) || (hovered != null && hovered.id().equals(part.id()));
+            // fill(left, top, right, bottom, color): right and bottom are not part of the rectangle.
+            graphics.fill(box.x(), box.y(), box.x() + box.width(), box.y() + box.height(), WASH_COLOR);
+            graphics.renderOutline(box.x() - 1, box.y() - 1, box.width() + 2, box.height() + 2, active ? ACTIVE_FRAME_COLOR : FRAME_COLOR);
+            // The name stands above the part, or below it when the part is at the top of the screen.
+            int nameY = box.y() >= 12 ? box.y() - 10 : box.y() + box.height() + 2;
+            graphics.drawString(this.font, part.name(), box.x(), nameY, active ? ACTIVE_FRAME_COLOR : TEXT_COLOR, true);
+        }
+
+        graphics.drawCenteredString(this.font, this.title, this.width / 2, 8, TEXT_COLOR);
+        graphics.drawCenteredString(this.font, Component.translatable("screen.epicfight_sorcery.move_hud.help"),
+            this.width / 2, 20, TEXT_COLOR);
+    }
+
+    /** No blur and no darkening: the point of this screen is to see the HUD while moving it. */
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        // The buttons come first; "true" means one of them took the click.
+        if (super.mouseClicked(mouseX, mouseY, button)) {
+            return true;
+        }
+        // Button 0 is the left mouse button.
+        if (button == 0) {
+            Part part = this.partAt(mouseX, mouseY);
+            if (part != null) {
+                this.dragging = part.id();
+                this.grabX = mouseX - part.box().x();
+                this.grabY = mouseY - part.box().y();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (button == 0 && this.dragging != null) {
+            for (Part part : this.parts()) {
+                if (part.id().equals(this.dragging)) {
+                    HudPositions.moveTo(part.id(), (int) Math.round(mouseX - this.grabX), (int) Math.round(mouseY - this.grabY),
+                        this.width, this.height, part.box().width(), part.box().height());
+                }
+            }
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == 0) {
+            this.dragging = null;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    /** Runs when the screen closes, by "Done", by Escape, or because another screen replaced it. */
+    @Override
+    public void removed() {
+        this.dragging = null;
+        HudPositions.save();
+        super.removed();
+    }
+
+    /** The game goes on behind this screen, so values on the panel keep changing while it is moved. */
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+}

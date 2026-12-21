@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -77,12 +78,28 @@ public final class CombatIndicator {
         Component label = Component.translatable("hud.epicfight_sorcery.in_combat");
         int width = minecraft.font.width(label) + 2 * PADDING;
         int height = TEXT_HEIGHT + 2 * PADDING;
+        // The label is in the top left corner unless the player moved it.
+        HudBox box = box(minecraft.font, screenWidth, screenHeight);
         graphics.pose().pushPose();
-        graphics.pose().translate((float) (FRAME_THICKNESS + MARGIN), (float) (FRAME_THICKNESS + MARGIN), 0.0F);
+        graphics.pose().translate((float) box.x(), (float) box.y(), 0.0F);
         graphics.pose().scale(LABEL_SCALE, LABEL_SCALE, 1.0F);
         graphics.fill(0, 0, width, height, BACKGROUND_COLOR);
         graphics.fill(0, height - 1, width, height, ACCENT_COLOR);
         graphics.drawString(minecraft.font, label, PADDING, PADDING, TEXT_COLOR, true);
         graphics.pose().popPose();
+    }
+
+    /**
+     * Where the label is and how large, in GUI pixels, whether or not it is shown right now.
+     * Its usual place is the top left corner; a place the player chose on the move screen wins
+     * ({@link HudPositions}). The frame around the screen does not move.
+     */
+    public static HudBox box(Font font, int guiWidth, int guiHeight) {
+        Component label = Component.translatable("hud.epicfight_sorcery.in_combat");
+        int width = Math.round((font.width(label) + 2 * PADDING) * LABEL_SCALE);
+        int height = Math.round((TEXT_HEIGHT + 2 * PADDING) * LABEL_SCALE);
+        int x = HudPositions.x(HudSpots.COMBAT, FRAME_THICKNESS + MARGIN, guiWidth, width);
+        int y = HudPositions.y(HudSpots.COMBAT, FRAME_THICKNESS + MARGIN, guiHeight, height);
+        return new HudBox(x, y, width, height);
     }
 }

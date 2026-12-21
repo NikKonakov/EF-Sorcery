@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
+import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -37,6 +38,31 @@ public final class HitReport {
      */
     private static final Map<ServerPlayer, Charged> PENDING = new WeakHashMap<>();
 
+    /**
+     * The last melee hit of a player that landed, for whoever wants to show it. The test panel
+     * reads it ({@code testui/CoreTestPanelRows}); nothing in the rules does.
+     *
+     * @param targetName  what was hit
+     * @param damage      the final damage of the hit
+     * @param charged     the hit spent a charge
+     * @param bufferSpent the share of the Buffer it spent, 0 when not charged
+     * @param extraDamage the damage the charge added, 0 when not charged
+     * @param ceBefore    the player's cursed energy before the hit's gain
+     * @param ceAfter     and after it
+     * @param gameTime    the level's game time when it landed
+     */
+    public record LastHit(String targetName, float damage, boolean charged, float bufferSpent, float extraDamage,
+                          float ceBefore, float ceAfter, long gameTime) {}
+
+    /** One entry per player; a WeakHashMap forgets a player who left. Server thread only. */
+    private static final Map<ServerPlayer, LastHit> LAST_HITS = new WeakHashMap<>();
+
+    /** The last melee hit of this player that landed, or null when there was none since they joined. */
+    @Nullable
+    public static LastHit lastHit(ServerPlayer player) {
+        return LAST_HITS.get(player);
+    }
+
     /** Called by {@link BufferCharge} at the moment a hit spends the Buffer. */
     static void charged(ServerPlayer player, float bufferSpent, float extraDamage, CeModel.Carrier carrier) {
         PENDING.put(player, new Charged(bufferSpent, extraDamage, carrier, player.level().getGameTime()));
@@ -55,6 +81,10 @@ public final class HitReport {
         if (charged != null && charged.gameTime() != player.level().getGameTime()) {
             charged = null;
         }
+
+        LAST_HITS.put(player, new LastHit(target.getName().getString(), damage, charged != null,
+            charged != null ? charged.bufferSpent() : 0.0F, charged != null ? charged.extraDamage() : 0.0F,
+            ceBefore, ceAfter, player.level().getGameTime()));
 
         if (charged != null) {
             // Temporary stand-in for the presentation side's hit effect.

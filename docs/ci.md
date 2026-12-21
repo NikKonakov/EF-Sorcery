@@ -157,6 +157,14 @@ Milestone M2 keeps its GameTests in a class of its own, `gametest/FightRulesGame
 - `aSorcerersBareFistHitsHarderThanAHumans`: Reinforcement adds the config's bonus to a Sorcerer's bare fist and then applies the config's multiplier, and does nothing for a Human or with a sword in hand. It asks for the modifier and lets Epic Fight's calculator work it out; no punch is thrown.
 - `theClientIsToldWhenAFightStartsAndEnds`: the combat packet is sent when a fight starts and when it ends, and not in between. A stand-in player has no client, so nothing is shown.
 
+The test panel keeps its GameTests in `gametest/TestUiGameTests.java`:
+
+- `thePanelShowsTheValuesTheModTracksForAPlayer`: the panel built for a Sorcerer holds the groups of the mod's own values, and the cursed energy and Buffer rows show what the player's data holds. No screen is drawn: a stand-in player has no client.
+- `aFeatureAddsItsOwnGroupAndABrokenOneDoesNotBreakThePanel`: a group registered with one call appears on the panel, and a source that throws is named on the panel while the other groups stay.
+- `debugModeIsOneSwitchKeptOnThePlayer`: without a choice the switch follows the kind of run (on in a development run), and a choice made by command is kept on the player.
+
+The panel's plain rules have unit tests: `TestPanelTest` (rows, limits, columns), `TestUiRulesTest` (when it is on and how often it is sent), `TestPanelPayloadTest` (the packet) and `HudSpotsTest` (a dragged place stays on screen at any window size and survives being written to the file and read back). What nobody checks automatically: the drawing, the dragging with the mouse and the F7 key, which need a client.
+
 A test that needs a player uses NeoForge's fake player (`testPlayer` in that class): a real server-side player object with no client behind it.
 
 ## 7. AI review and other options
