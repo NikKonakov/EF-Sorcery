@@ -235,7 +235,7 @@ public final class SorceryCommand {
 
         lines.add("Technique stage: " + data.getTechniqueStage().id());
         lines.add("Fighting style: " + FightingStyleText.describe(data.getFightingStyle(),
-            SorceryConfig.styleModifiers(data.getFightingStyle()))
+            SorceryConfig.styleModifiers(data.getFightingStyle()), SorceryConfig.styleFinisher(data.getFightingStyle()))
             + (data.usesDivergentFist() ? "" : " Not in use: a style shapes a Sorcerer's bare hands only."));
         lines.add("Kills by the technique's second impact at Spark: " + data.getTechniqueKills()
             + " (Control opens at " + SorceryConfig.LADDER_CONTROL_SPARK_KILLS.get() + ", or after "
@@ -344,7 +344,7 @@ public final class SorceryCommand {
         data.setFightingStyle(style.get());
         // fist/SorcererFist sees the change in the next player tick and has Epic Fight send the new moves.
         say(context, "Fighting style of " + name(target) + " set to "
-            + FightingStyleText.describe(style.get(), SorceryConfig.styleModifiers(style.get()))
+            + FightingStyleText.describe(style.get(), SorceryConfig.styleModifiers(style.get()), SorceryConfig.styleFinisher(style.get()))
             + (data.usesDivergentFist() ? "" : " It does nothing until " + name(target) + " is a Sorcerer."));
         return 1;
     }

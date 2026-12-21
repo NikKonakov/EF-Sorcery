@@ -90,6 +90,16 @@ class SorceryConfigTest {
         keys.put("style.mahito.attackSpeed", null);
         keys.put("style.mahito.fistDamage", null);
         keys.put("style.mahito.impactDamage", null);
+        // The last hit of each style's ground combo: stun and push. Proposed to the author on
+        // Dec 21 and not confirmed by him; the defaults are pinned here so a change is a decision.
+        keys.put("style.divergent.finisherStunSeconds", 0.6);
+        keys.put("style.divergent.finisherKnockbackBlocks", 1.0);
+        keys.put("style.itadori.finisherStunSeconds", 0.5);
+        keys.put("style.itadori.finisherKnockbackBlocks", 0.2);
+        keys.put("style.todo.finisherStunSeconds", 1.0);
+        keys.put("style.todo.finisherKnockbackBlocks", 3.0);
+        keys.put("style.mahito.finisherStunSeconds", 0.4);
+        keys.put("style.mahito.finisherKnockbackBlocks", 0.5);
         keys.put("ladder.control.sparkKills", 5);
         keys.put("ladder.control.combatMinutes", 60);
         keys.put("ladder.mastery.advancements", List.of("minecraft:nether/obtain_blaze_rod"));

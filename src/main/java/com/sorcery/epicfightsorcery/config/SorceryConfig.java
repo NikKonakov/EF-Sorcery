@@ -112,15 +112,28 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue DIVERGENT_CONTROL_FOCUS_COST;
 
     // ---- bare-hand fighting styles (the author's request of Dec 20; not in the design doc) ----
+    private static final String FINISHER_STUN_COMMENT =
+        "Seconds the target can do nothing after the last hit of this style's ground combo. 0 = the clip's own Epic Fight stun stays.";
+    private static final String FINISHER_KNOCKBACK_COMMENT =
+        "Blocks the last hit of this style's ground combo pushes a zombie-weight target over flat ground. 0 = no push.";
+
+    public static final ModConfigSpec.DoubleValue STYLE_DIVERGENT_FINISHER_STUN;
+    public static final ModConfigSpec.DoubleValue STYLE_DIVERGENT_FINISHER_KNOCKBACK;
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_ATTACK_SPEED;
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_FIST_DAMAGE;
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_IMPACT_DAMAGE;
+    public static final ModConfigSpec.DoubleValue STYLE_ITADORI_FINISHER_STUN;
+    public static final ModConfigSpec.DoubleValue STYLE_ITADORI_FINISHER_KNOCKBACK;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_ATTACK_SPEED;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_FIST_DAMAGE;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_IMPACT_DAMAGE;
+    public static final ModConfigSpec.DoubleValue STYLE_TODO_FINISHER_STUN;
+    public static final ModConfigSpec.DoubleValue STYLE_TODO_FINISHER_KNOCKBACK;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_ATTACK_SPEED;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FIST_DAMAGE;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_IMPACT_DAMAGE;
+    public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FINISHER_STUN;
+    public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FINISHER_KNOCKBACK;
 
     // ---- technique ladder gates ----
     public static final ModConfigSpec.IntValue LADDER_CONTROL_SPARK_KILLS;
@@ -392,23 +405,42 @@ public final class SorceryConfig {
         builder.comment("Bare-hand fighting styles of a Sorcerer: /sorcery set style <divergent|itadori|todo|mahito>.",
             "Each style has three multipliers; 1.0 changes nothing. The style 'divergent' is the baseline and has none.",
             "attackSpeed: how fast the bare hands swing (only clips that follow attack speed change).",
-            "fistDamage: the damage of a bare-fist hit, after Reinforcement's bonus.",
+            "fistDamage: the whole damage of a bare-fist hit: the fist, Reinforcement's bonus and what a charged Focus adds.",
             "impactDamage: the damage of Divergent Fist's second impact (divergent.impactDamage).",
-            "All nine numbers are first guesses for the playtest, and what each style means is the author's to change.").push("style");
-        builder.comment("Step-in: close-range pressure. Faster hits, each a little weaker.").push("itadori");
+            "Every style, 'divergent' too, also sets what the LAST hit of its ground combo does to the target:",
+            "finisherStunSeconds: how long the target can do nothing after that hit. 0 = the style sets no stun and the",
+            "  clip's own Epic Fight stun stays (about a third of a second for today's punches).",
+            "finisherKnockbackBlocks: how far that hit pushes the target away, in blocks, on flat ordinary ground and for a",
+            "  target as heavy as a zombie. Lighter targets go further, heavier ones less far, and knockback resistance",
+            "  shortens it, as with every Epic Fight push. Epic Fight has no push distance of its own, only a push strength;",
+            "  the mod works the strength out from this distance (calculated from vanilla's ground friction, not measured).",
+            "  The push comes with the stun: a target that cannot be stunned is not pushed either. 0 = no push.",
+            "All numbers are first guesses for the playtest, and what each style means is the author's to change.",
+            "The finisher numbers were proposed to the author on 2026-12-21 and are not confirmed by him.").push("style");
+        builder.comment("Divergent Fist, the default style: holds its ground. A middling stun and a one-block push.").push("divergent");
+        STYLE_DIVERGENT_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.6, 0.0, 5.0));
+        STYLE_DIVERGENT_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 1.0, 0.0, 10.0));
+        builder.pop();
+        builder.comment("Step-in: close-range pressure. Faster hits, each a little weaker. The last hit barely moves the target, so the next combo can start at once.").push("itadori");
         STYLE_ITADORI_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 1.15, 0.1, 10.0));
         STYLE_ITADORI_FIST_DAMAGE = track(builder.comment("Multiplier on the damage of a bare-fist hit in this style. 1.0 = unchanged.").defineInRange("fistDamage", 0.9, 0.1, 10.0));
         STYLE_ITADORI_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the technique's second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.0, 0.1, 10.0));
+        STYLE_ITADORI_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.5, 0.0, 5.0));
+        STYLE_ITADORI_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 0.2, 0.0, 10.0));
         builder.pop();
-        builder.comment("Braced: heavy hits. Slower, each one stronger.").push("todo");
+        builder.comment("Braced: heavy hits. Slower, each one stronger. The last hit stuns longest and sends the target flying.").push("todo");
         STYLE_TODO_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 0.85, 0.1, 10.0));
         STYLE_TODO_FIST_DAMAGE = track(builder.comment("Multiplier on the damage of a bare-fist hit in this style. 1.0 = unchanged.").defineInRange("fistDamage", 1.25, 0.1, 10.0));
         STYLE_TODO_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the technique's second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.0, 0.1, 10.0));
+        STYLE_TODO_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 1.0, 0.0, 5.0));
+        STYLE_TODO_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 3.0, 0.0, 10.0));
         builder.pop();
-        builder.comment("Folding: the technique first. Weaker fists, a stronger second impact.").push("mahito");
+        builder.comment("Folding: the technique first. Weaker fists, a stronger second impact. The last hit stuns briefly and opens a little distance.").push("mahito");
         STYLE_MAHITO_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 1.0, 0.1, 10.0));
         STYLE_MAHITO_FIST_DAMAGE = track(builder.comment("Multiplier on the damage of a bare-fist hit in this style. 1.0 = unchanged.").defineInRange("fistDamage", 0.85, 0.1, 10.0));
         STYLE_MAHITO_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the technique's second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.5, 0.1, 10.0));
+        STYLE_MAHITO_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.4, 0.0, 5.0));
+        STYLE_MAHITO_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 0.5, 0.0, 10.0));
         builder.pop();
         builder.pop();
 
@@ -570,6 +602,27 @@ public final class SorceryConfig {
                 STYLE_MAHITO_IMPACT_DAMAGE.get().floatValue());
         };
         return FightingStyleRules.modifiersOf(style, configured);
+    }
+
+    /**
+     * What the last hit of a style's ground combo does, read from the config. Unlike the three
+     * multipliers, the default style has numbers of its own here.
+     */
+    public static FightingStyleRules.Finisher styleFinisher(FightingStyle style) {
+        return switch (style) {
+            case DIVERGENT -> new FightingStyleRules.Finisher(
+                STYLE_DIVERGENT_FINISHER_STUN.get().floatValue(),
+                STYLE_DIVERGENT_FINISHER_KNOCKBACK.get().floatValue());
+            case STEP_IN -> new FightingStyleRules.Finisher(
+                STYLE_ITADORI_FINISHER_STUN.get().floatValue(),
+                STYLE_ITADORI_FINISHER_KNOCKBACK.get().floatValue());
+            case BRACED -> new FightingStyleRules.Finisher(
+                STYLE_TODO_FINISHER_STUN.get().floatValue(),
+                STYLE_TODO_FINISHER_KNOCKBACK.get().floatValue());
+            case FOLDING -> new FightingStyleRules.Finisher(
+                STYLE_MAHITO_FINISHER_STUN.get().floatValue(),
+                STYLE_MAHITO_FINISHER_KNOCKBACK.get().floatValue());
+        };
     }
 
     /** Every config value, in file order. */

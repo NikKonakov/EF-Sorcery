@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.book.BookText;
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
+import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -31,10 +32,6 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
-import yesman.epicfight.registry.entries.EpicFightMobEffects;
-import yesman.epicfight.world.capabilities.EpicFightCapabilities;
-import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
-import yesman.epicfight.world.damagesource.StunType;
 
 /**
  * Divergent Fist in the running game (roadmap steps 3.2 and 3.3 and the Control stage of 6.3):
@@ -384,19 +381,9 @@ public final class DivergentFist {
         return new Impact(landed, dealt, stunned, killed);
     }
 
-    /**
-     * Stuns a mob the way an Epic Fight hit does. Epic Fight keeps a "patch" object next to
-     * every entity it animates; the patch plays the flinch animation, during which the mob can
-     * do nothing. A mob without a patch, or one Epic Fight has made immune, is not stunned.
-     */
+    /** Stuns a mob the way an Epic Fight hit does, for the seconds the config gives ({@link Stuns}). */
     private static boolean stun(LivingEntity target, float seconds) {
-        if (!(seconds > 0.0F) || target.hasEffect(EpicFightMobEffects.STUN_IMMUNITY)) {
-            return false;
-        }
-        // Null when Epic Fight does not animate this kind of entity.
-        HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
-        // SHORT is the stun type whose length the caller sets. False when the mob has no flinch animation.
-        return patch != null && patch.applyStun(StunType.SHORT, seconds);
+        return Stuns.apply(target, seconds);
     }
 
     /**

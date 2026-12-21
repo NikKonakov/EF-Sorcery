@@ -1,46 +1,99 @@
 package com.sorcery.epicfightsorcery.fist;
 
+import com.sorcery.epicfightsorcery.ce.CursedEnergy;
+import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import java.util.List;
 import java.util.Optional;
+import javax.annotation.Nullable;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.event.EpicFightEventHooks;
+import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.api.event.types.entity.ModifyAttackSpeedEvent;
-import yesman.epicfight.api.event.types.entity.ModifyBaseDamageEvent;
 import yesman.epicfight.api.utils.math.ValueModifier;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
+import yesman.epicfight.world.capabilities.item.CapabilityItem;
+import yesman.epicfight.world.damagesource.EpicFightDamageSource;
+import yesman.epicfight.world.damagesource.StunType;
 
 /**
  * Connects the numbers of a fighting style to the game ({@link FightingStyleRules} has the
  * rules, the config section {@code style} the numbers).
  * <p>
- * Three places, one per multiplier:
+ * Four places:
  * <ol>
  *   <li><b>Attack speed.</b> Epic Fight asks for the attack speed of a weapon through its hook
  *       {@code MODIFY_ATTACK_SPEED} and names the weapon's capability. When that capability is
  *       a Sorcerer's fists, the speed is multiplied. The hook runs on the server and on
  *       clients, because both play the clip; the style and the config are known on both.</li>
- *   <li><b>Fist damage.</b> Epic Fight's base-damage hook, the one Reinforcement uses. Epic
- *       Fight works modifiers out as (base + everything added) x everything multiplied, so the
- *       style's multiplier comes after Reinforcement's bonus whatever order the two listeners
- *       run in.</li>
+ *   <li><b>Fist damage.</b> When a Sorcerer's own punch is about to deal its damage, the whole
+ *       hit is multiplied: the fist, Reinforcement's bonus and what a charged Focus adds. A
+ *       punch reaches the mod on one of two roads. In battle mode it is Epic Fight's "deliver
+ *       damage" hook, where the multiplier is attached to the damage itself; Epic Fight works
+ *       such modifiers out as (damage + everything added) x everything multiplied, whatever
+ *       order the listeners ran in. Outside battle mode it is NeoForge's damage event, where
+ *       this class runs late on purpose, after the Focus has added its part.
+ *       <p>
+ *       It used to be Epic Fight's base-damage hook. That hook runs for every damage a player
+ *       causes and does not say which, so the multiplier also reached thorns and a thrown
+ *       trident (review finding F-1 of 2026-12-21). The hooks used now name the damage.</li>
  *   <li><b>The second impact.</b> {@code technique/DivergentFist.strike} asks
  *       {@link #impactDamage} for its damage.</li>
+ *   <li><b>The last hit of the ground combo</b> stuns and pushes the target by the style's own
+ *       numbers ({@link FightingStyleRules.Finisher}). Before the hit deals its damage, Epic
+ *       Fight's own stun for that hit is switched off; after the damage is known, the style's
+ *       stun and push are applied, if the hit took health. See {@link #finish}.</li>
  * </ol>
- * The default style changes nothing, so for a Sorcerer who never picked a style all three are
- * exactly what they were before styles existed.
+ * The default style has no multipliers, so its damage and speed are exactly what they were
+ * before styles existed. It does have finisher numbers of its own.
  */
 public final class FightingStyleEffects {
     private FightingStyleEffects() {}
 
+    /** What a finisher did to its target. */
+    public record Finished(boolean stunned, float pushStrength) {
+        /** Nothing happened. */
+        public static final Finished NOTHING = new Finished(false, 0.0F);
+    }
+
+    /**
+     * A last hit of the combo that is on its way: noted before the damage, used right after it.
+     * Epic Fight calls the two hooks one after the other inside the same hit, so one slot is
+     * enough. Server thread only.
+     */
+    private record Pending(ServerPlayer attacker, LivingEntity target, FightingStyle style,
+                           FightingStyleRules.Finisher finisher, long gameTime) {}
+
+    @Nullable
+    private static Pending pending;
+
     /** Called once from the mod constructor. */
     public static void init() {
         EpicFightEventHooks.Entity.MODIFY_ATTACK_SPEED.registerEvent(FightingStyleEffects::onModifyAttackSpeed);
-        EpicFightEventHooks.Entity.MODIFY_ATTACK_DAMAGE.registerEvent(FightingStyleEffects::onModifyAttackDamage);
+        EpicFightEventHooks.Entity.DELIVER_DAMAGE_PRE.registerEvent(FightingStyleEffects::beforeHitDealt);
+        EpicFightEventHooks.Entity.DELIVER_DAMAGE_POST.registerEvent(FightingStyleEffects::afterHitDealt);
+        // LOW = after the listeners of normal priority, one of which adds the charged Focus's damage.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOW, FightingStyleEffects::beforeVanillaHitDealt);
     }
 
     /** Both sides. Fires whenever Epic Fight works out how fast a weapon swings. */
@@ -56,27 +109,148 @@ public final class FightingStyleEffects {
     }
 
     /**
-     * Server. Epic Fight runs this for every damage a player causes, not only for punches
-     * (a known trap, see AGENTS.md), so it first makes sure the damage is a bare-fist hit.
+     * The style of this player's fists, when their main hand swings them right now. Empty for a
+     * Human, for a weapon in the main hand, and when the main hand is empty but a weapon in the
+     * off hand does the swinging (Epic Fight calls that mirror mode).
      */
-    private static void onModifyAttackDamage(ModifyBaseDamageEvent event) {
+    private static Optional<FightingStyle> fistStyleOf(@Nullable LivingEntityPatch<?> patch) {
+        if (patch == null || patch.isMirrorMode()) {
+            return Optional.empty();
+        }
+        return SorcererFist.styleOf(patch.getHoldingItemCapability(InteractionHand.MAIN_HAND));
+    }
+
+    /**
+     * Server, battle mode. A Sorcerer's own attack is about to deal damage: multiply a fist hit
+     * by the style's number, and if it is the last hit of the ground combo, take over its stun.
+     */
+    private static void beforeHitDealt(DealDamageEvent.Pre event) {
+        pending = null;
+        if (!(event.getEntityPatch().getOriginal() instanceof ServerPlayer player) || DivergentFist.isStriking()) {
+            return;
+        }
+        EpicFightDamageSource source = event.getDamageSource();
+        // A punch: vanilla's player-attack damage with the player as the thing that touched the
+        // target. An arrow or a thrown trident has the projectile there; thorns have another type.
+        if (!source.is(DamageTypes.PLAYER_ATTACK) || source.getDirectEntity() != player) {
+            return;
+        }
         LivingEntityPatch<?> patch = event.getEntityPatch();
-        if (!(patch.getOriginal() instanceof ServerPlayer) || DivergentFist.isStriking()) {
-            // The technique's second impact gets its style number in impactDamage, not here.
-            return;
-        }
-        if (patch.isMirrorMode()) {
-            // Empty main hand, weapon in the off hand: Epic Fight swings the weapon, not the fist.
-            return;
-        }
-        Optional<FightingStyle> style = SorcererFist.styleOf(patch.getHoldingItemCapability(InteractionHand.MAIN_HAND));
+        Optional<FightingStyle> style = fistStyleOf(patch);
         if (style.isEmpty()) {
             return;
         }
         FightingStyleRules.Modifiers modifiers = SorceryConfig.styleModifiers(style.get());
         if (modifiers.fistDamage() != 1.0F) {
-            event.attachValueModifier(ValueModifier.multiplier(modifiers.fistDamage()));
+            // attachDamageModifier is the way to change damage here (AGENTS.md, known traps).
+            source.attachDamageModifier(ValueModifier.multiplier(modifiers.fistDamage()));
         }
+
+        FightingStyleRules.Finisher finisher = SorceryConfig.styleFinisher(style.get());
+        if (finisher.isNone() || !isLastGroundHit(patch, source.getAnimation())) {
+            return;
+        }
+        if (finisher.stuns()) {
+            // Epic Fight would stun for its own time right after this hook and, a moment later,
+            // the style's stun would start the flinch a second time. NONE = no stun from the clip.
+            source.setStunType(StunType.NONE);
+        }
+        pending = new Pending(player, event.getTarget(), style.get(), finisher, player.level().getGameTime());
+    }
+
+    /** Server, battle mode. The damage of the hit is known: apply the finisher that was noted for it. */
+    private static void afterHitDealt(DealDamageEvent.Post event) {
+        Pending noted = pending;
+        pending = null;
+        if (noted == null || event.getEntityPatch().getOriginal() != noted.attacker() || event.getTarget() != noted.target()
+            || noted.attacker().level().getGameTime() != noted.gameTime()) {
+            return;
+        }
+        // In the "post" event this is the final damage, after the target's armor. A hit that
+        // took nothing (blocked, absorbed) does not stun or push, as with every Epic Fight hit.
+        if (!(event.getModifiedDamage() > 0.0F) || !noted.target().isAlive()) {
+            return;
+        }
+        Vec3 from = event.getDamageSource().getInitialPosition();
+        Finished done = finish(noted.target(), noted.finisher(), from != null ? from : noted.attacker().position());
+        boolean dummy = TrainingDummy.isDummy(noted.target());
+        if (dummy || noted.attacker().getData(SorceryAttachments.DEBUG_HITS)) {
+            noted.attacker().sendSystemMessage(Component.literal(
+                FightingStyleText.finished(noted.style(), noted.finisher(), done.stunned(), done.pushStrength() > 0.0F, dummy)));
+        }
+    }
+
+    /**
+     * Server, outside battle mode. A plain vanilla punch has no combo and so no last hit, but
+     * the style's damage number applies to it like to any fist hit.
+     */
+    private static void beforeVanillaHitDealt(LivingDamageEvent.Pre event) {
+        ServerPlayer player = CursedEnergy.vanillaMeleeAttacker(event.getSource());
+        if (player == null) {
+            return;
+        }
+        Optional<FightingStyle> style = fistStyleOf(EpicFightCapabilities.getEntityPatch(player, LivingEntityPatch.class));
+        if (style.isEmpty()) {
+            return;
+        }
+        float multiplier = SorceryConfig.styleModifiers(style.get()).fistDamage();
+        if (multiplier != 1.0F) {
+            event.setNewDamage(event.getNewDamage() * multiplier);
+        }
+    }
+
+    /**
+     * Is this clip the last ground hit of the combo the attacker's main hand uses? The combo
+     * list is asked from the weapon's capability, so it is right for every style and for a
+     * combo of any length ({@link FightingStyleRules#finisherIndex}).
+     */
+    private static boolean isLastGroundHit(LivingEntityPatch<?> patch, @Nullable AnimationAccessor<? extends StaticAnimation> clip) {
+        if (clip == null || !(patch instanceof PlayerPatch<?> playerPatch)) {
+            return false;
+        }
+        CapabilityItem fists = patch.getHoldingItemCapability(InteractionHand.MAIN_HAND);
+        List<AnimationAccessor<? extends AttackAnimation>> combo = fists.getAutoAttackMotion(playerPatch);
+        int last = combo == null ? -1 : FightingStyleRules.finisherIndex(combo.size());
+        if (last < 0) {
+            return false;
+        }
+        AnimationAccessor<? extends AttackAnimation> finisher = combo.get(last);
+        // The same registered clip. Accessors are compared by the clip's name, because Epic Fight
+        // may hand out more than one accessor object for one clip.
+        return finisher == clip || finisher.registryName().equals(clip.registryName());
+    }
+
+    /**
+     * Applies a finisher to a target: the stun first, then the push away from {@code from}.
+     * Public so that a GameTest can call it with a plain mob.
+     * <p>
+     * The order matters. Epic Fight's stun stops the target where it stands and cancels vanilla
+     * knockback for the rest of the tick; the push is then given through Epic Fight's own
+     * method, which sets the target sliding. The push comes with the stun: when the style sets a
+     * stun and the target cannot be stunned (stun immunity, or a kind of entity Epic Fight does
+     * not animate), it is not pushed either. A style with no stun of its own (0 seconds) pushes
+     * on top of whatever Epic Fight did for the clip.
+     *
+     * @param from where the push comes from, normally the attacker's position
+     */
+    public static Finished finish(LivingEntity target, FightingStyleRules.Finisher finisher, Vec3 from) {
+        boolean stunned = false;
+        if (finisher.stuns()) {
+            stunned = Stuns.apply(target, finisher.stunSeconds());
+            if (!stunned) {
+                return Finished.NOTHING;
+            }
+        }
+        float strength = 0.0F;
+        if (finisher.pushes()) {
+            HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
+            if (patch != null) {
+                strength = FightingStyleRules.pushStrength(finisher.knockbackBlocks(), patch.getWeight());
+                // Takes the target's knockback resistance off by itself.
+                patch.knockBackEntity(from, strength);
+            }
+        }
+        return new Finished(stunned, strength);
     }
 
     /**

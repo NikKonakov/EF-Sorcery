@@ -6,30 +6,46 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
+import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.LivingMotion;
 import yesman.epicfight.api.animation.LivingMotions;
+import yesman.epicfight.api.animation.property.AnimationProperty.AttackAnimationProperty;
+import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.registry.entries.EpicFightMobEffects;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.capabilities.item.CapabilityItem;
+import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 /**
  * GameTests of the bare-hand moveset (roadmap step 3.1) and of the fighting styles built on it. They run inside the real dedicated
@@ -175,6 +191,163 @@ public final class BareHandGameTests {
         helper.assertTrue(patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).isEmpty(),
             "a Human with a saved style got a Sorcerer's bare-hand moves");
         helper.assertTrue(FightingStyleEffects.impactDamage(player, 4.0F) == 4.0F, "a Human's style changed the second impact");
+
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * Each character style has stance, walk and run slots of its own, and Epic Fight gets the
+     * clips of the style a Sorcerer fights in (the author's word of 2026-12-21). Today the slots
+     * hold stand-ins; this test does not care which clip is in a slot, only that the slot's clip
+     * is the one that reaches Epic Fight.
+     */
+    @GameTest(template = "empty")
+    public static void everyStyleBringsItsOwnStanceWalkAndRun(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery_test_living");
+        SorceryData data = SorceryPlayers.get(player);
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        data.awaken();
+
+        for (FightingStyle style : FightingStyle.values()) {
+            data.setFightingStyle(style);
+            CapabilityItem held = patch.getHoldingItemCapability(InteractionHand.MAIN_HAND);
+            helper.assertTrue(held == SorcererFist.capability(style) && held != null,
+                "the empty hand of a Sorcerer in the style " + style.id() + " does not hold that style's capability");
+            Map<LivingMotion, AnimationAccessor<? extends StaticAnimation>> motions =
+                held.getLivingMotionModifier(patch, InteractionHand.MAIN_HAND);
+            for (LivingMotion motion : List.of(LivingMotions.IDLE, LivingMotions.WALK, LivingMotions.CHASE, LivingMotions.RUN)) {
+                helper.assertTrue(motions.get(motion) != null, "the style " + style.id() + " has no clip for " + motion);
+            }
+            if (style == FightingStyle.DIVERGENT) {
+                // Its clips are in SorceryMovesets.DIVERGENT_FIST, a set of their own.
+                continue;
+            }
+            SorceryFightingStyles.Living living = SorceryFightingStyles.living(style);
+            helper.assertTrue(living.idle().equals(motions.get(LivingMotions.IDLE)),
+                "the stance slot of the style " + style.id() + " does not reach Epic Fight");
+            helper.assertTrue(living.walk().equals(motions.get(LivingMotions.WALK)) && living.walk().equals(motions.get(LivingMotions.CHASE)),
+                "the walk slot of the style " + style.id() + " does not reach Epic Fight");
+            helper.assertTrue(living.run().equals(motions.get(LivingMotions.RUN)),
+                "the run slot of the style " + style.id() + " does not reach Epic Fight");
+        }
+
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * The one speed rule ({@code FightingStyleRules.followsAttackSpeed}): every hit of every
+     * style's ground combo follows attack speed. The three study clips are known not to yet;
+     * they are stand-ins that go away with the new clips. Any other clip that breaks the rule,
+     * for example a newly delivered one, fails this test by name.
+     */
+    @GameTest(template = "empty")
+    public static void everyGroundHitFollowsAttackSpeedExceptTheKnownStandIns(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery_test_speed_rule");
+        SorceryData data = SorceryPlayers.get(player);
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        data.awaken();
+        Set<AnimationAccessor<? extends AttackAnimation>> knownStandIns = Set.of(
+            SorceryAnimations.LAB_STEP_IN_CROSS, SorceryAnimations.LAB_BRACED_SWEEP, SorceryAnimations.LAB_FOLDING_REACH);
+
+        for (FightingStyle style : FightingStyle.values()) {
+            data.setFightingStyle(style);
+            List<AnimationAccessor<? extends AttackAnimation>> combo =
+                patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).getAutoAttackMotion(patch);
+            int last = FightingStyleRules.finisherIndex(combo.size());
+            helper.assertTrue(last >= 0 && FightingStyleRules.slotOf(last, combo.size()) == FightingStyleRules.HitSlot.GROUND,
+                "the combo of the style " + style.id() + " has no last ground hit");
+            for (int hit = 0; hit < combo.size(); hit++) {
+                AnimationAccessor<? extends AttackAnimation> clip = combo.get(hit);
+                boolean basis = clip.get().getProperty(AttackAnimationProperty.BASIS_ATTACK_SPEED).isPresent();
+                boolean ownSpeed = clip.get().getProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER).isPresent();
+                boolean keeps = FightingStyleRules.keepsSpeedRule(FightingStyleRules.slotOf(hit, combo.size()), basis, ownSpeed);
+                helper.assertTrue(keeps || knownStandIns.contains(clip),
+                    "hit " + (hit + 1) + " of the style " + style.id() + " (" + clip.registryName()
+                        + ") does not follow attack speed: a ground hit needs BASIS_ATTACK_SPEED and no PLAY_SPEED_MODIFIER");
+            }
+        }
+
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * The last hit of a style's ground combo stuns and pushes by the style's numbers, on the
+     * real road: a zombie is hurt with Epic Fight's own damage for that clip, as an attack in
+     * battle mode would do it, and the mod's listeners take over the stun and give the push.
+     * The same damage with the first clip of the combo gets no push from the style.
+     */
+    @GameTest(template = "empty")
+    public static void theLastHitOfAComboStunsAndPushesByTheStylesNumbers(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery_test_finisher");
+        SorceryData data = SorceryPlayers.get(player);
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        data.awaken();
+        data.setFightingStyle(FightingStyle.BRACED);
+        FightingStyleRules.Finisher configured = SorceryConfig.styleFinisher(FightingStyle.BRACED);
+        helper.assertTrue(Math.abs(configured.stunSeconds() - SorceryConfig.STYLE_TODO_FINISHER_STUN.get().floatValue()) < 0.0001F
+                && Math.abs(configured.knockbackBlocks() - SorceryConfig.STYLE_TODO_FINISHER_KNOCKBACK.get().floatValue()) < 0.0001F,
+            "style.todo.finisherStunSeconds and finisherKnockbackBlocks did not reach the style's finisher");
+
+        List<AnimationAccessor<? extends AttackAnimation>> combo =
+            patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).getAutoAttackMotion(patch);
+        AnimationAccessor<? extends AttackAnimation> lastClip = combo.get(FightingStyleRules.finisherIndex(combo.size()));
+
+        // 1. Called directly with fixed numbers: the stun, then the push away from "from".
+        Zombie direct = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        HurtableEntityPatch<?> directPatch = EpicFightCapabilities.getEntityPatch(direct, HurtableEntityPatch.class);
+        helper.assertTrue(directPatch != null, "Epic Fight does not animate a plain zombie");
+        FightingStyleRules.Finisher heavy = new FightingStyleRules.Finisher(1.0F, 3.0F);
+        Vec3 from = direct.position().add(0.0, 0.0, -1.0);
+        FightingStyleEffects.Finished done = FightingStyleEffects.finish(direct, heavy, from);
+        float expected = FightingStyleRules.pushStrength(3.0F, directPatch.getWeight());
+        helper.assertTrue(done.stunned() && TrainingDummy.isStunned(direct), "the finisher did not stun a plain zombie");
+        helper.assertTrue(Math.abs(done.pushStrength() - expected) < 0.0001F, "the finisher pushed with " + done.pushStrength()
+            + ", expected " + expected + " for a target that weighs " + directPatch.getWeight());
+        double resisted = 1.0 - direct.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+        Vec3 motion = direct.getDeltaMovement();
+        helper.assertTrue(Math.abs(motion.z - expected * resisted) < 0.01 && Math.abs(motion.x) < 0.01,
+            "after the finisher the zombie moves by " + motion + " a tick, expected " + (expected * resisted) + " straight away from the attacker");
+        direct.discard();
+
+        // 2. A target that cannot be stunned is not pushed either.
+        Zombie immune = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        immune.addEffect(new MobEffectInstance(EpicFightMobEffects.STUN_IMMUNITY, 200));
+        FightingStyleEffects.Finished nothing = FightingStyleEffects.finish(immune, heavy, immune.position().add(0.0, 0.0, -1.0));
+        helper.assertTrue(!nothing.stunned() && nothing.pushStrength() == 0.0F && !TrainingDummy.isStunned(immune),
+            "a stun-immune zombie was stunned or pushed by the finisher");
+        immune.discard();
+
+        if (configured.stuns() && configured.pushes()) {
+            // 3. The real road, last clip of the combo: Epic Fight's own stun is off, the style's stun and push are on.
+            Zombie finished = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+            HurtableEntityPatch<?> finishedPatch = EpicFightCapabilities.getEntityPatch(finished, HurtableEntityPatch.class);
+            EpicFightDamageSource lastHit = patch.getDamageSource(lastClip, InteractionHand.MAIN_HAND);
+            float healthBefore = finished.getHealth();
+            finished.hurt(lastHit, 4.0F);
+            helper.assertTrue(finished.getHealth() < healthBefore, "the test hit took no health from the zombie");
+            float pushed = FightingStyleRules.pushStrength(configured.knockbackBlocks(), finishedPatch.getWeight())
+                * (float) (1.0 - finished.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+            double speed = finished.getDeltaMovement().horizontalDistance();
+            helper.assertTrue(TrainingDummy.isStunned(finished), "the last hit of the Braced combo did not stun the zombie");
+            helper.assertTrue(Math.abs(speed - pushed) < 0.01,
+                "after the last hit of the Braced combo the zombie moves " + speed + " blocks a tick, expected " + pushed);
+            finished.discard();
+
+            // 4. The same damage with the first clip of the combo: no push of the style.
+            Zombie plain = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+            EpicFightDamageSource firstHit = patch.getDamageSource(combo.get(0), InteractionHand.MAIN_HAND);
+            plain.hurt(firstHit, 4.0F);
+            double plainSpeed = plain.getDeltaMovement().horizontalDistance();
+            helper.assertTrue(Math.abs(plainSpeed - pushed) > 0.05,
+                "the first hit of the Braced combo pushed the zombie like the last one (" + plainSpeed + " blocks a tick)");
+            plain.discard();
+        }
 
         data.reset();
         helper.succeed();
