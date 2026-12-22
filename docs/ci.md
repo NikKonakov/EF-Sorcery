@@ -160,10 +160,10 @@ Milestone M2 keeps its GameTests in a class of its own, `gametest/FightRulesGame
 The test panel keeps its GameTests in `gametest/TestUiGameTests.java`:
 
 - `thePanelShowsTheValuesTheModTracksForAPlayer`: the panel built for a Sorcerer holds the groups of the mod's own values, and the cursed energy and Buffer rows show what the player's data holds. No screen is drawn: a stand-in player has no client.
-- `aFeatureAddsItsOwnGroupAndABrokenOneDoesNotBreakThePanel`: a group registered with one call appears on the panel, and a source that throws is named on the panel while the other groups stay.
-- `debugModeIsOneSwitchKeptOnThePlayer`: without a choice the switch follows the kind of run (on in a development run), and a choice made by command is kept on the player.
+- `aFeatureAddsItsOwnGroupAndABrokenOneDoesNotBreakThePanel`: a group registered with one call appears on the panel, and a source that throws is counted on the panel while the other groups stay. The source throws on purpose, so the server log of every run has one warning from it.
+- `debugModeIsOneSwitchKeptOnThePlayer`: without a choice the switch follows the kind of run (on in a development run, which the test server is), a choice set on the player is read back, and the panel follows it. It does not type the command and does not save and load the player.
 
-The panel's plain rules have unit tests: `TestPanelTest` (rows, limits, columns), `TestUiRulesTest` (when it is on and how often it is sent), `TestPanelPayloadTest` (the packet) and `HudSpotsTest` (a dragged place stays on screen at any window size and survives being written to the file and read back). What nobody checks automatically: the drawing, the dragging with the mouse and the F7 key, which need a client.
+The panel's plain rules have unit tests: `TestPanelTest` (rows, what is cut and how the panel says so, columns, the sizes a too-large panel is drawn at), `TestUiRulesTest` (when it is on and how often it is sent), `TestPanelPayloadTest` (the packet) and `HudSpotsTest` (a place is the gap to the nearest edges, it stays on screen at any window size, a part that grows keeps its corner, and the text of the file reads back). What nobody checks automatically: the drawing, the dragging with the mouse, the F7 key, and the reading and writing of the file on disk, which need a client.
 
 A test that needs a player uses NeoForge's fake player (`testPlayer` in that class): a real server-side player object with no client behind it.
 

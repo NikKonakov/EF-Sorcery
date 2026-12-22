@@ -45,7 +45,10 @@ class TestPanelPayloadTest {
                 builder.row("l".repeat(TestPanel.MAX_TEXT), "v".repeat(TestPanel.MAX_TEXT));
             }
         }
+        // One row too many, so the panel's own group of notes is there as well: the largest packet there is.
+        builder.row("one", "too many");
         TestPanel.Snapshot snapshot = builder.build();
+        assertEquals(TestPanel.MAX_SECTIONS_IN_PACKET, snapshot.sections().size());
         assertEquals(snapshot, throughTheWire(new TestPanelPayload(snapshot)).snapshot());
     }
 
@@ -53,7 +56,7 @@ class TestPanelPayloadTest {
     void aPacketThatNamesMoreGroupsThanPossibleIsRefused() {
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         buffer.writeBoolean(true);
-        buffer.writeVarInt(TestPanel.MAX_SECTIONS + 1);
+        buffer.writeVarInt(TestPanel.MAX_SECTIONS_IN_PACKET + 1);
         assertThrows(DecoderException.class, () -> TestPanelPayload.STREAM_CODEC.decode(buffer));
     }
 }

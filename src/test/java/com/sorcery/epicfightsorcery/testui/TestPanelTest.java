@@ -14,17 +14,57 @@ class TestPanelTest {
     @Test
     void theBuilderKeepsGroupsAndRowsInOrderAndDropsEmptyGroups() {
         TestPanel.Snapshot snapshot = new TestPanel.Builder()
-            .row("lost", "no group was started")
-            .section("Focus").row("Focus", "85%").row("Charge key", "held")
+            .section("Buffer").row("Buffer", "85%").row("Charge key", "held")
             .section("Empty")
             .section("Cursed energy").row("CE", "57.0 / 100")
             .build();
         assertTrue(snapshot.on());
         assertEquals(2, snapshot.sections().size());
-        assertEquals("Focus", snapshot.sections().get(0).title());
+        assertEquals("Buffer", snapshot.sections().get(0).title());
         assertEquals(new TestPanel.Row("Charge key", "held"), snapshot.sections().get(0).rows().get(1));
         assertEquals("Cursed energy", snapshot.sections().get(1).title());
         assertEquals(3, snapshot.rowCount());
+    }
+
+    @Test
+    void nothingIsCutInSilence() {
+        TestPanel.Builder builder = new TestPanel.Builder().row("lost", "no group was started");
+        builder.section("Full");
+        for (int i = 0; i < TestPanel.MAX_ROWS + 3; i++) {
+            builder.row("row " + i, "v");
+        }
+        for (int i = 0; i < TestPanel.MAX_SECTIONS + 1; i++) {
+            builder.section("group " + i).row("r", "v");
+        }
+        TestPanel.Snapshot snapshot = builder.build();
+        // The groups the panel holds, and its own group of notes on top.
+        assertEquals(TestPanel.MAX_SECTIONS + 1, snapshot.sections().size());
+        assertEquals(TestPanel.MAX_ROWS, snapshot.sections().get(0).rows().size());
+        TestPanel.Section notes = snapshot.sections().get(snapshot.sections().size() - 1);
+        assertEquals(TestPanel.NOTES_TITLE, notes.title());
+        // "Full" and MAX_SECTIONS - 1 more fit; two groups did not.
+        assertEquals("Groups cut off", notes.rows().get(0).label());
+        assertTrue(notes.rows().get(0).value().startsWith("2 "), notes.rows().get(0).value());
+        // One row before any group, three past the end of "Full".
+        assertEquals("Rows cut off", notes.rows().get(1).label());
+        assertTrue(notes.rows().get(1).value().startsWith("4 "), notes.rows().get(1).value());
+    }
+
+    @Test
+    void aSourcesRowCannotJoinTheGroupOfTheSourceBeforeIt() {
+        TestPanel.Builder builder = new TestPanel.Builder();
+        builder.section("First").row("mine", "1");
+        builder.endGroup();
+        // The next source forgets to start a group.
+        builder.row("stray", "2");
+        builder.endGroup();
+        builder.note("Sources that failed", "1");
+        TestPanel.Snapshot snapshot = builder.build();
+        assertEquals(1, snapshot.sections().get(0).rows().size());
+        TestPanel.Section notes = snapshot.sections().get(1);
+        assertEquals(TestPanel.NOTES_TITLE, notes.title());
+        assertEquals("Sources that failed", notes.rows().get(0).label());
+        assertEquals("Rows cut off", notes.rows().get(1).label());
     }
 
     @Test
@@ -54,7 +94,7 @@ class TestPanelTest {
             manySections.add(new TestPanel.Section("group " + i, manyRows));
         }
         TestPanel.Snapshot snapshot = new TestPanel.Snapshot(true, manySections);
-        assertEquals(TestPanel.MAX_SECTIONS, snapshot.sections().size());
+        assertEquals(TestPanel.MAX_SECTIONS_IN_PACKET, snapshot.sections().size());
         assertEquals(TestPanel.MAX_ROWS, snapshot.sections().get(0).rows().size());
         assertEquals(0, new TestPanel.Snapshot(true, null).sections().size());
         assertEquals(0, new TestPanel.Section("t", null).rows().size());
@@ -79,5 +119,32 @@ class TestPanelTest {
     void aGroupIsItsTitleAndItsRows() {
         assertEquals(TestPanelLayout.LINE_HEIGHT, TestPanelLayout.sectionHeight(0));
         assertEquals(4 * TestPanelLayout.LINE_HEIGHT, TestPanelLayout.sectionHeight(3));
+    }
+
+    @Test
+    void aPanelTooLargeForTheScreenIsDrawnSmallerUntilItFits() {
+        // The sizes are tried largest first and end at half size.
+        assertEquals(1.0F, TestPanelLayout.SCALES[0]);
+        for (int i = 1; i < TestPanelLayout.SCALES.length; i++) {
+            assertTrue(TestPanelLayout.SCALES[i] < TestPanelLayout.SCALES[i - 1]);
+        }
+        // The development run's default window is 427 x 240 GUI pixels. A panel 542 wide does
+        // not fit at full size and does at three quarters.
+        assertFalse(TestPanelLayout.fits(542, 217, 1.0F, 427, 240, 4));
+        assertFalse(TestPanelLayout.fits(542, 217, 0.85F, 427, 240, 4));
+        assertTrue(TestPanelLayout.fits(542, 217, 0.75F, 427, 240, 4));
+        // Height counts too, and the margin is kept on both sides.
+        assertFalse(TestPanelLayout.fits(100, 233, 1.0F, 427, 240, 4));
+        assertTrue(TestPanelLayout.fits(100, 232, 1.0F, 427, 240, 4));
+        assertEquals(407, TestPanelLayout.scaled(542, 0.75F));
+        assertEquals(100, TestPanelLayout.scaled(100, 1.0F));
+    }
+
+    @Test
+    void aSmallerPanelMayHaveHigherColumns() {
+        // 240 high, 4 free at top and bottom, 28 for padding and header.
+        assertEquals(204, TestPanelLayout.columnRoom(240, 1.0F, 4, 28));
+        assertEquals(436, TestPanelLayout.columnRoom(240, 0.5F, 4, 28));
+        assertTrue(TestPanelLayout.columnRoom(240, 0.75F, 4, 28) > TestPanelLayout.columnRoom(240, 1.0F, 4, 28));
     }
 }

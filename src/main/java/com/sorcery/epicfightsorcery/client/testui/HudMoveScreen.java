@@ -22,7 +22,7 @@ import net.minecraft.world.entity.HumanoidArm;
  * It opens with the "Move the test UI" key. The game goes on behind it; the screen only frees
  * the mouse cursor. Each part has a frame and its name. Holding the left mouse button on a
  * part and moving the mouse drags it; a part cannot leave the screen. "Reset places" puts every
- * part back where it is when nobody moved it. Closing the screen, with "Done" or Escape, writes
+ * part back where it is when nobody moved it. Letting go of a part, and closing the screen, writes
  * the places to a file on this computer ({@link HudPositions}), so they are still there in the
  * next world and after the game was closed.
  */
@@ -38,6 +38,8 @@ public final class HudMoveScreen extends Screen {
 
     private static final int BUTTON_WIDTH = 100;
     private static final int BUTTON_HEIGHT = 20;
+    /** The buttons' top edge: below the title (at 8) and the help line (at 20). */
+    private static final int BUTTONS_Y = 32;
 
     /** One part that can be dragged: its id in the places file, its name on this screen, and where it is. */
     private record Part(String id, Component name, HudBox box) {}
@@ -54,10 +56,16 @@ public final class HudMoveScreen extends Screen {
 
     @Override
     protected void init() {
-        int y = this.height - BUTTON_HEIGHT - 6;
+        // Under the two lines of text at the top, in the middle: no part is there unless it was
+        // dragged there. At the bottom the buttons would lie on the bars, and a grab at the
+        // bars' end would press "Reset places".
+        int y = BUTTONS_Y;
         int middle = this.width / 2;
         this.addRenderableWidget(Button.builder(Component.translatable("screen.epicfight_sorcery.move_hud.reset"),
-                button -> HudPositions.reset())
+                button -> {
+                    HudPositions.reset();
+                    HudPositions.save();
+                })
             .bounds(middle - BUTTON_WIDTH - 4, y, BUTTON_WIDTH, BUTTON_HEIGHT).build());
         this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> this.onClose())
             .bounds(middle + 4, y, BUTTON_WIDTH, BUTTON_HEIGHT).build());
@@ -155,8 +163,11 @@ public final class HudMoveScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (button == 0) {
+        if (button == 0 && this.dragging != null) {
             this.dragging = null;
+            // Written at once, not only when the screen closes: a game window closed with this
+            // screen open must not lose the place.
+            HudPositions.save();
         }
         return super.mouseReleased(mouseX, mouseY, button);
     }

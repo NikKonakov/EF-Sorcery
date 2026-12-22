@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.testui;
 
+import com.sorcery.epicfightsorcery.awakening.Reinforcement;
 import com.sorcery.epicfightsorcery.ce.BufferCharge;
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
@@ -21,17 +22,18 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The rows of the test panel for what the mod tracked when the panel was made: the player's
- * path, cursed energy, the Buffer, the last hit, Epic Fight's own numbers, the hidden meters
- * and the test switches. A later feature adds its own group from its own package with
- * {@link TestPanelSources#register}; it does not edit this class.
+ * path, cursed energy, the Buffer, the last hit given and taken, Epic Fight's own numbers, the
+ * hidden meters and the test switches. A later feature adds its own group from its own package
+ * with {@link TestPanelSources#register}, as {@code cemoves/GuardDebug} does for the guard; it
+ * does not edit this class.
  * <p>
  * Every row is read from the class that owns the value, with the same calls
- * {@code /sorcery inspect} makes. Names are short and plain on purpose: the panel is read in
- * the middle of a fight.
+ * {@code /sorcery inspect} makes. Names and values are short and plain on purpose: the panel is
+ * read in the middle of a fight, and every letter makes it wider.
  * <p>
- * Left out on purpose: the config values (about eighty; {@code /sorcery config} lists them),
- * the names of the feats (the panel shows how many; {@code /sorcery inspect} names them), and
- * anything about other players or mobs.
+ * Left out on purpose: the config values (they do not change while playing;
+ * {@code /sorcery config} lists them), the names of the feats (the panel shows how many;
+ * {@code /sorcery inspect} names them), and anything about other players or mobs.
  */
 final class CoreTestPanelRows {
     private CoreTestPanelRows() {}
@@ -53,12 +55,15 @@ final class CoreTestPanelRows {
             steps.add(step.id());
         }
         panel.section("Player")
-            .row("Path", data.getPath().id() + (data.hasChosenPath() ? ", chosen in the book" : ", no book choice yet"))
+            .row("Path", data.getPath().id())
+            .row("Path chosen in book", yesNo(data.hasChosenPath()))
             .row("Relic eaten", yesNo(data.hasEatenRelic()))
             .row("Technique stage", data.getTechniqueStage().id())
             .row("CE steps", steps.isEmpty() ? "none" : String.join(", ", steps))
             .row("Feats", String.valueOf(data.getFeats().size()))
-            .row("Book has news (!)", yesNo(data.hasUnseenProgress()));
+            .row("Book has news (!)", yesNo(data.hasUnseenProgress()))
+            // Why "In combat" stays "no" and nothing is earned: the mod counts no fight in these cases.
+            .row("Fights count here", CombatTracker.canFight(player) ? "yes" : "no (creative, spectator or peaceful)");
     }
 
     private static void cursedEnergy(ServerPlayer player, TestPanel.Builder panel) {
@@ -74,7 +79,7 @@ final class CoreTestPanelRows {
             inCombat = "yes, " + opponents + (opponents == 1 ? " mob" : " mobs");
         } else if (CombatTracker.isInCombat(player)) {
             // No open fight: a mob they were fighting just died, or one that is after them is still near.
-            inCombat = "yes, winding down";
+            inCombat = "yes, " + oneDecimal(CombatTracker.lingerTicksLeft(player) / 20.0F) + " s left";
         }
         panel.section("Cursed energy")
             .row("CE", oneDecimal(data.getCursedEnergy()) + " / " + oneDecimal(SorceryConfig.CE_CAPACITY.get().floatValue()))
@@ -89,25 +94,40 @@ final class CoreTestPanelRows {
         if (!data.isSorcerer()) {
             return;
         }
+        String hand = switch (BufferCharge.carrierOf(player.getMainHandItem())) {
+            case FIST -> "a fist";
+            case WEAPON -> "a weapon";
+            case UNBREAKABLE_WEAPON -> "a weapon that cannot break";
+        };
         panel.section("Buffer")
             .row("Buffer", percent(data.getBuffer()))
+            // Decides how strong a charged hit is and what it costs.
+            .row("The hand counts as", hand)
+            .row("Fist bonus applies", yesNo(Reinforcement.appliesTo(player)))
             .row("Charge key", BufferCharge.isCharging(player) ? "held" : "up")
             .row("Stance wind-up", BufferCharge.isInStanceWindup(player) ? percent(BufferCharge.stanceProgress(player)) : "no");
     }
 
     private static void lastHit(ServerPlayer player, TestPanel.Builder panel) {
+        long now = player.level().getGameTime();
+        panel.section("Last hit");
         HitReport.LastHit hit = HitReport.lastHit(player);
         if (hit == null) {
-            panel.section("Last hit").row("Hit", "none yet");
-            return;
+            panel.row("Hit", "none yet");
+        } else {
+            panel.row("Hit", oneDecimal(hit.damage()) + " to " + hit.targetName() + ", " + secondsAgo(now, hit.gameTime()))
+                .row("Charge", hit.charged()
+                    ? "Buffer " + percent(hit.bufferSpent()) + " spent, +" + oneDecimal(hit.extraDamage())
+                    : "not charged")
+                .row("CE from the hit", oneDecimal(hit.ceBefore()) + " -> " + oneDecimal(hit.ceAfter()));
         }
-        float secondsAgo = Math.max(0L, player.level().getGameTime() - hit.gameTime()) / 20.0F;
-        panel.section("Last hit")
-            .row("Hit", oneDecimal(hit.damage()) + " damage to " + hit.targetName() + ", " + oneDecimal(secondsAgo) + " s ago")
-            .row("Charge", hit.charged()
-                ? "Buffer " + percent(hit.bufferSpent()) + " spent, +" + oneDecimal(hit.extraDamage()) + " damage"
-                : "not charged")
-            .row("CE from it", oneDecimal(hit.ceBefore()) + " -> " + oneDecimal(hit.ceAfter()));
+        HitReport.LastHitTaken taken = HitReport.lastHitTaken(player);
+        if (taken == null) {
+            panel.row("Hit taken", "none yet");
+        } else {
+            panel.row("Hit taken", oneDecimal(taken.damage()) + " from " + taken.attackerName() + ", " + secondsAgo(now, taken.gameTime()))
+                .row("CE from the hit taken", oneDecimal(taken.ceBefore()) + " -> " + oneDecimal(taken.ceAfter()));
+        }
     }
 
     private static void epicFight(ServerPlayer player, TestPanel.Builder panel) {
@@ -119,6 +139,7 @@ final class CoreTestPanelRows {
             panel.row("Epic Fight", "not ready for this player yet");
             return;
         }
+        // getAttackSpeed asks Epic Fight's listeners for their modifiers, as every swing does. It changes nothing.
         panel.row("Battle mode", patch.isEpicFightMode() ? "on" : "off")
             .row("Stamina", oneDecimal(patch.getStamina()) + " / " + oneDecimal(patch.getMaxStamina()))
             .row("Attack speed", twoDecimals(patch.getAttackSpeed(InteractionHand.MAIN_HAND)));
@@ -132,7 +153,8 @@ final class CoreTestPanelRows {
         List<String> minutes = new ArrayList<>();
         for (TechniqueStage stage : TechniqueStage.values()) {
             if (data.getCombatTicks(stage) > 0) {
-                minutes.add(stage.id() + " " + oneDecimal(data.getCombatMinutes(stage)));
+                // "none" is the id of having no stage yet; "none 12.5" would read as nothing.
+                minutes.add(oneDecimal(data.getCombatMinutes(stage)) + (stage == TechniqueStage.NONE ? " with no stage" : " at " + stage.id()));
             }
         }
         panel.section("Hidden meters")
@@ -146,7 +168,11 @@ final class CoreTestPanelRows {
 
     private static void switches(ServerPlayer player, TestPanel.Builder panel) {
         panel.section("Test switches")
-            .row("Chat line per hit", player.getData(SorceryAttachments.DEBUG_HITS) ? "on" : "off (/sorcery debug hits)");
+            .row("Chat line per hit", player.getData(SorceryAttachments.DEBUG_HITS) ? "on" : "off");
+    }
+
+    private static String secondsAgo(long now, long then) {
+        return oneDecimal(Math.max(0L, now - then) / 20.0F) + " s ago";
     }
 
     private static String yesNo(boolean value) {

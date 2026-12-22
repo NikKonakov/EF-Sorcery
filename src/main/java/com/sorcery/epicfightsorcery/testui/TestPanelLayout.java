@@ -63,4 +63,38 @@ public final class TestPanelLayout {
         }
         return highest;
     }
+
+    // =====================================================================
+    // A panel too large for the screen is drawn smaller
+    // =====================================================================
+
+    /**
+     * Tunes the sizes the panel may be drawn at, largest first: full size, then smaller steps.
+     * The drawing code takes the first one at which the whole panel is on the screen. Below
+     * half size the letters cannot be read, so the list ends there.
+     */
+    public static final float[] SCALES = {1.0F, 0.85F, 0.75F, 0.66F, 0.5F};
+
+    /**
+     * The height a column of groups may have when the panel is drawn at this scale. A panel
+     * drawn smaller has room for more lines, so its columns may be higher.
+     *
+     * @param screenHeight the screen's height in GUI pixels
+     * @param scale        the size the panel is drawn at, 1 = full size
+     * @param margin       the free space kept at the top and at the bottom of the screen
+     * @param chrome       the panel's own height apart from the groups: padding and header, unscaled
+     */
+    public static int columnRoom(int screenHeight, float scale, int margin, int chrome) {
+        return (int) Math.floor((screenHeight - 2 * margin) / scale) - chrome;
+    }
+
+    /** True when a panel of this unscaled size, drawn at this scale, is on the screen as a whole. */
+    public static boolean fits(int width, int height, float scale, int screenWidth, int screenHeight, int margin) {
+        return scaled(width, scale) <= screenWidth - 2 * margin && scaled(height, scale) <= screenHeight - 2 * margin;
+    }
+
+    /** A length in GUI pixels after scaling, rounded up so the last pixel row is never lost. */
+    public static int scaled(int length, float scale) {
+        return (int) Math.ceil(length * scale);
+    }
 }

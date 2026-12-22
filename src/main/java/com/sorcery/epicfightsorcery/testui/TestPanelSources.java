@@ -69,9 +69,11 @@ public final class TestPanelSources {
                     LOGGER.warn("A source of the Sorcery test panel failed and is skipped from now on in the log", e);
                 }
             }
+            // The next source starts with no group open, so its rows cannot join this one's group.
+            panel.endGroup();
         }
         if (broken > 0) {
-            panel.section("Test panel").row("Sources that failed", broken + " (see the game log)");
+            panel.note("Sources that failed", broken + " (see the game log)");
         }
         return panel.build();
     }

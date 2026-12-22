@@ -39,7 +39,8 @@ public final class HudPositions {
     public static int x(String id, int defaultX, int screenWidth, int partWidth) {
         HudSpots.Spot spot = spots().get(id);
         if (spot == null) {
-            return defaultX;
+            // The usual place goes through the same rule as a moved one: never off the screen.
+            return HudSpots.onScreen(defaultX, screenWidth, partWidth);
         }
         return HudSpots.x(spot, screenWidth, partWidth);
     }
@@ -48,9 +49,14 @@ public final class HudPositions {
     public static int y(String id, int defaultY, int screenHeight, int partHeight) {
         HudSpots.Spot spot = spots().get(id);
         if (spot == null) {
-            return defaultY;
+            return HudSpots.onScreen(defaultY, screenHeight, partHeight);
         }
         return HudSpots.y(spot, screenHeight, partHeight);
+    }
+
+    /** True when the player moved this part; false while it is at its usual place. */
+    public static boolean isMoved(String id) {
+        return spots().containsKey(id);
     }
 
     /** Puts a part's top left corner at these pixels, pulled back onto the screen if needed. Not written to the file yet. */

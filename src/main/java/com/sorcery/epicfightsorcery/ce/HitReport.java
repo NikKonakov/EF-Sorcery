@@ -11,6 +11,7 @@ import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
@@ -57,10 +58,37 @@ public final class HitReport {
     /** One entry per player; a WeakHashMap forgets a player who left. Server thread only. */
     private static final Map<ServerPlayer, LastHit> LAST_HITS = new WeakHashMap<>();
 
-    /** The last melee hit of this player that landed, or null when there was none since they joined. */
+    /** The last melee hit of this player that landed, or null when there was none since this player entity was made (joining, respawning). */
     @Nullable
     public static LastHit lastHit(ServerPlayer player) {
         return LAST_HITS.get(player);
+    }
+
+    /**
+     * The last hit a player took, for whoever wants to show it. The test panel reads it;
+     * nothing in the rules does.
+     *
+     * @param attackerName who dealt it, or "something" for damage with no attacker
+     * @param damage       the damage that reached the player
+     * @param ceBefore     the player's cursed energy before the hit's gain
+     * @param ceAfter      and after it; the same when the hit gave none
+     * @param gameTime     the level's game time when it landed
+     */
+    public record LastHitTaken(String attackerName, float damage, float ceBefore, float ceAfter, long gameTime) {}
+
+    /** One entry per player; a WeakHashMap forgets a player who left. Server thread only. */
+    private static final Map<ServerPlayer, LastHitTaken> LAST_HITS_TAKEN = new WeakHashMap<>();
+
+    /** The last hit this player took, or null when there was none since this player entity was made. */
+    @Nullable
+    public static LastHitTaken lastHitTaken(ServerPlayer player) {
+        return LAST_HITS_TAKEN.get(player);
+    }
+
+    /** Called by {@link CursedEnergy} after a hit reached the player and its cursed energy gain, if any, was given. */
+    static void taken(ServerPlayer player, @Nullable Entity attacker, float damage, float ceBefore, float ceAfter) {
+        LAST_HITS_TAKEN.put(player, new LastHitTaken(attacker == null ? "something" : attacker.getName().getString(),
+            damage, ceBefore, ceAfter, player.level().getGameTime()));
     }
 
     /** Called by {@link BufferCharge} at the moment a hit spends the Buffer. */

@@ -6,8 +6,11 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,6 +38,25 @@ public final class GuardDebug {
 
     /** Players who asked for the chat lines. Commands and game events run on the server thread. */
     private static final Set<UUID> WATCHING = ConcurrentHashMap.newKeySet();
+
+    /**
+     * What the last blocked hit cost a player, for the test panel. Nothing in the rules reads it.
+     *
+     * @param cost             the stamina Epic Fight asked for the block
+     * @param bufferBefore     the Buffer before the block, 0 to 1
+     * @param bufferAfter      the Buffer after it
+     * @param staminaLeftToPay what the stamina bar still paid
+     * @param gameTime         the level's game time of the block
+     */
+    private record LastBlock(float cost, float bufferBefore, float bufferAfter, float staminaLeftToPay, long gameTime) {}
+
+    /** One entry per player; a WeakHashMap forgets a player who left. Server thread only. */
+    private static final Map<ServerPlayer, LastBlock> LAST_BLOCKS = new WeakHashMap<>();
+
+    /** Called by {@link CeGuard} after a block was paid for. */
+    static void blockPaid(ServerPlayer player, float cost, float bufferBefore, float bufferAfter, float staminaLeftToPay) {
+        LAST_BLOCKS.put(player, new LastBlock(cost, bufferBefore, bufferAfter, staminaLeftToPay, player.level().getGameTime()));
+    }
 
     /** Called once from the mod constructor. */
     public static void init() {
@@ -71,10 +93,18 @@ public final class GuardDebug {
             canBlock = "yes";
         }
         boolean cePays = data.isSorcerer() && data.hasCeStep(CeStep.CE_GUARD) && data.getBuffer() > 0.0F;
+        LastBlock block = LAST_BLOCKS.get(player);
+        String lastBlock = "none yet";
+        if (block != null) {
+            float secondsAgo = Math.max(0L, player.level().getGameTime() - block.gameTime()) / 20.0F;
+            lastBlock = String.format(Locale.ROOT, "cost %.1f: Buffer paid %.1f, stamina %.1f, %.1f s ago",
+                block.cost(), block.cost() - block.staminaLeftToPay(), block.staminaLeftToPay(), secondsAgo);
+        }
         panel.row("Guard skill", skill == null ? "none" : String.valueOf(skill.getRegistryName()))
             .row("Can block now", canBlock)
-            .row("A block is paid by", cePays ? "the Buffer (CE Guard)" : "stamina")
-            .row("Chat lines per block", isWatching(player) ? "on" : "off (/sorcery debug guard)");
+            .row("Next block is paid by", cePays ? "the Buffer (CE Guard)" : "stamina")
+            .row("Last block", lastBlock)
+            .row("Chat line per block", isWatching(player) ? "on" : "off");
     }
 
     /** Switches the chat lines on or off for a player. */

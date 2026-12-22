@@ -21,7 +21,12 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * The test UI stands apart from the game a player gets. It only reads: the sources registered
  * in {@link TestPanelSources} ask the mod's own classes for their values. Nothing in the mod's
  * rules asks this package for anything, and for a player with debug mode off no row is built
- * and no packet is sent; all that runs is the one check in {@link #onPlayerTick}.
+ * and no packet is sent; all that runs here is the one check in {@link #onPlayerTick}.
+ * <p>
+ * Three things the panel shows are remembered by the features themselves, for every player,
+ * because a rule must not ask whether debug mode is on: the last hit given and the last hit
+ * taken ({@code ce/HitReport}) and the last block ({@code cemoves/GuardDebug}). Each is one
+ * small record per player, replaced by the next one.
  */
 public final class TestUi {
     private TestUi() {}
@@ -57,7 +62,9 @@ public final class TestUi {
 
     /** True when this player gets the panel right now: debug mode on and, in a built jar, allowed to use the debug commands. */
     public static boolean shows(ServerPlayer player) {
-        return TestUiRules.shows(isOn(player), player.hasPermissions(DEBUG_PERMISSION_LEVEL), FMLEnvironment.production);
+        // The switch is asked first: for a player with debug mode off this is all that runs.
+        return isOn(player)
+            && TestUiRules.shows(true, player.hasPermissions(DEBUG_PERMISSION_LEVEL), FMLEnvironment.production);
     }
 
     /** Server, every tick of every player: send the panel's rows when they are due, or "off" once. */

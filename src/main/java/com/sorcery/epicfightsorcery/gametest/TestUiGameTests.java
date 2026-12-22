@@ -81,6 +81,8 @@ public final class TestUiGameTests {
         helper.assertTrue(!humanTitles.contains("Cursed energy") && !humanTitles.contains("Hidden meters"),
             "a Human's panel has cursed energy groups: " + humanTitles);
         helper.assertTrue("none yet".equals(value(human, "Last hit", "Hit")), "a player who never hit anything has a last hit");
+        helper.assertTrue("none yet".equals(value(human, "Last hit", "Hit taken")), "a player who was never hit has a last hit taken");
+        helper.assertTrue(value(human, "Player", "Fights count here") != null, "the panel does not say whether fights count for this player");
         helper.assertTrue(!humanTitles.contains("Test panel"), "a source of the panel failed; see the server log");
 
         data.awaken();

@@ -25,7 +25,8 @@ import net.minecraft.network.chat.Component;
  * <p>
  * The look is plain on purpose: this is a tool for testing, not the game's interface. Plain
  * rectangles and the game's own font, no texture. The groups stand in as many columns as the
- * screen's height asks for ({@link TestPanelLayout}).
+ * screen's height asks for, and a panel that is still too large for the screen is drawn smaller
+ * until all of it is on the screen ({@link TestPanelLayout}), so no value is ever out of sight.
  */
 public final class TestPanelHud {
     private TestPanelHud() {}
@@ -36,7 +37,7 @@ public final class TestPanelHud {
     private static final int COLUMN_GAP = 10;
     /** Tunes the free space between a row's name and its value. */
     private static final int LABEL_GAP = 6;
-    /** The panel keeps this far from the screen's edges when it works out how high it may be. */
+    /** The panel keeps this far from the screen's edges when it works out how large it may be. */
     private static final int SCREEN_MARGIN = 4;
     /** Where the panel is when nobody moved it: on the left, below the combat label. */
     private static final int DEFAULT_X = 4;
@@ -61,17 +62,29 @@ public final class TestPanelHud {
     private record Measured(List<Integer> columns, int[] columnWidths, int[] labelWidths, int width, int height,
                             Component title, Component hint) {}
 
+    /** The panel ready to draw: its measures, the size it is drawn at (1 = full size) and where it is on the screen. */
+    private record Placed(Measured measured, float scale, HudBox box) {}
+
     /** Called by Minecraft every frame as one layer of the HUD. */
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
         TestPanel.Snapshot snapshot = snapshot(minecraft);
-        // hideGui is F1. The F3 screen writes over the whole left side, so the panel steps aside for it.
-        if (snapshot == null || minecraft.options.hideGui || minecraft.gui.getDebugOverlay().showDebugScreen()) {
+        // hideGui is F1.
+        if (snapshot == null || minecraft.options.hideGui) {
             return;
         }
-        Measured measured = measure(minecraft.font, snapshot, graphics.guiHeight());
-        HudBox box = place(measured, graphics.guiWidth(), graphics.guiHeight());
-        draw(graphics, minecraft.font, snapshot, measured, box);
+        // The F3 screen writes over the whole left side, where the panel is until it is moved.
+        // A panel the player put somewhere else stays, so both can be read together.
+        if (minecraft.gui.getDebugOverlay().showDebugScreen() && !HudPositions.isMoved(HudSpots.PANEL)) {
+            return;
+        }
+        Placed placed = place(minecraft.font, snapshot, graphics.guiWidth(), graphics.guiHeight());
+        graphics.pose().pushPose();
+        // Everything below is drawn from the panel's own top left corner, at the panel's scale.
+        graphics.pose().translate((float) placed.box().x(), (float) placed.box().y(), 0.0F);
+        graphics.pose().scale(placed.scale(), placed.scale(), 1.0F);
+        draw(graphics, minecraft.font, snapshot, placed.measured());
+        graphics.pose().popPose();
     }
 
     /**
@@ -83,7 +96,7 @@ public final class TestPanelHud {
         if (snapshot == null) {
             return null;
         }
-        return place(measure(minecraft.font, snapshot, guiHeight), guiWidth, guiHeight);
+        return place(minecraft.font, snapshot, guiWidth, guiHeight).box();
     }
 
     /** True while the server sends this client the panel, which means debug mode is on for the local player. */
@@ -100,21 +113,44 @@ public final class TestPanelHud {
         return snapshot.on() ? snapshot : null;
     }
 
-    private static HudBox place(Measured measured, int guiWidth, int guiHeight) {
-        int x = HudPositions.x(HudSpots.PANEL, DEFAULT_X, guiWidth, measured.width());
-        int y = HudPositions.y(HudSpots.PANEL, DEFAULT_Y, guiHeight, measured.height());
-        return new HudBox(x, y, measured.width(), measured.height());
+    /**
+     * Measures the panel for this screen and decides its size and place.
+     * <p>
+     * The sizes of {@link TestPanelLayout#SCALES} are tried from full size down, and the first
+     * at which the whole panel is on the screen is taken. A smaller panel may have higher
+     * columns, so it is measured again for every size. If even the smallest does not fit, the
+     * smallest is used and the panel starts at the screen's edge.
+     */
+    private static Placed place(Font font, TestPanel.Snapshot snapshot, int guiWidth, int guiHeight) {
+        Measured measured = null;
+        float scale = 1.0F;
+        for (float candidate : TestPanelLayout.SCALES) {
+            scale = candidate;
+            measured = measure(font, snapshot,
+                TestPanelLayout.columnRoom(guiHeight, candidate, SCREEN_MARGIN, 2 * PADDING + HEADER_HEIGHT));
+            if (TestPanelLayout.fits(measured.width(), measured.height(), candidate, guiWidth, guiHeight, SCREEN_MARGIN)) {
+                break;
+            }
+        }
+        int width = TestPanelLayout.scaled(measured.width(), scale);
+        int height = TestPanelLayout.scaled(measured.height(), scale);
+        // HudPositions never gives a place off the screen, moved or not.
+        int x = HudPositions.x(HudSpots.PANEL, DEFAULT_X, guiWidth, width);
+        int y = HudPositions.y(HudSpots.PANEL, DEFAULT_Y, guiHeight, height);
+        return new Placed(measured, scale, new HudBox(x, y, width, height));
     }
 
-    private static Measured measure(Font font, TestPanel.Snapshot snapshot, int guiHeight) {
+    /**
+     * @param columnRoom the height a column of groups may have, in the panel's own unscaled pixels
+     */
+    private static Measured measure(Font font, TestPanel.Snapshot snapshot, int columnRoom) {
         List<TestPanel.Section> sections = snapshot.sections();
         List<Integer> heights = new ArrayList<>();
         for (TestPanel.Section section : sections) {
             heights.add(TestPanelLayout.sectionHeight(section.rows().size()));
         }
-        // A column may be as high as the screen leaves room for; never less than a few lines.
-        int room = guiHeight - 2 * SCREEN_MARGIN - 2 * PADDING - HEADER_HEIGHT;
-        List<Integer> columns = TestPanelLayout.columns(heights, Math.max(4 * TestPanelLayout.LINE_HEIGHT, room));
+        // Never less than a few lines, however small the screen.
+        List<Integer> columns = TestPanelLayout.columns(heights, Math.max(4 * TestPanelLayout.LINE_HEIGHT, columnRoom));
         int columnCount = columns.isEmpty() ? 1 : columns.get(columns.size() - 1) + 1;
 
         int[] labelWidths = new int[columnCount];
@@ -146,13 +182,14 @@ public final class TestPanelHud {
         return new Measured(columns, columnWidths, labelWidths, width, height, title, hint);
     }
 
-    private static void draw(GuiGraphics graphics, Font font, TestPanel.Snapshot snapshot, Measured measured, HudBox box) {
+    /** Draws the panel with its top left corner at 0, 0; {@link #render} has moved and scaled the drawing. */
+    private static void draw(GuiGraphics graphics, Font font, TestPanel.Snapshot snapshot, Measured measured) {
         // fill(left, top, right, bottom, color): right and bottom are not part of the rectangle.
-        graphics.fill(box.x(), box.y(), box.x() + box.width(), box.y() + box.height(), BACKGROUND_COLOR);
-        graphics.renderOutline(box.x(), box.y(), box.width(), box.height(), FRAME_COLOR);
+        graphics.fill(0, 0, measured.width(), measured.height(), BACKGROUND_COLOR);
+        graphics.renderOutline(0, 0, measured.width(), measured.height(), FRAME_COLOR);
 
-        int left = box.x() + PADDING;
-        int top = box.y() + PADDING;
+        int left = PADDING;
+        int top = PADDING;
         graphics.drawString(font, measured.title(), left, top, TITLE_COLOR, true);
         graphics.drawString(font, measured.hint(), left, top + TestPanelLayout.LINE_HEIGHT, LABEL_COLOR, true);
 
