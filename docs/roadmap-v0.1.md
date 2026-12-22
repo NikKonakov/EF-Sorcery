@@ -4,7 +4,7 @@ As of Dec 15, 2026 for the plan. Step status and section 14 were updated on Dec 
 
 > Exported from the Claude Doc of the same name. The live, editable copy (with its diagrams) is the Claude Doc; this file is a snapshot for the repo. Since Dec 20 this file is ahead of the Claude Doc: the status tables and the new rows of section 14 exist only here.
 
-v0.1 ships in 9 milestones and about 43 one-session steps (estimate), built on Game Design v2, the two research guides and the work merged into the repo on Dec 14 and 15. Since Dec 15 the plan is worked with AI agents: they write each step as a pull request, and you decide, review, test in game and merge (section 2). Status on Dec 20: steps 0.1 to 0.3, 1.2 to 1.5, 5.1 to 5.6 and 7.1 to 7.4 are in main and pass the CI checks, and almost none of it has been played in game. Sections 4, 5, 9, 10 and 11 each have a status table under their step table.
+v0.1 ships in 9 milestones and about 43 one-session steps (estimate), built on Game Design v2, the two research guides and the work merged into the repo on Dec 14 and 15. Since Dec 15 the plan is worked with AI agents: they write the steps, one pull request per milestone, and you decide, review, test in game and merge (section 2). Status on Dec 22: steps 0.1 to 0.3, 1.2 to 1.5, 2.1 to 2.7, 5.1 to 5.6, 6.1 and 7.1 to 7.4 are in main and pass the CI checks. Of these you have played the branches of M2 and 6.1 in game. Sections 4, 5, 6, 9, 10 and 11 each have a status table under their step table.
 
 **Contents**
 
@@ -44,7 +44,7 @@ Related: [Game Design v2](https://claude.ai/artifact/VRq83NAsUnm9zWa2okAyC7) (so
 1. Brief a local Claude Code session in the repo: "Do step X.Y from the EF:Sorcery v0.1 roadmap on a new branch and open a pull request", plus that step's row and anything you decided since.
 2. Let CI build the pull request (from step 0.3). A red build goes back to the agent.
 3. Review it: does it do the step and nothing more? Ask about every line you can't explain.
-4. Run `./gradlew runClient`, do the "Test on your PC" check, then merge and tick the step.
+4. When the whole milestone is ready, run `./gradlew runClient`, do its "Test on your PC" list, then merge and tick its steps.
 
 **Next steps:**
 

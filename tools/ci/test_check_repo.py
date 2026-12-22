@@ -270,6 +270,12 @@ class CheckRepoTest(unittest.TestCase):
         code = "package com.sorcery.epicfightsorcery.combat;\nclass Extra { }"
         self.expect("layout", 'no line for the package "combat"', {JAVA + "combat/Extra.java": code})
 
+    def test_layout_line_without_a_description(self):
+        self.expect("layout", 'no line for the package "book"', {"README.md": LAYOUT.replace("book/  # the book", "book/")})
+
+    def test_layout_is_missing(self):
+        self.expect("layout", "has no project layout", {"README.md": "# A mod\n"})
+
     def test_layout_names_a_package_that_is_gone(self):
         self.expect("layout", '"relics", which does not exist', {"README.md": LAYOUT.replace("├── book/", "├── relics/\n├── book/")})
 

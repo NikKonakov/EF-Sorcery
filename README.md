@@ -95,7 +95,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── SorcerySkillSlots.java       # custom Epic Fight skill slots
 ├── SorcerySkillCategories.java  # custom Epic Fight skill categories
 ├── data/                        # player data: path, cursed energy, progress, meters
-├── network/                     # registers the mod's packets; the packet with a player's state
+├── network/                     # registers most of the mod's packets; the packet with a player's state
 ├── config/                      # every tunable number (server config)
 ├── command/                     # the /sorcery admin and debug command
 ├── registry/                    # animations, movesets, item presets, attachments, items, entities, tags

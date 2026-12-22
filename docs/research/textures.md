@@ -5,7 +5,7 @@ As of Dec 15, 2026. Prototype art drawn in code. Original art, not copied from o
 ## Start here
 **The two picked items are in `src/main/resources/assets/epicfight_sorcery/`. `cursed_relic` is a registered item. The book is only a screen in v0.1, so its texture is drawn there and on the HUD (`client/book/BookIcon`) and no `sorcery_book` item exists.**
 
-- [ ] Check the animated icons in game; set the aura to 0 in `fx()` if the semi-transparent pixels look odd
+- [ ] Check the animated icons in game; the semi-transparent pixels of the aura may look odd
 - [ ] Decide what the talisman stages mean in play (roadmap open question 11)
 
 ## What is in the repo

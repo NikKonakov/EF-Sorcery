@@ -206,7 +206,7 @@ Options that are not set up, because each is the author's decision:
 |---|---|
 | `.github/workflows/build.yml` | The workflow: jobs `build`, `static-checks`, `server-start` |
 | `tools/ci/check_repo.py` | The 13 rules. One function per rule, named `check_<rule>` |
-| `tools/ci/test_check_repo.py` | 35 tests that break a small fake mod once per rule and expect the rule to notice |
+| `tools/ci/test_check_repo.py` | 37 tests that break a small fake mod once per rule and expect the rule to notice |
 | `tools/ci/test_summary.py` | Writes the unit test table on the Summary page |
 | `tools/ci/check_server_log.py` | Reads the server log: at least one GameTest ran, names each failed GameTest, no error about the mod |
 | `tools/ci/test_check_server_log.py` | 4 tests of that reader, on log lines copied from real runs |

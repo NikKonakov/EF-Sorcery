@@ -637,7 +637,11 @@ def check_layout(repo, report):
     packages = {java.path[len(root):].split("/")[0] for java in repo.java
                 if java.path.startswith(root) and "/" in java.path[len(root):]}
     tree = re.search(r"^%s\n((?:[├└│].*\n)+)" % re.escape(root), repo.read("README.md") or "", re.M)
-    named = set(re.findall(r"^[├└]── (\w+)/", tree.group(1), re.M)) if tree else set()
+    if not tree:
+        report.error("README.md", 'has no project layout: a line with only "%s", then the tree of packages' % root)
+        return
+    # Only a line with a description counts.
+    named = set(re.findall(r"^[├└]── (\w+)/ +# *\S", tree.group(1), re.M))
     for package in sorted(packages - named):
         report.error("README.md", 'the project layout has no line for the package "%s"; add one that says what it is for' % package)
     for package in sorted(named - packages):

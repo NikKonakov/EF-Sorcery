@@ -23,7 +23,7 @@ Next steps:
 - [ ] Register a `SORCERY_TECHNIQUE` skill category and slot (about 15 min).
 - [ ] Add the CE attachment, one sync payload and a HUD bar (about 1–2 h).
 - [ ] Prototype Black Flash: tick window + multiplier + one custom hit particle (about 2 h).
-- [ ] Generate one punch with `synth_anim.py` and test it in game (about 30 min).
+- [ ] Optional: generate one punch with `synth_anim.py` (section 9) and test it in game (about 30 min).
 
 ## 2. Feature map
 
@@ -247,7 +247,7 @@ C = confirmed in code or data. I = inferred. Paths: `api/asset/JsonAssetLoader.j
 
 **Register and play:** register with `nextAccessor("biped/combat/x", acc -> new ComboAttackAnimation(..., Armatures.BIPED.get().toolR, acc, Armatures.BIPED))`, put the file at `assets/<modid>/animmodels/animations/biped/combat/x.json`, and play from the server with `LivingEntityPatch.playAnimationSynchronized(accessor, transition)` (`:665`). Line the contact key up with the phase's contact time to anchor the Black Flash window.
 
-**Synthesis script** (project files, `ef-sorcery/epicfight-research/anim-synth/`):
+**Synthesis script** (project files, `ef-sorcery/epicfight-research/anim-synth/`; also in the git history, commit `acbe713`, `tools/anim-synth/`):
 
 ```
 python3 synth_anim.py roundtrip <biped.json> <anim.json> [...]
