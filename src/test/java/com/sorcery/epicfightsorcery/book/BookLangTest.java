@@ -101,8 +101,9 @@ class BookLangTest {
         JsonObject lang = lang();
         StyleRow next = StylePage.rows(new StyleProgress(0, 0, 5, 0, 60, false)).get(1);
 
-        String goal = String.format(lang.get("book.epicfight_sorcery.style.count").getAsString(),
-            lang.get(next.goalKey()).getAsString(), next.count(), next.goal());
+        String count = String.format(lang.get("book.epicfight_sorcery.style.count").getAsString(), next.count(), next.goal());
+        String goal = String.format(lang.get("book.epicfight_sorcery.style.goal_and_count").getAsString(),
+            lang.get(next.goalKey()).getAsString(), count);
         String minutes = String.format(lang.get("book.epicfight_sorcery.style.minutes").getAsString(),
             next.minutes(), next.minutesGoal());
 

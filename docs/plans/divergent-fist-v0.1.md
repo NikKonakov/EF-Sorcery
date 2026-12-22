@@ -443,17 +443,17 @@ Block 4:
 
 | Id | Decision | Source | Check | State |
 |---|---|---|---|---|
-| 4.1 | Two pages: Style, and a locked Technique | A | Book tabs | |
-| 4.2 | Later steps have a padlock, their goal is hidden | A | Book state test | |
-| 4.3 | Only the next goal is shown, in a hint on the cursor, with a count | A | "0 of 5" in the text test | |
-| 4.4 | The count grows live, then the step opens and the next goal shows | A | Server test of the sync | |
-| 4.5 | Secret goals are question marks, set in the builder | A | `StepBuilder.secret()` test | |
-| 4.6 | The marks jiggle, each on its own, in their own style | A | Read the drawing code | |
-| 4.7 | ??? hides its name too | P | Book state test | |
+| 4.1 | Two pages: Style, and a locked Technique | A | Book tabs | Done in #43 (branch `claude/book-style-tab`, Dec 22): `BookTab.STYLE`; `SorceryBookScreen.drawTechniqueTab` draws only a padlock and one sentence. The stat circle that was on the old page is on no page now, its code is kept in `client/book/StatCircleView`: where it goes is a question for the author |
+| 4.2 | Later steps have a padlock, their goal is hidden | A | Book state test | Done in #43: `StylePageTest.aLaterStepShowsItsNameAndHidesItsGoal`. The hidden goal is not in the line at all (`StyleRow.goalKey` is null) |
+| 4.3 | Only the next goal is shown, in a hint on the cursor, with a count | A | "0 of 5" in the text test | Done in #43: `StylePageTest.aNewSorcererHasLagAndOneNextGoal`, `BookLangTest.theNextGoalReadsLikeAQuest` ("Kills by the second impact: 0 of 5"), hint drawn by `StylePageView.drawHint` |
+| 4.4 | The count grows live, then the step opens and the next goal shows | A | Server test of the sync | The screen part is done in #43: the open page follows every new snapshot, `StylePageTest.whenAStepIsEarnedTheNextPadlockOpensAndCountsFromZero`. Open: the real numbers in place of `book/StandInStyle` (one line in `BookState.fromView`), and the server test of the sync |
+| 4.5 | Secret goals are question marks, set in the builder | A | `StepBuilder.secret()` test | Done in #43 for the book: `StylePageTest.aSecretGoalStaysHiddenAlsoWhenItIsTheNextOne`, `aSecretGoalTurnsIntoWordsOnceItIsDone`. No step of v0.1 but ??? is marked secret. Messages come with block 2 |
+| 4.6 | The marks jiggle, each on its own, in their own style | A | Read the drawing code | Done in #43: `client/book/MarkMotion`, `StylePageView.drawMarks`, colour `BookColors.MARK`; `MarkMotionTest` (4 tests). Not seen in game |
+| 4.7 | ??? hides its name too | P | Book state test | Done in #43: `StylePageTest.theUnknownLineHidesItsNameTooAndNeverOpens`, `BookLangTest.theUnknownLineHasNoTexts` |
 | 4.8 | `/sorcery debug steps` opens all goals (Dec 22: a word of `debug`, so it exists only in the development run) | A | Server test | |
 | 4.9 | A hidden goal is not sent to a normal client | D | `SorceryView` test | |
 | 4.10 | Focus bar in 1 to 4 parts | P | `CeHudLayoutTest` | |
-| 4.11 | No polish now | A | No new art files | |
+| 4.11 | No polish now | A | No new art files | Done in #43: the signs are drawn from characters in `client/book/PixelIcon`, no art file added |
 
 Blocks 5 to 7:
 

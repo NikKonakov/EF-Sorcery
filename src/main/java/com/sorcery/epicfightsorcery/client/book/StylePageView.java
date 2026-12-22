@@ -25,7 +25,7 @@ final class StylePageView {
     private static final int NAME_X = 22;
     private static final int TEXT_Y = 5;
 
-    private static final int HINT_TEXT_WIDTH = 170;
+    private static final int HINT_TEXT_WIDTH = 200;
     private static final int HINT_PADDING = 5;
     private static final int HINT_GAP = 3;
     /** In front of the page and its buttons, where Minecraft puts its own tooltips. */
@@ -156,8 +156,7 @@ final class StylePageView {
         switch (row.goalView()) {
             case NONE -> {
             }
-            case COUNTED -> this.addText(lines, Component.translatable("book.epicfight_sorcery.style.count",
-                    Component.translatable(row.goalKey()), row.count(), row.goal()), BookColors.TEXT, HINT_GAP);
+            case COUNTED -> this.addCountedGoal(lines, row);
             case WORDS -> this.addText(lines, Component.translatable(row.goalKey()), BookColors.TEXT_DIM, HINT_GAP);
             case MARKS -> lines.add(new HintLine(null, 0, MARKS_IN_A_GOAL, HINT_GOAL_MARKS, 0));
         }
@@ -166,6 +165,19 @@ final class StylePageView {
                     row.minutes(), row.minutesGoal()), BookColors.TEXT_DIM, HINT_GAP);
         }
         return lines;
+    }
+
+    /** "Kills by the second impact: 0 of 5". A goal too long for one line gets its count on a line of its own. */
+    private void addCountedGoal(List<HintLine> lines, StyleRow row) {
+        Component words = Component.translatable(row.goalKey());
+        Component count = Component.translatable("book.epicfight_sorcery.style.count", row.count(), row.goal());
+        Component both = Component.translatable("book.epicfight_sorcery.style.goal_and_count", words, count);
+        if (this.font.width(both) <= HINT_TEXT_WIDTH) {
+            this.addText(lines, both, BookColors.TEXT, HINT_GAP);
+        } else {
+            this.addText(lines, words, BookColors.TEXT, HINT_GAP);
+            this.addText(lines, count, BookColors.TEXT, 0);
+        }
     }
 
     private void addText(List<HintLine> lines, Component text, int color, int gapAbove) {

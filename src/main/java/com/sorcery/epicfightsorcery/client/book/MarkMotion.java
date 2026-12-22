@@ -32,9 +32,9 @@ record MarkMotion(float lift, float tilt, float scale) {
         // Its own start as well, so that the marks do not all hop when the clock is at zero.
         double turn = Math.floorMod(millis + number * 389L, (long) period) / (double) period;
 
-        float height = 2.0F + number % 3;           // 2 to 4 pixels
+        float height = 2.0F + 0.5F * (number % 3);     // 2 to 3 pixels
         float lean = number % 2 == 0 ? 14.0F : -17.0F; // neighbours lean to different sides
-        float size = 1.0F + 0.12F * ((number * 2) % 3); // 1.00, 1.24, 1.12
+        float size = 1.1F + 0.1F * ((number * 2) % 3); // 1.1, 1.3, 1.2: a little larger than text
 
         if (turn >= HOP_PART) {
             // On the ground: a slow sway.
