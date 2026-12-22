@@ -76,7 +76,7 @@ public record BookState(
                 feats.add(new BookFeat(feat.id(), doneFeats.contains(feat.id())));
             }
         }
-        // STAND-IN until the four steps are in the view (block 2 of docs/plans/divergent-fist-v0.1.md):
+        // STAND-IN until block 2 of docs/plans/divergent-fist-v0.1.md joins the book to the real steps:
         // build a StyleProgress from the view here, and delete StandInStyle.
         StyleProgress style = StandInStyle.progress();
         return new BookState(view.path(), pathChosen, steps, style, feats, hasNew);

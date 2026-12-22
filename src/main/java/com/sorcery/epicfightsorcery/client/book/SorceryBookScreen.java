@@ -83,6 +83,8 @@ public class SorceryBookScreen extends Screen {
     private BookState shown = BookState.EMPTY;
     /** The card the player clicked but has not confirmed yet, or null. */
     private SorceryPath selected;
+    /** When the choice was made on this open book, or null. A book opened later shows its cards closed already. */
+    private Long choiceMadeAt;
     /** Set when the widgets must be rebuilt; done in {@link #tick()}, never in the middle of a click. */
     private boolean needsRebuild;
     /** The diagram of the Cursed Energy or the Style page; null on the other tabs and for a Human. */
@@ -138,7 +140,7 @@ public class SorceryBookScreen extends Screen {
         int cardX = this.left + MARGIN;
         for (SorceryPath path : SorceryPath.values()) {
             PathCardButton card = new PathCardButton(cardX, this.top + BODY_Y, CARD_WIDTH, CARD_HEIGHT,
-                    path, this.markFor(path, canChoose), () -> this.selectCard(path));
+                    path, this.markFor(path, canChoose), () -> this.sinceClosed(path), () -> this.selectCard(path));
             // An inactive widget ignores clicks: locked cards, and every card once the choice is made.
             card.active = canChoose && path.playable();
             this.addRenderableWidget(card);
@@ -158,12 +160,18 @@ public class SorceryBookScreen extends Screen {
 
     private PathCardButton.Mark markFor(SorceryPath path, boolean canChoose) {
         if (!path.playable()) {
-            return PathCardButton.Mark.LOCKED;
+            return PathCardButton.Mark.CLOSED;
         }
         if (!canChoose) {
-            return path == this.shown.path() ? PathCardButton.Mark.CURRENT : PathCardButton.Mark.NONE;
+            return path == this.shown.path() ? PathCardButton.Mark.CURRENT : PathCardButton.Mark.CLOSED;
         }
         return path == this.selected ? PathCardButton.Mark.SELECTED : PathCardButton.Mark.NONE;
+    }
+
+    /** A path that is not in this version was always closed. The others close when the choice is made. */
+    private long sinceClosed(SorceryPath path) {
+        return this.choiceMadeAt == null || !path.playable()
+                ? ChainMotion.LONG_AGO : Util.getMillis() - this.choiceMadeAt;
     }
 
     private void selectTab(BookTab newTab) {
@@ -203,6 +211,11 @@ public class SorceryBookScreen extends Screen {
             // server again that the book was seen; otherwise the "!" icon would show on closing.
             // This cannot repeat forever: the server's answer has the flag cleared.
             PacketDistributor.sendToServer(new BookOpenedPayload());
+        }
+        if (this.tab == BookTab.PATH && latest.pathChosen()
+                && BookRules.canStillChoose(this.shown.path(), this.shown.pathChosen())) {
+            // The server has just agreed to the choice, and the player is looking: the other card closes now.
+            this.choiceMadeAt = Util.getMillis();
         }
         if (this.needsRebuild || latest != this.shown) {
             this.needsRebuild = false;
