@@ -83,7 +83,7 @@ final class GhostTab {
         }
     }
 
-    /** True when the player has asked Minecraft for fewer flashes (Accessibility, "Hide Sky Flashes"). */
+    /** True when the player has asked Minecraft for fewer flashes (Accessibility, "Hide Lightning Flashes"). */
     static boolean calm() {
         return Minecraft.getInstance().options.hideLightningFlash().get();
     }

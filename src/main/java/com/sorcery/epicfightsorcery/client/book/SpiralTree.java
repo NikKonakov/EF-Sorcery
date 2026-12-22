@@ -10,7 +10,8 @@ import java.util.List;
  * It knows only which node leads to which. A node stands one ring further out than the one before
  * it and a part of a turn further round, so a chain of steps becomes a spiral. When several nodes
  * come after the same one, the first goes on along the spiral and each other one starts an arm of
- * its own: a fork needs no new drawing code.
+ * its own: a fork needs no new drawing code. (It does need more than one number of progress, see
+ * {@code StyleProgress}.)
  */
 final class SpiralTree {
 

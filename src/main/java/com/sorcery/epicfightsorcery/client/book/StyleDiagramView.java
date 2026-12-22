@@ -82,7 +82,7 @@ final class StyleDiagramView {
 
     /**
      * The way to a step. Behind an earned step it is a line of violet light, to the next step golden
-     * dashes that run towards it, and to a locked step only a trace.
+     * dashes that run towards it, and to a locked step only dots.
      */
     private void drawLink(GuiGraphics graphics, SpiralTree.Link link, long now) {
         StyleNode.State end = this.nodes.get(link.to()).state();
@@ -157,11 +157,16 @@ final class StyleDiagramView {
         for (int i = 0; i < this.nodes.size(); i++) {
             int x = this.tree.x(i);
             int y = this.tree.y(i);
-            if (Math.abs(mouseX - x) <= TILE + 4 && mouseY >= y - TILE - 1 && mouseY < y + NAME_Y + LINE_HEIGHT) {
+            int toTheSide = Math.max(TILE, this.nameWidth(this.nodes.get(i)) / 2) + 2;
+            if (Math.abs(mouseX - x) <= toTheSide && mouseY >= y - TILE - 1 && mouseY < y + NAME_Y + LINE_HEIGHT) {
                 return i;
             }
         }
         return -1;
+    }
+
+    private int nameWidth(StyleNode node) {
+        return node.nameHidden() ? MARKS_IN_A_NAME * MARK_STEP : this.font.width(Component.translatable(node.nameKey()));
     }
 
     private static int colorOf(StyleNode.State state) {
