@@ -277,7 +277,7 @@ class CheckRepoTest(unittest.TestCase):
         self.expect("layout", "has no project layout", {"README.md": "# A mod\n"})
 
     def test_layout_names_a_package_that_is_gone(self):
-        self.expect("layout", '"relics", which does not exist', {"README.md": LAYOUT.replace("├── book/", "├── relics/\n├── book/")})
+        self.expect("layout", '"relics", which does not exist', {"README.md": LAYOUT.replace("├── book/", "├── relics/  # relics\n├── book/")})
 
 
 if __name__ == "__main__":
