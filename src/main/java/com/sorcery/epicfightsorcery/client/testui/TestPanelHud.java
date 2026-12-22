@@ -1,8 +1,9 @@
 package com.sorcery.epicfightsorcery.client.testui;
 
-import com.sorcery.epicfightsorcery.client.hud.HudBox;
-import com.sorcery.epicfightsorcery.client.hud.HudPositions;
-import com.sorcery.epicfightsorcery.client.hud.HudSpots;
+import com.sorcery.epicfightsorcery.client.ui.HudBox;
+import com.sorcery.epicfightsorcery.client.ui.HudPositions;
+import com.sorcery.epicfightsorcery.client.ui.HudSpots;
+import com.sorcery.epicfightsorcery.client.ui.UiKeys;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelLayout;
@@ -165,7 +166,7 @@ public final class TestPanelHud {
     private static Placed place(Font font, TestPanel.Snapshot snapshot, int guiWidth, int guiHeight) {
         int guiScale = (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale());
         // The key's name as the Controls screen shows it, so the hint is right after a rebind.
-        String keyName = TestUiKeys.MOVE_HUD.getTranslatedKeyMessage().getString();
+        String keyName = UiKeys.ARRANGE.getTranslatedKeyMessage().getString();
         Float given = HudPositions.size(HudSpots.PANEL);
         float wanted = given == null ? Float.NaN : given;
         boolean shortNow = HudPositions.isShort(HudSpots.PANEL);

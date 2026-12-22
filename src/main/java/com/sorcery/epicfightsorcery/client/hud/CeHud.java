@@ -1,15 +1,19 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
+import com.sorcery.epicfightsorcery.client.ui.UiBuilder;
+import com.sorcery.epicfightsorcery.client.ui.UiPlace;
+import com.sorcery.epicfightsorcery.client.ui.UiSize;
+import com.sorcery.epicfightsorcery.client.ui.UiTheme;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.SorceryView;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.HumanoidArm;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 /**
  * The mod's part of the HUD: two labelled bars left of the hotbar (design doc section 11,
@@ -37,46 +41,62 @@ public final class CeHud {
     /** Tunes the empty part of a bar. */
     private static final int EMPTY_COLOR = 0xFF1E1E2A;
     /** Tunes the cursed energy bar: violet, so it cannot be mixed up with the Focus. */
-    private static final int CE_COLOR = 0xFF7A4DE0;
+    private static final int CE_COLOR = UiTheme.CURSED_ENERGY;
     /** Tunes the reserve mark on the cursed energy bar's frame. */
     private static final int RESERVE_MARK_COLOR = 0xFFE0D4FF;
     /** Tunes the Focus bar while it is charging. */
-    private static final int FOCUS_COLOR = 0xFF2F7BEA;
+    private static final int FOCUS_COLOR = UiTheme.FOCUS;
     /** Tunes the Focus bar when it is completely full, so "ready" stands out. */
-    private static final int FOCUS_FULL_COLOR = 0xFF21B6E8;
+    private static final int FOCUS_FULL_COLOR = UiTheme.FOCUS_FULL;
     /** Tunes the labels: white, drawn with the font's usual dark shadow. */
     private static final int TEXT_COLOR = 0xFFFFFFFF;
 
-    /** Called by Minecraft every frame as one layer of the HUD. */
-    public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
-        Minecraft minecraft = Minecraft.getInstance();
-        LocalPlayer player = minecraft.player;
-        // hideGui is F1. A spectator has no hotbar to stand next to.
-        if (player == null || minecraft.options.hideGui || player.isSpectator()) {
-            return;
-        }
-        SorceryView view = SorceryPlayers.view(player);
-        // A tester can hide the bars on the move screen; with debug mode off they are never hidden.
-        if (!view.isSorcerer() || HudPositions.isHidden(HudSpots.BARS)) {
-            return;
-        }
+    /**
+     * Puts the bars into the interface as one block. {@link UiBuilder} makes it movable; its usual
+     * place is left of the hotbar ({@link CeHudLayout}). "Above the hotbar layer" means: drawn
+     * right after the hotbar, so the bars are part of the same picture and other mods can place
+     * theirs around them.
+     */
+    static void register() {
+        UiBuilder.element("bars")
+            .name("ui.epicfight_sorcery.bars")
+            .about("ui.epicfight_sorcery.bars.about")
+            .size(CeHud::designedSize)
+            // The block keeps its right and bottom edges next to the hotbar whatever its size.
+            .place((screen, element) -> new UiPlace.Corner(
+                CeHudLayout.x(screen.width(), offhandSlotOnLeft()) + designedSize(screen).width() - element.width(),
+                CeHudLayout.cursedEnergyY(screen.height()) + designedSize(screen).height() - element.height()))
+            .shownWhen(CeHud::isShown)
+            .above(VanillaGuiLayers.HOTBAR)
+            .draw(CeHud::draw)
+            .register();
+    }
 
-        // Vanilla draws the offhand slot on the side opposite the main hand, and only while
-        // something is in the offhand. It is on the left only for a right-handed player.
-        boolean offhandSlotOnLeft = player.getMainArm() == HumanoidArm.RIGHT && !player.getOffhandItem().isEmpty();
-        int width = CeHudLayout.width(graphics.guiWidth(), offhandSlotOnLeft);
-        if (width <= 0) {
-            // A screen too narrow for the bars.
-            return;
-        }
-        // The two bars are one block. It stands left of the hotbar unless the player moved it.
-        HudBox box = box(graphics.guiWidth(), graphics.guiHeight(), offhandSlotOnLeft);
-        float size = size(graphics.guiWidth(), graphics.guiHeight(), offhandSlotOnLeft);
-        // Everything below is drawn from the block's own top left corner at its designed size;
-        // the two lines after pushPose move it to its place and make it the size the player chose.
-        graphics.pose().pushPose();
-        graphics.pose().translate((float) box.x(), (float) box.y(), 0.0F);
-        graphics.pose().scale(size, size, 1.0F);
+    private static boolean isShown() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        // A spectator has no hotbar to stand next to.
+        return !player.isSpectator() && SorceryPlayers.view(player).isSorcerer();
+    }
+
+    /** The width is 0, which means "not drawn", on a screen too narrow for the bars. */
+    private static UiSize designedSize(UiSize screen) {
+        return new UiSize(CeHudLayout.width(screen.width(), offhandSlotOnLeft()), 2 * CeHudLayout.BAR_HEIGHT);
+    }
+
+    /**
+     * Vanilla draws the offhand slot on the side opposite the main hand, and only while
+     * something is in the offhand. It is on the left only for a right-handed player.
+     */
+    private static boolean offhandSlotOnLeft() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player != null && player.getMainArm() == HumanoidArm.RIGHT && !player.getOffhandItem().isEmpty();
+    }
+
+    /** Draws the two bars from the block's own top left corner. */
+    private static void draw(GuiGraphics graphics, UiSize size) {
+        Minecraft minecraft = Minecraft.getInstance();
+        SorceryView view = SorceryPlayers.view(minecraft.player);
+        int width = size.width();
         int x = 0;
         int innerWidth = width - 2;
 
@@ -112,37 +132,6 @@ public final class CeHud {
 
         Component focusLabel = Component.translatable("hud.epicfight_sorcery.focus", CeHudLayout.percent(view.focus()));
         drawLabel(graphics, minecraft.font, focusLabel, x, focusY, width);
-        graphics.pose().popPose();
-    }
-
-    /**
-     * Where the block of the two bars is and how large, or a box of no width on a screen too
-     * narrow for them. Its usual place is left of the hotbar ({@link CeHudLayout}); a place the
-     * player chose on the move screen wins ({@link HudPositions}).
-     */
-    public static HudBox box(int guiWidth, int guiHeight, boolean offhandSlotOnLeft) {
-        int designedWidth = Math.max(0, CeHudLayout.width(guiWidth, offhandSlotOnLeft));
-        int designedHeight = 2 * CeHudLayout.BAR_HEIGHT;
-        float size = size(guiWidth, guiHeight, offhandSlotOnLeft);
-        int width = HudSpots.scaled(designedWidth, size);
-        int height = HudSpots.scaled(designedHeight, size);
-        // At its usual place the block keeps its right and bottom edges where they are at the
-        // designed size, next to the hotbar, and grows or shrinks away from it.
-        int usualX = CeHudLayout.x(guiWidth, offhandSlotOnLeft) + designedWidth - width;
-        int usualY = CeHudLayout.cursedEnergyY(guiHeight) + designedHeight - height;
-        int x = HudPositions.x(HudSpots.BARS, usualX, guiWidth, width);
-        int y = HudPositions.y(HudSpots.BARS, usualY, guiHeight, height);
-        return new HudBox(x, y, width, height);
-    }
-
-    /**
-     * The size the block is drawn at, 1 = as designed: the size the player gave it on the move
-     * screen, lowered only when the block would not fit on the screen.
-     */
-    public static float size(int guiWidth, int guiHeight, boolean offhandSlotOnLeft) {
-        int designedWidth = Math.max(0, CeHudLayout.width(guiWidth, offhandSlotOnLeft));
-        return HudSpots.fitSize(HudPositions.sizeOr(HudSpots.BARS, 1.0F), designedWidth, 2 * CeHudLayout.BAR_HEIGHT,
-            guiWidth, guiHeight);
     }
 
     /** One bar: a black frame, a dark inside, and the fill growing from the left. */

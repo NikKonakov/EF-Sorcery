@@ -1,4 +1,4 @@
-package com.sorcery.epicfightsorcery.client.hud;
+package com.sorcery.epicfightsorcery.client.ui;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;

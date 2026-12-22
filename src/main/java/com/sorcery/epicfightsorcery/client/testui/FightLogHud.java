@@ -1,8 +1,8 @@
 package com.sorcery.epicfightsorcery.client.testui;
 
-import com.sorcery.epicfightsorcery.client.hud.HudBox;
-import com.sorcery.epicfightsorcery.client.hud.HudPositions;
-import com.sorcery.epicfightsorcery.client.hud.HudSpots;
+import com.sorcery.epicfightsorcery.client.ui.HudBox;
+import com.sorcery.epicfightsorcery.client.ui.HudPositions;
+import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import com.sorcery.epicfightsorcery.fightlog.FightLogLines;
 import com.sorcery.epicfightsorcery.testui.TestPanelLayout;
 import java.util.List;

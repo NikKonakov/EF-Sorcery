@@ -1,11 +1,11 @@
-package com.sorcery.epicfightsorcery.client.hud;
+package com.sorcery.epicfightsorcery.client.ui;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.sorcery.epicfightsorcery.client.hud.HudSpots.Spot;
+import com.sorcery.epicfightsorcery.client.ui.HudSpots.Spot;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;

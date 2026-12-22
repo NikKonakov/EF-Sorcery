@@ -1,4 +1,4 @@
-package com.sorcery.epicfightsorcery.client.hud;
+package com.sorcery.epicfightsorcery.client.ui;
 
 /**
  * The rectangle a part of the HUD takes on the screen, in GUI pixels. The move screen draws a
