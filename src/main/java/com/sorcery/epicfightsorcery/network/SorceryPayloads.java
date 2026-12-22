@@ -25,8 +25,9 @@ public final class SorceryPayloads {
      * <p>
      * "3": the test panel's packet came into main as "2" while the Divergent Fist work, which
      * had also taken "2", was still open. Two different packet sets must not share a number.
+     * "4": a row of the test panel says whether it belongs to the short view.
      */
-    private static final String PROTOCOL_VERSION = "3";
+    private static final String PROTOCOL_VERSION = "4";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {

@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.client.testui;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.client.hud.HudPositions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -42,6 +43,9 @@ public final class TestUiClient {
 
     private static void onClientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
+        // What a tester arranged on the move screen counts only while debug mode is on: with it
+        // off, the bars and the combat label are where and as large as in a normal game.
+        HudPositions.setApplied(TestPanelHud.isOn(minecraft));
         // consumeClick() is true once for every press since the last tick.
         while (TestUiKeys.MOVE_HUD.consumeClick()) {
             if (minecraft.screen != null || minecraft.player == null) {

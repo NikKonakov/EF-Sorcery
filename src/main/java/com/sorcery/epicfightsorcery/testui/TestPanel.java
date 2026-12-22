@@ -29,11 +29,24 @@ public final class TestPanel {
     /** Nor a longer name or value. A longer text is cut and ends in "...". */
     public static final int MAX_TEXT = 96;
 
-    /** One line of the panel: what the value is and the value, both as text. */
-    public record Row(String label, String value) {
+    /** The title of the one group the short view has. */
+    public static final String SHORT_TITLE = "Fight";
+
+    /**
+     * One line of the panel: what the value is and the value, both as text.
+     *
+     * @param fight true for a row that matters while fighting; the panel's short view shows
+     *              only these ({@link Snapshot#shortView})
+     */
+    public record Row(String label, String value, boolean fight) {
         public Row {
             label = clean(label);
             value = clean(value);
+        }
+
+        /** A row that the short view leaves out. */
+        public Row(String label, String value) {
+            this(label, value, false);
         }
     }
 
@@ -58,6 +71,30 @@ public final class TestPanel {
         public Snapshot {
             sections = sections == null ? List.of()
                 : List.copyOf(sections.size() > MAX_SECTIONS_IN_PACKET ? sections.subList(0, MAX_SECTIONS_IN_PACKET) : sections);
+        }
+
+        /**
+         * The short view of the panel (the author's request of 2026-12-22: a way to shorten
+         * it): one group with the rows marked as mattering in a fight, in their order, and
+         * nothing else. A panel with no such row says so in one line, so the short view is
+         * never an empty frame.
+         */
+        public Snapshot shortView() {
+            if (!on) {
+                return this;
+            }
+            List<Row> rows = new ArrayList<>();
+            for (Section section : sections) {
+                for (Row row : section.rows()) {
+                    if (row.fight() && rows.size() < MAX_ROWS) {
+                        rows.add(row);
+                    }
+                }
+            }
+            if (rows.isEmpty()) {
+                rows.add(new Row("Short view", "no fight values yet"));
+            }
+            return new Snapshot(true, List.of(new Section(SHORT_TITLE, rows)));
         }
 
         /** How many rows all groups have together. */
@@ -95,8 +132,20 @@ public final class TestPanel {
 
         /** Adds a row to the group that was started last. Without a group, or in a full group, it is cut and counted. */
         public Builder row(String label, String value) {
+            return add(new Row(label, value, false));
+        }
+
+        /**
+         * The same for a row that matters while fighting: the panel's short view shows these
+         * rows and no others. Keep them few: the short view is meant to be about six lines.
+         */
+        public Builder fightRow(String label, String value) {
+            return add(new Row(label, value, true));
+        }
+
+        private Builder add(Row row) {
             if (rows != null && rows.size() < MAX_ROWS) {
-                rows.add(new Row(label, value));
+                rows.add(row);
             } else {
                 rowsCut++;
             }

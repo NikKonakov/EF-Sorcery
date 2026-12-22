@@ -23,10 +23,14 @@ class TestPanelPayloadTest {
     @Test
     void thePanelsRowsArriveUnchanged() {
         TestPanel.Snapshot snapshot = new TestPanel.Builder()
-            .section("Cursed energy").row("CE", "57.0 / 100.0").row("In combat", "yes, 2 mobs")
+            .section("Cursed energy").fightRow("CE", "57.0 / 100.0").row("Reserve", "30.0")
             .section("Focus").row("Focus", "85%")
             .build();
-        assertEquals(snapshot, throughTheWire(new TestPanelPayload(snapshot)).snapshot());
+        TestPanel.Snapshot received = throughTheWire(new TestPanelPayload(snapshot)).snapshot();
+        assertEquals(snapshot, received);
+        // Which rows belong to the short view arrives too, so the client can build that view.
+        assertEquals(snapshot.shortView(), received.shortView());
+        assertEquals(1, received.shortView().rowCount());
     }
 
     @Test

@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.sorcery.epicfightsorcery.client.hud.HudSpots.Spot;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** Where the movable HUD parts sit and how their places are kept in a file, without a game window. */
@@ -130,9 +131,9 @@ class HudSpotsTest {
     // =====================================================================
 
     @Test
-    void aSizeStaysBetweenHalfAndOneAndAHalf() {
-        assertEquals(0.5F, HudSpots.clampSize(0.1F), TINY);
-        assertEquals(0.5F, HudSpots.clampSize(-3.0F), TINY);
+    void aSizeStaysBetweenThirtyPercentAndOneAndAHalf() {
+        assertEquals(0.3F, HudSpots.clampSize(0.1F), TINY);
+        assertEquals(0.3F, HudSpots.clampSize(-3.0F), TINY);
         assertEquals(1.5F, HudSpots.clampSize(9.0F), TINY);
         assertEquals(0.7F, HudSpots.clampSize(0.7F), TINY);
         // Something that is no number is the designed size.
@@ -150,12 +151,15 @@ class HudSpotsTest {
         assertEquals(0.7F, HudSpots.stepSize(0.75F, false), TINY);
         assertEquals(0.7F, HudSpots.stepSize(2 / 3.0F, true), TINY);
         assertEquals(0.6F, HudSpots.stepSize(2 / 3.0F, false), TINY);
+        // A third, where the panel starts on a large screen, goes to 40% or to 30%.
+        assertEquals(0.4F, HudSpots.stepSize(1 / 3.0F, true), TINY);
+        assertEquals(0.3F, HudSpots.stepSize(1 / 3.0F, false), TINY);
         // The limits hold.
-        assertEquals(0.5F, HudSpots.stepSize(0.5F, false), TINY);
+        assertEquals(0.3F, HudSpots.stepSize(0.3F, false), TINY);
         assertEquals(1.5F, HudSpots.stepSize(1.5F, true), TINY);
-        // From one limit to the other in ten turns, each a different size.
-        float size = 0.5F;
-        for (int turn = 1; turn <= 10; turn++) {
+        // From one limit to the other in twelve turns, each a different size.
+        float size = 0.3F;
+        for (int turn = 1; turn <= 12; turn++) {
             float next = HudSpots.stepSize(size, true);
             assertTrue(next > size, "turn " + turn);
             size = next;
@@ -165,10 +169,10 @@ class HudSpotsTest {
 
     @Test
     void aPartTooLargeForTheScreenIsDrawnAtTheLargestSizeThatFits() {
-        assertArrayEquals(new float[] {0.7F, 0.6F, 0.5F}, HudSpots.sizesDownFrom(0.7F), TINY);
-        assertArrayEquals(new float[] {0.75F, 0.7F, 0.6F, 0.5F}, HudSpots.sizesDownFrom(0.75F), TINY);
-        assertArrayEquals(new float[] {0.5F}, HudSpots.sizesDownFrom(0.5F), TINY);
-        assertEquals(11, HudSpots.sizesDownFrom(1.5F).length);
+        assertArrayEquals(new float[] {0.7F, 0.6F, 0.5F, 0.4F, 0.3F}, HudSpots.sizesDownFrom(0.7F), TINY);
+        assertArrayEquals(new float[] {0.75F, 0.7F, 0.6F, 0.5F, 0.4F, 0.3F}, HudSpots.sizesDownFrom(0.75F), TINY);
+        assertArrayEquals(new float[] {0.3F}, HudSpots.sizesDownFrom(0.3F), TINY);
+        assertEquals(13, HudSpots.sizesDownFrom(1.5F).length);
 
         // A part 100 x 40 on a screen 200 wide: every size fits.
         assertEquals(1.5F, HudSpots.fitSize(1.5F, 100, 40, 200, 100), TINY);
@@ -176,8 +180,8 @@ class HudSpotsTest {
         assertEquals(1.2F, HudSpots.fitSize(1.5F, 100, 40, 120, 100), TINY);
         // The height counts too: 40 high at 150% is 60.
         assertEquals(1.0F, HudSpots.fitSize(1.5F, 100, 40, 500, 43), TINY);
-        // When not even half fits, half it is: it covers the least.
-        assertEquals(0.5F, HudSpots.fitSize(1.0F, 100, 40, 30, 100), TINY);
+        // When not even the smallest fits, the smallest it is: it covers the least.
+        assertEquals(0.3F, HudSpots.fitSize(1.0F, 100, 40, 20, 100), TINY);
         // A size that fits is never changed.
         assertEquals(0.7F, HudSpots.fitSize(0.7F, 100, 40, 427, 240), TINY);
         assertEquals(70, HudSpots.scaled(100, 0.7F));
@@ -192,7 +196,7 @@ class HudSpotsTest {
         int[][] corners = {{0, 0}, {227, 0}, {0, 140}, {227, 140}, {110, 70}};
         for (int[] corner : corners) {
             Spot spot = HudSpots.fromPixels(corner[0], corner[1], screenWidth, screenHeight, 200, 100);
-            for (float wanted = 0.5F; wanted < 1.55F; wanted += 0.1F) {
+            for (float wanted = 0.3F; wanted < 1.55F; wanted += 0.1F) {
                 float size = HudSpots.fitSize(wanted, 200, 100, screenWidth, screenHeight);
                 int width = HudSpots.scaled(200, size);
                 int height = HudSpots.scaled(100, size);
@@ -249,7 +253,41 @@ class HudSpotsTest {
             "panel.size = big\nbars.size = 7\ncombat.size = 0.01\n.size = 0.8\nother.size = NaN\nlabel.size 0.9\n");
         assertFalse(sizes.containsKey(HudSpots.PANEL));
         assertEquals(1.5F, sizes.get(HudSpots.BARS), TINY);
-        assertEquals(0.5F, sizes.get(HudSpots.COMBAT), TINY);
+        assertEquals(0.3F, sizes.get(HudSpots.COMBAT), TINY);
         assertEquals(2, sizes.size());
+    }
+
+    // =====================================================================
+    // Hidden parts and the short view (the author's requests of 2026-12-22)
+    // =====================================================================
+
+    @Test
+    void theFileKeepsWhatIsHiddenAndWhatIsShort() {
+        Map<String, Spot> spots = new LinkedHashMap<>();
+        spots.put(HudSpots.BARS, new Spot(0.1F, 0.1F, false, true));
+        Map<String, Float> sizes = new LinkedHashMap<>();
+        sizes.put(HudSpots.PANEL, 0.4F);
+        String text = HudSpots.write(spots, sizes, Set.of(HudSpots.COMBAT), Set.of(HudSpots.PANEL));
+        assertTrue(text.contains("combat.hidden = true"), text);
+        assertTrue(text.contains("panel.short = true"), text);
+
+        assertEquals(Set.of(HudSpots.COMBAT), HudSpots.parseHidden(text));
+        assertEquals(Set.of(HudSpots.PANEL), HudSpots.parseShort(text));
+        // Places and sizes read back as before; none of the new lines is taken for one of them.
+        assertEquals(Set.of(HudSpots.BARS), HudSpots.parse(text).keySet());
+        assertEquals(Set.of(HudSpots.PANEL), HudSpots.parseSizes(text).keySet());
+    }
+
+    @Test
+    void aPartIsShownAndFullUnlessTheFileSaysOtherwise() {
+        // A file from before hiding existed, an empty one and none at all: nothing is hidden.
+        String old = "panel = right 0.0125 top 0.2500\npanel.size = 0.70\n";
+        assertTrue(HudSpots.parseHidden(old).isEmpty());
+        assertTrue(HudSpots.parseShort(old).isEmpty());
+        assertTrue(HudSpots.parseHidden("").isEmpty());
+        assertTrue(HudSpots.parseHidden(null).isEmpty());
+        // Only the word "true" hides a part; a damaged line hides nothing.
+        Set<String> hidden = HudSpots.parseHidden("panel.hidden = false\nbars.hidden = yes\ncombat.hidden\n.hidden = true\nlabel.hidden = true\n");
+        assertEquals(Set.of("label"), hidden);
     }
 }

@@ -134,7 +134,7 @@ public final class TestUiGameTests {
         data.setFocus(1.0F);
         TestPanel.Snapshot before = TestPanelSources.snapshot(player);
         helper.assertTrue(!titles(before).contains("Test panel"), "a source of the panel failed; see the server log");
-        helper.assertTrue(value(before, "Focus", "Holds its level for") != null, "the Focus group does not say how long the Focus holds");
+        helper.assertTrue(value(before, "Focus", "Focus holds for") != null, "the Focus group does not say how long the Focus holds");
         helper.assertTrue("none".equals(value(before, "Divergent Fist", "Impacts on their way")), "an impact is on its way before any punch");
         helper.assertTrue("none yet".equals(value(before, "Divergent Fist", "Last impact")), "there is a last impact before any punch");
         String kills = value(before, "Divergent Fist", "Kills by 2nd impact");

@@ -144,10 +144,15 @@ class TestPanelTest {
         // GUI scale 1 has nothing smaller that can be read; a broken value still gives one size.
         assertArrayEquals(new float[] {1.0F}, TestPanelLayout.scalesFor(1));
         assertArrayEquals(new float[] {1.0F}, TestPanelLayout.scalesFor(0));
+        // GUI scale 6 is what the game picks on a 2560x1440 screen: down to 2 of 6 screen pixels.
+        assertArrayEquals(new float[] {1.0F, 5 / 6.0F, 4 / 6.0F, 3 / 6.0F, 2 / 6.0F}, TestPanelLayout.scalesFor(6));
         for (int guiScale = 1; guiScale <= 8; guiScale++) {
             float[] scales = TestPanelLayout.scalesFor(guiScale);
             assertEquals(1.0F, scales[0]);
-            assertTrue(scales[scales.length - 1] >= TestPanelLayout.SMALLEST_SCALE);
+            float smallest = scales[scales.length - 1];
+            // Never below half size, except where half size is still more than two screen pixels per GUI pixel.
+            assertTrue(smallest >= TestPanelLayout.SMALLEST_SCALE - 0.0001F || smallest * guiScale >= 2.0F - 0.0001F,
+                "GUI scale " + guiScale + " goes down to " + smallest);
         }
     }
 
@@ -158,17 +163,41 @@ class TestPanelTest {
     }
 
     @Test
-    void thePanelTakesAtMostHalfTheScreensWidth() {
+    void thePanelTakesAtMostAThirdOfTheScreensWidth() {
         float[] scales = TestPanelLayout.scalesFor(2);
         // A large screen: full size, 260 of 960 wide.
         assertEquals(1.0F, TestPanelLayout.pickScale(scales, room -> panelOf(40, room), 960, 540, 4, 28));
         // The development run's default window, 427 x 240: at full size the panel needs two
-        // columns and 530 pixels; at half size one column fits and takes 130 of 427.
+        // columns and 530 pixels; at half size one column fits and takes 130 of 427, under a third.
         assertEquals(0.5F, TestPanelLayout.pickScale(scales, room -> panelOf(40, room), 427, 240, 4, 28));
         // 1920x1080 at GUI scale 4 is 480 x 270: three quarters is not enough, half is.
         assertEquals(0.5F, TestPanelLayout.pickScale(TestPanelLayout.scalesFor(4), room -> panelOf(40, room), 480, 270, 4, 28));
-        // A short panel on the same screen: 260 is more than half of 480, so it is drawn at three quarters.
-        assertEquals(0.75F, TestPanelLayout.pickScale(TestPanelLayout.scalesFor(4), room -> panelOf(10, room), 480, 270, 4, 28));
+        // A short panel on the same screen: 260 wide, and a third of 480 is 160, so only half size (130) does.
+        assertEquals(0.5F, TestPanelLayout.pickScale(TestPanelLayout.scalesFor(4), room -> panelOf(10, room), 480, 270, 4, 28));
+    }
+
+    /**
+     * The author's remark of 2026-12-22: the panel covered "a bit less than half of the screen".
+     * That is what the first rule gave on a 2560x1440 screen, where the game has 427x240 GUI
+     * pixels at GUI scale 6: half the width was allowed and half size was the smallest, so a
+     * panel as long as the real one stood in two columns, 265 of 427 wide. Now a third of the
+     * width is the limit and the sizes go down to a third, where one column is enough.
+     */
+    @Test
+    void onALargeScreenThePanelIsSmallerThanTheFirstRuleMadeIt() {
+        int lines = 64;
+        // The first rule: sizes 1, 5/6, 4/6 and 1/2, at most half the width. None kept to it, so the smallest, 1/2.
+        float[] firstRuleSizes = {1.0F, 5 / 6.0F, 4 / 6.0F, 0.5F};
+        float before = TestPanelLayout.pickScale(firstRuleSizes, room -> panelOf(lines, room), 427, 240, 4, 28, 0.5F);
+        assertEquals(0.5F, before);
+        assertEquals(265, TestPanelLayout.scaled(panelOf(lines, TestPanelLayout.columnRoom(240, before, 4, 28))[0], before));
+
+        float now = TestPanelLayout.pickScale(TestPanelLayout.startScales(6), room -> panelOf(lines, room), 427, 240, 4, 28);
+        assertEquals(1 / 3.0F, now, 0.0001F);
+        int[] size = panelOf(lines, TestPanelLayout.columnRoom(240, now, 4, 28));
+        // One column: 87 of 427 pixels wide, a fifth of the screen, and still inside its height.
+        assertEquals(87, TestPanelLayout.scaled(size[0], now));
+        assertTrue(TestPanelLayout.scaled(size[1], now) <= 240 - 8);
     }
 
     @Test
@@ -179,8 +208,8 @@ class TestPanelTest {
         assertArrayEquals(new float[] {2 / 3.0F}, TestPanelLayout.startScales(3));
         assertArrayEquals(new float[] {0.5F}, TestPanelLayout.startScales(2));
         // Equally far from 80% and 60%: the smaller one.
-        assertArrayEquals(new float[] {0.6F}, TestPanelLayout.startScales(5));
-        assertArrayEquals(new float[] {2 / 3.0F, 0.5F}, TestPanelLayout.startScales(6));
+        assertArrayEquals(new float[] {0.6F, 0.4F}, TestPanelLayout.startScales(5));
+        assertArrayEquals(new float[] {4 / 6.0F, 3 / 6.0F, 2 / 6.0F}, TestPanelLayout.startScales(6));
         // At GUI scale 1 there is only full size.
         assertArrayEquals(new float[] {1.0F}, TestPanelLayout.startScales(1));
         for (int guiScale = 1; guiScale <= 8; guiScale++) {
@@ -191,18 +220,20 @@ class TestPanelTest {
             }
             assertTrue(scales[0] >= TestPanelLayout.SMALLEST_SCALE);
         }
-        // On a large screen the starting size is used as it is; half the width is still the limit.
-        assertEquals(0.75F, TestPanelLayout.pickScale(TestPanelLayout.startScales(4), room -> panelOf(10, room), 480, 270, 4, 28));
+        // Where the starting size keeps to a third of the width it is used as it is: 260 x 0.75 = 195 of 960.
+        assertEquals(0.75F, TestPanelLayout.pickScale(TestPanelLayout.startScales(4), room -> panelOf(10, room), 960, 540, 4, 28));
+        // On a narrower screen the next smaller size is taken.
+        assertEquals(0.5F, TestPanelLayout.pickScale(TestPanelLayout.startScales(4), room -> panelOf(10, room), 480, 270, 4, 28));
         assertEquals(0.5F, TestPanelLayout.pickScale(TestPanelLayout.startScales(4), room -> panelOf(40, room), 480, 270, 4, 28));
     }
 
     @Test
     void aSizeThePlayerChoseMayTakeTheWholeWidthButNotMore() {
         float[] wanted = {1.5F, 1.4F, 1.3F, 1.2F, 1.1F, 1.0F, 0.9F, 0.8F, 0.7F, 0.6F, 0.5F};
-        // A panel 200 x 100 on a screen 480 x 270: 150% is 300 x 150 and fits, though it is more than half the width.
+        // A panel 200 x 100 on a screen 480 x 270: 150% is 300 x 150 and fits, though it is more than a third of the width.
         assertEquals(1.5F, TestPanelLayout.pickScale(wanted, room -> new int[] {200, 100}, 480, 270, 4, 28, 1.0F));
-        // With the half-width rule of the starting size the same panel would be held at 120%.
-        assertEquals(1.2F, TestPanelLayout.pickScale(wanted, room -> new int[] {200, 100}, 480, 270, 4, 28));
+        // With the third-of-the-width rule of the starting size the same panel would be held at 80%.
+        assertEquals(0.8F, TestPanelLayout.pickScale(wanted, room -> new int[] {200, 100}, 480, 270, 4, 28));
         // 400 wide: 150% would be 600, wider than the screen. 120% is 480 and just fits.
         assertEquals(1.2F, TestPanelLayout.pickScale(wanted, room -> new int[] {400, 100}, 480, 270, 4, 28, 1.0F));
         // Too high for the screen at every size above 100%.
@@ -210,7 +241,7 @@ class TestPanelTest {
     }
 
     @Test
-    void whenNoSizeKeepsToHalfTheScreenTheSmallestIsTaken() {
+    void whenNoSizeKeepsToItsShareOfTheScreenTheSmallestIsTaken() {
         // A panel that is always 2000 wide never fits; the smallest size covers the least.
         assertEquals(0.5F, TestPanelLayout.pickScale(TestPanelLayout.scalesFor(4), room -> new int[] {2000, 100}, 480, 270, 4, 28));
         assertEquals(1.0F, TestPanelLayout.pickScale(TestPanelLayout.scalesFor(1), room -> new int[] {2000, 100}, 480, 270, 4, 28));
@@ -226,5 +257,44 @@ class TestPanelTest {
         assertTrue(TestPanelLayout.columnRoom(240, 0.75F, 4, 28) > TestPanelLayout.columnRoom(240, 1.0F, 4, 28));
         assertEquals(407, TestPanelLayout.scaled(542, 0.75F));
         assertEquals(100, TestPanelLayout.scaled(100, 1.0F));
+    }
+
+    // =====================================================================
+    // The short view (the author's request of 2026-12-22)
+    // =====================================================================
+
+    @Test
+    void theShortViewIsOneGroupOfTheRowsThatMatterInAFight() {
+        TestPanel.Snapshot full = new TestPanel.Builder()
+            .section("Cursed energy").fightRow("CE", "57.0 / 100.0").row("Reserve", "30.0")
+            .section("Focus").fightRow("Focus", "85%").row("Charge key", "up")
+            .section("Epic Fight").row("Health", "20.0 / 20.0")
+            .build();
+        assertEquals(3, full.sections().size());
+        assertEquals(5, full.rowCount());
+
+        TestPanel.Snapshot shortView = full.shortView();
+        assertTrue(shortView.on());
+        assertEquals(1, shortView.sections().size());
+        assertEquals(TestPanel.SHORT_TITLE, shortView.sections().get(0).title());
+        // The marked rows, in the order of the full panel, and no others.
+        assertEquals(List.of(new TestPanel.Row("CE", "57.0 / 100.0", true), new TestPanel.Row("Focus", "85%", true)),
+            shortView.sections().get(0).rows());
+    }
+
+    @Test
+    void aShortViewWithNothingToShowSaysSoAndAPanelThatIsOffStaysOff() {
+        TestPanel.Snapshot noFightRows = new TestPanel.Builder().section("Epic Fight").row("Health", "20.0 / 20.0").build();
+        TestPanel.Snapshot shortView = noFightRows.shortView();
+        assertEquals(1, shortView.rowCount());
+        assertEquals("Short view", shortView.sections().get(0).rows().get(0).label());
+        // Debug mode off: there is nothing to draw in either view.
+        assertFalse(TestPanel.Snapshot.OFF.shortView().on());
+    }
+
+    @Test
+    void aPlainRowIsNotPartOfTheShortView() {
+        assertFalse(new TestPanel.Row("Reserve", "30.0").fight());
+        assertTrue(new TestPanel.Row("CE", "57.0", true).fight());
     }
 }

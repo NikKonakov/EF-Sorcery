@@ -75,6 +75,10 @@ public final class CombatIndicator {
         graphics.fill(0, FRAME_THICKNESS, FRAME_THICKNESS, screenHeight - FRAME_THICKNESS, FRAME_COLOR);
         graphics.fill(screenWidth - FRAME_THICKNESS, FRAME_THICKNESS, screenWidth, screenHeight - FRAME_THICKNESS, FRAME_COLOR);
 
+        // A tester can hide the label on the move screen; the frame stays, it has no place to move.
+        if (HudPositions.isHidden(HudSpots.COMBAT)) {
+            return;
+        }
         // The label, drawn larger: everything between pushPose and popPose is moved to the
         // corner and scaled, so the numbers below are in the label's own small units.
         Component label = Component.translatable("hud.epicfight_sorcery.in_combat");

@@ -187,8 +187,8 @@ public final class DivergentFist {
         panel.section("Divergent Fist")
             // Counted at Spark only: the kills are one of the two ways to Control.
             .row("Kills by 2nd impact", data.getTechniqueKills() + " of " + tuning.controlTechniqueKills())
-            .row("Impacts on their way", onTheirWay)
-            .row("Last impact", last);
+            .fightRow("Impacts on their way", onTheirWay)
+            .fightRow("Last impact", last);
     }
 
     private static String seconds(long ticks) {

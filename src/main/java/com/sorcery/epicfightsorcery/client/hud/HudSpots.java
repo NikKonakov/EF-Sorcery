@@ -1,8 +1,10 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Where the movable parts of the HUD sit, as plain arithmetic and plain text, so
@@ -28,6 +30,10 @@ import java.util.Map;
  * panel was too large): 1 is the size the part was designed at, 0.5 half of it. The size is
  * kept in the same file on a line of its own, {@code panel.size = 0.70}. A part with no such
  * line has the size it starts with, which each part names itself.
+ * <p>
+ * A part can be hidden, and the test panel can be set to its short view (his requests of the
+ * same day). Both are kept in the same file as {@code panel.hidden = true} and
+ * {@code panel.short = true}; a part with no such line is shown, in its full view.
  */
 public final class HudSpots {
     private HudSpots() {}
@@ -39,8 +45,12 @@ public final class HudSpots {
     /** The "IN COMBAT" label. */
     public static final String COMBAT = "combat";
 
-    /** Tunes the smallest size a part can be given: half. Below that the letters cannot be read. */
-    public static final float SMALLEST_SIZE = 0.5F;
+    /**
+     * Tunes the smallest size a part can be given: 30%. At the GUI scale the game picks on a
+     * large screen that is still two screen pixels per letter pixel. At a small GUI scale the
+     * letters stop being readable before that; the player sees it and turns the size back up.
+     */
+    public static final float SMALLEST_SIZE = 0.3F;
     /** Tunes the largest size a part can be given: one and a half times its designed size. */
     public static final float LARGEST_SIZE = 1.5F;
     /** One turn of the mouse wheel changes a size by this many percent of the designed size. */
@@ -49,6 +59,11 @@ public final class HudSpots {
     // The words of the file.
     /** The ending of a line that holds a part's size: {@code panel.size = 0.70}. */
     private static final String SIZE_SUFFIX = ".size";
+    /** The ending of a line that says a part is hidden: {@code panel.hidden = true}. */
+    private static final String HIDDEN_SUFFIX = ".hidden";
+    /** The ending of a line that says a part is in its short view: {@code panel.short = true}. */
+    private static final String SHORT_SUFFIX = ".short";
+    private static final String TRUE = "true";
     private static final String LEFT = "left";
     private static final String RIGHT = "right";
     private static final String TOP = "top";
@@ -187,7 +202,7 @@ public final class HudSpots {
 
     /** A length in GUI pixels at a size, rounded up so the last pixel row is never lost. */
     public static int scaled(int length, float size) {
-        // The tiny amount taken off keeps 100 x 0.7 at 70: in decimal fractions it is 70.000001.
+        // The tiny amount taken off keeps 400 x 1.2 at 480: as a float product it is 480.00003.
         return (int) Math.ceil(length * size - 0.001F);
     }
 
@@ -205,6 +220,16 @@ public final class HudSpots {
      * A version of the mod from before sizes existed skips the size lines when it reads the file.
      */
     public static String write(Map<String, Spot> spots, Map<String, Float> sizes) {
+        return write(spots, sizes, Set.of(), Set.of());
+    }
+
+    /**
+     * The whole file: places, sizes, which parts are hidden and which are in their short view.
+     *
+     * @param hidden    the ids of the hidden parts
+     * @param shortView the ids of the parts in their short view
+     */
+    public static String write(Map<String, Spot> spots, Map<String, Float> sizes, Set<String> hidden, Set<String> shortView) {
         StringBuilder text = new StringBuilder("# EF Sorcery: where the movable HUD parts sit and how large they are. Written by the game; delete the file to reset.\n");
         for (Map.Entry<String, Spot> entry : spots.entrySet()) {
             // Locale.ROOT keeps the decimal point a point on every computer.
@@ -215,7 +240,44 @@ public final class HudSpots {
         for (Map.Entry<String, Float> entry : sizes.entrySet()) {
             text.append(String.format(Locale.ROOT, "%s%s = %.2f%n", entry.getKey(), SIZE_SUFFIX, clampSize(entry.getValue())));
         }
+        for (String id : hidden) {
+            text.append(String.format(Locale.ROOT, "%s%s = %s%n", id, HIDDEN_SUFFIX, TRUE));
+        }
+        for (String id : shortView) {
+            text.append(String.format(Locale.ROOT, "%s%s = %s%n", id, SHORT_SUFFIX, TRUE));
+        }
         return text.toString();
+    }
+
+    /** The ids of the parts the file says are hidden: the lines like {@code panel.hidden = true}. */
+    public static Set<String> parseHidden(String text) {
+        return parseFlags(text, HIDDEN_SUFFIX);
+    }
+
+    /** The ids of the parts the file says are in their short view: the lines like {@code panel.short = true}. */
+    public static Set<String> parseShort(String text) {
+        return parseFlags(text, SHORT_SUFFIX);
+    }
+
+    /** The ids with a line "id + suffix = true". Any other value, and any line that cannot be read, counts as no. */
+    private static Set<String> parseFlags(String text, String suffix) {
+        Set<String> ids = new LinkedHashSet<>();
+        if (text == null) {
+            return ids;
+        }
+        for (String line : text.split("\\R")) {
+            String trimmed = line.trim();
+            int equals = trimmed.indexOf('=');
+            if (trimmed.isEmpty() || trimmed.startsWith("#") || equals <= 0) {
+                continue;
+            }
+            String key = trimmed.substring(0, equals).trim();
+            if (key.endsWith(suffix) && key.length() > suffix.length()
+                    && trimmed.substring(equals + 1).trim().equals(TRUE)) {
+                ids.add(key.substring(0, key.length() - suffix.length()));
+            }
+        }
+        return ids;
     }
 
     /**
@@ -268,7 +330,8 @@ public final class HudSpots {
                 continue;
             }
             String id = trimmed.substring(0, equals).trim();
-            if (id.endsWith(SIZE_SUFFIX)) {
+            // "panel.size", "panel.hidden" and the like are not places. No part's id has a dot.
+            if (id.indexOf('.') >= 0) {
                 continue;
             }
             String[] numbers = trimmed.substring(equals + 1).trim().split("\\s+");

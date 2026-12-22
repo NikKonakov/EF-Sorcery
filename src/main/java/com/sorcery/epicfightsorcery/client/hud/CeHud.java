@@ -56,7 +56,8 @@ public final class CeHud {
             return;
         }
         SorceryView view = SorceryPlayers.view(player);
-        if (!view.isSorcerer()) {
+        // A tester can hide the bars on the move screen; with debug mode off they are never hidden.
+        if (!view.isSorcerer() || HudPositions.isHidden(HudSpots.BARS)) {
             return;
         }
 

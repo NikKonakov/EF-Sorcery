@@ -28,12 +28,15 @@ import net.minecraft.network.chat.Component;
  * screen's height asks for.
  * <p>
  * How large it is drawn. While the player has given it no size, it starts at about 70% of full
- * size ({@link TestPanelLayout#startScales}) and takes at most half the screen's width: when it
- * would be wider or higher than that it is drawn smaller, down to half size
- * ({@link TestPanelLayout#pickScale}). On the move screen the mouse wheel gives it a size from
- * 50% to 150% (the author's request of 2026-12-22); that size is kept with its place and is
- * only lowered when the panel would not fit on the screen. In a very small window even half
+ * size ({@link TestPanelLayout#startScales}) and takes at most a third of the screen's width:
+ * when it would be wider than that, or higher than the screen, it is drawn smaller
+ * ({@link TestPanelLayout#pickScale}). On the move screen the player gives it a size from 30%
+ * to 150% (the author's request of 2026-12-22); that size is kept with its place and is only
+ * lowered when the panel would not fit on the screen. In a very small window even the smallest
  * size can be too large; then the panel starts at the screen's edge and its far end is cut off.
+ * <p>
+ * On the same screen the panel can be hidden, and set to a short view with only the rows that
+ * matter in a fight ({@link TestPanel.Snapshot#shortView}).
  */
 public final class TestPanelHud {
     private TestPanelHud() {}
@@ -72,15 +75,19 @@ public final class TestPanelHud {
     private record Measured(List<Integer> columns, int[] columnWidths, int[] labelWidths, int width, int height,
                             Component title, Component hint) {}
 
-    /** The panel ready to draw: its measures, the size it is drawn at (1 = full size) and where it is on the screen. */
-    private record Placed(Measured measured, float scale, HudBox box) {}
+    /**
+     * The panel ready to draw: the rows it shows (all of them, or the short view), its measures,
+     * the size it is drawn at (1 = full size) and where it is on the screen.
+     */
+    private record Placed(TestPanel.Snapshot shown, Measured measured, float scale, HudBox box) {}
 
     /** Called by Minecraft every frame as one layer of the HUD. */
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
         TestPanel.Snapshot snapshot = snapshot(minecraft);
         // hideGui is F1.
-        if (snapshot == null || minecraft.options.hideGui) {
+        // A panel the player hid on the move screen is not drawn; that screen shows where it is.
+        if (snapshot == null || minecraft.options.hideGui || HudPositions.isHidden(HudSpots.PANEL)) {
             return;
         }
         // The F3 screen writes down both sides, also where the panel is until it is moved.
@@ -93,7 +100,7 @@ public final class TestPanelHud {
         // Everything below is drawn from the panel's own top left corner, at the panel's scale.
         graphics.pose().translate((float) placed.box().x(), (float) placed.box().y(), 0.0F);
         graphics.pose().scale(placed.scale(), placed.scale(), 1.0F);
-        draw(graphics, minecraft.font, snapshot, placed.measured());
+        draw(graphics, minecraft.font, placed.shown(), placed.measured());
         graphics.pose().popPose();
     }
 
@@ -141,13 +148,16 @@ public final class TestPanelHud {
     private static String cachedKeyName;
     /** The size the player gave the panel when it was measured; NaN stands for "none". */
     private static float cachedWanted;
+    private static boolean cachedShort;
+    /** The rows the measured panel shows: the snapshot itself, or its short view. */
+    private static TestPanel.Snapshot cachedShown;
     private static Measured cachedMeasured;
     private static float cachedScale;
 
     /**
      * Measures the panel for this screen and decides its size and place.
      * <p>
-     * A panel the player gave no size starts small and keeps to half the screen's width. One
+     * A panel the player gave no size starts small and keeps to a third of the screen's width. One
      * they gave a size has that size, lowered only as far as it takes to fit on the screen
      * ({@link TestPanelLayout#pickScale} for both). The place is asked for every frame, because
      * the player may be dragging the panel right now.
@@ -158,21 +168,26 @@ public final class TestPanelHud {
         String keyName = TestUiKeys.MOVE_HUD.getTranslatedKeyMessage().getString();
         Float given = HudPositions.size(HudSpots.PANEL);
         float wanted = given == null ? Float.NaN : given;
+        boolean shortNow = HudPositions.isShort(HudSpots.PANEL);
         // "!=" on purpose: a new packet makes a new object, and that is when the rows may have changed.
         // Float.compare treats NaN as equal to NaN, which "!=" does not.
         if (snapshot != cachedSnapshot || guiWidth != cachedWidth || guiHeight != cachedHeight
-                || guiScale != cachedGuiScale || !keyName.equals(cachedKeyName) || Float.compare(wanted, cachedWanted) != 0) {
+                || guiScale != cachedGuiScale || !keyName.equals(cachedKeyName) || Float.compare(wanted, cachedWanted) != 0
+                || shortNow != cachedShort) {
+            TestPanel.Snapshot shown = shortNow ? snapshot.shortView() : snapshot;
             int chrome = 2 * PADDING + HEADER_HEIGHT;
             float scale = TestPanelLayout.pickScale(
                 given == null ? TestPanelLayout.startScales(guiScale) : HudSpots.sizesDownFrom(given),
                 columnRoom -> {
-                    Measured measured = measure(font, snapshot, keyName, columnRoom);
+                    Measured measured = measure(font, shown, keyName, columnRoom);
                     return new int[] {measured.width(), measured.height()};
                 },
                 guiWidth, guiHeight, SCREEN_MARGIN, chrome,
-                // Half the screen for the starting size; the whole screen for a size the player chose.
+                // A third of the screen for the starting size; the whole screen for a size the player chose.
                 given == null ? TestPanelLayout.WIDTH_SHARE : 1.0F);
-            cachedMeasured = measure(font, snapshot, keyName, TestPanelLayout.columnRoom(guiHeight, scale, SCREEN_MARGIN, chrome));
+            cachedMeasured = measure(font, shown, keyName, TestPanelLayout.columnRoom(guiHeight, scale, SCREEN_MARGIN, chrome));
+            cachedShown = shown;
+            cachedShort = shortNow;
             cachedScale = scale;
             cachedSnapshot = snapshot;
             cachedWidth = guiWidth;
@@ -186,7 +201,7 @@ public final class TestPanelHud {
         // HudPositions never gives a place off the screen, moved or not.
         int x = HudPositions.x(HudSpots.PANEL, guiWidth - width - DEFAULT_GAP, guiWidth, width);
         int y = HudPositions.y(HudSpots.PANEL, DEFAULT_GAP, guiHeight, height);
-        return new Placed(cachedMeasured, cachedScale, new HudBox(x, y, width, height));
+        return new Placed(cachedShown, cachedMeasured, cachedScale, new HudBox(x, y, width, height));
     }
 
     /**

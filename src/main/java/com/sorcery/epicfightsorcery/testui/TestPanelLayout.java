@@ -69,26 +69,38 @@ public final class TestPanelLayout {
     // =====================================================================
 
     /**
-     * Tunes how much of the screen's width the panel may take: half. The panel lies over the
-     * game, so it must leave the fight visible and leave room to be dragged somewhere.
+     * Tunes how much of the screen's width the panel may take while the player has given it no
+     * size: a third. The panel lies over the game, so it must leave the fight visible. At half
+     * the width, the first value, the author found it too large (2026-12-22).
      */
-    public static final float WIDTH_SHARE = 0.5F;
+    public static final float WIDTH_SHARE = 1.0F / 3.0F;
 
-    /** Tunes the smallest size the panel is drawn at: half. Below that the letters cannot be read. */
+    /** Tunes the smallest size the panel picks by itself where the GUI scale is 1 to 4: half. */
     public static final float SMALLEST_SCALE = 0.5F;
 
     /**
-     * The sizes the panel may be drawn at, largest first, 1 = full size.
+     * The fewest screen pixels one pixel of a letter may take at a GUI scale above 4. Two keeps
+     * the letters as large as the game's own text at GUI scale 2, which is readable.
+     */
+    private static final int SMALLEST_SCREEN_PIXELS = 2;
+
+    /**
+     * The sizes the panel may pick by itself, largest first, 1 = full size.
      * <p>
      * Minecraft draws one GUI pixel as "GUI Scale" screen pixels. Only a size that keeps a GUI
      * pixel a whole number of screen pixels gives letters of even thickness, so at GUI scale 4
      * the sizes are 1, 3/4 and 1/2, and at GUI scale 2 they are 1 and 1/2.
+     * <p>
+     * The smallest is half size, or two screen pixels per GUI pixel where that is smaller: at
+     * GUI scale 6, which the game picks by itself on a 2560x1440 screen, the sizes go down to
+     * 1/3. The screen has only 427x240 GUI pixels there, and at half size the panel covered
+     * nearly half of it.
      *
      * @param guiScale the "GUI Scale" in use: screen pixels per GUI pixel, 1 or more
      */
     public static float[] scalesFor(int guiScale) {
         int full = Math.max(1, guiScale);
-        int smallest = (int) Math.ceil(full * SMALLEST_SCALE);
+        int smallest = Math.min((int) Math.ceil(full * SMALLEST_SCALE), SMALLEST_SCREEN_PIXELS);
         float[] scales = new float[full - smallest + 1];
         for (int i = 0; i < scales.length; i++) {
             scales[i] = (full - i) / (float) full;
@@ -98,8 +110,7 @@ public final class TestPanelLayout {
 
     /**
      * Tunes the size the panel starts at while the player has not given it one: about 70% of
-     * full size. At full size it took nearly half of the author's screen (his remark of
-     * 2026-12-22).
+     * full size, and less on a screen where that takes more than {@link #WIDTH_SHARE}.
      */
     public static final float START_SIZE = 0.7F;
 
@@ -107,8 +118,8 @@ public final class TestPanelLayout {
      * The sizes to try for a panel the player has not sized, largest first: those of
      * {@link #scalesFor} that are not above the starting size. The first is the even-lettered
      * size nearest to {@link #START_SIZE}, the smaller one when two are equally near: 3/4 at
-     * GUI scale 4, 2/3 at GUI scale 3, 1/2 at GUI scale 2. The rest follow, for a screen on
-     * which even that is too large.
+     * GUI scale 4, 2/3 at GUI scales 3 and 6, 1/2 at GUI scale 2. The rest follow, for a
+     * screen on which even that is too large.
      */
     public static float[] startScales(int guiScale) {
         float[] all = scalesFor(guiScale);
@@ -181,7 +192,7 @@ public final class TestPanelLayout {
 
     /** A length in GUI pixels after scaling, rounded up so the last pixel row is never lost. */
     public static int scaled(int length, float scale) {
-        // The tiny amount taken off keeps 400 x 1.2 at 480: in decimal fractions it is 480.00003.
+        // The tiny amount taken off keeps 400 x 1.2 at 480: as a float product it is 480.00003.
         return (int) Math.ceil(length * scale - 0.001F);
     }
 }

@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.testui;
 import com.sorcery.epicfightsorcery.client.hud.CeHud;
 import com.sorcery.epicfightsorcery.client.hud.CombatIndicator;
 import com.sorcery.epicfightsorcery.client.hud.HudBox;
+import com.sorcery.epicfightsorcery.client.hud.HudControlStrip;
 import com.sorcery.epicfightsorcery.client.hud.HudPositions;
 import com.sorcery.epicfightsorcery.client.hud.HudSpots;
 import java.util.ArrayList;
@@ -16,46 +17,78 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.HumanoidArm;
 
 /**
- * The screen on which the movable parts of the HUD are dragged to a new place: the test panel,
- * the block of the two bars, and the combat label (the author's request of 2026-12-21).
+ * The screen on which the movable parts of the HUD are arranged: the test panel, the block of
+ * the two bars, and the combat label (the author's requests of 2026-12-21 and 2026-12-22).
  * <p>
- * It opens and closes with the "Move the test UI" key. The game goes on behind it; the screen only frees
- * the mouse cursor. Each part has a frame, its name and its size in percent. Holding the left
- * mouse button on a part and moving the mouse drags it; a part cannot leave the screen. Turning
- * the mouse wheel over a part makes it larger or smaller, in steps of 10% from 50% to 150% (the
- * author's request of 2026-12-22). "Reset all" puts every part back where it is, and at the
- * size it has, when nobody changed them. Letting go of a part, turning the wheel, and closing the
- * screen write the places and sizes to a file on this computer ({@link HudPositions}), so they
- * are still there in the next world and after the game was closed.
+ * It opens and closes with the "Move the test UI" key. The game goes on behind it; the screen
+ * only frees the mouse cursor. Each part has a frame and, next to it, a small row of controls:
+ * <ul>
+ * <li>its name and its size in percent; holding the left mouse button on the name, or on the
+ *     part, and moving the mouse drags the part, and a part cannot leave the screen;</li>
+ * <li>"-" and "+" make it smaller or larger in steps of 10%, from 30% to 150%; the mouse wheel
+ *     over the part does the same;</li>
+ * <li>"Hide" stops the game from drawing it. On this screen a hidden part keeps a faint frame
+ *     and its row, where "Show" brings it back, so nothing can be lost;</li>
+ * <li>the test panel also has "Short" and "Full": the short view shows only the rows that
+ *     matter in a fight.</li>
+ * </ul>
+ * "Reset all" puts every part back where it is, at the size it has, shown and in its full
+ * view, as when nobody changed anything. Every change is written at once to a file on this
+ * computer ({@link HudPositions}), so it is still there in the next world and after the game
+ * was closed.
+ * <p>
+ * The rows are drawn by this screen itself and are not Minecraft buttons: a row follows its
+ * part while the part is dragged, and {@link HudControlStrip} keeps it on the screen.
  */
 public final class HudMoveScreen extends Screen {
 
     /** Tunes the frame of a part that can be dragged, and of the one under the mouse or being dragged. */
     private static final int FRAME_COLOR = 0xFFFFFFFF;
     private static final int ACTIVE_FRAME_COLOR = 0xFFE8C860;
+    /** Tunes the frame of a hidden part: grey, so it reads as "not there in the game". */
+    private static final int HIDDEN_FRAME_COLOR = 0xFF808080;
     /** Tunes the light wash over a part, so one that is not drawn right now can still be seen and grabbed. */
     private static final int WASH_COLOR = 0x40FFFFFF;
-    /** Tunes the dark strip behind a part's name and behind the screen's two lines of text. */
+    /** Tunes the wash over a hidden part: faint and dark. */
+    private static final int HIDDEN_WASH_COLOR = 0x30000000;
+    /** Tunes the dark strip behind a part's row of controls and behind the screen's lines of text. */
     private static final int NAME_BACK_COLOR = 0xD0101018;
+    /** Tunes a button of a row, and the one under the mouse. */
+    private static final int BUTTON_COLOR = 0xFF3A3A4C;
+    private static final int BUTTON_HOVER_COLOR = 0xFF6A5A20;
     /** Tunes the texts of this screen. */
     private static final int TEXT_COLOR = 0xFFFFFFFF;
+    private static final int HIDDEN_TEXT_COLOR = 0xFFB0B0B0;
 
     private static final int BUTTON_WIDTH = 100;
     private static final int BUTTON_HEIGHT = 20;
-    /** The buttons' top edge: below the title (at 8) and the two help lines (at 20 and 30). */
-    private static final int BUTTONS_Y = 43;
+    /** The buttons' top edge: below the title (at 8) and the help line (at 20). */
+    private static final int BUTTONS_Y = 32;
+
+    // The buttons of a row, in the order they stand.
+    private static final int SMALLER = 0;
+    private static final int LARGER = 1;
+    private static final int HIDE = 2;
+    /** Only the test panel has this one. */
+    private static final int VIEW = 3;
 
     /**
-     * One part that can be dragged: its id in the places file, its name on this screen, where
-     * it is, and the size it is drawn at (1 = as designed).
+     * One part that can be arranged: its id in the places file, its name on this screen, where
+     * it is, the size it is drawn at (1 = as designed), and whether the game draws it.
      */
-    private record Part(String id, Component name, HudBox box, float size) {}
+    private record Part(String id, Component name, HudBox box, float size, boolean hidden) {}
+
+    /** The row of controls of one part, placed for this frame: the texts and where they stand. */
+    private record Controls(Part part, Component name, List<Component> buttons, HudControlStrip.Strip strip) {}
 
     /** The id of the part being dragged, or null. */
     private String dragging;
     /** Where on the dragged part the mouse took hold, so the part does not jump under the cursor. */
     private double grabX;
     private double grabY;
+    /** Wheel movement not yet turned into a step, and the part it belongs to. */
+    private double wheelRest;
+    private String wheelPart;
 
     public HudMoveScreen() {
         super(Component.translatable("screen.epicfight_sorcery.move_hud.title"));
@@ -86,24 +119,51 @@ public final class HudMoveScreen extends Screen {
         HudBox bars = CeHud.box(this.width, this.height, offhandSlotOnLeft);
         if (bars.width() > 0) {
             parts.add(new Part(HudSpots.BARS, Component.translatable("screen.epicfight_sorcery.move_hud.bars"), bars,
-                CeHud.size(this.width, this.height, offhandSlotOnLeft)));
+                CeHud.size(this.width, this.height, offhandSlotOnLeft), HudPositions.isHidden(HudSpots.BARS)));
         }
         parts.add(new Part(HudSpots.COMBAT, Component.translatable("screen.epicfight_sorcery.move_hud.combat"),
-            CombatIndicator.box(this.font, this.width, this.height), CombatIndicator.size(this.font, this.width, this.height)));
+            CombatIndicator.box(this.font, this.width, this.height), CombatIndicator.size(this.font, this.width, this.height),
+            HudPositions.isHidden(HudSpots.COMBAT)));
         HudBox panel = TestPanelHud.box(minecraft, this.width, this.height);
         if (panel != null) {
             parts.add(new Part(HudSpots.PANEL, Component.translatable("screen.epicfight_sorcery.move_hud.panel"), panel,
-                TestPanelHud.size(minecraft, this.width, this.height)));
+                TestPanelHud.size(minecraft, this.width, this.height), HudPositions.isHidden(HudSpots.PANEL)));
         }
         return parts;
     }
 
-    /** The part under this point that is drawn last, or null. */
-    private Part partAt(double mouseX, double mouseY) {
-        List<Part> parts = this.parts();
-        for (int i = parts.size() - 1; i >= 0; i--) {
-            if (parts.get(i).box().contains(mouseX, mouseY)) {
-                return parts.get(i);
+    /** The rows of controls of all parts, in the order of {@link #parts}. */
+    private List<Controls> controls() {
+        List<Controls> all = new ArrayList<>();
+        for (Part part : this.parts()) {
+            Component name = Component.translatable(
+                part.hidden() ? "screen.epicfight_sorcery.move_hud.part_hidden" : "screen.epicfight_sorcery.move_hud.part_size",
+                part.name(), HudSpots.sizePercent(part.size()));
+            List<Component> buttons = new ArrayList<>();
+            buttons.add(Component.translatable("screen.epicfight_sorcery.move_hud.smaller"));
+            buttons.add(Component.translatable("screen.epicfight_sorcery.move_hud.larger"));
+            // A button says what pressing it does.
+            buttons.add(Component.translatable(part.hidden() ? "screen.epicfight_sorcery.move_hud.show" : "screen.epicfight_sorcery.move_hud.hide"));
+            if (part.id().equals(HudSpots.PANEL)) {
+                buttons.add(Component.translatable(HudPositions.isShort(HudSpots.PANEL)
+                    ? "screen.epicfight_sorcery.move_hud.full" : "screen.epicfight_sorcery.move_hud.short"));
+            }
+            int[] textWidths = new int[buttons.size()];
+            for (int i = 0; i < textWidths.length; i++) {
+                textWidths[i] = this.font.width(buttons.get(i));
+            }
+            all.add(new Controls(part, name, buttons, HudControlStrip.place(part.box().x(), part.box().y(),
+                this.width, this.height, this.font.width(name), textWidths)));
+        }
+        return all;
+    }
+
+    /** The controls whose row or part is under this point and is drawn last, or null. */
+    private Controls controlsAt(List<Controls> all, double mouseX, double mouseY) {
+        for (int i = all.size() - 1; i >= 0; i--) {
+            Controls controls = all.get(i);
+            if (controls.strip().contains(mouseX, mouseY) || controls.part().box().contains(mouseX, mouseY)) {
+                return controls;
             }
         }
         return null;
@@ -114,31 +174,40 @@ public final class HudMoveScreen extends Screen {
         // Draws the two buttons. The HUD itself is drawn by the game behind this screen.
         super.render(graphics, mouseX, mouseY, partialTick);
 
-        Part hovered = this.dragging == null ? this.partAt(mouseX, mouseY) : null;
-        for (Part part : this.parts()) {
-            HudBox box = part.box();
-            boolean active = part.id().equals(this.dragging) || (hovered != null && hovered.id().equals(part.id()));
-            // fill(left, top, right, bottom, color): right and bottom are not part of the rectangle.
-            graphics.fill(box.x(), box.y(), box.x() + box.width(), box.y() + box.height(), WASH_COLOR);
-            graphics.renderOutline(box.x() - 1, box.y() - 1, box.width() + 2, box.height() + 2, active ? ACTIVE_FRAME_COLOR : FRAME_COLOR);
-            // The name and the size stand on the part's top left corner, on a dark strip so they
-            // can be read over whatever the part shows. On the part, not beside it: two parts
-            // next to each other would write their names over one another.
-            Component name = Component.translatable("screen.epicfight_sorcery.move_hud.part_size",
-                part.name(), HudSpots.sizePercent(part.size()));
-            int nameWidth = this.font.width(name);
-            graphics.fill(box.x(), box.y(), box.x() + nameWidth + 4, box.y() + 11, NAME_BACK_COLOR);
-            graphics.drawString(this.font, name, box.x() + 2, box.y() + 2, active ? ACTIVE_FRAME_COLOR : TEXT_COLOR, true);
-        }
-
-        // The three lines stand on a dark strip, so they can be read over a part that lies under them.
+        // The two lines stand on a dark strip, so they can be read over a part that lies under
+        // them. They are drawn before the parts' rows, so a row is never covered by them.
         Component help = Component.translatable("screen.epicfight_sorcery.move_hud.help");
-        Component helpSize = Component.translatable("screen.epicfight_sorcery.move_hud.help_size");
-        int textWidth = Math.max(this.font.width(this.title), Math.max(this.font.width(help), this.font.width(helpSize)));
-        graphics.fill((this.width - textWidth) / 2 - 3, 5, (this.width + textWidth) / 2 + 3, 41, NAME_BACK_COLOR);
+        int textWidth = Math.max(this.font.width(this.title), this.font.width(help));
+        graphics.fill((this.width - textWidth) / 2 - 3, 5, (this.width + textWidth) / 2 + 3, 30, NAME_BACK_COLOR);
         graphics.drawCenteredString(this.font, this.title, this.width / 2, 8, TEXT_COLOR);
         graphics.drawCenteredString(this.font, help, this.width / 2, 20, TEXT_COLOR);
-        graphics.drawCenteredString(this.font, helpSize, this.width / 2, 30, TEXT_COLOR);
+
+        List<Controls> all = this.controls();
+        Controls hovered = this.dragging == null ? this.controlsAt(all, mouseX, mouseY) : null;
+        for (Controls controls : all) {
+            Part part = controls.part();
+            HudBox box = part.box();
+            boolean active = part.id().equals(this.dragging) || hovered == controls;
+            // fill(left, top, right, bottom, color): right and bottom are not part of the rectangle.
+            graphics.fill(box.x(), box.y(), box.x() + box.width(), box.y() + box.height(), part.hidden() ? HIDDEN_WASH_COLOR : WASH_COLOR);
+            graphics.renderOutline(box.x() - 1, box.y() - 1, box.width() + 2, box.height() + 2,
+                active ? ACTIVE_FRAME_COLOR : part.hidden() ? HIDDEN_FRAME_COLOR : FRAME_COLOR);
+
+            // The row: a dark strip, the name, then the buttons.
+            HudControlStrip.Strip strip = controls.strip();
+            graphics.fill(strip.x(), strip.y(), strip.x() + strip.width(), strip.y() + HudControlStrip.HEIGHT, NAME_BACK_COLOR);
+            graphics.drawString(this.font, controls.name(), strip.x() + HudControlStrip.PADDING, strip.y() + 2,
+                active ? ACTIVE_FRAME_COLOR : part.hidden() ? HIDDEN_TEXT_COLOR : TEXT_COLOR, true);
+            // Only the row the click would go to lights a button up.
+            int hoveredButton = hovered == controls ? strip.buttonAt(mouseX, mouseY) : -1;
+            for (int i = 0; i < controls.buttons().size(); i++) {
+                int left = strip.buttonX()[i];
+                int right = left + strip.buttonWidth()[i];
+                graphics.fill(left, strip.y() + 1, right, strip.y() + HudControlStrip.HEIGHT - 1,
+                    i == hoveredButton ? BUTTON_HOVER_COLOR : BUTTON_COLOR);
+                graphics.drawString(this.font, controls.buttons().get(i), left + HudControlStrip.PADDING, strip.y() + 2, TEXT_COLOR, false);
+            }
+        }
     }
 
     /** No blur and no darkening: the point of this screen is to see the HUD while moving it. */
@@ -158,21 +227,50 @@ public final class HudMoveScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        // The buttons come first; "true" means one of them took the click.
+        // "Done" and "Reset all" come first; "true" means one of them took the click.
         if (super.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
         // Button 0 is the left mouse button.
-        if (button == 0) {
-            Part part = this.partAt(mouseX, mouseY);
-            if (part != null) {
-                this.dragging = part.id();
-                this.grabX = mouseX - part.box().x();
-                this.grabY = mouseY - part.box().y();
-                return true;
-            }
+        if (button != 0) {
+            return false;
         }
-        return false;
+        Controls controls = this.controlsAt(this.controls(), mouseX, mouseY);
+        if (controls == null) {
+            return false;
+        }
+        Part part = controls.part();
+        int pressed = controls.strip().buttonAt(mouseX, mouseY);
+        if (pressed == SMALLER || pressed == LARGER) {
+            this.changeSize(part, pressed == LARGER);
+        } else if (pressed == HIDE) {
+            HudPositions.setHidden(part.id(), !part.hidden());
+            HudPositions.save();
+        } else if (pressed == VIEW) {
+            HudPositions.setShort(part.id(), !HudPositions.isShort(part.id()));
+            HudPositions.save();
+        } else {
+            // The name of the row, or the part itself: take hold of the part.
+            this.dragging = part.id();
+            this.grabX = mouseX - part.box().x();
+            this.grabY = mouseY - part.box().y();
+        }
+        return true;
+    }
+
+    /**
+     * One step smaller or larger, counted from the size the part is drawn at. Nothing is
+     * written when the step changes nothing, at a limit: a part the player never sized must
+     * not count as sized because they tried the limit.
+     */
+    private void changeSize(Part part, boolean larger) {
+        float next = HudSpots.stepSize(part.size(), larger);
+        if (HudSpots.sizePercent(next) == HudSpots.sizePercent(part.size())) {
+            return;
+        }
+        HudPositions.setSize(part.id(), next);
+        // Written at once, like a place: a game window closed with this screen open must not lose it.
+        HudPositions.save();
     }
 
     @Override
@@ -190,11 +288,13 @@ public final class HudMoveScreen extends Screen {
     }
 
     /**
-     * The mouse wheel over a part changes its size by one step: away from the player (a
-     * positive number) for larger, toward them for smaller. The step starts from the size the
-     * part is drawn at, so every turn inside the limits shows. A moved part keeps the corner
-     * nearest the screen's edge still, because its place is the gap to that edge
-     * ({@link HudSpots}); a part at its usual place grows as that place says.
+     * The mouse wheel over a part, or over its row, changes its size like "-" and "+": away
+     * from the player (a positive number) for larger, toward them for smaller. A moved part
+     * keeps the corner nearest the screen's edge still, because its place is the gap to that
+     * edge ({@link HudSpots}); a part at its usual place grows as that place says.
+     * <p>
+     * A wheel notch is 1. A touchpad or a free-spinning wheel sends many small numbers; they
+     * are added up and each whole 1 is a step, so one swipe is not ten steps.
      */
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
@@ -205,13 +305,26 @@ public final class HudMoveScreen extends Screen {
         if (scrollY == 0.0 || this.dragging != null) {
             return false;
         }
-        Part part = this.partAt(mouseX, mouseY);
-        if (part == null) {
+        Controls controls = this.controlsAt(this.controls(), mouseX, mouseY);
+        if (controls == null) {
             return false;
         }
-        HudPositions.setSize(part.id(), HudSpots.stepSize(part.size(), scrollY > 0.0));
-        // Written at once, like a place: a game window closed with this screen open must not lose it.
-        HudPositions.save();
+        String id = controls.part().id();
+        if (!id.equals(this.wheelPart)) {
+            this.wheelPart = id;
+            this.wheelRest = 0.0;
+        }
+        this.wheelRest += scrollY;
+        while (Math.abs(this.wheelRest) >= 1.0) {
+            boolean larger = this.wheelRest > 0.0;
+            this.wheelRest -= larger ? 1.0 : -1.0;
+            // The part is asked for again: its size changed with the step before.
+            for (Part part : this.parts()) {
+                if (part.id().equals(id)) {
+                    this.changeSize(part, larger);
+                }
+            }
+        }
         return true;
     }
 

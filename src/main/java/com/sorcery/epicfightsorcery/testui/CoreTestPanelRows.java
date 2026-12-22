@@ -99,11 +99,11 @@ final class CoreTestPanelRows {
             inCombat = "yes, " + oneDecimal(CombatTracker.lingerTicksLeft(player) / 20.0F) + " s left";
         }
         panel.section("Cursed energy")
-            .row("CE", oneDecimal(data.getCursedEnergy()) + " / " + oneDecimal(SorceryConfig.CE_CAPACITY.get().floatValue()))
+            .fightRow("CE", oneDecimal(data.getCursedEnergy()) + " / " + oneDecimal(SorceryConfig.CE_CAPACITY.get().floatValue()))
             .row("Reserve", oneDecimal(CeModel.reserveOf(true, data.hasEatenRelic(), tuning)))
             .row("Armor", player.getArmorValue() + ", CE works x"
                 + twoDecimals(CeModel.armorStrength(player.getArmorValue(), tuning)))
-            .row("In combat", inCombat);
+            .fightRow("In combat", inCombat);
     }
 
     private static void focus(ServerPlayer player, TestPanel.Builder panel) {
@@ -117,8 +117,8 @@ final class CoreTestPanelRows {
             case UNBREAKABLE_WEAPON -> "a weapon that cannot break";
         };
         panel.section("Focus")
-            .row("Focus", percent(data.getFocus()))
-            .row("Holds its level for", focusHold(player, data))
+            .fightRow("Focus", percent(data.getFocus()))
+            .fightRow("Focus holds for", focusHold(player, data))
             // Decides how strong a charged hit is and what it costs.
             .row("The hand counts as", hand)
             .row("Fist bonus applies", yesNo(Reinforcement.appliesTo(player)))
@@ -142,9 +142,9 @@ final class CoreTestPanelRows {
         panel.section("Last hit");
         HitReport.LastHit hit = HitReport.lastHit(player);
         if (hit == null) {
-            panel.row("Hit", "none yet");
+            panel.fightRow("Hit", "none yet");
         } else {
-            panel.row("Hit", oneDecimal(hit.damage()) + " damage to " + hit.targetName() + ", " + secondsAgo(now, hit.gameTime()))
+            panel.fightRow("Hit", oneDecimal(hit.damage()) + " damage to " + hit.targetName() + ", " + secondsAgo(now, hit.gameTime()))
                 .row("Charge", hit.charged()
                     ? "Focus " + percent(hit.focusSpent()) + " spent, +" + oneDecimal(hit.extraDamage())
                     : "not charged");

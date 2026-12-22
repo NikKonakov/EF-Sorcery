@@ -36,6 +36,7 @@ public record TestPanelPayload(TestPanel.Snapshot snapshot) implements CustomPac
             for (TestPanel.Row row : section.rows()) {
                 buffer.writeUtf(row.label(), TestPanel.MAX_TEXT);
                 buffer.writeUtf(row.value(), TestPanel.MAX_TEXT);
+                buffer.writeBoolean(row.fight());
             }
         }
     }
@@ -50,7 +51,8 @@ public record TestPanelPayload(TestPanel.Snapshot snapshot) implements CustomPac
             List<TestPanel.Row> rows = new ArrayList<>(rowCount);
             for (int r = 0; r < rowCount; r++) {
                 String label = buffer.readUtf(TestPanel.MAX_TEXT);
-                rows.add(new TestPanel.Row(label, buffer.readUtf(TestPanel.MAX_TEXT)));
+                String value = buffer.readUtf(TestPanel.MAX_TEXT);
+                rows.add(new TestPanel.Row(label, value, buffer.readBoolean()));
             }
             sections.add(new TestPanel.Section(title, rows));
         }
