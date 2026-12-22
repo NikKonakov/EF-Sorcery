@@ -409,7 +409,7 @@ Block 2:
 
 | Id | Decision | Source | Check | State |
 |---|---|---|---|---|
-| 2.1 | Four steps: Lag, Echo, Rhythm, Mastery | P | `StyleStep` | |
+| 2.1 | Four steps: Lag, Echo, Rhythm, Mastery | P | `StyleStep` | Done, Dec 22: `data/StyleStep`, a saved field of its own (`style_step`) next to its counter (`style_count`) and its combat time (`style_combat_ticks`) |
 | 2.2 | 1, 2, 3, 4 impacts per full Focus | P | Unit test | |
 | 2.3 | Every move works from Lag | A | No move asks for a step | |
 | 2.4 | Echo: 5 kills by the second impact | P | Server test | |
@@ -417,9 +417,9 @@ Block 2:
 | 2.6 | Mastery: clean kill of one Cursed mob | P | Server test | |
 | 2.7 | Second way: 60 combat minutes per step | P | Unit test | |
 | 2.8 | One progress for all four styles | P | Server test: change style, step stays | |
-| 2.9 | Old saves: Control and up to Echo, the rest to Lag | P | Codec test | |
+| 2.9 | Old saves: Control and up to Echo, the rest to Lag | P | Codec test | Done, Dec 22: `SorceryDataTest.aSaveFromBeforeTheStyleLadderStartsAtLagOrAtEcho`, for every old stage; a saved step wins over the old stage, and a broken step, count or time falls back and never fails the load |
 | 2.10 | Style and technique are two things in code and text | A | No text calls Divergent Fist a technique | |
-| 2.11 | Old technique ladder stays in code, unused | P | Its saved value still loads | |
+| 2.11 | Old technique ladder stays in code, unused | P | Its saved value still loads | Loads, Dec 22: the same test reads `technique_stage` and `technique_kills` back unchanged. "Unused by the fists" is done with the commit that moves the fists to the steps |
 | 2.12 | A new step is announced loudly | A | `ProgressNotice` is called | |
 | 2.13 | ~~`/sorcery set step`~~ Dec 22, the author's command scheme: `/sorcery stage <step>` | P | Server test | |
 | 2.14 | What counts as one hit and what breaks a series (rule 9) | D | Unit test | |

@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
@@ -42,6 +43,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
         buffer.writeEnum(view.techniqueStage());
         buffer.writeBoolean(view.divergentFist());
         buffer.writeEnum(view.fightingStyle());
+        buffer.writeEnum(view.styleStep());
         // The progress part is optional: one boolean says whether it follows.
         buffer.writeBoolean(view.progress().isPresent());
         if (view.progress().isPresent()) {
@@ -51,6 +53,12 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             buffer.writeBoolean(progress.relicEaten());
             buffer.writeBoolean(progress.pathChosen());
             buffer.writeBoolean(progress.unseenProgress());
+            SorceryView.Style style = progress.style();
+            buffer.writeVarInt(style.count());
+            buffer.writeVarInt(style.goal());
+            buffer.writeVarInt(style.combatMinutes());
+            buffer.writeVarInt(style.combatMinutesGoal());
+            buffer.writeBoolean(style.showAll());
         }
     }
 
@@ -62,6 +70,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
         TechniqueStage stage = buffer.readEnum(TechniqueStage.class);
         boolean divergentFist = buffer.readBoolean();
         FightingStyle fightingStyle = buffer.readEnum(FightingStyle.class);
+        StyleStep styleStep = buffer.readEnum(StyleStep.class);
         Optional<SorceryView.Progress> progress = Optional.empty();
         if (buffer.readBoolean()) {
             List<CeStep> stepList = buffer.readList(buf -> buf.readEnum(CeStep.class));
@@ -69,11 +78,15 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             boolean relicEaten = buffer.readBoolean();
             boolean pathChosen = buffer.readBoolean();
             boolean unseenProgress = buffer.readBoolean();
+            SorceryView.Style style = new SorceryView.Style(buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(),
+                buffer.readVarInt(), buffer.readBoolean());
             EnumSet<CeStep> steps = EnumSet.noneOf(CeStep.class);
             steps.addAll(stepList);
-            progress = Optional.of(new SorceryView.Progress(steps, new LinkedHashSet<>(featList), relicEaten, pathChosen, unseenProgress));
+            progress = Optional.of(new SorceryView.Progress(steps, new LinkedHashSet<>(featList), relicEaten, pathChosen,
+                unseenProgress, style));
         }
-        return new SorceryStatePayload(entityId, new SorceryView(path, cursedEnergy, focusCharge, stage, divergentFist, fightingStyle, progress));
+        return new SorceryStatePayload(entityId, new SorceryView(path, cursedEnergy, focusCharge, stage, divergentFist, fightingStyle,
+            styleStep, progress));
     }
 
     @Override

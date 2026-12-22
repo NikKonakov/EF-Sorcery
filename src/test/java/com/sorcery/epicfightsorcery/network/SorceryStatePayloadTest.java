@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
@@ -53,6 +54,25 @@ class SorceryStatePayloadTest {
         assertTrue(progress.relicEaten());
         assertFalse(progress.pathChosen());
         assertTrue(progress.unseenProgress());
+    }
+
+    @Test
+    void theStyleLaddersStepAndNumbersArriveInTheirOwnPlaces() {
+        SorceryData data = mixedData();
+        data.setStyleStep(StyleStep.RHYTHM);
+        data.setStyleCount(4);
+        data.setStyleCombatTicks(StyleStep.RHYTHM, 7 * SorceryData.TICKS_PER_MINUTE);
+
+        // Four different numbers, so two of them swapped on the wire would show.
+        SorceryView received = throughTheWire(new SorceryStatePayload(7, data.toView(true, 6, 60, true))).view();
+
+        assertEquals(StyleStep.RHYTHM, received.styleStep());
+        assertEquals(new SorceryView.Style(4, 6, 7, 60, true), received.progress().orElseThrow().style());
+
+        // Another player sees the step, and none of the numbers.
+        SorceryView forOthers = throughTheWire(new SorceryStatePayload(7, data.toView(false, 6, 60, true))).view();
+        assertEquals(StyleStep.RHYTHM, forOthers.styleStep());
+        assertTrue(forOthers.progress().isEmpty());
     }
 
     @Test

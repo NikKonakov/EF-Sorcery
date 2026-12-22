@@ -141,6 +141,77 @@ class SorceryDataTest {
         assertEquals(0, loaded.getZoneChains(), "chains without a running Zone make no sense");
     }
 
+    // ---------------------------------------------------------------
+    // The style ladder in the save
+    // ---------------------------------------------------------------
+
+    @Test
+    void aSaveFromBeforeTheStyleLadderStartsAtLagOrAtEcho() {
+        // Plan rule: Control or higher becomes Echo, everything earlier becomes Lag.
+        for (TechniqueStage stage : TechniqueStage.values()) {
+            JsonObject oldSave = new JsonObject();
+            oldSave.addProperty("path", "sorcerer");
+            oldSave.addProperty("technique_stage", stage.id());
+            oldSave.addProperty("technique_kills", 3);
+
+            SorceryData loaded = SorceryData.CODEC.parse(JsonOps.INSTANCE, oldSave).getOrThrow();
+
+            StyleStep expected = stage.isAtLeast(TechniqueStage.CONTROL) ? StyleStep.ECHO : StyleStep.LAG;
+            assertEquals(expected, loaded.getStyleStep(), "old stage " + stage.id());
+            assertEquals(0, loaded.getStyleCount(), "the old kill counter is not the new one");
+            assertEquals(stage, loaded.getTechniqueStage(), "the old stage still loads");
+            assertEquals(3, loaded.getTechniqueKills(), "and so does its counter");
+        }
+    }
+
+    @Test
+    void aSavedStepWinsOverTheOldStage() {
+        JsonObject save = new JsonObject();
+        save.addProperty("technique_stage", "control");
+        save.addProperty("style_step", "lag");
+
+        assertEquals(StyleStep.LAG, SorceryData.CODEC.parse(JsonOps.INSTANCE, save).getOrThrow().getStyleStep());
+    }
+
+    @Test
+    void theStepIsAlwaysWrittenSoTheOldStageIsAskedOnlyOnce() {
+        JsonObject oldSave = new JsonObject();
+        oldSave.addProperty("technique_stage", "control");
+        SorceryData loaded = SorceryData.CODEC.parse(JsonOps.INSTANCE, oldSave).getOrThrow();
+        // The player loses the step again by a command; the next load must not lift it back to Echo.
+        loaded.setStyleStep(StyleStep.LAG);
+
+        JsonObject written = SorceryData.CODEC.encodeStart(JsonOps.INSTANCE, loaded).getOrThrow().getAsJsonObject();
+
+        assertEquals("lag", written.get("style_step").getAsString());
+        assertEquals(StyleStep.LAG, SorceryData.CODEC.parse(JsonOps.INSTANCE, written).getOrThrow().getStyleStep());
+    }
+
+    @Test
+    void brokenStyleValuesInASaveFallBackInsteadOfFailing() {
+        JsonObject save = new JsonObject();
+        save.addProperty("style_step", "a_step_from_the_future");
+        save.addProperty("style_count", -4);
+        JsonObject ticks = new JsonObject();
+        ticks.addProperty("a_step_from_the_future", 500);
+        ticks.addProperty("echo", -20);
+        ticks.addProperty("lag", 1200);
+        save.add("style_combat_ticks", ticks);
+
+        SorceryData loaded = SorceryData.CODEC.parse(JsonOps.INSTANCE, save).getOrThrow();
+
+        assertEquals(StyleStep.LAG, loaded.getStyleStep());
+        assertEquals(0, loaded.getStyleCount());
+        assertEquals(1200, loaded.getStyleCombatTicks(StyleStep.LAG));
+        assertEquals(0, loaded.getStyleCombatTicks(StyleStep.ECHO));
+
+        JsonObject garbage = new JsonObject();
+        garbage.addProperty("style_step", 7);
+        garbage.addProperty("style_count", "many");
+        garbage.addProperty("style_combat_ticks", "long");
+        assertEquals(StyleStep.LAG, SorceryData.CODEC.parse(JsonOps.INSTANCE, garbage).getOrThrow().getStyleStep());
+    }
+
     @Test
     void loadedDataDoesNotAskForASync() {
         SorceryData original = new SorceryData();
@@ -279,6 +350,113 @@ class SorceryDataTest {
         assertEquals(1200, data.getCombatTicks(TechniqueStage.SPARK));
         assertEquals(1.0F, data.getCombatMinutes(TechniqueStage.SPARK));
         assertEquals(0, data.getCombatTicks(TechniqueStage.CONTROL), "other stages are not touched");
+    }
+
+    // ---------------------------------------------------------------
+    // The style ladder
+    // ---------------------------------------------------------------
+
+    @Test
+    void aNewStepStartsItsCounterFromZeroAndIsNewInTheBook() {
+        SorceryData data = new SorceryData();
+        data.awaken();
+        data.markBookSeen();
+        data.setStyleCount(4);
+        data.clearSyncFlags();
+
+        data.setStyleStep(StyleStep.ECHO);
+
+        assertEquals(StyleStep.ECHO, data.getStyleStep());
+        assertEquals(0, data.getStyleCount(), "each goal counts only while it is the next one");
+        assertTrue(data.hasUnseenProgress());
+        assertTrue(data.needsViewSync(), "everyone who sees the player is told the step");
+        assertTrue(data.needsProgressSync());
+    }
+
+    @Test
+    void goingDownAStepIsNotNewInTheBook() {
+        SorceryData data = new SorceryData();
+        data.setStyleStep(StyleStep.RHYTHM);
+        data.markBookSeen();
+
+        data.setStyleStep(StyleStep.LAG);
+
+        assertFalse(data.hasUnseenProgress());
+    }
+
+    @Test
+    void theCounterIsToldToTheOwnClientOnly() {
+        SorceryData data = new SorceryData();
+        data.clearSyncFlags();
+
+        data.setStyleCount(2);
+
+        assertTrue(data.needsProgressSync());
+        assertFalse(data.needsViewSync(), "other players are not told how far someone is");
+        assertEquals(2, data.toView(true, 5, 60, false).progress().orElseThrow().style().count());
+
+        data.clearSyncFlags();
+        data.setStyleCount(2);
+        assertFalse(data.needsSync(), "the same number again is no news");
+        data.setStyleCount(-3);
+        assertEquals(0, data.getStyleCount());
+    }
+
+    @Test
+    void combatTimeOfTheStyleAddsUpPerStepAndIsToldByTheMinute() {
+        SorceryData data = new SorceryData();
+        data.clearSyncFlags();
+
+        data.addStyleCombatTicks(StyleStep.LAG, 600);
+        assertFalse(data.needsSync(), "half a minute is not shown yet");
+        data.addStyleCombatTicks(StyleStep.LAG, 600);
+        assertTrue(data.needsProgressSync(), "a full minute at the step the player is on is shown");
+        assertFalse(data.needsViewSync());
+
+        assertEquals(1200, data.getStyleCombatTicks(StyleStep.LAG));
+        assertEquals(1.0F, data.getStyleCombatMinutes(StyleStep.LAG));
+        assertEquals(0, data.getStyleCombatTicks(StyleStep.ECHO), "other steps are not touched");
+        assertEquals(0, data.getCombatTicks(TechniqueStage.NONE), "and neither is the clock of the old ladder");
+
+        data.clearSyncFlags();
+        data.addStyleCombatTicks(StyleStep.ECHO, 5 * SorceryData.TICKS_PER_MINUTE);
+        assertFalse(data.needsSync(), "time at another step than the player's is not shown");
+    }
+
+    @Test
+    void theViewCarriesTheStepForEveryoneAndTheNextGoalForTheOwnClient() {
+        SorceryData data = new SorceryData();
+        data.awaken();
+        data.setStyleStep(StyleStep.ECHO);
+        data.setStyleCount(3);
+        data.setStyleCombatTicks(StyleStep.ECHO, 12 * SorceryData.TICKS_PER_MINUTE + 700);
+        data.setStyleCombatTicks(StyleStep.LAG, 44 * SorceryData.TICKS_PER_MINUTE);
+
+        SorceryView forSelf = data.toView(true, 6, 60, false);
+        SorceryView forOthers = data.toView(false, 6, 60, false);
+
+        assertEquals(StyleStep.ECHO, forSelf.styleStep());
+        assertEquals(StyleStep.ECHO, forOthers.styleStep());
+        assertEquals(new SorceryView.Style(3, 6, 12, 60, false), forSelf.progress().orElseThrow().style(),
+            "the minutes are those of the step the player is on, rounded down");
+        assertTrue(forOthers.progress().isEmpty());
+        // The short form, for code that does not show the ladder: no goals.
+        assertEquals(new SorceryView.Style(3, 0, 12, 0, false), data.toView(true).progress().orElseThrow().style());
+    }
+
+    @Test
+    void theStyleLadderIsProgressAndSurvivesDeath() {
+        SorceryData data = new SorceryData();
+        data.debugFill();
+
+        SorceryData afterDeath = saveAndLoad(data);
+        afterDeath.clearOnDeath();
+
+        assertEquals(StyleStep.RHYTHM, afterDeath.getStyleStep());
+        assertEquals(4, afterDeath.getStyleCount());
+        for (StyleStep step : StyleStep.values()) {
+            assertEquals(data.getStyleCombatTicks(step), afterDeath.getStyleCombatTicks(step), step.id());
+        }
     }
 
     @Test
@@ -523,6 +701,7 @@ class SorceryDataTest {
 
         assertThrows(NullPointerException.class, () -> data.setPath(null));
         assertThrows(NullPointerException.class, () -> data.setTechniqueStage(null));
+        assertThrows(NullPointerException.class, () -> data.setStyleStep(null));
         assertThrows(NullPointerException.class, () -> data.grantFeat(null));
         assertThrows(NullPointerException.class, () -> data.setFightingStyle(null));
     }

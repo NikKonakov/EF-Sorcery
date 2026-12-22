@@ -28,8 +28,9 @@ public final class SorceryPayloads {
      * had also taken "2", was still open. Two different packet sets must not share a number.
      * "4": a row of the test panel says whether it belongs to the short view.
      * "5": the fight log's packet is new.
+     * "6": the state packet carries the step of the style ladder and the numbers of its next goal.
      */
-    private static final String PROTOCOL_VERSION = "5";
+    private static final String PROTOCOL_VERSION = "6";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {

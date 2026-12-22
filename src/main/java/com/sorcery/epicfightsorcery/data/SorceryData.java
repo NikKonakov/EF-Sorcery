@@ -28,8 +28,9 @@ import net.minecraft.resources.ResourceLocation;
  * <p>
  * Two groups of values:
  * <ul>
- *   <li><b>Progress</b> (path, path choice, cursed energy, relic, CE steps, technique stage,
- *       feats, combat time, the book's "unseen progress" flag) is permanent: it survives death.</li>
+ *   <li><b>Progress</b> (path, path choice, cursed energy, relic, CE steps, the step on the style
+ *       ladder with its counter and combat time, the old technique stage, feats, the book's
+ *       "unseen progress" flag) is permanent: it survives death.</li>
  *   <li><b>Meters</b> (Focus, Flow, Spark, Zone) are lost on death, see {@link #clearOnDeath}.</li>
  * </ul>
  * Both groups are saved with the player, so logging out and back in changes nothing.
@@ -55,6 +56,12 @@ public final class SorceryData {
     private int techniqueKills;
     /** The fighting style of the bare hands. Chosen once in a while, kept on death like the path. */
     private FightingStyle fightingStyle = FightingStyle.DEFAULT;
+    /** The step on the style ladder. One for all fighting styles. Every Sorcerer starts at Lag. */
+    private StyleStep styleStep = StyleStep.LAG;
+    /** How much of the next step's goal is done: kills, hits of a clean series, clean kills. 0 again after each step. */
+    private int styleCount;
+    /** Ticks of real combat at each step of the style ladder: the second way to the next step. */
+    private final EnumMap<StyleStep, Integer> styleCombatTicks = new EnumMap<>(StyleStep.class);
     /** Starts as true: a new player has not looked at the book yet, and the "!" icon tells them it exists. */
     private boolean unseenProgress = true;
 
@@ -79,7 +86,7 @@ public final class SorceryData {
     private SorceryData(SorceryPath path, boolean pathChosen, float cursedEnergy, boolean relicEaten, List<String> ceStepIds,
                         TechniqueStage techniqueStage, List<String> featIds, Map<String, Integer> combatTicksByStageId,
                         boolean unseenProgress, SavedFocus savedFocus, float flow, float spark, int zoneTicksLeft, int zoneChains,
-                        int techniqueKills, FightingStyle fightingStyle) {
+                        int techniqueKills, SavedStyle savedStyle) {
         this.path = path;
         this.pathChosen = pathChosen;
         this.cursedEnergy = atLeastZero(cursedEnergy);
@@ -110,7 +117,17 @@ public final class SorceryData {
         this.zoneTicksLeft = Math.max(0, zoneTicksLeft);
         this.zoneChains = this.zoneTicksLeft > 0 ? Math.max(0, zoneChains) : 0;
         this.techniqueKills = Math.max(0, techniqueKills);
-        this.fightingStyle = fightingStyle;
+        this.fightingStyle = savedStyle.fightingStyle();
+        // A save from before the style ladder has no step: it is worked out from the old stage.
+        // So is a step with a name this version does not know.
+        this.styleStep = savedStyle.stepId().flatMap(StyleStep::byId).orElseGet(() -> StyleStep.fromOldStage(techniqueStage));
+        this.styleCount = Math.max(0, savedStyle.count());
+        savedStyle.combatTicksByStepId().forEach((id, ticks) -> {
+            Optional<StyleStep> step = StyleStep.byId(id);
+            if (step.isPresent() && ticks > 0) {
+                this.styleCombatTicks.put(step.get(), ticks);
+            }
+        });
     }
 
     // =====================================================================
@@ -158,6 +175,30 @@ public final class SorceryData {
         MAYBE_FLOAT.lenientOptionalFieldOf("buffer", Optional.<Float>empty()).forGetter(SavedFocus::savedAsBuffer)
     ).apply(instance, SavedFocus::new));
 
+    /** A text that may be missing from the save, like {@link #MAYBE_FLOAT}. */
+    private static final Codec<Optional<String>> MAYBE_TEXT = Codec.STRING.xmap(Optional::of, value -> value.orElse(""));
+
+    /**
+     * What the save holds about the bare-hand style: the fighting style, the step on the style
+     * ladder, the counter toward the next step and the combat time at each step.
+     *
+     * @param stepId empty in a save written before the style ladder existed (December 2026)
+     */
+    private record SavedStyle(FightingStyle fightingStyle, Optional<String> stepId, int count,
+                              Map<String, Integer> combatTicksByStepId) {
+    }
+
+    /**
+     * The four keys of the style as one entry of {@link #CODEC}, for the same reason as
+     * {@link #FOCUS_FIELDS}: a group holds at most 16 entries.
+     */
+    private static final MapCodec<SavedStyle> STYLE_FIELDS = RecordCodecBuilder.mapCodec(instance -> instance.group(
+        STYLE_CODEC.lenientOptionalFieldOf("fighting_style", FightingStyle.DEFAULT).forGetter(SavedStyle::fightingStyle),
+        MAYBE_TEXT.lenientOptionalFieldOf("style_step", Optional.<String>empty()).forGetter(SavedStyle::stepId),
+        Codec.INT.lenientOptionalFieldOf("style_count", 0).forGetter(SavedStyle::count),
+        Codec.unboundedMap(Codec.STRING, Codec.INT).lenientOptionalFieldOf("style_combat_ticks", Map.of()).forGetter(SavedStyle::combatTicksByStepId)
+    ).apply(instance, SavedStyle::new));
+
     /**
      * How the data is written to and read from the player's save file.
      * <p>
@@ -193,7 +234,8 @@ public final class SorceryData {
         Codec.INT.lenientOptionalFieldOf("zone_ticks_left", 0).forGetter(data -> data.zoneTicksLeft),
         Codec.INT.lenientOptionalFieldOf("zone_chains", 0).forGetter(data -> data.zoneChains),
         Codec.INT.lenientOptionalFieldOf("technique_kills", 0).forGetter(data -> data.techniqueKills),
-        STYLE_CODEC.lenientOptionalFieldOf("fighting_style", FightingStyle.DEFAULT).forGetter(data -> data.fightingStyle)
+        STYLE_FIELDS.forGetter(data -> new SavedStyle(data.fightingStyle, Optional.of(data.styleStep.id()), data.styleCount,
+            data.styleCombatTicksByStepId()))
     ).apply(instance, SorceryData::new));
 
     private List<String> ceStepIds() {
@@ -215,6 +257,12 @@ public final class SorceryData {
     private Map<String, Integer> combatTicksByStageId() {
         Map<String, Integer> byId = new LinkedHashMap<>();
         combatTicks.forEach((stage, ticks) -> byId.put(stage.id(), ticks));
+        return byId;
+    }
+
+    private Map<String, Integer> styleCombatTicksByStepId() {
+        Map<String, Integer> byId = new LinkedHashMap<>();
+        styleCombatTicks.forEach((step, ticks) -> byId.put(step.id(), ticks));
         return byId;
     }
 
@@ -291,6 +339,78 @@ public final class SorceryData {
         if (fightingStyle != style) {
             fightingStyle = style;
             viewDirty = true;
+        }
+    }
+
+    // ---- The style ladder ----
+
+    /** The step on the style ladder: how many second impacts one full Focus holds. One for all fighting styles. */
+    public StyleStep getStyleStep() {
+        return styleStep;
+    }
+
+    /**
+     * Sets the step. The counter toward the next step starts from zero, because each goal
+     * counts only while it is the next one. Going up is something new to read in the book.
+     */
+    public void setStyleStep(StyleStep newStep) {
+        Objects.requireNonNull(newStep, "newStep");
+        if (styleStep != newStep) {
+            if (newStep.ordinal() > styleStep.ordinal()) {
+                unseenProgress = true;
+            }
+            styleStep = newStep;
+            styleCount = 0;
+            viewDirty = true;
+            progressDirty = true;
+        }
+    }
+
+    /**
+     * How much of the next step's goal is done. What is counted depends on the step: kills by
+     * the second impact, the hits of the series that is running, clean kills of a Cursed mob.
+     * The player's own client is told, so the book can show it grow.
+     */
+    public int getStyleCount() {
+        return styleCount;
+    }
+
+    public void setStyleCount(int count) {
+        int clamped = Math.max(0, count);
+        if (styleCount != clamped) {
+            styleCount = clamped;
+            progressDirty = true;
+        }
+    }
+
+    /** Ticks of real combat spent at {@code step}. 20 ticks are one second. */
+    public int getStyleCombatTicks(StyleStep step) {
+        return styleCombatTicks.getOrDefault(step, 0);
+    }
+
+    /** The same as {@link #getStyleCombatTicks}, in minutes. */
+    public float getStyleCombatMinutes(StyleStep step) {
+        return getStyleCombatTicks(step) / (float) TICKS_PER_MINUTE;
+    }
+
+    /** Adds combat time to a step of the style ladder. */
+    public void addStyleCombatTicks(StyleStep step, int ticks) {
+        setStyleCombatTicks(step, getStyleCombatTicks(step) + ticks);
+    }
+
+    /**
+     * Sets the combat time of a step. The player's own client is told the whole minutes of the
+     * step they are on, so it hears of this only when a minute is full.
+     */
+    public void setStyleCombatTicks(StyleStep step, int ticks) {
+        int before = getStyleCombatTicks(step);
+        if (ticks > 0) {
+            styleCombatTicks.put(step, ticks);
+        } else {
+            styleCombatTicks.remove(step);
+        }
+        if (step == styleStep && before / TICKS_PER_MINUTE != Math.max(0, ticks) / TICKS_PER_MINUTE) {
+            progressDirty = true;
         }
     }
 
@@ -535,6 +655,9 @@ public final class SorceryData {
         combatTicks.clear();
         techniqueKills = 0;
         fightingStyle = FightingStyle.DEFAULT;
+        styleStep = StyleStep.LAG;
+        styleCount = 0;
+        styleCombatTicks.clear();
         unseenProgress = true;
         focus = 0.0F;
         flow = 0.0F;
@@ -563,6 +686,10 @@ public final class SorceryData {
         setCombatTicks(TechniqueStage.CONTROL, 12 * TICKS_PER_MINUTE);
         setTechniqueKills(3);
         setFightingStyle(FightingStyle.BRACED);
+        setStyleStep(StyleStep.RHYTHM);
+        setStyleCount(4);
+        setStyleCombatTicks(StyleStep.LAG, 7 * TICKS_PER_MINUTE);
+        setStyleCombatTicks(StyleStep.RHYTHM, 9 * TICKS_PER_MINUTE);
         // A new player starts with "unseen progress" set, so the recognisable test value is "seen".
         markBookSeen();
         setFocus(0.75F);
@@ -580,12 +707,12 @@ public final class SorceryData {
         return viewDirty || progressDirty;
     }
 
-    /** True when the part every watcher gets (path, cursed energy, Focus, stage) has changed. */
+    /** True when the part every watcher gets (path, cursed energy, Focus, the step, the old stage) has changed. */
     public boolean needsViewSync() {
         return viewDirty;
     }
 
-    /** True when the part only the player's own client gets (CE steps, feats, relic, path choice, the book's "unseen progress" flag) has changed. */
+    /** True when the part only the player's own client gets (CE steps, feats, relic, path choice, the book's "unseen progress" flag, the numbers of the style ladder) has changed. */
     public boolean needsProgressSync() {
         return progressDirty;
     }
@@ -597,17 +724,35 @@ public final class SorceryData {
     }
 
     /**
+     * Builds the read-only copy that is sent to clients, without the goals of the style ladder.
+     * They are numbers of the config, which this class does not know; the game uses the version
+     * below. Tests and code that does not show the ladder use this one.
+     */
+    public SorceryView toView(boolean withProgress) {
+        return toView(withProgress, 0, 0, false);
+    }
+
+    /**
      * Builds the read-only copy that is sent to clients.
      *
      * @param withProgress true for the player's own client, which also gets CE steps, feats, the
-     *                     relic flag, the path choice flag and the "unseen progress" flag. Other players
-     *                     get only: path, cursed energy, Focus, stage and the Divergent Fist flag.
+     *                     relic flag, the path choice flag, the "unseen progress" flag and the
+     *                     numbers of the style ladder. Other players get only: path, cursed
+     *                     energy, Focus, the step, the old stage and the Divergent Fist flag.
+     * @param styleGoal           what the next step of the style ladder asks for, 0 at the last step
+     * @param styleMinutesGoal    how many minutes of real combat at this step also open the next one
+     * @param showAllStyleGoals   true lets the book show the words of every goal, for testing
      */
-    public SorceryView toView(boolean withProgress) {
-        Optional<SorceryView.Progress> progress = withProgress
-            ? Optional.of(new SorceryView.Progress(ceSteps, feats, relicEaten, pathChosen, unseenProgress))
-            : Optional.empty();
-        return new SorceryView(path, cursedEnergy, focus, techniqueStage, usesDivergentFist(), fightingStyle, progress);
+    public SorceryView toView(boolean withProgress, int styleGoal, int styleMinutesGoal, boolean showAllStyleGoals) {
+        Optional<SorceryView.Progress> progress = Optional.empty();
+        if (withProgress) {
+            // Only the numbers of the next goal travel. What the steps after it ask for has no
+            // place in the view, so a client cannot be told by accident.
+            SorceryView.Style style = new SorceryView.Style(styleCount, styleGoal,
+                getStyleCombatTicks(styleStep) / TICKS_PER_MINUTE, styleMinutesGoal, showAllStyleGoals);
+            progress = Optional.of(new SorceryView.Progress(ceSteps, feats, relicEaten, pathChosen, unseenProgress, style));
+        }
+        return new SorceryView(path, cursedEnergy, focus, techniqueStage, usesDivergentFist(), fightingStyle, styleStep, progress);
     }
 
     // =====================================================================
