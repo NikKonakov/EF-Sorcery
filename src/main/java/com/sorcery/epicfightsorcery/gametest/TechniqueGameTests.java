@@ -645,6 +645,41 @@ public final class TechniqueGameTests {
     }
 
     /**
+     * A player who dies while a second impact is on its way gets nothing of it after the
+     * respawn: the respawned player is handed neither the impact nor the Focus (roadmap
+     * question 85). The game's respawn is not played here; the test calls what the respawn calls.
+     */
+    @GameTest(template = "empty")
+    public static void aDeathForgetsTheSecondImpactOnItsWay(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-impact-death-test");
+        SorceryData data = SorceryPlayers.get(player);
+        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        data.awaken();
+        data.setTechniqueStage(TechniqueStage.SPARK);
+        data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
+
+        data.setFocus(1.0F);
+        FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+        DivergentFist.landed(player, zombie, 3.0F);
+        helper.assertTrue(DivergentFist.waiting(player) == 1, "a full-Focus fist hit at Spark scheduled no second impact");
+        float focusAfterPunch = data.getFocus();
+        float healthBefore = zombie.getHealth();
+
+        DivergentFist.forgetAfterDeath(player);
+        helper.assertTrue(DivergentFist.waiting(player) == 0, "a second impact is still waiting after the player's death");
+        long due = helper.getLevel().getGameTime() + DivergentFistRules.delayTicks(tuning);
+        helper.assertTrue(DivergentFist.runDue(player, due) == 0, "a second impact fell due after the player's death");
+        helper.assertTrue(zombie.getHealth() == healthBefore, "a second impact hit the zombie after the player's death");
+        helper.assertTrue(data.getFocus() == focusAfterPunch,
+            "the Focus changed after the player's death, from " + focusAfterPunch + " to " + data.getFocus());
+
+        zombie.discard();
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
      * The command scheme of 2026-12-22 (plan decisions 0.16 and 0.17): each of the words sets
      * what it names, only for a source with operator rights, and the words of the old scheme
      * do nothing any more. The lines are typed through the server's own command dispatcher,

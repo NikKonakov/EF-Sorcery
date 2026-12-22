@@ -543,7 +543,7 @@ public final class SorceryCommand {
     private static int debugOff(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         TestUi.setOn(target, false);
         say(context, "Debug mode is off for " + name(target) + ": no test panel and no fight log, and nothing of them is sent. "
-            + "Parts you moved stay where you put them.");
+            + "Your arrangement of the screen is kept for when debug mode is on again.");
         return 1;
     }
 
