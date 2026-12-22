@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.cemoves.DashRules;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
 import yesman.epicfight.api.animation.AnimationManager.AnimationRegistryEvent;
@@ -212,7 +213,9 @@ public final class SorceryAnimations {
             new StaticAnimation(0.15F, true, accessor, Armatures.BIPED));
 
         // The recoil of a blocked hit, 0.5 s. It is a whole-body clip, as Epic Fight's guard hits are.
+        // The second number is how long the recoil locks walking and turning. Without it the whole clip
+        // locks them, and the recoils of a mob in touch ran into each other (DashRules has the story).
         TEMP_CROSS_GUARD_HIT = builder.nextAccessor("biped/skill/cross_guard_temp_hit", (accessor) ->
-            new GuardAnimation(0.05F, accessor, Armatures.BIPED));
+            new GuardAnimation(0.05F, DashRules.GUARD_RECOIL_LOCK_SECONDS, accessor, Armatures.BIPED));
     }
 }
