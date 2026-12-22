@@ -160,7 +160,7 @@ final class BookWindow {
                 }
             }
         } catch (IOException e) {
-            // The book still opens. Only what follows the frame's shape, its flames and cracks, is missing.
+            // The book still opens. Only the flames and cracks that follow this picture are missing.
             LOGGER.warn("Cannot read the book's picture {}", picture, e);
         }
     }
