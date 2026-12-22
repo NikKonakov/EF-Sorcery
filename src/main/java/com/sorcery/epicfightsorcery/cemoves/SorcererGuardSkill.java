@@ -45,9 +45,7 @@ public final class SorcererGuardSkill {
 
     /**
      * Puts Epic Fight's Guard into the player's guard slot if the rule says so. Returns true when
-     * it did. The steps are the ones of Epic Fight's own {@code /epicfight skill add} command
-     * ({@code server/commands/PlayerSkillCommand.java}): set the skill, mark it as learned, and
-     * tell the player's client and the clients that see the player.
+     * it did.
      */
     static boolean giveIfMissing(ServerPlayer player) {
         ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
@@ -59,16 +57,31 @@ public final class SorcererGuardSkill {
                 || !CeGuardRules.shouldGiveGuardSkill(SorceryPlayers.get(player).isSorcerer(), slot.getSkill() == null)) {
             return false;
         }
-        Skill guard = EpicFightSkills.GUARD.get();
-        if (!slot.setSkill(guard)) {
+        if (!putIntoSlot(player, patch, slot, EpicFightSkills.GUARD.get())) {
             return false;
         }
-        if (guard.getCategory().learnable()) {
-            patch.getPlayerSkills().addLearnedSkill(guard);
+        FightLog.note(player, "The Guard skill was given: a Sorcerer always has one.");
+        return true;
+    }
+
+    /**
+     * Puts a skill into a slot of a player and tells the clients. The steps are the ones of Epic
+     * Fight's own {@code /epicfight skill add} command
+     * ({@code server/commands/PlayerSkillCommand.java}): set the skill, mark it as learned, and
+     * tell the player's client and the clients that see the player. {@link SorcererDodgeSkill}
+     * uses it too.
+     *
+     * @return false when Epic Fight refused the skill for this slot
+     */
+    static boolean putIntoSlot(ServerPlayer player, ServerPlayerPatch patch, SkillContainer slot, Skill skill) {
+        if (!slot.setSkill(skill)) {
+            return false;
+        }
+        if (skill.getCategory().learnable()) {
+            patch.getPlayerSkills().addLearnedSkill(skill);
         }
         EpicFightNetworkManager.sendToPlayer(slot.createSyncPacketToLocalPlayer(), player);
         EpicFightNetworkManager.sendToAllPlayerTrackingThisEntity(slot.createSyncPacketToRemotePlayer(), player);
-        FightLog.note(player, "The Guard skill was given: a Sorcerer always has one.");
         return true;
     }
 }

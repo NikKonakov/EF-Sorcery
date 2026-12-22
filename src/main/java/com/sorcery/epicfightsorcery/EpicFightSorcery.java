@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.book.SorceryBook;
 import com.sorcery.epicfightsorcery.cemoves.BareHandGuard;
 import com.sorcery.epicfightsorcery.cemoves.CeGuard;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
+import com.sorcery.epicfightsorcery.cemoves.SorcererDodgeSkill;
 import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
@@ -78,6 +79,8 @@ public class EpicFightSorcery {
         BareHandGuard.init();
         // A Sorcerer is given Epic Fight's Guard skill when the guard slot is empty.
         SorcererGuardSkill.init();
+        // A Sorcerer is given Epic Fight's Step skill, a short dash, when the dodge slot is empty: the way out of a block.
+        SorcererDodgeSkill.init();
         // Test help: the guard check of /sorcery debug guard, and what the test panel and the fight log say about blocks.
         GuardDebug.init();
         // STAND-IN: clients are told who is taking the battle-mode stance of M2, so they can draw the pose.

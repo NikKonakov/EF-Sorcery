@@ -121,7 +121,7 @@ Three things change once the ruleset is active:
 
 **A GameTest is a method that runs inside a real server. Use one when the question is "did the game accept this", which a unit test cannot answer.**
 
-The tests live in `src/main/java/com/sorcery/epicfightsorcery/gametest/SorceryGameTests.java`. Four exist:
+The tests live in `src/main/java/com/sorcery/epicfightsorcery/gametest/SorceryGameTests.java`. Six exist:
 
 | Test | Passes when |
 |---|---|
@@ -129,6 +129,8 @@ The tests live in `src/main/java/com/sorcery/epicfightsorcery/gametest/SorceryGa
 | `cursedMobsAreInTheirTags` | The running game counts the Cursed mobs as undead or arthropod, and as `cursed_mobs` |
 | `ceGuardConfigIsLoaded` | The running server has loaded the two config values of CE Guard (step 6.1) and they are in range |
 | `guardAcceptsBareHands` | Epic Fight's guard skill lists the fist and pickaxe categories and still no dagger or bow, so the guard stand-in for bare hands and plain items (`cemoves/BareHandGuard`) was applied while the skill was built |
+| `aSorcererIsGivenTheDash` | A Sorcerer with an empty dodge slot is given Epic Fight's Step, a Human is not, and a player who has Roll keeps Roll (`cemoves/SorcererDodgeSkill`) |
+| `theGuardRecoilLetsGoBeforeTheNextBlockedHit` | The registered recoil clip of the temporary cross guard locks walking and turning before `DashRules.GUARD_RECOIL_LOCK_SECONDS` and no longer after it, and leaves skills usable at both sampled moments, so a dodge can start |
 
 A new test is one more method in that class:
 

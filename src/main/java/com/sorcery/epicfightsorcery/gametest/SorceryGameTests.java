@@ -1,19 +1,34 @@
 package com.sorcery.epicfightsorcery.gametest;
 
+import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.cemoves.DashRules;
+import com.sorcery.epicfightsorcery.cemoves.SorcererDodgeSkill;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
+import java.nio.charset.StandardCharsets;
 import java.util.Set;
+import java.util.UUID;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.animation.types.EntityState;
+import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.registry.entries.EpicFightSkills;
+import yesman.epicfight.skill.SkillContainer;
+import yesman.epicfight.skill.SkillSlots;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.capabilities.item.CapabilityItem;
 import yesman.epicfight.world.capabilities.item.WeaponCategory;
 
@@ -122,6 +137,81 @@ public final class SorceryGameTests {
         helper.assertTrue(categories.contains(CapabilityItem.WeaponCategories.SWORD),
             "Epic Fight's guard skill lost the sword category");
         helper.succeed();
+    }
+
+    /**
+     * A Sorcerer is given Epic Fight's Step skill, the dash, when the dodge slot is empty; a
+     * Human is not; a slot that already holds a dodge skill is left alone
+     * ({@code cemoves/SorcererDodgeSkill}).
+     * <p>
+     * The player is a stand-in with no client: NeoForge's "fake player". Epic Fight gives it the
+     * same skill slots as a real one, and packets sent to it go nowhere.
+     */
+    @GameTest(template = "empty")
+    public static void aSorcererIsGivenTheDash(GameTestHelper helper) {
+        ServerPlayer player = standInPlayer(helper, "sorcery_test_dash");
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        SkillContainer dodge = patch.getPlayerSkills().getSkillContainerFor(SkillSlots.DODGE);
+        helper.assertTrue(dodge != null, "the stand-in player has no dodge slot");
+        // NeoForge keeps a fake player between tests and worlds may hand out starting skills: begin with an empty slot.
+        dodge.setSkill(null);
+        helper.assertTrue(dodge.getSkill() == null, "the dodge slot could not be emptied");
+
+        helper.assertFalse(SorcererDodgeSkill.giveIfMissing(player), "a Human was given the dash");
+        helper.assertTrue(dodge.getSkill() == null, "a Human's dodge slot was filled");
+
+        SorceryPlayers.get(player).awaken();
+        helper.assertTrue(SorcererDodgeSkill.giveIfMissing(player), "a Sorcerer with an empty dodge slot was not given the dash");
+        helper.assertTrue(dodge.getSkill() == EpicFightSkills.STEP.get(), "the dodge slot does not hold Epic Fight's Step skill");
+        helper.assertFalse(SorcererDodgeSkill.giveIfMissing(player), "the dash was given a second time");
+
+        // A Sorcerer who learned Roll keeps Roll.
+        ServerPlayer roller = standInPlayer(helper, "sorcery_test_dash_roll");
+        ServerPlayerPatch rollerPatch = EpicFightCapabilities.getServerPlayerPatch(roller);
+        helper.assertTrue(rollerPatch != null, "Epic Fight made no player object for the second stand-in player");
+        SkillContainer rollerDodge = rollerPatch.getPlayerSkills().getSkillContainerFor(SkillSlots.DODGE);
+        helper.assertTrue(rollerDodge != null, "the second stand-in player has no dodge slot");
+        // Emptied first: putting in the skill a slot already holds answers "nothing changed".
+        rollerDodge.setSkill(null);
+        helper.assertTrue(rollerDodge.setSkill(EpicFightSkills.ROLL.get()), "Roll could not be put into the dodge slot");
+        SorceryPlayers.get(roller).awaken();
+        helper.assertFalse(SorcererDodgeSkill.giveIfMissing(roller), "a dodge slot that holds Roll was changed");
+        helper.assertTrue(rollerDodge.getSkill() == EpicFightSkills.ROLL.get(), "Roll was replaced by Step");
+        helper.succeed();
+    }
+
+    /**
+     * The recoil of a blocked hit holds a bare-handed Sorcerer in place only for its first
+     * {@code DashRules.GUARD_RECOIL_LOCK_SECONDS}, not for the whole half second: a mob in touch
+     * lands a blocked hit every half second, and with a whole-clip lock the player could never
+     * walk or turn between two of them. Epic Fight is asked what the registered clip allows at
+     * two moments. It also has to allow a skill during the lock, or a dash could not start there.
+     */
+    @GameTest(template = "empty")
+    public static void theGuardRecoilLetsGoBeforeTheNextBlockedHit(GameTestHelper helper) {
+        ServerPlayer player = standInPlayer(helper, "sorcery_test_recoil");
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        StaticAnimation recoil = SorceryAnimations.TEMP_CROSS_GUARD_HIT.get();
+        float early = DashRules.GUARD_RECOIL_LOCK_SECONDS / 2.0F;
+        float late = DashRules.GUARD_RECOIL_LOCK_SECONDS + 0.05F;
+
+        helper.assertTrue(recoil.getState(EntityState.MOVEMENT_LOCKED, patch, early), "the recoil does not hold the player at its start");
+        helper.assertTrue(recoil.getState(EntityState.TURNING_LOCKED, patch, early), "the recoil does not stop turning at its start");
+        helper.assertTrue(recoil.getState(EntityState.SKILL_EXECUTABLE, patch, early), "no skill may start during the recoil, so a dash could not");
+        helper.assertFalse(recoil.getState(EntityState.MOVEMENT_LOCKED, patch, late), "the recoil still locks walking after its lock time");
+        helper.assertFalse(recoil.getState(EntityState.TURNING_LOCKED, patch, late), "the recoil still locks turning after its lock time");
+        helper.assertTrue(recoil.getState(EntityState.SKILL_EXECUTABLE, patch, late), "no skill may start after the lock time, so a dash could not");
+        helper.succeed();
+    }
+
+    /** A stand-in player with fresh Sorcery data, as in {@link FightRulesGameTests}. */
+    private static ServerPlayer standInPlayer(GameTestHelper helper, String name) {
+        ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
+            new GameProfile(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), name));
+        SorceryPlayers.get(player).reset();
+        return player;
     }
 
     private static void assertInTag(GameTestHelper helper, EntityType<?> type, TagKey<EntityType<?>> tag) {
