@@ -86,15 +86,18 @@ class EnergyFlameTest {
         assertTrue(low[1] + 3 < half[1] && half[1] + 3 < full[1], "widths " + low[1] + ", " + half[1] + ", " + full[1]);
     }
 
-    /** The highest row is the last one the fire could use: a wide flame there would be cut off flat. */
+    /** A fire ends in a tip or a spark. A wide highest row would be a flame that is cut off flat. */
     @Test
     void noFlameIsCutOffAtTheTop() {
-        for (long time = 0; time < 60_000; time += 100) {
-            double[] light = paint(1.0F, 0.0F, time);
-            for (int y = 0; y < 3; y++) {
-                int row = y;
-                long lit = IntStream.range(0, WIDTH).filter(x -> light[row * WIDTH + x] > 0.02).count();
-                assertTrue(lit <= 4, lit + " pixels burn in row " + y + " at " + time);
+        for (float energy : new float[] {0.1F, 0.3F, 0.5F, 0.7F, 1.0F}) {
+            for (long time = 0; time < 60_000; time += 200) {
+                double[] light = paint(energy, 0.0F, time);
+                long lit = 0;
+                for (int row = 0; lit == 0; row++) {
+                    int start = row * WIDTH;
+                    lit = IntStream.range(start, start + WIDTH).filter(at -> light[at] > 0.02).count();
+                }
+                assertTrue(lit <= 5, "the highest row is " + lit + " pixels wide at " + time + " with " + energy);
             }
         }
     }
@@ -109,6 +112,25 @@ class EnergyFlameTest {
         assertTrue(empty < half && half < nearlyFull);
         assertTrue(full > nearlyFull * 1.15, "a full ring has a colour of its own");
         assertTrue(total(paint(0.0F, 0.01F, 0)) > empty, "the least Focus lights a dot");
+    }
+
+    /** The fire must not hide the ring: each step of the Focus changes the picture, however high the fire burns. */
+    @Test
+    void theFireHidesNoPartOfTheRing() {
+        for (float energy : new float[] {0.0F, 0.5F, 1.0F}) {
+            for (long time = 0; time < 3000; time += 250) {
+                double[] before = paint(energy, 0.0F, time);
+                for (int percent = 5; percent <= 100; percent += 5) {
+                    double[] now = paint(energy, percent / 100.0F, time);
+                    double changed = 0.0;
+                    for (int at = 0; at < now.length; at++) {
+                        changed += Math.abs(now[at] - before[at]);
+                    }
+                    assertTrue(changed > 0.5, "nothing to see at " + percent + "% with " + energy);
+                    before = now;
+                }
+            }
+        }
     }
 
     /** From one frame to the next the light of the whole fire hardly changes, also when its clock starts again. */

@@ -2,7 +2,10 @@ package com.sorcery.epicfightsorcery.client.book.backdrop;
 
 import java.util.Random;
 
-/** The Cursed Energy page: low violet and blue flames at the foot of the page throw embers. The fire in the middle is {@link EnergyFlame}'s. */
+/**
+ * The Cursed Energy page: low violet and blue flames at the foot of the page throw embers. The fire
+ * in the middle is {@link EnergyFlame}'s.
+ */
 public final class EnergyBackdrop extends Backdrop {
 
     private static final int OUTER = 0x3B1E8F;

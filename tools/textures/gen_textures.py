@@ -398,7 +398,7 @@ def preview(items, anims, ic, outdir):
     big, cell_w, cell_h = 10, 200, 260
     rows = [list(items.items())[:3], list(items.items())[3:], list(ic.items())]
     titles = ['Sorcery Book', 'Cursed Relic', 'Book screen icons (GUI sprites)']
-    W = cell_w*5 + 40
+    W = cell_w*max(len(row) for row in rows) + 40
     H = sum(cell_h + 40 for _ in rows) + 20
     sheet = Image.new('RGBA', (W, H), hx('1c1c21'))
     d = ImageDraw.Draw(sheet)

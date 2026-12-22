@@ -42,10 +42,13 @@ public final class EnergyFlame {
     private static final int RING_DOTS = 72;
     private static final int RING_WIDTH = 36;
     private static final int RING_HEIGHT = 7;
-    private static final int RING_EMPTY = 0xFF2A2440;
+    private static final int RING_EMPTY = 0x2A2440;
+    /** How strong the two sides of the ring are. */
+    private static final int RING_NEAR = 0xFF000000;
+    private static final int RING_FAR = 0xB0000000;
     /** The colours of the Focus bar on the HUD: charging, and full. */
-    private static final int FOCUS = 0xFF2F7BEA;
-    private static final int FOCUS_FULL = 0xFF21B6E8;
+    private static final int FOCUS = 0x2F7BEA;
+    private static final int FOCUS_FULL = 0x21B6E8;
 
     /**
      * @param energy how full the player's cursed energy is, 0 to 1
@@ -54,11 +57,9 @@ public final class EnergyFlame {
     public static void draw(Canvas canvas, int centerX, int centerY, float energy, float focus, long millis) {
         double full = Math.clamp(energy, 0.0, 1.0);
         int footY = centerY + FOOT;
-        // The fire stands inside the ring: the far half is behind it, the near half in front.
-        drawRing(canvas, centerX, footY, Math.clamp(focus, 0.0, 1.0), true);
         drawFire(canvas, centerX, footY, full, millis);
         drawSparks(canvas, centerX, footY, full, millis);
-        drawRing(canvas, centerX, footY, Math.clamp(focus, 0.0, 1.0), false);
+        drawRing(canvas, centerX, footY, Math.clamp(focus, 0.0, 1.0));
     }
 
     private static void drawFire(Canvas canvas, int centerX, int footY, double full, long millis) {
@@ -148,19 +149,21 @@ public final class EnergyFlame {
         }
     }
 
-    /** Dots in a flat ring, filled clockwise from its far side. */
-    private static void drawRing(Canvas canvas, int centerX, int centerY, double focus, boolean far) {
+    /**
+     * Dots in a flat ring around the foot of the fire, filled clockwise from its far side. The far
+     * side shines through the flames, weaker than the near one, so that all of the Focus can be seen.
+     */
+    private static void drawRing(Canvas canvas, int centerX, int centerY, double focus) {
         // The least Focus lights a dot, as it does on the HUD bar.
         int filled = focus > 0.0 ? Math.max(1, (int) (focus * RING_DOTS)) : 0;
         for (int i = 0; i < RING_DOTS; i++) {
             double angle = (i / (double) RING_DOTS - 0.25) * 2.0 * Math.PI;
-            if (Math.sin(angle) < 0.0 != far) {
-                continue;
-            }
             int x = centerX + (int) Math.round(Math.cos(angle) * RING_WIDTH);
             int y = centerY + (int) Math.round(Math.sin(angle) * RING_HEIGHT);
             int size = i < filled ? 2 : 1;
-            canvas.fill(x, y, x + size, y + size, i >= filled ? RING_EMPTY : filled == RING_DOTS ? FOCUS_FULL : FOCUS);
+            int rgb = i >= filled ? RING_EMPTY : filled == RING_DOTS ? FOCUS_FULL : FOCUS;
+            boolean far = Math.sin(angle) < -0.5;
+            canvas.fill(x, y, x + size, y + size, (far ? RING_FAR : RING_NEAR) | rgb);
         }
     }
 
