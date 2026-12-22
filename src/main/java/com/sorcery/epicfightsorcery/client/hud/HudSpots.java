@@ -23,6 +23,11 @@ import java.util.Map;
  * The places are kept in a small text file on the player's own computer, one line per part:
  * {@code panel = left 0.0125 top 0.2500}. They belong to the computer, not to a world, so they
  * are the same in every world.
+ * <p>
+ * A part also has a size the player can change (the author's request of 2026-12-22: the test
+ * panel was too large): 1 is the size the part was designed at, 0.5 half of it. The size is
+ * kept in the same file on a line of its own, {@code panel.size = 0.70}. A part with no such
+ * line has the size it starts with, which each part names itself.
  */
 public final class HudSpots {
     private HudSpots() {}
@@ -34,7 +39,16 @@ public final class HudSpots {
     /** The "IN COMBAT" label. */
     public static final String COMBAT = "combat";
 
+    /** Tunes the smallest size a part can be given: half. Below that the letters cannot be read. */
+    public static final float SMALLEST_SIZE = 0.5F;
+    /** Tunes the largest size a part can be given: one and a half times its designed size. */
+    public static final float LARGEST_SIZE = 1.5F;
+    /** One turn of the mouse wheel changes a size by this many percent of the designed size. */
+    private static final int SIZE_STEP_PERCENT = 10;
+
     // The words of the file.
+    /** The ending of a line that holds a part's size: {@code panel.size = 0.70}. */
+    private static final String SIZE_SUFFIX = ".size";
     private static final String LEFT = "left";
     private static final String RIGHT = "right";
     private static final String TOP = "top";
@@ -102,24 +116,145 @@ public final class HudSpots {
     }
 
     // =====================================================================
+    // Sizes
+    // =====================================================================
+
+    /** A size inside the limits. Something that is no number becomes 1, the designed size. */
+    public static float clampSize(float size) {
+        if (Float.isNaN(size)) {
+            return 1.0F;
+        }
+        return Math.max(SMALLEST_SIZE, Math.min(LARGEST_SIZE, size));
+    }
+
+    /** A size as the whole percentage the move screen shows: 0.7 is 70. */
+    public static int sizePercent(float size) {
+        return Math.round(size * 100.0F);
+    }
+
+    /**
+     * The size one turn of the mouse wheel leads to: the next multiple of 10% above the size
+     * the part has now, or the next one below it, inside the limits. A part drawn at 75% goes
+     * to 80% or to 70%, so every turn changes what is seen.
+     *
+     * @param current the size the part is drawn at now
+     * @param larger  true for the next larger size, false for the next smaller one
+     */
+    public static float stepSize(float current, boolean larger) {
+        int percent = sizePercent(clampSize(current));
+        int next = larger
+            ? (percent / SIZE_STEP_PERCENT + 1) * SIZE_STEP_PERCENT
+            // Rounded up to a multiple of 10 first, so 75 goes to 70 and 70 goes to 60.
+            : ((percent + SIZE_STEP_PERCENT - 1) / SIZE_STEP_PERCENT - 1) * SIZE_STEP_PERCENT;
+        return clampSize(next / 100.0F);
+    }
+
+    /**
+     * The sizes to try for a part the player gave a size, largest first: the wanted size, then
+     * each multiple of 10% below it down to the smallest. A part too large for the screen at
+     * the wanted size is drawn at the first of these that fits.
+     */
+    public static float[] sizesDownFrom(float wanted) {
+        float first = clampSize(wanted);
+        int below = (sizePercent(first) - 1) / SIZE_STEP_PERCENT * SIZE_STEP_PERCENT;
+        int smallest = sizePercent(SMALLEST_SIZE);
+        int count = below < smallest ? 0 : (below - smallest) / SIZE_STEP_PERCENT + 1;
+        float[] sizes = new float[1 + count];
+        sizes[0] = first;
+        for (int i = 0; i < count; i++) {
+            sizes[1 + i] = (below - i * SIZE_STEP_PERCENT) / 100.0F;
+        }
+        return sizes;
+    }
+
+    /**
+     * The size a part of fixed shape is drawn at: the wanted size, or the largest of
+     * {@link #sizesDownFrom} at which the whole part is on the screen. When not even the
+     * smallest fits, the smallest is taken: it covers the least.
+     *
+     * @param partWidth  the part's width at its designed size
+     * @param partHeight the part's height at its designed size
+     */
+    public static float fitSize(float wanted, int partWidth, int partHeight, int screenWidth, int screenHeight) {
+        float[] sizes = sizesDownFrom(wanted);
+        for (float size : sizes) {
+            if (scaled(partWidth, size) <= screenWidth && scaled(partHeight, size) <= screenHeight) {
+                return size;
+            }
+        }
+        return sizes[sizes.length - 1];
+    }
+
+    /** A length in GUI pixels at a size, rounded up so the last pixel row is never lost. */
+    public static int scaled(int length, float size) {
+        // The tiny amount taken off keeps 100 x 0.7 at 70: in decimal fractions it is 70.000001.
+        return (int) Math.ceil(length * size - 0.001F);
+    }
+
+    // =====================================================================
     // The file
     // =====================================================================
 
-    /** The text of the file for these places, one line per part, in the map's order. */
+    /** The text of the file for these places and no sizes. */
     public static String write(Map<String, Spot> spots) {
-        StringBuilder text = new StringBuilder("# EF Sorcery: where the movable HUD parts sit. Written by the game; delete the file to reset.\n");
+        return write(spots, Map.of());
+    }
+
+    /**
+     * The text of the file: one line per place and one line per size, each in its map's order.
+     * A version of the mod from before sizes existed skips the size lines when it reads the file.
+     */
+    public static String write(Map<String, Spot> spots, Map<String, Float> sizes) {
+        StringBuilder text = new StringBuilder("# EF Sorcery: where the movable HUD parts sit and how large they are. Written by the game; delete the file to reset.\n");
         for (Map.Entry<String, Spot> entry : spots.entrySet()) {
             // Locale.ROOT keeps the decimal point a point on every computer.
             Spot spot = entry.getValue();
             text.append(String.format(Locale.ROOT, "%s = %s %.4f %s %.4f%n", entry.getKey(),
                 spot.fromRight() ? RIGHT : LEFT, spot.fx(), spot.fromBottom() ? BOTTOM : TOP, spot.fy()));
         }
+        for (Map.Entry<String, Float> entry : sizes.entrySet()) {
+            text.append(String.format(Locale.ROOT, "%s%s = %.2f%n", entry.getKey(), SIZE_SUFFIX, clampSize(entry.getValue())));
+        }
         return text.toString();
     }
 
     /**
-     * Reads the file's text. A line that cannot be read is skipped, so a damaged file loses one
-     * place and not all of them, and never stops the game.
+     * Reads the sizes from the file's text: the lines like {@code panel.size = 0.70}. A file
+     * from before sizes existed has none, and every part then has the size it starts with. A
+     * line that cannot be read is skipped; a size outside the limits is pulled inside them.
+     */
+    public static Map<String, Float> parseSizes(String text) {
+        Map<String, Float> sizes = new LinkedHashMap<>();
+        if (text == null) {
+            return sizes;
+        }
+        for (String line : text.split("\\R")) {
+            String trimmed = line.trim();
+            int equals = trimmed.indexOf('=');
+            if (trimmed.isEmpty() || trimmed.startsWith("#") || equals <= 0) {
+                continue;
+            }
+            String key = trimmed.substring(0, equals).trim();
+            if (!key.endsWith(SIZE_SUFFIX) || key.length() == SIZE_SUFFIX.length()) {
+                continue;
+            }
+            try {
+                float size = Float.parseFloat(trimmed.substring(equals + 1).trim());
+                if (Float.isNaN(size)) {
+                    continue;
+                }
+                sizes.put(key.substring(0, key.length() - SIZE_SUFFIX.length()), clampSize(size));
+            } catch (NumberFormatException e) {
+                // Not a number where one belongs: skip the line.
+            }
+        }
+        return sizes;
+    }
+
+    /**
+     * Reads the places from the file's text. A line that cannot be read is skipped, so a damaged
+     * file loses one place and not all of them, and never stops the game. The lines that hold a
+     * size are not places and are skipped here; {@link #parseSizes} reads them.
      */
     public static Map<String, Spot> parse(String text) {
         Map<String, Spot> spots = new LinkedHashMap<>();
@@ -133,6 +268,9 @@ public final class HudSpots {
                 continue;
             }
             String id = trimmed.substring(0, equals).trim();
+            if (id.endsWith(SIZE_SUFFIX)) {
+                continue;
+            }
             String[] numbers = trimmed.substring(equals + 1).trim().split("\\s+");
             // Four words: which side edge, the share, top or bottom, the share.
             if (id.isEmpty() || numbers.length != 4

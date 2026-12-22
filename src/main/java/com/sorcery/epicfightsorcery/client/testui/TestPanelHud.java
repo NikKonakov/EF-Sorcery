@@ -25,10 +25,15 @@ import net.minecraft.network.chat.Component;
  * <p>
  * The look is plain on purpose: this is a tool for testing, not the game's interface. Plain
  * rectangles and the game's own font, no texture. The groups stand in as many columns as the
- * screen's height asks for. The panel lies over the game, so it takes at most half the screen's
- * width: when it would be wider or higher than that it is drawn smaller, down to half size
- * ({@link TestPanelLayout#pickScale}). In a very small window even half size can be larger than
- * that; then the panel starts at the screen's edge and its far end is cut off.
+ * screen's height asks for.
+ * <p>
+ * How large it is drawn. While the player has given it no size, it starts at about 70% of full
+ * size ({@link TestPanelLayout#startScales}) and takes at most half the screen's width: when it
+ * would be wider or higher than that it is drawn smaller, down to half size
+ * ({@link TestPanelLayout#pickScale}). On the move screen the mouse wheel gives it a size from
+ * 50% to 150% (the author's request of 2026-12-22); that size is kept with its place and is
+ * only lowered when the panel would not fit on the screen. In a very small window even half
+ * size can be too large; then the panel starts at the screen's edge and its far end is cut off.
  */
 public final class TestPanelHud {
     private TestPanelHud() {}
@@ -104,6 +109,15 @@ public final class TestPanelHud {
         return place(minecraft.font, snapshot, guiWidth, guiHeight).box();
     }
 
+    /** The size the panel is drawn at right now, 1 = full size, for the move screen; 1 when there is no panel. */
+    public static float size(Minecraft minecraft, int guiWidth, int guiHeight) {
+        TestPanel.Snapshot snapshot = snapshot(minecraft);
+        if (snapshot == null) {
+            return 1.0F;
+        }
+        return place(minecraft.font, snapshot, guiWidth, guiHeight).scale();
+    }
+
     /** True while the server sends this client the panel, which means debug mode is on for the local player. */
     public static boolean isOn(Minecraft minecraft) {
         return snapshot(minecraft) != null;
@@ -125,30 +139,39 @@ public final class TestPanelHud {
     private static int cachedHeight;
     private static int cachedGuiScale;
     private static String cachedKeyName;
+    /** The size the player gave the panel when it was measured; NaN stands for "none". */
+    private static float cachedWanted;
     private static Measured cachedMeasured;
     private static float cachedScale;
 
     /**
      * Measures the panel for this screen and decides its size and place.
      * <p>
-     * The size is the largest at which the panel keeps to half the screen's width
-     * ({@link TestPanelLayout#pickScale}). The place is asked for every frame, because the
-     * player may be dragging the panel right now.
+     * A panel the player gave no size starts small and keeps to half the screen's width. One
+     * they gave a size has that size, lowered only as far as it takes to fit on the screen
+     * ({@link TestPanelLayout#pickScale} for both). The place is asked for every frame, because
+     * the player may be dragging the panel right now.
      */
     private static Placed place(Font font, TestPanel.Snapshot snapshot, int guiWidth, int guiHeight) {
         int guiScale = (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale());
         // The key's name as the Controls screen shows it, so the hint is right after a rebind.
         String keyName = TestUiKeys.MOVE_HUD.getTranslatedKeyMessage().getString();
+        Float given = HudPositions.size(HudSpots.PANEL);
+        float wanted = given == null ? Float.NaN : given;
         // "!=" on purpose: a new packet makes a new object, and that is when the rows may have changed.
+        // Float.compare treats NaN as equal to NaN, which "!=" does not.
         if (snapshot != cachedSnapshot || guiWidth != cachedWidth || guiHeight != cachedHeight
-                || guiScale != cachedGuiScale || !keyName.equals(cachedKeyName)) {
+                || guiScale != cachedGuiScale || !keyName.equals(cachedKeyName) || Float.compare(wanted, cachedWanted) != 0) {
             int chrome = 2 * PADDING + HEADER_HEIGHT;
-            float scale = TestPanelLayout.pickScale(TestPanelLayout.scalesFor(guiScale),
+            float scale = TestPanelLayout.pickScale(
+                given == null ? TestPanelLayout.startScales(guiScale) : HudSpots.sizesDownFrom(given),
                 columnRoom -> {
                     Measured measured = measure(font, snapshot, keyName, columnRoom);
                     return new int[] {measured.width(), measured.height()};
                 },
-                guiWidth, guiHeight, SCREEN_MARGIN, chrome);
+                guiWidth, guiHeight, SCREEN_MARGIN, chrome,
+                // Half the screen for the starting size; the whole screen for a size the player chose.
+                given == null ? TestPanelLayout.WIDTH_SHARE : 1.0F);
             cachedMeasured = measure(font, snapshot, keyName, TestPanelLayout.columnRoom(guiHeight, scale, SCREEN_MARGIN, chrome));
             cachedScale = scale;
             cachedSnapshot = snapshot;
@@ -156,6 +179,7 @@ public final class TestPanelHud {
             cachedHeight = guiHeight;
             cachedGuiScale = guiScale;
             cachedKeyName = keyName;
+            cachedWanted = wanted;
         }
         int width = TestPanelLayout.scaled(cachedMeasured.width(), cachedScale);
         int height = TestPanelLayout.scaled(cachedMeasured.height(), cachedScale);

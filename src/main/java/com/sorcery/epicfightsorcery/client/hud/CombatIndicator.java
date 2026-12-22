@@ -36,6 +36,8 @@ public final class CombatIndicator {
     private static final int TEXT_HEIGHT = 8;
     /** Tunes the size of the label: 2 draws it twice as wide and twice as high as normal text. */
     private static final float LABEL_SCALE = 2.0F;
+    /** The label's height at its designed size, in GUI pixels. */
+    private static final int DESIGNED_HEIGHT = Math.round((TEXT_HEIGHT + 2 * PADDING) * LABEL_SCALE);
     /** Tunes the thickness of the frame around the screen, in GUI pixels. */
     private static final int FRAME_THICKNESS = 2;
 
@@ -82,7 +84,8 @@ public final class CombatIndicator {
         HudBox box = box(minecraft.font, screenWidth, screenHeight);
         graphics.pose().pushPose();
         graphics.pose().translate((float) box.x(), (float) box.y(), 0.0F);
-        graphics.pose().scale(LABEL_SCALE, LABEL_SCALE, 1.0F);
+        float scale = LABEL_SCALE * size(minecraft.font, screenWidth, screenHeight);
+        graphics.pose().scale(scale, scale, 1.0F);
         graphics.fill(0, 0, width, height, BACKGROUND_COLOR);
         graphics.fill(0, height - 1, width, height, ACCENT_COLOR);
         graphics.drawString(minecraft.font, label, PADDING, PADDING, TEXT_COLOR, true);
@@ -95,11 +98,24 @@ public final class CombatIndicator {
      * ({@link HudPositions}). The frame around the screen does not move.
      */
     public static HudBox box(Font font, int guiWidth, int guiHeight) {
-        Component label = Component.translatable("hud.epicfight_sorcery.in_combat");
-        int width = Math.round((font.width(label) + 2 * PADDING) * LABEL_SCALE);
-        int height = Math.round((TEXT_HEIGHT + 2 * PADDING) * LABEL_SCALE);
+        float size = size(font, guiWidth, guiHeight);
+        int width = HudSpots.scaled(designedWidth(font), size);
+        int height = HudSpots.scaled(DESIGNED_HEIGHT, size);
         int x = HudPositions.x(HudSpots.COMBAT, FRAME_THICKNESS + MARGIN, guiWidth, width);
         int y = HudPositions.y(HudSpots.COMBAT, FRAME_THICKNESS + MARGIN, guiHeight, height);
         return new HudBox(x, y, width, height);
+    }
+
+    /**
+     * The size the label is drawn at, 1 = as designed: the size the player gave it on the move
+     * screen, lowered only when the label would not fit on the screen.
+     */
+    public static float size(Font font, int guiWidth, int guiHeight) {
+        return HudSpots.fitSize(HudPositions.sizeOr(HudSpots.COMBAT, 1.0F), designedWidth(font), DESIGNED_HEIGHT, guiWidth, guiHeight);
+    }
+
+    /** The label's width at its designed size, in GUI pixels. */
+    private static int designedWidth(Font font) {
+        return Math.round((font.width(Component.translatable("hud.epicfight_sorcery.in_combat")) + 2 * PADDING) * LABEL_SCALE);
     }
 }

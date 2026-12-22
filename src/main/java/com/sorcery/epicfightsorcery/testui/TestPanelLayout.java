@@ -96,6 +96,35 @@ public final class TestPanelLayout {
         return scales;
     }
 
+    /**
+     * Tunes the size the panel starts at while the player has not given it one: about 70% of
+     * full size. At full size it took nearly half of the author's screen (his remark of
+     * 2026-12-22).
+     */
+    public static final float START_SIZE = 0.7F;
+
+    /**
+     * The sizes to try for a panel the player has not sized, largest first: those of
+     * {@link #scalesFor} that are not above the starting size. The first is the even-lettered
+     * size nearest to {@link #START_SIZE}, the smaller one when two are equally near: 3/4 at
+     * GUI scale 4, 2/3 at GUI scale 3, 1/2 at GUI scale 2. The rest follow, for a screen on
+     * which even that is too large.
+     */
+    public static float[] startScales(int guiScale) {
+        float[] all = scalesFor(guiScale);
+        int nearest = 0;
+        for (int i = 1; i < all.length; i++) {
+            // "<=" prefers the later, smaller size on a tie. The tiny amount makes a tie a tie
+            // in spite of rounding: 0.8 and 0.6 are both 0.1 from 0.7.
+            if (Math.abs(all[i] - START_SIZE) <= Math.abs(all[nearest] - START_SIZE) + 0.0001F) {
+                nearest = i;
+            }
+        }
+        float[] scales = new float[all.length - nearest];
+        System.arraycopy(all, nearest, scales, 0, scales.length);
+        return scales;
+    }
+
     /** Measures the panel for a column height: answers its width and height in unscaled GUI pixels. */
     @FunctionalInterface
     public interface Sizer {
@@ -114,7 +143,19 @@ public final class TestPanelLayout {
      * @param chrome the panel's own height apart from the groups: padding and header, unscaled
      */
     public static float pickScale(float[] scales, Sizer sizer, int screenWidth, int screenHeight, int margin, int chrome) {
-        int maxWidth = Math.round(screenWidth * WIDTH_SHARE);
+        return pickScale(scales, sizer, screenWidth, screenHeight, margin, chrome, WIDTH_SHARE);
+    }
+
+    /**
+     * The same with another share of the screen's width. A panel the player gave a size may
+     * take the whole width ({@code widthShare} 1): the size is their choice, and the only rule
+     * left is that the panel stays on the screen.
+     *
+     * @param widthShare how much of the screen's width the panel may take, 0 to 1
+     */
+    public static float pickScale(float[] scales, Sizer sizer, int screenWidth, int screenHeight, int margin, int chrome,
+                                  float widthShare) {
+        int maxWidth = Math.round(screenWidth * widthShare);
         int maxHeight = screenHeight - 2 * margin;
         for (float scale : scales) {
             int[] size = sizer.size(columnRoom(screenHeight, scale, margin, chrome));
@@ -140,6 +181,7 @@ public final class TestPanelLayout {
 
     /** A length in GUI pixels after scaling, rounded up so the last pixel row is never lost. */
     public static int scaled(int length, float scale) {
-        return (int) Math.ceil(length * scale);
+        // The tiny amount taken off keeps 400 x 1.2 at 480: in decimal fractions it is 480.00003.
+        return (int) Math.ceil(length * scale - 0.001F);
     }
 }

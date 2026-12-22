@@ -70,7 +70,13 @@ public final class CeHud {
         }
         // The two bars are one block. It stands left of the hotbar unless the player moved it.
         HudBox box = box(graphics.guiWidth(), graphics.guiHeight(), offhandSlotOnLeft);
-        int x = box.x();
+        float size = size(graphics.guiWidth(), graphics.guiHeight(), offhandSlotOnLeft);
+        // Everything below is drawn from the block's own top left corner at its designed size;
+        // the two lines after pushPose move it to its place and make it the size the player chose.
+        graphics.pose().pushPose();
+        graphics.pose().translate((float) box.x(), (float) box.y(), 0.0F);
+        graphics.pose().scale(size, size, 1.0F);
+        int x = 0;
         int innerWidth = width - 2;
 
         // A server config has no values for a moment while a world is joined. Then the cursed
@@ -80,7 +86,7 @@ public final class CeHud {
         float reserve = configReady ? SorceryConfig.CE_RESERVE.get().floatValue() : 0.0F;
 
         // ---- The cursed energy bar ----
-        int ceY = box.y();
+        int ceY = 0;
         int ceFilled = CeHudLayout.filledPixels(CeHudLayout.fraction(view.cursedEnergy(), capacity), innerWidth);
         drawBar(graphics, x, ceY, width, ceFilled, CE_COLOR);
 
@@ -99,12 +105,13 @@ public final class CeHud {
         drawLabel(graphics, minecraft.font, ceLabel, x, ceY, width);
 
         // ---- The Focus bar ----
-        int focusY = box.y() + CeHudLayout.BAR_HEIGHT;
+        int focusY = CeHudLayout.BAR_HEIGHT;
         int focusFilled = CeHudLayout.filledPixels(view.focus(), innerWidth);
         drawBar(graphics, x, focusY, width, focusFilled, focusFilled == innerWidth ? FOCUS_FULL_COLOR : FOCUS_COLOR);
 
         Component focusLabel = Component.translatable("hud.epicfight_sorcery.focus", CeHudLayout.percent(view.focus()));
         drawLabel(graphics, minecraft.font, focusLabel, x, focusY, width);
+        graphics.pose().popPose();
     }
 
     /**
@@ -113,11 +120,28 @@ public final class CeHud {
      * player chose on the move screen wins ({@link HudPositions}).
      */
     public static HudBox box(int guiWidth, int guiHeight, boolean offhandSlotOnLeft) {
-        int width = Math.max(0, CeHudLayout.width(guiWidth, offhandSlotOnLeft));
-        int height = 2 * CeHudLayout.BAR_HEIGHT;
-        int x = HudPositions.x(HudSpots.BARS, CeHudLayout.x(guiWidth, offhandSlotOnLeft), guiWidth, width);
-        int y = HudPositions.y(HudSpots.BARS, CeHudLayout.cursedEnergyY(guiHeight), guiHeight, height);
+        int designedWidth = Math.max(0, CeHudLayout.width(guiWidth, offhandSlotOnLeft));
+        int designedHeight = 2 * CeHudLayout.BAR_HEIGHT;
+        float size = size(guiWidth, guiHeight, offhandSlotOnLeft);
+        int width = HudSpots.scaled(designedWidth, size);
+        int height = HudSpots.scaled(designedHeight, size);
+        // At its usual place the block keeps its right and bottom edges where they are at the
+        // designed size, next to the hotbar, and grows or shrinks away from it.
+        int usualX = CeHudLayout.x(guiWidth, offhandSlotOnLeft) + designedWidth - width;
+        int usualY = CeHudLayout.cursedEnergyY(guiHeight) + designedHeight - height;
+        int x = HudPositions.x(HudSpots.BARS, usualX, guiWidth, width);
+        int y = HudPositions.y(HudSpots.BARS, usualY, guiHeight, height);
         return new HudBox(x, y, width, height);
+    }
+
+    /**
+     * The size the block is drawn at, 1 = as designed: the size the player gave it on the move
+     * screen, lowered only when the block would not fit on the screen.
+     */
+    public static float size(int guiWidth, int guiHeight, boolean offhandSlotOnLeft) {
+        int designedWidth = Math.max(0, CeHudLayout.width(guiWidth, offhandSlotOnLeft));
+        return HudSpots.fitSize(HudPositions.sizeOr(HudSpots.BARS, 1.0F), designedWidth, 2 * CeHudLayout.BAR_HEIGHT,
+            guiWidth, guiHeight);
     }
 
     /** One bar: a black frame, a dark inside, and the fill growing from the left. */

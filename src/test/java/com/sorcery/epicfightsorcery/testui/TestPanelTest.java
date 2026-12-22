@@ -172,6 +172,44 @@ class TestPanelTest {
     }
 
     @Test
+    void thePanelStartsAtAboutSeventyPercentWithEvenLetters() {
+        // The author, 2026-12-22: at full size the panel was too large. It starts at the
+        // even-lettered size nearest to 70%, and may go down from there on a small screen.
+        assertArrayEquals(new float[] {0.75F, 0.5F}, TestPanelLayout.startScales(4));
+        assertArrayEquals(new float[] {2 / 3.0F}, TestPanelLayout.startScales(3));
+        assertArrayEquals(new float[] {0.5F}, TestPanelLayout.startScales(2));
+        // Equally far from 80% and 60%: the smaller one.
+        assertArrayEquals(new float[] {0.6F}, TestPanelLayout.startScales(5));
+        assertArrayEquals(new float[] {2 / 3.0F, 0.5F}, TestPanelLayout.startScales(6));
+        // At GUI scale 1 there is only full size.
+        assertArrayEquals(new float[] {1.0F}, TestPanelLayout.startScales(1));
+        for (int guiScale = 1; guiScale <= 8; guiScale++) {
+            float[] scales = TestPanelLayout.startScales(guiScale);
+            assertTrue(scales.length >= 1);
+            if (guiScale >= 2) {
+                assertTrue(scales[0] < 1.0F, "the panel starts below full size at GUI scale " + guiScale);
+            }
+            assertTrue(scales[0] >= TestPanelLayout.SMALLEST_SCALE);
+        }
+        // On a large screen the starting size is used as it is; half the width is still the limit.
+        assertEquals(0.75F, TestPanelLayout.pickScale(TestPanelLayout.startScales(4), room -> panelOf(10, room), 480, 270, 4, 28));
+        assertEquals(0.5F, TestPanelLayout.pickScale(TestPanelLayout.startScales(4), room -> panelOf(40, room), 480, 270, 4, 28));
+    }
+
+    @Test
+    void aSizeThePlayerChoseMayTakeTheWholeWidthButNotMore() {
+        float[] wanted = {1.5F, 1.4F, 1.3F, 1.2F, 1.1F, 1.0F, 0.9F, 0.8F, 0.7F, 0.6F, 0.5F};
+        // A panel 200 x 100 on a screen 480 x 270: 150% is 300 x 150 and fits, though it is more than half the width.
+        assertEquals(1.5F, TestPanelLayout.pickScale(wanted, room -> new int[] {200, 100}, 480, 270, 4, 28, 1.0F));
+        // With the half-width rule of the starting size the same panel would be held at 120%.
+        assertEquals(1.2F, TestPanelLayout.pickScale(wanted, room -> new int[] {200, 100}, 480, 270, 4, 28));
+        // 400 wide: 150% would be 600, wider than the screen. 120% is 480 and just fits.
+        assertEquals(1.2F, TestPanelLayout.pickScale(wanted, room -> new int[] {400, 100}, 480, 270, 4, 28, 1.0F));
+        // Too high for the screen at every size above 100%.
+        assertEquals(1.0F, TestPanelLayout.pickScale(wanted, room -> new int[] {100, 262}, 480, 270, 4, 28, 1.0F));
+    }
+
+    @Test
     void whenNoSizeKeepsToHalfTheScreenTheSmallestIsTaken() {
         // A panel that is always 2000 wide never fits; the smallest size covers the least.
         assertEquals(0.5F, TestPanelLayout.pickScale(TestPanelLayout.scalesFor(4), room -> new int[] {2000, 100}, 480, 270, 4, 28));

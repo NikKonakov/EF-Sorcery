@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -122,5 +123,133 @@ class HudSpotsTest {
         assertTrue(read.get("combat").fromRight());
         assertEquals(0, HudSpots.parse(null).size());
         assertEquals(0, HudSpots.parse("").size());
+    }
+
+    // =====================================================================
+    // Sizes (the author's request of 2026-12-22)
+    // =====================================================================
+
+    @Test
+    void aSizeStaysBetweenHalfAndOneAndAHalf() {
+        assertEquals(0.5F, HudSpots.clampSize(0.1F), TINY);
+        assertEquals(0.5F, HudSpots.clampSize(-3.0F), TINY);
+        assertEquals(1.5F, HudSpots.clampSize(9.0F), TINY);
+        assertEquals(0.7F, HudSpots.clampSize(0.7F), TINY);
+        // Something that is no number is the designed size.
+        assertEquals(1.0F, HudSpots.clampSize(Float.NaN), TINY);
+        assertEquals(70, HudSpots.sizePercent(0.7F));
+        assertEquals(67, HudSpots.sizePercent(2 / 3.0F));
+    }
+
+    @Test
+    void oneTurnOfTheWheelIsTheNextTenPercent() {
+        assertEquals(0.8F, HudSpots.stepSize(0.7F, true), TINY);
+        assertEquals(0.6F, HudSpots.stepSize(0.7F, false), TINY);
+        // A size between two steps goes to the nearest step on that side, so every turn shows.
+        assertEquals(0.8F, HudSpots.stepSize(0.75F, true), TINY);
+        assertEquals(0.7F, HudSpots.stepSize(0.75F, false), TINY);
+        assertEquals(0.7F, HudSpots.stepSize(2 / 3.0F, true), TINY);
+        assertEquals(0.6F, HudSpots.stepSize(2 / 3.0F, false), TINY);
+        // The limits hold.
+        assertEquals(0.5F, HudSpots.stepSize(0.5F, false), TINY);
+        assertEquals(1.5F, HudSpots.stepSize(1.5F, true), TINY);
+        // From one limit to the other in ten turns, each a different size.
+        float size = 0.5F;
+        for (int turn = 1; turn <= 10; turn++) {
+            float next = HudSpots.stepSize(size, true);
+            assertTrue(next > size, "turn " + turn);
+            size = next;
+        }
+        assertEquals(1.5F, size, TINY);
+    }
+
+    @Test
+    void aPartTooLargeForTheScreenIsDrawnAtTheLargestSizeThatFits() {
+        assertArrayEquals(new float[] {0.7F, 0.6F, 0.5F}, HudSpots.sizesDownFrom(0.7F), TINY);
+        assertArrayEquals(new float[] {0.75F, 0.7F, 0.6F, 0.5F}, HudSpots.sizesDownFrom(0.75F), TINY);
+        assertArrayEquals(new float[] {0.5F}, HudSpots.sizesDownFrom(0.5F), TINY);
+        assertEquals(11, HudSpots.sizesDownFrom(1.5F).length);
+
+        // A part 100 x 40 on a screen 200 wide: every size fits.
+        assertEquals(1.5F, HudSpots.fitSize(1.5F, 100, 40, 200, 100), TINY);
+        // On a screen 120 wide, 150% would be 150 wide: 120% is the largest that fits.
+        assertEquals(1.2F, HudSpots.fitSize(1.5F, 100, 40, 120, 100), TINY);
+        // The height counts too: 40 high at 150% is 60.
+        assertEquals(1.0F, HudSpots.fitSize(1.5F, 100, 40, 500, 43), TINY);
+        // When not even half fits, half it is: it covers the least.
+        assertEquals(0.5F, HudSpots.fitSize(1.0F, 100, 40, 30, 100), TINY);
+        // A size that fits is never changed.
+        assertEquals(0.7F, HudSpots.fitSize(0.7F, 100, 40, 427, 240), TINY);
+        assertEquals(70, HudSpots.scaled(100, 0.7F));
+        assertEquals(8, HudSpots.scaled(11, 0.7F));
+    }
+
+    @Test
+    void afterASizeChangeAPartIsStillWhollyOnTheScreen() {
+        int screenWidth = 427;
+        int screenHeight = 240;
+        // A part 200 x 100 dragged into each corner and to the middle, then given every size.
+        int[][] corners = {{0, 0}, {227, 0}, {0, 140}, {227, 140}, {110, 70}};
+        for (int[] corner : corners) {
+            Spot spot = HudSpots.fromPixels(corner[0], corner[1], screenWidth, screenHeight, 200, 100);
+            for (float wanted = 0.5F; wanted < 1.55F; wanted += 0.1F) {
+                float size = HudSpots.fitSize(wanted, 200, 100, screenWidth, screenHeight);
+                int width = HudSpots.scaled(200, size);
+                int height = HudSpots.scaled(100, size);
+                int x = HudSpots.x(spot, screenWidth, width);
+                int y = HudSpots.y(spot, screenHeight, height);
+                assertTrue(x >= 0 && x + width <= screenWidth, "left " + x + ", width " + width + " at " + wanted);
+                assertTrue(y >= 0 && y + height <= screenHeight, "top " + y + ", height " + height + " at " + wanted);
+            }
+        }
+        // A part in the bottom right corner keeps that corner when it shrinks.
+        Spot corner = HudSpots.fromPixels(227, 140, screenWidth, screenHeight, 200, 100);
+        assertEquals(screenWidth, HudSpots.x(corner, screenWidth, 100) + 100);
+        assertEquals(screenHeight, HudSpots.y(corner, screenHeight, 50) + 50);
+    }
+
+    @Test
+    void theFileKeepsSizesNextToPlaces() {
+        Map<String, Spot> spots = new LinkedHashMap<>();
+        spots.put(HudSpots.PANEL, new Spot(0.0125F, 0.25F, true, false));
+        Map<String, Float> sizes = new LinkedHashMap<>();
+        sizes.put(HudSpots.PANEL, 0.7F);
+        sizes.put(HudSpots.BARS, 1.2F);
+        String text = HudSpots.write(spots, sizes);
+        assertTrue(text.contains("panel.size = 0.70"), text);
+        assertTrue(text.contains("bars.size = 1.20"), text);
+
+        Map<String, Float> readSizes = HudSpots.parseSizes(text);
+        assertEquals(2, readSizes.size());
+        assertEquals(0.7F, readSizes.get(HudSpots.PANEL), TINY);
+        assertEquals(1.2F, readSizes.get(HudSpots.BARS), TINY);
+        // The places are read as before; a size line is not taken for a place.
+        Map<String, Spot> readSpots = HudSpots.parse(text);
+        assertEquals(1, readSpots.size());
+        assertEquals(0.0125F, readSpots.get(HudSpots.PANEL).fx(), TINY);
+        assertTrue(readSpots.get(HudSpots.PANEL).fromRight());
+    }
+
+    @Test
+    void aFileFromBeforeSizesExistedStillLoads() {
+        // What the mod wrote before Dec 22: places only.
+        String old = "# EF Sorcery: where the movable HUD parts sit. Written by the game; delete the file to reset.\n"
+            + "panel = right 0.0125 top 0.2500\ncombat = left 0.0100 top 0.0200\n";
+        assertEquals(2, HudSpots.parse(old).size());
+        // No size lines: every part has the size it starts with.
+        assertTrue(HudSpots.parseSizes(old).isEmpty());
+        assertTrue(HudSpots.parseSizes(null).isEmpty());
+        // Writing places without sizes gives a file with no size line.
+        assertFalse(HudSpots.write(HudSpots.parse(old)).contains(".size"));
+    }
+
+    @Test
+    void aDamagedSizeLineIsSkippedAndAWildSizeIsPulledInside() {
+        Map<String, Float> sizes = HudSpots.parseSizes(
+            "panel.size = big\nbars.size = 7\ncombat.size = 0.01\n.size = 0.8\nother.size = NaN\nlabel.size 0.9\n");
+        assertFalse(sizes.containsKey(HudSpots.PANEL));
+        assertEquals(1.5F, sizes.get(HudSpots.BARS), TINY);
+        assertEquals(0.5F, sizes.get(HudSpots.COMBAT), TINY);
+        assertEquals(2, sizes.size());
     }
 }

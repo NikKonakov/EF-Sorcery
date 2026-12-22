@@ -20,11 +20,13 @@ import net.minecraft.world.entity.HumanoidArm;
  * the block of the two bars, and the combat label (the author's request of 2026-12-21).
  * <p>
  * It opens and closes with the "Move the test UI" key. The game goes on behind it; the screen only frees
- * the mouse cursor. Each part has a frame and its name. Holding the left mouse button on a
- * part and moving the mouse drags it; a part cannot leave the screen. "Reset places" puts every
- * part back where it is when nobody moved it. Letting go of a part, and closing the screen, writes
- * the places to a file on this computer ({@link HudPositions}), so they are still there in the
- * next world and after the game was closed.
+ * the mouse cursor. Each part has a frame, its name and its size in percent. Holding the left
+ * mouse button on a part and moving the mouse drags it; a part cannot leave the screen. Turning
+ * the mouse wheel over a part makes it larger or smaller, in steps of 10% from 50% to 150% (the
+ * author's request of 2026-12-22). "Reset all" puts every part back where it is, and at the
+ * size it has, when nobody changed them. Letting go of a part, turning the wheel, and closing the
+ * screen write the places and sizes to a file on this computer ({@link HudPositions}), so they
+ * are still there in the next world and after the game was closed.
  */
 public final class HudMoveScreen extends Screen {
 
@@ -40,11 +42,14 @@ public final class HudMoveScreen extends Screen {
 
     private static final int BUTTON_WIDTH = 100;
     private static final int BUTTON_HEIGHT = 20;
-    /** The buttons' top edge: below the title (at 8) and the help line (at 20). */
-    private static final int BUTTONS_Y = 32;
+    /** The buttons' top edge: below the title (at 8) and the two help lines (at 20 and 30). */
+    private static final int BUTTONS_Y = 43;
 
-    /** One part that can be dragged: its id in the places file, its name on this screen, and where it is. */
-    private record Part(String id, Component name, HudBox box) {}
+    /**
+     * One part that can be dragged: its id in the places file, its name on this screen, where
+     * it is, and the size it is drawn at (1 = as designed).
+     */
+    private record Part(String id, Component name, HudBox box, float size) {}
 
     /** The id of the part being dragged, or null. */
     private String dragging;
@@ -80,13 +85,15 @@ public final class HudMoveScreen extends Screen {
         boolean offhandSlotOnLeft = player != null && player.getMainArm() == HumanoidArm.RIGHT && !player.getOffhandItem().isEmpty();
         HudBox bars = CeHud.box(this.width, this.height, offhandSlotOnLeft);
         if (bars.width() > 0) {
-            parts.add(new Part(HudSpots.BARS, Component.translatable("screen.epicfight_sorcery.move_hud.bars"), bars));
+            parts.add(new Part(HudSpots.BARS, Component.translatable("screen.epicfight_sorcery.move_hud.bars"), bars,
+                CeHud.size(this.width, this.height, offhandSlotOnLeft)));
         }
         parts.add(new Part(HudSpots.COMBAT, Component.translatable("screen.epicfight_sorcery.move_hud.combat"),
-            CombatIndicator.box(this.font, this.width, this.height)));
+            CombatIndicator.box(this.font, this.width, this.height), CombatIndicator.size(this.font, this.width, this.height)));
         HudBox panel = TestPanelHud.box(minecraft, this.width, this.height);
         if (panel != null) {
-            parts.add(new Part(HudSpots.PANEL, Component.translatable("screen.epicfight_sorcery.move_hud.panel"), panel));
+            parts.add(new Part(HudSpots.PANEL, Component.translatable("screen.epicfight_sorcery.move_hud.panel"), panel,
+                TestPanelHud.size(minecraft, this.width, this.height)));
         }
         return parts;
     }
@@ -114,20 +121,24 @@ public final class HudMoveScreen extends Screen {
             // fill(left, top, right, bottom, color): right and bottom are not part of the rectangle.
             graphics.fill(box.x(), box.y(), box.x() + box.width(), box.y() + box.height(), WASH_COLOR);
             graphics.renderOutline(box.x() - 1, box.y() - 1, box.width() + 2, box.height() + 2, active ? ACTIVE_FRAME_COLOR : FRAME_COLOR);
-            // The name stands on the part's top left corner, on a dark strip so it can be read over
-            // whatever the part shows. On the part, not beside it: two parts next to each other
-            // would write their names over one another.
-            int nameWidth = this.font.width(part.name());
+            // The name and the size stand on the part's top left corner, on a dark strip so they
+            // can be read over whatever the part shows. On the part, not beside it: two parts
+            // next to each other would write their names over one another.
+            Component name = Component.translatable("screen.epicfight_sorcery.move_hud.part_size",
+                part.name(), HudSpots.sizePercent(part.size()));
+            int nameWidth = this.font.width(name);
             graphics.fill(box.x(), box.y(), box.x() + nameWidth + 4, box.y() + 11, NAME_BACK_COLOR);
-            graphics.drawString(this.font, part.name(), box.x() + 2, box.y() + 2, active ? ACTIVE_FRAME_COLOR : TEXT_COLOR, true);
+            graphics.drawString(this.font, name, box.x() + 2, box.y() + 2, active ? ACTIVE_FRAME_COLOR : TEXT_COLOR, true);
         }
 
-        // The two lines stand on a dark strip, so they can be read over a part that lies under them.
+        // The three lines stand on a dark strip, so they can be read over a part that lies under them.
         Component help = Component.translatable("screen.epicfight_sorcery.move_hud.help");
-        int textWidth = Math.max(this.font.width(this.title), this.font.width(help));
-        graphics.fill((this.width - textWidth) / 2 - 3, 5, (this.width + textWidth) / 2 + 3, 30, NAME_BACK_COLOR);
+        Component helpSize = Component.translatable("screen.epicfight_sorcery.move_hud.help_size");
+        int textWidth = Math.max(this.font.width(this.title), Math.max(this.font.width(help), this.font.width(helpSize)));
+        graphics.fill((this.width - textWidth) / 2 - 3, 5, (this.width + textWidth) / 2 + 3, 41, NAME_BACK_COLOR);
         graphics.drawCenteredString(this.font, this.title, this.width / 2, 8, TEXT_COLOR);
         graphics.drawCenteredString(this.font, help, this.width / 2, 20, TEXT_COLOR);
+        graphics.drawCenteredString(this.font, helpSize, this.width / 2, 30, TEXT_COLOR);
     }
 
     /** No blur and no darkening: the point of this screen is to see the HUD while moving it. */
@@ -176,6 +187,32 @@ public final class HudMoveScreen extends Screen {
             return true;
         }
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    /**
+     * The mouse wheel over a part changes its size by one step: away from the player (a
+     * positive number) for larger, toward them for smaller. The step starts from the size the
+     * part is drawn at, so every turn inside the limits shows. A moved part keeps the corner
+     * nearest the screen's edge still, because its place is the gap to that edge
+     * ({@link HudSpots}); a part at its usual place grows as that place says.
+     */
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (super.mouseScrolled(mouseX, mouseY, scrollX, scrollY)) {
+            return true;
+        }
+        // While a part is being dragged its size stays: the hold on it was taken at that size.
+        if (scrollY == 0.0 || this.dragging != null) {
+            return false;
+        }
+        Part part = this.partAt(mouseX, mouseY);
+        if (part == null) {
+            return false;
+        }
+        HudPositions.setSize(part.id(), HudSpots.stepSize(part.size(), scrollY > 0.0));
+        // Written at once, like a place: a game window closed with this screen open must not lose it.
+        HudPositions.save();
+        return true;
     }
 
     @Override
