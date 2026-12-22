@@ -9,6 +9,7 @@ import java.util.Set;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.feat.Feat;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import net.minecraft.resources.ResourceLocation;
 
@@ -69,8 +70,11 @@ public record BookState(
 
         List<BookFeat> feats = new ArrayList<>();
         // The feat registry of step 2.3 is the full list; the player data holds only the done ones.
-        for (ResourceLocation id : Feats.ids()) {
-            feats.add(new BookFeat(id, doneFeats.contains(id)));
+        for (Feat feat : Feats.ALL) {
+            // A feat for a move that is not in the game yet is not listed and not counted.
+            if (feat.ceStep().isEmpty() || EnergyPage.BUILT.contains(feat.ceStep().get())) {
+                feats.add(new BookFeat(feat.id(), doneFeats.contains(feat.id())));
+            }
         }
         // STAND-IN until the four steps are in the view (block 2 of docs/plans/divergent-fist-v0.1.md):
         // build a StyleProgress from the view here, and delete StandInStyle.

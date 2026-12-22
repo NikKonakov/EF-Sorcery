@@ -8,10 +8,12 @@ import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.feat.Feat;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
@@ -23,6 +25,10 @@ class BookStateTest {
 
     private static final ResourceLocation CE_GUARD_FEAT =
         ResourceLocation.fromNamespaceAndPath("epicfight_sorcery", "ce_guard");
+
+    /** What the Feats tab lists, in its order. */
+    private static final List<ResourceLocation> LISTED =
+        Stream.of(Feats.CE_GUARD, Feats.SPARK, Feats.CONTROL, Feats.MASTERY, Feats.MAXIMUM).map(Feat::id).toList();
 
     /** What the player's own client would show for this data. */
     private static BookState bookOf(SorceryData data) {
@@ -37,7 +43,7 @@ class BookStateTest {
         assertFalse(book.pathChosen());
         assertFalse(book.isSorcerer());
         assertTrue(book.ceSteps().isEmpty());
-        assertEquals(Feats.ALL.size(), book.feats().size());
+        assertEquals(LISTED.size(), book.feats().size());
         assertEquals(0, book.doneFeatCount());
         assertTrue(book.hasNew(), "a new player gets the \"!\" icon until they open the book once");
     }
@@ -65,7 +71,7 @@ class BookStateTest {
     }
 
     @Test
-    void theFeatsTabListsEveryFeatInOrderAndMarksTheDoneOnes() {
+    void theFeatsTabListsTheFeatsInOrderAndMarksTheDoneOnes() {
         SorceryData data = new SorceryData();
         data.grantFeat(CE_GUARD_FEAT);
         // A feat the book does not list, as the test data of SorceryData.debugFill has. It is not shown.
@@ -73,12 +79,24 @@ class BookStateTest {
 
         BookState book = bookOf(data);
 
-        assertEquals(Feats.ALL.size(), book.feats().size());
-        for (int i = 0; i < Feats.ALL.size(); i++) {
-            assertEquals(Feats.ALL.get(i).id(), book.feats().get(i).id());
-        }
+        assertEquals(LISTED, book.feats().stream().map(BookFeat::id).toList());
         assertEquals(1, book.doneFeatCount());
-        assertTrue(book.feats().get(Feats.ids().indexOf(CE_GUARD_FEAT)).done());
+        assertTrue(book.feats().get(LISTED.indexOf(CE_GUARD_FEAT)).done());
+    }
+
+    /** CE Rush and Black Flash are not in the game yet. An operator's command can still give their feats. */
+    @Test
+    void aFeatForAMoveThatIsNotBuiltIsNeitherListedNorCounted() {
+        SorceryData data = new SorceryData();
+        data.awaken();
+        Feats.award(data, Feats.CE_RUSH);
+        Feats.award(data, Feats.BLACK_FLASH);
+
+        BookState book = bookOf(data);
+
+        assertEquals(LISTED, book.feats().stream().map(BookFeat::id).toList());
+        assertEquals(0, book.doneFeatCount());
+        assertTrue(data.getFeats().contains(Feats.CE_RUSH.id()), "the saved data keeps it");
     }
 
     @Test
