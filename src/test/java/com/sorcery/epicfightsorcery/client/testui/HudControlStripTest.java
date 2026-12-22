@@ -1,10 +1,11 @@
-package com.sorcery.epicfightsorcery.client.hud;
+package com.sorcery.epicfightsorcery.client.testui;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.sorcery.epicfightsorcery.client.hud.HudControlStrip.Strip;
+import com.sorcery.epicfightsorcery.client.testui.HudControlStrip.Strip;
 import org.junit.jupiter.api.Test;
 
 /** Where a part's row of controls stands on the move screen, without a game window. */
@@ -15,21 +16,23 @@ class HudControlStripTest {
     private static final int NAME = 80;
 
     @Test
-    void theRowStandsJustAboveItsPart() {
+    void theRowStandsJustAboveItsPartButtonsFirst() {
         Strip strip = HudControlStrip.place(100, 60, 427, 240, NAME, BUTTONS);
         assertEquals(100, strip.x());
         assertEquals(60 - HudControlStrip.HEIGHT, strip.y());
-        // Name with its padding, then each button with a gap before it.
-        int expectedWidth = 3 + NAME + 3 + (2 + 12) + (2 + 12) + (2 + 26) + (2 + 32);
+        // Each button with a gap before it, then the name with its padding.
+        int expectedWidth = (2 + 12) + (2 + 12) + (2 + 26) + (2 + 32) + 3 + NAME + 3;
         assertEquals(expectedWidth, strip.width());
         assertEquals(4, strip.buttonX().length);
-        assertEquals(100 + 3 + NAME + 3 + 2, strip.buttonX()[0]);
+        assertEquals(100 + 2, strip.buttonX()[0]);
         assertEquals(12, strip.buttonWidth()[0]);
-        // The buttons stand left to right without overlapping, inside the row.
+        // The buttons stand left to right without overlapping.
         for (int i = 1; i < 4; i++) {
             assertEquals(strip.buttonX()[i - 1] + strip.buttonWidth()[i - 1] + HudControlStrip.GAP, strip.buttonX()[i]);
         }
-        assertEquals(strip.x() + strip.width(), strip.buttonX()[3] + strip.buttonWidth()[3]);
+        // The name follows the last button and ends with the row.
+        assertEquals(strip.buttonX()[3] + strip.buttonWidth()[3] + HudControlStrip.PADDING, strip.nameX());
+        assertEquals(strip.x() + strip.width(), strip.nameX() + NAME + HudControlStrip.PADDING);
     }
 
     @Test
@@ -60,12 +63,29 @@ class HudControlStripTest {
         }
     }
 
+    /**
+     * A press changes texts: "100%" becomes "90%", "Hide" becomes "Show". The caller keeps
+     * room for the longest form of each, so the row is laid out from the same numbers before
+     * and after, and the button under the cursor is still the same button.
+     */
+    @Test
+    void noButtonMovesWhenAPressChangesAText() {
+        Strip before = HudControlStrip.place(300, 100, 427, 240, NAME, BUTTONS);
+        Strip after = HudControlStrip.place(300, 100, 427, 240, NAME, BUTTONS);
+        assertArrayEquals(before.buttonX(), after.buttonX());
+        assertEquals(before.x(), after.x());
+        // The buttons do not depend on the name at all while the row has room on the screen.
+        Strip shorterName = HudControlStrip.place(100, 100, 427, 240, NAME - 30, BUTTONS);
+        Strip longerName = HudControlStrip.place(100, 100, 427, 240, NAME, BUTTONS);
+        assertArrayEquals(shorterName.buttonX(), longerName.buttonX());
+    }
+
     @Test
     void aClickOnTheNameIsNoButton() {
         Strip strip = HudControlStrip.place(100, 60, 427, 240, NAME, BUTTONS);
         // On the name: on the row, but no button, so the part is dragged.
-        assertTrue(strip.contains(110, 50));
-        assertEquals(-1, strip.buttonAt(110, 50));
+        assertTrue(strip.contains(strip.nameX() + 10, 50));
+        assertEquals(-1, strip.buttonAt(strip.nameX() + 10, 50));
         // In the gap between two buttons.
         assertEquals(-1, strip.buttonAt(strip.buttonX()[1] - 1, 50));
         // Off the row.
@@ -78,6 +98,7 @@ class HudControlStripTest {
     void aRowWithoutButtonsIsJustTheName() {
         Strip strip = HudControlStrip.place(10, 30, 427, 240, NAME, new int[0]);
         assertEquals(3 + NAME + 3, strip.width());
+        assertEquals(13, strip.nameX());
         assertEquals(-1, strip.buttonAt(20, 25));
     }
 }

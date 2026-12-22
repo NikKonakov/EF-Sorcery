@@ -2,6 +2,8 @@ package com.sorcery.epicfightsorcery.client.testui;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.hud.HudPositions;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.testui.TestPanel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -45,7 +47,21 @@ public final class TestUiClient {
         Minecraft minecraft = Minecraft.getInstance();
         // What a tester arranged on the move screen counts only while debug mode is on: with it
         // off, the bars and the combat label are where and as large as in a normal game.
-        HudPositions.setApplied(TestPanelHud.isOn(minecraft));
+        if (minecraft.player == null) {
+            // No world: the next one may be a server on which this player has no debug mode.
+            HudPositions.setApplied(false);
+        } else {
+            TestPanel.Snapshot panel = minecraft.player.getData(SorceryAttachments.CLIENT_TEST_PANEL);
+            if (panel.on()) {
+                HudPositions.setApplied(true);
+            } else if (panel != TestPanel.Snapshot.OFF) {
+                // "!=" on purpose. A packet that says "off" arrives as an object of its own.
+                // The shared OFF is what a new player entity holds before its first packet,
+                // after a respawn or a portal: then the last answer stands, or the moved bars
+                // would jump to their usual place for a moment.
+                HudPositions.setApplied(false);
+            }
+        }
         // consumeClick() is true once for every press since the last tick.
         while (TestUiKeys.MOVE_HUD.consumeClick()) {
             if (minecraft.screen != null || minecraft.player == null) {

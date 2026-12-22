@@ -3,7 +3,6 @@ package com.sorcery.epicfightsorcery.client.testui;
 import com.sorcery.epicfightsorcery.client.hud.CeHud;
 import com.sorcery.epicfightsorcery.client.hud.CombatIndicator;
 import com.sorcery.epicfightsorcery.client.hud.HudBox;
-import com.sorcery.epicfightsorcery.client.hud.HudControlStrip;
 import com.sorcery.epicfightsorcery.client.hud.HudPositions;
 import com.sorcery.epicfightsorcery.client.hud.HudSpots;
 import java.util.ArrayList;
@@ -32,8 +31,8 @@ import net.minecraft.world.entity.HumanoidArm;
  * <li>the test panel also has "Short" and "Full": the short view shows only the rows that
  *     matter in a fight.</li>
  * </ul>
- * "Reset all" puts every part back where it is, at the size it has, shown and in its full
- * view, as when nobody changed anything. Every change is written at once to a file on this
+ * "Reset all" undoes all of it: every part is at its usual place and size again, shown, the
+ * panel in its full view. Every change is written at once to a file on this
  * computer ({@link HudPositions}), so it is still there in the next world and after the game
  * was closed.
  * <p>
@@ -78,7 +77,7 @@ public final class HudMoveScreen extends Screen {
      */
     private record Part(String id, Component name, HudBox box, float size, boolean hidden) {}
 
-    /** The row of controls of one part, placed for this frame: the texts and where they stand. */
+    /** The row of controls of one part, placed for this frame: the texts and where they stand. The buttons come first. */
     private record Controls(Part part, Component name, List<Component> buttons, HudControlStrip.Strip strip) {}
 
     /** The id of the part being dragged, or null. */
@@ -148,22 +147,39 @@ public final class HudMoveScreen extends Screen {
                 buttons.add(Component.translatable(HudPositions.isShort(HudSpots.PANEL)
                     ? "screen.epicfight_sorcery.move_hud.full" : "screen.epicfight_sorcery.move_hud.short"));
             }
+            // Room is kept for the widest text each button can show and for the longest form of
+            // the name, so that no button moves when a press changes a text (HudControlStrip).
             int[] textWidths = new int[buttons.size()];
-            for (int i = 0; i < textWidths.length; i++) {
-                textWidths[i] = this.font.width(buttons.get(i));
+            textWidths[SMALLER] = this.font.width(buttons.get(SMALLER));
+            textWidths[LARGER] = this.font.width(buttons.get(LARGER));
+            textWidths[HIDE] = Math.max(this.font.width(Component.translatable("screen.epicfight_sorcery.move_hud.hide")),
+                this.font.width(Component.translatable("screen.epicfight_sorcery.move_hud.show")));
+            if (buttons.size() > VIEW) {
+                textWidths[VIEW] = Math.max(this.font.width(Component.translatable("screen.epicfight_sorcery.move_hud.short")),
+                    this.font.width(Component.translatable("screen.epicfight_sorcery.move_hud.full")));
             }
+            int nameRoom = this.font.width(Component.translatable("screen.epicfight_sorcery.move_hud.part_hidden",
+                part.name(), HudSpots.sizePercent(HudSpots.LARGEST_SIZE)));
             all.add(new Controls(part, name, buttons, HudControlStrip.place(part.box().x(), part.box().y(),
-                this.width, this.height, this.font.width(name), textWidths)));
+                this.width, this.height, nameRoom, textWidths)));
         }
         return all;
     }
 
-    /** The controls whose row or part is under this point and is drawn last, or null. */
+    /**
+     * The controls a click at this point goes to, or null. Rows come before parts: every row is
+     * drawn over every part, so a part lying on another part's row must not take its clicks.
+     * Among rows, and among parts, the one drawn last wins.
+     */
     private Controls controlsAt(List<Controls> all, double mouseX, double mouseY) {
         for (int i = all.size() - 1; i >= 0; i--) {
-            Controls controls = all.get(i);
-            if (controls.strip().contains(mouseX, mouseY) || controls.part().box().contains(mouseX, mouseY)) {
-                return controls;
+            if (all.get(i).strip().contains(mouseX, mouseY)) {
+                return all.get(i);
+            }
+        }
+        for (int i = all.size() - 1; i >= 0; i--) {
+            if (all.get(i).part().box().contains(mouseX, mouseY)) {
+                return all.get(i);
             }
         }
         return null;
@@ -184,6 +200,7 @@ public final class HudMoveScreen extends Screen {
 
         List<Controls> all = this.controls();
         Controls hovered = this.dragging == null ? this.controlsAt(all, mouseX, mouseY) : null;
+        // All frames first, then all rows: a row must never lie under another part's wash.
         for (Controls controls : all) {
             Part part = controls.part();
             HudBox box = part.box();
@@ -192,11 +209,14 @@ public final class HudMoveScreen extends Screen {
             graphics.fill(box.x(), box.y(), box.x() + box.width(), box.y() + box.height(), part.hidden() ? HIDDEN_WASH_COLOR : WASH_COLOR);
             graphics.renderOutline(box.x() - 1, box.y() - 1, box.width() + 2, box.height() + 2,
                 active ? ACTIVE_FRAME_COLOR : part.hidden() ? HIDDEN_FRAME_COLOR : FRAME_COLOR);
-
-            // The row: a dark strip, the name, then the buttons.
+        }
+        for (Controls controls : all) {
+            Part part = controls.part();
+            boolean active = part.id().equals(this.dragging) || hovered == controls;
+            // The row: a dark strip, the buttons, then the name.
             HudControlStrip.Strip strip = controls.strip();
             graphics.fill(strip.x(), strip.y(), strip.x() + strip.width(), strip.y() + HudControlStrip.HEIGHT, NAME_BACK_COLOR);
-            graphics.drawString(this.font, controls.name(), strip.x() + HudControlStrip.PADDING, strip.y() + 2,
+            graphics.drawString(this.font, controls.name(), strip.nameX(), strip.y() + 2,
                 active ? ACTIVE_FRAME_COLOR : part.hidden() ? HIDDEN_TEXT_COLOR : TEXT_COLOR, true);
             // Only the row the click would go to lights a button up.
             int hoveredButton = hovered == controls ? strip.buttonAt(mouseX, mouseY) : -1;
@@ -207,6 +227,18 @@ public final class HudMoveScreen extends Screen {
                     i == hoveredButton ? BUTTON_HOVER_COLOR : BUTTON_COLOR);
                 graphics.drawString(this.font, controls.buttons().get(i), left + HudControlStrip.PADDING, strip.y() + 2, TEXT_COLOR, false);
             }
+        }
+    }
+
+    /**
+     * Runs every game tick while the screen is open. The screen belongs to debug mode: when
+     * debug mode goes off behind it, it closes, so no click is written to the file after that.
+     */
+    @Override
+    public void tick() {
+        super.tick();
+        if (!TestPanelHud.isOn(Minecraft.getInstance())) {
+            this.onClose();
         }
     }
 

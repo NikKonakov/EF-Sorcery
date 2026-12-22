@@ -17,7 +17,7 @@
   "hud.epicfight_sorcery.test_panel.title": "Sorcery test panel",
   "hud.epicfight_sorcery.test_panel.hint": "%s: move, resize, hide",
   "screen.epicfight_sorcery.move_hud.title": "Move the test UI",
-  "screen.epicfight_sorcery.move_hud.help": "Drag a part to move it. Its buttons, or the mouse wheel, change its size.",
+  "screen.epicfight_sorcery.move_hud.help": "Drag a part to move it. Its buttons: size, hide, and for the panel the short view.",
   "screen.epicfight_sorcery.move_hud.part_size": "%s %s%%",
   "screen.epicfight_sorcery.move_hud.part_hidden": "%s %s%% (hidden)",
   "screen.epicfight_sorcery.move_hud.smaller": "-",

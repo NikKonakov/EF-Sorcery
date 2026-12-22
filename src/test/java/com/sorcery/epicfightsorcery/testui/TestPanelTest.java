@@ -200,16 +200,48 @@ class TestPanelTest {
         assertTrue(TestPanelLayout.scaled(size[1], now) <= 240 - 8);
     }
 
+    /**
+     * 1920x1080 is 480x270 at GUI scale 4. The even-lettered sizes end at a half there, and at
+     * a half a panel as long as the real one still stands in two columns, 265 of 480 wide. The
+     * next step, 40%, has room for one column.
+     */
+    @Test
+    void onA1080pScreenThePanelGoesBelowTheEvenLetteredSizes() {
+        int lines = 57;
+        float before = TestPanelLayout.pickScale(new float[] {1.0F, 0.75F, 0.5F}, room -> panelOf(lines, room), 480, 270, 4, 28, 0.5F);
+        assertEquals(0.5F, before);
+        assertEquals(265, TestPanelLayout.scaled(panelOf(lines, TestPanelLayout.columnRoom(270, before, 4, 28))[0], before));
+
+        float now = TestPanelLayout.pickScale(TestPanelLayout.startScales(4), room -> panelOf(lines, room), 480, 270, 4, 28);
+        assertEquals(0.4F, now);
+        int[] size = panelOf(lines, TestPanelLayout.columnRoom(270, now, 4, 28));
+        assertEquals(104, TestPanelLayout.scaled(size[0], now));
+        assertTrue(TestPanelLayout.scaled(size[1], now) <= 270 - 8);
+    }
+
+    /**
+     * The one place where nothing gets smaller: the 854x480 window of the development run,
+     * 427x240 at GUI scale 2. Half size is one screen pixel per GUI pixel there; anything
+     * below cannot be read. The short view and the "-" button are what help on that screen.
+     */
+    @Test
+    void inTheSmallDevelopmentWindowTheFullPanelStaysAtHalfSize() {
+        assertEquals(0.5F, TestPanelLayout.pickScale(TestPanelLayout.startScales(2), room -> panelOf(57, room), 427, 240, 4, 28));
+    }
+
     @Test
     void thePanelStartsAtAboutSeventyPercentWithEvenLetters() {
         // The author, 2026-12-22: at full size the panel was too large. It starts at the
         // even-lettered size nearest to 70%, and may go down from there on a small screen.
-        assertArrayEquals(new float[] {0.75F, 0.5F}, TestPanelLayout.startScales(4));
-        assertArrayEquals(new float[] {2 / 3.0F}, TestPanelLayout.startScales(3));
+        // After the even-lettered sizes come tenths, while a GUI pixel is still 1.5 screen pixels:
+        // at GUI scale 4 that is 40% (1.6 pixels), and 30% (1.2) is left out.
+        assertArrayEquals(new float[] {0.75F, 0.5F, 0.4F}, TestPanelLayout.startScales(4));
+        assertArrayEquals(new float[] {2 / 3.0F, 0.6F, 0.5F}, TestPanelLayout.startScales(3));
+        // At GUI scale 2 half size is one screen pixel already: nothing readable below it.
         assertArrayEquals(new float[] {0.5F}, TestPanelLayout.startScales(2));
         // Equally far from 80% and 60%: the smaller one.
-        assertArrayEquals(new float[] {0.6F, 0.4F}, TestPanelLayout.startScales(5));
-        assertArrayEquals(new float[] {4 / 6.0F, 3 / 6.0F, 2 / 6.0F}, TestPanelLayout.startScales(6));
+        assertArrayEquals(new float[] {0.6F, 0.4F, 0.3F}, TestPanelLayout.startScales(5));
+        assertArrayEquals(new float[] {4 / 6.0F, 3 / 6.0F, 2 / 6.0F, 0.3F}, TestPanelLayout.startScales(6));
         // At GUI scale 1 there is only full size.
         assertArrayEquals(new float[] {1.0F}, TestPanelLayout.startScales(1));
         for (int guiScale = 1; guiScale <= 8; guiScale++) {

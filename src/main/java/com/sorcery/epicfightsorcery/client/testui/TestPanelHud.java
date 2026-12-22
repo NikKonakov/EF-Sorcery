@@ -28,9 +28,9 @@ import net.minecraft.network.chat.Component;
  * screen's height asks for.
  * <p>
  * How large it is drawn. While the player has given it no size, it starts at about 70% of full
- * size ({@link TestPanelLayout#startScales}) and takes at most a third of the screen's width:
- * when it would be wider than that, or higher than the screen, it is drawn smaller
- * ({@link TestPanelLayout#pickScale}). On the move screen the player gives it a size from 30%
+ * size ({@link TestPanelLayout#startScales}) and aims at a third of the screen's width at
+ * most: when it would be wider than that, or higher than the screen, it is drawn smaller, as
+ * far as the letters stay readable ({@link TestPanelLayout#pickScale}). On the move screen the player gives it a size from 30%
  * to 150% (the author's request of 2026-12-22); that size is kept with its place and is only
  * lowered when the panel would not fit on the screen. In a very small window even the smallest
  * size can be too large; then the panel starts at the screen's edge and its far end is cut off.
@@ -169,11 +169,12 @@ public final class TestPanelHud {
         Float given = HudPositions.size(HudSpots.PANEL);
         float wanted = given == null ? Float.NaN : given;
         boolean shortNow = HudPositions.isShort(HudSpots.PANEL);
-        // "!=" on purpose: a new packet makes a new object, and that is when the rows may have changed.
         // Float.compare treats NaN as equal to NaN, which "!=" does not.
-        if (snapshot != cachedSnapshot || guiWidth != cachedWidth || guiHeight != cachedHeight
-                || guiScale != cachedGuiScale || !keyName.equals(cachedKeyName) || Float.compare(wanted, cachedWanted) != 0
-                || shortNow != cachedShort) {
+        boolean sameSetup = guiWidth == cachedWidth && guiHeight == cachedHeight && guiScale == cachedGuiScale
+            && keyName.equals(cachedKeyName) && Float.compare(wanted, cachedWanted) == 0 && shortNow == cachedShort
+            && cachedSnapshot != null;
+        // "!=" on purpose: a new packet makes a new object, and that is when the rows may have changed.
+        if (snapshot != cachedSnapshot || !sameSetup) {
             TestPanel.Snapshot shown = shortNow ? snapshot.shortView() : snapshot;
             int chrome = 2 * PADDING + HEADER_HEIGHT;
             float scale = TestPanelLayout.pickScale(
@@ -185,6 +186,12 @@ public final class TestPanelHud {
                 guiWidth, guiHeight, SCREEN_MARGIN, chrome,
                 // A third of the screen for the starting size; the whole screen for a size the player chose.
                 given == null ? TestPanelLayout.WIDTH_SHARE : 1.0F);
+            if (sameSetup) {
+                // Only the values changed. A value that gets longer may ask for a smaller size,
+                // but a size once taken is kept: the letters must not grow and shrink while
+                // the numbers run. The window, the view or the size the player chose start it anew.
+                scale = Math.min(scale, cachedScale);
+            }
             cachedMeasured = measure(font, shown, keyName, TestPanelLayout.columnRoom(guiHeight, scale, SCREEN_MARGIN, chrome));
             cachedShown = shown;
             cachedShort = shortNow;

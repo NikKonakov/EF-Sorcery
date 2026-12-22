@@ -69,9 +69,11 @@ public final class TestPanelLayout {
     // =====================================================================
 
     /**
-     * Tunes how much of the screen's width the panel may take while the player has given it no
-     * size: a third. The panel lies over the game, so it must leave the fight visible. At half
-     * the width, the first value, the author found it too large (2026-12-22).
+     * Tunes how much of the screen's width the panel aims to take at most while the player has
+     * given it no size: a third. The panel lies over the game, so it must leave the fight
+     * visible. At half the width, the first value, the author found it too large (2026-12-22).
+     * It is an aim, not a promise: where no readable size keeps to it, as in the 427x240
+     * development window at GUI scale 2, the smallest size is taken and the panel is wider.
      */
     public static final float WIDTH_SHARE = 1.0F / 3.0F;
 
@@ -120,8 +122,37 @@ public final class TestPanelLayout {
      * size nearest to {@link #START_SIZE}, the smaller one when two are equally near: 3/4 at
      * GUI scale 4, 2/3 at GUI scales 3 and 6, 1/2 at GUI scale 2. The rest follow, for a
      * screen on which even that is too large.
+     * <p>
+     * After the even-lettered sizes come the steps of 10% below the last of them, down to
+     * 30%, as long as a GUI pixel is still one and a half screen pixels. At GUI scale 4, which
+     * the game picks on a 1920x1080 screen, that adds 40%: the letters are a little uneven
+     * there, but at half size the real panel needs two columns and more than half the width.
+     * At GUI scale 2 nothing is added: half size is one screen pixel already.
      */
     public static float[] startScales(int guiScale) {
+        float[] crisp = crispStartScales(guiScale);
+        int full = Math.max(1, guiScale);
+        // The whole tenths below the last even-lettered size: 0.5 gives 40 and 30, 1/3 gives 30.
+        int firstPercent = (int) Math.ceil(crisp[crisp.length - 1] * 100.0F - 0.001F) - 1;
+        firstPercent -= firstPercent % 10;
+        int count = 0;
+        for (int percent = firstPercent; percent >= 30; percent -= 10) {
+            if (percent / 100.0F * full >= SMALLEST_UNEVEN_SCREEN_PIXELS) {
+                count++;
+            }
+        }
+        float[] scales = new float[crisp.length + count];
+        System.arraycopy(crisp, 0, scales, 0, crisp.length);
+        for (int i = 0; i < count; i++) {
+            scales[crisp.length + i] = (firstPercent - 10 * i) / 100.0F;
+        }
+        return scales;
+    }
+
+    /** The fewest screen pixels a GUI pixel may take at a size that does not keep the letters even. */
+    private static final float SMALLEST_UNEVEN_SCREEN_PIXELS = 1.5F;
+
+    private static float[] crispStartScales(int guiScale) {
         float[] all = scalesFor(guiScale);
         int nearest = 0;
         for (int i = 1; i < all.length; i++) {

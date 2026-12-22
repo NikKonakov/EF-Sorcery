@@ -46,9 +46,10 @@ public final class HudSpots {
     public static final String COMBAT = "combat";
 
     /**
-     * Tunes the smallest size a part can be given: 30%. At the GUI scale the game picks on a
-     * large screen that is still two screen pixels per letter pixel. At a small GUI scale the
-     * letters stop being readable before that; the player sees it and turns the size back up.
+     * Tunes the smallest size a part can be given: 30%. At GUI scale 6, which the game picks on
+     * a 2560x1440 screen, that is still nearly two screen pixels per letter pixel. At a small
+     * GUI scale the letters stop being readable before that; the player sees it and turns the
+     * size back up.
      */
     public static final float SMALLEST_SIZE = 0.3F;
     /** Tunes the largest size a part can be given: one and a half times its designed size. */
