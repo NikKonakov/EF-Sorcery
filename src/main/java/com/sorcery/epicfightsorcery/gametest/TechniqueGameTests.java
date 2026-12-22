@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.BalanceProfile;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -40,6 +41,9 @@ import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+import yesman.epicfight.world.damagesource.StunType;
 
 /**
  * GameTests of Divergent Fist and its first two stages (roadmap steps 3.2, 3.3 and the Control
@@ -286,6 +290,49 @@ public final class TechniqueGameTests {
     }
 
     /**
+     * The charged dash punch knocks its target down for longer than the second impact waits, and
+     * Epic Fight lets no fighter's hit through to a target that lies on the ground. Here a real
+     * zombie is knocked down the way Epic Fight does it. First the fault itself: a plain hit by
+     * the player takes nothing. Then the fix (the second half of {@code LivingEntityPatchMixin}):
+     * the second impact takes health, gives no stun, and the zombie still lies knocked down.
+     */
+    @GameTest(template = "empty")
+    public static void theSecondImpactReachesAKnockedDownTargetAndLeavesItDown(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-knockdown-test");
+        SorceryData data = SorceryPlayers.get(player);
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+
+        data.awaken();
+        data.setTechniqueStage(TechniqueStage.SPARK);
+
+        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
+        helper.assertTrue(patch != null, "Epic Fight keeps no patch for a zombie");
+        helper.assertTrue(!Stuns.isKnockedDown(zombie), "the zombie lies knocked down before anything hit it");
+        // The length is the clip's own for a knockdown; Epic Fight ignores the number.
+        helper.assertTrue(patch.applyStun(StunType.KNOCKDOWN, 2.0F), "Epic Fight has no knockdown clip for a zombie");
+        helper.assertTrue(Stuns.isKnockedDown(zombie), "Epic Fight's state does not say knocked down right after the knockdown began");
+
+        float healthBefore = zombie.getHealth();
+        zombie.hurt(player.damageSources().playerAttack(player), 3.0F);
+        helper.assertTrue(zombie.getHealth() == healthBefore,
+            "a plain hit by a player took health from a knocked-down zombie: Epic Fight's rule this test rests on has changed");
+        helper.assertTrue(Stuns.isKnockedDown(zombie), "the blocked plain hit got the zombie up");
+
+        DivergentFist.Impact impact = DivergentFist.strike(player, zombie, TechniqueStage.SPARK, 1.0F);
+        if (fullImpact(TechniqueStage.SPARK) > 0.0F) {
+            helper.assertTrue(impact.landed(), "the second impact did not land on a knocked-down zombie");
+            helper.assertTrue(zombie.getHealth() < healthBefore, "the second impact took no health from a knocked-down zombie");
+            helper.assertTrue(!impact.stunned(), "the second impact stunned a zombie that already lay on the ground");
+            helper.assertTrue(zombie.isAlive() && Stuns.isKnockedDown(zombie),
+                "the second impact got the knocked-down zombie up, or killed it");
+        }
+
+        zombie.discard();
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
      * The training dummy of {@code /sorcery debug dummy}: a second impact lands on it and stuns
      * it like a real mob, and a few ticks later it is at full health again, alive and exactly
      * where it was put.
@@ -507,6 +554,54 @@ public final class TechniqueGameTests {
         zombie.discard();
         data.reset();
         helper.succeed();
+    }
+
+    /**
+     * A punch that fires the technique but can bring no second impact keeps the Focus (roadmap
+     * question 83): the punch that kills its target, and the punch that deals no damage. The
+     * hit is driven the way the game's events drive it: the Focus is spent just before the hit,
+     * then the hit "lands" with its damage.
+     */
+    @GameTest(template = "empty")
+    public static void aPunchThatBringsNoSecondImpactKeepsTheFocus(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-focus-back-test");
+        SorceryData data = SorceryPlayers.get(player);
+        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        data.awaken();
+        data.setTechniqueStage(TechniqueStage.SPARK);
+        data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
+        if (!(tuning.sparkFocusCost() > 0.0F)) {
+            // An edited config in which Spark costs nothing: there is no Focus to give back.
+            data.reset();
+            helper.succeed();
+            return;
+        }
+
+        // The punch deals no damage: something stopped it.
+        data.setFocus(1.0F);
+        FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+        helper.assertTrue(data.getFocus() < 1.0F, "a full-Focus fist hit at Spark took nothing from the Focus");
+        DivergentFist.landed(player, zombie, 0.0F);
+        helper.assertTrue(DivergentFist.waiting(player) == 0, "a punch that dealt no damage scheduled a second impact");
+        helper.assertTrue(Math.abs(data.getFocus() - 1.0F) < 0.001F,
+            "a punch that dealt no damage did not give the Focus back: " + data.getFocus());
+
+        // The punch kills the target by itself. Two ticks later: the technique fires once per
+        // tick, so a second punch in the same tick would take nothing and prove nothing.
+        helper.runAfterDelay(2, () -> {
+            data.setFocus(1.0F);
+            FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+            helper.assertTrue(data.getFocus() < 1.0F, "the second full-Focus fist hit took nothing from the Focus");
+            zombie.setHealth(0.0F);
+            DivergentFist.landed(player, zombie, 5.0F);
+            helper.assertTrue(DivergentFist.waiting(player) == 0, "a punch that killed its target scheduled a second impact");
+            helper.assertTrue(Math.abs(data.getFocus() - 1.0F) < 0.001F,
+                "a punch that killed its target did not give the Focus back: " + data.getFocus());
+            zombie.discard();
+            data.reset();
+            helper.succeed();
+        });
     }
 
     /**

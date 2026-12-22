@@ -24,20 +24,21 @@ public final class TestUiRules {
     }
 
     /**
-     * Whether a player gets the panel: debug mode is on for them and, in a built jar, they may
-     * use the debug commands.
+     * Whether a player gets the panel and the fight log: debug mode is on for them, and the
+     * game is not a built jar.
      * <p>
-     * The second half matters on a server with other people: the panel shows hidden meters,
-     * which an ordinary player must not be able to read. The development run does not ask for
-     * it: the author must see the panel there in any world, also one made with cheats off,
-     * where no command could switch it on.
+     * Since the command scheme of 2026-12-22 the debug word is registered only in the
+     * development run. A built jar has no command that switches debug mode, so a switch that
+     * was saved "on" in a world from the development run must not count there: nobody could
+     * switch it off again, and the panel shows hidden meters an ordinary player must not read.
+     * In the development run no permission is asked: the author must see the panel in any
+     * world, also one made with cheats off.
      *
-     * @param debugModeOn         the player's debug switch
-     * @param mayUseDebugCommands the player has the permission level of {@code /sorcery}
-     * @param builtJar            true when the game runs from a built jar, false in the development run
+     * @param debugModeOn the player's debug switch
+     * @param builtJar    true when the game runs from a built jar, false in the development run
      */
-    public static boolean shows(boolean debugModeOn, boolean mayUseDebugCommands, boolean builtJar) {
-        return debugModeOn && (mayUseDebugCommands || !builtJar);
+    public static boolean shows(boolean debugModeOn, boolean builtJar) {
+        return debugModeOn && !builtJar;
     }
 
     /**

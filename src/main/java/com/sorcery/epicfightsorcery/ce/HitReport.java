@@ -25,8 +25,8 @@ import net.minecraft.world.entity.LivingEntity;
  * Two things, both server-side:
  * <ul>
  *   <li>Always: a short line above the hotbar when a charged hit lands, with the damage and how
- *       much of it the Focus added. It is a stand-in until the presentation side gives a
- *       charged hit its own flash, sound and particles.</li>
+ *       much of it the Focus added. It is a stand-in until a charged hit has its own
+ *       flash, sound and particles.</li>
  *   <li>For a player with debug mode on: one line in the fight log ({@code fightlog/FightLog})
  *       for every melee hit dealt, charged or not, and for every hit taken. Nothing goes to the
  *       chat (the author's request of 2026-12-22).</li>
@@ -121,16 +121,15 @@ public final class HitReport {
             ceBefore, ceAfter, player.level().getGameTime())));
 
         if (charged != null) {
-            // Temporary stand-in for the presentation side's hit effect.
+            // Temporary stand-in for the hit effect the mod does not have yet.
             ChargeEffects.chargedHit(target, charged.focusSpent());
             // "true" puts the line above the hotbar instead of into the chat. A fist spends
-            // Focus only when Divergent Fist fires, and then the punch itself gets nothing from
-            // it: the line says where the Focus went instead of showing "+0.0".
-            player.displayClientMessage(charged.carrier() == CeModel.Carrier.FIST
-                ? Component.translatable("message.epicfight_sorcery.charged_fist",
-                    oneDecimal(damage), percent(charged.focusSpent()))
-                : Component.translatable("message.epicfight_sorcery.charged_hit",
+            // Focus only when Divergent Fist fires; that punch's line is written there
+            // (technique/DivergentFist.landed), which knows whether an impact follows.
+            if (charged.carrier() != CeModel.Carrier.FIST) {
+                player.displayClientMessage(Component.translatable("message.epicfight_sorcery.charged_hit",
                     oneDecimal(damage), oneDecimal(charged.extraDamage()), percent(charged.focusSpent())), true);
+            }
         }
 
         // Asked first: the clip's name is read from Epic Fight, which nobody else needs to pay for.

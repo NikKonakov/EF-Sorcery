@@ -11,7 +11,6 @@ import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
-import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
