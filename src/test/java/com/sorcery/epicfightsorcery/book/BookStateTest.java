@@ -8,11 +8,13 @@ import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryView;
-import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.feat.Feat;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
@@ -24,6 +26,26 @@ class BookStateTest {
 
     private static final ResourceLocation CE_GUARD_FEAT =
         ResourceLocation.fromNamespaceAndPath("epicfight_sorcery", "ce_guard");
+
+    /**
+     * What the Feats tab lists, in its order: only CE Guard for now. The feats of CE Rush and Black
+     * Flash wait for their moves, and the four feats of the old technique ladder left the book
+     * with the style ladder (build plan decision 2.15); they stay in the code.
+     */
+    private static final List<ResourceLocation> LISTED = Stream.of(Feats.CE_GUARD).map(Feat::id).toList();
+
+    @Test
+    void theFeatsOfTheOldTechniqueLadderAreNotListedInTheBook() {
+        List<ResourceLocation> listed = bookOf(new SorceryData()).feats().stream().map(BookFeat::id).toList();
+        for (Feat old : Feats.OLD_TECHNIQUE) {
+            assertFalse(listed.contains(old.id()), old.id() + " is listed on the Feats tab");
+        }
+        // Not even for a player who was granted one of them, for example by a command.
+        SorceryData data = new SorceryData();
+        data.awaken();
+        Feats.award(data, Feats.SPARK);
+        assertEquals(LISTED, bookOf(data).feats().stream().map(BookFeat::id).toList());
+    }
 
     /** What the player's own client would show for this data. */
     private static BookState bookOf(SorceryData data) {
@@ -38,10 +60,34 @@ class BookStateTest {
         assertFalse(book.pathChosen());
         assertFalse(book.isSorcerer());
         assertTrue(book.ceSteps().isEmpty());
-        assertEquals(TechniqueStage.NONE, book.stage());
-        assertEquals(Feats.ALL.size(), book.feats().size());
+        assertEquals(LISTED.size(), book.feats().size());
         assertEquals(0, book.doneFeatCount());
         assertTrue(book.hasNew(), "a new player gets the \"!\" icon until they open the book once");
+    }
+
+    @Test
+    void theBookOfAPlayerNothingIsKnownAboutHasNoStyleNumbers() {
+        assertEquals(StyleProgress.EMPTY, BookState.fromView(SorceryView.DEFAULT).style());
+        assertEquals(StyleProgress.EMPTY, BookState.EMPTY.style());
+        // What other players' clients get has no progress part, so no numbers either.
+        SorceryData echo = new SorceryData();
+        echo.awaken();
+        echo.setStyleStep(StyleStep.ECHO);
+        echo.setStyleCount(3);
+        assertEquals(StyleProgress.EMPTY, BookState.fromView(echo.toView(false)).style());
+    }
+
+    @Test
+    void theBookShowsTheStepAndTheNumbersOfTheNextGoalTheServerSent() {
+        SorceryData data = new SorceryData();
+        data.awaken();
+        data.setStyleStep(StyleStep.ECHO);
+        data.setStyleCount(4);
+        data.setStyleCombatTicks(StyleStep.ECHO, 12 * 60 * 20);
+        // goal 6, 60 combat minutes, and the goals of the later steps stay hidden.
+        BookState book = BookState.fromView(data.toView(true, 6, 60, false));
+        assertEquals(new StyleProgress(1, 4, 6, 12, 60, false), book.style());
+        assertTrue(BookState.fromView(data.toView(true, 6, 60, true)).style().showAll());
     }
 
     @Test
@@ -51,12 +97,11 @@ class BookStateTest {
         assertEquals(BookState.EMPTY.path(), book.path());
         assertEquals(BookState.EMPTY.pathChosen(), book.pathChosen());
         assertEquals(BookState.EMPTY.ceSteps(), book.ceSteps());
-        assertEquals(BookState.EMPTY.stage(), book.stage());
         assertEquals(BookState.EMPTY.hasNew(), book.hasNew());
     }
 
     @Test
-    void anAwakenedSorcererHasReinforcementAndNoStage() {
+    void anAwakenedSorcererHasReinforcement() {
         SorceryData data = new SorceryData();
         data.awaken();
 
@@ -64,12 +109,11 @@ class BookStateTest {
 
         assertTrue(book.isSorcerer());
         assertEquals(Set.of(CeStep.REINFORCEMENT), book.ceSteps());
-        assertEquals(TechniqueStage.NONE, book.stage());
         assertFalse(book.pathChosen(), "awakening is not the book's one-time choice");
     }
 
     @Test
-    void theFeatsTabListsEveryFeatInOrderAndMarksTheDoneOnes() {
+    void theFeatsTabListsTheFeatsInOrderAndMarksTheDoneOnes() {
         SorceryData data = new SorceryData();
         data.grantFeat(CE_GUARD_FEAT);
         // A feat the book does not list, as the test data of SorceryData.debugFill has. It is not shown.
@@ -77,12 +121,24 @@ class BookStateTest {
 
         BookState book = bookOf(data);
 
-        assertEquals(Feats.ALL.size(), book.feats().size());
-        for (int i = 0; i < Feats.ALL.size(); i++) {
-            assertEquals(Feats.ALL.get(i).id(), book.feats().get(i).id());
-        }
+        assertEquals(LISTED, book.feats().stream().map(BookFeat::id).toList());
         assertEquals(1, book.doneFeatCount());
-        assertTrue(book.feats().get(Feats.ids().indexOf(CE_GUARD_FEAT)).done());
+        assertTrue(book.feats().get(LISTED.indexOf(CE_GUARD_FEAT)).done());
+    }
+
+    /** CE Rush and Black Flash are not in the game yet. An operator's command can still give their feats. */
+    @Test
+    void aFeatForAMoveThatIsNotBuiltIsNeitherListedNorCounted() {
+        SorceryData data = new SorceryData();
+        data.awaken();
+        Feats.award(data, Feats.CE_RUSH);
+        Feats.award(data, Feats.BLACK_FLASH);
+
+        BookState book = bookOf(data);
+
+        assertEquals(LISTED, book.feats().stream().map(BookFeat::id).toList());
+        assertEquals(0, book.doneFeatCount());
+        assertTrue(data.getFeats().contains(Feats.CE_RUSH.id()), "the saved data keeps it");
     }
 
     @Test
@@ -96,20 +152,6 @@ class BookStateTest {
 
         data.markBookSeen();
         assertFalse(bookOf(data).hasNew());
-    }
-
-    @Test
-    void theLadderMarksTheStagesUpToTheCurrentOne() {
-        BookState book = new BookState(SorceryPath.SORCERER, false, Set.of(), TechniqueStage.CONTROL, List.of(), false);
-
-        assertFalse(book.hasReached(TechniqueStage.NONE), "the starting stage is never drawn as reached");
-        assertTrue(book.hasReached(TechniqueStage.SPARK));
-        assertTrue(book.hasReached(TechniqueStage.CONTROL));
-        assertFalse(book.hasReached(TechniqueStage.MASTERY));
-        assertFalse(book.hasReached(TechniqueStage.MAXIMUM));
-
-        BookState fresh = new BookState(SorceryPath.SORCERER, false, Set.of(), TechniqueStage.NONE, List.of(), false);
-        assertFalse(fresh.hasReached(TechniqueStage.SPARK));
     }
 
     @Test
@@ -130,7 +172,7 @@ class BookStateTest {
     @Test
     void aSnapshotDoesNotChangeWhenTheSetItWasBuiltFromChanges() {
         Set<CeStep> steps = EnumSet.of(CeStep.REINFORCEMENT);
-        BookState book = new BookState(SorceryPath.SORCERER, true, steps, TechniqueStage.NONE, List.of(), false);
+        BookState book = new BookState(SorceryPath.SORCERER, true, steps, StyleProgress.EMPTY, List.of(), false);
 
         steps.add(CeStep.CE_GUARD);
 

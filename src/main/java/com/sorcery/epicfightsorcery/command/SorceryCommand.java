@@ -76,6 +76,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery debug guard [player]                     can the player block now, and will CE Guard pay
  * /sorcery debug dummy [player]                     a training dummy in front of the player
  * /sorcery debug dummy remove [player]              removes the training dummies within 64 blocks of the player
+ * /sorcery debug dummy mortal|cursed [player]       a dummy that can die and comes back; kills on it count for the steps
  * /sorcery debug steps [player]                     the book shows the goal of every step of the style ladder; again to hide them
  * </pre>
  * Every subcommand needs permission level 2, the level of a singleplayer world with cheats on
@@ -214,6 +215,8 @@ public final class SorceryCommand {
                 .then(targeted(Commands.literal("off"), SorceryCommand::debugOff))
                 .then(targeted(Commands.literal("guard"), SorceryCommand::debugGuard))
                 .then(targeted(Commands.literal("dummy"), SorceryCommand::debugDummy)
+                    .then(targeted(Commands.literal("mortal"), SorceryCommand::debugDummyMortal))
+                    .then(targeted(Commands.literal("cursed"), SorceryCommand::debugDummyCursed))
                     .then(targeted(Commands.literal("remove"), SorceryCommand::debugDummyRemove)))
                 .then(targeted(Commands.literal("steps"), SorceryCommand::debugSteps)));
         }
@@ -260,7 +263,7 @@ public final class SorceryCommand {
         lines.add("/sorcery path <human|sorcerer> [player]: the path");
         lines.add("/sorcery config: every number of the mod; config profile <balanced|canon> switches the balance profile");
         if (debugIsRegistered()) {
-            lines.add("Development run only: /sorcery debug on|off|guard|dummy|dummy remove|steps");
+            lines.add("Development run only: /sorcery debug on|off|guard|dummy|dummy mortal|dummy cursed|dummy remove|steps");
         }
         tell(context, String.join("\n", lines));
         return 1;
@@ -567,14 +570,43 @@ public final class SorceryCommand {
             return fail(context, "A training dummy cannot stand on Peaceful difficulty: Minecraft removes it at once. "
                 + "Use /difficulty easy first.");
         }
-        if (TrainingDummy.spawnInFrontOf(target) == null) {
+        if (TrainingDummy.spawnInFrontOf(target, TrainingDummy.Kind.ENDLESS) == null) {
             tell(context, "No training dummy could be placed in front of " + name(target) + ".");
             return 0;
         }
         say(context, "A training dummy stands in front of " + name(target) + ". It never moves, attacks or dies. "
             + "The fight log on your screen shows every hit on it, and how long each stun lasted (stuns that overlap are "
             + "counted as one, so punch once and wait to measure one). It never attacks, so no \"real fight\" starts on it and no feat is earned: "
-            + "so no step of the style ladder is earned on it either; set one with /sorcery stage echo. "
+            + "so no step of the style ladder is earned on it either; for that use /sorcery debug dummy mortal, or set a step "
+            + "with /sorcery stage echo. Remove it with /sorcery debug dummy remove.");
+        return 1;
+    }
+
+    private static int debugDummyMortal(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        return debugDummyThatDies(context, target, TrainingDummy.Kind.MORTAL);
+    }
+
+    private static int debugDummyCursed(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        return debugDummyThatDies(context, target, TrainingDummy.Kind.CURSED);
+    }
+
+    /** The dummy that can die (the author's request of 2026-12-22): the steps of the style ladder can be earned on it. */
+    private static int debugDummyThatDies(CommandContext<CommandSourceStack> context, ServerPlayer target, TrainingDummy.Kind kind) {
+        if (target.serverLevel().getDifficulty() == Difficulty.PEACEFUL) {
+            return fail(context, "A training dummy cannot stand on Peaceful difficulty: Minecraft removes it at once. "
+                + "Use /difficulty easy first.");
+        }
+        net.minecraft.world.entity.monster.Husk dummy = TrainingDummy.spawnInFrontOf(target, kind);
+        if (dummy == null) {
+            tell(context, "No training dummy could be placed in front of " + name(target) + ".");
+            return 0;
+        }
+        String what = kind == TrainingDummy.Kind.CURSED ? "A Cursed dummy that can die" : "A dummy that can die";
+        say(context, what + " stands in front of " + name(target) + ", with " + oneDecimal(dummy.getMaxHealth())
+            + " health. It never moves or attacks. Your hit on it starts a real fight with it, so hits and kills on it count "
+            + "for the steps of the style ladder"
+            + (kind == TrainingDummy.Kind.CURSED ? ", also the clean kill of a Cursed mob that Mastery asks for" : "")
+            + "; not in creative mode. " + (TrainingDummy.RESPAWN_TICKS / 20) + " seconds after it dies a new one stands at the same place. "
             + "Remove it with /sorcery debug dummy remove.");
         return 1;
     }

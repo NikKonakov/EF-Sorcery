@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.client.ui.UiTheme;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -113,9 +114,9 @@ public final class CeHud {
 
         // The reserve mark: one light pixel in the top and one in the bottom of the frame, so
         // neither the fill nor the label hides it.
-        int markColumn = CeHudLayout.reserveMarkColumn(reserve, capacity, innerWidth);
-        if (markColumn > 0) {
-            int markX = x + 1 + markColumn;
+        int reserveColumn = CeHudLayout.reserveMarkColumn(reserve, capacity, innerWidth);
+        if (reserveColumn > 0) {
+            int markX = x + 1 + reserveColumn;
             graphics.fill(markX, ceY, markX + 1, ceY + 1, RESERVE_MARK_COLOR);
             graphics.fill(markX, ceY + CeHudLayout.BAR_HEIGHT - 1, markX + 1, ceY + CeHudLayout.BAR_HEIGHT, RESERVE_MARK_COLOR);
         }
@@ -129,6 +130,13 @@ public final class CeHud {
         int focusY = CeHudLayout.BAR_HEIGHT;
         int focusFilled = CeHudLayout.filledPixels(view.focus(), innerWidth);
         drawBar(graphics, x, focusY, width, focusFilled, focusFilled == innerWidth ? FOCUS_FULL_COLOR : FOCUS_COLOR);
+        // One part for each second impact a full Focus holds at the player's step of the style
+        // ladder: the marks show how much one punch takes. Drawn over the fill, under the label.
+        int focusParts = configReady ? StyleLadderRules.impacts(view.styleStep(), SorceryConfig.styleLadderTuning()) : 1;
+        for (int markColumn : CeHudLayout.focusPartMarks(focusParts, innerWidth)) {
+            int markX = x + 1 + markColumn;
+            graphics.fill(markX, focusY + 1, markX + 1, focusY + CeHudLayout.BAR_HEIGHT - 1, FRAME_COLOR);
+        }
 
         Component focusLabel = Component.translatable("hud.epicfight_sorcery.focus", CeHudLayout.percent(view.focus()));
         drawLabel(graphics, minecraft.font, focusLabel, x, focusY, width);

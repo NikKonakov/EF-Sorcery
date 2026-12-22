@@ -16,11 +16,11 @@ v0.1 is a player-versus-environment (PvE) release with two paths, Sorcerer and H
 | Feature | What it does |
 |---|---|
 | **Cursed energy (CE)** | Earned in real fights, not by standing still. Charge it into the Focus while you move, then spend it all on one hit, a guard or a rush |
-| **Divergent Fist** | A Sorcerer's bare hands get their own moveset. A hit lands twice: the punch, then a delayed cursed-energy impact. It grows through four stages: Spark, Control, Mastery and Maximum |
+| **Divergent Fist** | A Sorcerer's bare hands get their own moveset. A hit lands twice: the punch, then a delayed cursed-energy impact. It grows through the four steps of the style ladder: Lag, Echo, Rhythm and Mastery, one more impact per charge at each |
 | **Black Flash and the Zone** | Keep a clean rhythm of hits to fill Flow, and the next Divergent Fist hit becomes a Black Flash. It opens the Zone, where hits on a timing ring chain more Black Flashes |
 | **Cursed mobs and relics** | Rare cursed variants of hostile mobs, each dropping one Cursed Relic |
 | **Awakening** | A Human who eats a relic and wins a close fight awakens as a Sorcerer |
-| **Sorcery book** | One screen for your path, CE, technique and feats |
+| **Sorcery book** | One screen for your path, CE, fighting style and feats |
 
 Progress comes from feats in real fights, so AFK farms earn nothing. Every number lives in a config file.
 
@@ -31,7 +31,7 @@ Progress comes from feats in real fights, so AFK farms earn nothing. Every numbe
 | M0 Finish setup | Clean repo, pre-coding checks, the repo set up for AI agents |
 | M1 Foundation | Player data, sync, debug commands, config, first Black Flash effect |
 | M2 Fight rules and CE | Combat tracker, feats, CE gain, Focus and charged hit |
-| M3 Divergent Fist | Bare-hand moveset, delayed second impact, Spark stage |
+| M3 Divergent Fist | Bare-hand moveset, delayed second impact, the four steps of the style ladder |
 | M4 Black Flash and Zone | Flow meter, Black Flash, Zone and timing ring |
 | M5 World and awakening | Cursed mobs, relics, the awakening |
 | M6 CE moves and ladder | CE Guard, CE Rush, Control, Mastery and Maximum |
@@ -93,7 +93,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── SorcerySkillSlots.java       # custom Epic Fight skill slots
 ├── SorcerySkillCategories.java  # custom Epic Fight skill categories
 ├── SorceryPlayerDataSetup.java  # registers player data, config and the command
-├── SorceryFightSetup.java       # registers the fight rules: cursed energy, combat, feats, the technique
+├── SorceryFightSetup.java       # registers the fight rules: cursed energy, combat, feats, Divergent Fist, the style ladder
 ├── data/                        # player data: path, cursed energy, progress, meters
 ├── network/                     # the packets that send player data to clients
 ├── config/                      # every tunable number (server config) and the balance profiles
@@ -101,11 +101,11 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── ce/                          # cursed energy and the Focus: gain, charge, hold, the charged hit
 ├── combat/                      # what counts as a real fight; stuns
 ├── feat/                        # feats: the registry and how one is earned
-├── technique/                   # Divergent Fist: when it fires and its second impact
-├── fist/                        # a Sorcerer's bare hands and the fighting styles
+├── technique/                   # Divergent Fist: when a punch fires it, what it takes from the Focus, its second impact
+├── fist/                        # a Sorcerer's bare hands: the fighting styles and the style ladder (Lag, Echo, Rhythm, Mastery)
 ├── cemoves/                     # CE Guard and the bare-hand guard
 ├── stance/                      # the battle-mode stance
-├── dummy/                       # the training dummy of the development run
+├── dummy/                       # the training dummies of the development run: the endless one and the two that can die
 ├── testui/                      # debug mode and the test panel's rows (server side)
 ├── fightlog/                    # the fight log: what a fight did, on the HUD and in a file, debug mode only
 ├── mixin/                       # the few changes made inside Epic Fight's own classes
@@ -114,8 +114,9 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── entity/                      # the Cursed mobs
 ├── world/                       # natural spawning of Cursed mobs, set-up of milestone M5
 ├── awakening/                   # the awakening kill and Reinforcement
-├── client/                      # client-only code: book screen, mob renderers, HUD (hud/), test panel,
-│                                #   fight log and the F7 screen (testui/), the settings screen of /sorcery config
+├── client/                      # client-only code: book screen, mob renderers, HUD (hud/), test panel and
+│                                #   fight log (testui/), the settings screen of /sorcery config
+│   └── ui/                      # the interface: UiBuilder, its colors and buttons, the F7 screen
 ├── gametest/                    # tests that run inside a dedicated server (./gradlew runGameTestServer)
 └── registry/                    # animations, movesets, item presets, attachments, items, entities, tags
 src/test/java/                   # unit tests, run by ./gradlew build
@@ -130,6 +131,36 @@ tools/                           # animation and texture scripts
 build.gradle.kts                 # ModDevGradle build script
 gradle.properties                # mod id, version and dependency versions
 ```
+
+## Adding an element to the interface
+
+Everything the mod shows over the game is made with one class, `client/ui/UiBuilder`. You say what the element is; moving, sizing, hiding, resetting and saving come with it. The player does all of that on the "Arrange the interface" screen (F7, changeable under Options > Controls).
+
+1. Declare it, in the constructor of a client-only `@Mod` class such as `client/hud/SorceryHudClient`:
+
+   ```java
+   UiBuilder.element("zone_timer")
+       .name("ui.epicfight_sorcery.zone_timer")
+       .about("ui.epicfight_sorcery.zone_timer.about")
+       .size(80, 12)                          // GUI pixels
+       .place(UiPlace.topRight(4, 4))         // while the player has not moved it
+       .shownWhen(ZoneTimer::isRunning)
+       .draw(ZoneTimer::draw)                 // draws from 0, 0
+       .register();
+   ```
+
+2. Add the two texts to `en_us.json`: a name of two or three words and a description of about 25 letters.
+3. Start the game and press F7. The new element is in the list. While the game does not show it, the screen draws a sample.
+
+Colors, frames and the look of buttons are in `UiTheme`, the signs on buttons in `UiIcon`. A change there changes every screen built on them.
+
+| Need | Call |
+|---|---|
+| A size that depends on a text or the screen | `.size(screen -> new UiSize(...))` |
+| Drawn right after a layer of the game, not on top of everything | `.above(VanillaGuiLayers.HOTBAR)` |
+| Covers the whole screen, can only be hidden | `.wholeScreen()` instead of a size and a place |
+| Smaller or larger limits than 30% to 150% | `.sizeLimits(0.8F, 1.2F)` |
+| Steps aside for the F3 screen | `.stepsAsideForF3()` |
 
 ## History
 

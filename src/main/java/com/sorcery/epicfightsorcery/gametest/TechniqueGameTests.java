@@ -25,6 +25,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryTags;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
@@ -33,6 +34,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -44,6 +46,7 @@ import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -403,6 +406,72 @@ public final class TechniqueGameTests {
             data.reset();
             helper.succeed();
         });
+    }
+
+    /**
+     * The dummy that can die ({@code /sorcery debug dummy mortal}, the author's request of
+     * 2026-12-22): it has a husk's ordinary health, a player's hit on it opens a real fight
+     * although it never attacks, a kill of it by the second impact counts toward Echo, and
+     * three seconds after its death a new one stands at the same place. The three seconds
+     * "pass" by handing the respawn list a later tick.
+     */
+    @GameTest(template = "empty")
+    public static void theMortalDummyDiesCountsForTheStepsAndComesBack(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-mortal-dummy-test");
+        SorceryData data = SorceryPlayers.get(player);
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        Vec3 feet = helper.absoluteVec(new Vec3(1.5, 1.0, 1.5));
+        AABB around = AABB.ofSize(feet, 2.0, 2.0, 2.0);
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+
+        Husk dummy = TrainingDummy.spawn(level, feet, 0.0F, TrainingDummy.Kind.MORTAL);
+        helper.assertTrue(dummy != null && TrainingDummy.isDummy(dummy) && TrainingDummy.isMortal(dummy), "no mortal dummy was made");
+        helper.assertTrue(dummy.isNoAi(), "the mortal dummy can still act");
+        helper.assertTrue(dummy.getMaxHealth() <= 40.0F, "the mortal dummy has the endless dummy's health: " + dummy.getMaxHealth());
+        // The Cursed one is a Cursed mob, which is what Mastery asks for.
+        Husk cursed = TrainingDummy.spawn(level, feet.add(0.0, 0.0, 1.0), 0.0F, TrainingDummy.Kind.CURSED);
+        helper.assertTrue(cursed != null && TrainingDummy.isMortal(cursed) && cursed.getType().is(SorceryTags.CURSED_MOBS),
+            "the Cursed dummy is not a Cursed mob that can die");
+        cursed.discard();
+
+        data.awaken();
+        data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
+        helper.assertTrue(!FeatGrants.counts(player, dummy), "a dummy nobody has hit already counts as a real fight");
+
+        // The player's punch: the dummy never attacked, and still the fight is open now.
+        float full = dummy.getHealth();
+        dummy.hurt(player.damageSources().playerAttack(player), 2.0F);
+        helper.assertTrue(dummy.getHealth() < full, "the player's hit took no health from the mortal dummy");
+        helper.assertTrue(FeatGrants.mayEarn(player) && FeatGrants.counts(player, dummy),
+            "the player's hit on a mortal dummy did not open a real fight (creative mode or peaceful?)");
+
+        if (fullImpact(StyleStep.LAG) >= 2.0F) {
+            int before = data.getStyleCount();
+            dummy.setHealth(1.0F);
+            dummy.invulnerableTime = 0;
+            DivergentFist.Impact impact = DivergentFist.strike(player, dummy, StyleStep.LAG, 1.0F);
+            helper.assertTrue(impact.killed() && !dummy.isAlive(), "the second impact did not kill a mortal dummy with 1 health");
+            helper.assertTrue(data.getStyleCount() == before + 1 || data.getStyleStep() == StyleStep.ECHO,
+                "the kill of a mortal dummy did not count toward Echo: count " + data.getStyleCount());
+
+            helper.assertTrue(TrainingDummy.respawnsWaiting() >= 1, "a dead mortal dummy is not due to come back");
+            helper.assertTrue(TrainingDummy.runRespawns(server, server.getTickCount() + TrainingDummy.RESPAWN_TICKS - 1L) == 0,
+                "the mortal dummy came back a tick early");
+            helper.assertTrue(TrainingDummy.runRespawns(server, server.getTickCount() + (long) TrainingDummy.RESPAWN_TICKS) >= 1,
+                "the mortal dummy did not come back after its three seconds");
+            List<Husk> back = level.getEntitiesOfClass(Husk.class, around, husk -> husk.isAlive() && TrainingDummy.isMortal(husk));
+            helper.assertTrue(back.size() == 1, back.size() + " living mortal dummies stand at the place of the dead one");
+            helper.assertTrue(back.get(0).getHealth() == back.get(0).getMaxHealth() && back.get(0).position().distanceTo(feet) < 0.01,
+                "the new mortal dummy is not at full health at the old place");
+        }
+
+        TrainingDummy.removeNear(level, feet, 4.0);
+        helper.assertTrue(level.getEntitiesOfClass(Husk.class, around, TrainingDummy::isDummy).stream().noneMatch(Husk::isAlive),
+            "a removed mortal dummy is still in the world");
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        data.reset();
+        helper.succeed();
     }
 
     /**
