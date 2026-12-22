@@ -647,35 +647,53 @@ public final class TechniqueGameTests {
     /**
      * A player who dies while a second impact is on its way gets nothing of it after the
      * respawn: the respawned player is handed neither the impact nor the Focus (roadmap
-     * question 85). The game's respawn is not played here; the test calls what the respawn calls.
+     * question 85). The trap: the game gives the respawned player the id of the dead one, and
+     * two entities with the same id are equal, so a map keyed by the player hands the new
+     * player the dead one's entry. The game's respawn is not played here. A second stand-in
+     * player gets the first one's id, which is what the respawn does; the test first shows the
+     * trap, then that {@code forgetAfterDeath} with the dead player closes it.
      */
     @GameTest(template = "empty")
     public static void aDeathForgetsTheSecondImpactOnItsWay(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-impact-death-test");
-        SorceryData data = SorceryPlayers.get(player);
+        ServerPlayer dead = testPlayer(helper, "sorcery-impact-death-test");
+        ServerPlayer respawned = testPlayer(helper, "sorcery-impact-respawn-test");
+        SorceryData data = SorceryPlayers.get(dead);
+        SorceryData respawnedData = SorceryPlayers.get(respawned);
         DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
         data.awaken();
         data.setTechniqueStage(TechniqueStage.SPARK);
         data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
+        respawnedData.awaken();
 
         data.setFocus(1.0F);
-        FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
-        DivergentFist.landed(player, zombie, 3.0F);
-        helper.assertTrue(DivergentFist.waiting(player) == 1, "a full-Focus fist hit at Spark scheduled no second impact");
-        float focusAfterPunch = data.getFocus();
+        FocusCharge.spendOnHit(dead, zombie, ItemStack.EMPTY);
+        DivergentFist.landed(dead, zombie, 3.0F);
+        helper.assertTrue(DivergentFist.waiting(dead) == 1, "a full-Focus fist hit at Spark scheduled no second impact");
         float healthBefore = zombie.getHealth();
+        float respawnedFocusBefore = respawnedData.getFocus();
 
-        DivergentFist.forgetAfterDeath(player);
-        helper.assertTrue(DivergentFist.waiting(player) == 0, "a second impact is still waiting after the player's death");
-        long due = helper.getLevel().getGameTime() + DivergentFistRules.delayTicks(tuning);
-        helper.assertTrue(DivergentFist.runDue(player, due) == 0, "a second impact fell due after the player's death");
-        helper.assertTrue(zombie.getHealth() == healthBefore, "a second impact hit the zombie after the player's death");
-        helper.assertTrue(data.getFocus() == focusAfterPunch,
-            "the Focus changed after the player's death, from " + focusAfterPunch + " to " + data.getFocus());
+        int ownId = respawned.getId();
+        respawned.setId(dead.getId());
+        try {
+            helper.assertTrue(DivergentFist.waiting(respawned) == 1,
+                "a player with the dead player's id is not handed its waiting impact: the trap this test is about has changed");
+
+            DivergentFist.forgetAfterDeath(dead);
+            helper.assertTrue(DivergentFist.waiting(respawned) == 0, "a second impact is still waiting for the respawned player");
+            long due = helper.getLevel().getGameTime() + DivergentFistRules.delayTicks(tuning);
+            helper.assertTrue(DivergentFist.runDue(respawned, due) == 0, "a second impact fell due for the respawned player");
+            helper.assertTrue(zombie.getHealth() == healthBefore, "a second impact hit the zombie after the player's death");
+            helper.assertTrue(respawnedData.getFocus() == respawnedFocusBefore,
+                "the respawned player got Focus from the dead player's punch: " + respawnedData.getFocus());
+        } finally {
+            // The stand-in players are shared by the server's tests; this one gets its own id back.
+            respawned.setId(ownId);
+        }
 
         zombie.discard();
         data.reset();
+        respawnedData.reset();
         helper.succeed();
     }
 

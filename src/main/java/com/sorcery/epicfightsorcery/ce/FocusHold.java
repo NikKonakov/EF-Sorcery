@@ -7,9 +7,9 @@ package com.sorcery.epicfightsorcery.ce;
  * command.
  * <p>
  * Plain Java with no Minecraft import, so {@code FocusHoldTest} proves it without a game.
- * {@link FocusCharge} keeps one per player. It is not saved: after a relog or a respawn the hold
- * starts again when the Focus is first looked at, which only ever gives a player a little more
- * time.
+ * {@link FocusCharge} keeps one per player. It is not saved: after a relog the hold starts again when the
+ * Focus is first looked at, which only ever gives a player a little more time. A respawn starts
+ * with an empty Focus, and the next charge starts a new hold.
  */
 public final class FocusHold {
 

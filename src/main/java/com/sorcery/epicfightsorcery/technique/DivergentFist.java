@@ -307,12 +307,12 @@ public final class DivergentFist {
             // itself. The Focus it took would be burnt for nothing, so it goes back (the same
             // reason as for a punch that does not fire; roadmap question 83).
             boolean punchKilled = damage > 0.0F;
-            giveFocusBack(player, armed.focusSpent());
+            float back = giveFocusBack(player, armed.focusSpent());
             // "true" puts the line above the hotbar instead of into the chat.
             player.displayClientMessage(Component.translatable("message.epicfight_sorcery.charged_fist_kept",
                 DivergentFistText.oneDecimal(damage)), true);
             FightLog.add(player, FightLogText.techniqueNoImpact(punchKilled),
-                "Focus given back: " + DivergentFistText.percent(armed.focusSpent()) + "%.");
+                "Focus given back: " + DivergentFistText.percent(back) + "%.");
             if (punchKilled) {
                 checkControlGate(player);
             }
@@ -347,9 +347,9 @@ public final class DivergentFist {
             // far as taking the Focus, so nothing should be left here. If something is, no
             // impact follows and the Focus goes back.
             ARMED.remove(player);
-            giveFocusBack(player, armed.focusSpent());
+            float back = giveFocusBack(player, armed.focusSpent());
             FightLog.add(player, FightLogText.techniqueNoImpact(false),
-                "The punch never landed. Focus given back: " + DivergentFistText.percent(armed.focusSpent()) + "%.");
+                "The punch never landed. Focus given back: " + DivergentFistText.percent(back) + "%.");
         }
         if (!WAITING.isEmpty()) {
             runDue(player, now);
@@ -361,8 +361,17 @@ public final class DivergentFist {
      * one comes back from the End. Only the first is a death.
      */
     private static void onClone(PlayerEvent.Clone event) {
-        if (event.isWasDeath() && event.getEntity() instanceof ServerPlayer player) {
-            forgetAfterDeath(player);
+        if (!event.isWasDeath()) {
+            return;
+        }
+        // The dead player is the very object the maps were filled with, so removing by it always
+        // finds the entry. The new player is asked too: whether it already carries the dead
+        // one's id when this event fires is the game's business, and may change.
+        if (event.getOriginal() instanceof ServerPlayer dead) {
+            forgetAfterDeath(dead);
+        }
+        if (event.getEntity() instanceof ServerPlayer respawned) {
+            forgetAfterDeath(respawned);
         }
     }
 
