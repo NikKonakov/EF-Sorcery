@@ -3,7 +3,9 @@
   "epicfight.skill_slot.sorcery_identity": "Sorcery Identity",
   "epicfight.skill_slot.sorcery_ce_infuse": "Cursed Energy Infusion",
   "skill.epicfight_sorcery.category.sorcery_technique": "Sorcery Technique",
+  "creative_tab.epicfight_sorcery.items": "Epic Fight: Sorcery",
   "item.epicfight_sorcery.sorcery_book": "Sorcery Book",
+  "item.epicfight_sorcery.sorcery_book.tooltip": "Right-click to open. The key %s opens it too, without the item.",
   "item.epicfight_sorcery.cursed_relic": "Cursed Relic",
   "item.epicfight_sorcery.cursed_relic.tooltip": "A Human can eat it, once. A Sorcerer cannot.",
 

@@ -98,13 +98,13 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── config/                      # every tunable number (server config)
 ├── command/                     # the /sorcery admin and debug command
 ├── book/                        # the Sorcery book: path choice rule, what the tabs show
-├── item/                        # the Cursed Relic
+├── item/                        # the Cursed Relic, the Sorcery Book as an item
 ├── entity/                      # the Cursed mobs
 ├── world/                       # natural spawning of Cursed mobs, set-up of milestone M5
 ├── awakening/                   # the awakening kill and Reinforcement
 ├── client/                      # client-only code: book screen, mob renderers, /sorceryview
 ├── gametest/                    # tests that run inside a dedicated server (./gradlew runGameTestServer)
-└── registry/                    # animations, movesets, item presets, attachments, items, entities, tags
+└── registry/                    # animations, movesets, item presets, attachments, items, the creative tab, entities, tags
 src/test/java/                   # unit tests, run by ./gradlew build
 src/main/resources/
 ├── META-INF/neoforge.mods.toml  # mod metadata and dependencies

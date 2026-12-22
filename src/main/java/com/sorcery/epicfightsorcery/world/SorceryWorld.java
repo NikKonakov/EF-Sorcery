@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.world;
 
 import com.sorcery.epicfightsorcery.awakening.Awakening;
 import com.sorcery.epicfightsorcery.awakening.Reinforcement;
+import com.sorcery.epicfightsorcery.registry.SorceryCreativeTabs;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorceryItems;
 import net.neoforged.bus.api.EventPriority;
@@ -25,6 +26,7 @@ public final class SorceryWorld {
         // The mod event bus carries start-up events such as registration.
         SorceryItems.REGISTRY.register(modEventBus);
         modEventBus.addListener(SorceryItems::addToCreativeTabs);
+        SorceryCreativeTabs.REGISTRY.register(modEventBus);
         SorceryEntities.REGISTRY.register(modEventBus);
         modEventBus.addListener(SorceryEntities::createAttributes);
         modEventBus.addListener(SorceryEntities::registerArmatures);

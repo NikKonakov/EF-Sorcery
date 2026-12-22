@@ -165,6 +165,12 @@ The test panel keeps its GameTests in `gametest/TestUiGameTests.java`:
 
 The panel's plain rules have unit tests: `TestPanelTest` (rows, what is cut and how the panel says so, columns, and that the panel is drawn smaller until it keeps to half the screen's width), `TestUiRulesTest` (when it is on and how often it is sent), `TestPanelPayloadTest` (the packet) and `HudSpotsTest` (a place is the gap to the nearest edges, it stays on screen at any window size, a part that grows keeps its corner, and the text of the file reads back). What nobody checks automatically: the drawing, the dragging with the mouse, the F7 key, and the reading and writing of the file on disk, which need a client; and the server's sending of the panel (at once to a new client, then five times a second, "off" once, nothing while debug mode is off), which needs a connected player. Nothing fails when a new saved field gets no row on the panel: that is the reviewer's check.
 
+The mod's items keep their GameTests in `gametest/ItemGameTests.java`:
+
+- `theModsTabHoldsEveryItem`: every registered item is in the mod's own creative tab, and still in its vanilla tab.
+- `aBookAndASpiderEyeMakeTheSorceryBook`: the running server accepted the recipe and the advancement that shows it in the recipe book.
+- `usingTheBookOnAServerKeepsIt`: a right click with the Sorcery Book on a dedicated server uses nothing up and does not crash. That the screen opens is a check in game.
+
 A test that needs a player uses NeoForge's fake player (`testPlayer` in that class): a real server-side player object with no client behind it.
 
 ## 7. AI review and other options
