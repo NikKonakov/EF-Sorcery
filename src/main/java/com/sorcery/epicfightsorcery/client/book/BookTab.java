@@ -1,13 +1,18 @@
 package com.sorcery.epicfightsorcery.client.book;
 
+import java.util.Optional;
+
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import net.minecraft.resources.ResourceLocation;
 
-/** The four tabs of the book, left to right (design doc section 11). */
+/** The five tabs of the book, left to right (design doc section 11; Style since December 2026). */
 public enum BookTab {
 
     PATH("path"),
     CE("ce"),
+    /** Divergent Fist and its steps. */
+    STYLE("style"),
+    /** Innate techniques. A locked page in this version. */
     TECHNIQUE("technique"),
     FEATS("feats");
 
@@ -20,8 +25,9 @@ public enum BookTab {
         this.sprite = ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "book/tab_" + id);
     }
 
-    public ResourceLocation sprite() {
-        return this.sprite;
+    /** The tab's picture. The Style tab has none yet and shows {@link PixelIcon#STEPS}. */
+    public Optional<ResourceLocation> sprite() {
+        return this == STYLE ? Optional.empty() : Optional.of(this.sprite);
     }
 
     public String titleKey() {

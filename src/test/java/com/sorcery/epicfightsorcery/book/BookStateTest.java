@@ -8,7 +8,6 @@ import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryView;
-import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import java.util.EnumSet;
 import java.util.List;
@@ -38,7 +37,6 @@ class BookStateTest {
         assertFalse(book.pathChosen());
         assertFalse(book.isSorcerer());
         assertTrue(book.ceSteps().isEmpty());
-        assertEquals(TechniqueStage.NONE, book.stage());
         assertEquals(Feats.ALL.size(), book.feats().size());
         assertEquals(0, book.doneFeatCount());
         assertTrue(book.hasNew(), "a new player gets the \"!\" icon until they open the book once");
@@ -51,12 +49,11 @@ class BookStateTest {
         assertEquals(BookState.EMPTY.path(), book.path());
         assertEquals(BookState.EMPTY.pathChosen(), book.pathChosen());
         assertEquals(BookState.EMPTY.ceSteps(), book.ceSteps());
-        assertEquals(BookState.EMPTY.stage(), book.stage());
         assertEquals(BookState.EMPTY.hasNew(), book.hasNew());
     }
 
     @Test
-    void anAwakenedSorcererHasReinforcementAndNoStage() {
+    void anAwakenedSorcererHasReinforcement() {
         SorceryData data = new SorceryData();
         data.awaken();
 
@@ -64,7 +61,6 @@ class BookStateTest {
 
         assertTrue(book.isSorcerer());
         assertEquals(Set.of(CeStep.REINFORCEMENT), book.ceSteps());
-        assertEquals(TechniqueStage.NONE, book.stage());
         assertFalse(book.pathChosen(), "awakening is not the book's one-time choice");
     }
 
@@ -99,20 +95,6 @@ class BookStateTest {
     }
 
     @Test
-    void theLadderMarksTheStagesUpToTheCurrentOne() {
-        BookState book = new BookState(SorceryPath.SORCERER, false, Set.of(), TechniqueStage.CONTROL, List.of(), false);
-
-        assertFalse(book.hasReached(TechniqueStage.NONE), "the starting stage is never drawn as reached");
-        assertTrue(book.hasReached(TechniqueStage.SPARK));
-        assertTrue(book.hasReached(TechniqueStage.CONTROL));
-        assertFalse(book.hasReached(TechniqueStage.MASTERY));
-        assertFalse(book.hasReached(TechniqueStage.MAXIMUM));
-
-        BookState fresh = new BookState(SorceryPath.SORCERER, false, Set.of(), TechniqueStage.NONE, List.of(), false);
-        assertFalse(fresh.hasReached(TechniqueStage.SPARK));
-    }
-
-    @Test
     void whatOtherPlayersGetCarriesNoProgress() {
         SorceryData data = new SorceryData();
         data.debugFill();
@@ -130,7 +112,7 @@ class BookStateTest {
     @Test
     void aSnapshotDoesNotChangeWhenTheSetItWasBuiltFromChanges() {
         Set<CeStep> steps = EnumSet.of(CeStep.REINFORCEMENT);
-        BookState book = new BookState(SorceryPath.SORCERER, true, steps, TechniqueStage.NONE, List.of(), false);
+        BookState book = new BookState(SorceryPath.SORCERER, true, steps, StyleProgress.EMPTY, List.of(), false);
 
         steps.add(CeStep.CE_GUARD);
 

@@ -1,5 +1,7 @@
 package com.sorcery.epicfightsorcery.book;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -53,6 +55,19 @@ class BookLangTest {
         for (TechniqueStats.Stat stat : TechniqueStats.DIVERGENT_FIST) {
             keys.add(stat.nameKey());
         }
+        for (BookStep step : StylePage.LADDER) {
+            // The ??? line has no name and no goal, and so no text that could give one away.
+            if (!step.nameless()) {
+                keys.add(step.nameKey());
+                keys.add(step.descriptionKey());
+            }
+            if (step.hasGoal()) {
+                keys.add(step.goalKey());
+            }
+        }
+        for (StyleRow.State state : StyleRow.State.values()) {
+            keys.add(state.key());
+        }
         for (Feat feat : Feats.ALL) {
             // The book builds its keys from the id (BookFeat); the toast uses the feat's own. Both must exist.
             BookFeat line = new BookFeat(feat.id(), true);
@@ -65,7 +80,7 @@ class BookLangTest {
         for (RelicOutcome outcome : RelicOutcome.values()) {
             keys.add(outcome.messageKey());
         }
-        for (String tab : List.of("path", "ce", "technique", "feats")) {
+        for (String tab : List.of("path", "ce", "style", "technique", "feats")) {
             // The same keys client/book/BookTab builds. That class is client code, so it is not used here.
             keys.add("book.epicfight_sorcery.tab." + tab);
             keys.add("book.epicfight_sorcery.tab." + tab + ".hint");
@@ -77,6 +92,28 @@ class BookLangTest {
         JsonObject lang = lang();
         for (String key : keys) {
             assertTrue(lang.has(key), "en_us.json has no text for '" + key + "'");
+        }
+    }
+
+    /** The hint of the next step as a player reads it, built the way the game fills in the %s. */
+    @Test
+    void theNextGoalReadsLikeAQuest() throws IOException {
+        JsonObject lang = lang();
+        StyleRow next = StylePage.rows(new StyleProgress(0, 0, 5, 0, 60, false)).get(1);
+
+        String goal = String.format(lang.get("book.epicfight_sorcery.style.count").getAsString(),
+            lang.get(next.goalKey()).getAsString(), next.count(), next.goal());
+        String minutes = String.format(lang.get("book.epicfight_sorcery.style.minutes").getAsString(),
+            next.minutes(), next.minutesGoal());
+
+        assertEquals("Kills by the second impact: 0 of 5", goal);
+        assertEquals("Or minutes in real fights: 0 of 60", minutes);
+    }
+
+    @Test
+    void theUnknownLineHasNoTexts() throws IOException {
+        for (String key : lang().keySet()) {
+            assertFalse(key.contains("nameless"), key + " would tell what is behind the ??? line");
         }
     }
 }

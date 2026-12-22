@@ -9,7 +9,6 @@ import java.util.Set;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryView;
-import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import net.minecraft.resources.ResourceLocation;
 
@@ -23,7 +22,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param path       the player's path; Human until they choose or awaken
  * @param pathChosen true once the one-time choice on the Path tab was used
  * @param ceSteps    the CE track steps that are open
- * @param stage      the Divergent Fist ladder stage
+ * @param style      how far the player is on the style ladder, for the Style tab
  * @param feats      every feat the book lists, done or not, in display order
  * @param hasNew     true while there is progress the player has not looked at;
  *                   it shows the "!" icon
@@ -32,14 +31,14 @@ public record BookState(
         SorceryPath path,
         boolean pathChosen,
         Set<CeStep> ceSteps,
-        TechniqueStage stage,
+        StyleProgress style,
         List<BookFeat> feats,
         boolean hasNew
 ) {
 
     /** What a client shows before the server has sent anything. */
     public static final BookState EMPTY =
-            new BookState(SorceryPath.HUMAN, false, Set.of(), TechniqueStage.NONE, List.of(), false);
+            new BookState(SorceryPath.HUMAN, false, Set.of(), StyleProgress.EMPTY, List.of(), false);
 
     public BookState {
         // Defensive copies, so a snapshot can never change after it was made.
@@ -50,7 +49,7 @@ public record BookState(
     /**
      * Builds the book's snapshot from what this client knows about its own player.
      * <p>
-     * Path and stage are in every view. CE steps, done feats, the path choice
+     * The path is in every view. CE steps, done feats, the path choice
      * flag and the "something new" flag are in the view's progress part, which
      * the server sends only to the player they belong to. Until that part has
      * arrived, the book shows them as "nothing yet".
@@ -73,7 +72,10 @@ public record BookState(
         for (ResourceLocation id : Feats.ids()) {
             feats.add(new BookFeat(id, doneFeats.contains(id)));
         }
-        return new BookState(view.path(), pathChosen, steps, view.techniqueStage(), feats, hasNew);
+        // STAND-IN until the four steps are in the view (block 2 of docs/plans/divergent-fist-v0.1.md):
+        // build a StyleProgress from the view here, and delete StandInStyle.
+        StyleProgress style = StandInStyle.progress();
+        return new BookState(view.path(), pathChosen, steps, style, feats, hasNew);
     }
 
     public boolean isSorcerer() {
@@ -88,13 +90,5 @@ public record BookState(
             }
         }
         return count;
-    }
-
-    /**
-     * True when the ladder shows {@code stage} as reached: the player's stage
-     * is this one or a later one. The starting stage NONE is never "reached".
-     */
-    public boolean hasReached(TechniqueStage stage) {
-        return stage != TechniqueStage.NONE && this.stage.isAtLeast(stage);
     }
 }

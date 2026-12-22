@@ -20,6 +20,13 @@ final class BookColors {
     static final int GOLD = 0xFFE8C36A;
     static final int GREEN = 0xFF6FD98A;
 
+    /** The living question marks. No other text of the book may use this violet. */
+    static final int MARK = 0xFFD06BFF;
+    static final int MARK_SHADE = 0xFF4B1470;
+
+    /** Behind a hint: the page's colour, but not see-through. */
+    static final int HINT = 0xFF140F1E;
+
     private BookColors() {
     }
 }

@@ -48,6 +48,11 @@ public final class ClientBookState {
         return state;
     }
 
+    /** Builds the snapshot again at the next call. Only the stand-in needs it ({@code book/StandInStyle}). */
+    static void refresh() {
+        lastView = null;
+    }
+
     private ClientBookState() {
     }
 }

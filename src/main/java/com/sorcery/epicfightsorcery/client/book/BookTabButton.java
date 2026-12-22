@@ -7,7 +7,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
 
-/** One of the four tab buttons along the top of the book. It shows the tab's sprite. */
+/** One of the tab buttons along the top of the book. It shows the tab's picture. */
 final class BookTabButton extends AbstractButton {
 
     static final int WIDTH = 28;
@@ -47,8 +47,16 @@ final class BookTabButton extends AbstractButton {
         graphics.fill(x, y, x + WIDTH, y + HEIGHT, BookColors.PANEL_BORDER);
         // The selected tab has no bottom edge, so it reads as part of the page below it.
         graphics.fill(x + 1, y + 1, x + WIDTH - 1, y + HEIGHT - (this.selected ? 0 : 1), inside);
-        graphics.blitSprite(this.tab.sprite(),
-                x + (WIDTH - SPRITE_SIZE) / 2, y + (HEIGHT - SPRITE_SIZE) / 2, SPRITE_SIZE, SPRITE_SIZE);
+        this.tab.sprite().ifPresentOrElse(
+                sprite -> graphics.blitSprite(sprite,
+                        x + (WIDTH - SPRITE_SIZE) / 2, y + (HEIGHT - SPRITE_SIZE) / 2, SPRITE_SIZE, SPRITE_SIZE),
+                () -> PixelIcon.STEPS.draw(graphics, x + (WIDTH - PixelIcon.STEPS.width()) / 2,
+                        y + (HEIGHT - PixelIcon.STEPS.height()) / 2, 1, BookColors.PANEL_BORDER));
+        if (this.tab == BookTab.TECHNIQUE) {
+            // A small padlock in the corner: the page is closed in this version.
+            PixelIcon.PADLOCK.draw(graphics, x + WIDTH - PixelIcon.PADLOCK.width() - 3,
+                    y + HEIGHT - PixelIcon.PADLOCK.height() - 2, 1, BookColors.TEXT);
+        }
     }
 
     @Override
