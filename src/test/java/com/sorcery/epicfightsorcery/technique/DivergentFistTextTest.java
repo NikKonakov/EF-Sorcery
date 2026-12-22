@@ -1,9 +1,12 @@
 package com.sorcery.epicfightsorcery.technique;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.config.BalanceProfile;
+import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules.Plan;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules.Tuning;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules.Verdict;
@@ -12,35 +15,48 @@ import org.junit.jupiter.api.Test;
 /** The sentences the fight log's file gets about Divergent Fist say what a tester needs to know. */
 class DivergentFistTextTest {
 
-    private static final Tuning DEFAULTS = new Tuning(0.9F, 1.0F, 0.5F, com.sorcery.epicfightsorcery.config.BalanceProfile.BALANCED.defaults(), 1.0F, 0.8F, 5, 60);
+    private static final Tuning DEFAULTS = new Tuning(BalanceProfile.BALANCED.defaults(), 1.0F, 0.8F,
+        new StyleLadderRules.Tuning(1, 2, 3, 4, 0.9F, 5, 6, 3.0F, 1, 60));
 
     @Test
     void aFocusThatIsTooLowSaysHowMuchWasThereAndHowMuchIsNeeded() {
-        Plan plan = DivergentFistRules.planHit(TechniqueStage.SPARK, 0.5F, true, false, DEFAULTS);
+        Plan plan = DivergentFistRules.planHit(StyleStep.LAG, 0.5F, true, true, false, DEFAULTS);
         assertEquals(
-            "Divergent Fist did not fire: the Focus was at 50%, the stage spark needs 90%. The hit took nothing from the Focus.",
-            DivergentFistText.notFired(plan, TechniqueStage.SPARK, 0.5F));
+            "Divergent Fist did not fire: the Focus was at 50%, the step lag needs 90%. The hit took nothing from the Focus.",
+            DivergentFistText.notFired(plan, StyleStep.LAG, 0.5F));
     }
 
     @Test
-    void aPlayerWithNoStageIsToldHowToGetOne() {
-        Plan plan = DivergentFistRules.planHit(TechniqueStage.NONE, 1.0F, true, false, DEFAULTS);
-        assertTrue(DivergentFistText.notFired(plan, TechniqueStage.NONE, 1.0F).contains("/sorcery stage spark"));
+    void aPunchWithNoTargetForTheSecondImpactSaysSo() {
+        Plan plan = DivergentFistRules.planHit(StyleStep.LAG, 1.0F, true, false, false, DEFAULTS);
+        assertEquals(
+            "Divergent Fist did not fire: the punch had no target that a second impact can follow. "
+                + "The hit took nothing from the Focus.",
+            DivergentFistText.notFired(plan, StyleStep.LAG, 1.0F));
     }
 
     @Test
     void everyVerdictHasALine() {
         for (Verdict verdict : Verdict.values()) {
-            String line = DivergentFistText.notFired(new Plan(verdict, 0.0F, 0.0F, 0.0F), TechniqueStage.CONTROL, 0.0F);
+            String line = DivergentFistText.notFired(new Plan(verdict, 0.0F, 0.0F, 0.0F), StyleStep.ECHO, 0.0F);
             assertTrue(line.startsWith("Divergent Fist"), verdict.name());
         }
     }
 
     @Test
-    void aFiredTechniqueSaysWhatItCostAndWhenTheImpactComes() {
+    void noLineCallsDivergentFistATechnique() {
+        // Plan decision 2.10: the style and a technique are two things, in the texts too.
+        for (Verdict verdict : Verdict.values()) {
+            String line = DivergentFistText.notFired(new Plan(verdict, 0.0F, 0.0F, 0.0F), StyleStep.ECHO, 0.0F);
+            assertFalse(line.toLowerCase(java.util.Locale.ROOT).contains("technique"), line);
+        }
+    }
+
+    @Test
+    void aPunchThatFiresSaysWhatItCostAndWhenTheImpactComes() {
         assertEquals(
-            "Divergent Fist fires (stage control): 20% of the Focus spent, 80% left. Second impact in 20 ticks (1.0 s).",
-            DivergentFistText.armed(TechniqueStage.CONTROL, 0.2F, 0.8F, 20));
+            "Divergent Fist fires (step echo): 50% of the Focus spent, 50% left. Second impact in 20 ticks (1.0 s).",
+            DivergentFistText.armed(StyleStep.ECHO, 0.5F, 0.5F, 20));
     }
 
     @Test

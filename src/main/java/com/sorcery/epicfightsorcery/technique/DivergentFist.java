@@ -1,7 +1,6 @@
 package com.sorcery.epicfightsorcery.technique;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.book.BookText;
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
@@ -9,12 +8,13 @@ import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
-import com.sorcery.epicfightsorcery.feat.Feats;
+import com.sorcery.epicfightsorcery.fist.StyleLadder;
+import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
@@ -43,15 +43,16 @@ import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 
 /**
- * Divergent Fist in the running game (roadmap steps 3.2 and 3.3 and the Control stage of 6.3):
+ * Divergent Fist in the running game (roadmap steps 3.2 and 3.3; build plan blocks 1 and 2):
  * a moment after a Sorcerer's fist lands, a second impact of cursed energy hits the same target
- * and stuns it.
+ * and stuns it. How many such impacts one full Focus holds is the Sorcerer's step on the style
+ * ladder ({@code fist/StyleLadder}).
  * <p>
  * This class only connects, like {@code ce/FocusCharge}: every number and every yes or no
  * comes from {@link DivergentFistRules}. One hit goes through three moments here:
  * <ol>
  *   <li>{@link #planHit}: just before the hit, {@code FocusCharge} asks how much of the Focus
- *       the hit takes. If the technique fires, that is remembered.</li>
+ *       the hit takes. If a second impact follows, that is remembered.</li>
  *   <li>{@link #landed}: the hit has dealt its damage. The second impact is put on the player's
  *       waiting list, one second ahead with the default config.</li>
  *   <li>{@link #strike}: the player tick finds the impact due and delivers it.</li>
@@ -74,11 +75,11 @@ public final class DivergentFist {
     public static final ResourceKey<DamageType> DAMAGE_TYPE = ResourceKey.create(Registries.DAMAGE_TYPE,
         ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "divergent_fist"));
 
-    /** A hit on which the technique fires, remembered from just before the hit until it has landed. */
-    private record Armed(LivingEntity target, long gameTime, TechniqueStage stage, float focusSpent, float focusLeft) {}
+    /** A hit that a second impact follows, remembered from just before the hit until it has landed. */
+    private record Armed(LivingEntity target, long gameTime, StyleStep step, float focusSpent, float focusLeft) {}
 
     /** A second impact that is waiting for its tick. */
-    private record Pending(LivingEntity target, TechniqueStage stage, float focusSpent, long punchedAt) {}
+    private record Pending(LivingEntity target, StyleStep step, float focusSpent, long punchedAt) {}
 
     /**
      * What a second impact came to.
@@ -112,7 +113,7 @@ public final class DivergentFist {
     /** Between "just before the hit" and "the hit has landed", both in the same tick. */
     private static final Map<ServerPlayer, Armed> ARMED = new WeakHashMap<>();
 
-    /** The game time the technique last fired at, for the "once per swing" rule. */
+    /** The game time a second impact was last started at, for the "once per swing" rule. */
     private static final Map<ServerPlayer, Long> FIRED_AT = new WeakHashMap<>();
 
     /** The second impacts that are on their way. */
@@ -146,11 +147,11 @@ public final class DivergentFist {
         gameBus.addListener(DivergentFist::afterVanillaHitDealt);
         gameBus.addListener(DivergentFist::onPlayerTick);
         gameBus.addListener(DivergentFist::onClone);
-        // The technique's own group on the test panel. The panel only reads; nothing here depends on it.
+        // The second impact's own group on the test panel. The panel only reads; nothing here depends on it.
         TestPanelSources.register(DivergentFist::panelRows);
     }
 
-    /** The technique's rows on the test panel ({@code testui/TestPanelSources}), for a Sorcerer. */
+    /** The second impact's rows on the test panel ({@code testui/TestPanelSources}), for a Sorcerer. */
     private static void panelRows(ServerPlayer player, TestPanel.Builder panel) {
         SorceryData data = SorceryPlayers.get(player);
         if (!data.isSorcerer()) {
@@ -179,14 +180,14 @@ public final class DivergentFist {
             }
             last = outcome + ", " + lastImpact.targetName() + ", " + seconds(Math.max(0L, now - lastImpact.gameTime())) + " ago";
         }
-        // The stage itself is in the Player group.
+        // The step and how far the next one is are in the group "Style ladder" (fist/StyleLadder).
+        StyleStep step = data.getStyleStep();
         panel.section("Divergent Fist")
-            // Counted at Spark only: the kills are one of the two ways to Control.
-            .row("Kills by 2nd impact", data.getTechniqueKills() + " of " + tuning.controlTechniqueKills())
-            // What the second impacts of one full Focus deal together at this stage, before armor
+            // What the second impacts of one full Focus deal together at this step, before armor
             // and the fighting style; it changes with the balance profile.
-            .row("Energy of a full Focus", oneDecimal(DivergentFistRules.energyDamage(data.getTechniqueStage(), tuning))
+            .row("Energy of a full Focus", oneDecimal(DivergentFistRules.energyDamage(step, tuning))
                 + " damage (" + SorceryConfig.profile().id() + ")")
+            .row("Price of a punch", DivergentFistText.percent(StyleLadderRules.share(step, tuning.ladder())) + "% of the Focus")
             .fightRow("Impacts on their way", onTheirWay)
             .fightRow("Last impact", last);
     }
@@ -206,7 +207,7 @@ public final class DivergentFist {
 
     /**
      * Called by {@code FocusCharge} when a Sorcerer's melee hit is about to spend the Focus.
-     * The answer says how much of the Focus the hit takes and whether the technique fires.
+     * The answer says how much of the Focus the hit takes and whether a second impact follows.
      *
      * @param target the entity being hit, or null when the caller has none (a test of the plain
      *               charged hit). Without a target nothing can fire.
@@ -216,32 +217,22 @@ public final class DivergentFist {
         SorceryData data = SorceryPlayers.get(player);
         DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
         float focus = data.getFocus();
-        if (target == null || target instanceof Player) {
-            // v0.1 is a fight against mobs: the technique does not fire on another player. A
-            // weapon hit stays the plain charged hit of milestone M2; a fist hit keeps the Focus.
-            return DivergentFistRules.planHit(TechniqueStage.NONE, focus, fist, false, tuning);
-        }
+        // v0.1 is a fight against mobs: no second impact follows a hit on another player. A weapon
+        // hit stays the plain charged hit of milestone M2; a fist hit keeps the Focus.
+        boolean hasTarget = target != null && !(target instanceof Player);
 
         long now = player.level().getGameTime();
         Long firedAt = FIRED_AT.get(player);
         boolean firedThisTick = firedAt != null && firedAt == now;
 
-        if (DivergentFistRules.earnsSpark(data.getTechniqueStage(), focus, fist, tuning)) {
-            // The first stage is earned by doing it: this hit is the feat. Like every feat it
-            // needs a real fight, so it does not happen in creative mode or on a mob that never
-            // attacked. A granted feat sets the stage to Spark, and the technique fires below.
-            if (FeatGrants.counts(player, target)) {
-                FeatGrants.earn(player, Feats.SPARK);
-            }
-        }
-
-        TechniqueStage stage = data.getTechniqueStage();
-        DivergentFistRules.Plan plan = DivergentFistRules.planHit(stage, focus, fist, firedThisTick, tuning);
+        // Every Sorcerer has the first step, so every charged punch on a mob carries energy.
+        StyleStep step = data.getStyleStep();
+        DivergentFistRules.Plan plan = DivergentFistRules.planHit(step, focus, fist, hasTarget, firedThisTick, tuning);
         if (plan.fires()) {
-            ARMED.put(player, new Armed(target, now, stage, plan.focusSpent(), plan.focusLeft()));
+            ARMED.put(player, new Armed(target, now, step, plan.focusSpent(), plan.focusLeft()));
             FIRED_AT.put(player, now);
         } else {
-            String why = DivergentFistText.notFired(plan, stage, focus);
+            String why = DivergentFistText.notFired(plan, step, focus);
             if (plan.verdict() == DivergentFistRules.Verdict.FOCUS_TOO_LOW) {
                 // The one "did not fire" a tester wonders about: the hit was charged, and still nothing came.
                 FightLog.add(player, FightLogText.techniqueFocusTooLow(focus, plan.focusNeeded()), why);
@@ -279,7 +270,7 @@ public final class DivergentFist {
     }
 
     /**
-     * A melee hit of the player has dealt its damage. If the technique fired on this hit, its
+     * A melee hit of the player has dealt its damage. If the punch carried energy, its
      * second impact is scheduled. Public so that a GameTest can call it with a stand-in player.
      *
      * @param damage the final damage of the fist hit
@@ -313,20 +304,17 @@ public final class DivergentFist {
                 DivergentFistText.oneDecimal(damage)), true);
             FightLog.add(player, FightLogText.techniqueNoImpact(punchKilled),
                 "Focus given back: " + DivergentFistText.percent(back) + "%.");
-            if (punchKilled) {
-                checkControlGate(player);
-            }
             return;
         }
         int delay = DivergentFistRules.delayTicks(SorceryConfig.divergentTuning());
         WAITING.computeIfAbsent(player, key -> new DelayedQueue<>())
-            .add(new Pending(target, armed.stage(), armed.focusSpent(), now), now + delay);
+            .add(new Pending(target, armed.step(), armed.focusSpent(), now), now + delay);
         // The punch's own line: where the Focus went. A fist gets no damage from it, so the
         // line of a charged weapon hit ("+6.0 from Focus") would show "+0.0" here.
         player.displayClientMessage(Component.translatable("message.epicfight_sorcery.charged_fist",
             DivergentFistText.oneDecimal(damage), DivergentFistText.percent(armed.focusSpent())), true);
         FightLog.add(player, FightLogText.techniqueFires(armed.focusSpent(), delay),
-            DivergentFistText.armed(armed.stage(), armed.focusSpent(), armed.focusLeft(), delay));
+            DivergentFistText.armed(armed.step(), armed.focusSpent(), armed.focusLeft(), delay));
     }
 
     // =====================================================================
@@ -342,7 +330,7 @@ public final class DivergentFist {
         long now = player.level().getGameTime();
         Armed armed = ARMED.get(player);
         if (armed != null && armed.gameTime() < now) {
-            // The punch that fired the technique never landed. A defence only: as Epic Fight and
+            // The punch that carried the energy never landed. A defence only: as Epic Fight and
             // NeoForge order their events today, a hit that is blocked or cancelled never gets as
             // far as taking the Focus, so nothing should be left here. If something is, no
             // impact follows and the Focus goes back.
@@ -407,7 +395,7 @@ public final class DivergentFist {
             LivingEntity target = pending.target();
             boolean targetInReach = target.isAlive() && target.level() == player.level();
             switch (DivergentFistRules.whenDue(player.isAlive(), targetInReach)) {
-                case STRIKE -> strike(player, target, pending.stage(), pending.focusSpent(), gameTime - pending.punchedAt());
+                case STRIKE -> strike(player, target, pending.step(), pending.focusSpent(), gameTime - pending.punchedAt());
                 case FOCUS_BACK -> {
                     // Another punch of the combo, or anything else, finished the target during
                     // the wait. The Focus was not used, so it goes back (roadmap question 85).
@@ -436,11 +424,11 @@ public final class DivergentFist {
     /**
      * The second impact: damage of the mod's own type, then an Epic Fight stun.
      *
-     * @param stage       the stage the technique fired at, for the line the player reads
+     * @param step        the step the punch was thrown at: it sets the impact's damage and names the line the player reads
      * @param focusSpent the share of the Focus the fist hit took, for the same line
      */
-    public static Impact strike(ServerPlayer player, LivingEntity target, TechniqueStage stage, float focusSpent) {
-        return strike(player, target, stage, focusSpent, -1L);
+    public static Impact strike(ServerPlayer player, LivingEntity target, StyleStep step, float focusSpent) {
+        return strike(player, target, step, focusSpent, -1L);
     }
 
     /**
@@ -448,7 +436,7 @@ public final class DivergentFist {
      *
      * @param ticksSincePunch ticks since that punch landed, for whoever watches the impact; -1 when not known
      */
-    private static Impact strike(ServerPlayer player, LivingEntity target, TechniqueStage stage, float focusSpent,
+    private static Impact strike(ServerPlayer player, LivingEntity target, StyleStep step, float focusSpent,
                                  long ticksSincePunch) {
         if (!player.isAlive() || !target.isAlive() || target.level() != player.level()) {
             FightLog.add(player, FightLogText.secondImpactLost(false), "The target is gone, or the player died.");
@@ -458,7 +446,7 @@ public final class DivergentFist {
         float strength = CeModel.armorStrength(player.getArmorValue(), SorceryConfig.ceTuning());
         // The fighting style of the bare hands scales the impact (config section "style"); the default style does not.
         float damage = FightingStyleEffects.impactDamage(player,
-            DivergentFistRules.impactDamage(stage, focusSpent, strength, tuning));
+            DivergentFistRules.impactDamage(step, focusSpent, strength, tuning));
         // Asked before the damage: a mob that is dead a moment later is no longer "being fought".
         boolean countsForFeats = FeatGrants.mayEarn(player) && FeatGrants.counts(player, target);
         // Absorption hearts (the yellow ones) are counted with the health: damage they soak up is damage dealt.
@@ -521,12 +509,12 @@ public final class DivergentFist {
             !landed ? "message.epicfight_sorcery.divergent_fist.stopped"
                 : stunned ? "message.epicfight_sorcery.divergent_fist.stunned"
                 : "message.epicfight_sorcery.divergent_fist.impact",
-            Component.translatable(BookText.nameKey(stage)),
+            Component.translatable(StyleLadder.nameKey(step)),
             DivergentFistText.oneDecimal(dealt),
             DivergentFistText.percent(focusSpent)), true);
         if (FightLog.reaches(player)) {
             String targetName = target.getName().getString();
-            String numbers = " stage=" + stage.id() + " focusSpent=" + DivergentFistText.percent(focusSpent) + "% ticksSincePunch="
+            String numbers = " step=" + step.id() + " focusSpent=" + DivergentFistText.percent(focusSpent) + "% ticksSincePunch="
                 + ticksSincePunch;
             if (targetDown) {
                 numbers += " targetKnockedDown=true (no stun: it already lies on the ground)";
@@ -541,12 +529,10 @@ public final class DivergentFist {
             }
         }
 
-        SorceryData data = SorceryPlayers.get(player);
-        if (killed && countsForFeats && data.getTechniqueStage() == TechniqueStage.SPARK) {
-            // One of the two ways to Control: kills by the second impact.
-            data.setTechniqueKills(data.getTechniqueKills() + 1);
+        if (killed && countsForFeats) {
+            // The way to Echo: kills by the second impact, in a real fight.
+            StyleLadder.impactKilled(player);
         }
-        checkControlGate(player);
         Impact impact = new Impact(landed, dealt, stunned, killed);
         // Remembered for the test panel; the rules are done with this impact.
         player.setData(SorceryAttachments.LAST_IMPACT, Optional.of(new LastImpact(
@@ -592,20 +578,4 @@ public final class DivergentFist {
         target.playSound(SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.6F);
     }
 
-    // =====================================================================
-    // The way to Control
-    // =====================================================================
-
-    /**
-     * Grants the Control feat once a Spark Sorcerer has enough kills by the technique or enough
-     * combat time at Spark. Asked whenever the technique has fired, which is when either number
-     * can have grown enough to matter. The feat opens the stage.
-     */
-    private static void checkControlGate(ServerPlayer player) {
-        SorceryData data = SorceryPlayers.get(player);
-        if (DivergentFistRules.opensControl(data.getTechniqueStage(), data.getTechniqueKills(),
-                data.getCombatMinutes(TechniqueStage.SPARK), SorceryConfig.divergentTuning())) {
-            FeatGrants.earn(player, Feats.CONTROL);
-        }
-    }
 }

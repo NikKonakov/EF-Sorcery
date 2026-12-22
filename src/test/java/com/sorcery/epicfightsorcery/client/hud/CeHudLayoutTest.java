@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -118,6 +119,45 @@ class CeHudLayoutTest {
         assertEquals(-1, CeHudLayout.reserveMarkColumn(100.0F, 100.0F, INNER));
         assertEquals(-1, CeHudLayout.reserveMarkColumn(20.0F, 0.0F, INNER));
         assertEquals(-1, CeHudLayout.reserveMarkColumn(Float.NaN, 100.0F, INNER));
+    }
+
+    // ---------------------------------------------------------------
+    // The Focus bar in parts (build plan decision 4.10)
+    // ---------------------------------------------------------------
+
+    @Test
+    void theFocusBarIsSplitIntoAsManyPartsAsAFullFocusHoldsImpacts() {
+        // On 70 pixels. Lag: one impact, one part, no mark.
+        assertArrayEquals(new int[0], CeHudLayout.focusPartMarks(1, INNER));
+        // Echo: two halves. Rhythm: three thirds. Mastery: four quarters.
+        assertArrayEquals(new int[] {35}, CeHudLayout.focusPartMarks(2, INNER));
+        assertArrayEquals(new int[] {23, 47}, CeHudLayout.focusPartMarks(3, INNER));
+        assertArrayEquals(new int[] {18, 35, 53}, CeHudLayout.focusPartMarks(4, INNER));
+    }
+
+    @Test
+    void theMarksOfTheFocusBarStayInsideTheBarAndInOrder() {
+        for (int parts = 2; parts <= CeHudLayout.MAX_FOCUS_PARTS; parts++) {
+            for (int inner = 22; inner <= 70; inner++) {
+                int[] marks = CeHudLayout.focusPartMarks(parts, inner);
+                int before = 0;
+                for (int mark : marks) {
+                    assertTrue(mark > before && mark < inner - 1, parts + " parts on " + inner + " pixels: mark at " + mark);
+                    before = mark;
+                }
+            }
+        }
+    }
+
+    @Test
+    void aFocusBarTooNarrowForItsPartsHasNoMarks() {
+        // Ten parts need 39 pixels: nine marks and ten parts of three pixels.
+        assertEquals(9, CeHudLayout.focusPartMarks(10, 39).length);
+        assertEquals(0, CeHudLayout.focusPartMarks(10, 38).length);
+        // A number of parts that makes no sense draws nothing.
+        assertEquals(0, CeHudLayout.focusPartMarks(0, INNER).length);
+        assertEquals(0, CeHudLayout.focusPartMarks(-2, INNER).length);
+        assertEquals(0, CeHudLayout.focusPartMarks(11, INNER).length);
     }
 
     // ---------------------------------------------------------------

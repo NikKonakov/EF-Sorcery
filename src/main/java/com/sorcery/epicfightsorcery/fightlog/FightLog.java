@@ -111,7 +111,7 @@ public final class FightLog {
         }
         SorceryData data = SorceryPlayers.get(player);
         String state = FightLogText.state(data.getCursedEnergy(), data.getFocus(),
-            data.getTechniqueStage().id(), data.getFightingStyle().id(), SorceryConfig.profile().id());
+            data.getStyleStep().id(), data.getFightingStyle().id(), SorceryConfig.profile().id());
         String line = FightLogText.fileLine(LocalTime.now().format(CLOCK), player.level().getGameTime(),
             player.getGameProfile().getName(), shown, detail == null || detail.isEmpty() ? state : detail + " | " + state);
         try {

@@ -16,11 +16,11 @@ v0.1 is a player-versus-environment (PvE) release with two paths, Sorcerer and H
 | Feature | What it does |
 |---|---|
 | **Cursed energy (CE)** | Earned in real fights, not by standing still. Charge it into the Focus while you move, then spend it all on one hit, a guard or a rush |
-| **Divergent Fist** | A Sorcerer's bare hands get their own moveset. A hit lands twice: the punch, then a delayed cursed-energy impact. It grows through four stages: Spark, Control, Mastery and Maximum |
+| **Divergent Fist** | A Sorcerer's bare hands get their own moveset. A hit lands twice: the punch, then a delayed cursed-energy impact. It grows through the four steps of the style ladder: Lag, Echo, Rhythm and Mastery, one more impact per charge at each |
 | **Black Flash and the Zone** | Keep a clean rhythm of hits to fill Flow, and the next Divergent Fist hit becomes a Black Flash. It opens the Zone, where hits on a timing ring chain more Black Flashes |
 | **Cursed mobs and relics** | Rare cursed variants of hostile mobs, each dropping one Cursed Relic |
 | **Awakening** | A Human who eats a relic and wins a close fight awakens as a Sorcerer |
-| **Sorcery book** | One screen for your path, CE, technique and feats |
+| **Sorcery book** | One screen for your path, CE, fighting style and feats |
 
 Progress comes from feats in real fights, so AFK farms earn nothing. Every number lives in a config file.
 
@@ -31,7 +31,7 @@ Progress comes from feats in real fights, so AFK farms earn nothing. Every numbe
 | M0 Finish setup | Clean repo, pre-coding checks, the repo set up for AI agents |
 | M1 Foundation | Player data, sync, debug commands, config, first Black Flash effect |
 | M2 Fight rules and CE | Combat tracker, feats, CE gain, Focus and charged hit |
-| M3 Divergent Fist | Bare-hand moveset, delayed second impact, Spark stage |
+| M3 Divergent Fist | Bare-hand moveset, delayed second impact, the four steps of the style ladder |
 | M4 Black Flash and Zone | Flow meter, Black Flash, Zone and timing ring |
 | M5 World and awakening | Cursed mobs, relics, the awakening |
 | M6 CE moves and ladder | CE Guard, CE Rush, Control, Mastery and Maximum |
@@ -93,7 +93,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── SorcerySkillSlots.java       # custom Epic Fight skill slots
 ├── SorcerySkillCategories.java  # custom Epic Fight skill categories
 ├── SorceryPlayerDataSetup.java  # registers player data, config and the command
-├── SorceryFightSetup.java       # registers the fight rules: cursed energy, combat, feats, the technique
+├── SorceryFightSetup.java       # registers the fight rules: cursed energy, combat, feats, Divergent Fist, the style ladder
 ├── data/                        # player data: path, cursed energy, progress, meters
 ├── network/                     # the packets that send player data to clients
 ├── config/                      # every tunable number (server config) and the balance profiles
@@ -101,11 +101,11 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── ce/                          # cursed energy and the Focus: gain, charge, hold, the charged hit
 ├── combat/                      # what counts as a real fight; stuns
 ├── feat/                        # feats: the registry and how one is earned
-├── technique/                   # Divergent Fist: when it fires and its second impact
-├── fist/                        # a Sorcerer's bare hands and the fighting styles
+├── technique/                   # Divergent Fist: when a punch fires it, what it takes from the Focus, its second impact
+├── fist/                        # a Sorcerer's bare hands: the fighting styles and the style ladder (Lag, Echo, Rhythm, Mastery)
 ├── cemoves/                     # CE Guard and the bare-hand guard
 ├── stance/                      # the battle-mode stance
-├── dummy/                       # the training dummy of the development run
+├── dummy/                       # the training dummies of the development run: the endless one and the two that can die
 ├── testui/                      # debug mode and the test panel's rows (server side)
 ├── fightlog/                    # the fight log: what a fight did, on the HUD and in a file, debug mode only
 ├── mixin/                       # the few changes made inside Epic Fight's own classes

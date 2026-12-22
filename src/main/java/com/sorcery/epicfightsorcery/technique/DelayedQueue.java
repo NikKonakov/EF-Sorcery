@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.technique;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * A waiting list of things that happen at a later game tick. Divergent Fist uses one per player
@@ -52,6 +53,18 @@ public final class DelayedQueue<T> {
             }
         }
         return next;
+    }
+
+    /**
+     * Takes out every entry the test says yes to, whatever its time, for example the entries
+     * of something that is called off.
+     *
+     * @return how many entries were taken out
+     */
+    public int removeIf(Predicate<T> test) {
+        int before = entries.size();
+        entries.removeIf(entry -> test.test(entry.item()));
+        return before - entries.size();
     }
 
     public boolean isEmpty() {

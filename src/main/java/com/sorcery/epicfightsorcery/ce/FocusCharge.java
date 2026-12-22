@@ -36,8 +36,8 @@ import yesman.epicfight.world.capabilities.item.WeaponCategory;
 /**
  * The Focus in the running game (roadmap step 2.6): holding the Charge key moves cursed energy
  * into the Focus, a charged Focus keeps its level for a while and then leaks slowly, and the next melee hit spends all
- * of it for extra damage, in Epic Fight's battle mode and outside it. From the Control stage of
- * the technique on, a fist hit spends only a part of it (see {@link #spendOnHit}).
+ * of it for extra damage, in Epic Fight's battle mode and outside it. A fist hit spends only
+ * the share of the style ladder's step the Sorcerer is on (see {@link #spendOnHit}).
  * <p>
  * A Sorcerer who enters battle mode also takes a stance: they are slowed for a moment, and then
  * the Focus gets a small charge for free ({@link #beginStance}, {@link #tickStance}).
@@ -375,7 +375,7 @@ public final class FocusCharge {
     }
 
     /**
-     * The charged hit with no target named, so the technique cannot fire: a weapon spends the
+     * The charged hit with no target named, so Divergent Fist cannot fire: a weapon spends the
      * whole Focus, a fist keeps it. Tests of the plain charged hit use it. Game code calls the
      * version below.
      */
@@ -390,8 +390,8 @@ public final class FocusCharge {
      * and wears faster; a weapon that cannot wear pays more cursed energy instead (step 2.7).
      * <p>
      * A fist adds nothing to the punch. Its charge is the second impact of Divergent Fist, so
-     * the technique decides how much of the Focus the punch takes (steps 3.2 and 3.3): the price
-     * of the stage when it fires, and nothing at all when it does not. A punch that fires
+     * Divergent Fist decides how much of the Focus the punch takes (steps 3.2 and 3.3): the share
+     * of the style ladder's step when it fires, and nothing at all when it does not. A punch that fires
      * nothing keeps the Focus: there is no bonus left to burn it for.
      *
      * @param target   the entity being hit, or null when there is none (see the version above)
@@ -406,12 +406,12 @@ public final class FocusCharge {
         CeTuning tuning = SorceryConfig.ceTuning();
         float strength = CeModel.armorStrength(player.getArmorValue(), tuning);
         CeModel.Carrier carrier = carrierOf(usedItem);
-        // The technique decides the share, and remembers the hit if a second impact follows.
+        // Divergent Fist decides the share, and remembers the hit if a second impact follows.
         DivergentFistRules.Plan plan = DivergentFist.planHit(player, target, carrier == CeModel.Carrier.FIST);
         float focusSpent = plan.focusSpent();
         if (!(focusSpent > 0.0F)) {
-            // A fist hit on which the technique does not fire (no stage, too little Focus,
-            // another player as the target), or another mob of a swing on which it already
+            // A fist hit on which Divergent Fist does not fire (too little Focus, no target a
+            // second impact can follow), or another mob of a swing on which it already
             // fired: nothing is taken.
             return 0.0F;
         }

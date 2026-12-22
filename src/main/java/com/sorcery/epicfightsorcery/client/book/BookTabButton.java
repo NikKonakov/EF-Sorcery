@@ -7,7 +7,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
 
-/** One of the four tab buttons along the top of the book. It shows the tab's sprite. */
+/** One of the tab buttons along the top of the book. It shows the tab's picture. */
 final class BookTabButton extends AbstractButton {
 
     static final int WIDTH = 28;
@@ -41,7 +41,7 @@ final class BookTabButton extends AbstractButton {
     protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         int x = this.getX();
         int y = this.getY();
-        int inside = this.selected ? BookColors.PANEL
+        int inside = this.selected ? this.tab.backdrop().base()
                 : this.isHoveredOrFocused() ? BookColors.BOX_HOVER : BookColors.BOX_LOCKED;
 
         graphics.fill(x, y, x + WIDTH, y + HEIGHT, BookColors.PANEL_BORDER);

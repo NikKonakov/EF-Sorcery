@@ -6,7 +6,7 @@ import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
@@ -130,7 +130,7 @@ public final class TestUiGameTests {
             "a Human's panel has the groups of a Sorcerer's fists: " + titles(human));
 
         data.awaken();
-        data.setTechniqueStage(TechniqueStage.SPARK);
+        data.setStyleStep(StyleStep.LAG);
         data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
         data.setFocus(1.0F);
         TestPanel.Snapshot before = TestPanelSources.snapshot(player);
@@ -138,8 +138,14 @@ public final class TestUiGameTests {
         helper.assertTrue(value(before, "Focus", "Focus holds for") != null, "the Focus group does not say how long the Focus holds");
         helper.assertTrue("none".equals(value(before, "Divergent Fist", "Impacts on their way")), "an impact is on its way before any punch");
         helper.assertTrue("none yet".equals(value(before, "Divergent Fist", "Last impact")), "there is a last impact before any punch");
-        String kills = value(before, "Divergent Fist", "Kills by 2nd impact");
-        helper.assertTrue(kills != null && kills.startsWith("0 of "), "the kills by the second impact do not start at 0: " + kills);
+        String price = value(before, "Divergent Fist", "Price of a punch");
+        helper.assertTrue(price != null && price.endsWith("% of the Focus"), "the Divergent Fist group does not show the price of a punch: " + price);
+        // The step and the way to the next one have a group of their own (fist/StyleLadder).
+        String step = value(before, "Style ladder", "Step");
+        helper.assertTrue(step != null && step.startsWith("lag, "), "the Style ladder group does not show the step a new Sorcerer is on: " + step);
+        String next = value(before, "Style ladder", "Next step");
+        helper.assertTrue(next != null && next.startsWith("echo: 0 of "), "the kills toward Echo do not start at 0: " + next);
+        helper.assertTrue(value(before, "Style ladder", "Combat minutes here") != null, "the Style ladder group does not show the combat minutes");
         helper.assertTrue(data.getFightingStyle().id().equals(value(before, "Fighting style", "Style")),
             "the Fighting style group does not show the player's style");
         helper.assertTrue("none yet".equals(value(before, "Fighting style", "Last time it landed")), "a combo's last hit landed before any punch");
@@ -221,14 +227,14 @@ public final class TestUiGameTests {
         ServerPlayer player = testPlayer(helper, "sorcery-test-fight-log");
         SorceryData data = SorceryPlayers.get(player);
         data.awaken();
-        data.setTechniqueStage(TechniqueStage.SPARK);
+        data.setStyleStep(StyleStep.LAG);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
         java.nio.file.Path file = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve("logs").resolve(FightLog.FILE_NAME);
 
         TestUi.setOn(player, true);
         helper.assertTrue(FightLog.reaches(player), "the fight log does not reach a player with debug mode on");
         int before = FightLog.shownCount();
-        DivergentFist.strike(player, zombie, TechniqueStage.SPARK, 1.0F);
+        DivergentFist.strike(player, zombie, StyleStep.LAG, 1.0F);
         helper.assertTrue(FightLog.shownCount() == before + 1, "a second impact did not add one line to the fight log");
         helper.assertTrue(FightLog.lastShown().startsWith("Second impact"), "the line is not about the second impact: " + FightLog.lastShown());
         helper.assertTrue(FightLog.lastShown().contains(zombie.getName().getString()), "the line does not name the target: " + FightLog.lastShown());
@@ -239,7 +245,7 @@ public final class TestUiGameTests {
         helper.assertTrue(!FightLog.reaches(player), "the fight log reaches a player with debug mode off");
         before = FightLog.shownCount();
         zombie.setHealth(zombie.getMaxHealth());
-        DivergentFist.strike(player, zombie, TechniqueStage.SPARK, 1.0F);
+        DivergentFist.strike(player, zombie, StyleStep.LAG, 1.0F);
         FightLog.add(player, "a line nobody may get", "");
         FightLog.note(player, "a note nobody may get");
         helper.assertTrue(FightLog.shownCount() == before, "a player with debug mode off was sent a line of the fight log");

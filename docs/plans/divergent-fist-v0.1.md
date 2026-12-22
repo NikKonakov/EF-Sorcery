@@ -67,7 +67,7 @@ Every decision has a source tag:
 - **Three moods.** Canon is close to the anime. Balanced is the default. Hardcore is not low damage: it is stamina and precise hits, "high risk, high reward".
 - **Style is not technique.** Divergent Fist is a fighting style. Innate techniques come in later releases.
 - **One style now.** The special moves of this work are for the base style. The other three share the ladder and get their clips.
-- **Prototype first.** The interface must work and be readable. Beauty comes with roadmap step 8.4.
+- **Prototype first.** The interface must work and be readable. Beauty comes with roadmap step 8.4. For the book he changed this on Dec 22: decisions 4.13 and 4.14.
 - **Numbers in the config.** He wants to change any of them without code.
 
 ## 4. Words
@@ -96,7 +96,7 @@ Per profile:
 | Value | Balanced (default) | Canon | Hardcore (block 6) |
 |---|--:|--:|--:|
 | Energy damage per full Focus: Lag | 6 | 10 | 10 |
-| Echo | 8 | 14 | 14 |
+| Echo | ~~8~~ 9 (Dec 22, the author after test 1: the second impact of the old Control stage a little stronger; row 2.16) | 14 | 14 |
 | Rhythm | 10 | 18 | 18 |
 | Mastery | 12 | 22 | 22 |
 | CE back per point of punch damage | 0.5 | 1.0 | 0.5 |
@@ -123,13 +123,13 @@ One formula gives the damage of every impact:
 impact damage = energyDamage(step) x Focus spent x armor strength x style's impactDamage
 ```
 
-Examples in Balanced: Lag spends 1.0, impact 6. Echo spends 0.5, impact 4. Mastery spends 0.25, impact 3.
+Examples in Balanced: Lag spends 1.0, impact 6. Echo spends 0.5, impact ~~4~~ 4.5 (Dec 22, row 2.16). Mastery spends 0.25, impact 3.
 
 Hits to kill a zombie (20 health, armor ignored, one full Focus, no recharging). Use this table as a unit test:
 
 | Profile | Lag | Echo | Rhythm | Mastery |
 |---|--:|--:|--:|--:|
-| Balanced | 4 | 4 | 3 | 3 |
+| Balanced | 4 | ~~4~~ 3 (Dec 22, with Echo at 9; row 2.16) | 3 | 3 |
 | Canon and Hardcore | 3 | 2 | 3 | 3 |
 
 Hardcore stamina, for a player with 15:
@@ -267,7 +267,7 @@ Done when: at Mastery on the training dummy, all four moments work: charge, two 
 
 **The player reads the next goal like a quest and sees the count grow. This part is mostly the author's own idea.**
 
-1. A new Style tab with the four steps and the locked ??? line. The Technique tab becomes a locked page.
+1. A new Style tab with the four steps and the locked ??? step. ~~The Technique tab becomes a locked page.~~ (Dec 22, decision 4.12: there is no Technique tab, only a glitching ghost of one that cannot be opened.) The steps are a diagram that winds outwards in a spiral (decision 4.14).
 2. What a normal player sees:
 
 | Step | Icon | Hint on the cursor |
@@ -285,7 +285,9 @@ Done when: at Mastery on the training dummy, all four moments work: charge, two 
 8. `/sorcery debug steps` shows every goal at once. Without debug mode later goals stay hidden.
 9. A hidden goal must not reach the client of a normal player, so a modified client cannot read it.
 10. The Focus bar is split into as many parts as the step has impacts, 1 to 4.
-11. Plain look. The gothic style with the Jujutsu Kaisen palette comes with roadmap step 8.4.
+11. ~~Plain look.~~ (Dec 22, decision 4.13: every page of the book has its own dark, moving background.) The gothic style with the Jujutsu Kaisen palette comes with roadmap step 8.4.
+12. The Cursed Energy page has a living fire in the middle and names only what works in the game (Dec 22, decisions 4.15 and 4.16). Every tab has a paper charm as its icon (decision 4.17).
+13. A path that cannot be chosen, or not any more, is closed with a chain and a padlock (Dec 22, decision 4.19).
 
 Where: `client/book/BookTab`, `SorceryBookScreen`, `book/BookState`, `client/hud/CeHud`, `CeHudLayout`, `data/SorceryView`, `en_us.json`. `BookLangTest` checks the texts.
 
@@ -409,20 +411,22 @@ Block 2:
 | Id | Decision | Source | Check | State |
 |---|---|---|---|---|
 | 2.1 | Four steps: Lag, Echo, Rhythm, Mastery | P | `StyleStep` | Done, Dec 22: `data/StyleStep`, a saved field of its own (`style_step`) next to its counter (`style_count`) and its combat time (`style_combat_ticks`) |
-| 2.2 | 1, 2, 3, 4 impacts per full Focus | P | Unit test | |
-| 2.3 | Every move works from Lag | A | No move asks for a step | |
-| 2.4 | Echo: 5 kills by the second impact | P | Server test | |
-| 2.5 | Rhythm: 6 hits, 3 s apart at most, none taken | P | Unit and server test | |
-| 2.6 | Mastery: clean kill of one Cursed mob | P | Server test | |
-| 2.7 | Second way: 60 combat minutes per step | P | Unit test | |
-| 2.8 | One progress for all four styles | P | Server test: change style, step stays | |
+| 2.2 | 1, 2, 3, 4 impacts per full Focus | P | Unit test | Done, Dec 22: `StyleLadderRules.impacts` and `share`, config `steps.impactsLag` to `steps.impactsMastery`; `DivergentFistRulesTest.oneFullFocusHoldsOneTwoThreeAndFourImpacts`, `StyleLadderRulesTest`, server test `atEchoAPunchTakesOnlyItsShare` |
+| 2.3 | Every move works from Lag | A | No move asks for a step | Done for the second impact, Dec 22: `DivergentFistRules.planHit` reads the step only for the price, and no feat or step gates it (`aFullFocusFiresAtEveryStep`; server test `atLagAFullFocusFistHitBringsASecondImpact` with a Sorcerer who has just awakened). The specials are block 3 |
+| 2.4 | Echo: 5 kills by the second impact | P | Server test | Done, Dec 22: `fist/StyleLadder.impactKilled`, config `steps.echoKills`; server test `killsByTheSecondImpactOpenEcho` (a kill outside a real fight is not counted, the fifth kill opens Echo, Echo's count starts from zero) |
+| 2.5 | Rhythm: 6 hits, 3 s apart at most, none taken | P | Unit and server test | Done, Dec 22: `fist/CleanSeries` with `CleanSeriesTest`, `StyleLadder.punchLanded` and `healthLost`, config `steps.rhythmSeriesHits` and `rhythmSeriesGapSeconds`; server test `aCleanSeriesOfBareHandHitsOpensRhythm`. Only bare-hand hits are hits of the series (roadmap question 86). That Epic Fight's hook reports a real punch to the ladder shows only in game |
+| 2.6 | Mastery: clean kill of one Cursed mob | P | Server test | Done, Dec 22: `CombatState.isCleanFight` with `CombatStateTest`, `StyleLadder.mobKilled`, config `steps.masteryCleanKills`; server test `aCleanKillOfACursedMobOpensMastery`, in which the mobs die for real. The fight begins with the mob's first attack, so that attack has to be blocked or dodged (roadmap question 87) |
+| 2.7 | Second way: 60 combat minutes per step | P | Unit test | Done, Dec 22: `StyleLadderRules.opensNext`, `StyleLadderRulesTest`; the clock is `SorceryData.getStyleCombatMinutes`, filled by `CombatTracker` per step; server test `combatMinutesOpenTheNextStepAndAStyleChangeKeepsIt`. `steps.combatMinutes` 0 switches this way off (roadmap question 88) |
+| 2.8 | One progress for all four styles | P | Server test: change style, step stays | Done, Dec 22: the step is one saved value beside the style; the same server test changes the style four times and the step stays |
 | 2.9 | Old saves: Control and up to Echo, the rest to Lag | P | Codec test | Done, Dec 22: `SorceryDataTest.aSaveFromBeforeTheStyleLadderStartsAtLagOrAtEcho`, for every old stage; a saved step wins over the old stage, and a broken step, count or time falls back and never fails the load |
-| 2.10 | Style and technique are two things in code and text | A | No text calls Divergent Fist a technique | |
-| 2.11 | Old technique ladder stays in code, unused | P | Its saved value still loads | Loads, Dec 22: the same test reads `technique_stage` and `technique_kills` back unchanged. "Unused by the fists" is done with the commit that moves the fists to the steps |
-| 2.12 | A new step is announced loudly | A | `ProgressNotice` is called | |
-| 2.13 | ~~`/sorcery set step`~~ Dec 22, the author's command scheme: `/sorcery stage <step>` | P | Server test | |
-| 2.14 | What counts as one hit and what breaks a series (rule 9) | D | Unit test | |
-| 2.15 | The four old technique feats are not shown in the book | D | Feats tab test | |
+| 2.10 | Style and technique are two things in code and text | A | No text calls Divergent Fist a technique | Done for the texts the mod writes about the fists, Dec 22: the messages above the hotbar, the fight log, the command's answers, the panel and the config comments say "Divergent Fist", "second impact" and "step"; `DivergentFistTextTest.noLineCallsDivergentFistATechnique`. Left as they are: the package name `technique/` and method names such as `FightLogText.techniqueFires` (a rename would touch every file of the fists for no change in the game), and the texts of the old technique ladder in the language file (`book.epicfight_sorcery.stage.*`, `feat.epicfight_sorcery.control.desc`), which no screen shows in v0.1 |
+| 2.11 | Old technique ladder stays in code, unused | P | Its saved value still loads | Loads, Dec 22: the same test reads `technique_stage` and `technique_kills` back unchanged. "Unused by the fists" is done with the commit that moves the fists to the steps. Unused by the fists since Dec 22 (`b7a972e`): `killsByTheSecondImpactOpenEcho` checks that the old stage and the Spark feat stay untouched while the steps move; `/sorcery stage` no longer sets it; the config section `ladder` is kept and marked "not read in v0.1" |
+| 2.12 | A new step is announced loudly | A | `ProgressNotice` is called | Done, Dec 22: `StyleLadder.open` sends the toast and calls `ProgressNotice.show` (gold title "New style step", chat line); read in the code, and the server tests of the steps run it with a stand-in player, which shows only that it does not fail. The toast keeps the header "Feat earned" for now (roadmap question 89). How it looks shows only in game |
+| 2.13 | ~~`/sorcery set step`~~ Dec 22, the author's command scheme: `/sorcery stage <step>` | P | Server test | Done, Dec 22: `/sorcery stage <lag\|echo\|rhythm\|mastery>` sets the step silently and starts the next count from zero; the words of the old ladder (`spark`, `control`) are refused. Server test `theCommandsOfTheNewSchemeSetWhatTheyName` |
+| 2.14 | What counts as one hit and what breaks a series (rule 9) | D | Unit test | Done, Dec 22: `CleanSeriesTest` (one swing touching several mobs is one hit, a pause longer than the gap starts a new series, a hit taken ends it). Read in the code and not driven by a test: a second impact is not reported as a punch (`StyleLadder.afterVanillaDamage`), and a blocked hit that takes no health raises no "health lost" |
+| 2.15 | The four old technique feats are not shown in the book | D | Feats tab test | Done, Dec 22: `Feats.ALL` is the book's list and `Feats.OLD_TECHNIQUE` holds the four; `FeatsTest`, `BookStateTest.theFeatsOfTheOldTechniqueLadderAreNotListedInTheBook`. `/sorcery feats grant` still knows all seven |
+| 2.16 | Added on Dec 22, the author after his test 1 (he played the old stages): "I would also raise the damage of the second wave in the Control phase a little". Echo is the step with Control's two impacts: its energy of a full Focus in Balanced is 9, not 8. Canon is unchanged | A | Unit test | Done, Dec 22: `BalanceProfile.BALANCED`; `BalanceProfileTest`, `SorceryConfigTest`, `DivergentFistRulesTest` (one impact 4.5; a zombie takes three punches, not four). Roadmap question 91 |
+| 2.17 | Added on Dec 22, the author after his test 1: the training dummy cannot be killed, "this has to be fixed"; "better add a simple [mob] that does it for us" (dictated; read as a target that can die). A dummy that dies, counts for the steps and comes back; the endless dummy stays | A | Server test | Done, Dec 22: `/sorcery debug dummy mortal` and `/sorcery debug dummy cursed` (`dummy/TrainingDummy`, `CombatTracker.fightWithDummy`); server test `theMortalDummyDiesCountsForTheStepsAndComesBack`. Roadmap question 92 |
 
 Block 3:
 
@@ -444,17 +448,25 @@ Block 4:
 
 | Id | Decision | Source | Check | State |
 |---|---|---|---|---|
-| 4.1 | Two pages: Style, and a locked Technique | A | Book tabs | |
-| 4.2 | Later steps have a padlock, their goal is hidden | A | Book state test | |
-| 4.3 | Only the next goal is shown, in a hint on the cursor, with a count | A | "0 of 5" in the text test | |
-| 4.4 | The count grows live, then the step opens and the next goal shows | A | Server test of the sync | |
-| 4.5 | Secret goals are question marks, set in the builder | A | `StepBuilder.secret()` test | |
-| 4.6 | The marks jiggle, each on its own, in their own style | A | Read the drawing code | |
-| 4.7 | ??? hides its name too | P | Book state test | |
-| 4.8 | `/sorcery debug steps` opens all goals (Dec 22: a word of `debug`, so it exists only in the development run) | A | Server test | |
-| 4.9 | A hidden goal is not sent to a normal client | D | `SorceryView` test | |
-| 4.10 | Focus bar in 1 to 4 parts | P | `CeHudLayoutTest` | |
-| 4.11 | No polish now | A | No new art files | |
+| 4.1 | ~~Two pages: Style, and a locked Technique~~ Struck on Dec 22, see 4.12: a Style page, and no Technique page | A | Book tabs | The Style page is done in #43 (branch `claude/book-style-tab`): `BookTab.STYLE`. The old Technique page's content is on no page now: the stat circle (its code is kept in `client/book/StatCircleView`; where it goes is a question for the author), the list of the seven stats, and the old ladder with the player's Spark or Control stage |
+| 4.2 | Later steps have a padlock, their goal is hidden | A | Book state test | Done in #43: `StylePageTest.aLaterStepShowsItsNameAndHidesItsGoal`. The hidden goal is not in the node at all (`StepNode.goalKey` is null) |
+| 4.3 | Only the next goal is shown, in a hint on the cursor, with a count | A | "0 of 5" in the text test | Done in #43: `StylePageTest.aNewSorcererHasLagAndOneNextGoal`, `BookLangTest.theNextGoalReadsLikeAQuest` ("Kills by the second impact: 0 of 5"), hint drawn by `StepDiagramView.drawHint` |
+| 4.4 | The count grows live, then the step opens and the next goal shows | A | Server test of the sync | The screen part is done in #43: the open page is built again from every new snapshot (`SorceryBookScreen.tick`, read in the code; no test opens the screen), and the next step opens (`StylePageTest.whenAStepIsEarnedTheNextPadlockOpensAndCountsFromZero`). Open: the real numbers in place of `book/StandInStyle` (one line in `BookState.fromView`), and the server test of the sync. Done on Dec 22 in `d4027f4`: `BookState.fromView` builds the page's numbers from the player data (`BookStateTest.theBookShowsTheStepAndTheNumbersOfTheNextGoalTheServerSent`), `book/StandInStyle` is deleted, and the server tests of the steps check that a kill, a hit of the series and a new step mark the data to be sent (`needsProgressSync`). That the packet reaches a real client and the open page redraws shows only in game |
+| 4.5 | Secret goals are question marks, set in the builder | A | `StepBuilder.secret()` test | Done in #43 for the book: `StylePageTest.aSecretGoalStaysHiddenAlsoWhenItIsTheNextOne`, `aSecretGoalTurnsIntoWordsOnceItIsDone`. No step of v0.1 but ??? is marked secret. Messages come with block 2 |
+| 4.6 | The marks jiggle, each on its own, in their own style | A | Read the drawing code | Done in #43: `client/book/MarkMotion`, `StepDiagramView.drawMarks`, colour `BookColors.MARK`; `MarkMotionTest` (4 tests). Not seen in game |
+| 4.7 | ??? hides its name too | P | Book state test | Done in #43: `StylePageTest.theUnknownStepHidesItsNameTooAndNeverOpens`, `BookLangTest.theUnknownStepHasNoTexts` |
+| 4.8 | `/sorcery debug steps` opens all goals (Dec 22: a word of `debug`, so it exists only in the development run) | A | Server test | Done, Dec 22: `SorceryCommand.debugSteps` flips the unsaved flag `SHOW_ALL_STYLE_GOALS` and sends the player data again; typed again it hides the goals. Server test: the part of `theCommandsOfTheNewSchemeSetWhatTheyName` that reads `SorceryPlayers.view` |
+| 4.9 | A hidden goal is not sent to a normal client | D | `SorceryView` test | Done, Dec 22: `SorceryView.Style` has room for the numbers of the next goal only, and `SorceryPlayers.viewOf` fills in nothing else; `SorceryDataTest` and `SorceryStatePayloadTest.theStyleLaddersStepAndNumbersArriveInTheirOwnPlaces`. The words of every goal are in the language file, which every client has: what is kept from a client is how much a later step asks for and how far the player is |
+| 4.10 | Focus bar in 1 to 4 parts | P | `CeHudLayoutTest` | Done, Dec 22: `CeHudLayout.focusPartMarks`, drawn in `CeHud`; `CeHudLayoutTest` (three tests). How the marks look on the bar shows only in game |
+| 4.11 | ~~No polish now~~ Struck on Dec 22 for the book, see 4.13. The Focus bar keeps it | A | No new art files | The pages are drawn by code (`client/book/PixelIcon`, `client/book/backdrop/`); the only art files are the icons of the tabs, see 4.17 |
+| 4.12 | Added on Dec 22, the author after seeing the first pictures (in English): "when you have no technique, this tab is not there as such. There is a hint, as if it glitches, and it has a floating animation, but the tab itself is not there and you cannot activate it". Replaces the locked page of 4.1 | A | Book tabs; `GlitchMotionTest` | Done in #43: `client/book/GhostTab` is a picture and not a button, `BookTab` has no Technique. In v0.1 nobody can have a technique, so every player sees the ghost. With Minecraft's "Hide Lightning Flashes" on it floats and does not tear. Not seen in game |
+| 4.13 | Added on Dec 22, the author: "I want some background": "dynamic", "the darkest", "stars shining there, some energy visible, and every page with its own background in its style". Replaces 4.11 for the book. What he liked and stays: "everything looks very cut out, perfect" | A | `BackdropTest`; his own look | Done in #43: package `client/book/backdrop/` (Path: a road of light that parts into three; Cursed Energy: flames and embers; Style: a slow galaxy; Feats: golden dust and comets). `BackdropTest` paints them and checks: nearly black, stars bright, moving, no flash, text readable on its plate. Not seen in game |
+| 4.14 | Added on Dec 22, the author: "I want to see the progression tree not just as a list but as a diagram": step 1 is joined to step 2, "after step 2, when you opened it, you have a connection to step 3", "and so the diagram goes off in a spiral", like "a very branching tree" | A | `SpiralTreeTest`, `StylePageTest.everyStepIsJoinedToTheOneBeforeIt` | Done in #43: links are set in the builder with `StepBuilder.after()`, places are found by `client/book/SpiralTree`, drawn by `StepDiagramView`. Only the steps of section 8 are in it, so it has no branch yet. The page has room for one or two forks after Echo, Rhythm or Mastery (tested); a larger tree needs a larger or scrolling diagram, and any fork needs `StyleProgress` to hold progress for each step first. The way to a later step is drawn as grey dots before it opens: a reading of his words, for his look. Not seen in game |
+| 4.15 | Added on Dec 22, the author about the Cursed Energy page (dictated, in English): it "also has to be reworked, because mostly it is not what we have"; and to the proposal that follows: "Yes, we do it that way, definitely". ~~A living core~~ (Dec 22: a fire, see 4.16) in the middle, brighter with more cursed energy, and the real numbers of CE and Focus with it. Around it a diagram that names only what works: Reinforcement and CE Guard. Further branches are padlocks with question marks that tell nothing. CE Rush and Black Flash leave the page until they exist; the enum `CeStep` and the saved data stay as they are | A | `EnergyPageTest`, `SunArmsTest`; his own look | Done in #43: `book/EnergyPage` decides what is on it, `client/book/SunArms` finds the places, `client/book/ClientEnergy` reads the same values as the HUD. When a step is built, it is added to the list `EnergyPage.BUILT` and gets a goal text and room in the diagram (tests fail without them); the old texts of CE Rush and Black Flash wait for that in `en_us.json`, and no page shows them. Not seen in game |
+| 4.16 | Added on Dec 22, the author after seeing the core of 4.15 (in English): "I think that energy, as in the anime, must burn, so such a little fire is needed" | A | `EnergyFlameTest`, `SunArmsTest.theFireLeavesRoomForEverythingElse`; his own look | Done in #43: `client/book/backdrop/EnergyFlame`, drawn from scratch. With no energy a small flame is left, with full energy it stands high and wide and its tongues come loose at the top. The ring of the Focus lies flat at its foot, because upright the fire would cover it; its far side shines through the flames. The flames at the foot of the page (4.13) are lower now. Not seen in game |
+| 4.17 | Added on Dec 22, the author: "I want the agent to propose new icons for every tab". Of three sets (things, signs of light, paper charms) he picked C, the paper charms | A | `BookSpriteTest`; his own look | Done in #43: `textures/gui/sprites/book/tab_*.png`, made by `tools/textures/gen_textures.py`. Path: a fork; Cursed Energy: a flame; Style: a fist; Feats: a star; the ghost of the Technique tab: a torn charm. Not seen in game |
+| 4.18 | Added on Dec 22: the Feats page does not list and does not count CE Rush and Black Flash while the moves are not in the game. Follows from 4.15 and from the author's word of Dec 21 that Black Flash waits. Saved data, commands and the list `Feats.ALL` stay as they are | D | `BookStateTest.aFeatForAMoveThatIsNotBuiltIsNeitherListedNorCounted` | Done in #43: `BookState.fromView` leaves out a feat that opens a step which is not in `EnergyPage.BUILT`, so one entry there brings a move back to both pages. The four technique feats are for 2.15 (block 2) |
+| 4.19 | Added on Dec 22, the author about the Path page (in English): when a path is chosen, "a small animation starts in which the other path is closed with a chain and a padlock", and "when a path is closed, the padlock hangs and sways a little from time to time": "sometimes a few seconds, sometimes 5, sometimes 10, sometimes random" | A | `ChainMotionTest`, `ChainArtTest`; his own look | Done in #43: `client/book/ChainMotion` (the timing) and `client/book/ChainArt` (the drawing), used by `PathCardButton`. The closing takes a second and a half and plays once, when the server has agreed to the choice; a book opened later shows the card closed. Heavenly Restriction is closed from the start. The pauses are 3 to 12 seconds, different on every card. Open: whether the chain on Sorcerer breaks when a Human awakens through a relic; until then the page just shows the new path. Not seen in game |
 
 Blocks 5 to 7:
 

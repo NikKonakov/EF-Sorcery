@@ -6,13 +6,17 @@ import com.sorcery.epicfightsorcery.book.BookFeat;
 import com.sorcery.epicfightsorcery.book.BookRules;
 import com.sorcery.epicfightsorcery.book.BookState;
 import com.sorcery.epicfightsorcery.book.BookText;
-import com.sorcery.epicfightsorcery.book.StatGrade;
-import com.sorcery.epicfightsorcery.book.TechniqueStats;
+import com.sorcery.epicfightsorcery.book.EnergyPage;
+import com.sorcery.epicfightsorcery.book.StepNode;
+import com.sorcery.epicfightsorcery.book.StylePage;
 import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.book.network.ChoosePathPayload;
-import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
+import com.sorcery.epicfightsorcery.client.book.backdrop.EnergyFlame;
+import com.sorcery.epicfightsorcery.client.book.backdrop.StyleBackdrop;
+import com.sorcery.epicfightsorcery.client.hud.CeHudLayout;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
-import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -22,7 +26,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The Sorcery book: the mod's own screen with the tabs Path, CE, Technique
+ * The Sorcery book: the mod's own screen with the tabs Path, CE, Style
  * and Feats (design doc section 11). It is a plain Minecraft screen, so an
  * Epic Fight update cannot break it.
  * <p>
@@ -37,8 +41,8 @@ public class SorceryBookScreen extends Screen {
 
     // --- Layout, in GUI pixels. With the tabs the book is 300 x 220, which fits
     // --- Minecraft's smallest GUI of 320 x 240, so it works at every GUI scale.
-    private static final int PANEL_WIDTH = 300;
-    private static final int PANEL_HEIGHT = 196;
+    private static final int PANEL_WIDTH = Backdrop.WIDTH;
+    private static final int PANEL_HEIGHT = Backdrop.HEIGHT;
     private static final int MARGIN = 10;
     private static final int CONTENT_WIDTH = PANEL_WIDTH - 2 * MARGIN;
     private static final int TITLE_Y = 8;
@@ -52,10 +56,20 @@ public class SorceryBookScreen extends Screen {
     private static final int CONFIRM_WIDTH = 170;
     private static final int CONFIRM_HEIGHT = 20;
 
-    private static final int CE_ROW_HEIGHT = 38;
-    private static final int CE_BADGE_SIZE = 20;
+    /** The middle of the Cursed Energy page's fire, from the page's corner, and how far its arms reach. */
+    static final int CORE_X = PANEL_WIDTH / 2;
+    static final int CORE_Y = 98;
+    /** The ways around the fire begin this far from its middle. */
+    static final int CORE = 40;
+    static final int ARMS_X = 122;
+    static final int ARMS_Y = 70;
+    /** The top of the two numbers of the Cursed Energy page. They stand in the middle, under the fire. */
+    static final int NUMBERS_Y = 143;
 
-    private static final int STAT_CIRCLE_RADIUS = 36;
+    /** How far the diagram of the Style page reaches from its first step. */
+    static final int SPIRAL_X = 112;
+    static final int SPIRAL_Y = 60;
+
     private static final int FEAT_COLUMNS = 2;
     private static final int FEAT_ROW_HEIGHT = 40;
     private static final int FEAT_COLUMN_GAP = 8;
@@ -68,8 +82,14 @@ public class SorceryBookScreen extends Screen {
     private BookState shown = BookState.EMPTY;
     /** The card the player clicked but has not confirmed yet, or null. */
     private SorceryPath selected;
+    /** When the choice was made on this open book, or null. A book opened later shows its cards closed already. */
+    private Long choiceMadeAt;
     /** Set when the widgets must be rebuilt; done in {@link #tick()}, never in the middle of a click. */
     private boolean needsRebuild;
+    /** The diagram of the Cursed Energy or the Style page; null on the other tabs and for a Human. */
+    private StepDiagramView diagram;
+    /** The tab the diagram was made for. A click changes the tab at once and the diagram at the next tick. */
+    private BookTab diagramTab;
 
     private int left;
     private int top;
@@ -106,6 +126,8 @@ public class SorceryBookScreen extends Screen {
         if (this.tab == BookTab.PATH) {
             this.initPathTab();
         }
+        this.diagram = this.shown.isSorcerer() ? this.createDiagram() : null;
+        this.diagramTab = this.tab;
     }
 
     private void initPathTab() {
@@ -117,7 +139,7 @@ public class SorceryBookScreen extends Screen {
         int cardX = this.left + MARGIN;
         for (SorceryPath path : SorceryPath.values()) {
             PathCardButton card = new PathCardButton(cardX, this.top + BODY_Y, CARD_WIDTH, CARD_HEIGHT,
-                    path, this.markFor(path, canChoose), () -> this.selectCard(path));
+                    path, this.markFor(path, canChoose), () -> this.sinceClosed(path), () -> this.selectCard(path));
             // An inactive widget ignores clicks: locked cards, and every card once the choice is made.
             card.active = canChoose && path.playable();
             this.addRenderableWidget(card);
@@ -137,12 +159,18 @@ public class SorceryBookScreen extends Screen {
 
     private PathCardButton.Mark markFor(SorceryPath path, boolean canChoose) {
         if (!path.playable()) {
-            return PathCardButton.Mark.LOCKED;
+            return PathCardButton.Mark.CLOSED;
         }
         if (!canChoose) {
-            return path == this.shown.path() ? PathCardButton.Mark.CURRENT : PathCardButton.Mark.NONE;
+            return path == this.shown.path() ? PathCardButton.Mark.CURRENT : PathCardButton.Mark.CLOSED;
         }
         return path == this.selected ? PathCardButton.Mark.SELECTED : PathCardButton.Mark.NONE;
+    }
+
+    /** A path that is not in this version was always closed. The others close when the choice is made. */
+    private long sinceClosed(SorceryPath path) {
+        return this.choiceMadeAt == null || !path.playable()
+                ? ChainMotion.LONG_AGO : Util.getMillis() - this.choiceMadeAt;
     }
 
     private void selectTab(BookTab newTab) {
@@ -178,6 +206,11 @@ public class SorceryBookScreen extends Screen {
             // This cannot repeat forever: the server's answer has the flag cleared.
             PacketDistributor.sendToServer(new BookOpenedPayload());
         }
+        if (this.tab == BookTab.PATH && latest.pathChosen()
+                && BookRules.canStillChoose(this.shown.path(), this.shown.pathChosen())) {
+            // The server has just agreed to the choice, and the player is looking: the other card closes now.
+            this.choiceMadeAt = Util.getMillis();
+        }
         if (this.needsRebuild || latest != this.shown) {
             this.needsRebuild = false;
             this.rebuildWidgets(); // removes all widgets and runs init() again
@@ -206,8 +239,11 @@ public class SorceryBookScreen extends Screen {
 
         graphics.fill(this.left - 1, this.top - 1, this.left + PANEL_WIDTH + 1, this.top + PANEL_HEIGHT + 1,
                 BookColors.PANEL_BORDER);
-        graphics.fill(this.left, this.top, this.left + PANEL_WIDTH, this.top + PANEL_HEIGHT, BookColors.PANEL);
+        this.drawBackdrop(graphics);
+        GhostTab.draw(graphics, this.left + MARGIN - 2 + BookTab.values().length * (BookTabButton.WIDTH + TAB_GAP) + 2,
+                this.top - BookTabButton.HEIGHT, Util.getMillis(), GhostTab.calm());
 
+        graphics.fill(this.left, this.top, this.left + PANEL_WIDTH, this.top + TITLE_Y + 12, BookColors.PLATE);
         graphics.drawString(this.font, this.tabTitle(), this.left + MARGIN, this.top + TITLE_Y, BookColors.GOLD, false);
         BookIcon.draw(graphics, this.left + PANEL_WIDTH - MARGIN - BookIcon.SIZE, this.top + 3);
         graphics.fill(this.left + MARGIN, this.top + TITLE_Y + 12, this.left + PANEL_WIDTH - MARGIN,
@@ -215,14 +251,34 @@ public class SorceryBookScreen extends Screen {
 
         switch (this.tab) {
             case PATH -> this.drawPathTab(graphics);
-            case CE -> this.drawCeTab(graphics);
-            case TECHNIQUE -> this.drawTechniqueTab(graphics);
+            case CE -> this.drawCeTab(graphics, mouseX, mouseY);
+            case STYLE -> this.drawStyleTab(graphics, mouseX, mouseY);
             case FEATS -> this.drawFeatsTab(graphics);
         }
     }
 
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick); // the background with the page, then the buttons
+        if (this.diagram != null && this.diagramTab == this.tab) {
+            this.diagram.drawHint(graphics, mouseX, mouseY, this.width, this.height);
+        }
+    }
+
+    /** The moving picture of the open page. Collected first, then sent to the graphics card in one go. */
+    private void drawBackdrop(GuiGraphics graphics) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(this.left, this.top, 0.0F);
+        graphics.drawManaged(() -> this.tab.backdrop().draw(graphics::fill, Util.getMillis()));
+        graphics.pose().popPose();
+    }
+
     private Component tabTitle() {
         Component title = Component.translatable(this.tab.titleKey());
+        if (this.tab == BookTab.STYLE) {
+            return Component.translatable("book.epicfight_sorcery.style.title", title,
+                    Component.translatable("book.epicfight_sorcery.technique.divergent_fist"));
+        }
         if (this.tab == BookTab.FEATS) {
             return Component.translatable("book.epicfight_sorcery.feats.count", title,
                     this.shown.doneFeatCount(), this.shown.feats().size());
@@ -243,142 +299,73 @@ public class SorceryBookScreen extends Screen {
         } else {
             hint = Component.translatable("book.epicfight_sorcery.path.hint.pick");
         }
+        this.plate(graphics, this.left + MARGIN, this.top + BODY_Y + CARD_HEIGHT + 6,
+                Math.min(CONTENT_WIDTH, this.font.width(hint)), this.linesOf(hint, CONTENT_WIDTH, 2));
         this.drawWrapped(graphics, hint, this.left + MARGIN, this.top + BODY_Y + CARD_HEIGHT + 6,
                 CONTENT_WIDTH, BookColors.TEXT_DIM, 2);
     }
 
     // ------------------------------------------------------------------ CE tab
 
-    private void drawCeTab(GuiGraphics graphics) {
+    private void drawCeTab(GuiGraphics graphics, int mouseX, int mouseY) {
         if (!this.shown.isSorcerer()) {
             this.drawSorcererOnly(graphics);
             return;
         }
+        this.drawDiagram(graphics, mouseX, mouseY);
 
-        int x = this.left + MARGIN;
-        int y = this.top + BODY_Y + 2;
-        int textX = x + CE_BADGE_SIZE + 6;
-        int number = 1;
-        for (CeStep step : CeStep.values()) {
-            boolean open = this.shown.ceSteps().contains(step);
+        ClientEnergy energy = ClientEnergy.now();
+        graphics.drawManaged(() -> EnergyFlame.draw(graphics::fill, this.left + CORE_X, this.top + CORE_Y,
+                energy.fullness(), energy.focus(), Util.getMillis()));
 
-            // A numbered box: gold frame when the step is open.
-            graphics.fill(x, y, x + CE_BADGE_SIZE, y + CE_BADGE_SIZE, open ? BookColors.GOLD : BookColors.BOX_BORDER);
-            graphics.fill(x + 1, y + 1, x + CE_BADGE_SIZE - 1, y + CE_BADGE_SIZE - 1,
-                    open ? BookColors.BOX : BookColors.BOX_LOCKED);
-            String digit = Integer.toString(number);
-            graphics.drawString(this.font, digit, x + (CE_BADGE_SIZE - this.font.width(digit)) / 2 + 1, y + 6,
-                    open ? BookColors.GOLD : BookColors.TEXT_DIM, false);
+        // The same texts as on the two bars of the HUD.
+        Component held = Component.translatable("hud.epicfight_sorcery.cursed_energy",
+                CeHudLayout.wholeNumber(energy.held()), CeHudLayout.wholeNumber(energy.capacity()));
+        Component focus = Component.translatable("hud.epicfight_sorcery.focus", CeHudLayout.percent(energy.focus()));
+        int middle = this.left + CORE_X;
+        int y = this.top + NUMBERS_Y;
+        int heldWidth = this.font.width(held);
+        int focusWidth = this.font.width(focus);
+        int width = Math.max(heldWidth, focusWidth);
+        this.plate(graphics, middle - width / 2, y, width, 2);
+        graphics.drawString(this.font, held, middle - heldWidth / 2, y, BookColors.CURSED_ENERGY, false);
+        graphics.drawString(this.font, focus, middle - focusWidth / 2, y + this.font.lineHeight, BookColors.FOCUS, false);
+    }
 
-            graphics.drawString(this.font, Component.translatable(BookText.nameKey(step)), textX, y,
-                    open ? BookColors.TEXT : BookColors.TEXT_DIM, false);
-            Component status = Component.translatable(open
-                    ? "book.epicfight_sorcery.state.open" : "book.epicfight_sorcery.state.locked");
-            graphics.drawString(this.font, status, this.left + PANEL_WIDTH - MARGIN - this.font.width(status), y,
-                    open ? BookColors.GREEN : BookColors.TEXT_DIM, false);
+    // ------------------------------------------------------------------ Diagrams
 
-            this.drawWrapped(graphics, Component.translatable(BookText.descriptionKey(step)), textX, y + 11,
-                    CONTENT_WIDTH - CE_BADGE_SIZE - 6, BookColors.TEXT_DIM, 2);
+    /** The diagram of the open tab, or null when the tab has none. */
+    private StepDiagramView createDiagram() {
+        return switch (this.tab) {
+            case CE -> {
+                List<StepNode> nodes = EnergyPage.nodes(this.shown.ceSteps());
+                yield new StepDiagramView(this.font, nodes, SunArms.place(StepNode.parents(nodes),
+                        this.left + CORE_X, this.top + CORE_Y, CORE, ARMS_X, ARMS_Y));
+            }
+            case STYLE -> {
+                List<StepNode> nodes = StylePage.nodes(this.shown.style());
+                yield new StepDiagramView(this.font, nodes, SpiralTree.place(StepNode.parents(nodes),
+                        this.left + StyleBackdrop.CENTER_X, this.top + StyleBackdrop.CENTER_Y, SPIRAL_X, SPIRAL_Y));
+            }
+            case PATH, FEATS -> null;
+        };
+    }
 
-            y += CE_ROW_HEIGHT;
-            number++;
+    private void drawDiagram(GuiGraphics graphics, int mouseX, int mouseY) {
+        // After a click on another tab, init() makes its diagram at the next tick. Until then there is none.
+        if (this.diagram != null && this.diagramTab == this.tab) {
+            this.diagram.draw(graphics, mouseX, mouseY);
         }
     }
 
-    // ------------------------------------------------------------------ Technique tab
+    // ------------------------------------------------------------------ Style tab
 
-    private void drawTechniqueTab(GuiGraphics graphics) {
+    private void drawStyleTab(GuiGraphics graphics, int mouseX, int mouseY) {
         if (!this.shown.isSorcerer()) {
             this.drawSorcererOnly(graphics);
             return;
         }
-
-        List<TechniqueStats.Stat> stats = TechniqueStats.DIVERGENT_FIST;
-        int bodyTop = this.top + BODY_Y;
-
-        // Left: the stat circle.
-        this.drawStatCircle(graphics, stats, this.left + MARGIN + 52, bodyTop + 52);
-
-        // Middle: the same stats as a list, in the circle's order.
-        int listX = this.left + 124;
-        int y = bodyTop + 4;
-        graphics.drawString(this.font, Component.translatable("book.epicfight_sorcery.technique.divergent_fist"),
-                listX, y, BookColors.GOLD, false);
-        y += 12;
-        for (TechniqueStats.Stat stat : stats) {
-            graphics.drawString(this.font, Component.translatable(stat.nameKey()), listX, y, BookColors.TEXT, false);
-            graphics.drawString(this.font, stat.grade().letter(), listX + 62, y, stat.grade().color(), false);
-            y += 10;
-        }
-
-        // Right: the ladder. Reached stages are green, the current one gold, later ones dim.
-        int ladderX = this.left + 214;
-        y = bodyTop + 4;
-        graphics.drawString(this.font, Component.translatable("book.epicfight_sorcery.technique.ladder"),
-                ladderX, y, BookColors.GOLD, false);
-        y += 12;
-        TechniqueStage current = this.shown.stage();
-        for (TechniqueStage stage : TechniqueStage.values()) {
-            if (stage == TechniqueStage.NONE) {
-                continue;
-            }
-            boolean isCurrent = stage == current;
-            int color = isCurrent ? BookColors.GOLD : this.shown.hasReached(stage) ? BookColors.GREEN : BookColors.TEXT_DIM;
-            if (isCurrent) {
-                graphics.drawString(this.font, ">", ladderX, y, color, false);
-            }
-            graphics.drawString(this.font, Component.translatable(BookText.nameKey(stage)), ladderX + 8, y, color, false);
-            y += 10;
-        }
-
-        // Bottom: what the technique does, then what the current stage adds.
-        int textY = bodyTop + 108;
-        graphics.fill(this.left + MARGIN, textY - 4, this.left + PANEL_WIDTH - MARGIN, textY - 3, BookColors.RULE);
-        textY = this.drawWrapped(graphics, Component.translatable("book.epicfight_sorcery.technique.divergent_fist.desc"),
-                this.left + MARGIN, textY, CONTENT_WIDTH, BookColors.TEXT_DIM, 2);
-        Component stageLine = Component.translatable("book.epicfight_sorcery.technique.stage_line",
-                Component.translatable(BookText.nameKey(current)), Component.translatable(BookText.descriptionKey(current)));
-        this.drawWrapped(graphics, stageLine, this.left + MARGIN, textY + 3, CONTENT_WIDTH, BookColors.TEXT, 3);
-    }
-
-    /**
-     * Draws the seven-sided stat circle: guide rings, spokes, the filled shape
-     * of this technique, and a coloured letter at each corner.
-     */
-    private void drawStatCircle(GuiGraphics graphics, List<TechniqueStats.Stat> stats, int centerX, int centerY) {
-        int corners = stats.size();
-        float pixelsPerPoint = STAT_CIRCLE_RADIUS / (float) StatGrade.MAX_POINTS;
-
-        // Guide rings at C and S (3 and 6 points), and a spoke to every corner.
-        for (int points = 3; points <= StatGrade.MAX_POINTS; points += 3) {
-            StatCircleGeometry.outline(StatCircleGeometry.ring(corners, centerX, centerY, points * pixelsPerPoint),
-                    (px, py) -> graphics.fill(px, py, px + 1, py + 1, BookColors.RULE));
-        }
-        float[][] outer = StatCircleGeometry.ring(corners, centerX, centerY, STAT_CIRCLE_RADIUS);
-        for (float[] corner : outer) {
-            StatCircleGeometry.line(centerX, centerY, Math.round(corner[0]), Math.round(corner[1]),
-                    (px, py) -> graphics.fill(px, py, px + 1, py + 1, BookColors.RULE));
-        }
-
-        // The technique's own shape: each corner sits as far out as its letter is good.
-        float[] radii = new float[corners];
-        for (int i = 0; i < corners; i++) {
-            radii[i] = Math.min(stats.get(i).grade().ringPoints(), StatGrade.MAX_POINTS) * pixelsPerPoint;
-        }
-        float[][] shape = StatCircleGeometry.polygon(radii, centerX, centerY);
-        for (StatCircleGeometry.Span span : StatCircleGeometry.fill(shape)) {
-            graphics.fill(span.x0(), span.y(), span.x1(), span.y() + 1, 0x807A5CC8); // see-through purple
-        }
-        StatCircleGeometry.outline(shape, (px, py) -> graphics.fill(px, py, px + 1, py + 1, BookColors.PANEL_BORDER));
-
-        // Letters just outside the outer ring, in the grade's colour.
-        float[][] labels = StatCircleGeometry.ring(corners, centerX, centerY, STAT_CIRCLE_RADIUS + 8);
-        for (int i = 0; i < corners; i++) {
-            StatGrade grade = stats.get(i).grade();
-            String letter = grade.letter();
-            graphics.drawString(this.font, letter, Math.round(labels[i][0]) - this.font.width(letter) / 2,
-                    Math.round(labels[i][1]) - this.font.lineHeight / 2, grade.color(), false);
-        }
+        this.drawDiagram(graphics, mouseX, mouseY);
     }
 
     // ------------------------------------------------------------------ Feats tab
@@ -386,8 +373,9 @@ public class SorceryBookScreen extends Screen {
     private void drawFeatsTab(GuiGraphics graphics) {
         List<BookFeat> feats = this.shown.feats();
         if (feats.isEmpty()) {
-            this.drawWrapped(graphics, Component.translatable("book.epicfight_sorcery.feats.none"),
-                    this.left + MARGIN, this.top + BODY_Y + 4, CONTENT_WIDTH, BookColors.TEXT_DIM, 3);
+            Component none = Component.translatable("book.epicfight_sorcery.feats.none");
+            this.plate(graphics, this.left + MARGIN, this.top + BODY_Y + 4, this.font.width(none), 1);
+            this.drawWrapped(graphics, none, this.left + MARGIN, this.top + BODY_Y + 4, CONTENT_WIDTH, BookColors.TEXT_DIM, 3);
             return;
         }
 
@@ -399,11 +387,14 @@ public class SorceryBookScreen extends Screen {
             int x = this.left + MARGIN + (i / rows) * (columnWidth + FEAT_COLUMN_GAP);
             int y = this.top + BODY_Y + 2 + (i % rows) * FEAT_ROW_HEIGHT;
             if (feat.done()) {
+                Component what = Component.translatable(feat.descriptionKey());
+                this.plate(graphics, x, y, columnWidth, 1 + this.linesOf(what, columnWidth, 3));
                 graphics.drawString(this.font, Component.translatable(feat.nameKey()), x, y, BookColors.GOLD, false);
-                this.drawWrapped(graphics, Component.translatable(feat.descriptionKey()), x, y + 10,
+                this.drawWrapped(graphics, what, x, y + 10,
                         columnWidth, BookColors.TEXT_DIM, 3);
             } else {
                 // A feat that is not found yet keeps its secret.
+                this.plate(graphics, x, y, this.font.width("???"), 1);
                 graphics.drawString(this.font, "???", x, y, BookColors.TEXT_DIM, false);
             }
         }
@@ -411,14 +402,25 @@ public class SorceryBookScreen extends Screen {
 
     // ------------------------------------------------------------------ Shared helpers
 
-    /** The message a Human sees on the CE and Technique tabs. */
+    /** The message a Human sees on the CE and Style tabs. */
     private void drawSorcererOnly(GuiGraphics graphics) {
         // A Human who already used the cards cannot choose any more; only the relic is left.
         boolean canChoose = BookRules.canStillChoose(this.shown.path(), this.shown.pathChosen());
         Component text = Component.translatable(canChoose
                 ? "book.epicfight_sorcery.sorcerer_only" : "book.epicfight_sorcery.sorcerer_only.chosen");
+        this.plate(graphics, this.left + MARGIN, this.top + BODY_Y + 4, CONTENT_WIDTH, this.linesOf(text, CONTENT_WIDTH, 4));
         this.drawWrapped(graphics, text,
                 this.left + MARGIN, this.top + BODY_Y + 4, CONTENT_WIDTH, BookColors.TEXT_DIM, 4);
+    }
+
+    /** The dark ground behind {@code lines} lines of text at (x, y). */
+    private void plate(GuiGraphics graphics, int x, int y, int width, int lines) {
+        graphics.fill(x - 3, y - 3, x + width + 3, y + lines * this.font.lineHeight + 1, BookColors.PLATE);
+    }
+
+    /** How many lines {@link #drawWrapped} will draw. */
+    private int linesOf(Component text, int width, int maxLines) {
+        return Math.min(maxLines, this.font.split(text, width).size());
     }
 
     /**

@@ -6,19 +6,36 @@ package com.sorcery.epicfightsorcery.client.book;
  */
 final class BookColors {
 
-    static final int PANEL = 0xF0140F1E;
     static final int PANEL_BORDER = 0xFF7A5CC8;
     static final int RULE = 0xFF3A2F55;
 
-    static final int BOX = 0xFF1E1730;
+    /** Behind text, so that no star shines through a letter. */
+    static final int PLATE = 0xDC050409;
+
+    static final int BOX = 0xFF161026;
     static final int BOX_HOVER = 0xFF2B2145;
-    static final int BOX_LOCKED = 0xFF120E1B;
+    static final int BOX_LOCKED = 0xFF0C0914;
     static final int BOX_BORDER = 0xFF4A3B78;
 
     static final int TEXT = 0xFFE6E0F0;
-    static final int TEXT_DIM = 0xFF8E86A0;
+    static final int TEXT_DIM = 0xFFA098B4;
     static final int GOLD = 0xFFE8C36A;
     static final int GREEN = 0xFF6FD98A;
+
+    /** The living question marks. No other text of the book may use this violet. */
+    static final int MARK = 0xFFD06BFF;
+    static final int MARK_SHADE = 0xFF4B1470;
+
+    /** The two numbers under the fire: the violet and the blue of the HUD bars, lighter, because this is text. */
+    static final int CURSED_ENERGY = 0xFFB79CFF;
+    static final int FOCUS = 0xFF6FB2FF;
+
+    /** Behind a hint: not see-through. */
+    static final int HINT = 0xFF0C0914;
+
+    /** The lines of the diagram: behind the player, and still closed. */
+    static final int LINK = 0xFF8F63F0;
+    static final int LINK_CLOSED = 0xFF7A68B0;
 
     private BookColors() {
     }

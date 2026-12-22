@@ -120,6 +120,26 @@ public final class CombatTracker {
     }
 
     /**
+     * Opens the fight with a mob that never attacks, or keeps it going: only for the training
+     * dummy that can die ({@code dummy/TrainingDummy}), a tool of the development run. The same
+     * limits hold as for a real attacker: no fight in creative or on Peaceful.
+     */
+    public static void fightWithDummy(ServerPlayer player, Entity dummy) {
+        if (canFight(player) && canBeOpponent(dummy)) {
+            state(player).opponentAttacked(dummy.getUUID());
+        }
+    }
+
+    /**
+     * True while the fight with {@code entity} is open and the player has lost no health, to
+     * anything, since that mob's first attack reached them. The style ladder's step Mastery
+     * asks for a kill in such a fight ({@code fist/StyleLadder}).
+     */
+    public static boolean isCleanFight(ServerPlayer player, Entity entity) {
+        return state(player).isCleanFight(entity.getUUID());
+    }
+
+    /**
      * Can this entity count as an opponent at all? A mob, not a player, not on the exclusion
      * tag and not from a spawner. It says nothing about whether a fight is going on.
      */
@@ -177,11 +197,21 @@ public final class CombatTracker {
 
     /**
      * A living entity lost health. If a player did it to a mob they are already fighting, the
-     * fight goes on. Hitting a mob that never attacked starts nothing.
+     * fight goes on. Hitting a mob that never attacked starts nothing. If a player is the one
+     * who lost the health, none of their open fights is a clean one any more
+     * ({@link #isCleanFight}).
      */
     private static void onDamaged(LivingDamageEvent.Post event) {
-        if (event.getSource().getEntity() instanceof ServerPlayer player && event.getNewDamage() > 0.0F) {
+        if (!(event.getNewDamage() > 0.0F)) {
+            return;
+        }
+        if (event.getSource().getEntity() instanceof ServerPlayer player) {
             state(player).playerHit(event.getEntity().getUUID());
+        }
+        if (event.getEntity() instanceof ServerPlayer hurt) {
+            // The attack that opened a fight was heard earlier, in onAttacked, so a first blow
+            // that takes health already marks its own fight.
+            state(hurt).playerLostHealth();
         }
     }
 
@@ -238,8 +268,9 @@ public final class CombatTracker {
         if (state.inOpenFight()) {
             SorceryData data = SorceryPlayers.get(player);
             if (data.isSorcerer()) {
-                // Combat time is kept per technique stage; the ladder gates of M6 read it.
-                data.addCombatTicks(data.getTechniqueStage(), 1);
+                // Combat time is kept for each step of the style ladder: enough of it at a step
+                // opens the next one (fist/StyleLadder reads it).
+                data.addStyleCombatTicks(data.getStyleStep(), 1);
             }
         }
     }

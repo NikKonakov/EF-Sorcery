@@ -25,7 +25,7 @@ import java.util.Optional;
  * takes its defaults from here, so each number is written down once.
  */
 public enum BalanceProfile {
-    BALANCED("balanced", new Numbers(6.0F, 8.0F, 10.0F, 12.0F, 0.5F, 0.25F)),
+    BALANCED("balanced", new Numbers(6.0F, 9.0F, 10.0F, 12.0F, 0.5F, 0.25F)),
     CANON("canon", new Numbers(10.0F, 14.0F, 18.0F, 22.0F, 1.0F, 0.5F));
 
     /**
@@ -85,9 +85,9 @@ public enum BalanceProfile {
      */
     public static String describe(BalanceProfile profile, Numbers numbers) {
         return profile.id() + ": the second impacts of one full Focus deal " + plain(numbers.energyLag())
-            + " damage at Spark and " + plain(numbers.energyEcho()) + " at Control ("
-            + plain(numbers.energyRhythm()) + " and " + plain(numbers.energyMastery())
-            + " are for the later steps). A hit gives back " + plain(numbers.ceGainOnHitDealt())
+            + " damage at Lag, " + plain(numbers.energyEcho()) + " at Echo, "
+            + plain(numbers.energyRhythm()) + " at Rhythm and " + plain(numbers.energyMastery())
+            + " at Mastery. A hit gives back " + plain(numbers.ceGainOnHitDealt())
             + " cursed energy per point of damage dealt and " + plain(numbers.ceGainOnHitTaken())
             + " per point taken.";
     }
