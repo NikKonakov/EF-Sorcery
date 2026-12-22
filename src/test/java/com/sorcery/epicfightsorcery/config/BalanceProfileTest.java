@@ -112,12 +112,12 @@ class BalanceProfileTest {
 
     @Test
     void theOneLineOfAProfileSaysItsNumbersAsThePlanWritesThem() {
-        assertEquals("balanced: the second impacts of one full Focus deal 6 damage at Spark and 8 at Control "
-                + "(10 and 12 are for the later steps). A hit gives back 0.5 cursed energy per point of damage dealt "
+        assertEquals("balanced: the second impacts of one full Focus deal 6 damage at Lag, 8 at Echo, 10 at Rhythm and 12 at Mastery. "
+                + "A hit gives back 0.5 cursed energy per point of damage dealt "
                 + "and 0.25 per point taken.",
             BalanceProfile.describe(BalanceProfile.BALANCED, BalanceProfile.BALANCED.defaults()));
         // The numbers of the running config are shown, not the defaults.
         assertTrue(BalanceProfile.describe(BalanceProfile.CANON, new BalanceProfile.Numbers(11.5F, 14, 18, 22, 1, 0.5F))
-            .startsWith("canon: the second impacts of one full Focus deal 11.5 damage at Spark and 14 at Control"));
+            .startsWith("canon: the second impacts of one full Focus deal 11.5 damage at Lag, 14 at Echo"));
     }
 }

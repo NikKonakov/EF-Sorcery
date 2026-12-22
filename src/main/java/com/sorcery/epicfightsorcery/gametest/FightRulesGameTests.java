@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
@@ -356,13 +357,13 @@ public final class FightRulesGameTests {
         float pool = tuning.capacity();
 
         // A fist: nothing on the punch itself and nothing more to pay. What the full Focus is
-        // worth to a fist is its second impact, here at the first stage, with no armor.
+        // worth to a fist is its second impact, here at the first step, Lag, with no armor.
         data.setFocus(1.0F);
         data.setCursedEnergy(pool);
         float onThePunch = FocusCharge.spendOnHit(player, ItemStack.EMPTY);
         helper.assertTrue(onThePunch == 0.0F, "a charged fist hit added " + onThePunch + " damage to the punch itself");
         helper.assertTrue(data.getCursedEnergy() == pool, "a charged fist hit took cursed energy from the pool");
-        float fist = DivergentFistRules.impactDamage(TechniqueStage.SPARK, 1.0F, 1.0F, SorceryConfig.divergentTuning());
+        float fist = DivergentFistRules.impactDamage(StyleStep.LAG, 1.0F, 1.0F, SorceryConfig.divergentTuning());
 
         // A sword in the main hand.
         player.setItemInHand(InteractionHand.MAIN_HAND, sword);

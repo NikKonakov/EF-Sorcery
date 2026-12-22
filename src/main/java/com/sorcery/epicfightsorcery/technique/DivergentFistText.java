@@ -1,11 +1,11 @@
 package com.sorcery.epicfightsorcery.technique;
 
-import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import java.util.Locale;
 
 /**
  * The sentences the fight log's file gets about Divergent Fist ({@code fightlog/FightLog}):
- * whether the technique fired on a hit and, if it did not, why, with every number. The short
+ * whether it fired on a hit and, if it did not, why, with every number. The short
  * lines for the screen are in {@code fightlog/FightLogText}. They are for testing, so they are
  * plain English and not in the language file. Plain Java, so {@code DivergentFistTextTest} can
  * read them.
@@ -13,27 +13,27 @@ import java.util.Locale;
 public final class DivergentFistText {
     private DivergentFistText() {}
 
-    /** Every sentence starts with the technique's name, so it is easy to search the file for. */
+    /** Every sentence starts with the name, so it is easy to search the file for. */
     private static final String PREFIX = "Divergent Fist";
 
-    /** Why the technique did not fire on a hit. */
-    public static String notFired(DivergentFistRules.Plan plan, TechniqueStage stage, float focus) {
+    /** Why Divergent Fist did not fire on a hit. {@code step} is the step of the style ladder the player is on. */
+    public static String notFired(DivergentFistRules.Plan plan, StyleStep step, float focus) {
         return switch (plan.verdict()) {
             case FIRES -> PREFIX + " fires.";
             case EMPTY_FOCUS -> PREFIX + " did not fire: the Focus is empty.";
-            case NOT_A_FIST -> PREFIX + " did not fire: the hit was made with a weapon, and it is a fist technique.";
-            case NO_STAGE -> PREFIX + " did not fire: no technique stage yet, so the hit took nothing from the Focus. "
-                + "A fist hit with a full Focus on a mob that is fighting you earns Spark; for a test use /sorcery stage spark.";
-            case FOCUS_TOO_LOW -> PREFIX + " did not fire: the Focus was at " + percent(focus) + "%, the stage "
-                + stage.id() + " needs " + percent(plan.focusNeeded()) + "%. The hit took nothing from the Focus.";
-            case ALREADY_FIRED -> PREFIX + ": another mob hit by the same swing. The technique fires once per swing; "
+            case NOT_A_FIST -> PREFIX + " did not fire: the hit was made with a weapon, and it is a style of the bare hands.";
+            case NO_TARGET -> PREFIX + " did not fire: the punch had no target that a second impact can follow. "
+                + "The hit took nothing from the Focus.";
+            case FOCUS_TOO_LOW -> PREFIX + " did not fire: the Focus was at " + percent(focus) + "%, the step "
+                + step.id() + " needs " + percent(plan.focusNeeded()) + "%. The hit took nothing from the Focus.";
+            case ALREADY_FIRED -> PREFIX + ": another mob hit by the same swing. It fires once per swing; "
                 + "this hit took nothing from the Focus.";
         };
     }
 
     /** The fist has landed and the second impact is on its way. */
-    public static String armed(TechniqueStage stage, float focusSpent, float focusLeft, int delayTicks) {
-        return PREFIX + " fires (stage " + stage.id() + "): " + percent(focusSpent) + "% of the Focus spent, "
+    public static String armed(StyleStep step, float focusSpent, float focusLeft, int delayTicks) {
+        return PREFIX + " fires (step " + step.id() + "): " + percent(focusSpent) + "% of the Focus spent, "
             + percent(focusLeft) + "% left. Second impact in " + delayTicks + " ticks (" + oneDecimal(delayTicks / 20.0F) + " s).";
     }
 

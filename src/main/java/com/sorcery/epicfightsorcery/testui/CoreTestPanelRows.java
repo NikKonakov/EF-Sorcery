@@ -10,7 +10,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -57,7 +57,7 @@ final class CoreTestPanelRows {
             .row("Path", data.getPath().id())
             .row("Path chosen in book", yesNo(data.hasChosenPath()))
             .row("Relic eaten", yesNo(data.hasEatenRelic()))
-            .row("Technique stage", data.getTechniqueStage().id())
+            .row("Style step", data.getStyleStep().id())
             .row("CE steps", steps.isEmpty() ? "none" : String.join(", ", steps))
             .row("Feats", String.valueOf(data.getFeats().size()))
             .row("Book has news (!)", yesNo(data.hasUnseenProgress()))
@@ -187,10 +187,9 @@ final class CoreTestPanelRows {
             return;
         }
         List<String> minutes = new ArrayList<>();
-        for (TechniqueStage stage : TechniqueStage.values()) {
-            if (data.getCombatTicks(stage) > 0) {
-                // "none" is the id of having no stage yet; "none 12.5" would read as nothing.
-                minutes.add(oneDecimal(data.getCombatMinutes(stage)) + (stage == TechniqueStage.NONE ? " with no stage" : " at " + stage.id()));
+        for (StyleStep step : StyleStep.values()) {
+            if (data.getStyleCombatTicks(step) > 0) {
+                minutes.add(oneDecimal(data.getStyleCombatMinutes(step)) + " at " + step.id());
             }
         }
         panel.section("Hidden meters")
