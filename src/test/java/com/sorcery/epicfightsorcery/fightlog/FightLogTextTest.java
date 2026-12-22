@@ -55,7 +55,7 @@ class FightLogTextTest {
     @Test
     void aCursedKillAtRhythmSaysWhetherItCountedAndWhyNot() {
         assertEquals("Clean kill of a Cursed mob: counts toward Mastery", FightLogText.cleanKill(true, true, false));
-        assertEquals("Kill not counted toward Mastery: the mob never attacked you", FightLogText.cleanKill(false, false, false));
+        assertEquals("Kill not counted toward Mastery: no open fight, the mob has to attack first", FightLogText.cleanKill(false, false, false));
         assertEquals("Kill not counted toward Mastery: you lost health in this fight", FightLogText.cleanKill(false, true, true));
         assertEquals("Kill not counted toward Mastery: the fight began before this step", FightLogText.cleanKill(false, true, false));
         // Each one fits the log's line whole.

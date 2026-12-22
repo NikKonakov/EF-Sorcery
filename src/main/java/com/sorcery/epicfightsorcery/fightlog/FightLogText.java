@@ -99,7 +99,8 @@ public final class FightLogText {
      * and if not, why not. Without this line a kill that does not count looks like a bug.
      *
      * @param counted     the kill counted
-     * @param fought      a real fight with the mob was open: it had attacked the player
+     * @param fought      a real fight with the mob was open: it had attacked the player, and the
+     *                    fight had not gone quiet since
      * @param healthLost  the player lost health in that fight; when false and the kill did not
      *                    count, the fight was already open when the step opened
      */
@@ -108,7 +109,7 @@ public final class FightLogText {
             return "Clean kill of a Cursed mob: counts toward Mastery";
         }
         if (!fought) {
-            return "Kill not counted toward Mastery: the mob never attacked you";
+            return "Kill not counted toward Mastery: no open fight, the mob has to attack first";
         }
         return healthLost ? "Kill not counted toward Mastery: you lost health in this fight"
             : "Kill not counted toward Mastery: the fight began before this step";
