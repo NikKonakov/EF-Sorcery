@@ -36,7 +36,7 @@ This file is for the presentation agent (Codex), which makes animations, effects
 
 In every option the same rules hold:
 
-- One delivery covers one area: animations, or sound, or particles, or a Java prototype.
+- One delivery covers one area: animations, or sound, or particles, or a Java prototype. Since 2026-12-22 particles and textures are made by the Claude agents (`docs/agent-coordination.md`, "Who does what"), so a new delivery is animations or sound; the particle rules below stay for a pack the author hands over as a reference.
 - Nothing is merged by an agent. The author merges after the in-game test.
 - A delivery starts from the current `main`, files included: Codex takes the copy in `main` as its starting point, not its own older copy. The manifest names the base commit.
 

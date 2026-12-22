@@ -112,7 +112,7 @@ From the first version of this mod (2025), as checks for any player-data code:
 | `docs/research/bare-hand-divergent-fist.md` | Changing the bare-hand mixin of step 3.1: why there is no API route, and what was built |
 | `docs/research/epic-fight-animator-traps.md` | Making or registering a pose or a clip, or changing what a player shows while standing, guarding or being hit: the fixes of Dec 20 and how Epic Fight's animator layers clips |
 | `docs/research/vfx-guide.md` and `docs/research/vfx/` | Effects work: Black Flash, Zone aura, hit-stop, Lodestone |
-| `docs/codex-intake.md` | Bringing in files made by the presentation agent (Codex), or touching anything under `animmodels/` |
+| `docs/codex-intake.md` | Bringing in files made by the presentation agent (Codex), or touching anything under `animmodels/`. Since 2026-12-22 Codex makes the animations (and sound) only; particles and textures are a Claude agent's work (`docs/agent-coordination.md`, "Who does what") |
 | `docs/animations.md` | Touching a clip under `animmodels/` (a reserved path: read the register first); after a Blender export, run `tools/clean_animations.py` as section 5 says |
 | `testui/TestPanelSources.java` and `testui/CoreTestPanelRows.java` | Adding a tracked value: how a feature puts its values on the test panel |
 | `README.md` | Development run commands and the project layout |
