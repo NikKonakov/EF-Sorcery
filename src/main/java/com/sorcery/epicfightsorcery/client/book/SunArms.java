@@ -13,7 +13,7 @@ import java.util.List;
 final class SunArms {
 
     /** Degrees; 0 is to the right, and it goes on clockwise, because y grows downwards. */
-    private static final double START_ANGLE = 335.0;
+    private static final double START_ANGLE = 325.0;
     private static final double TURN = 42.0;
     /** How far out the first node of an arm stands; the last one of the longest arm stands at 1. */
     private static final double FIRST_RING = 0.78;

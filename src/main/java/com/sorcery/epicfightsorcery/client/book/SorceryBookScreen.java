@@ -62,9 +62,8 @@ public class SorceryBookScreen extends Screen {
     static final int CORE_Y = 98;
     static final int ARMS_X = 122;
     static final int ARMS_Y = 70;
-    /** Where the two numbers of the Cursed Energy page stand: in the free corner at its foot. */
-    static final int NUMBERS_X = 216;
-    static final int NUMBERS_Y = 158;
+    /** The top of the two numbers of the Cursed Energy page. They stand in the middle, under the core. */
+    static final int NUMBERS_Y = 143;
 
     /** How far the diagram of the Style page reaches from its first step. */
     static final int SPIRAL_X = 112;
@@ -314,11 +313,14 @@ public class SorceryBookScreen extends Screen {
         Component held = Component.translatable("hud.epicfight_sorcery.cursed_energy",
                 CeHudLayout.wholeNumber(energy.held()), CeHudLayout.wholeNumber(energy.capacity()));
         Component focus = Component.translatable("hud.epicfight_sorcery.focus", CeHudLayout.percent(energy.focus()));
-        int x = this.left + NUMBERS_X;
+        int middle = this.left + CORE_X;
         int y = this.top + NUMBERS_Y;
-        this.plate(graphics, x, y, Math.max(this.font.width(held), this.font.width(focus)), 2);
-        graphics.drawString(this.font, held, x, y, BookColors.CURSED_ENERGY, false);
-        graphics.drawString(this.font, focus, x, y + this.font.lineHeight, BookColors.FOCUS, false);
+        int heldWidth = this.font.width(held);
+        int focusWidth = this.font.width(focus);
+        int width = Math.max(heldWidth, focusWidth);
+        this.plate(graphics, middle - width / 2, y, width, 2);
+        graphics.drawString(this.font, held, middle - heldWidth / 2, y, BookColors.CURSED_ENERGY, false);
+        graphics.drawString(this.font, focus, middle - focusWidth / 2, y + this.font.lineHeight, BookColors.FOCUS, false);
     }
 
     // ------------------------------------------------------------------ Diagrams

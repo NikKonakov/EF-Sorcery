@@ -19,6 +19,9 @@ public final class EnergyCore {
     /** Where each colour begins: 0 is the edge of the ball, 1 its middle. */
     private static final double[] BEGINS = {0.0, 0.2, 0.42, 0.64, 0.84};
 
+    /** From this far out the flames die down. */
+    private static final int FLAMES_FADE = REACH - 11;
+
     private static final int MOST_SPARKS = 26;
     private static final int RING_DOTS = 72;
     private static final int RING_EMPTY = 0x2A2440;
@@ -63,6 +66,8 @@ public final class EnergyCore {
         // Flames reach further up than down.
         double high = dy < 0 ? dy * 0.8 : dy * 1.08;
         double inside = 1.0 - Math.sqrt(dx * dx + high * high) / radius;
+        // The last flames die down before the ring, so none is cut off by it.
+        inside -= Math.max(0.0, Math.hypot(dx, dy) - FLAMES_FADE) * 0.06;
         if (inside < -0.4) {
             return -1;
         }
@@ -105,7 +110,8 @@ public final class EnergyCore {
 
     /** Dots around the fire, filled clockwise from the top. */
     private static void drawFocusRing(Canvas canvas, int centerX, int centerY, double focus) {
-        int filled = focus >= 1.0 ? RING_DOTS : (int) (focus * RING_DOTS);
+        // The least Focus lights a dot, as it does on the HUD bar.
+        int filled = focus > 0.0 ? Math.max(1, (int) (focus * RING_DOTS)) : 0;
         for (int i = 0; i < RING_DOTS; i++) {
             double angle = (i / (double) RING_DOTS - 0.25) * 2.0 * Math.PI;
             int x = centerX + (int) Math.round(Math.cos(angle) * (REACH - 2));

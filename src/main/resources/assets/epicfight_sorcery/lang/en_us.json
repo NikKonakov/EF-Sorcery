@@ -53,8 +53,6 @@
   "book.epicfight_sorcery.tab.style.hint": "Your fighting style: its steps and your next goal.",
   "book.epicfight_sorcery.tab.feats": "Feats",
   "book.epicfight_sorcery.tab.feats.hint": "What you have done so far. A feat you have not found shows as ???.",
-  "book.epicfight_sorcery.state.open": "Open",
-  "book.epicfight_sorcery.state.locked": "Locked",
   "book.epicfight_sorcery.sorcerer_only": "Only a Sorcerer has Cursed Energy and a fighting style. Choose Sorcerer on the Path tab, or awaken in the world.",
   "book.epicfight_sorcery.sorcerer_only.chosen": "Only a Sorcerer has Cursed Energy and a fighting style. You chose Human. You can still awaken with a Cursed Relic.",
 

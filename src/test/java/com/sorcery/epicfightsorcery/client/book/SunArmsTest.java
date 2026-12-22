@@ -26,9 +26,9 @@ class SunArmsTest {
     private static final int HALF_MARKS = 19;
     private static final int NAME_TOP = 13;
     private static final int NAME_BOTTOM = 24;
-    /** "CE 100/100" and "Focus 100%" with their plate. */
-    private static final int NUMBERS_WIDTH = 62;
-    private static final int NUMBERS_HEIGHT = 20;
+    /** "CE 100/100" and "Focus 100%" with their plate, which begins three pixels above them. */
+    private static final int NUMBERS_WIDTH = 66;
+    private static final int NUMBERS_HEIGHT = 22;
 
     /** A rectangle, its right and lower edge not in it. */
     private record Box(int left, int top, int right, int bottom) {
@@ -67,8 +67,8 @@ class SunArmsTest {
     @Test
     void nothingOnThePageLiesOnAnotherThing() {
         Diagram page = thePage();
-        Box numbers = new Box(SorceryBookScreen.NUMBERS_X - 2, SorceryBookScreen.NUMBERS_Y - 2,
-                SorceryBookScreen.NUMBERS_X - 2 + NUMBERS_WIDTH, SorceryBookScreen.NUMBERS_Y - 2 + NUMBERS_HEIGHT);
+        int top = SorceryBookScreen.NUMBERS_Y - 3;
+        Box numbers = new Box(CENTER_X - NUMBERS_WIDTH / 2, top, CENTER_X + NUMBERS_WIDTH / 2, top + NUMBERS_HEIGHT);
         for (int a = 0; a < page.size(); a++) {
             for (Box mine : List.of(tile(page, a), name(page, a))) {
                 assertTrue(mine.left() >= 0 && mine.right() <= Backdrop.WIDTH && mine.top() >= 21

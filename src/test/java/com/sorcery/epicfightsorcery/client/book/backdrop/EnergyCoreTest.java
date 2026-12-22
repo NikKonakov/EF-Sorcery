@@ -67,6 +67,24 @@ class EnergyCoreTest {
         assertTrue(full > nearlyFull * 1.15, "a full ring has a colour of its own");
     }
 
+    @Test
+    void theLeastFocusLightsADot() {
+        assertTrue(total(paint(0.0F, 0.01F, 0)) > total(paint(0.0F, 0.0F, 0)));
+    }
+
+    /** With no Focus the ring is only its dim dots, so all other light out there would be fire. */
+    @Test
+    void noFlameReachesTheRing() {
+        double[] still = paint(0.0F, 0.0F, 0);
+        for (long time = 0; time < 60_000; time += 50) {
+            double[] light = paint(1.0F, 0.0F, time);
+            for (int at = 0; at < light.length; at++) {
+                boolean outside = Math.hypot(at % SIZE - REACH, at / SIZE - REACH) > REACH - 3;
+                assertTrue(!outside || light[at] == still[at], "a flame at the ring at " + time);
+            }
+        }
+    }
+
     /** The fire flickers softly: from one frame to the next the light of the whole core hardly changes. */
     @Test
     void theCoreNeverFlashes() {
