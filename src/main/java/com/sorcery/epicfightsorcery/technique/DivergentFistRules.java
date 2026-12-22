@@ -239,6 +239,64 @@ public final class DivergentFistRules {
         return hurtAccepted && (healthTaken > 0.0F || killed);
     }
 
+    /**
+     * A punch fired the technique and landed. Can a second impact follow it? Not when the punch
+     * took nothing, and not when it finished the target by itself. Then the Focus goes back
+     * (roadmap question 83).
+     *
+     * @param punchDamage what the punch dealt
+     * @param targetAlive the target is still alive after the punch
+     */
+    public static boolean impactCanFollow(float punchDamage, boolean targetAlive) {
+        // Also false for NaN.
+        return punchDamage > 0.0F && targetAlive;
+    }
+
+    /** What happens to a second impact at the moment it is due. */
+    public enum Due {
+        /** The impact is delivered. */
+        STRIKE,
+        /** The target died or left during the wait: no impact, and the Focus goes back (roadmap question 85). */
+        FOCUS_BACK,
+        /** The player died during the wait: no impact, and nothing comes back. */
+        LOST
+    }
+
+    /**
+     * Decides what a due second impact does.
+     *
+     * @param playerAlive    the player who threw the punch is alive
+     * @param targetInReach  the target is alive and in the player's dimension
+     */
+    public static Due whenDue(boolean playerAlive, boolean targetInReach) {
+        if (!playerAlive) {
+            return Due.LOST;
+        }
+        return targetInReach ? Due.STRIKE : Due.FOCUS_BACK;
+    }
+
+    /**
+     * Does the second impact stun? Only one that landed on a target that lives on. A target
+     * that lies knocked down is not stunned: the short flinch would replace the knockdown and
+     * put it back on its feet early (roadmap question 84).
+     */
+    public static boolean impactStuns(boolean landed, boolean killed, boolean targetKnockedDown) {
+        return landed && !killed && !targetKnockedDown;
+    }
+
+    /**
+     * The Focus after a share that a punch took is put back, never above full.
+     *
+     * @param focus the Focus now, 0 to 1
+     * @param share the share to put back; 0, less or NaN puts nothing back
+     */
+    public static float focusGivenBack(float focus, float share) {
+        if (!(share > 0.0F)) {
+            return focus;
+        }
+        return Math.min(1.0F, focus + share);
+    }
+
     // =====================================================================
     // How the stages are reached
     // =====================================================================

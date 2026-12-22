@@ -36,6 +36,7 @@
   "message.epicfight_sorcery.charged_fist": "Punch: %s damage. Focus %s%% spent, the second impact follows",
   "message.epicfight_sorcery.charged_fist_kept": "Punch: %s damage. No second impact can follow, so the Focus is kept",
   "message.epicfight_sorcery.divergent_fist.stunned": "Divergent Fist (%s): second impact %s damage, target stunned. Focus spent: %s%%",
+  "message.epicfight_sorcery.divergent_fist.lost_kept": "Divergent Fist: the target is gone before the second impact, so the Focus is kept",
   "message.epicfight_sorcery.divergent_fist.impact": "Divergent Fist (%s): second impact %s damage. Focus spent: %s%%",
   "message.epicfight_sorcery.divergent_fist.stopped": "Divergent Fist (%s): the second impact was stopped, %s damage. Focus spent: %s%%",
   "death.attack.epicfight_sorcery.divergent_fist": "%1$s was broken by %2$s's Divergent Fist",

@@ -605,6 +605,46 @@ public final class TechniqueGameTests {
     }
 
     /**
+     * The target dies during the wait between the punch and the second impact, for example by
+     * the next punch of the combo. The impact has nothing to hit, the Focus was not used, and
+     * it goes back (roadmap question 85).
+     */
+    @GameTest(template = "empty")
+    public static void aTargetThatDiesBeforeTheSecondImpactGivesTheFocusBack(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-focus-back-wait-test");
+        SorceryData data = SorceryPlayers.get(player);
+        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        data.awaken();
+        data.setTechniqueStage(TechniqueStage.SPARK);
+        data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
+        if (!(tuning.sparkFocusCost() > 0.0F)) {
+            // An edited config in which Spark costs nothing: there is no Focus to give back.
+            zombie.discard();
+            data.reset();
+            helper.succeed();
+            return;
+        }
+
+        data.setFocus(1.0F);
+        FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+        helper.assertTrue(data.getFocus() < 1.0F, "a full-Focus fist hit at Spark took nothing from the Focus");
+        DivergentFist.landed(player, zombie, 3.0F);
+        helper.assertTrue(DivergentFist.waiting(player) == 1, "a full-Focus fist hit at Spark scheduled no second impact");
+
+        zombie.setHealth(0.0F);
+        long due = helper.getLevel().getGameTime() + DivergentFistRules.delayTicks(tuning);
+        helper.assertTrue(DivergentFist.runDue(player, due) == 1, "the second impact was not due after its delay");
+        helper.assertTrue(DivergentFist.waiting(player) == 0, "a second impact is still waiting for a dead target");
+        helper.assertTrue(Math.abs(data.getFocus() - 1.0F) < 0.001F,
+            "a target that died during the wait did not give the Focus back: " + data.getFocus());
+
+        zombie.discard();
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
      * The command scheme of 2026-12-22 (plan decisions 0.16 and 0.17): each of the words sets
      * what it names, only for a source with operator rights, and the words of the old scheme
      * do nothing any more. The lines are typed through the server's own command dispatcher,
