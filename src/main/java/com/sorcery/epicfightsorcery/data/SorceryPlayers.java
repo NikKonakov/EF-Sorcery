@@ -1,6 +1,8 @@
 package com.sorcery.epicfightsorcery.data;
 
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.network.SorceryStatePayload;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.Optional;
@@ -45,9 +47,26 @@ public final class SorceryPlayers {
      */
     public static SorceryView view(Player player) {
         if (player instanceof ServerPlayer serverPlayer) {
-            return get(serverPlayer).toView(true);
+            return viewOf(serverPlayer, true);
         }
         return player.getData(SorceryAttachments.CLIENT_VIEW);
+    }
+
+    /**
+     * The copy of a player's data that is sent to clients. The player's own client also gets the
+     * numbers of the style ladder's next goal, which come from the config: what the next step
+     * asks for, the combat minutes that also open it, and whether {@code /sorcery debug steps}
+     * lets the book show every goal. Only the next goal's numbers are put in (plan decision 4.9).
+     */
+    private static SorceryView viewOf(ServerPlayer player, boolean withProgress) {
+        SorceryData data = get(player);
+        if (!withProgress) {
+            return data.toView(false);
+        }
+        StyleLadderRules.Tuning ladder = SorceryConfig.styleLadderTuning();
+        StyleStep step = data.getStyleStep();
+        return data.toView(true, StyleLadderRules.goal(step, ladder), StyleLadderRules.combatMinutesGoal(step, ladder),
+            player.getData(SorceryAttachments.SHOW_ALL_STYLE_GOALS));
     }
 
     /** True for a Sorcerer, on either side. Cheap enough to call every tick. */
@@ -89,14 +108,14 @@ public final class SorceryPlayers {
      */
     public static void syncToAll(ServerPlayer player) {
         SorceryData data = get(player);
-        PacketDistributor.sendToPlayer(player, new SorceryStatePayload(player.getId(), data.toView(true)));
-        PacketDistributor.sendToPlayersTrackingEntity(player, new SorceryStatePayload(player.getId(), data.toView(false)));
+        PacketDistributor.sendToPlayer(player, new SorceryStatePayload(player.getId(), viewOf(player, true)));
+        PacketDistributor.sendToPlayersTrackingEntity(player, new SorceryStatePayload(player.getId(), viewOf(player, false)));
         data.clearSyncFlags();
     }
 
     /** Tells one watcher what {@code about} looks like. Used when the watcher starts to see that player. */
     public static void syncTo(ServerPlayer about, ServerPlayer watcher) {
-        PacketDistributor.sendToPlayer(watcher, new SorceryStatePayload(about.getId(), get(about).toView(false)));
+        PacketDistributor.sendToPlayer(watcher, new SorceryStatePayload(about.getId(), viewOf(about, false)));
     }
 
     /**
@@ -108,9 +127,9 @@ public final class SorceryPlayers {
         if (!data.needsSync()) {
             return;
         }
-        PacketDistributor.sendToPlayer(player, new SorceryStatePayload(player.getId(), data.toView(data.needsProgressSync())));
+        PacketDistributor.sendToPlayer(player, new SorceryStatePayload(player.getId(), viewOf(player, data.needsProgressSync())));
         if (data.needsViewSync()) {
-            PacketDistributor.sendToPlayersTrackingEntity(player, new SorceryStatePayload(player.getId(), data.toView(false)));
+            PacketDistributor.sendToPlayersTrackingEntity(player, new SorceryStatePayload(player.getId(), viewOf(player, false)));
         }
         data.clearSyncFlags();
     }

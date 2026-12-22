@@ -1,28 +1,28 @@
 package com.sorcery.epicfightsorcery.technique;
 
 import com.sorcery.epicfightsorcery.config.BalanceProfile;
-import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 
 /**
- * The rules of Divergent Fist and of its first two ladder stages as plain arithmetic (roadmap
- * steps 3.2 and 3.3 and the Control stage of step 6.3).
+ * The rules of Divergent Fist as plain arithmetic: what one punch does with the Focus, and what
+ * its second impact is worth (roadmap steps 3.2 and 3.3; build plan
+ * {@code docs/plans/divergent-fist-v0.1.md}, blocks 1 and 2).
  * <p>
- * Divergent Fist is a second impact of cursed energy that hits the same target a moment after
- * the fist and stuns it. The fist itself gets nothing from the Focus: all of a fist's energy
- * arrives with the second impact (the plan the author approved on Dec 21, because a charged
- * punch plus the impact dealt too much). The stages work like this:
- * <ul>
- *   <li><b>No stage:</b> a fist hit takes nothing from the Focus. The one exception is the hit
- *       that wakes the technique: the first punch with a full Focus in a real fight earns
- *       Spark and fires at once.</li>
- *   <li><b>Spark:</b> a fist hit that puts a full Focus into the blow fires the technique and
- *       spends the whole Focus (the price of a stage is a config value; 1 is all).</li>
- *   <li><b>Control:</b> the technique fires the same way, but takes only a part of the Focus
- *       (half by default), so one full Focus holds two.</li>
- * </ul>
- * A fist hit on which the technique does not fire keeps the Focus: without extra damage on the
- * fist, spending it would burn it for nothing. A weapon hit is the charged hit of milestone M2,
- * unchanged: it spends the whole Focus for extra damage.
+ * Divergent Fist is a fighting style whose punch is followed by a second impact of cursed
+ * energy: it hits the same target a moment after the fist and stuns it. The fist itself gets
+ * nothing from the Focus: all of a fist's energy arrives with the second impact (the plan the
+ * author approved on Dec 21, because a charged punch plus the impact dealt too much).
+ * <p>
+ * How much of the Focus a punch takes depends on the Sorcerer's step on the style ladder
+ * ({@code data/StyleStep}; the ladder's own rules are in {@code fist/StyleLadderRules}): a full
+ * Focus holds one second impact at Lag, two at Echo, three at Rhythm and four at Mastery, and
+ * a punch costs the matching share. Every Sorcerer starts at Lag, so every punch can carry
+ * energy from the start.
+ * <p>
+ * A fist hit that carries no energy keeps the Focus: without extra damage on the fist, spending
+ * it would burn it for nothing. A weapon hit is the charged hit of milestone M2, unchanged: it
+ * spends the whole Focus for extra damage.
  * The class has no Minecraft import and keeps no state, like {@code ce/CeModel}: each method
  * takes numbers and returns numbers, so {@code DivergentFistRulesTest} can prove every rule
  * without starting the game. {@link DivergentFist} connects the rules to the game.
@@ -33,9 +33,9 @@ public final class DivergentFistRules {
     private DivergentFistRules() {}
 
     /**
-     * Two decimal numbers this close count as equal. Subtracting 0.2 from 1.0 five times does
-     * not end at exactly 0 in a computer; without this the fifth technique of a full Focus
-     * would sometimes be refused for a missing millionth.
+     * Two decimal numbers this close count as equal. Subtracting a third from 1.0 three times
+     * does not end at exactly 0 in a computer; without this the last second impact of a full
+     * Focus would sometimes be refused for a missing millionth.
      */
     private static final float ROUNDING = 0.0005F;
 
@@ -43,54 +43,47 @@ public final class DivergentFistRules {
     private static final int TICKS_PER_SECOND = 20;
 
     /**
-     * The technique's numbers, copied out of the config into plain values. The game builds one
-     * from the config ({@code SorceryConfig.divergentTuning()}), a unit test builds one by hand.
+     * The numbers of the second impact, copied out of the config into plain values. The game
+     * builds one from the config ({@code SorceryConfig.divergentTuning()}), a unit test builds
+     * one by hand.
      *
-     * @param sparkMinFocus        {@code divergent.sparkMinFocus}: how full the Focus must be at Spark for the technique to fire
-     * @param sparkFocusCost       {@code divergent.sparkFocusCost}: the share of the Focus one technique costs at Spark; 1 is all of it
-     * @param controlFocusCost     {@code divergent.controlFocusCost}: the share of the Focus one technique costs at Control
-     * @param profile               the numbers of the balance profile in use; its energy values give the damage
-     *                              of the second impact ({@link #energyDamage})
-     * @param delaySeconds          {@code divergent.impactDelaySeconds}: seconds between the fist landing and the second impact
-     * @param stunSeconds           {@code divergent.impactStunSeconds}: seconds the second impact stuns its target
-     * @param controlTechniqueKills {@code ladder.control.sparkKills}: kills by the second impact, at Spark, that open Control
-     * @param controlCombatMinutes  {@code ladder.control.combatMinutes}: minutes of real combat at Spark that also open it
+     * @param profile      the numbers of the balance profile in use; its energy values give the
+     *                     damage of the second impact ({@link #energyDamage})
+     * @param delaySeconds {@code divergent.impactDelaySeconds}: seconds between the fist landing and the second impact
+     * @param stunSeconds  {@code divergent.impactStunSeconds}: seconds the second impact stuns its target
+     * @param ladder       the numbers of the style ladder: how many impacts a full Focus holds at each step
      */
     public record Tuning(
-        float sparkMinFocus,
-        float sparkFocusCost,
-        float controlFocusCost,
         BalanceProfile.Numbers profile,
         float delaySeconds,
         float stunSeconds,
-        int controlTechniqueKills,
-        int controlCombatMinutes) {
+        StyleLadderRules.Tuning ladder) {
     }
 
     /** What the rules say about one hit. */
     public enum Verdict {
-        /** The technique fires: a second impact follows. */
+        /** The punch carries energy: a second impact follows. */
         FIRES,
         /** There is nothing in the Focus, so the hit is an ordinary one. */
         EMPTY_FOCUS,
-        /** The hit is made with a weapon. Divergent Fist is a fist technique. */
+        /** The hit is made with a weapon. Divergent Fist is a style of the bare hands. */
         NOT_A_FIST,
-        /** The Sorcerer has not reached the Spark stage yet. */
-        NO_STAGE,
-        /** The Focus holds less than the stage asks for. */
+        /** The hit has no target a second impact could follow: v0.1 is a fight against mobs, not players. */
+        NO_TARGET,
+        /** The Focus holds less than a punch costs at this step. */
         FOCUS_TOO_LOW,
-        /** The technique has fired in this tick already: this is another mob of the same swing. */
+        /** A second impact has been started in this tick already: this is another mob of the same swing. */
         ALREADY_FIRED
     }
 
     /**
      * What one hit does with the Focus.
      *
-     * @param verdict      whether the technique fires, and if not, why
+     * @param verdict      whether a second impact follows, and if not, why
      * @param focusSpent  the share of the Focus this hit takes. For a fist it travels in the second
      *                     impact; a weapon turns it into extra damage on the hit itself
      * @param focusLeft   the Focus after the hit
-     * @param focusNeeded the share the stage asks for; 0 where no amount would do (no stage, a weapon)
+     * @param focusNeeded the share the step asks for; 0 where no amount would do (no target, a weapon)
      */
     public record Plan(Verdict verdict, float focusSpent, float focusLeft, float focusNeeded) {
 
@@ -108,16 +101,21 @@ public final class DivergentFistRules {
      * Decides what one melee hit of a Sorcerer does with the Focus.
      * <p>
      * A weapon hit is the plain charged hit of M2 and spends everything that is in the Focus.
-     * A fist hit spends only when the technique fires. With no stage, with less in the Focus
-     * than the stage asks for, and for a second mob hit by the same swing, the fist takes
-     * nothing and the Focus stays as it is.
+     * A fist hit spends only when a second impact follows, and then the price of the step: 1
+     * divided by the impacts a full Focus holds there. With less in the Focus than that, with
+     * no target the impact could follow, and for a second mob hit by the same swing, the fist
+     * takes nothing and the Focus stays as it is. Lag is the one exception to "the price or
+     * nothing": it fires from an almost full Focus and takes what is there
+     * ({@code StyleLadderRules.focusNeeded}).
      *
-     * @param stage         the Sorcerer's technique stage
-     * @param focus        the Focus at the moment of the hit, 0 to 1
+     * @param step          the Sorcerer's step on the style ladder
+     * @param focus         the Focus at the moment of the hit, 0 to 1
      * @param fist          true when the hit is made with a fist, false for a weapon
-     * @param firedThisTick true when the technique has already fired for this player in this game tick
+     * @param hasTarget     true when the hit has a target the second impact can follow
+     * @param firedThisTick true when a second impact has already been started for this player in this game tick
      */
-    public static Plan planHit(TechniqueStage stage, float focus, boolean fist, boolean firedThisTick, Tuning tuning) {
+    public static Plan planHit(StyleStep step, float focus, boolean fist, boolean hasTarget, boolean firedThisTick,
+                               Tuning tuning) {
         float held = clamp01(focus);
         if (!(held > 0.0F)) {
             return new Plan(Verdict.EMPTY_FOCUS, 0.0F, 0.0F, 0.0F);
@@ -128,46 +126,27 @@ public final class DivergentFistRules {
         if (!fist) {
             return new Plan(Verdict.NOT_A_FIST, held, 0.0F, 0.0F);
         }
-        if (stage == TechniqueStage.NONE) {
-            return new Plan(Verdict.NO_STAGE, 0.0F, held, 0.0F);
+        if (!hasTarget) {
+            return new Plan(Verdict.NO_TARGET, 0.0F, held, 0.0F);
         }
 
-        float needed = focusNeeded(stage, tuning);
+        float needed = focusNeeded(step, tuning);
         if (held + ROUNDING < needed) {
             return new Plan(Verdict.FOCUS_TOO_LOW, 0.0F, held, needed);
         }
-        // Spark is the whole force of the blow: with the default price of 1 everything goes in.
-        // Control and the stages after it take only their price.
-        float price = stage == TechniqueStage.SPARK ? sparkPrice(tuning) : needed;
+        float price = StyleLadderRules.share(step, tuning.ladder());
         float left = held - price;
         if (left < ROUNDING) {
+            // The last impact of this Focus, or Lag's one impact from an almost full Focus:
+            // everything that is there goes in.
             return new Plan(Verdict.FIRES, held, 0.0F, needed);
         }
         return new Plan(Verdict.FIRES, price, left, needed);
     }
 
-    /**
-     * The share of the Focus one technique costs at Spark. A value that is no number or not
-     * above zero is read as 1, the whole Focus: a broken config must not make the technique free.
-     */
-    private static float sparkPrice(Tuning tuning) {
-        float price = tuning.sparkFocusCost();
-        return price > 0.0F ? Math.min(1.0F, price) : 1.0F;
-    }
-
-    /**
-     * How much of the Focus the technique asks for at a stage. At Spark it is a threshold (the
-     * hit then spends Spark's own price, all of it by default); from Control on it is the price. Mastery and Maximum are not
-     * built yet and use Control's price. With no stage the answer is 0: no amount fires it.
-     */
-    public static float focusNeeded(TechniqueStage stage, Tuning tuning) {
-        if (stage == TechniqueStage.NONE) {
-            return 0.0F;
-        }
-        if (stage == TechniqueStage.SPARK) {
-            return clamp01(tuning.sparkMinFocus());
-        }
-        return clamp01(tuning.controlFocusCost());
+    /** How much must be in the Focus for a punch to carry energy at a step, 0 to 1. */
+    public static float focusNeeded(StyleStep step, Tuning tuning) {
+        return clamp01(StyleLadderRules.focusNeeded(step, tuning.ladder()));
     }
 
     // =====================================================================
@@ -193,29 +172,29 @@ public final class DivergentFistRules {
     }
 
     /**
-     * The energy damage one full Focus is worth at a stage, from the balance profile in use.
-     * Until the step ladder is built, Spark uses the numbers of the step Lag and every stage
-     * from Control on uses Echo's. With no stage there is no technique and the answer is 0.
+     * The energy damage one full Focus is worth at a step, from the balance profile in use:
+     * the second impacts of that Focus deal it together, before armor and the fighting style.
      */
-    public static float energyDamage(TechniqueStage stage, Tuning tuning) {
-        if (stage == null || stage == TechniqueStage.NONE || tuning.profile() == null) {
+    public static float energyDamage(StyleStep step, Tuning tuning) {
+        if (step == null || tuning.profile() == null) {
             return 0.0F;
         }
-        return atLeastZero(stage == TechniqueStage.SPARK ? tuning.profile().energyLag() : tuning.profile().energyEcho());
+        // The profile counts the steps from 1.
+        return atLeastZero(tuning.profile().energyOfStep(step.place() + 1));
     }
 
     /**
      * The damage of one second impact:
-     * <pre>energy damage of the stage x share of the Focus the punch spent x armor strength</pre>
+     * <pre>energy damage of the step x share of the Focus the punch spent x armor strength</pre>
      * So the energy of a full Focus is the same whether it lands as one impact or as several,
-     * and a higher stage is worth more per Focus. The fighting style's multiplier is applied
+     * and a higher step is worth more per Focus. The fighting style's multiplier is applied
      * by the caller. Armor weakens the impact by the armor rule of step 2.1.
      *
      * @param focusSpent the share of the Focus the fist hit took, 0 to 1
      * @param strength   {@code CeModel.armorStrength} of the Sorcerer, 0 to 1
      */
-    public static float impactDamage(TechniqueStage stage, float focusSpent, float strength, Tuning tuning) {
-        return energyDamage(stage, tuning) * clamp01(focusSpent) * clamp01(strength);
+    public static float impactDamage(StyleStep step, float focusSpent, float strength, Tuning tuning) {
+        return energyDamage(step, tuning) * clamp01(focusSpent) * clamp01(strength);
     }
 
     /**
@@ -295,34 +274,6 @@ public final class DivergentFistRules {
             return focus;
         }
         return Math.min(1.0F, focus + share);
-    }
-
-    // =====================================================================
-    // How the stages are reached
-    // =====================================================================
-
-    /**
-     * Is this the hit that wakes the technique? A Sorcerer with no stage who puts a full Focus
-     * into a fist hit earns the Spark feat, and the technique fires on that very hit. The game
-     * adds the rules every feat shares (a real fight, not creative).
-     */
-    public static boolean earnsSpark(TechniqueStage stage, float focus, boolean fist, Tuning tuning) {
-        return stage == TechniqueStage.NONE && fist
-            && planHit(TechniqueStage.SPARK, focus, true, false, tuning).fires();
-    }
-
-    /**
-     * Has a Spark Sorcerer done enough for Control? Either route of the design doc opens it:
-     * enough kills by the technique's second impact, or enough minutes of real combat at Spark.
-     *
-     * @param techniqueKills       kills by the second impact so far, counted at Spark
-     * @param combatMinutesAtSpark minutes of real combat spent at the Spark stage
-     */
-    public static boolean opensControl(TechniqueStage stage, int techniqueKills, float combatMinutesAtSpark, Tuning tuning) {
-        if (stage != TechniqueStage.SPARK) {
-            return false;
-        }
-        return techniqueKills >= tuning.controlTechniqueKills() || combatMinutesAtSpark >= tuning.controlCombatMinutes();
     }
 
     // =====================================================================

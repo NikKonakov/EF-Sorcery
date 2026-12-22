@@ -15,7 +15,11 @@ import net.minecraft.resources.ResourceLocation;
  * The feat registry (roadmap step 2.3): every feat of v0.1, in the order the book shows them.
  * <p>
  * It is a plain list, not a NeoForge registry: v0.1 has seven feats and all of them are the
- * mod's own. Code names a feat by its constant ({@code Feats.CE_GUARD}); the command and saved
+ * mod's own. Three can be earned and are shown in the book ({@link #ALL}). The four of the old
+ * technique ladder ({@link #OLD_TECHNIQUE}) stay in the code for the innate techniques of later
+ * releases: nothing in v0.1 earns them, and the book does not list them (build plan
+ * {@code docs/plans/divergent-fist-v0.1.md}, block 2, rule 15). The bare hands' own ladder is
+ * {@code fist/StyleLadder}, and its steps are not feats. Code names a feat by its constant ({@code Feats.CE_GUARD}); the command and saved
  * data name it by id.
  * <p>
  * To give a player a feat, call {@link FeatGrants#earn} from the place that notices the moment.
@@ -29,26 +33,44 @@ public final class Feats {
     public static final Feat CE_RUSH = opensStep("ce_rush", CeStep.CE_RUSH);
     public static final Feat BLACK_FLASH = opensStep("black_flash", CeStep.BLACK_FLASH);
 
-    // The technique ladder (design doc section 7).
+    // The old technique ladder (design doc section 7). Not earned and not shown in v0.1.
     public static final Feat SPARK = opensStage("spark", TechniqueStage.SPARK);
     public static final Feat CONTROL = opensStage("control", TechniqueStage.CONTROL);
     public static final Feat MASTERY = opensStage("mastery", TechniqueStage.MASTERY);
     public static final Feat MAXIMUM = opensStage("maximum", TechniqueStage.MAXIMUM);
 
-    /** Every feat, in the order of the book's Feats tab. */
-    public static final List<Feat> ALL = List.of(CE_GUARD, CE_RUSH, BLACK_FLASH, SPARK, CONTROL, MASTERY, MAXIMUM);
+    /** Every feat a player can earn in v0.1, in the order of the book's Feats tab. */
+    public static final List<Feat> ALL = List.of(CE_GUARD, CE_RUSH, BLACK_FLASH);
 
-    private static final Map<ResourceLocation, Feat> BY_ID = byId(ALL);
+    /** The feats of the old technique ladder: kept in the code and in saves, earned by nothing, shown nowhere. */
+    public static final List<Feat> OLD_TECHNIQUE = List.of(SPARK, CONTROL, MASTERY, MAXIMUM);
 
-    /** Finds a feat by its id. Empty when no feat has that id. */
+    private static final Map<ResourceLocation, Feat> BY_ID = byId(everyFeat());
+
+    /** Finds a feat by its id, also one of the old technique ladder. Empty when no feat has that id. */
     public static Optional<Feat> byId(ResourceLocation id) {
         return Optional.ofNullable(BY_ID.get(id));
     }
 
-    /** The ids of all feats, in book order. */
+    /** The ids of the feats of {@link #ALL}, in book order. */
     public static List<ResourceLocation> ids() {
+        return idsOf(ALL);
+    }
+
+    /** The ids of every feat the code knows, the old technique ladder's too. The command offers these. */
+    public static List<ResourceLocation> everyId() {
+        return idsOf(everyFeat());
+    }
+
+    private static List<Feat> everyFeat() {
+        List<Feat> every = new ArrayList<>(ALL);
+        every.addAll(OLD_TECHNIQUE);
+        return every;
+    }
+
+    private static List<ResourceLocation> idsOf(List<Feat> feats) {
         List<ResourceLocation> ids = new ArrayList<>();
-        for (Feat feat : ALL) {
+        for (Feat feat : feats) {
             ids.add(feat.id());
         }
         return ids;

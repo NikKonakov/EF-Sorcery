@@ -87,8 +87,8 @@ class FightLogTextTest {
             FightLogText.fileLine("12:03:55", 2400L, "Dev", "Punch 2: 3.8 to Zombie", "clip=divergent_fist_auto_2"));
         // A line the screen does not show has only its details.
         assertEquals("12:03:55 t=2400 Dev | Guard raised.", FightLogText.fileLine("12:03:55", 2400L, "Dev", "", "Guard raised."));
-        assertEquals("now: ce=18.0 focus=40% stage=spark style=itadori profile=balanced",
-            FightLogText.state(18.0F, 0.4F, "spark", "itadori", "balanced"));
+        assertEquals("now: ce=18.0 focus=40% step=echo style=itadori profile=balanced",
+            FightLogText.state(18.0F, 0.4F, "echo", "itadori", "balanced"));
     }
 
     @Test

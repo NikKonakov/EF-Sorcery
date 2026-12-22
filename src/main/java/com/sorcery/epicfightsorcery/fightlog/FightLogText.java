@@ -82,7 +82,7 @@ public final class FightLogText {
         return "Divergent Fist: impact in " + seconds(delayTicks) + " s, Focus " + percent(focusSpent) + "% spent";
     }
 
-    /** A charged punch did not fire Divergent Fist because the Focus was below what the stage needs. */
+    /** A charged punch did not fire Divergent Fist because the Focus was below what the step needs. */
     public static String techniqueFocusTooLow(float focus, float focusNeeded) {
         return "Divergent Fist did not fire: Focus " + percent(focus) + "%, needs " + percent(focusNeeded) + "%";
     }
@@ -177,11 +177,11 @@ public final class FightLogText {
 
     /**
      * What the player's own values are at the moment a line is written, for the file: cursed
-     * energy, the Focus in percent, the technique stage, the fighting style and the world's
+     * energy, the Focus in percent, the step of the style ladder, the fighting style and the world's
      * balance profile.
      */
-    public static String state(float cursedEnergy, float focus, String stage, String style, String profile) {
-        return "now: ce=" + oneDecimal(cursedEnergy) + " focus=" + percent(focus) + "% stage=" + stage + " style=" + style
+    public static String state(float cursedEnergy, float focus, String step, String style, String profile) {
+        return "now: ce=" + oneDecimal(cursedEnergy) + " focus=" + percent(focus) + "% step=" + step + " style=" + style
             + " profile=" + profile;
     }
 

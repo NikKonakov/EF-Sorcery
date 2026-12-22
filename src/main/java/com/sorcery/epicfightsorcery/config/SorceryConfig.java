@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.WeaponTuning;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -111,13 +112,24 @@ public final class SorceryConfig {
 
     // ---- divergent fist ----
     public static final ModConfigSpec.DoubleValue DIVERGENT_DELAY_SECONDS;
-    // The four keys below were added with the first two ladder stages (steps 3.2, 3.3 and 6.3);
-    // they are not in the design doc's key list yet.
+    // Not in the design doc's key list yet.
     // divergent.impactDamage moved into the profiles as energyDamage per step on 2026-12-22.
+    // divergent.sparkMinFocus, sparkFocusCost and controlFocusCost are gone since the style ladder
+    // of the same day: the price of a punch is 1 divided by steps.impacts<Step>, and
+    // steps.lagMinFocus took the place of sparkMinFocus.
     public static final ModConfigSpec.DoubleValue DIVERGENT_STUN_SECONDS;
-    public static final ModConfigSpec.DoubleValue DIVERGENT_SPARK_MIN_FOCUS;
-    public static final ModConfigSpec.DoubleValue DIVERGENT_SPARK_FOCUS_COST;
-    public static final ModConfigSpec.DoubleValue DIVERGENT_CONTROL_FOCUS_COST;
+
+    // ---- the style ladder: Lag, Echo, Rhythm, Mastery (build plan block 2; not in the design doc) ----
+    public static final ModConfigSpec.DoubleValue STEPS_LAG_MIN_FOCUS;
+    public static final ModConfigSpec.IntValue STEPS_IMPACTS_LAG;
+    public static final ModConfigSpec.IntValue STEPS_IMPACTS_ECHO;
+    public static final ModConfigSpec.IntValue STEPS_IMPACTS_RHYTHM;
+    public static final ModConfigSpec.IntValue STEPS_IMPACTS_MASTERY;
+    public static final ModConfigSpec.IntValue STEPS_ECHO_KILLS;
+    public static final ModConfigSpec.IntValue STEPS_RHYTHM_SERIES_HITS;
+    public static final ModConfigSpec.DoubleValue STEPS_RHYTHM_SERIES_GAP_SECONDS;
+    public static final ModConfigSpec.IntValue STEPS_MASTERY_CLEAN_KILLS;
+    public static final ModConfigSpec.IntValue STEPS_COMBAT_MINUTES;
 
     // ---- bare-hand fighting styles (the author's request of Dec 20; not in the design doc) ----
     private static final String FINISHER_STUN_COMMENT =
@@ -191,7 +203,7 @@ public final class SorceryConfig {
         builder.comment("The numbers of each balance profile. Only the profile named by balance.profile is used.",
             "energyDamage: the damage of the second impacts that one full Focus pays for, added up, before armor.",
             "A step that splits a full Focus over several impacts splits this damage the same way.",
-            "Until the step ladder is built, the stage Spark uses Lag's number and Control uses Echo's.",
+            "The step is the Sorcerer's place on the style ladder (section steps).",
             "All of these are calculated first guesses; nobody has measured them in game.").push("profile");
         for (BalanceProfile profile : BalanceProfile.values()) {
             BalanceProfile.Numbers defaults = profile.defaults();
@@ -201,9 +213,9 @@ public final class SorceryConfig {
                     .defineInRange("energyDamageLag", defaults.energyLag(), 0.0, 1000.0)),
                 track(builder.comment("Energy damage per full Focus at the step Echo (two impacts).")
                     .defineInRange("energyDamageEcho", defaults.energyEcho(), 0.0, 1000.0)),
-                track(builder.comment("Energy damage per full Focus at the step Rhythm (three impacts). Not used before the step ladder is built.")
+                track(builder.comment("Energy damage per full Focus at the step Rhythm (three impacts).")
                     .defineInRange("energyDamageRhythm", defaults.energyRhythm(), 0.0, 1000.0)),
-                track(builder.comment("Energy damage per full Focus at the step Mastery (four impacts). Not used before the step ladder is built.")
+                track(builder.comment("Energy damage per full Focus at the step Mastery (four impacts).")
                     .defineInRange("energyDamageMastery", defaults.energyMastery(), 0.0, 1000.0)),
                 track(builder.comment("Cursed energy gained per point of damage a melee hit deals. Keep it low enough that the punches",
                         "one full Focus pays for give back less than the Focus cost (focus.ceCostFull), or energy never runs out.")
@@ -318,7 +330,7 @@ public final class SorceryConfig {
         COMBAT_THREAT_RADIUS = track(builder
             .comment("After the last fight is over, the player stays in combat for as long as a mob that is after them (it has",
                 "the player as its target) is within this many blocks. Such a mob does not start combat, and this time",
-                "does not count as combat time for the technique ladder. 0 switches it off.",
+                "does not count as combat time for the style ladder. 0 switches it off.",
                 "Not in the design doc; asked for by the author after the first play-test. Playtest value: his number.")
             .defineInRange("threatRadius", 15.0, 0.0, 128.0));
         builder.pop();
@@ -394,7 +406,7 @@ public final class SorceryConfig {
             .defineInRange("ringWindowSeconds", 0.15, 0.05, 5.0));
         builder.pop();
 
-        builder.comment("Divergent Fist, the technique: a second impact of cursed energy a moment after the fist lands.").push("divergent");
+        builder.comment("Divergent Fist, the bare-hand style of a Sorcerer: a second impact of cursed energy a moment after the fist lands.").push("divergent");
         DIVERGENT_DELAY_SECONDS = track(builder
             .comment("Divergent Fist: seconds between the fist landing and the second impact. 1.0 s is 20 game ticks.",
                 "The author's word of Dec 21: 'a second or some short time after the hit'. The design doc's 0.3 s fell",
@@ -403,30 +415,54 @@ public final class SorceryConfig {
             .defineInRange("impactDelaySeconds", 1.0, 0.05, 10.0));
         DIVERGENT_STUN_SECONDS = track(builder
             .comment("Seconds the second impact stuns its target (an Epic Fight short stun). 0 = no stun.",
-                "The stun is what the technique is for (the author, Dec 21). 0.8 s is about as long as Epic Fight's own",
+                "The stun is what the second impact is for (the author, Dec 21). 0.8 s is about as long as Epic Fight's own",
                 "long stun, so it can be told from a punch's flinch. Not in the design doc. Playtest value: second guess.",
                 "The key was stunSeconds (0.6) until Dec 21; the new name makes an old config file take the new default.")
             .defineInRange("impactStunSeconds", 0.8, 0.0, 5.0));
-        DIVERGENT_SPARK_MIN_FOCUS = track(builder
-            .comment("Spark stage: how full the Focus must be for a fist hit to fire the technique (1.0 = completely full).",
-                "0.9 leaves a few seconds of the Focus's leak once its hold (focus.holdSeconds) is over.",
-                "Not in the design doc; the author's wording of Dec 20. Playtest value: first guess.")
-            .defineInRange("sparkMinFocus", 0.9, 0.0, 1.0));
-        DIVERGENT_SPARK_FOCUS_COST = track(builder
-            .comment("Spark stage: the share of the Focus one technique costs. 1.0 = the hit spends the whole Focus, which is",
-                "the author's rule of Dec 20 ('the whole force of the blow'). A lower value leaves the rest in the Focus;",
-                "what is left fires again only once it is back at sparkMinFocus.",
-                "In cursed energy: a full Focus costs focus.ceCostFull to charge, so with the defaults a technique costs",
-                "20 cursed energy at Spark and 10 at Control.")
-            .defineInRange("sparkFocusCost", 1.0, 0.01, 1.0));
-        DIVERGENT_CONTROL_FOCUS_COST = track(builder
-            .comment("Control stage: the share of the Focus one technique costs. 0.5 = half, so a full Focus holds two.",
-                "A charged Focus keeps its level for focus.holdSeconds, so both can be used in that time; after it the",
-                "leak (focus.leakPerSecond) takes the last one unless Charge is held between hits.",
-                "A fist hit with at least this much in the Focus fires the technique and takes only this share; with",
-                "less, the hit takes nothing. It was 0.2 (the author's example of Dec 20) until the plan he approved on",
-                "Dec 21 gave Control the two impacts of the step Echo.")
-            .defineInRange("controlFocusCost", 0.5, 0.01, 1.0));
+        builder.pop();
+
+        builder.comment("The style ladder: how well a Sorcerer knows the bare-hand style. Four steps: Lag, Echo, Rhythm, Mastery.",
+            "Every Sorcerer starts at Lag and every move works from Lag. A higher step splits one full Focus into more",
+            "second impacts, and the energy of the whole Focus grows with the step (profile.<name>.energy<Step>).",
+            "The price of one punch is 1 divided by the impacts of the step. With less in the Focus, the punch takes nothing.",
+            "A full Focus costs focus.ceCostFull cursed energy to charge, whatever the step.",
+            "The progress is one for all fighting styles, and only a real fight counts (section combat).",
+            "All of these are first guesses of the plan of 2026-12-21; nobody has measured them in game.").push("steps");
+        STEPS_LAG_MIN_FOCUS = track(builder
+            .comment("Lag: how full the Focus must be for a punch to carry energy (1.0 = completely full). The punch then takes",
+                "all that is there. 0.9 leaves a few seconds of the Focus's leak once its hold (focus.holdSeconds) is over.",
+                "It only matters while Lag holds one impact per Focus. This was divergent.sparkMinFocus until 2026-12-22.")
+            .defineInRange("lagMinFocus", 0.9, 0.01, 1.0));
+        STEPS_IMPACTS_LAG = track(builder
+            .comment("Lag: second impacts one full Focus holds. 1 = a punch takes the whole Focus.")
+            .defineInRange("impactsLag", 1, 1, 10));
+        STEPS_IMPACTS_ECHO = track(builder
+            .comment("Echo: second impacts one full Focus holds. 2 = a punch takes half of it, and two stuns can overlap.")
+            .defineInRange("impactsEcho", 2, 1, 10));
+        STEPS_IMPACTS_RHYTHM = track(builder
+            .comment("Rhythm: second impacts one full Focus holds.")
+            .defineInRange("impactsRhythm", 3, 1, 10));
+        STEPS_IMPACTS_MASTERY = track(builder
+            .comment("Mastery: second impacts one full Focus holds.")
+            .defineInRange("impactsMastery", 4, 1, 10));
+        STEPS_ECHO_KILLS = track(builder
+            .comment("Echo opens after this many kills by the second impact, counted at Lag.")
+            .defineInRange("echoKills", 5, 1, 10000));
+        STEPS_RHYTHM_SERIES_HITS = track(builder
+            .comment("Rhythm opens after one clean series at Echo: this many bare-hand hits landed one after the other, with",
+                "no health lost in between. One swing counts as one hit, however many mobs it touches; a second impact is",
+                "not a hit; a blocked hit that takes no health does not break the series.")
+            .defineInRange("rhythmSeriesHits", 6, 1, 1000));
+        STEPS_RHYTHM_SERIES_GAP_SECONDS = track(builder
+            .comment("The longest pause between two hits of that series, in seconds. A longer pause starts the count again.")
+            .defineInRange("rhythmSeriesGapSeconds", 3.0, 0.1, 60.0));
+        STEPS_MASTERY_CLEAN_KILLS = track(builder
+            .comment("Mastery opens after this many clean kills of a Cursed mob at Rhythm: the Sorcerer kills it with the bare",
+                "hands or their second impact and loses no health to anything from the mob's first attack to the kill.")
+            .defineInRange("masteryCleanKills", 1, 1, 1000));
+        STEPS_COMBAT_MINUTES = track(builder
+            .comment("The second way to each step: this many minutes of real combat at the step before it. 0 = this way is off.")
+            .defineInRange("combatMinutes", 60, 0, 100000));
         builder.pop();
 
         builder.comment("Bare-hand fighting styles of a Sorcerer: /sorcery melee <divergent|itadori|todo|mahito>.",
@@ -451,30 +487,31 @@ public final class SorceryConfig {
         builder.comment("Step-in: close-range pressure. Faster hits, each a little weaker. The last hit barely moves the target, so the next combo can start at once.").push("itadori");
         STYLE_ITADORI_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 1.15, 0.1, 10.0));
         STYLE_ITADORI_FIST_DAMAGE = track(builder.comment("Multiplier on the damage of a bare-fist hit in this style. 1.0 = unchanged.").defineInRange("fistDamage", 0.9, 0.1, 10.0));
-        STYLE_ITADORI_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the technique's second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.0, 0.1, 10.0));
+        STYLE_ITADORI_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.0, 0.1, 10.0));
         STYLE_ITADORI_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.5, 0.0, 5.0));
         STYLE_ITADORI_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 0.2, 0.0, 10.0));
         builder.pop();
         builder.comment("Braced: heavy hits. Slower, each one stronger. The last hit stuns longest and sends the target flying.").push("todo");
         STYLE_TODO_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 0.85, 0.1, 10.0));
         STYLE_TODO_FIST_DAMAGE = track(builder.comment("Multiplier on the damage of a bare-fist hit in this style. 1.0 = unchanged.").defineInRange("fistDamage", 1.25, 0.1, 10.0));
-        STYLE_TODO_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the technique's second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.0, 0.1, 10.0));
+        STYLE_TODO_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.0, 0.1, 10.0));
         STYLE_TODO_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 1.0, 0.0, 5.0));
         STYLE_TODO_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 3.0, 0.0, 10.0));
         builder.pop();
-        builder.comment("Folding: the technique first. Weaker fists, a stronger second impact. The last hit stuns briefly and opens a little distance.").push("mahito");
+        builder.comment("Folding: the second impact first. Weaker fists, a stronger second impact. The last hit stuns briefly and opens a little distance.").push("mahito");
         STYLE_MAHITO_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 1.0, 0.1, 10.0));
         STYLE_MAHITO_FIST_DAMAGE = track(builder.comment("Multiplier on the damage of a bare-fist hit in this style. 1.0 = unchanged.").defineInRange("fistDamage", 0.85, 0.1, 10.0));
-        STYLE_MAHITO_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the technique's second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.5, 0.1, 10.0));
+        STYLE_MAHITO_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.5, 0.1, 10.0));
         STYLE_MAHITO_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.4, 0.0, 5.0));
         STYLE_MAHITO_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 0.5, 0.0, 10.0));
         builder.pop();
         builder.pop();
 
-        builder.comment("Gates of the technique ladder. Modpack authors can swap in their own advancements and times.").push("ladder");
+        builder.comment("Gates of the technique ladder (Spark, Control, Mastery, Maximum). Not read in v0.1: the bare hands use the",
+            "style ladder, section steps. The keys are kept for the innate techniques of later releases.").push("ladder");
         builder.push("control");
         LADDER_CONTROL_SPARK_KILLS = track(builder
-            .comment("Control stage: kills by the technique's second impact needed, counted at the Spark stage (or the combat minutes below).")
+            .comment("Control stage of the technique ladder: kills needed, counted at the Spark stage (or the combat minutes below). Not read in v0.1.")
             .defineInRange("sparkKills", 5, 0, 10000));
         LADDER_CONTROL_COMBAT_MINUTES = track(builder
             .comment("Control stage: minutes of real combat at the Spark stage that also open it.")
@@ -632,14 +669,29 @@ public final class SorceryConfig {
      */
     public static DivergentFistRules.Tuning divergentTuning() {
         return new DivergentFistRules.Tuning(
-            DIVERGENT_SPARK_MIN_FOCUS.get().floatValue(),
-            DIVERGENT_SPARK_FOCUS_COST.get().floatValue(),
-            DIVERGENT_CONTROL_FOCUS_COST.get().floatValue(),
             profileNumbers(profile()),
             DIVERGENT_DELAY_SECONDS.get().floatValue(),
             DIVERGENT_STUN_SECONDS.get().floatValue(),
-            LADDER_CONTROL_SPARK_KILLS.get(),
-            LADDER_CONTROL_COMBAT_MINUTES.get());
+            styleLadderTuning());
+    }
+
+    /**
+     * The numbers of the style ladder as plain values, for
+     * {@link com.sorcery.epicfightsorcery.fist.StyleLadderRules}. Like {@link #ceTuning()}, call
+     * it only while a world is running.
+     */
+    public static StyleLadderRules.Tuning styleLadderTuning() {
+        return new StyleLadderRules.Tuning(
+            STEPS_IMPACTS_LAG.get(),
+            STEPS_IMPACTS_ECHO.get(),
+            STEPS_IMPACTS_RHYTHM.get(),
+            STEPS_IMPACTS_MASTERY.get(),
+            STEPS_LAG_MIN_FOCUS.get().floatValue(),
+            STEPS_ECHO_KILLS.get(),
+            STEPS_RHYTHM_SERIES_HITS.get(),
+            STEPS_RHYTHM_SERIES_GAP_SECONDS.get().floatValue(),
+            STEPS_MASTERY_CLEAN_KILLS.get(),
+            STEPS_COMBAT_MINUTES.get());
     }
 
     /**

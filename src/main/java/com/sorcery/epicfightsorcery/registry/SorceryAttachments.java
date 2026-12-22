@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.combat.CombatState;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.fist.CleanSeries;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
@@ -66,6 +67,23 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<CombatState>> COMBAT_STATE =
         REGISTRY.register("combat_state", () -> AttachmentType.builder(() -> new CombatState()).build());
+
+    /**
+     * {@code epicfight_sorcery:clean_series}: on the server, the series of bare-hand hits a
+     * Sorcerer at the style ladder's step Echo is in the middle of ({@code fist/StyleLadder}).
+     * Unsaved and not copied on death: a relog or a death ends the series, and the count the
+     * book shows falls back to zero at the ladder's next look.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<CleanSeries>> CLEAN_SERIES =
+        REGISTRY.register("clean_series", () -> AttachmentType.builder(() -> new CleanSeries()).build());
+
+    /**
+     * {@code epicfight_sorcery:show_all_style_goals}: on the server, whether this player's book
+     * is told to show the goal of every step of the style ladder ({@code /sorcery debug steps},
+     * a test tool). Unsaved and not copied on death: it is off again after a relog or a respawn.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> SHOW_ALL_STYLE_GOALS =
+        REGISTRY.register("show_all_style_goals", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
 
     /**
      * {@code epicfight_sorcery:charge_key_held}: on the server, whether a player holds the Charge

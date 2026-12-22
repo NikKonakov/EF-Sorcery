@@ -20,12 +20,15 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.fist.FightingStyleText;
+import com.sorcery.epicfightsorcery.fist.StyleLadder;
+import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.feat.Feat;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import com.sorcery.epicfightsorcery.testui.TestUi;
 import java.util.ArrayList;
@@ -53,7 +56,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * debug, feat, cestep, reset) too many words to work with: one word per subject.
  * <pre>
  * /sorcery                                          the list below
- * /sorcery stage &lt;none|spark|control&gt; [player]      the stage of Divergent Fist
+ * /sorcery stage &lt;lag|echo|rhythm|mastery&gt; [player] the step on the style ladder of the bare hands
  * /sorcery melee &lt;divergent|itadori|todo|mahito&gt; [player]   the fighting style of a Sorcerer's bare hands
  * /sorcery energy &lt;amount&gt; [player]                 cursed energy
  * /sorcery energy focus &lt;0 to 100&gt; [player]         the Focus, in percent
@@ -73,6 +76,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery debug guard [player]                     can the player block now, and will CE Guard pay
  * /sorcery debug dummy [player]                     a training dummy in front of the player
  * /sorcery debug dummy remove [player]              removes the training dummies within 64 blocks of the player
+ * /sorcery debug steps [player]                     the book shows the goal of every step of the style ladder; again to hide them
  * </pre>
  * Every subcommand needs permission level 2, the level of a singleplayer world with cheats on
  * or a server operator. The check sits on the root word and again on every first word after it,
@@ -126,13 +130,11 @@ public final class SorceryCommand {
         return SharedSuggestionProvider.suggest(ids, builder);
     };
 
-    /** The stages that are built. The later ones of the ladder are offered once they do something. */
-    private static final List<TechniqueStage> STAGES = List.of(TechniqueStage.NONE, TechniqueStage.SPARK, TechniqueStage.CONTROL);
-
+    /** The word is "stage" (the author's command scheme); what it sets is the step on the style ladder. */
     private static final SuggestionProvider<CommandSourceStack> STAGE_SUGGESTIONS = (context, builder) -> {
         List<String> ids = new ArrayList<>();
-        for (TechniqueStage stage : STAGES) {
-            ids.add(stage.id());
+        for (StyleStep step : StyleStep.values()) {
+            ids.add(step.id());
         }
         return SharedSuggestionProvider.suggest(ids, builder);
     };
@@ -151,7 +153,7 @@ public final class SorceryCommand {
      */
     private static final SuggestionProvider<CommandSourceStack> FEAT_SUGGESTIONS = (context, builder) -> {
         List<String> names = new ArrayList<>();
-        for (ResourceLocation id : Feats.ids()) {
+        for (ResourceLocation id : Feats.everyId()) {
             names.add(shortName(id));
         }
         return SharedSuggestionProvider.suggest(names, builder);
@@ -212,7 +214,8 @@ public final class SorceryCommand {
                 .then(targeted(Commands.literal("off"), SorceryCommand::debugOff))
                 .then(targeted(Commands.literal("guard"), SorceryCommand::debugGuard))
                 .then(targeted(Commands.literal("dummy"), SorceryCommand::debugDummy)
-                    .then(targeted(Commands.literal("remove"), SorceryCommand::debugDummyRemove))));
+                    .then(targeted(Commands.literal("remove"), SorceryCommand::debugDummyRemove)))
+                .then(targeted(Commands.literal("steps"), SorceryCommand::debugSteps)));
         }
         dispatcher.register(root);
     }
@@ -249,7 +252,7 @@ public final class SorceryCommand {
     /** {@code /sorcery} alone: the seven words, one line each. */
     private static int help(CommandContext<CommandSourceStack> context) {
         List<String> lines = new ArrayList<>();
-        lines.add("/sorcery stage <none|spark|control> [player]: the stage of Divergent Fist");
+        lines.add("/sorcery stage <lag|echo|rhythm|mastery> [player]: the step on the style ladder of the bare hands");
         lines.add("/sorcery melee <divergent|itadori|todo|mahito> [player]: the fighting style of the bare hands");
         lines.add("/sorcery energy <amount> [player], or energy focus <0 to 100> [player]: cursed energy, or the Focus in percent");
         lines.add("/sorcery feats grant|revoke <feat> [player]: give a feat or take it back");
@@ -257,7 +260,7 @@ public final class SorceryCommand {
         lines.add("/sorcery path <human|sorcerer> [player]: the path");
         lines.add("/sorcery config: every number of the mod; config profile <balanced|canon> switches the balance profile");
         if (debugIsRegistered()) {
-            lines.add("Development run only: /sorcery debug on|off|guard|dummy|dummy remove");
+            lines.add("Development run only: /sorcery debug on|off|guard|dummy|dummy remove|steps");
         }
         tell(context, String.join("\n", lines));
         return 1;
@@ -278,15 +281,25 @@ public final class SorceryCommand {
         }
         lines.add("CE steps: " + (stepIds.isEmpty() ? "none" : String.join(", ", stepIds)));
 
-        lines.add("-- Technique and melee --");
-        lines.add("Technique stage: " + data.getTechniqueStage().id());
+        lines.add("-- Bare hands --");
+        StyleLadderRules.Tuning ladder = SorceryConfig.styleLadderTuning();
+        StyleStep step = data.getStyleStep();
+        lines.add("Step on the style ladder: " + step.id() + " (" + StyleLadderRules.impacts(step, ladder)
+            + (StyleLadderRules.impacts(step, ladder) == 1 ? " second impact" : " second impacts") + " per full Focus)");
+        if (step.next().isPresent()) {
+            int minutesGoal = StyleLadderRules.combatMinutesGoal(step, ladder);
+            lines.add("Next step, " + step.next().get().id() + ": " + data.getStyleCount() + " of " + StyleLadderRules.goal(step, ladder)
+                + " " + StyleLadder.goalWords(step)
+                + (minutesGoal > 0 ? ", or " + oneDecimal(data.getStyleCombatMinutes(step)) + " of " + minutesGoal + " combat minutes at this step" : ""));
+        } else {
+            lines.add("Next step: none, this is the last one");
+        }
         lines.add("Balance profile of the world: " + BalanceProfile.describe(SorceryConfig.profile(), SorceryConfig.profileNumbers(SorceryConfig.profile())));
         lines.add("Fighting style: " + FightingStyleText.describe(data.getFightingStyle(),
             SorceryConfig.styleModifiers(data.getFightingStyle()), SorceryConfig.styleFinisher(data.getFightingStyle()))
             + (data.usesDivergentFist() ? "" : " Not in use: a style shapes a Sorcerer's bare hands only."));
-        lines.add("Kills by the technique's second impact at Spark: " + data.getTechniqueKills()
-            + " (Control opens at " + SorceryConfig.LADDER_CONTROL_SPARK_KILLS.get() + ", or after "
-            + SorceryConfig.LADDER_CONTROL_COMBAT_MINUTES.get() + " combat minutes at Spark)");
+        lines.add("Old technique ladder (kept for later releases, not used by the bare hands): stage "
+            + data.getTechniqueStage().id() + ", kills " + data.getTechniqueKills());
 
         lines.add("-- Feats --");
         List<String> featIds = new ArrayList<>();
@@ -308,10 +321,10 @@ public final class SorceryCommand {
         lines.add("In combat: " + inCombat);
 
         List<String> minutes = new ArrayList<>();
-        for (TechniqueStage stage : TechniqueStage.values()) {
-            minutes.add(stage.id() + " " + oneDecimal(data.getCombatMinutes(stage)));
+        for (StyleStep each : StyleStep.values()) {
+            minutes.add(each.id() + " " + oneDecimal(data.getStyleCombatMinutes(each)));
         }
-        lines.add("Combat minutes: " + String.join(", ", minutes));
+        lines.add("Combat minutes by step: " + String.join(", ", minutes));
 
         lines.add("-- Focus and hidden meters --");
         // Two lines on purpose: Focus (the bar the player sees) and Flow (hidden) have similar names.
@@ -372,15 +385,14 @@ public final class SorceryCommand {
 
     private static int setStage(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         String id = StringArgumentType.getString(context, "stage");
-        Optional<TechniqueStage> stage = TechniqueStage.byId(id);
-        if (stage.isEmpty()) {
-            return fail(context, "Unknown stage \"" + id + "\". Use none, spark or control.");
+        Optional<StyleStep> step = StyleStep.byId(id);
+        if (step.isEmpty()) {
+            // Also the words of the old technique ladder (none, spark, control): the bare hands no longer read it.
+            return fail(context, "Unknown step \"" + id + "\". Use lag, echo, rhythm or mastery.");
         }
-        if (!STAGES.contains(stage.get())) {
-            return fail(context, "The stage " + stage.get().id() + " is not built yet. Use none, spark or control.");
-        }
-        SorceryPlayers.get(target).setTechniqueStage(stage.get());
-        say(context, "Technique stage of " + name(target) + " set to " + stage.get().id() + ". " + whatTheStageDoes(stage.get()));
+        // Set without the announcement a step earned in a fight gets: this is a test tool.
+        StyleLadder.set(target, step.get());
+        say(context, "Step of " + name(target) + " on the style ladder set to " + step.get().id() + ". " + whatTheStepDoes(step.get()));
         return 1;
     }
 
@@ -417,27 +429,24 @@ public final class SorceryCommand {
         return 1;
     }
 
-    /** One sentence for the tester: what Divergent Fist does at this stage, with the numbers of the config. */
-    private static String whatTheStageDoes(TechniqueStage stage) {
-        long sparkPercent = Math.round(SorceryConfig.DIVERGENT_SPARK_MIN_FOCUS.get() * 100.0);
-        long controlPercent = Math.round(SorceryConfig.DIVERGENT_CONTROL_FOCUS_COST.get() * 100.0);
-        long sparkCostPercent = Math.round(SorceryConfig.DIVERGENT_SPARK_FOCUS_COST.get() * 100.0);
-        // The damage depends on the stage and the balance profile: the energy of a full Focus at
-        // this stage, times the share of the Focus one punch takes when the Focus is full.
+    /** A few sentences for the tester: what a charged punch does at this step, with the numbers of the config. */
+    private static String whatTheStepDoes(StyleStep step) {
+        // The damage depends on the step and the balance profile: the energy of a full Focus at
+        // this step, times the share of the Focus one punch takes when the Focus is full.
         DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
-        float spentFromFull = DivergentFistRules.planHit(stage, 1.0F, true, false, tuning).focusSpent();
-        String secondImpact = " The second impact comes " + oneDecimal(SorceryConfig.DIVERGENT_DELAY_SECONDS.get().floatValue())
-            + " s after the punch, deals " + oneDecimal(DivergentFistRules.impactDamage(stage, spentFromFull, 1.0F, tuning))
+        int impacts = StyleLadderRules.impacts(step, tuning.ladder());
+        long neededPercent = Math.round(DivergentFistRules.focusNeeded(step, tuning) * 100.0);
+        float spentFromFull = DivergentFistRules.planHit(step, 1.0F, true, true, false, tuning).focusSpent();
+        long spentPercent = Math.round(spentFromFull * 100.0);
+        return "A fist hit with the Focus at " + neededPercent + "% or more takes "
+            + (spentPercent >= 100 ? "all of it" : spentPercent + "% of it")
+            + ", so a full Focus holds " + impacts + (impacts == 1 ? " second impact" : " second impacts")
+            + "; with less in the Focus the punch takes nothing. The second impact comes "
+            + oneDecimal(SorceryConfig.DIVERGENT_DELAY_SECONDS.get().floatValue())
+            + " s after the punch, deals " + oneDecimal(DivergentFistRules.impactDamage(step, spentFromFull, 1.0F, tuning))
             + " damage and stuns for " + oneDecimal(SorceryConfig.DIVERGENT_STUN_SECONDS.get().floatValue())
-            + " s. A full Focus is worth " + oneDecimal(DivergentFistRules.energyDamage(stage, tuning)) + " damage in all ("
+            + " s. A full Focus is worth " + oneDecimal(DivergentFistRules.energyDamage(step, tuning)) + " damage in all ("
             + SorceryConfig.profile().id() + " profile, before armor). The punch itself gets nothing from the Focus.";
-        return switch (stage) {
-            case NONE -> "Divergent Fist does not fire; a fist hit keeps the Focus, and a weapon hit spends all of it for damage.";
-            case SPARK -> "Divergent Fist fires on a fist hit with the Focus at " + sparkPercent + "% or more, and takes "
-                + (sparkCostPercent >= 100 ? "all of it." : sparkCostPercent + "% of it.") + secondImpact;
-            case CONTROL -> "Divergent Fist fires on a fist hit with the Focus at " + controlPercent + "% or more, and takes only " + controlPercent + "%." + secondImpact;
-            case MASTERY, MAXIMUM -> "This stage is not built yet: Divergent Fist works as at Control." + secondImpact;
-        };
     }
 
     private static int setCursedEnergy(CommandContext<CommandSourceStack> context, ServerPlayer target) {
@@ -461,7 +470,7 @@ public final class SorceryCommand {
         ResourceLocation id = featId(ResourceLocationArgument.getId(context, "feat"));
         Optional<Feat> feat = Feats.byId(id);
         if (feat.isEmpty()) {
-            return fail(context, "Unknown feat " + shortName(id) + ". The feats are: " + joinIds(Feats.ids()) + ".");
+            return fail(context, "Unknown feat " + shortName(id) + ". The feats are: " + joinIds(Feats.everyId()) + ".");
         }
         // The same grant a real feat uses, without its rules: recorded once, opens its step or
         // stage, sets the book's "!" and shows the toast.
@@ -565,7 +574,23 @@ public final class SorceryCommand {
         say(context, "A training dummy stands in front of " + name(target) + ". It never moves, attacks or dies. "
             + "The fight log on your screen shows every hit on it, and how long each stun lasted (stuns that overlap are "
             + "counted as one, so punch once and wait to measure one). It never attacks, so no \"real fight\" starts on it and no feat is earned: "
-            + "set the stage first with /sorcery stage spark. Remove it with /sorcery debug dummy remove.");
+            + "so no step of the style ladder is earned on it either; set one with /sorcery stage echo. "
+            + "Remove it with /sorcery debug dummy remove.");
+        return 1;
+    }
+
+    /**
+     * Lets the book show the goal of every step of the style ladder for this player, or hides
+     * them again (plan decision 4.8). A normal client is told the next goal only.
+     */
+    private static int debugSteps(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        boolean showAll = !target.getData(SorceryAttachments.SHOW_ALL_STYLE_GOALS);
+        target.setData(SorceryAttachments.SHOW_ALL_STYLE_GOALS, showAll);
+        // The book reads the flag from the player data's packet, so send that packet again.
+        SorceryPlayers.syncToAll(target);
+        say(context, showAll
+            ? "The book of " + name(target) + " now shows the goal of every step of the style ladder. Type it again to hide them."
+            : "The book of " + name(target) + " shows only the goal of the next step again.");
         return 1;
     }
 

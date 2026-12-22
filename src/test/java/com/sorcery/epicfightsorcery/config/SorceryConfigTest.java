@@ -86,15 +86,24 @@ class SorceryConfigTest {
         // The design doc's divergent.delaySeconds (0.3) became impactDelaySeconds (1.0) on the author's
         // word of Dec 21, after he played it: at 0.3 seconds the impact fell together with the punch.
         keys.put("divergent.impactDelaySeconds", 1.0);
-        // Added with the first two ladder stages (steps 3.2, 3.3 and 6.3). Not in the design doc's
-        // section 12 yet. divergent.impactDamage is gone: the impact's damage is the energy damage of
-        // the profile. The Control price was the author's example of 0.2 on Dec 20; the plan he
-        // approved on Dec 21 makes Control use the price of the step Echo, 0.5, until the steps are built.
+        // Not in the design doc's section 12 yet. divergent.impactDamage is gone: the impact's
+        // damage is the energy damage of the profile. divergent.sparkMinFocus, sparkFocusCost and
+        // controlFocusCost are gone too (Dec 22): the price of a punch is one full Focus divided by
+        // the impacts of the style ladder's step, which are the keys of "steps" below.
         keys.put("divergent.impactStunSeconds", null);
-        keys.put("divergent.sparkMinFocus", null);
-        keys.put("divergent.controlFocusCost", 0.5);
-        // Every stage's price is a config value (the author's word of Dec 21). 1.0 = Spark spends all, his rule of Dec 20.
-        keys.put("divergent.sparkFocusCost", 1.0);
+        // The style ladder (build plan docs/plans/divergent-fist-v0.1.md, sections 5 and 8, which
+        // the author approved on Dec 21). Not in the design doc. The defaults are the plan's
+        // numbers, pinned here so that a change is a decision.
+        keys.put("steps.lagMinFocus", 0.9);
+        keys.put("steps.impactsLag", 1);
+        keys.put("steps.impactsEcho", 2);
+        keys.put("steps.impactsRhythm", 3);
+        keys.put("steps.impactsMastery", 4);
+        keys.put("steps.echoKills", 5);
+        keys.put("steps.rhythmSeriesHits", 6);
+        keys.put("steps.rhythmSeriesGapSeconds", 3.0);
+        keys.put("steps.masteryCleanKills", 1);
+        keys.put("steps.combatMinutes", 60);
         // Added with the bare-hand fighting styles (the author's request of Dec 20). Not in the
         // design doc; all nine are first guesses.
         keys.put("style.itadori.attackSpeed", null);
@@ -284,11 +293,14 @@ class SorceryConfigTest {
     }
 
     @Test
-    void controlIsCheaperThanSpark() {
-        // The author's wording of Dec 20: Spark puts the whole Focus into the hit, the next
-        // stage works the same for a part of it.
-        assertTrue(SorceryConfig.DIVERGENT_CONTROL_FOCUS_COST.getDefault() < SorceryConfig.DIVERGENT_SPARK_MIN_FOCUS.getDefault());
-        assertTrue(SorceryConfig.DIVERGENT_CONTROL_FOCUS_COST.getDefault() < SorceryConfig.DIVERGENT_SPARK_FOCUS_COST.getDefault());
+    void eachStepOfTheStyleLadderHoldsOneMoreImpactThanTheStepBefore() {
+        // Plan decision 2.2: 1, 2, 3, 4 second impacts per full Focus.
+        assertEquals(1, SorceryConfig.STEPS_IMPACTS_LAG.getDefault().intValue());
+        assertEquals(2, SorceryConfig.STEPS_IMPACTS_ECHO.getDefault().intValue());
+        assertEquals(3, SorceryConfig.STEPS_IMPACTS_RHYTHM.getDefault().intValue());
+        assertEquals(4, SorceryConfig.STEPS_IMPACTS_MASTERY.getDefault().intValue());
+        // Lag fires from a Focus that leaked a little, and never from a half-full one.
+        assertTrue(SorceryConfig.STEPS_LAG_MIN_FOCUS.getDefault() > 0.5 && SorceryConfig.STEPS_LAG_MIN_FOCUS.getDefault() < 1.0);
     }
 
     @Test
