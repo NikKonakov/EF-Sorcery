@@ -33,7 +33,8 @@ class BalanceProfileTest {
     void theDefaultNumbersAreTheOnesOfThePlan() {
         BalanceProfile.Numbers balanced = BalanceProfile.BALANCED.defaults();
         assertEquals(6.0F, balanced.energyLag());
-        assertEquals(8.0F, balanced.energyEcho());
+        // 9 since 2026-12-22: the author asked for a little more after his test 1 (it was 8).
+        assertEquals(9.0F, balanced.energyEcho());
         assertEquals(10.0F, balanced.energyRhythm());
         assertEquals(12.0F, balanced.energyMastery());
         assertEquals(0.5F, balanced.ceGainOnHitDealt());
@@ -52,7 +53,7 @@ class BalanceProfileTest {
     void aStepCountedFromOneGivesItsEnergy() {
         BalanceProfile.Numbers balanced = BalanceProfile.BALANCED.defaults();
         assertEquals(6.0F, balanced.energyOfStep(1));
-        assertEquals(8.0F, balanced.energyOfStep(2));
+        assertEquals(9.0F, balanced.energyOfStep(2));
         assertEquals(10.0F, balanced.energyOfStep(3));
         assertEquals(12.0F, balanced.energyOfStep(4));
         // Out of range gives the nearest step instead of 0 or a crash.
@@ -112,7 +113,7 @@ class BalanceProfileTest {
 
     @Test
     void theOneLineOfAProfileSaysItsNumbersAsThePlanWritesThem() {
-        assertEquals("balanced: the second impacts of one full Focus deal 6 damage at Lag, 8 at Echo, 10 at Rhythm and 12 at Mastery. "
+        assertEquals("balanced: the second impacts of one full Focus deal 6 damage at Lag, 9 at Echo, 10 at Rhythm and 12 at Mastery. "
                 + "A hit gives back 0.5 cursed energy per point of damage dealt "
                 + "and 0.25 per point taken.",
             BalanceProfile.describe(BalanceProfile.BALANCED, BalanceProfile.BALANCED.defaults()));

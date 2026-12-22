@@ -119,6 +119,34 @@ public final class CeHudLayout {
         return Math.max(1, Math.min(innerWidth - 1, column));
     }
 
+    /** The most parts the Focus bar is split into; a config that asks for more gets no marks at all. */
+    static final int MAX_FOCUS_PARTS = 10;
+
+    /** The narrowest a part of the Focus bar may be, in pixels, its mark not counted. */
+    static final int MIN_PART_WIDTH = 3;
+
+    /**
+     * Where the marks that split the Focus bar into equal parts are (build plan decision 4.10):
+     * one part for each second impact a full Focus holds at the Sorcerer's step of the style
+     * ladder, so 1 to 4 parts with the default config. Each mark is one dark column of the
+     * bar's inside, counted from its left edge.
+     *
+     * @return the columns of the marks from left to right, one fewer than the parts; empty for
+     *     one part, for a bar too narrow to show the parts, and for a number of parts that makes
+     *     no sense
+     */
+    public static int[] focusPartMarks(int parts, int innerWidth) {
+        if (parts < 2 || parts > MAX_FOCUS_PARTS || innerWidth < parts * (MIN_PART_WIDTH + 1) - 1) {
+            return new int[0];
+        }
+        int[] marks = new int[parts - 1];
+        for (int mark = 1; mark < parts; mark++) {
+            // Rounded to the nearest pixel: on 70 pixels, three parts have their marks at 23 and 47.
+            marks[mark - 1] = Math.round((float) mark * innerWidth / parts);
+        }
+        return marks;
+    }
+
     /**
      * Cursed energy as a whole number, rounded down, so "20" always means "enough for something
      * that costs 20".

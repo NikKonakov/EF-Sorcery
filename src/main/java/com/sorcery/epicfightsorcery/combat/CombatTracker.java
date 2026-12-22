@@ -120,6 +120,17 @@ public final class CombatTracker {
     }
 
     /**
+     * Opens the fight with a mob that never attacks, or keeps it going: only for the training
+     * dummy that can die ({@code dummy/TrainingDummy}), a tool of the development run. The same
+     * limits hold as for a real attacker: no fight in creative or on Peaceful.
+     */
+    public static void fightWithDummy(ServerPlayer player, Entity dummy) {
+        if (canFight(player) && canBeOpponent(dummy)) {
+            state(player).opponentAttacked(dummy.getUUID());
+        }
+    }
+
+    /**
      * True while the fight with {@code entity} is open and the player has lost no health, to
      * anything, since that mob's first attack reached them. The style ladder's step Mastery
      * asks for a kill in such a fight ({@code fist/StyleLadder}).

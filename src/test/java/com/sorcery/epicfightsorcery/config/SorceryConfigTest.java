@@ -27,7 +27,7 @@ class SorceryConfigTest {
         // One section per profile (docs/plans/divergent-fist-v0.1.md, section 5). The numbers are
         // the plan's, approved by the author on Dec 21, so they are checked.
         keys.put("profile.balanced.energyDamageLag", 6.0);
-        keys.put("profile.balanced.energyDamageEcho", 8.0);
+        keys.put("profile.balanced.energyDamageEcho", 9.0);
         keys.put("profile.balanced.energyDamageRhythm", 10.0);
         keys.put("profile.balanced.energyDamageMastery", 12.0);
         keys.put("profile.balanced.ceGainOnHitDealt", 0.5);
