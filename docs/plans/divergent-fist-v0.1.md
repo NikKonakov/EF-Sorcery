@@ -198,7 +198,7 @@ Test 1 for the author, at most 8 steps, about 15 minutes:
 
 If Balanced still feels too strong, the next number to lower is the plain punch. That is his decision after test 1, not yours now.
 
-~~**Stop here.** Blocks 2 to 7 start after his answer to test 1.~~ Dec 22, the author ("Да, запускай" to the question whether the agent goes on to the steps without waiting for test 1): block 2 starts right after block 1 is checked; he plays test 1 whenever he likes, and his answer goes first when it comes. The stop is after block 2.
+~~**Stop here.** Blocks 2 to 7 start after his answer to test 1.~~ Dec 22, the author ("Yes, start" to the question whether the agent goes on to the steps without waiting for test 1): block 2 starts right after block 1 is checked; he plays test 1 whenever he likes, and his answer goes first when it comes. The stop is after block 2.
 
 ## 8. Block 2: the four steps
 
