@@ -35,6 +35,11 @@ public final class BookText {
         return nameKey(step) + ".desc";
     }
 
+    /** What a player has to do for a step that is not open yet. Only the steps on the page have this text. */
+    public static String goalKey(CeStep step) {
+        return nameKey(step) + ".goal";
+    }
+
     /** For example "book.epicfight_sorcery.stage.spark". */
     public static String nameKey(TechniqueStage stage) {
         return "book.epicfight_sorcery.stage." + stage.id();

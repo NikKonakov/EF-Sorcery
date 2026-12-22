@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.client.book;
 
-import com.sorcery.epicfightsorcery.book.StyleNode;
+import com.sorcery.epicfightsorcery.book.StepNode;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
@@ -63,7 +63,7 @@ enum PixelIcon {
         this.rows = rows;
     }
 
-    static PixelIcon of(StyleNode.State state) {
+    static PixelIcon of(StepNode.State state) {
         return switch (state) {
             case EARNED -> CHECK;
             case NEXT -> OPEN;

@@ -17,7 +17,8 @@ record MarkMotion(float lift, float tilt, float scale) {
     private static final double HOP_PART = 0.4;
 
     /** Milliseconds from hop to hop. The numbers have no common factor, so the marks drift apart. */
-    private static final int[] PERIODS = {1103, 1409, 937, 1259, 1571, 1013, 1327, 881, 1481, 1163, 1621};
+    private static final int[] PERIODS = {1103, 1409, 937, 1259, 1571, 1013, 1327, 881, 1481, 1163, 1621,
+            1213, 1061, 1523, 1367, 977, 1291, 1447, 853, 907};
 
     /** How many marks can move at once before a rhythm comes back. */
     static final int DIFFERENT_MARKS = PERIODS.length;

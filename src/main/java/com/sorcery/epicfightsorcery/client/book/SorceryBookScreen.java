@@ -6,13 +6,16 @@ import com.sorcery.epicfightsorcery.book.BookFeat;
 import com.sorcery.epicfightsorcery.book.BookRules;
 import com.sorcery.epicfightsorcery.book.BookState;
 import com.sorcery.epicfightsorcery.book.BookText;
+import com.sorcery.epicfightsorcery.book.EnergyPage;
 import com.sorcery.epicfightsorcery.book.StandInStyle;
+import com.sorcery.epicfightsorcery.book.StepNode;
 import com.sorcery.epicfightsorcery.book.StylePage;
 import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.book.network.ChoosePathPayload;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
+import com.sorcery.epicfightsorcery.client.book.backdrop.EnergyCore;
 import com.sorcery.epicfightsorcery.client.book.backdrop.StyleBackdrop;
-import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.client.hud.CeHudLayout;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -54,8 +57,18 @@ public class SorceryBookScreen extends Screen {
     private static final int CONFIRM_WIDTH = 170;
     private static final int CONFIRM_HEIGHT = 20;
 
-    private static final int CE_ROW_HEIGHT = 38;
-    private static final int CE_BADGE_SIZE = 20;
+    /** The middle of the Cursed Energy page's core, from the page's corner, and how far its arms reach. */
+    static final int CORE_X = PANEL_WIDTH / 2;
+    static final int CORE_Y = 98;
+    static final int ARMS_X = 122;
+    static final int ARMS_Y = 70;
+    /** Where the two numbers of the Cursed Energy page stand: in the free corner at its foot. */
+    static final int NUMBERS_X = 216;
+    static final int NUMBERS_Y = 158;
+
+    /** How far the diagram of the Style page reaches from its first step. */
+    static final int SPIRAL_X = 112;
+    static final int SPIRAL_Y = 60;
 
     private static final int FEAT_COLUMNS = 2;
     private static final int FEAT_ROW_HEIGHT = 40;
@@ -71,8 +84,10 @@ public class SorceryBookScreen extends Screen {
     private SorceryPath selected;
     /** Set when the widgets must be rebuilt; done in {@link #tick()}, never in the middle of a click. */
     private boolean needsRebuild;
-    /** The diagram of the Style tab; null on every other tab and for a Human. */
-    private StyleDiagramView diagram;
+    /** The diagram of the Cursed Energy or the Style page; null on the other tabs and for a Human. */
+    private StepDiagramView diagram;
+    /** The tab the diagram was made for. A click changes the tab at once and the diagram at the next tick. */
+    private BookTab diagramTab;
 
     private int left;
     private int top;
@@ -109,7 +124,8 @@ public class SorceryBookScreen extends Screen {
         if (this.tab == BookTab.PATH) {
             this.initPathTab();
         }
-        this.diagram = this.tab == BookTab.STYLE && this.shown.isSorcerer() ? this.createDiagram() : null;
+        this.diagram = this.shown.isSorcerer() ? this.createDiagram() : null;
+        this.diagramTab = this.tab;
     }
 
     private void initPathTab() {
@@ -227,7 +243,7 @@ public class SorceryBookScreen extends Screen {
 
         switch (this.tab) {
             case PATH -> this.drawPathTab(graphics);
-            case CE -> this.drawCeTab(graphics);
+            case CE -> this.drawCeTab(graphics, mouseX, mouseY);
             case STYLE -> this.drawStyleTab(graphics, mouseX, mouseY);
             case FEATS -> this.drawFeatsTab(graphics);
         }
@@ -236,7 +252,7 @@ public class SorceryBookScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick); // the background with the page, then the buttons
-        if (this.tab == BookTab.STYLE && this.diagram != null) {
+        if (this.diagram != null && this.diagramTab == this.tab) {
             this.diagram.drawHint(graphics, mouseX, mouseY, this.width, this.height);
         }
     }
@@ -283,65 +299,62 @@ public class SorceryBookScreen extends Screen {
 
     // ------------------------------------------------------------------ CE tab
 
-    private void drawCeTab(GuiGraphics graphics) {
+    private void drawCeTab(GuiGraphics graphics, int mouseX, int mouseY) {
         if (!this.shown.isSorcerer()) {
             this.drawSorcererOnly(graphics);
             return;
         }
+        this.drawDiagram(graphics, mouseX, mouseY);
 
-        int x = this.left + MARGIN;
-        int y = this.top + BODY_Y + 2;
-        int textX = x + CE_BADGE_SIZE + 6;
-        int number = 1;
-        for (CeStep step : CeStep.values()) {
-            boolean open = this.shown.ceSteps().contains(step);
+        ClientEnergy energy = ClientEnergy.now();
+        graphics.drawManaged(() -> EnergyCore.draw(graphics::fill, this.left + CORE_X, this.top + CORE_Y,
+                energy.fullness(), energy.focus(), Util.getMillis()));
 
-            // A numbered box: gold frame when the step is open.
-            graphics.fill(x, y, x + CE_BADGE_SIZE, y + CE_BADGE_SIZE, open ? BookColors.GOLD : BookColors.BOX_BORDER);
-            graphics.fill(x + 1, y + 1, x + CE_BADGE_SIZE - 1, y + CE_BADGE_SIZE - 1,
-                    open ? BookColors.BOX : BookColors.BOX_LOCKED);
-            String digit = Integer.toString(number);
-            graphics.drawString(this.font, digit, x + (CE_BADGE_SIZE - this.font.width(digit)) / 2 + 1, y + 6,
-                    open ? BookColors.GOLD : BookColors.TEXT_DIM, false);
+        // The same texts as on the two bars of the HUD.
+        Component held = Component.translatable("hud.epicfight_sorcery.cursed_energy",
+                CeHudLayout.wholeNumber(energy.held()), CeHudLayout.wholeNumber(energy.capacity()));
+        Component focus = Component.translatable("hud.epicfight_sorcery.focus", CeHudLayout.percent(energy.focus()));
+        int x = this.left + NUMBERS_X;
+        int y = this.top + NUMBERS_Y;
+        this.plate(graphics, x, y, Math.max(this.font.width(held), this.font.width(focus)), 2);
+        graphics.drawString(this.font, held, x, y, BookColors.CURSED_ENERGY, false);
+        graphics.drawString(this.font, focus, x, y + this.font.lineHeight, BookColors.FOCUS, false);
+    }
 
-            Component what = Component.translatable(BookText.descriptionKey(step));
-            int lines = this.linesOf(what, CONTENT_WIDTH - CE_BADGE_SIZE - 6, 2);
-            int nameWidth = this.font.width(Component.translatable(BookText.nameKey(step)));
-            this.plate(graphics, textX, y, nameWidth, 1);
-            this.plate(graphics, textX, y + 11, this.widthOf(what, CONTENT_WIDTH - CE_BADGE_SIZE - 6), lines);
-            graphics.drawString(this.font, Component.translatable(BookText.nameKey(step)), textX, y,
-                    open ? BookColors.TEXT : BookColors.TEXT_DIM, false);
-            Component status = Component.translatable(open
-                    ? "book.epicfight_sorcery.state.open" : "book.epicfight_sorcery.state.locked");
-            this.plate(graphics, this.left + PANEL_WIDTH - MARGIN - this.font.width(status), y, this.font.width(status), 1);
-            graphics.drawString(this.font, status, this.left + PANEL_WIDTH - MARGIN - this.font.width(status), y,
-                    open ? BookColors.GREEN : BookColors.TEXT_DIM, false);
+    // ------------------------------------------------------------------ Diagrams
 
-            this.drawWrapped(graphics, what, textX, y + 11,
-                    CONTENT_WIDTH - CE_BADGE_SIZE - 6, BookColors.TEXT_DIM, 2);
+    /** The diagram of the open tab, or null when the tab has none. */
+    private StepDiagramView createDiagram() {
+        return switch (this.tab) {
+            case CE -> {
+                List<StepNode> nodes = EnergyPage.nodes(this.shown.ceSteps());
+                yield new StepDiagramView(this.font, nodes, SunArms.place(StepNode.parents(nodes),
+                        this.left + CORE_X, this.top + CORE_Y, EnergyCore.REACH + 2, ARMS_X, ARMS_Y));
+            }
+            case STYLE -> {
+                List<StepNode> nodes = StylePage.nodes(this.shown.style());
+                yield new StepDiagramView(this.font, nodes, SpiralTree.place(StepNode.parents(nodes),
+                        this.left + StyleBackdrop.CENTER_X, this.top + StyleBackdrop.CENTER_Y, SPIRAL_X, SPIRAL_Y));
+            }
+            case PATH, FEATS -> null;
+        };
+    }
 
-            y += CE_ROW_HEIGHT;
-            number++;
+    private void drawDiagram(GuiGraphics graphics, int mouseX, int mouseY) {
+        // After a click on another tab, init() makes its diagram at the next tick. Until then there is none.
+        if (this.diagram != null && this.diagramTab == this.tab) {
+            this.diagram.draw(graphics, mouseX, mouseY);
         }
     }
 
     // ------------------------------------------------------------------ Style tab
-
-    private StyleDiagramView createDiagram() {
-        return new StyleDiagramView(this.font, StylePage.nodes(this.shown.style()),
-                this.left + StyleBackdrop.CENTER_X, this.top + StyleBackdrop.CENTER_Y);
-    }
 
     private void drawStyleTab(GuiGraphics graphics, int mouseX, int mouseY) {
         if (!this.shown.isSorcerer()) {
             this.drawSorcererOnly(graphics);
             return;
         }
-        if (this.diagram == null) {
-            // The tab was clicked a moment ago; init() makes the diagram at the next tick.
-            return;
-        }
-        this.diagram.draw(graphics, mouseX, mouseY);
+        this.drawDiagram(graphics, mouseX, mouseY);
         Component preview = Component.translatable("book.epicfight_sorcery.style.preview",
                 StandInStyle.number(), StandInStyle.count());
         int y = this.top + PANEL_HEIGHT - 12;
@@ -397,15 +410,6 @@ public class SorceryBookScreen extends Screen {
     /** The dark ground behind {@code lines} lines of text at (x, y). */
     private void plate(GuiGraphics graphics, int x, int y, int width, int lines) {
         graphics.fill(x - 3, y - 3, x + width + 3, y + lines * this.font.lineHeight + 1, BookColors.PLATE);
-    }
-
-    /** The width of the longest line that {@link #drawWrapped} will draw. */
-    private int widthOf(Component text, int width) {
-        int longest = 0;
-        for (FormattedCharSequence line : this.font.split(text, width)) {
-            longest = Math.max(longest, this.font.width(line));
-        }
-        return longest;
     }
 
     /** How many lines {@link #drawWrapped} will draw. */

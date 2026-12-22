@@ -20,6 +20,7 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -47,6 +48,11 @@ class BookLangTest {
         for (CeStep step : CeStep.values()) {
             keys.add(BookText.nameKey(step));
             keys.add(BookText.descriptionKey(step));
+        }
+        for (StepNode node : EnergyPage.nodes(Set.of())) {
+            if (!node.nameHidden()) {
+                keys.add(node.goalKey());
+            }
         }
         for (TechniqueStage stage : TechniqueStage.values()) {
             keys.add(BookText.nameKey(stage));
@@ -98,7 +104,7 @@ class BookLangTest {
     @Test
     void theNextGoalReadsLikeAQuest() throws IOException {
         JsonObject lang = lang();
-        StyleNode next = StylePage.nodes(new StyleProgress(0, 0, 5, 0, 60, false)).get(1);
+        StepNode next = StylePage.nodes(new StyleProgress(0, 0, 5, 0, 60, false)).get(1);
 
         String count = String.format(lang.get("book.epicfight_sorcery.style.count").getAsString(), next.count(), next.goal());
         String goal = String.format(lang.get("book.epicfight_sorcery.style.goal_and_count").getAsString(),

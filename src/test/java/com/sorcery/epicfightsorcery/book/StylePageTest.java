@@ -7,8 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.sorcery.epicfightsorcery.book.StyleNode.GoalView;
-import com.sorcery.epicfightsorcery.book.StyleNode.State;
+import com.sorcery.epicfightsorcery.book.StepNode.GoalView;
+import com.sorcery.epicfightsorcery.book.StepNode.State;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -25,19 +25,19 @@ class StylePageTest {
         return new StyleProgress(step, count, goal, 12, 60, showAll);
     }
 
-    private static List<State> states(List<StyleNode> nodes) {
-        return nodes.stream().map(StyleNode::state).toList();
+    private static List<State> states(List<StepNode> nodes) {
+        return nodes.stream().map(StepNode::state).toList();
     }
 
     @Test
     void aNewSorcererHasLagAndOneNextGoal() {
-        List<StyleNode> nodes = StylePage.nodes(at(LAG, 0, 5, false));
+        List<StepNode> nodes = StylePage.nodes(at(LAG, 0, 5, false));
 
         assertEquals(List.of(State.EARNED, State.NEXT, State.LOCKED, State.LOCKED, State.LOCKED), states(nodes));
         assertEquals("book.epicfight_sorcery.style_step.lag.desc", nodes.get(LAG).descriptionKey());
         assertEquals(GoalView.NONE, nodes.get(LAG).goalView());
 
-        StyleNode next = nodes.get(ECHO);
+        StepNode next = nodes.get(ECHO);
         assertEquals(GoalView.COUNTED, next.goalView());
         assertEquals("book.epicfight_sorcery.style_goal.impact_kills", next.goalKey());
         assertEquals(0, next.count());
@@ -47,7 +47,7 @@ class StylePageTest {
 
     @Test
     void theSecondWayIsShownOnTheNextStepOnly() {
-        List<StyleNode> nodes = StylePage.nodes(at(ECHO, 2, 6, false));
+        List<StepNode> nodes = StylePage.nodes(at(ECHO, 2, 6, false));
 
         for (int i = 0; i < nodes.size(); i++) {
             assertEquals(i == RHYTHM, nodes.get(i).showsMinutes(), "step " + i);
@@ -58,7 +58,7 @@ class StylePageTest {
 
     @Test
     void aLaterStepShowsItsNameAndHidesItsGoal() {
-        StyleNode later = StylePage.nodes(at(LAG, 0, 5, false)).get(MASTERY);
+        StepNode later = StylePage.nodes(at(LAG, 0, 5, false)).get(MASTERY);
 
         assertEquals("book.epicfight_sorcery.style_step.mastery", later.nameKey());
         assertEquals(GoalView.MARKS, later.goalView());
@@ -71,7 +71,7 @@ class StylePageTest {
     void whenAStepIsEarnedTheNextPadlockOpensAndCountsFromZero() {
         assertEquals(5, StylePage.nodes(at(LAG, 5, 5, false)).get(ECHO).count());
 
-        List<StyleNode> nodes = StylePage.nodes(at(ECHO, 0, 6, false));
+        List<StepNode> nodes = StylePage.nodes(at(ECHO, 0, 6, false));
 
         assertEquals(List.of(State.EARNED, State.EARNED, State.NEXT, State.LOCKED, State.LOCKED), states(nodes));
         assertEquals(GoalView.COUNTED, nodes.get(RHYTHM).goalView());
@@ -84,7 +84,7 @@ class StylePageTest {
     void theUnknownStepHidesItsNameTooAndNeverOpens() {
         for (int step = LAG; step <= MASTERY; step++) {
             for (boolean showAll : new boolean[] {false, true}) {
-                StyleNode unknown = StylePage.nodes(at(step, 0, 5, showAll)).get(UNKNOWN);
+                StepNode unknown = StylePage.nodes(at(step, 0, 5, showAll)).get(UNKNOWN);
                 assertEquals(State.LOCKED, unknown.state());
                 assertTrue(unknown.nameHidden());
                 assertEquals(GoalView.MARKS, unknown.goalView());
@@ -103,7 +103,7 @@ class StylePageTest {
 
     @Test
     void showEverythingPutsLaterGoalsInWordsAndKeepsThePadlocks() {
-        List<StyleNode> nodes = StylePage.nodes(at(LAG, 1, 5, true));
+        List<StepNode> nodes = StylePage.nodes(at(LAG, 1, 5, true));
 
         assertEquals(State.LOCKED, nodes.get(RHYTHM).state());
         assertEquals(GoalView.WORDS, nodes.get(RHYTHM).goalView());
@@ -114,7 +114,7 @@ class StylePageTest {
 
     @Test
     void everyStepIsJoinedToTheOneBeforeIt() {
-        List<StyleNode> nodes = StylePage.nodes(at(LAG, 0, 5, false));
+        List<StepNode> nodes = StylePage.nodes(at(LAG, 0, 5, false));
 
         for (int i = 0; i < nodes.size(); i++) {
             assertEquals(i - 1, nodes.get(i).parent(), "step " + i);
@@ -136,7 +136,7 @@ class StylePageTest {
                 StepBuilder.step("rhythm").after("lag").goal("clean_series").build(),
                 StepBuilder.step("mastery").after("rhythm").goal("cursed_kill").build());
 
-        List<StyleNode> nodes = StylePage.nodes(fork, at(LAG, 0, 5, false));
+        List<StepNode> nodes = StylePage.nodes(fork, at(LAG, 0, 5, false));
 
         assertEquals(List.of(State.EARNED, State.NEXT, State.NEXT, State.LOCKED), states(nodes));
     }
@@ -149,7 +149,7 @@ class StylePageTest {
 
     @Test
     void aSecretGoalStaysHiddenAlsoWhenItIsTheNextOne() {
-        StyleNode next = StylePage.nodes(WITH_A_SECRET, at(LAG, 3, 5, false)).get(ECHO);
+        StepNode next = StylePage.nodes(WITH_A_SECRET, at(LAG, 3, 5, false)).get(ECHO);
 
         assertEquals(State.NEXT, next.state());
         assertNotNull(next.nameKey());
@@ -161,7 +161,7 @@ class StylePageTest {
 
     @Test
     void aSecretGoalTurnsIntoWordsOnceItIsDone() {
-        StyleNode earned = StylePage.nodes(WITH_A_SECRET, at(ECHO, 0, 6, false)).get(ECHO);
+        StepNode earned = StylePage.nodes(WITH_A_SECRET, at(ECHO, 0, 6, false)).get(ECHO);
 
         assertEquals(State.EARNED, earned.state());
         assertEquals(GoalView.WORDS, earned.goalView());
@@ -170,7 +170,7 @@ class StylePageTest {
 
     @Test
     void showEverythingShowsASecretGoalToo() {
-        StyleNode next = StylePage.nodes(WITH_A_SECRET, at(LAG, 3, 5, true)).get(ECHO);
+        StepNode next = StylePage.nodes(WITH_A_SECRET, at(LAG, 3, 5, true)).get(ECHO);
 
         assertEquals(GoalView.COUNTED, next.goalView());
         assertEquals(3, next.count());
@@ -186,7 +186,7 @@ class StylePageTest {
 
     @Test
     void beforeTheServerHasSentNumbersNoCountIsShown() {
-        StyleNode next = StylePage.nodes(StyleProgress.EMPTY).get(ECHO);
+        StepNode next = StylePage.nodes(StyleProgress.EMPTY).get(ECHO);
 
         assertEquals(GoalView.WORDS, next.goalView());
         assertFalse(next.showsMinutes());

@@ -5,7 +5,7 @@ import java.util.List;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.sorcery.epicfightsorcery.book.StyleNode;
+import com.sorcery.epicfightsorcery.book.StepNode;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -13,17 +13,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
- * Draws the diagram of the Style tab and the hint on the cursor. What they say was decided in
- * {@code book/StylePage}; nothing here knows what a hidden goal is.
+ * Draws a diagram of steps and the hint on the cursor, for the Style page and the Cursed Energy page.
+ * What they say was decided in {@code book/StylePage} and {@code book/EnergyPage}; nothing here knows what a hidden goal is.
  * <p>
  * The hint is the page's own and not a Minecraft tooltip, because a tooltip holds only text that
  * stands still, and the question marks move.
  */
-final class StyleDiagramView {
-
-    /** How far the diagram reaches from its first step, to the side and up and down. */
-    static final int RADIUS_X = 112;
-    static final int RADIUS_Y = 60;
+final class StepDiagramView {
 
     /** Half the side of a node's tile; the icon stands in the middle of it. */
     private static final int TILE = 11;
@@ -50,20 +46,29 @@ final class StyleDiagramView {
     private static final int MARK_HEADROOM = 5;
 
     // Each group of marks starts at its own number, so that no two marks on the screen share a rhythm.
-    private static final int NODE_MARKS = 0;
-    private static final int HINT_NAME_MARKS = NODE_MARKS + MARKS_IN_A_NAME;
+    private static final int HINT_NAME_MARKS = 0;
     private static final int HINT_GOAL_MARKS = HINT_NAME_MARKS + MARKS_IN_A_NAME;
+    private static final int NODE_MARKS = HINT_GOAL_MARKS + MARKS_IN_A_GOAL;
 
     private final Font font;
-    private final List<StyleNode> nodes;
-    private final SpiralTree tree;
+    private final List<StepNode> nodes;
+    private final Diagram diagram;
+    /** For each node the number of its first question mark. */
+    private final int[] firstMark;
 
-    /** The middle of the diagram is the first step. */
-    StyleDiagramView(Font font, List<StyleNode> nodes, int centerX, int centerY) {
+    /** @param diagram the places of the nodes, in screen pixels */
+    StepDiagramView(Font font, List<StepNode> nodes, Diagram diagram) {
         this.font = font;
         this.nodes = nodes;
-        this.tree = new SpiralTree(nodes.stream().mapToInt(StyleNode::parent).toArray(),
-                centerX, centerY, RADIUS_X, RADIUS_Y);
+        this.diagram = diagram;
+        this.firstMark = new int[nodes.size()];
+        int next = NODE_MARKS;
+        for (int i = 0; i < this.firstMark.length; i++) {
+            this.firstMark[i] = next;
+            if (nodes.get(i).nameHidden()) {
+                next += MARKS_IN_A_NAME;
+            }
+        }
     }
 
     void draw(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -71,15 +76,15 @@ final class StyleDiagramView {
         int hovered = this.nodeAt(mouseX, mouseY);
         // Every fill is a draw call of its own for the graphics card, unless they are collected first.
         graphics.drawManaged(() -> {
-            for (SpiralTree.Link link : this.tree.links()) {
+            for (Diagram.Link link : this.diagram.links()) {
                 this.drawLink(graphics, link, now);
             }
             for (int i = 0; i < this.nodes.size(); i++) {
-                drawTile(graphics, this.nodes.get(i), this.tree.x(i), this.tree.y(i), i == hovered, now);
+                drawTile(graphics, this.nodes.get(i), this.diagram.x()[i], this.diagram.y()[i], i == hovered, now);
             }
         });
         for (int i = 0; i < this.nodes.size(); i++) {
-            this.drawName(graphics, this.nodes.get(i), this.tree.x(i), this.tree.y(i));
+            this.drawName(graphics, this.nodes.get(i), this.diagram.x()[i], this.diagram.y()[i], this.firstMark[i]);
         }
     }
 
@@ -87,8 +92,8 @@ final class StyleDiagramView {
      * The way to a step. Behind an earned step it is a line of violet light, to the next step golden
      * dashes that run towards it, and to a locked step only dots.
      */
-    private void drawLink(GuiGraphics graphics, SpiralTree.Link link, long now) {
-        StyleNode.State end = this.nodes.get(link.to()).state();
+    private void drawLink(GuiGraphics graphics, Diagram.Link link, long now) {
+        StepNode.State end = this.nodes.get(link.to()).state();
         double run = now / 1000.0 * SPARK_SPEED;
         for (int i = 0; i < link.length(); i++) {
             int x = link.x()[i];
@@ -119,10 +124,10 @@ final class StyleDiagramView {
         }
     }
 
-    private static void drawTile(GuiGraphics graphics, StyleNode node, int x, int y, boolean hovered, long now) {
-        boolean locked = node.state() == StyleNode.State.LOCKED;
+    private static void drawTile(GuiGraphics graphics, StepNode node, int x, int y, boolean hovered, long now) {
+        boolean locked = node.state() == StepNode.State.LOCKED;
         int color = colorOf(node.state());
-        if (node.state() == StyleNode.State.NEXT) {
+        if (node.state() == StepNode.State.NEXT) {
             // A slow golden breath around the step the player is working on.
             double breath = 0.5 - 0.5 * Math.cos(now % 2600 / 2600.0 * 2.0 * Math.PI);
             int alpha = (int) (30 + 50 * breath) << 24;
@@ -135,10 +140,10 @@ final class StyleDiagramView {
         icon.draw(graphics, x - icon.width() / 2, y - icon.height() / 2, color);
     }
 
-    private void drawName(GuiGraphics graphics, StyleNode node, int x, int y) {
+    private void drawName(GuiGraphics graphics, StepNode node, int x, int y, int firstMark) {
         if (node.nameHidden()) {
             int width = MARKS_IN_A_NAME * MARK_STEP;
-            this.drawMarks(graphics, x - width / 2 + 2, y + NAME_Y + 1, MARKS_IN_A_NAME, NODE_MARKS);
+            this.drawMarks(graphics, x - width / 2 + 2, y + NAME_Y + 1, MARKS_IN_A_NAME, firstMark);
             return;
         }
         Component name = Component.translatable(node.nameKey());
@@ -146,7 +151,7 @@ final class StyleDiagramView {
         int left = x - width / 2;
         graphics.fill(left - 2, y + NAME_Y - 1, left + width + 1, y + NAME_Y + LINE_HEIGHT - 1, BookColors.PLATE);
         graphics.drawString(this.font, name, left, y + NAME_Y,
-                node.state() == StyleNode.State.LOCKED ? BookColors.TEXT_DIM : BookColors.TEXT, false);
+                node.state() == StepNode.State.LOCKED ? BookColors.TEXT_DIM : BookColors.TEXT, false);
     }
 
     /** A square with its four corners cut off. {@code half} is from the middle to a side. */
@@ -161,8 +166,8 @@ final class StyleDiagramView {
     /** The node under the cursor, its name included, or -1. */
     private int nodeAt(int mouseX, int mouseY) {
         for (int i = 0; i < this.nodes.size(); i++) {
-            int x = this.tree.x(i);
-            int y = this.tree.y(i);
+            int x = this.diagram.x()[i];
+            int y = this.diagram.y()[i];
             int toTheSide = Math.max(TILE, this.nameWidth(this.nodes.get(i)) / 2) + 2;
             if (Math.abs(mouseX - x) <= toTheSide && mouseY >= y - TILE - 1 && mouseY < y + NAME_Y + LINE_HEIGHT) {
                 return i;
@@ -171,11 +176,11 @@ final class StyleDiagramView {
         return -1;
     }
 
-    private int nameWidth(StyleNode node) {
+    private int nameWidth(StepNode node) {
         return node.nameHidden() ? MARKS_IN_A_NAME * MARK_STEP : this.font.width(Component.translatable(node.nameKey()));
     }
 
-    private static int colorOf(StyleNode.State state) {
+    private static int colorOf(StepNode.State state) {
         return switch (state) {
             case EARNED -> BookColors.GREEN;
             case NEXT -> BookColors.GOLD;
@@ -230,7 +235,7 @@ final class StyleDiagramView {
         return line.text() == null ? this.font.lineHeight + MARK_HEADROOM : this.font.lineHeight;
     }
 
-    private List<HintLine> hintLines(StyleNode node) {
+    private List<HintLine> hintLines(StepNode node) {
         List<HintLine> lines = new ArrayList<>();
         if (node.nameHidden()) {
             lines.add(new HintLine(null, 0, MARKS_IN_A_NAME, HINT_NAME_MARKS, 0));
@@ -255,7 +260,7 @@ final class StyleDiagramView {
     }
 
     /** "Kills by the second impact: 0 of 5". A goal too long for one line gets its count on a line of its own. */
-    private void addCountedGoal(List<HintLine> lines, StyleNode node) {
+    private void addCountedGoal(List<HintLine> lines, StepNode node) {
         Component words = Component.translatable(node.goalKey());
         Component count = Component.translatable("book.epicfight_sorcery.style.count", node.count(), node.goal());
         Component both = Component.translatable("book.epicfight_sorcery.style.goal_and_count", words, count);

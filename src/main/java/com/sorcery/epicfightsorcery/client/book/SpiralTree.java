@@ -19,14 +19,6 @@ import java.util.List;
  */
 final class SpiralTree {
 
-    /** The way from one node to the next, pixel by pixel, from the inner node outwards. */
-    record Link(int from, int to, int[] x, int[] y) {
-
-        int length() {
-            return this.x.length;
-        }
-    }
-
     /** Degrees; 0 is to the right, and it goes on clockwise, because y grows downwards. */
     private static final double START_ANGLE = 90.0;
     private static final double TURN = 98.0;
@@ -34,19 +26,13 @@ final class SpiralTree {
     private static final double FORK_TURN = 48.0;
     /** Below 1 the inner rings stand further apart, where nodes have less room side by side. */
     private static final double RING_POWER = 0.55;
-    /** A spiral is drawn as this many short straight lines per link. */
-    private static final int PIECES = 24;
-
-    private final int[] x;
-    private final int[] y;
-    private final List<Link> links;
 
     /**
      * @param parents for each node the place of the node that leads to it, or -1; a node stands after its parent
      * @param radiusX how far the outermost ring reaches to the side
      * @param radiusY how far it reaches up and down
      */
-    SpiralTree(int[] parents, int centerX, int centerY, int radiusX, int radiusY) {
+    static Diagram place(int[] parents, int centerX, int centerY, int radiusX, int radiusY) {
         int count = parents.length;
         int[] ring = new int[count];
         double[] angle = new double[count];
@@ -64,18 +50,24 @@ final class SpiralTree {
             outermost = Math.max(outermost, ring[i]);
         }
 
-        this.x = new int[count];
-        this.y = new int[count];
-        ArrayList<Link> found = new ArrayList<>();
+        Spot spot = new Spot(centerX, centerY, radiusX, radiusY, outermost);
+        int[] x = new int[count];
+        int[] y = new int[count];
+        List<Diagram.Link> links = new ArrayList<>();
         for (int i = 0; i < count; i++) {
-            Spot spot = new Spot(centerX, centerY, radiusX, radiusY, outermost);
-            this.x[i] = spot.x(ring[i], angle[i]);
-            this.y[i] = spot.y(ring[i], angle[i]);
+            x[i] = spot.x(ring[i], angle[i]);
+            y[i] = spot.y(ring[i], angle[i]);
             if (parents[i] >= 0) {
-                found.add(link(spot, parents[i], i, ring, angle));
+                int inner = ring[parents[i]];
+                int outer = ring[i];
+                double start = angle[parents[i]];
+                double turn = angle[i] - start;
+                links.add(Diagram.Link.along(parents[i], i,
+                        way -> spot.x(inner + (outer - inner) * way, start + turn * way),
+                        way -> spot.y(inner + (outer - inner) * way, start + turn * way)));
             }
         }
-        this.links = List.copyOf(found);
+        return new Diagram(x, y, List.copyOf(links));
     }
 
     /** Turns a ring and an angle into a pixel. */
@@ -94,47 +86,6 @@ final class SpiralTree {
         }
     }
 
-    private static Link link(Spot spot, int from, int to, int[] ring, double[] angle) {
-        ArrayList<int[]> pixels = new ArrayList<>();
-        int lastX = spot.x(ring[from], angle[from]);
-        int lastY = spot.y(ring[from], angle[from]);
-        for (int piece = 1; piece <= PIECES; piece++) {
-            double way = piece / (double) PIECES;
-            int nextX = spot.x(ring[from] + (ring[to] - ring[from]) * way, angle[from] + (angle[to] - angle[from]) * way);
-            int nextY = spot.y(ring[from] + (ring[to] - ring[from]) * way, angle[from] + (angle[to] - angle[from]) * way);
-            StatCircleGeometry.line(lastX, lastY, nextX, nextY, (px, py) -> {
-                // Each piece starts on the last pixel of the one before it.
-                int[] last = pixels.isEmpty() ? null : pixels.get(pixels.size() - 1);
-                if (last == null || last[0] != px || last[1] != py) {
-                    pixels.add(new int[] {px, py});
-                }
-            });
-            lastX = nextX;
-            lastY = nextY;
-        }
-        int[] x = new int[pixels.size()];
-        int[] y = new int[pixels.size()];
-        for (int i = 0; i < x.length; i++) {
-            x[i] = pixels.get(i)[0];
-            y[i] = pixels.get(i)[1];
-        }
-        return new Link(from, to, x, y);
-    }
-
-    int size() {
-        return this.x.length;
-    }
-
-    /** The middle of a node. */
-    int x(int node) {
-        return this.x[node];
-    }
-
-    int y(int node) {
-        return this.y[node];
-    }
-
-    List<Link> links() {
-        return this.links;
+    private SpiralTree() {
     }
 }

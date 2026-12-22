@@ -3,8 +3,8 @@ package com.sorcery.epicfightsorcery.book;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.sorcery.epicfightsorcery.book.StyleNode.GoalView;
-import com.sorcery.epicfightsorcery.book.StyleNode.State;
+import com.sorcery.epicfightsorcery.book.StepNode.GoalView;
+import com.sorcery.epicfightsorcery.book.StepNode.State;
 
 /**
  * Decides what a player sees on the Style tab, in plain Java.
@@ -27,12 +27,12 @@ public final class StylePage {
             StepBuilder.nameless().after("mastery").build());
 
     /** The nodes of the diagram for this player, one per step, in the order of {@link #LADDER}. */
-    public static List<StyleNode> nodes(StyleProgress progress) {
+    public static List<StepNode> nodes(StyleProgress progress) {
         return nodes(LADDER, progress);
     }
 
-    static List<StyleNode> nodes(List<BookStep> ladder, StyleProgress progress) {
-        List<StyleNode> nodes = new ArrayList<>();
+    static List<StepNode> nodes(List<BookStep> ladder, StyleProgress progress) {
+        List<StepNode> nodes = new ArrayList<>();
         for (int i = 0; i < ladder.size(); i++) {
             BookStep step = ladder.get(i);
             int parent = placeOf(ladder, step.after());
@@ -41,7 +41,7 @@ public final class StylePage {
             boolean inWords = view == GoalView.COUNTED || view == GoalView.WORDS;
             boolean counted = view == GoalView.COUNTED;
             boolean next = state == State.NEXT;
-            nodes.add(new StyleNode(
+            nodes.add(new StepNode(
                     parent,
                     state,
                     step.nameless() ? null : step.nameKey(),
