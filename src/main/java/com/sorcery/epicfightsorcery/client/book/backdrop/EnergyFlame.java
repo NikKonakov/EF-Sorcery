@@ -70,9 +70,9 @@ public final class EnergyFlame {
         double minute = Backdrop.turn(millis, 60_000);
         int top = Math.min(FOOT + UP, (int) (height * 1.25));
         double hot = 0.62 + 0.38 * size;
-        int side = Math.min(SIDE, (int) (halfWidth * 1.6));
-        double[] large = new double[2 * side + 1];
-        double[] small = new double[2 * side + 1];
+        int side = Math.min(SIDE, (int) (halfWidth * 1.8));
+        double[] large = new double[2 * SIDE + 1];
+        double[] small = new double[2 * SIDE + 1];
         double[] middle = new double[TONGUES.length];
         double[] width = new double[TONGUES.length];
         double[] heart = new double[TONGUES.length];
@@ -101,7 +101,7 @@ public final class EnergyFlame {
                     for (int i = 0; i < TONGUES.length; i++) {
                         inside = Math.max(inside, heart[i] - Math.abs(dx - middle[i]) / width[i]);
                     }
-                    double spots = large[dx + side] * 0.65 + small[dx + side] * 0.35 - 0.5;
+                    double spots = large[dx + SIDE] * 0.65 + small[dx + SIDE] * 0.35 - 0.5;
                     here = levelAt((inside + spots * wild) * hot, full);
                 }
                 if (here != level) {
