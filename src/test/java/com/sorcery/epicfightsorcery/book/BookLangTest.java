@@ -86,6 +86,8 @@ class BookLangTest {
             keys.add("book.epicfight_sorcery.tab." + tab + ".hint");
         }
         keys.add("item.epicfight_sorcery.cursed_relic.tooltip");
+        keys.add("book.epicfight_sorcery.style.help");
+        keys.add("book.epicfight_sorcery.technique.locked");
         keys.add("book.epicfight_sorcery.sorcerer_only");
         keys.add("book.epicfight_sorcery.sorcerer_only.chosen");
 

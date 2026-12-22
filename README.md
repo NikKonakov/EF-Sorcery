@@ -20,7 +20,7 @@ v0.1 is a player-versus-environment (PvE) release with two paths, Sorcerer and H
 | **Black Flash and the Zone** | Keep a clean rhythm of hits to fill Flow, and the next Divergent Fist hit becomes a Black Flash. It opens the Zone, where hits on a timing ring chain more Black Flashes |
 | **Cursed mobs and relics** | Rare cursed variants of hostile mobs, each dropping one Cursed Relic |
 | **Awakening** | A Human who eats a relic and wins a close fight awakens as a Sorcerer |
-| **Sorcery book** | One screen for your path, CE, technique and feats |
+| **Sorcery book** | One screen for your path, CE, fighting style and feats |
 
 Progress comes from feats in real fights, so AFK farms earn nothing. Every number lives in a config file.
 

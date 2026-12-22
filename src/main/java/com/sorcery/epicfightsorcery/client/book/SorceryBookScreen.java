@@ -235,7 +235,7 @@ public class SorceryBookScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick); // the background with the page, then the buttons
-        if (this.stylePage != null) {
+        if (this.tab == BookTab.STYLE && this.stylePage != null) {
             this.stylePage.drawHint(graphics, mouseX, mouseY, this.width, this.height);
         }
     }
