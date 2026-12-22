@@ -37,7 +37,7 @@ class BookSpriteTest {
         }
         assertSize("window_parts", 68, 56);
         assertSize("tabs", 3 * 36, 4 * 34);
-        assertSize("path_cards", 5 * 97, 3 * 122);
+        assertSize("path_cards", 6 * 97, 3 * 122);
         assertSize("nodes", 128, 58);
     }
 

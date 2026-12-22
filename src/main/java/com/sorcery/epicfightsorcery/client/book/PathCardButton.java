@@ -111,10 +111,11 @@ final class PathCardButton extends AbstractButton {
         if (shut) {
             return BookPictures.Card.CLOSED;
         }
+        boolean hovered = this.active && this.isHoveredOrFocused();
         return switch (this.mark) {
-            case SELECTED -> BookPictures.Card.PICKED;
+            case SELECTED -> hovered ? BookPictures.Card.PICKED_HOVERED : BookPictures.Card.PICKED;
             case CURRENT -> BookPictures.Card.CHOSEN;
-            case NONE, CLOSED -> this.active && this.isHoveredOrFocused() ? BookPictures.Card.HOVERED : BookPictures.Card.OPEN;
+            case NONE, CLOSED -> hovered ? BookPictures.Card.HOVERED : BookPictures.Card.OPEN;
         };
     }
 

@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.client.book;
 
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
@@ -14,6 +15,7 @@ import com.sorcery.epicfightsorcery.client.book.window.FrameShape;
 import com.sorcery.epicfightsorcery.client.book.window.LivingEdge;
 import com.sorcery.epicfightsorcery.client.book.window.MoonEdge;
 import com.sorcery.epicfightsorcery.client.book.window.StrikeEdge;
+import com.sorcery.epicfightsorcery.client.book.window.WindowArea;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 import net.minecraft.resources.ResourceLocation;
 
@@ -28,10 +30,10 @@ public enum BookTab {
     PATH("path", new PathBackdrop(), UiAccent.MOON, "textures/gui/book/window_path.png",
             shape -> new MoonEdge(UiAccent.MOON)),
     CE("ce", new EnergyBackdrop(), UiAccent.ENERGY, "textures/gui/book/window_ce.png",
-            shape -> new FireEdge(UiAccent.ENERGY, shape)),
+            shape -> new FireEdge(UiAccent.ENERGY, shape.get(), WindowArea.PAGE_X + GhostTab.left())),
     /** Divergent Fist and its steps. */
     STYLE("style", new StyleBackdrop(), UiAccent.STRIKE, "textures/gui/book/window_style.png",
-            shape -> new StrikeEdge(UiAccent.STRIKE, shape, GhostTab::calm)),
+            shape -> new StrikeEdge(UiAccent.STRIKE, shape.get(), GhostTab::calm)),
     FEATS("feats", new FeatsBackdrop(), UiAccent.DEEDS, "textures/gui/book/window_feats.png",
             shape -> new EmberEdge(UiAccent.DEEDS));
 
@@ -41,7 +43,7 @@ public enum BookTab {
     private final UiAccent accent;
     private final BookWindow window;
 
-    BookTab(String id, Backdrop backdrop, UiAccent accent, String windowFile, Function<FrameShape, LivingEdge> edge) {
+    BookTab(String id, Backdrop backdrop, UiAccent accent, String windowFile, Function<Supplier<FrameShape>, LivingEdge> edge) {
         this.id = id;
         this.backdrop = backdrop;
         this.accent = accent;

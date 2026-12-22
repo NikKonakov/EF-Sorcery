@@ -26,6 +26,9 @@ class LivingEdgeTest {
     private static final int WIDTH = WindowArea.WIDTH;
     private static final int HEIGHT = WindowArea.HEIGHT;
 
+    /** {@code GhostTab.left()} in the window; that class needs Minecraft. */
+    private static final int GHOST_X = WindowArea.PAGE_X + 130;
+
     private static final Map<String, LivingEdge> EDGES = new LinkedHashMap<>();
     /** How much each pixel of a page's frame answers to light, 0 to 1. */
     private static final Map<String, double[]> ANSWERS = new LinkedHashMap<>();
@@ -33,7 +36,7 @@ class LivingEdgeTest {
     @BeforeAll
     static void makeTheEdges() throws IOException {
         EDGES.put("path", new MoonEdge(UiAccent.MOON));
-        EDGES.put("ce", new FireEdge(UiAccent.ENERGY, shape("ce")));
+        EDGES.put("ce", new FireEdge(UiAccent.ENERGY, shape("ce"), GHOST_X));
         EDGES.put("style", new StrikeEdge(UiAccent.STRIKE, shape("style"), () -> false));
         EDGES.put("feats", new EmberEdge(UiAccent.DEEDS));
         for (String page : EDGES.keySet()) {
@@ -161,7 +164,7 @@ class LivingEdgeTest {
     @Test
     void theFireBurnsAroundTheFrameAndNotOverTheGhost() {
         double[] sum = new double[WIDTH * HEIGHT];
-        for (long time = 0; time < FireEdge.LOOP_MILLIS; time += 500) {
+        for (long time = 0; time < Flames.LOOP_MILLIS; time += 500) {
             double[] light = new double[WIDTH * HEIGHT];
             EDGES.get("ce").behind((x0, y0, x1, y1, color) -> fill("ce", light, x0, y0, x1, y1, color), time);
             for (int i = 0; i < sum.length; i++) {
@@ -200,10 +203,25 @@ class LivingEdgeTest {
     @Test
     void everyBlowLeavesACrack() {
         for (int blow = 0; blow < 3; blow++) {
-            int[] pixels = new int[1];
-            EDGES.get("style").onTop((x0, y0, x1, y1, color) -> pixels[0]++, (long) blow * StrikeEdge.BLOW_EVERY + 3000);
-            assertTrue(pixels[0] > 200, "after blow " + blow + " only " + pixels[0] + " pixels are cracked");
+            int[] spot = StrikeEdge.SPOTS[blow];
+            long turn = (long) blow * StrikeEdge.BLOW_EVERY;
+            int before = cracked(spot, turn + StrikeEdge.BLOW_AT);
+            int after = cracked(spot, turn + 3000);
+            assertEquals(0, before, "blow " + blow + " has not landed yet");
+            // Each pixel of a crack is painted twice: the light and the dark lip beside it.
+            assertTrue(after > 120, "after blow " + blow + " only " + after + " fills near its spot");
         }
+    }
+
+    /** How much is painted within the length of a crack from a spot. The three spots are farther apart than that. */
+    private static int cracked(int[] spot, long millis) {
+        int[] fills = new int[1];
+        EDGES.get("style").onTop((x0, y0, x1, y1, color) -> {
+            if (Math.abs(x0 - spot[0]) < 60 && Math.abs(y0 - spot[1]) < 60) {
+                fills[0]++;
+            }
+        }, millis);
+        return fills[0];
     }
 
     @Test
@@ -214,10 +232,10 @@ class LivingEdgeTest {
         });
     }
 
-    /** Without the picture there is nothing to burn or to crack, but nothing breaks either. */
+    /** A resource pack can take the picture away. */
     @Test
-    void aFrameWithoutAPictureStandsStill() {
-        paint("ce", new FireEdge(UiAccent.ENERGY, new FrameShape()), 5000);
+    void aFrameWithoutAPictureBreaksNothing() {
+        paint("ce", new FireEdge(UiAccent.ENERGY, new FrameShape(), GHOST_X), 5000);
         paint("style", new StrikeEdge(UiAccent.STRIKE, new FrameShape(), () -> false), 5000);
     }
 }

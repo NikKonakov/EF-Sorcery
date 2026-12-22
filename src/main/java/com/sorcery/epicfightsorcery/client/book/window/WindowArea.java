@@ -1,5 +1,7 @@
 package com.sorcery.epicfightsorcery.client.book.window;
 
+import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
+
 /**
  * The measures of the book's window: how large its pictures are, where the page lies in them, and
  * how far along the frame a place is. No Minecraft classes.
@@ -17,6 +19,8 @@ public final class WindowArea {
     /** Where the page's upper left corner lies in the window. */
     public static final int PAGE_X = 20;
     public static final int PAGE_Y = 44;
+    static final int PAGE_RIGHT = PAGE_X + Backdrop.WIDTH;
+    static final int PAGE_BOTTOM = PAGE_Y + Backdrop.HEIGHT;
 
     /** The line in the middle of the frame's four beams. */
     static final int LEFT = 16;

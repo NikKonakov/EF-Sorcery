@@ -1,7 +1,6 @@
 package com.sorcery.epicfightsorcery.client.book.window;
 
 import java.util.Arrays;
-import java.util.Random;
 
 import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
@@ -14,14 +13,8 @@ import com.sorcery.epicfightsorcery.client.ui.UiAccent;
  * something that rises easily, goes sideways less easily and hardly sinks. Soft random spots climb
  * through that, and a pixel burns where it is near enough to beat the spot it lies in. So the
  * flames lick upwards, tear off and never leave the frame.
- * <p>
- * The flames are worked out {@value #FRAMES_A_SECOND} times a second and only painted in between.
  */
 public final class FireEdge implements LivingEdge {
-
-    static final int FRAMES_A_SECOND = 20;
-    /** After this time the spots are back where they were. A whole number of frames and of climbs. */
-    static final int LOOP_MILLIS = 15_000;
 
     /** Tunes how far the flames reach from the frame, and the low ones at its foot. */
     private static final double REACH = 6.2;
@@ -32,13 +25,16 @@ public final class FireEdge implements LivingEdge {
     private static final float DOWN = 2.4F;
     private static final float TOO_FAR = 99.0F;
 
-    /** The torn trace of the Technique tab does not burn, and the tabs burn low. */
-    private static final int GHOST_FROM = 146;
-    private static final int GHOST_TO = 184;
-    private static final int TABS_FROM = 20;
+    /** The flames are low above this line and left of the ghost, where the tabs are. */
+    private static final int TABS_BOTTOM = 46;
+    private static final int TABS_LEFT = 20;
+    /** The ghost of the Technique tab does not burn: so much room is kept free from its left edge to both sides. */
+    private static final int GHOST_LEFT = 4;
+    private static final int GHOST_RIGHT = 34;
+    /** Behind the ghost the flames take this many pixels to grow to their full height. */
+    private static final int GROWS_OVER = 40;
 
-    /** From how much heat on the flame has its outer, middle and inner colour. */
-    private static final double[] BEGINS = {0.0, 0.17, 0.42};
+    /** The opacity of a flame's outer, middle and inner colour. */
     private static final int[] AROUND_ALPHA = {150, 222, 250};
     private static final int[] FOOT_ALPHA = {90, 160, 205};
 
@@ -48,9 +44,10 @@ public final class FireEdge implements LivingEdge {
     private final Flames around;
     private final Flames foot;
 
-    public FireEdge(UiAccent accent, FrameShape shape) {
+    /** @param ghostX the left edge of the ghost tab in the window */
+    public FireEdge(UiAccent accent, FrameShape shape, int ghostX) {
         this.accent = accent;
-        this.around = new Flames(heatAround(shape), REACH, 5L);
+        this.around = new Flames(heatAround(shape, ghostX - GHOST_LEFT, ghostX + GHOST_RIGHT), REACH, 5L);
         float[] line = field();
         for (int x = 9; x < WindowArea.WIDTH - 9; x++) {
             line[(WindowArea.HEIGHT - WindowArea.AIR + 1) * WindowArea.WIDTH + x] = 0.0F;
@@ -78,7 +75,7 @@ public final class FireEdge implements LivingEdge {
     @Override
     public void shine(Light light, long millis) {
         // The frame shines where it burns: waves of light climb both sides.
-        double time = Backdrop.turn(millis, LOOP_MILLIS) * 2.0 * Math.PI;
+        double time = Backdrop.turn(millis, Flames.LOOP_MILLIS) * 2.0 * Math.PI;
         for (int y = WindowArea.PAGE_Y; y < WindowArea.HEIGHT - WindowArea.AIR; y += 2 * STRIP) {
             double wave = 0.5 + 0.3 * Math.sin(y / 9.0 + time * 9.0) + 0.2 * Math.sin(y / 4.0 + time * 14.0);
             light.shine(0, y, 13, y + 2 * STRIP, 0.6 * wave);
@@ -92,12 +89,12 @@ public final class FireEdge implements LivingEdge {
         return field;
     }
 
-    /** How far each pixel around the frame is from it, for heat. */
-    private static float[] heatAround(FrameShape shape) {
+    /** How far each pixel around the frame is from it, for heat. The ghost tab stands between the last two numbers. */
+    private static float[] heatAround(FrameShape shape, int ghostFrom, int ghostTo) {
         float[] heat = field();
         for (int y = 0; y < WindowArea.HEIGHT; y++) {
             for (int x = 0; x < WindowArea.WIDTH; x++) {
-                boolean ghost = y < 46 && x >= GHOST_FROM && x < GHOST_TO;
+                boolean ghost = y < TABS_BOTTOM && x >= ghostFrom && x < ghostTo;
                 if (shape.has(x, y) && !ghost) {
                     heat[y * WindowArea.WIDTH + x] = 0.0F;
                 }
@@ -106,19 +103,31 @@ public final class FireEdge implements LivingEdge {
         spread(heat);
         for (int y = 0; y < WindowArea.HEIGHT; y++) {
             for (int x = 0; x < WindowArea.WIDTH; x++) {
+                boolean page = x >= WindowArea.PAGE_X && x < WindowArea.PAGE_RIGHT && y >= WindowArea.PAGE_Y && y < WindowArea.PAGE_BOTTOM;
                 int at = y * WindowArea.WIDTH + x;
-                boolean page = x >= WindowArea.PAGE_X && x < WindowArea.WIDTH - WindowArea.PAGE_X
-                        && y >= WindowArea.PAGE_Y && y < WindowArea.HEIGHT - WindowArea.PAGE_X;
                 if (page || shape.has(x, y)) {
                     heat[at] = TOO_FAR;
-                } else if (y < 46 && x >= TABS_FROM && x < GHOST_TO + 40) {
-                    // Low flames on the tabs, none at the ghost, and back to the full height behind it.
-                    double nearGhost = x < GHOST_FROM - 4 ? 0.0 : x < GHOST_TO ? 1.0 : 1.0 - (x - GHOST_TO) / 40.0;
-                    heat[at] *= (float) (nearGhost == 0.0 ? 2.0 : 1.0 + 9.0 * nearGhost * nearGhost);
+                } else if (y < TABS_BOTTOM) {
+                    heat[at] *= farther(x, ghostFrom, ghostTo);
                 }
             }
         }
         return heat;
+    }
+
+    /** At the top of the window heat has a longer way in some places, so the flames are lower there. */
+    private static float farther(int x, int ghostFrom, int ghostTo) {
+        if (x < TABS_LEFT || x >= ghostTo + GROWS_OVER) {
+            return 1.0F;
+        }
+        if (x < ghostFrom) {
+            return 2.0F; // on the tabs
+        }
+        if (x < ghostTo) {
+            return TOO_FAR; // at the ghost
+        }
+        float near = 1.0F - (x - ghostTo) / (float) GROWS_OVER;
+        return 1.0F + 9.0F * near * near;
     }
 
     /** Lets the heat run on from the pixels that have it, until nothing gets warmer. */
@@ -145,133 +154,5 @@ public final class FireEdge implements LivingEdge {
             }
         }
         return heat;
-    }
-
-    /** The flames of one edge. */
-    private static final class Flames {
-
-        private final int[] pixels;
-        private final double[] distance;
-        private final Spots large;
-        private final Spots small;
-        private final Spots wide;
-
-        /** The rectangles of the frame that was worked out last: x, y, end, level, one after the other. */
-        private int[] runs = new int[1024];
-        private int runCount;
-        private long shown = -1L;
-
-        Flames(float[] heat, double reach, long seed) {
-            int[] near = new int[heat.length];
-            int count = 0;
-            for (int at = 0; at < heat.length; at++) {
-                if (heat[at] > 0.0F && heat[at] < reach * 1.25) {
-                    near[count++] = at;
-                }
-            }
-            this.pixels = Arrays.copyOf(near, count);
-            this.distance = Arrays.stream(this.pixels).mapToDouble(at -> heat[at] / reach).toArray();
-            // Climbs in one loop. Together with the height of a spot: about 34, 52 and 9 pixels a second.
-            this.large = new Spots(seed, 4, 10, 51);
-            this.small = new Spots(seed + 1L, 2, 6, 130);
-            this.wide = new Spots(seed + 2L, 26, 30, 5);
-        }
-
-        void draw(Canvas canvas, long millis, UiAccent accent, int[] alpha) {
-            long frame = Math.floorMod(millis, (long) LOOP_MILLIS) * FRAMES_A_SECOND / 1000L;
-            if (frame != this.shown) {
-                this.shown = frame;
-                this.work(frame * 1000.0 / FRAMES_A_SECOND / LOOP_MILLIS);
-            }
-            int outer = alpha[0] << 24 | accent.dark();
-            int middle = alpha[1] << 24 | accent.base();
-            int inner = alpha[2] << 24 | accent.light();
-            for (int i = 0; i < this.runCount; i += 4) {
-                int level = this.runs[i + 3];
-                canvas.fill(this.runs[i], this.runs[i + 1], this.runs[i + 2], this.runs[i + 1] + 1,
-                        level == 0 ? outer : level == 1 ? middle : inner);
-            }
-        }
-
-        /** Which pixels burn at this part of the loop. Neighbours of one colour become one rectangle. */
-        private void work(double loop) {
-            this.runCount = 0;
-            int lastAt = -2;
-            int lastLevel = -1;
-            for (int i = 0; i < this.pixels.length; i++) {
-                int at = this.pixels[i];
-                int level = this.level(at % WindowArea.WIDTH, at / WindowArea.WIDTH, this.distance[i], loop);
-                boolean goesOn = at == lastAt + 1 && level == lastLevel && at % WindowArea.WIDTH != 0;
-                if (level >= 0) {
-                    if (goesOn) {
-                        this.runs[this.runCount - 2]++;
-                    } else {
-                        this.add(at % WindowArea.WIDTH, at / WindowArea.WIDTH, level);
-                    }
-                }
-                lastAt = at;
-                lastLevel = level;
-            }
-        }
-
-        private void add(int x, int y, int level) {
-            if (this.runCount + 4 > this.runs.length) {
-                this.runs = Arrays.copyOf(this.runs, this.runs.length * 2);
-            }
-            this.runs[this.runCount++] = x;
-            this.runs[this.runCount++] = y;
-            this.runs[this.runCount++] = x + 1;
-            this.runs[this.runCount++] = level;
-        }
-
-        private int level(int x, int y, double distance, double loop) {
-            double spots = 0.62 * this.large.at(x, y, loop) + 0.38 * this.small.at(x, y, loop);
-            // Parts of the edge burn higher than others.
-            double fuel = 0.69 + 0.56 * this.wide.at(x, y, loop);
-            double heat = fuel - distance - 0.95 * spots;
-            int level = -1;
-            for (int i = 0; i < BEGINS.length && heat > BEGINS[i]; i++) {
-                level = i;
-            }
-            return level;
-        }
-    }
-
-    /** Soft random spots that climb, and after a loop are back where they were. */
-    private static final class Spots {
-
-        private final int width;
-        private final int height;
-        private final float[][] spots;
-
-        /** @param climb how many spots it climbs in a loop */
-        Spots(long seed, int width, int height, int climb) {
-            this.width = width;
-            this.height = height;
-            this.spots = new float[climb][WindowArea.WIDTH / width + 2];
-            Random random = new Random(seed);
-            for (float[] row : this.spots) {
-                for (int i = 0; i < row.length; i++) {
-                    row[i] = random.nextFloat();
-                }
-            }
-        }
-
-        double at(int x, int y, double loop) {
-            double down = y / (double) this.height + loop * this.spots.length;
-            int upper = (int) Math.floor(down);
-            double fall = soft(down - upper);
-            int column = x / this.width;
-            double along = soft(x % this.width / (double) this.width);
-            float[] first = this.spots[Math.floorMod(upper, this.spots.length)];
-            float[] second = this.spots[Math.floorMod(upper + 1, this.spots.length)];
-            double a = first[column] + (first[column + 1] - first[column]) * along;
-            double b = second[column] + (second[column + 1] - second[column]) * along;
-            return a + (b - a) * fall;
-        }
-
-        private static double soft(double value) {
-            return value * value * (3.0 - 2.0 * value);
-        }
     }
 }

@@ -299,7 +299,7 @@ public class SorceryBookScreen extends Screen {
         this.drawBackdrop(graphics);
         graphics.fill(this.left, this.top, this.left + PANEL_WIDTH, this.top + TITLE_Y + 12, BookColors.PLATE);
         window.drawFrame(graphics, this.left, this.top);
-        GhostTab.draw(graphics, this.left + BookTabButton.leftOf(BookTab.values().length) + 2,
+        GhostTab.draw(graphics, this.left + GhostTab.left(),
                 this.top - BookTabButton.HEIGHT, Util.getMillis(), GhostTab.calm());
 
         graphics.drawString(this.font, this.tabTitle(), this.left + MARGIN, this.top + TITLE_Y, BookColors.GOLD, false);

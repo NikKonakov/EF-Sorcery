@@ -2,8 +2,7 @@ package com.sorcery.epicfightsorcery.client.book.window;
 
 /**
  * Which pixels of the window belong to its frame. The living edges ask it where a flame can stand
- * and where a crack can run, so they follow the picture when the picture changes. No Minecraft
- * classes: {@code BookWindow} fills it from the texture, a test from the same file.
+ * and where a crack can run, so they fit the picture. No Minecraft classes: {@code BookWindow} fills it from the texture, a test from the same file.
  */
 public final class FrameShape {
 

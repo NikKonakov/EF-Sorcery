@@ -27,6 +27,11 @@ final class GhostTab {
     private static final int LEFT_SHADE = 0x4FC3FF;
     private static final int RIGHT_SHADE = 0xE04FD8;
 
+    /** The ghost's left edge from the page's corner: the place after the last tab. */
+    static int left() {
+        return BookTabButton.leftOf(BookTab.values().length) + 2;
+    }
+
     /** @param calm true leaves out the tearing: the ghost only floats and fades */
     static void draw(GuiGraphics graphics, int x, int y, long millis, boolean calm) {
         int top = y - GlitchMotion.lift(millis);

@@ -68,7 +68,7 @@ public final class UiTheme {
 
     /**
      * The box of a hint on the cursor: a dark ground that nothing shines through, a line in the
-     * page's colour with its corners cut, and a light point on each side.
+     * page's colour with its corners cut, and a light point above and below.
      */
     public static void hint(GuiGraphics graphics, int x, int y, int width, int height, UiAccent accent) {
         int right = x + width;

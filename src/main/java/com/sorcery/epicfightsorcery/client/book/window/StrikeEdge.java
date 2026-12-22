@@ -21,11 +21,13 @@ public final class StrikeEdge implements LivingEdge {
     static final int ECHO_AT = 1050;
 
     /** Where the blows land, one after the other: the right side, the foot, the left side. */
-    private static final int[][] SPOTS = {{325, 112}, {100, 245}, {14, 170}};
+    static final int[][] SPOTS = {{325, 112}, {100, 245}, {14, 170}};
 
     /** Pixels a second at which a crack opens and at which a shock runs along the frame. */
     private static final double CRACK_SPEED = 300.0;
     private static final double SHOCK_SPEED = 210.0;
+    /** More pixels than any crack has. */
+    private static final int ALL_OPEN = 10_000;
     private static final int STAR_MILLIS = 200;
     private static final int CHIPS = 14;
     private static final int CHIPS_MILLIS = 800;
@@ -180,7 +182,7 @@ public final class StrikeEdge implements LivingEdge {
                 this.drawFresh(canvas, this.cracks.get(i), since);
             } else {
                 // The older cracks keep a low glow until the next blow on their spot.
-                this.drawCracks(canvas, this.cracks.get(i), Integer.MAX_VALUE, this.accent.base(), 0.34 + 0.12 * slow);
+                this.drawCracks(canvas, this.cracks.get(i), ALL_OPEN, this.accent.base(), 0.34 + 0.12 * slow);
             }
         }
     }
@@ -209,7 +211,7 @@ public final class StrikeEdge implements LivingEdge {
     private void drawFresh(Canvas canvas, List<Crack> crack, int since) {
         if (since < BLOW_AT) {
             // The frame heals just before it is hit again.
-            this.drawCracks(canvas, crack, Integer.MAX_VALUE, this.accent.base(), 0.34 * (1.0 - since / (double) BLOW_AT));
+            this.drawCracks(canvas, crack, ALL_OPEN, this.accent.base(), 0.34 * (1.0 - since / (double) BLOW_AT));
             return;
         }
         int open = (int) ((since - BLOW_AT) / 1000.0 * CRACK_SPEED);
@@ -223,7 +225,7 @@ public final class StrikeEdge implements LivingEdge {
 
     private void drawCracks(Canvas canvas, List<Crack> cracks, int open, int rgb, double strength) {
         for (Crack crack : cracks) {
-            int length = Math.min(crack.x().length, open == Integer.MAX_VALUE ? open : open - crack.starts());
+            int length = Math.min(crack.x().length, open - crack.starts());
             for (int i = 0; i < length; i++) {
                 // A dark lip beside the light makes it a gap and not a wire.
                 LivingEdge.dot(canvas, crack.x()[i] + 1, crack.y()[i], 0x060308, strength * 0.7);

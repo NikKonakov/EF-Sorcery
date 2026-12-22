@@ -15,14 +15,17 @@ import net.minecraft.resources.ResourceLocation;
  * <p>
  * The pictures are a few pixels larger than the button or the tile they belong to, because roofs,
  * points and shadows stand over the edge. What a click hits is still the button.
+ * <p>
+ * Every pixel on the sheets is solid or empty, only the glow is half see-through: the frames are
+ * drawn without blending, so a soft shadow painted into them would come out solid.
  */
 final class BookPictures {
 
-    /** How a tab's frame looks. The order is the one on the sheet, as it is for the other two. */
+    /** How a tab's frame looks. The order is the one on the sheet. */
     enum Tab { CLOSED, HOVERED, OPEN }
 
-    /** How a path's card looks. */
-    enum Card { OPEN, HOVERED, PICKED, CHOSEN, CLOSED }
+    /** How a path's card looks. The order is the one on the sheet. */
+    enum Card { OPEN, HOVERED, PICKED, PICKED_HOVERED, CHOSEN, CLOSED }
 
     private static final ResourceLocation TABS = picture("textures/gui/book/tabs.png");
     private static final int TAB_WIDTH = 36;
@@ -57,10 +60,11 @@ final class BookPictures {
 
     /** Adds the closed tabs to the frame's shape, where they stand on the window. */
     static void addTabs(FrameShape shape) {
-        for (BookTab tab : BookTab.values()) {
-            BookWindow.addPicture(shape, TABS, WindowArea.PAGE_X + BookTabButton.leftOf(tab) - TAB_X,
-                    WindowArea.PAGE_Y + BookTabButton.TOP - TAB_Y, TAB_WIDTH, TAB_HEIGHT);
-        }
+        BookWindow.forEachPixel(TABS, TAB_WIDTH, TAB_HEIGHT, (x, y) -> {
+            for (BookTab tab : BookTab.values()) {
+                shape.add(WindowArea.PAGE_X + BookTabButton.leftOf(tab) - TAB_X + x, WindowArea.PAGE_Y + BookTabButton.TOP - TAB_Y + y);
+            }
+        });
     }
 
     static void card(GuiGraphics graphics, int x, int y, SorceryPath path, Card look) {

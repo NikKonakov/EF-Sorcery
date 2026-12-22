@@ -25,7 +25,7 @@ public abstract class Backdrop {
         this.stars = stars;
     }
 
-    /** The page's own near-black, solid. */
+    /** The page's own near-black, solid. The tests tell the pages apart by it. */
     public final int base() {
         return this.base;
     }

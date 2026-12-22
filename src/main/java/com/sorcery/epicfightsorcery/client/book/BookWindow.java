@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.book;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -55,16 +56,16 @@ final class BookWindow {
     private final ResourceLocation frame;
     private final ResourceLocation light;
     private final int page;
-    private final Function<FrameShape, LivingEdge> makeEdge;
-    /** Made when the page is opened for the first time, because it needs the frame's picture. */
+    private final Function<Supplier<FrameShape>, LivingEdge> makeEdge;
+    /** Made when the page is opened for the first time, and kept until the game is closed. */
     private LivingEdge edge;
 
     /**
      * @param file the frame's picture; the light's lies beside it with "_light" at the end of its name
      * @param page the page's place among the tabs, which is its row on the sheets
-     * @param edge makes what moves on the frame, from the frame's shape
+     * @param edge makes what moves on the frame. It asks for the frame's shape only if it needs it: that reads two pictures
      */
-    BookWindow(String file, int page, Function<FrameShape, LivingEdge> edge) {
+    BookWindow(String file, int page, Function<Supplier<FrameShape>, LivingEdge> edge) {
         this.frame = BookPictures.picture(file);
         this.light = BookPictures.picture(file.replace(".png", "_light.png"));
         this.page = page;
@@ -127,7 +128,7 @@ final class BookWindow {
 
     private LivingEdge edge() {
         if (this.edge == null) {
-            this.edge = this.makeEdge.apply(this.shape());
+            this.edge = this.makeEdge.apply(this::shape);
         }
         return this.edge;
     }
@@ -135,25 +136,31 @@ final class BookWindow {
     /** The frame with the tabs on it, read from their pictures. */
     private FrameShape shape() {
         FrameShape shape = new FrameShape();
-        addPicture(shape, this.frame, 0, 0, WindowArea.WIDTH, WindowArea.HEIGHT);
+        forEachPixel(this.frame, WindowArea.WIDTH, WindowArea.HEIGHT, shape::add);
         BookPictures.addTabs(shape);
         return shape;
     }
 
-    /** Adds the pixels that are not see-through of a picture's upper left part. Without the picture nothing is added. */
-    static void addPicture(FrameShape shape, ResourceLocation picture, int atX, int atY, int width, int height) {
+    /** What to do with a pixel of a picture that is not see-through. */
+    @FunctionalInterface
+    interface PixelUser {
+        void use(int x, int y);
+    }
+
+    /** Goes through the solid pixels in a picture's upper left part. Without the picture there are none. */
+    static void forEachPixel(ResourceLocation picture, int width, int height, PixelUser user) {
         try (InputStream file = Minecraft.getInstance().getResourceManager().getResourceOrThrow(picture).open();
                 NativeImage image = NativeImage.read(file)) {
             for (int y = 0; y < Math.min(height, image.getHeight()); y++) {
                 for (int x = 0; x < Math.min(width, image.getWidth()); x++) {
                     // The upper eight bits are the opacity.
                     if (image.getPixelRGBA(x, y) >>> 24 != 0) {
-                        shape.add(atX + x, atY + y);
+                        user.use(x, y);
                     }
                 }
             }
         } catch (IOException e) {
-            // The book still opens; its frame only stands still.
+            // The book still opens. Only what follows the frame's shape, its flames and cracks, is missing.
             LOGGER.warn("Cannot read the book's picture {}", picture, e);
         }
     }
