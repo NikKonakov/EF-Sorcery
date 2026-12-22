@@ -171,7 +171,10 @@ public final class SorceryGameTests {
         ServerPlayerPatch rollerPatch = EpicFightCapabilities.getServerPlayerPatch(roller);
         helper.assertTrue(rollerPatch != null, "Epic Fight made no player object for the second stand-in player");
         SkillContainer rollerDodge = rollerPatch.getPlayerSkills().getSkillContainerFor(SkillSlots.DODGE);
-        helper.assertTrue(rollerDodge != null && rollerDodge.setSkill(EpicFightSkills.ROLL.get()), "Roll could not be put into the dodge slot");
+        helper.assertTrue(rollerDodge != null, "the second stand-in player has no dodge slot");
+        // Emptied first: putting in the skill a slot already holds answers "nothing changed".
+        rollerDodge.setSkill(null);
+        helper.assertTrue(rollerDodge.setSkill(EpicFightSkills.ROLL.get()), "Roll could not be put into the dodge slot");
         SorceryPlayers.get(roller).awaken();
         helper.assertFalse(SorcererDodgeSkill.giveIfMissing(roller), "a dodge slot that holds Roll was changed");
         helper.assertTrue(rollerDodge.getSkill() == EpicFightSkills.ROLL.get(), "Roll was replaced by Step");
@@ -195,9 +198,11 @@ public final class SorceryGameTests {
         float late = DashRules.GUARD_RECOIL_LOCK_SECONDS + 0.05F;
 
         helper.assertTrue(recoil.getState(EntityState.MOVEMENT_LOCKED, patch, early), "the recoil does not hold the player at its start");
+        helper.assertTrue(recoil.getState(EntityState.TURNING_LOCKED, patch, early), "the recoil does not stop turning at its start");
         helper.assertTrue(recoil.getState(EntityState.SKILL_EXECUTABLE, patch, early), "no skill may start during the recoil, so a dash could not");
         helper.assertFalse(recoil.getState(EntityState.MOVEMENT_LOCKED, patch, late), "the recoil still locks walking after its lock time");
         helper.assertFalse(recoil.getState(EntityState.TURNING_LOCKED, patch, late), "the recoil still locks turning after its lock time");
+        helper.assertTrue(recoil.getState(EntityState.SKILL_EXECUTABLE, patch, late), "no skill may start after the lock time, so a dash could not");
         helper.succeed();
     }
 

@@ -3,34 +3,32 @@ package com.sorcery.epicfightsorcery.client;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.cemoves.DashRules;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.Options;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 import yesman.epicfight.api.animation.types.GuardAnimation;
-import yesman.epicfight.api.client.camera.EpicFightCameraAPI;
+import yesman.epicfight.api.client.input.InputManager;
+import yesman.epicfight.api.client.input.MovementDirection;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.player.SkillCastEvent;
 import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
+import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.skill.dodge.DodgeSkill;
+import yesman.epicfight.skill.guard.GuardSkill;
 
 /**
- * Gives a Sorcerer's dash its direction when it is pressed out of a block.
+ * Sends a Sorcerer's dash backward when it is pressed out of a block with no movement key held.
  * <p>
- * Epic Fight works out where a dodge goes from the movement keys. But while the recoil of a
- * blocked hit locks walking, Epic Fight has already blanked those keys for that tick
- * ({@code ControlEngine}, "canPlayerMove"), so the dodge reads "no key" and goes straight ahead:
- * into the mob that was just blocked. Read in Epic Fight 21.17.3, {@code DodgeSkill.gatherArguments}.
+ * Epic Fight works out where a dodge goes from the movement keys, also while the recoil of a
+ * blocked hit locks walking ({@code DodgeSkill.gatherArguments} reads the keys again just before).
+ * With no key held it goes forward. Out of a block that is into the mob being blocked, so this
+ * class changes that one case: backward, away from the mob ({@link DashRules#goesBackwardWithNoKey}).
  * <p>
- * This class listens to "a skill is about to be cast" on the client. For a dodge of a Sorcerer
- * during such a recoil it writes the direction again, from the keys as they are really held
- * ({@link DashRules#outOfGuard}); with no key held the dash goes backward, away from the mob.
- * The two values it writes, "direction" and "yRot", are the ones Epic Fight sends to the server
- * with the dodge. Nothing else about the dodge is changed, and outside a guard recoil the
- * listener does nothing.
+ * It listens to "a skill is about to be cast" on the client and writes "direction", the value
+ * Epic Fight sends to the server with the dodge (0 = the forward clip, 1 = the backward clip).
+ * With a key held, and outside a block, it does nothing.
  * <p>
- * Client only: the keys and the camera exist only here. {@code dist = Dist.CLIENT} makes
- * NeoForge load this class only on a game client.
+ * Client only: the keys exist only here. {@code dist = Dist.CLIENT} makes NeoForge load this
+ * class only on a game client.
  */
 @Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
 public final class DashOutOfGuard {
@@ -41,25 +39,21 @@ public final class DashOutOfGuard {
     }
 
     private static void onCastSkill(SkillCastEvent event) {
-        // Only the local player's own request, and only a dodge skill (Step or Roll).
+        // Only the local player's own request, and only the dodge in the dodge slot (Step or Roll).
         if (!(event.getPlayerPatch() instanceof LocalPlayerPatch patch)
+                || event.getSkillContainer().getSlot() != SkillSlots.DODGE
                 || !(event.getSkillContainer().getSkill() instanceof DodgeSkill)) {
             return;
         }
+        // The guard key is down, or the recoil of a blocked hit is playing.
         // "Real animation": while Epic Fight blends into a clip, this is the clip it blends into.
-        boolean inGuardRecoil =
-            patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof GuardAnimation;
-        if (!DashRules.needsOwnDirection(
-                SorceryPlayers.isSorcerer(patch.getOriginal()), inGuardRecoil, patch.getEntityState().movementLocked())) {
-            return;
+        boolean guarding = patch.getHoldingSkill() instanceof GuardSkill
+            || patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof GuardAnimation;
+        // Epic Fight's own reading of the keys, or of the stick of a controller; the dodge has just refreshed it.
+        MovementDirection keys = MovementDirection.fromInputState(InputManager.getInputState(patch.getOriginal().input));
+        boolean anyMovementKey = keys.vertical() != 0 || keys.horizontal() != 0;
+        if (DashRules.goesBackwardWithNoKey(SorceryPlayers.isSorcerer(patch.getOriginal()), guarding, anyMovementKey)) {
+            event.getArguments().putInt("direction", 1);
         }
-        // The key objects keep the real state of the keys; Epic Fight only blanked the movement values made from them.
-        Options keys = Minecraft.getInstance().options;
-        DashRules.Direction direction = DashRules.outOfGuard(
-            keys.keyUp.isDown(), keys.keyDown.isDown(), keys.keyLeft.isDown(), keys.keyRight.isDown(),
-            EpicFightCameraAPI.getInstance().getForwardYRot());
-        // The names and meanings Epic Fight's dodge uses: 0 = forward clip, 1 = backward clip; yRot = where the body turns.
-        event.getArguments().putInt("direction", direction.backward() ? 1 : 0);
-        event.getArguments().putFloat("yRot", direction.yaw());
     }
 }
