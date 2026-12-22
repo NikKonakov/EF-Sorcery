@@ -312,8 +312,12 @@ public class SorceryBookScreen extends Screen {
     }
 
     private void drawStyleTab(GuiGraphics graphics, int mouseX, int mouseY) {
-        if (this.stylePage == null) {
+        if (!this.shown.isSorcerer()) {
             this.drawSorcererOnly(graphics);
+            return;
+        }
+        if (this.stylePage == null) {
+            // The tab was clicked a moment ago; init() makes the page at the next tick.
             return;
         }
         int x = this.left + MARGIN;

@@ -5,8 +5,9 @@ import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
 
 /**
- * The lang keys of the texts the book shows for a path, a CE step and a
- * technique stage.
+ * The lang keys of the texts for a path, a CE step and a technique stage. The
+ * book shows the first two; the line above the hotbar names the stage. The
+ * keys of a style step are in {@link BookStep}.
  * <p>
  * The three enums live in the {@code data} package and know nothing about the
  * book, so the key names are built here. Every key is in
