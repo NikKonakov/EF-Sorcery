@@ -259,7 +259,7 @@ public final class SorceryData {
      * Turns the player into an awakened Sorcerer: path Sorcerer plus Reinforcement, the first CE
      * step, which the design gives at awakening. The technique stage is not touched.
      * <p>
-     * The awakening (step 5.6), the book's path choice (step 7.2) and {@code /sorcery set path
+     * The awakening (step 5.6), the book's path choice (step 7.2) and {@code /sorcery path
      * sorcerer} all call this, so "awakened" means the same thing everywhere.
      */
     public void awaken() {
@@ -302,7 +302,7 @@ public final class SorceryData {
     /**
      * Sets the cursed energy. A negative value becomes 0. There is no upper limit here on
      * purpose: the capacity ({@code ce.capacity}) is applied where cursed energy is gained
-     * ({@code CeModel.add}), so an admin can still set any amount with {@code /sorcery set ce}.
+     * ({@code CeModel.add}), so an admin can still set any amount with {@code /sorcery energy}.
      */
     public void setCursedEnergy(float amount) {
         float clamped = atLeastZero(amount);
@@ -381,7 +381,7 @@ public final class SorceryData {
     }
 
     /**
-     * Takes a feat back. Returns true when the player had it. Only {@code /sorcery feat revoke}
+     * Takes a feat back. Returns true when the player had it. Only {@code /sorcery feats revoke}
      * uses this, to undo a test grant or a mistyped id.
      */
     public boolean revokeFeat(ResourceLocation feat) {
@@ -547,7 +547,7 @@ public final class SorceryData {
 
     /**
      * Gives every field a value that is easy to recognise and different from its default. The
-     * save test and {@code /sorcery debug fill} use it: fill, relog or die, then look at what is
+     * save tests use it: fill, relog or die, then look at what is
      * left. When you add a field to this class, set it here too; {@code SorceryDataTest} fails
      * if you forget.
      */

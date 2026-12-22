@@ -11,7 +11,7 @@ import java.util.Optional;
  * fires; the style says how the fists move and what they are good at. A player has one of each.
  * <p>
  * The constants are named after what the style does. The {@link #id} is the name used in saves,
- * in {@code /sorcery set style} and in the config, and for the three character styles it is the
+ * in {@code /sorcery melee} and in the config, and for the three character styles it is the
  * character's name. What each style means in play is in {@code fist/FightingStyleRules} and the
  * config section {@code style}.
  */

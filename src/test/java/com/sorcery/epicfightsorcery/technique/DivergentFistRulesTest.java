@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sorcery.epicfightsorcery.config.BalanceProfile;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules.Plan;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules.Tuning;
@@ -23,32 +24,41 @@ class DivergentFistRulesTest {
     /** How far two decimal numbers may differ and still count as equal. */
     private static final float CLOSE = 0.0001F;
 
+    private static final BalanceProfile.Numbers BALANCED = BalanceProfile.BALANCED.defaults();
+    private static final BalanceProfile.Numbers CANON = BalanceProfile.CANON.defaults();
+
     /** The default config. */
     private static final Tuning DEFAULTS = new Tuning(
         0.9F,  // Spark: how full the Focus must be
         1.0F,  // Spark: the share of the Focus one technique costs; 1 is all of it
-        0.2F,  // Control: the share of the Focus one technique costs
-        4.0F,  // damage of the second impact
+        0.5F,  // Control: the share of the Focus one technique costs
+        BALANCED, // the profile: energy damage per full Focus 6 at Spark (the step Lag), 8 at Control (Echo)
         1.0F,  // seconds between the fist and the second impact
         0.8F,  // seconds the target is stunned
         5,     // kills by the technique that open Control
         60);   // minutes of real combat at Spark that also open it
+
+    /** The default config with another profile in use. */
+    private static Tuning with(BalanceProfile.Numbers profile) {
+        return new Tuning(0.9F, 1.0F, 0.5F, profile, 1.0F, 0.8F, 5, 60);
+    }
 
     private static Plan plan(TechniqueStage stage, float focus) {
         return DivergentFistRules.planHit(stage, focus, true, false, DEFAULTS);
     }
 
     // =====================================================================
-    // Before the first stage: the plain charged hit of milestone M2
+    // Before the first stage: a fist takes nothing from the Focus
     // =====================================================================
 
     @Test
-    void withoutAStageAHitSpendsTheWholeFocusAndNothingFires() {
+    void withoutAStageAFistHitKeepsTheFocusAndNothingFires() {
         Plan plan = plan(TechniqueStage.NONE, 1.0F);
         assertEquals(Verdict.NO_STAGE, plan.verdict());
         assertFalse(plan.fires());
-        assertEquals(1.0F, plan.focusSpent(), CLOSE);
-        assertEquals(0.0F, plan.focusLeft(), CLOSE);
+        // The fist gets no damage from the Focus any more, so spending it would burn it for nothing.
+        assertEquals(0.0F, plan.focusSpent(), CLOSE);
+        assertEquals(1.0F, plan.focusLeft(), CLOSE);
     }
 
     @Test
@@ -76,12 +86,12 @@ class DivergentFistRulesTest {
     @Test
     void theSparkPriceCanBeSetLowerInTheConfig() {
         // Not the default: every stage's price is a config value (the author's word of 2026-12-21).
-        Tuning halfPrice = new Tuning(0.9F, 0.5F, 0.2F, 4.0F, 1.0F, 0.8F, 5, 60);
+        Tuning halfPrice = new Tuning(0.9F, 0.5F, 0.5F, BALANCED, 1.0F, 0.8F, 5, 60);
         Plan plan = DivergentFistRules.planHit(TechniqueStage.SPARK, 1.0F, true, false, halfPrice);
         assertTrue(plan.fires());
         assertEquals(0.5F, plan.focusSpent(), CLOSE);
         assertEquals(0.5F, plan.focusLeft(), CLOSE);
-        // What is left is below Spark's threshold of 90%: the next hit is a plain charged hit.
+        // What is left is below Spark's threshold of 90%: the next hit does not fire and keeps it.
         assertEquals(Verdict.FOCUS_TOO_LOW,
             DivergentFistRules.planHit(TechniqueStage.SPARK, plan.focusLeft(), true, false, halfPrice).verdict());
     }
@@ -96,13 +106,13 @@ class DivergentFistRulesTest {
     }
 
     @Test
-    void atSparkAHalfFullFocusIsAPlainChargedHit() {
+    void atSparkAHalfFullFocusFiresNothingAndIsKept() {
         Plan plan = plan(TechniqueStage.SPARK, 0.5F);
         assertEquals(Verdict.FOCUS_TOO_LOW, plan.verdict());
         assertFalse(plan.fires());
-        // The hit still spends everything, like any charged hit: the damage is not lost.
-        assertEquals(0.5F, plan.focusSpent(), CLOSE);
-        assertEquals(0.0F, plan.focusLeft(), CLOSE);
+        // Nothing is spent: the player can go on charging to full.
+        assertEquals(0.0F, plan.focusSpent(), CLOSE);
+        assertEquals(0.5F, plan.focusLeft(), CLOSE);
         // And the plan says how much would have been enough.
         assertEquals(0.9F, plan.focusNeeded(), CLOSE);
     }
@@ -112,15 +122,15 @@ class DivergentFistRulesTest {
     // =====================================================================
 
     @Test
-    void atControlTheTechniqueCostsAFifthOfTheFocus() {
+    void atControlTheTechniqueCostsHalfOfTheFocus() {
         Plan plan = plan(TechniqueStage.CONTROL, 1.0F);
         assertTrue(plan.fires());
-        assertEquals(0.2F, plan.focusSpent(), CLOSE);
-        assertEquals(0.8F, plan.focusLeft(), CLOSE);
+        assertEquals(0.5F, plan.focusSpent(), CLOSE);
+        assertEquals(0.5F, plan.focusLeft(), CLOSE);
     }
 
     @Test
-    void atControlOneFullFocusHoldsFiveTechniques() {
+    void atControlOneFullFocusHoldsTwoTechniques() {
         float focus = 1.0F;
         int fired = 0;
         // The upper bound keeps a broken rule from looping for ever.
@@ -132,18 +142,18 @@ class DivergentFistRulesTest {
             fired++;
             focus = plan.focusLeft();
         }
-        assertEquals(5, fired);
+        assertEquals(2, fired);
         // No crumb of the Focus is left behind by rounding.
         assertEquals(0.0F, focus);
     }
 
     @Test
-    void atControlAFocusBelowThePriceIsAPlainChargedHit() {
+    void atControlAFocusBelowThePriceIsKept() {
         Plan plan = plan(TechniqueStage.CONTROL, 0.15F);
         assertEquals(Verdict.FOCUS_TOO_LOW, plan.verdict());
-        assertEquals(0.15F, plan.focusSpent(), CLOSE);
-        assertEquals(0.0F, plan.focusLeft(), CLOSE);
-        assertEquals(0.2F, plan.focusNeeded(), CLOSE);
+        assertEquals(0.0F, plan.focusSpent(), CLOSE);
+        assertEquals(0.15F, plan.focusLeft(), CLOSE);
+        assertEquals(0.5F, plan.focusNeeded(), CLOSE);
     }
 
     @Test
@@ -151,7 +161,7 @@ class DivergentFistRulesTest {
         for (TechniqueStage stage : new TechniqueStage[] {TechniqueStage.MASTERY, TechniqueStage.MAXIMUM}) {
             Plan plan = plan(stage, 1.0F);
             assertTrue(plan.fires(), stage.id());
-            assertEquals(0.2F, plan.focusSpent(), CLOSE);
+            assertEquals(0.5F, plan.focusSpent(), CLOSE);
         }
     }
 
@@ -178,6 +188,28 @@ class DivergentFistRulesTest {
         assertEquals(0.8F, plan.focusLeft(), CLOSE);
     }
 
+    @Test
+    void aFistHitThatDoesNotFireKeepsTheFocus() {
+        // Plan decision 1.12, the three cases. Below the price:
+        Plan tooLow = plan(TechniqueStage.CONTROL, 0.3F);
+        assertFalse(tooLow.fires());
+        assertEquals(0.0F, tooLow.focusSpent(), CLOSE);
+        assertEquals(0.3F, tooLow.focusLeft(), CLOSE);
+        // A second mob of the same swing:
+        Plan secondMob = DivergentFistRules.planHit(TechniqueStage.SPARK, 1.0F, true, true, DEFAULTS);
+        assertFalse(secondMob.fires());
+        assertEquals(0.0F, secondMob.focusSpent(), CLOSE);
+        assertEquals(1.0F, secondMob.focusLeft(), CLOSE);
+        // Another player as the target: the game plans such a hit as "no stage", whatever the stage is.
+        Plan onAPlayer = DivergentFistRules.planHit(TechniqueStage.NONE, 1.0F, true, false, DEFAULTS);
+        assertFalse(onAPlayer.fires());
+        assertEquals(0.0F, onAPlayer.focusSpent(), CLOSE);
+        assertEquals(1.0F, onAPlayer.focusLeft(), CLOSE);
+        // A weapon in the same three places still spends, because its charge is damage on the hit itself.
+        assertEquals(0.3F, DivergentFistRules.planHit(TechniqueStage.CONTROL, 0.3F, false, false, DEFAULTS).focusSpent(), CLOSE);
+        assertEquals(1.0F, DivergentFistRules.planHit(TechniqueStage.NONE, 1.0F, false, false, DEFAULTS).focusSpent(), CLOSE);
+    }
+
     // =====================================================================
     // The second impact
     // =====================================================================
@@ -191,20 +223,81 @@ class DivergentFistRulesTest {
 
     @Test
     void theDelayFollowsTheConfiguredSeconds() {
-        assertEquals(6, DivergentFistRules.delayTicks(new Tuning(0.9F, 1.0F, 0.2F, 4.0F, 0.3F, 0.8F, 5, 60)));
-        assertEquals(30, DivergentFistRules.delayTicks(new Tuning(0.9F, 1.0F, 0.2F, 4.0F, 1.5F, 0.8F, 5, 60)));
+        assertEquals(6, DivergentFistRules.delayTicks(new Tuning(0.9F, 1.0F, 0.5F, BALANCED, 0.3F, 0.8F, 5, 60)));
+        assertEquals(30, DivergentFistRules.delayTicks(new Tuning(0.9F, 1.0F, 0.5F, BALANCED, 1.5F, 0.8F, 5, 60)));
     }
 
     @Test
     void theSecondImpactIsNeverInTheSameTickAsTheFist() {
-        Tuning instant = new Tuning(0.9F, 1.0F, 0.2F, 4.0F, 0.0F, 0.6F, 5, 60);
+        Tuning instant = new Tuning(0.9F, 1.0F, 0.5F, BALANCED, 0.0F, 0.6F, 5, 60);
         assertEquals(1, DivergentFistRules.delayTicks(instant));
     }
 
     @Test
-    void theSecondImpactDealsFourDamageAtBothStages() {
-        // The stage changes the price, not the impact.
-        assertEquals(4.0F, DivergentFistRules.impactDamage(1.0F, DEFAULTS), CLOSE);
+    void theImpactIsTheEnergyOfTheStageTimesTheFocusThePunchSpent() {
+        // Plan section 5: impact damage = energyDamage(step) x Focus spent x armor strength.
+        // Balanced. Spark has the numbers of the step Lag: one impact of 6 for a full Focus.
+        assertEquals(6.0F, DivergentFistRules.impactDamage(TechniqueStage.SPARK, 1.0F, 1.0F, DEFAULTS), CLOSE);
+        // Control has the numbers of Echo: a full Focus is worth 8, in two impacts of 4.
+        assertEquals(4.0F, DivergentFistRules.impactDamage(TechniqueStage.CONTROL, 0.5F, 1.0F, DEFAULTS), CLOSE);
+        // Canon: 10 at Spark, two impacts of 7 at Control.
+        assertEquals(10.0F, DivergentFistRules.impactDamage(TechniqueStage.SPARK, 1.0F, 1.0F, with(CANON)), CLOSE);
+        assertEquals(7.0F, DivergentFistRules.impactDamage(TechniqueStage.CONTROL, 0.5F, 1.0F, with(CANON)), CLOSE);
+        // A Focus that leaked a little before the punch gives a little less.
+        assertEquals(5.52F, DivergentFistRules.impactDamage(TechniqueStage.SPARK, 0.92F, 1.0F, DEFAULTS), CLOSE);
+        // The stages after Control use Control's numbers until they are built; no stage, no technique.
+        assertEquals(4.0F, DivergentFistRules.impactDamage(TechniqueStage.MASTERY, 0.5F, 1.0F, DEFAULTS), CLOSE);
+        assertEquals(0.0F, DivergentFistRules.impactDamage(TechniqueStage.NONE, 1.0F, 1.0F, DEFAULTS), CLOSE);
+    }
+
+    @Test
+    void theEnergyOfAFullFocusIsTheSameHoweverManyImpactsCarryIt() {
+        for (Tuning tuning : new Tuning[] {DEFAULTS, with(CANON)}) {
+            float focus = 1.0F;
+            float total = 0.0F;
+            for (int hit = 0; hit < 20; hit++) {
+                Plan plan = DivergentFistRules.planHit(TechniqueStage.CONTROL, focus, true, false, tuning);
+                if (!plan.fires()) {
+                    break;
+                }
+                total += DivergentFistRules.impactDamage(TechniqueStage.CONTROL, plan.focusSpent(), 1.0F, tuning);
+                focus = plan.focusLeft();
+            }
+            assertEquals(DivergentFistRules.energyDamage(TechniqueStage.CONTROL, tuning), total, CLOSE);
+        }
+    }
+
+    /**
+     * Punches needed to kill a mob with this much health: a plain punch of 3.75 each, and one
+     * full Focus that is not charged again. Armor and the second of delay are left out, as in
+     * the table of the plan's section 5.
+     */
+    private static int punchesToKill(float health, TechniqueStage stage, Tuning tuning) {
+        float focus = 1.0F;
+        float dealt = 0.0F;
+        for (int punches = 1; punches <= 100; punches++) {
+            dealt += 3.75F;
+            Plan plan = DivergentFistRules.planHit(stage, focus, true, false, tuning);
+            if (plan.fires()) {
+                dealt += DivergentFistRules.impactDamage(stage, plan.focusSpent(), 1.0F, tuning);
+                focus = plan.focusLeft();
+            }
+            if (dealt >= health) {
+                return punches;
+            }
+        }
+        return Integer.MAX_VALUE;
+    }
+
+    @Test
+    void aZombieTakesAsManyPunchesAsThePlansTableSays() {
+        // Plan section 5, a zombie with 20 health. Spark stands for the step Lag, Control for Echo.
+        assertEquals(4, punchesToKill(20.0F, TechniqueStage.SPARK, DEFAULTS));
+        assertEquals(4, punchesToKill(20.0F, TechniqueStage.CONTROL, DEFAULTS));
+        assertEquals(3, punchesToKill(20.0F, TechniqueStage.SPARK, with(CANON)));
+        assertEquals(2, punchesToKill(20.0F, TechniqueStage.CONTROL, with(CANON)));
+        // Without the technique it takes six punches: the energy is worth one or two.
+        assertEquals(6, punchesToKill(20.0F, TechniqueStage.NONE, DEFAULTS));
     }
 
     @Test
@@ -218,7 +311,7 @@ class DivergentFistRulesTest {
         assertFalse(DivergentFistRules.impactLanded(4.0F, false, 2.0F, false));
         // A kill always landed.
         assertTrue(DivergentFistRules.impactLanded(4.0F, true, 0.0F, true));
-        // divergent.impactDamage = 0 makes the technique a pure stun: no damage is sent, and it lands.
+        // An energy damage of 0 in the profile makes the technique a pure stun: no damage is sent, and it lands.
         assertTrue(DivergentFistRules.impactLanded(0.0F, true, 0.0F, false));
         assertTrue(DivergentFistRules.impactLanded(Float.NaN, true, 0.0F, false));
     }
@@ -226,8 +319,9 @@ class DivergentFistRulesTest {
     @Test
     void heavyArmorWeakensTheSecondImpactLikeAllCursedEnergy() {
         // 0.3 is the strength of cursed energy in a full diamond set.
-        assertEquals(1.2F, DivergentFistRules.impactDamage(0.3F, DEFAULTS), CLOSE);
-        assertEquals(0.0F, DivergentFistRules.impactDamage(Float.NaN, DEFAULTS), CLOSE);
+        assertEquals(1.8F, DivergentFistRules.impactDamage(TechniqueStage.SPARK, 1.0F, 0.3F, DEFAULTS), CLOSE);
+        assertEquals(0.0F, DivergentFistRules.impactDamage(TechniqueStage.SPARK, 1.0F, Float.NaN, DEFAULTS), CLOSE);
+        assertEquals(0.0F, DivergentFistRules.impactDamage(TechniqueStage.SPARK, Float.NaN, 1.0F, DEFAULTS), CLOSE);
     }
 
     // =====================================================================
@@ -266,27 +360,32 @@ class DivergentFistRulesTest {
 
     @Test
     void oddConfigValuesAreReadAsTheNearestSaneOnes() {
-        Tuning odd = new Tuning(-1.0F, Float.NaN, 5.0F, -3.0F, Float.NaN, -1.0F, 5, 60);
+        Tuning odd = new Tuning(-1.0F, Float.NaN, 5.0F,
+            new BalanceProfile.Numbers(-3.0F, Float.NaN, 0.0F, 0.0F, 0.0F, 0.0F), Float.NaN, -1.0F, 5, 60);
         // A Spark threshold below zero: any Focus that is not empty fires.
         Plan atSpark = DivergentFistRules.planHit(TechniqueStage.SPARK, 0.1F, true, false, odd);
         assertTrue(atSpark.fires());
         // A Spark price that is no number, or not above zero: the technique is never free, it takes everything.
         assertEquals(0.1F, atSpark.focusSpent(), CLOSE);
         assertEquals(0.0F, atSpark.focusLeft(), CLOSE);
-        Tuning freeSpark = new Tuning(0.9F, 0.0F, 0.2F, 4.0F, 1.0F, 0.8F, 5, 60);
+        Tuning freeSpark = new Tuning(0.9F, 0.0F, 0.5F, BALANCED, 1.0F, 0.8F, 5, 60);
         assertEquals(1.0F, DivergentFistRules.planHit(TechniqueStage.SPARK, 1.0F, true, false, freeSpark).focusSpent(), CLOSE);
         // A Control price above the whole Focus: it costs the whole Focus.
         Plan plan = DivergentFistRules.planHit(TechniqueStage.CONTROL, 1.0F, true, false, odd);
         assertTrue(plan.fires());
         assertEquals(1.0F, plan.focusSpent(), CLOSE);
-        assertEquals(0.0F, DivergentFistRules.impactDamage(1.0F, odd), CLOSE);
+        // An energy damage that is negative or no number: the impact deals nothing.
+        assertEquals(0.0F, DivergentFistRules.impactDamage(TechniqueStage.SPARK, 1.0F, 1.0F, odd), CLOSE);
+        assertEquals(0.0F, DivergentFistRules.impactDamage(TechniqueStage.CONTROL, 1.0F, 1.0F, odd), CLOSE);
+        assertEquals(0.0F, DivergentFistRules.impactDamage(TechniqueStage.SPARK, 1.0F, 1.0F,
+            new Tuning(0.9F, 1.0F, 0.5F, null, 1.0F, 0.8F, 5, 60)), CLOSE);
         assertEquals(1, DivergentFistRules.delayTicks(odd));
     }
 
     @Test
     void aFocusAboveFullCountsAsFull() {
         Plan plan = plan(TechniqueStage.CONTROL, 1.7F);
-        assertEquals(0.2F, plan.focusSpent(), CLOSE);
-        assertEquals(0.8F, plan.focusLeft(), CLOSE);
+        assertEquals(0.5F, plan.focusSpent(), CLOSE);
+        assertEquals(0.5F, plan.focusLeft(), CLOSE);
     }
 }

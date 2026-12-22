@@ -58,14 +58,14 @@ public final class GuardDebugText {
 
         lines.add(sorcerer
             ? OK + "4. Path: Sorcerer"
-            : NO + "4. Path: Human. CE Guard is for Sorcerers: /sorcery set path sorcerer");
+            : NO + "4. Path: Human. CE Guard is for Sorcerers: /sorcery path sorcerer");
         lines.add(ceGuardOpen
             ? OK + "5. CE Guard step: open"
-            : NO + "5. CE Guard step: not open. Earn the feat, or type /sorcery cestep unlock ce_guard");
+            : NO + "5. CE Guard step: not open. Earn the feat, or type /sorcery feats grant ce_guard");
         boolean hasFocus = focus > 0.0F;
         lines.add(hasFocus
             ? OK + "6. Focus: " + percent(focus)
-            : NO + "6. Focus: 0%, nothing to pay with. Type /sorcery set focus 1");
+            : NO + "6. Focus: 0%, nothing to pay with. Type /sorcery energy focus 100");
 
         lines.add(sorcerer && ceGuardOpen && hasFocus
             ? "=> CE Guard will pay for the next block from the Focus."

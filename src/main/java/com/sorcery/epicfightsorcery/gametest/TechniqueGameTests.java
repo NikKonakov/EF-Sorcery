@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.config.BalanceProfile;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -16,11 +17,13 @@ import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -64,6 +67,13 @@ public final class TechniqueGameTests {
         return player;
     }
 
+    /** What the second impact of a full Focus deals at a stage with the loaded config: no armor on the Sorcerer, default style. */
+    private static float fullImpact(TechniqueStage stage) {
+        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
+        float spent = DivergentFistRules.planHit(stage, 1.0F, true, false, tuning).focusSpent();
+        return DivergentFistRules.impactDamage(stage, spent, 1.0F, tuning);
+    }
+
     /** The technique's numbers reach {@link DivergentFistRules} from the config the server has loaded. */
     @GameTest(template = "empty")
     public static void theTechniqueNumbersComeFromTheLoadedConfig(GameTestHelper helper) {
@@ -72,8 +82,11 @@ public final class TechniqueGameTests {
             "divergent.sparkMinFocus did not reach the technique's numbers");
         helper.assertTrue(tuning.controlFocusCost() == SorceryConfig.DIVERGENT_CONTROL_FOCUS_COST.get().floatValue(),
             "divergent.controlFocusCost did not reach the technique's numbers");
-        helper.assertTrue(tuning.impactDamage() == SorceryConfig.DIVERGENT_IMPACT_DAMAGE.get().floatValue(),
-            "divergent.impactDamage did not reach the technique's numbers");
+        helper.assertTrue(tuning.profile().equals(SorceryConfig.profileNumbers(SorceryConfig.profile())),
+            "the numbers of the balance profile in use did not reach the technique's numbers");
+        helper.assertTrue(SorceryConfig.ceTuning().gainPerDamageDealt() == tuning.profile().ceGainOnHitDealt()
+                && SorceryConfig.ceTuning().gainPerDamageTaken() == tuning.profile().ceGainOnHitTaken(),
+            "the cursed energy gains of the balance profile in use did not reach the CE numbers");
         helper.assertTrue(tuning.stunSeconds() == SorceryConfig.DIVERGENT_STUN_SECONDS.get().floatValue(),
             "divergent.impactStunSeconds did not reach the technique's numbers");
         helper.assertTrue(tuning.delaySeconds() == SorceryConfig.DIVERGENT_DELAY_SECONDS.get().floatValue(),
@@ -84,8 +97,10 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * Spark: a fist hit with a full Focus spends all of it, and after the configured delay the second
-     * impact takes health from the same zombie. A half-full Focus or a sword brings none.
+     * Spark: a fist hit with a full Focus spends all of it and adds nothing to the punch itself
+     * (plan decision 1.1), and after the configured delay the second impact takes health from
+     * the same zombie. A half-full Focus brings none and is kept (decision 1.12); a sword
+     * brings none and spends its charge on the hit as before.
      */
     @GameTest(template = "empty")
     public static void atSparkAFullFocusFistHitBringsASecondImpact(GameTestHelper helper) {
@@ -99,29 +114,35 @@ public final class TechniqueGameTests {
         data.setTechniqueStage(TechniqueStage.SPARK);
         data.setCursedEnergy(ce.capacity());
 
-        // Half a Focus is a plain charged hit: all of it is spent and nothing follows.
+        // Half a Focus is below Spark's threshold: nothing fires, the punch gets nothing, and
+        // the Focus is kept, because a fist has no bonus left to burn it for.
         if (tuning.sparkMinFocus() > 0.5F) {
             data.setFocus(0.5F);
-            FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+            float addedBelow = FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
             DivergentFist.landed(player, zombie, 1.0F);
-            helper.assertTrue(data.getFocus() == 0.0F, "a plain charged hit left something in the Focus");
+            helper.assertTrue(addedBelow == 0.0F, "a fist hit below the price added " + addedBelow + " damage");
+            helper.assertTrue(data.getFocus() == 0.5F, "a fist hit below the price took from the Focus: " + data.getFocus());
             helper.assertTrue(DivergentFist.waiting(player) == 0, "half a Focus fired the technique at Spark");
         }
 
-        // A full Focus in a sword: weapons never fire it.
+        // A full Focus in a sword: weapons never fire it, and the charge goes into the hit as before.
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         player.setItemInHand(InteractionHand.MAIN_HAND, sword);
         data.setFocus(1.0F);
-        FocusCharge.spendOnHit(player, zombie, sword);
+        float addedBySword = FocusCharge.spendOnHit(player, zombie, sword);
         DivergentFist.landed(player, zombie, 1.0F);
         helper.assertTrue(DivergentFist.waiting(player) == 0, "a sword fired the technique");
+        helper.assertTrue(data.getFocus() == 0.0F, "a charged sword hit left something in the Focus");
+        if (ce.chargedHitDamage() > 0.0F && SorceryConfig.weaponTuning().efficiency() > 0.0F) {
+            helper.assertTrue(addedBySword > 0.0F, "a charged sword hit added no damage");
+        }
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
         // A full Focus in a fist.
         data.setFocus(1.0F);
         float added = FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
-        helper.assertTrue(Math.abs(added - ce.chargedHitDamage()) < 0.0001F,
-            "the fist hit that fires the technique adds " + added + " damage, expected the full charge " + ce.chargedHitDamage());
+        helper.assertTrue(added == 0.0F,
+            "the fist hit that fires the technique adds " + added + " damage; the charge belongs to the second impact");
         helper.assertTrue(data.getFocus() == 0.0F, "Spark did not take the whole Focus");
         DivergentFist.landed(player, zombie, 1.0F);
         helper.assertTrue(DivergentFist.waiting(player) == 1, "no second impact is on its way after a full-Focus fist hit");
@@ -132,7 +153,7 @@ public final class TechniqueGameTests {
         helper.assertTrue(DivergentFist.runDue(player, now + delay - 1) == 0, "the second impact came a tick early");
         float healthBefore = zombie.getHealth();
         helper.assertTrue(DivergentFist.runDue(player, now + delay) == 1, "the second impact did not come when it was due");
-        if (tuning.impactDamage() > 0.0F) {
+        if (fullImpact(TechniqueStage.SPARK) > 0.0F) {
             helper.assertTrue(zombie.getHealth() < healthBefore,
                 "the second impact took no health: the zombie has " + zombie.getHealth() + " of " + healthBefore);
         }
@@ -164,7 +185,7 @@ public final class TechniqueGameTests {
         DivergentFist.landed(player, zombie, 0.0F);
         helper.assertTrue(DivergentFist.waiting(player) == 0, "a fist hit that dealt no damage brought a second impact");
 
-        if (tuning.impactDamage() > 0.0F) {
+        if (fullImpact(TechniqueStage.SPARK) > 0.0F) {
             // Resistance V takes all of a hit away. Minecraft still says the hit was accepted.
             zombie.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 200, 4));
             float healthBefore = zombie.getHealth();
@@ -249,7 +270,7 @@ public final class TechniqueGameTests {
         helper.assertTrue(!TrainingDummy.isStunned(zombie), "the zombie is stunned before anything hit it");
         float healthBefore = zombie.getHealth();
         DivergentFist.Impact impact = DivergentFist.strike(player, zombie, TechniqueStage.SPARK, 1.0F);
-        if (tuning.impactDamage() > 0.0F) {
+        if (fullImpact(TechniqueStage.SPARK) > 0.0F) {
             helper.assertTrue(impact.landed(), "a second impact with damage did not land on a plain zombie");
             helper.assertTrue(zombie.getHealth() < healthBefore, "the second impact took no health");
             if (tuning.stunSeconds() > 0.0F) {
@@ -284,7 +305,7 @@ public final class TechniqueGameTests {
         data.setTechniqueStage(TechniqueStage.SPARK);
         float full = dummy.getMaxHealth();
         DivergentFist.Impact impact = DivergentFist.strike(player, dummy, TechniqueStage.SPARK, 1.0F);
-        if (tuning.impactDamage() > 0.0F) {
+        if (fullImpact(TechniqueStage.SPARK) > 0.0F) {
             helper.assertTrue(impact.landed() && dummy.getHealth() < full, "the second impact did not take health from the dummy");
             if (tuning.stunSeconds() > 0.0F) {
                 helper.assertTrue(impact.stunned() && TrainingDummy.isStunned(dummy), "the second impact did not stun the dummy");
@@ -344,7 +365,7 @@ public final class TechniqueGameTests {
         data.awaken();
         data.setTechniqueStage(TechniqueStage.SPARK);
         DivergentFist.Impact impact = DivergentFist.strike(player, dummy, TechniqueStage.SPARK, 1.0F);
-        if (SorceryConfig.divergentTuning().impactDamage() > 0.0F) {
+        if (fullImpact(TechniqueStage.SPARK) > 0.0F) {
             helper.assertTrue(impact.landed() && impact.damage() > 0.0F,
                 "a second impact on the mod's target dummy did not count as landed: damage " + impact.damage());
         }
@@ -379,8 +400,8 @@ public final class TechniqueGameTests {
         float left = price >= 1.0F ? 0.0F : 1.0F - price;
         helper.assertTrue(Math.abs(data.getFocus() - left) < 0.001F,
             "after one technique at Control the Focus is " + data.getFocus() + ", expected " + left);
-        helper.assertTrue(Math.abs(added - ce.chargedHitDamage() * Math.min(1.0F, price)) < 0.001F,
-            "the hit added " + added + " damage, expected the charge of the share that was spent");
+        helper.assertTrue(added == 0.0F,
+            "the punch got " + added + " damage from the Focus; at Control too the charge belongs to the second impact");
         DivergentFist.landed(player, zombie, 1.0F);
         helper.assertTrue(DivergentFist.waiting(player) == 1, "no second impact is on its way at Control");
 
@@ -419,11 +440,12 @@ public final class TechniqueGameTests {
         data.awaken();
         data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
 
-        // Outside a real fight nothing is earned, and the hit is a plain charged hit.
+        // Outside a real fight nothing is earned. With no stage nothing fires, so the fist keeps the Focus.
         data.setFocus(1.0F);
         FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
         DivergentFist.landed(player, zombie, 1.0F);
         helper.assertTrue(data.getTechniqueStage() == TechniqueStage.NONE, "Spark was earned outside a real fight");
+        helper.assertTrue(data.getFocus() == 1.0F, "a fist hit with no stage took from the Focus: " + data.getFocus());
         helper.assertTrue(DivergentFist.waiting(player) == 0, "the technique fired with no stage");
 
         // The zombie "attacks": now it is a real fight.
@@ -442,7 +464,7 @@ public final class TechniqueGameTests {
         zombie.setHealth(1.0F);
         data.setTechniqueKills(Math.max(0, tuning.controlTechniqueKills() - 1));
         DivergentFist.runDue(player, player.level().getGameTime() + DivergentFistRules.delayTicks(tuning));
-        if (tuning.impactDamage() >= 2.0F && tuning.controlTechniqueKills() > 0) {
+        if (fullImpact(TechniqueStage.SPARK) >= 2.0F && tuning.controlTechniqueKills() > 0) {
             helper.assertTrue(!zombie.isAlive(), "the second impact did not kill a zombie with 1 health");
             helper.assertTrue(data.getTechniqueKills() == tuning.controlTechniqueKills(),
                 "the kill by the second impact was not counted: " + data.getTechniqueKills());
@@ -453,6 +475,170 @@ public final class TechniqueGameTests {
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
         zombie.discard();
         data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * Plan decision 1.7: the second impact gives no cursed energy. It has its own damage type,
+     * so the rule that pays a Sorcerer for a melee hit does not see it. The impact here is a
+     * real one on a real zombie, and the game's damage events run as in a fight.
+     */
+    @GameTest(template = "empty")
+    public static void theSecondImpactGivesNoCursedEnergy(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-impact-no-ce-test");
+        SorceryData data = SorceryPlayers.get(player);
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+
+        data.awaken();
+        data.setTechniqueStage(TechniqueStage.SPARK);
+        data.setCursedEnergy(10.0F);
+        player.getData(SorceryAttachments.COMBAT_STATE).opponentAttacked(zombie.getUUID());
+
+        float healthBefore = zombie.getHealth();
+        DivergentFist.Impact impact = DivergentFist.strike(player, zombie, TechniqueStage.SPARK, 1.0F);
+        if (fullImpact(TechniqueStage.SPARK) > 0.0F) {
+            helper.assertTrue(impact.landed() && zombie.getHealth() < healthBefore,
+                "the second impact took no health, so this test proves nothing");
+        }
+        helper.assertTrue(data.getCursedEnergy() == 10.0F,
+            "the second impact changed the cursed energy from 10 to " + data.getCursedEnergy());
+
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        zombie.discard();
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * The command scheme of 2026-12-22 (plan decisions 0.16 and 0.17): each of the words sets
+     * what it names, only for a source with operator rights, and the words of the old scheme
+     * do nothing any more. The lines are typed through the server's own command dispatcher,
+     * with the stand-in player as the one who types, so no player name is needed.
+     * {@code /sorcery config} alone is not typed here: in a game it opens a screen on the client.
+     */
+    @GameTest(template = "empty")
+    public static void theCommandsOfTheNewSchemeSetWhatTheyName(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-command-test");
+        SorceryData data = SorceryPlayers.get(player);
+        MinecraftServer server = helper.getLevel().getServer();
+        CommandSourceStack operator = player.createCommandSourceStack().withPermission(2).withSuppressedOutput();
+        CommandSourceStack plainPlayer = player.createCommandSourceStack().withPermission(0).withSuppressedOutput();
+
+        server.getCommands().performPrefixedCommand(plainPlayer, "sorcery path sorcerer");
+        helper.assertTrue(!data.isSorcerer(), "a source without operator rights changed the path");
+        server.getCommands().performPrefixedCommand(operator, "sorcery path sorcerer");
+        helper.assertTrue(data.isSorcerer(), "/sorcery path sorcerer did not make a Sorcerer");
+
+        server.getCommands().performPrefixedCommand(operator, "sorcery stage spark");
+        helper.assertTrue(data.getTechniqueStage() == TechniqueStage.SPARK, "/sorcery stage spark did not set the stage");
+        server.getCommands().performPrefixedCommand(operator, "sorcery stage mastery");
+        helper.assertTrue(data.getTechniqueStage() == TechniqueStage.SPARK, "a stage that is not built yet was set");
+
+        server.getCommands().performPrefixedCommand(operator, "sorcery melee todo");
+        helper.assertTrue(data.getFightingStyle() == com.sorcery.epicfightsorcery.data.FightingStyle.BRACED,
+            "/sorcery melee todo did not set the style: " + data.getFightingStyle());
+
+        server.getCommands().performPrefixedCommand(operator, "sorcery energy 42");
+        helper.assertTrue(Math.abs(data.getCursedEnergy() - 42.0F) < 0.001F, "/sorcery energy 42 left " + data.getCursedEnergy());
+        server.getCommands().performPrefixedCommand(operator, "sorcery energy focus 50");
+        helper.assertTrue(Math.abs(data.getFocus() - 0.5F) < 0.001F, "/sorcery energy focus 50 is not half a Focus: " + data.getFocus());
+        helper.assertTrue(Math.abs(data.getCursedEnergy() - 42.0F) < 0.001F, "setting the Focus changed the cursed energy");
+
+        // A feat by its short name; granting it opens its CE step, which is why "cestep" is gone.
+        com.sorcery.epicfightsorcery.data.CeStep guard = com.sorcery.epicfightsorcery.data.CeStep.CE_GUARD;
+        helper.assertTrue(!data.hasCeStep(guard), "a fresh Sorcerer already has CE Guard");
+        server.getCommands().performPrefixedCommand(operator, "sorcery feats grant ce_guard");
+        helper.assertTrue(data.hasCeStep(guard) && data.getFeats().contains(Feats.CE_GUARD.id()),
+            "/sorcery feats grant ce_guard did not grant the feat and open its step");
+        server.getCommands().performPrefixedCommand(operator, "sorcery feats revoke ce_guard");
+        helper.assertTrue(!data.getFeats().contains(Feats.CE_GUARD.id()), "/sorcery feats revoke ce_guard left the feat");
+
+        // The words of the old scheme are gone: none of these lines may change anything.
+        server.getCommands().performPrefixedCommand(operator, "sorcery set ce 99");
+        server.getCommands().performPrefixedCommand(operator, "sorcery set stage control");
+        server.getCommands().performPrefixedCommand(operator, "sorcery cestep unlock ce_rush");
+        server.getCommands().performPrefixedCommand(operator, "sorcery reset");
+        helper.assertTrue(Math.abs(data.getCursedEnergy() - 42.0F) < 0.001F && data.getTechniqueStage() == TechniqueStage.SPARK
+            && !data.hasCeStep(com.sorcery.epicfightsorcery.data.CeStep.CE_RUSH) && data.isSorcerer(),
+            "a command of the old scheme still does something");
+
+        // Reading commands must not fail or change anything.
+        server.getCommands().performPrefixedCommand(operator, "sorcery");
+        server.getCommands().performPrefixedCommand(operator, "sorcery stats");
+        helper.assertTrue(data.isSorcerer() && data.getTechniqueStage() == TechniqueStage.SPARK, "a reading command changed the player");
+
+        // The debug word exists in this run, which is not a built jar.
+        helper.assertTrue(com.sorcery.epicfightsorcery.command.SorceryCommand.debugIsRegistered(),
+            "the debug word is not registered in a run that is not a built jar");
+        server.getCommands().performPrefixedCommand(operator, "sorcery debug off");
+        helper.assertTrue(!com.sorcery.epicfightsorcery.testui.TestUi.isOn(player), "/sorcery debug off left debug mode on");
+        player.removeData(SorceryAttachments.DEBUG_MODE);
+
+        server.getCommands().performPrefixedCommand(operator, "sorcery stats reset");
+        helper.assertTrue(!data.isSorcerer() && data.getTechniqueStage() == TechniqueStage.NONE,
+            "/sorcery stats reset did not bring back a new player");
+        helper.succeed();
+    }
+
+    /**
+     * Plan decision 1.10: {@code /sorcery config profile} ({@code /sorcery set profile} until the
+     * command scheme of 2026-12-22) changes the numbers of the whole world at once. The command is typed here through the server's own command dispatcher: an operator's
+     * line switches the profile and the next second impact is stronger; the same line from a
+     * source without operator rights changes nothing; a profile that is not built yet cannot
+     * be picked (decision 1.16). The profile the server started with is put back at the end,
+     * also when a check fails, so no other test sees the change.
+     */
+    @GameTest(template = "empty")
+    public static void theProfileCommandChangesTheNextImpactForOperatorsOnly(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-profile-test");
+        SorceryData data = SorceryPlayers.get(player);
+        MinecraftServer server = helper.getLevel().getServer();
+        // The server's own command source has every right; withPermission lowers it.
+        CommandSourceStack operator = server.createCommandSourceStack().withPermission(2).withSuppressedOutput();
+        CommandSourceStack plainPlayer = server.createCommandSourceStack().withPermission(0).withSuppressedOutput();
+        BalanceProfile before = SorceryConfig.profile();
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        try {
+            data.awaken();
+            data.setTechniqueStage(TechniqueStage.SPARK);
+
+            server.getCommands().performPrefixedCommand(operator, "sorcery config profile balanced");
+            helper.assertTrue(SorceryConfig.profile() == BalanceProfile.BALANCED, "an operator could not set the profile balanced");
+            float balancedImpact = fullImpact(TechniqueStage.SPARK);
+            float balancedGain = SorceryConfig.ceTuning().gainPerDamageDealt();
+            zombie.setHealth(zombie.getMaxHealth());
+            DivergentFist.strike(player, zombie, TechniqueStage.SPARK, 1.0F);
+            float lostInBalanced = zombie.getMaxHealth() - zombie.getHealth();
+
+            server.getCommands().performPrefixedCommand(plainPlayer, "sorcery config profile canon");
+            helper.assertTrue(SorceryConfig.profile() == BalanceProfile.BALANCED, "a source without operator rights changed the profile");
+            server.getCommands().performPrefixedCommand(operator, "sorcery config profile hardcore");
+            helper.assertTrue(SorceryConfig.profile() == BalanceProfile.BALANCED, "a profile that is not built yet was picked");
+
+            server.getCommands().performPrefixedCommand(operator, "sorcery config profile canon");
+            helper.assertTrue(SorceryConfig.profile() == BalanceProfile.CANON, "an operator could not set the profile canon");
+            helper.assertTrue(SorceryConfig.divergentTuning().profile().equals(SorceryConfig.profileNumbers(BalanceProfile.CANON)),
+                "the technique does not use Canon's numbers right after the switch");
+            float canonImpact = fullImpact(TechniqueStage.SPARK);
+            zombie.setHealth(zombie.getMaxHealth());
+            DivergentFist.strike(player, zombie, TechniqueStage.SPARK, 1.0F);
+            float lostInCanon = zombie.getMaxHealth() - zombie.getHealth();
+
+            // With the default numbers Canon hits harder and pays more; an edited config may not differ.
+            if (canonImpact > balancedImpact) {
+                helper.assertTrue(lostInCanon > lostInBalanced,
+                    "after the switch to Canon the impact took " + lostInCanon + " health, in Balanced " + lostInBalanced);
+            }
+            if (SorceryConfig.profileNumbers(BalanceProfile.CANON).ceGainOnHitDealt() != balancedGain) {
+                helper.assertTrue(SorceryConfig.ceTuning().gainPerDamageDealt() != balancedGain,
+                    "the cursed energy for a hit did not change with the profile");
+            }
+        } finally {
+            SorceryConfig.useProfile(before);
+            SorceryConfig.saveProfile();
+            zombie.discard();
+            data.reset();
+        }
         helper.succeed();
     }
 }

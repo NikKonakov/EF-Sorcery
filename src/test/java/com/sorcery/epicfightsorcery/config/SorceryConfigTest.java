@@ -1,8 +1,10 @@
 package com.sorcery.epicfightsorcery.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.electronwill.nightconfig.core.CommentedConfig;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,12 +23,25 @@ class SorceryConfigTest {
     /** Design section 12, in its order. A null default means "Playtest": any number is fine for now. */
     private static Map<String, Object> designDocKeys() {
         Map<String, Object> keys = new LinkedHashMap<>();
-        keys.put("balance.profile", SorceryConfig.BalanceProfile.PVE);
+        keys.put("balance.profile", BalanceProfile.BALANCED);
+        // One section per profile (docs/plans/divergent-fist-v0.1.md, section 5). The numbers are
+        // the plan's, approved by the author on Dec 21, so they are checked.
+        keys.put("profile.balanced.energyDamageLag", 6.0);
+        keys.put("profile.balanced.energyDamageEcho", 8.0);
+        keys.put("profile.balanced.energyDamageRhythm", 10.0);
+        keys.put("profile.balanced.energyDamageMastery", 12.0);
+        keys.put("profile.balanced.ceGainOnHitDealt", 0.5);
+        keys.put("profile.balanced.ceGainOnHitTaken", 0.25);
+        keys.put("profile.canon.energyDamageLag", 10.0);
+        keys.put("profile.canon.energyDamageEcho", 14.0);
+        keys.put("profile.canon.energyDamageRhythm", 18.0);
+        keys.put("profile.canon.energyDamageMastery", 22.0);
+        keys.put("profile.canon.ceGainOnHitDealt", 1.0);
+        keys.put("profile.canon.ceGainOnHitTaken", 0.5);
         keys.put("armor.freePoints", 7);
         keys.put("armor.fullPenaltyPoints", 20);
         keys.put("armor.maxPenalty", 0.70);
-        keys.put("ce.gainOnHitDealt", null);
-        keys.put("ce.gainOnHitTaken", null);
+        // ce.gainOnHitDealt and ce.gainOnHitTaken moved into the profiles above (Dec 22).
         keys.put("ce.regenOutOfCombat", null);
         // Added after the author's review of milestone M2: the fast part of regeneration.
         keys.put("ce.regenToReserve", null);
@@ -72,11 +87,12 @@ class SorceryConfigTest {
         // word of Dec 21, after he played it: at 0.3 seconds the impact fell together with the punch.
         keys.put("divergent.impactDelaySeconds", 1.0);
         // Added with the first two ladder stages (steps 3.2, 3.3 and 6.3). Not in the design doc's
-        // section 12 yet. The Control price of 0.2 is the author's own example, so it is checked.
-        keys.put("divergent.impactDamage", null);
+        // section 12 yet. divergent.impactDamage is gone: the impact's damage is the energy damage of
+        // the profile. The Control price was the author's example of 0.2 on Dec 20; the plan he
+        // approved on Dec 21 makes Control use the price of the step Echo, 0.5, until the steps are built.
         keys.put("divergent.impactStunSeconds", null);
         keys.put("divergent.sparkMinFocus", null);
-        keys.put("divergent.controlFocusCost", 0.2);
+        keys.put("divergent.controlFocusCost", 0.5);
         // Every stage's price is a config value (the author's word of Dec 21). 1.0 = Spark spends all, his rule of Dec 20.
         keys.put("divergent.sparkFocusCost", 1.0);
         // Added with the bare-hand fighting styles (the author's request of Dec 20). Not in the
@@ -154,18 +170,98 @@ class SorceryConfigTest {
         }
     }
 
-    @Test
-    void hitsGiveMoreCursedEnergyThanBeingHit() {
-        // The one relation the design doc fixes for the Playtest values: dealt > taken.
-        assertTrue(SorceryConfig.CE_GAIN_ON_HIT_DEALT.getDefault() > SorceryConfig.CE_GAIN_ON_HIT_TAKEN.getDefault());
+    /** The default of a key, read from the spec like the game does. */
+    private static double defaultOf(String key) {
+        for (ModConfigSpec.ConfigValue<?> value : SorceryConfig.all()) {
+            if (SorceryConfig.keyOf(value).equals(key)) {
+                return ((Number) value.getDefault()).doubleValue();
+            }
+        }
+        throw new AssertionError("no config key '" + key + "'");
     }
 
     @Test
-    void aChargeAddsMoreToAFistThanReinforcementDoes() {
-        // The plain fist was made stronger and the charge weaker (the author's play-test of
-        // milestone M2). The charge must stay the bigger part, or charging is not worth its
-        // cursed energy.
-        assertTrue(SorceryConfig.FOCUS_CHARGED_HIT_DAMAGE.getDefault() > SorceryConfig.REINFORCEMENT_FIST_DAMAGE_BONUS.getDefault());
+    void inEveryProfileHitsGiveMoreCursedEnergyThanBeingHit() {
+        // The one relation the design doc fixes for these values: dealt > taken (plan decision 1.6).
+        for (BalanceProfile profile : BalanceProfile.values()) {
+            String section = "profile." + profile.id() + ".";
+            assertTrue(defaultOf(section + "ceGainOnHitDealt") > defaultOf(section + "ceGainOnHitTaken"), profile.id());
+        }
+    }
+
+    @Test
+    void everyProfileNumberOfTheConfigStartsAtThePlansNumber() {
+        // One source for each number: the config takes its defaults from BalanceProfile.defaults().
+        for (BalanceProfile profile : BalanceProfile.values()) {
+            String section = "profile." + profile.id() + ".";
+            BalanceProfile.Numbers numbers = profile.defaults();
+            assertEquals(numbers.energyLag(), defaultOf(section + "energyDamageLag"), 0.0001, profile.id());
+            assertEquals(numbers.energyEcho(), defaultOf(section + "energyDamageEcho"), 0.0001, profile.id());
+            assertEquals(numbers.energyRhythm(), defaultOf(section + "energyDamageRhythm"), 0.0001, profile.id());
+            assertEquals(numbers.energyMastery(), defaultOf(section + "energyDamageMastery"), 0.0001, profile.id());
+            assertEquals(numbers.ceGainOnHitDealt(), defaultOf(section + "ceGainOnHitDealt"), 0.0001, profile.id());
+            assertEquals(numbers.ceGainOnHitTaken(), defaultOf(section + "ceGainOnHitTaken"), 0.0001, profile.id());
+        }
+    }
+
+    /**
+     * The author's rule (plan decision 1.8): a charge never pays for itself. The punches that
+     * one full Focus pays for, one per impact, give back less cursed energy than the charge
+     * cost. Checked with the config's own defaults over every profile, every number of impacts
+     * (1 at Lag to 4 at Mastery) and every fighting style. The second impacts give nothing back.
+     */
+    @Test
+    void aChargeNeverPaysForItselfWithTheConfigsDefaults() {
+        // A bare fist deals 1 in Minecraft; Reinforcement adds its bonus and then multiplies.
+        double punch = (1.0 + SorceryConfig.REINFORCEMENT_FIST_DAMAGE_BONUS.getDefault())
+            * SorceryConfig.REINFORCEMENT_FIST_DAMAGE_MULTIPLIER.getDefault();
+        assertEquals(3.75, punch, 0.0001, "the plain punch of a Sorcerer (plan decision 1.4)");
+        double[] styleFists = {1.0, SorceryConfig.STYLE_ITADORI_FIST_DAMAGE.getDefault(),
+            SorceryConfig.STYLE_TODO_FIST_DAMAGE.getDefault(), SorceryConfig.STYLE_MAHITO_FIST_DAMAGE.getDefault()};
+        double cost = SorceryConfig.FOCUS_CE_COST_FULL.getDefault();
+        for (BalanceProfile profile : BalanceProfile.values()) {
+            double perDamage = defaultOf("profile." + profile.id() + ".ceGainOnHitDealt");
+            for (int punches = 1; punches <= 4; punches++) {
+                for (double styleFist : styleFists) {
+                    double back = punches * punch * styleFist * perDamage;
+                    assertTrue(back < cost, profile.id() + ", " + punches + " punches, fist x" + styleFist
+                        + ": " + back + " cursed energy back for a charge of " + cost);
+                }
+            }
+        }
+    }
+
+    @Test
+    void theWeakestSecondImpactIsStillWorthMoreThanAPlainPunch() {
+        // The charge left the fist and travels in the second impact. It must stay the bigger
+        // part, or charging is not worth its cursed energy: the smallest energy of a full Focus
+        // (Balanced, Lag) is more than the plain punch it follows.
+        double punch = (1.0 + SorceryConfig.REINFORCEMENT_FIST_DAMAGE_BONUS.getDefault())
+            * SorceryConfig.REINFORCEMENT_FIST_DAMAGE_MULTIPLIER.getDefault();
+        for (BalanceProfile profile : BalanceProfile.values()) {
+            assertTrue(defaultOf("profile." + profile.id() + ".energyDamageLag") > punch, profile.id());
+        }
+    }
+
+    /**
+     * An old config file says {@code profile = "PVE"}, a name that no longer exists. NeoForge
+     * checks a file against the spec when it loads it and replaces what does not fit with the
+     * default. This runs the same check on a config that holds the old value: it must end as
+     * BALANCED, and a value that is still known must be left alone (plan decision 1.11).
+     */
+    @Test
+    void anOldFileThatSaysPveEndsAsBalanced() {
+        CommentedConfig old = CommentedConfig.inMemory();
+        old.set("balance.profile", "PVE");
+        assertFalse(SorceryConfig.SPEC.isCorrect(old));
+        SorceryConfig.SPEC.correct(old);
+        assertEquals("BALANCED", String.valueOf(old.<Object>get("balance.profile")));
+        assertTrue(SorceryConfig.SPEC.isCorrect(old), "after the correction the file fits the spec");
+
+        CommentedConfig canon = CommentedConfig.inMemory();
+        canon.set("balance.profile", "CANON");
+        SorceryConfig.SPEC.correct(canon);
+        assertEquals("CANON", String.valueOf(canon.<Object>get("balance.profile")));
     }
 
     @Test
@@ -192,6 +288,7 @@ class SorceryConfigTest {
         // The author's wording of Dec 20: Spark puts the whole Focus into the hit, the next
         // stage works the same for a part of it.
         assertTrue(SorceryConfig.DIVERGENT_CONTROL_FOCUS_COST.getDefault() < SorceryConfig.DIVERGENT_SPARK_MIN_FOCUS.getDefault());
+        assertTrue(SorceryConfig.DIVERGENT_CONTROL_FOCUS_COST.getDefault() < SorceryConfig.DIVERGENT_SPARK_FOCUS_COST.getDefault());
     }
 
     @Test
@@ -224,5 +321,31 @@ class SorceryConfigTest {
     @Test
     void theArmorPenaltyStartsBeforeItIsFull() {
         assertTrue(SorceryConfig.ARMOR_FREE_POINTS.getDefault() < SorceryConfig.ARMOR_FULL_PENALTY_POINTS.getDefault());
+    }
+
+    /**
+     * The settings screen ({@code /sorcery config}) is NeoForge's own. It names a section or a
+     * value by the language file's entry {@code epicfight_sorcery.configuration.<name>}, where
+     * the name is the last word of the key; without the entry it shows the bare key. The
+     * tooltip is the value's comment.
+     */
+    @Test
+    void everySectionAndValueHasANameOnTheSettingsScreen() throws java.io.IOException {
+        // The working folder of the tests is the project's folder.
+        String language = java.nio.file.Files.readString(
+            java.nio.file.Path.of("src/main/resources/assets/epicfight_sorcery/lang/en_us.json"));
+        for (ModConfigSpec.ConfigValue<?> value : SorceryConfig.all()) {
+            String key = SorceryConfig.keyOf(value);
+            for (String part : key.split("\\.")) {
+                assertTrue(language.contains("\"epicfight_sorcery.configuration." + part + "\""),
+                    "en_us.json has no name for \"" + part + "\" of the config key " + key);
+            }
+        }
+    }
+
+    @Test
+    void theBalanceProfileIsTheFirstValueOnTheSettingsScreen() {
+        // The screen shows sections and values in the order they were defined.
+        assertEquals("balance.profile", SorceryConfig.keyOf(SorceryConfig.all().get(0)));
     }
 }

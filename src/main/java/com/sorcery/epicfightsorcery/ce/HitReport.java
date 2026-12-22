@@ -52,7 +52,8 @@ public final class HitReport {
      * @param damage      the final damage of the hit
      * @param charged     the hit spent a charge
      * @param focusSpent the share of the Focus it spent, 0 when not charged
-     * @param extraDamage the damage the charge added, 0 when not charged
+     * @param extraDamage the damage the charge added to the hit itself: 0 when not charged, and 0
+     *                    for a fist, whose charge arrives with the second impact
      * @param ceBefore    the player's cursed energy before the hit's gain
      * @param ceAfter     and after it
      * @param gameTime    the level's game time when it landed
@@ -122,9 +123,14 @@ public final class HitReport {
         if (charged != null) {
             // Temporary stand-in for the presentation side's hit effect.
             ChargeEffects.chargedHit(target, charged.focusSpent());
-            // "true" puts the line above the hotbar instead of into the chat.
-            player.displayClientMessage(Component.translatable("message.epicfight_sorcery.charged_hit",
-                oneDecimal(damage), oneDecimal(charged.extraDamage()), percent(charged.focusSpent())), true);
+            // "true" puts the line above the hotbar instead of into the chat. A fist spends
+            // Focus only when Divergent Fist fires, and then the punch itself gets nothing from
+            // it: the line says where the Focus went instead of showing "+0.0".
+            player.displayClientMessage(charged.carrier() == CeModel.Carrier.FIST
+                ? Component.translatable("message.epicfight_sorcery.charged_fist",
+                    oneDecimal(damage), percent(charged.focusSpent()))
+                : Component.translatable("message.epicfight_sorcery.charged_hit",
+                    oneDecimal(damage), oneDecimal(charged.extraDamage()), percent(charged.focusSpent())), true);
         }
 
         // Asked first: the clip's name is read from Epic Fight, which nobody else needs to pay for.
@@ -149,12 +155,18 @@ public final class HitReport {
                 .append(", then x").append(twoDecimals(SorceryConfig.REINFORCEMENT_FIST_DAMAGE_MULTIPLIER.get().floatValue()))
                 .append(" (Reinforcement). ");
         }
-        if (charged != null) {
+        if (charged != null && charged.carrier() == CeModel.Carrier.FIST) {
+            line.append("Focus ").append(percent(charged.focusSpent()))
+                .append("% spent on Divergent Fist: the punch gets nothing from it, the second impact carries it. ");
+        } else if (charged != null) {
             line.append("Charged: Focus ").append(percent(charged.focusSpent())).append("% spent, +")
                 .append(oneDecimal(charged.extraDamage())).append(" added before the move's own multiplier (")
                 .append(carrierName(charged.carrier())).append("). ");
         } else {
-            line.append("Not charged: the Focus was empty. ");
+            float focus = SorceryPlayers.get(player).getFocus();
+            line.append(focus > 0.0F
+                ? "Focus kept at " + percent(focus) + "%: this hit fired no technique, and a fist spends Focus only on one. "
+                : "Not charged: the Focus was empty. ");
         }
         line.append("Cursed energy ").append(oneDecimal(ceBefore)).append(" -> ").append(oneDecimal(ceAfter)).append(". ");
         // The combat label and the regeneration rule follow this answer.

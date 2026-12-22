@@ -72,7 +72,7 @@ class BookStateTest {
     void theFeatsTabListsEveryFeatInOrderAndMarksTheDoneOnes() {
         SorceryData data = new SorceryData();
         data.grantFeat(CE_GUARD_FEAT);
-        // A feat the book does not list, as "/sorcery debug fill" grants. It is not shown.
+        // A feat the book does not list, as the test data of SorceryData.debugFill has. It is not shown.
         data.grantFeat(ResourceLocation.fromNamespaceAndPath("epicfight_sorcery", "debug_feat"));
 
         BookState book = bookOf(data);

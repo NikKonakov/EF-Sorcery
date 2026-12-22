@@ -81,7 +81,7 @@ public final class CeModel {
 
     /**
      * Adds a gain to the pool and stops at the capacity. An amount that is already above the
-     * capacity (set by an admin with {@code /sorcery set ce}) is left as it is.
+     * capacity (set by an admin with {@code /sorcery energy}) is left as it is.
      */
     public static float add(float cursedEnergy, float gain, CeTuning tuning) {
         if (!(gain > 0.0F) || cursedEnergy >= tuning.capacity()) {
@@ -270,12 +270,16 @@ public final class CeModel {
     }
 
     /**
-     * The damage a charged fist hit adds: the hit that spends the whole Focus.
+     * The base of the damage a charged weapon hit adds, before the weapon's own share
+     * ({@link WeaponTuning#efficiency}) is taken from it.
      * <p>
-     * It is an amount that is added, not a multiplier. A bare fist deals only a few points of damage, so
-     * doubling it would hardly show, and a sword would gain far more from the same charge than
-     * a fist. An empty Focus adds 0. A full one adds {@link CeTuning#chargedHitDamage}. Armor
-     * weakens the added part only, so a charged hit is never weaker than an ordinary one.
+     * It is an amount that is added, not a multiplier: a multiplier would give a strong sword
+     * far more from the same charge than a weak one. An empty Focus adds 0. A full one adds
+     * {@link CeTuning#chargedHitDamage}. Armor weakens the added part only, so a charged hit is
+     * never weaker than an ordinary one.
+     * <p>
+     * A fist adds nothing of this to its punch (plan decision 1.1): its charge travels in the
+     * second impact of Divergent Fist, see {@code technique/DivergentFistRules.impactDamage}.
      *
      * @param focus   the Focus at the moment of the hit, 0 to 1
      * @param strength {@link #armorStrength} of the Sorcerer
@@ -308,10 +312,12 @@ public final class CeModel {
     public record ChargedHit(float extraDamage, float cursedEnergy, int extraDurabilityLoss) {}
 
     /**
-     * The hit that spends the whole Focus, for a fist or a weapon.
+     * The hit that spends Focus, for a fist or a weapon.
      * <p>
-     * A fist gets the full damage of {@link #chargedHitDamage} and pays nothing more.
-     * A weapon gets only {@link WeaponTuning#efficiency} of that damage, takes extra cursed
+     * A fist gets no damage from it and pays nothing more: the energy of a fist arrives a
+     * moment later as the second impact of Divergent Fist ({@code technique/DivergentFistRules}),
+     * so that the punch and the energy are not both paid out for the same Focus.
+     * A weapon gets {@link WeaponTuning#efficiency} of {@link #chargedHitDamage}, takes extra cursed
      * energy from the pool and wears faster. A weapon that cannot wear pays more cursed energy
      * instead. If the pool cannot pay the extra, the added damage shrinks by the unpaid part of the
      * whole price, so an empty pool is not a way around the higher cost.
@@ -326,7 +332,7 @@ public final class CeModel {
         float fistDamage = chargedHitDamage(focus, strength, tuning);
         float spent = clamp01(focus);
         if (carrier == Carrier.FIST || spent <= 0.0F) {
-            return new ChargedHit(fistDamage, pool, 0);
+            return new ChargedHit(0.0F, pool, 0);
         }
 
         float weaponDamage = fistDamage * clamp01(weapon.efficiency());

@@ -42,7 +42,7 @@ public final class Reinforcement {
         if (DivergentFist.isStriking()) {
             // Epic Fight also asks for the "base damage" of the technique's second impact,
             // because the player causes it. That impact is not a punch: its number is
-            // divergent.impactDamage, and Reinforcement leaves it alone.
+            // the balance profile's energy damage, and Reinforcement leaves it alone.
             return;
         }
         ValueModifier modifier = fistModifier(player);

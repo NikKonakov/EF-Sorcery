@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.technique;
 
+import com.sorcery.epicfightsorcery.config.BalanceProfile;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
 
 /**
@@ -7,15 +8,21 @@ import com.sorcery.epicfightsorcery.data.TechniqueStage;
  * steps 3.2 and 3.3 and the Control stage of step 6.3).
  * <p>
  * Divergent Fist is a second impact of cursed energy that hits the same target a moment after
- * the fist and stuns it. Since the author's play-test of Dec 20 the stages work like this:
+ * the fist and stuns it. The fist itself gets nothing from the Focus: all of a fist's energy
+ * arrives with the second impact (the plan the author approved on Dec 21, because a charged
+ * punch plus the impact dealt too much). The stages work like this:
  * <ul>
- *   <li><b>No stage:</b> a hit spends the whole Focus for extra damage and nothing more. That
- *       is the charged hit of milestone M2, unchanged.</li>
- *   <li><b>Spark:</b> a fist hit that puts a full Focus into the blow also fires the technique.
- *       The whole Focus is spent (the price of a stage is a config value; 1 is all).</li>
+ *   <li><b>No stage:</b> a fist hit takes nothing from the Focus. The one exception is the hit
+ *       that wakes the technique: the first punch with a full Focus in a real fight earns
+ *       Spark and fires at once.</li>
+ *   <li><b>Spark:</b> a fist hit that puts a full Focus into the blow fires the technique and
+ *       spends the whole Focus (the price of a stage is a config value; 1 is all).</li>
  *   <li><b>Control:</b> the technique fires the same way, but takes only a part of the Focus
- *       (a fifth by default), so one full Focus holds several.</li>
+ *       (half by default), so one full Focus holds two.</li>
  * </ul>
+ * A fist hit on which the technique does not fire keeps the Focus: without extra damage on the
+ * fist, spending it would burn it for nothing. A weapon hit is the charged hit of milestone M2,
+ * unchanged: it spends the whole Focus for extra damage.
  * The class has no Minecraft import and keeps no state, like {@code ce/CeModel}: each method
  * takes numbers and returns numbers, so {@code DivergentFistRulesTest} can prove every rule
  * without starting the game. {@link DivergentFist} connects the rules to the game.
@@ -42,7 +49,8 @@ public final class DivergentFistRules {
      * @param sparkMinFocus        {@code divergent.sparkMinFocus}: how full the Focus must be at Spark for the technique to fire
      * @param sparkFocusCost       {@code divergent.sparkFocusCost}: the share of the Focus one technique costs at Spark; 1 is all of it
      * @param controlFocusCost     {@code divergent.controlFocusCost}: the share of the Focus one technique costs at Control
-     * @param impactDamage          {@code divergent.impactDamage}: damage of the second impact
+     * @param profile               the numbers of the balance profile in use; its energy values give the damage
+     *                              of the second impact ({@link #energyDamage})
      * @param delaySeconds          {@code divergent.impactDelaySeconds}: seconds between the fist landing and the second impact
      * @param stunSeconds           {@code divergent.impactStunSeconds}: seconds the second impact stuns its target
      * @param controlTechniqueKills {@code ladder.control.sparkKills}: kills by the second impact, at Spark, that open Control
@@ -52,7 +60,7 @@ public final class DivergentFistRules {
         float sparkMinFocus,
         float sparkFocusCost,
         float controlFocusCost,
-        float impactDamage,
+        BalanceProfile.Numbers profile,
         float delaySeconds,
         float stunSeconds,
         int controlTechniqueKills,
@@ -79,7 +87,8 @@ public final class DivergentFistRules {
      * What one hit does with the Focus.
      *
      * @param verdict      whether the technique fires, and if not, why
-     * @param focusSpent  the share of the Focus this hit takes. The charged hit of M2 turns it into extra damage
+     * @param focusSpent  the share of the Focus this hit takes. For a fist it travels in the second
+     *                     impact; a weapon turns it into extra damage on the hit itself
      * @param focusLeft   the Focus after the hit
      * @param focusNeeded the share the stage asks for; 0 where no amount would do (no stage, a weapon)
      */
@@ -98,10 +107,10 @@ public final class DivergentFistRules {
     /**
      * Decides what one melee hit of a Sorcerer does with the Focus.
      * <p>
-     * Whenever the technique does not fire, the hit is the plain charged hit of M2 and spends
-     * everything that is in the Focus. The one exception is a second mob hit by the same
-     * swing: it gets nothing and costs nothing, so a Control Sorcerer does not lose the rest of
-     * the Focus to it.
+     * A weapon hit is the plain charged hit of M2 and spends everything that is in the Focus.
+     * A fist hit spends only when the technique fires. With no stage, with less in the Focus
+     * than the stage asks for, and for a second mob hit by the same swing, the fist takes
+     * nothing and the Focus stays as it is.
      *
      * @param stage         the Sorcerer's technique stage
      * @param focus        the Focus at the moment of the hit, 0 to 1
@@ -120,12 +129,12 @@ public final class DivergentFistRules {
             return new Plan(Verdict.NOT_A_FIST, held, 0.0F, 0.0F);
         }
         if (stage == TechniqueStage.NONE) {
-            return new Plan(Verdict.NO_STAGE, held, 0.0F, 0.0F);
+            return new Plan(Verdict.NO_STAGE, 0.0F, held, 0.0F);
         }
 
         float needed = focusNeeded(stage, tuning);
         if (held + ROUNDING < needed) {
-            return new Plan(Verdict.FOCUS_TOO_LOW, held, 0.0F, needed);
+            return new Plan(Verdict.FOCUS_TOO_LOW, 0.0F, held, needed);
         }
         // Spark is the whole force of the blow: with the default price of 1 everything goes in.
         // Control and the stages after it take only their price.
@@ -184,13 +193,29 @@ public final class DivergentFistRules {
     }
 
     /**
-     * The damage of the second impact. It is the same at every stage: a higher stage makes the
-     * technique cheaper, not stronger. Armor weakens it by the armor rule of step 2.1.
-     *
-     * @param strength {@code CeModel.armorStrength} of the Sorcerer, 0 to 1
+     * The energy damage one full Focus is worth at a stage, from the balance profile in use.
+     * Until the step ladder is built, Spark uses the numbers of the step Lag and every stage
+     * from Control on uses Echo's. With no stage there is no technique and the answer is 0.
      */
-    public static float impactDamage(float strength, Tuning tuning) {
-        return atLeastZero(tuning.impactDamage()) * clamp01(strength);
+    public static float energyDamage(TechniqueStage stage, Tuning tuning) {
+        if (stage == null || stage == TechniqueStage.NONE || tuning.profile() == null) {
+            return 0.0F;
+        }
+        return atLeastZero(stage == TechniqueStage.SPARK ? tuning.profile().energyLag() : tuning.profile().energyEcho());
+    }
+
+    /**
+     * The damage of one second impact:
+     * <pre>energy damage of the stage x share of the Focus the punch spent x armor strength</pre>
+     * So the energy of a full Focus is the same whether it lands as one impact or as several,
+     * and a higher stage is worth more per Focus. The fighting style's multiplier is applied
+     * by the caller. Armor weakens the impact by the armor rule of step 2.1.
+     *
+     * @param focusSpent the share of the Focus the fist hit took, 0 to 1
+     * @param strength   {@code CeModel.armorStrength} of the Sorcerer, 0 to 1
+     */
+    public static float impactDamage(TechniqueStage stage, float focusSpent, float strength, Tuning tuning) {
+        return energyDamage(stage, tuning) * clamp01(focusSpent) * clamp01(strength);
     }
 
     /**

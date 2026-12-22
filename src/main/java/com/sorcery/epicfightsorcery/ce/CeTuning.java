@@ -10,8 +10,8 @@ package com.sorcery.epicfightsorcery.ce;
  * @param armorFreePoints            {@code armor.freePoints}: armor points up to which cursed energy keeps full strength
  * @param armorFullPenaltyPoints     {@code armor.fullPenaltyPoints}: armor points at which the penalty is at its maximum
  * @param armorMaxPenalty            {@code armor.maxPenalty}: share of strength lost at that point, 0 to 1
- * @param gainPerDamageDealt         {@code ce.gainOnHitDealt}: cursed energy per point of damage dealt
- * @param gainPerDamageTaken         {@code ce.gainOnHitTaken}: cursed energy per point of damage taken
+ * @param gainPerDamageDealt         {@code ceGainOnHitDealt} of the balance profile in use: cursed energy per point of damage dealt
+ * @param gainPerDamageTaken         {@code ceGainOnHitTaken} of the balance profile in use: cursed energy per point of damage taken
  * @param regenPerSecond             {@code ce.regenOutOfCombat}: cursed energy per second, out of combat, from the reserve up to the capacity (the slow part)
  * @param fastRegenPerSecond         {@code ce.regenToReserve}: cursed energy per second, out of combat, below the reserve (the fast part)
  * @param capacity                   {@code ce.capacity}: the most cursed energy a Sorcerer can hold
@@ -20,7 +20,7 @@ package com.sorcery.epicfightsorcery.ce;
  * @param chargePerSecondInCombat    {@code focus.chargeSpeedInCombat}: share of a full Focus charged per second in combat
  * @param chargePerSecondOutOfCombat {@code focus.chargeSpeedOutOfCombat}: the same, out of combat
  * @param ceCostOfFullFocus         {@code focus.ceCostFull}: cursed energy it costs to charge an empty Focus to full
- * @param chargedHitDamage           {@code focus.chargedHitDamage}: damage a fist hit adds when it spends a full Focus
+ * @param chargedHitDamage           {@code focus.chargedHitDamage}: base of the damage a weapon hit adds when it spends a full Focus; a fist adds none
  */
 public record CeTuning(
     int armorFreePoints,

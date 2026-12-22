@@ -37,7 +37,7 @@ class FocusHoldTest {
 
     @Test
     void aFocusThatGrewByAnyOtherWayStartsTheHoldToo() {
-        // For example /sorcery set focus: nobody calls charged(), the higher value is enough.
+        // For example /sorcery energy focus: nobody calls charged(), the higher value is enough.
         FocusHold hold = new FocusHold();
         hold.ticksSinceCharged(0.2F, 1000L);
         assertEquals(0L, hold.ticksSinceCharged(1.0F, 1500L));

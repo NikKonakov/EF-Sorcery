@@ -12,20 +12,20 @@ import org.junit.jupiter.api.Test;
 /** The sentences the fight log's file gets about Divergent Fist say what a tester needs to know. */
 class DivergentFistTextTest {
 
-    private static final Tuning DEFAULTS = new Tuning(0.9F, 1.0F, 0.2F, 4.0F, 1.0F, 0.8F, 5, 60);
+    private static final Tuning DEFAULTS = new Tuning(0.9F, 1.0F, 0.5F, com.sorcery.epicfightsorcery.config.BalanceProfile.BALANCED.defaults(), 1.0F, 0.8F, 5, 60);
 
     @Test
     void aFocusThatIsTooLowSaysHowMuchWasThereAndHowMuchIsNeeded() {
         Plan plan = DivergentFistRules.planHit(TechniqueStage.SPARK, 0.5F, true, false, DEFAULTS);
         assertEquals(
-            "Divergent Fist did not fire: the Focus was at 50%, the stage spark needs 90%. The hit was a plain charged hit.",
+            "Divergent Fist did not fire: the Focus was at 50%, the stage spark needs 90%. The hit took nothing from the Focus.",
             DivergentFistText.notFired(plan, TechniqueStage.SPARK, 0.5F));
     }
 
     @Test
     void aPlayerWithNoStageIsToldHowToGetOne() {
         Plan plan = DivergentFistRules.planHit(TechniqueStage.NONE, 1.0F, true, false, DEFAULTS);
-        assertTrue(DivergentFistText.notFired(plan, TechniqueStage.NONE, 1.0F).contains("/sorcery set stage spark"));
+        assertTrue(DivergentFistText.notFired(plan, TechniqueStage.NONE, 1.0F).contains("/sorcery stage spark"));
     }
 
     @Test

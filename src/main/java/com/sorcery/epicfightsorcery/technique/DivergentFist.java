@@ -177,6 +177,10 @@ public final class DivergentFist {
         panel.section("Divergent Fist")
             // Counted at Spark only: the kills are one of the two ways to Control.
             .row("Kills by 2nd impact", data.getTechniqueKills() + " of " + tuning.controlTechniqueKills())
+            // What the second impacts of one full Focus deal together at this stage, before armor
+            // and the fighting style; it changes with the balance profile.
+            .row("Energy of a full Focus", oneDecimal(DivergentFistRules.energyDamage(data.getTechniqueStage(), tuning))
+                + " damage (" + SorceryConfig.profile().id() + ")")
             .fightRow("Impacts on their way", onTheirWay)
             .fightRow("Last impact", last);
     }
@@ -207,8 +211,8 @@ public final class DivergentFist {
         DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
         float focus = data.getFocus();
         if (target == null || target instanceof Player) {
-            // v0.1 is a fight against mobs: the technique does not fire on another player, and
-            // the hit stays the plain charged hit of milestone M2.
+            // v0.1 is a fight against mobs: the technique does not fire on another player. A
+            // weapon hit stays the plain charged hit of milestone M2; a fist hit keeps the Focus.
             return DivergentFistRules.planHit(TechniqueStage.NONE, focus, fist, false, tuning);
         }
 
@@ -369,7 +373,8 @@ public final class DivergentFist {
         DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
         float strength = CeModel.armorStrength(player.getArmorValue(), SorceryConfig.ceTuning());
         // The fighting style of the bare hands scales the impact (config section "style"); the default style does not.
-        float damage = FightingStyleEffects.impactDamage(player, DivergentFistRules.impactDamage(strength, tuning));
+        float damage = FightingStyleEffects.impactDamage(player,
+            DivergentFistRules.impactDamage(stage, focusSpent, strength, tuning));
         // Asked before the damage: a mob that is dead a moment later is no longer "being fought".
         boolean countsForFeats = FeatGrants.mayEarn(player) && FeatGrants.counts(player, target);
         // Absorption hearts (the yellow ones) are counted with the health: damage they soak up is damage dealt.

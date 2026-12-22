@@ -83,7 +83,7 @@ On Windows, run `gradlew.bat build` instead. Gradle downloads NeoForge, Minecraf
 | `./gradlew runGameTestServer` | Starts a dedicated server with no window, runs the GameTests and stops |
 | `python3 tools/ci/check_repo.py` | Reads the resource and data files for mistakes the build cannot see. Needs only Python 3.11 or newer; on Windows `python tools\ci\check_repo.py` |
 
-All version numbers live in `gradle.properties`. The dev runtime also includes a few performance mods (Sodium, Lithium, FerriteCore and others) to make testing smoother, and a target dummy mod (MmmMmmMmmMmm, with Moonlight Lib) to test attacks on; the addon itself depends only on Epic Fight.
+All version numbers live in `gradle.properties`. The dev runtime also includes a few performance mods (Sodium, Lithium, FerriteCore and others) to make testing smoother, a target dummy mod (MmmMmmMmmMmm, with Moonlight Lib) to test attacks on, and Floating Damage Indicators, which shows the damage next to the mob; the addon itself depends only on Epic Fight.
 
 ## Project layout
 
@@ -93,16 +93,29 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── SorcerySkillSlots.java       # custom Epic Fight skill slots
 ├── SorcerySkillCategories.java  # custom Epic Fight skill categories
 ├── SorceryPlayerDataSetup.java  # registers player data, config and the command
+├── SorceryFightSetup.java       # registers the fight rules: cursed energy, combat, feats, the technique
 ├── data/                        # player data: path, cursed energy, progress, meters
-├── network/                     # the packet that sends player data to clients
-├── config/                      # every tunable number (server config)
-├── command/                     # the /sorcery admin and debug command
+├── network/                     # the packets that send player data to clients
+├── config/                      # every tunable number (server config) and the balance profiles
+├── command/                     # the /sorcery command: stage, melee, energy, feats, stats, path, config
+├── ce/                          # cursed energy and the Focus: gain, charge, hold, the charged hit
+├── combat/                      # what counts as a real fight; stuns
+├── feat/                        # feats: the registry and how one is earned
+├── technique/                   # Divergent Fist: when it fires and its second impact
+├── fist/                        # a Sorcerer's bare hands and the fighting styles
+├── cemoves/                     # CE Guard and the bare-hand guard
+├── stance/                      # the battle-mode stance
+├── dummy/                       # the training dummy of the development run
+├── testui/                      # debug mode and the test panel's rows (server side)
+├── fightlog/                    # the fight log: what a fight did, on the HUD and in a file, debug mode only
+├── mixin/                       # the few changes made inside Epic Fight's own classes
 ├── book/                        # the Sorcery book: path choice rule, what the tabs show
 ├── item/                        # the Cursed Relic
 ├── entity/                      # the Cursed mobs
 ├── world/                       # natural spawning of Cursed mobs, set-up of milestone M5
 ├── awakening/                   # the awakening kill and Reinforcement
-├── client/                      # client-only code: book screen, mob renderers, /sorceryview
+├── client/                      # client-only code: book screen, mob renderers, HUD (hud/), test panel,
+│                                #   fight log and the F7 screen (testui/), the settings screen of /sorcery config
 ├── gametest/                    # tests that run inside a dedicated server (./gradlew runGameTestServer)
 └── registry/                    # animations, movesets, item presets, attachments, items, entities, tags
 src/test/java/                   # unit tests, run by ./gradlew build

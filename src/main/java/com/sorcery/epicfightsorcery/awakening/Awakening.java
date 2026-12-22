@@ -79,7 +79,7 @@ public final class Awakening {
     }
 
     private static void awaken(ServerPlayer player) {
-        // The same call the book's path choice and /sorcery set path use: path Sorcerer plus
+        // The same call the book's path choice and /sorcery path use: path Sorcerer plus
         // Reinforcement. The player data sends the change to clients on the next tick.
         SorceryPlayers.get(player).awaken();
         // A Sorcerer starts with the reserve of cursed energy (step 2.4). After a relic it is

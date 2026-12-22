@@ -13,7 +13,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * <ul>
  *   <li>{@link #earn}: for the code that notices a feat's moment in a fight. It applies the
  *       rules every feat shares before it grants.</li>
- *   <li>{@link #grant}: for {@code /sorcery feat grant}, which skips those rules on purpose.</li>
+ *   <li>{@link #grant}: for {@code /sorcery feats grant}, which skips those rules on purpose.</li>
  * </ul>
  * Either way a feat is granted once per player, opens its step or stage, sets the book's "!"
  * and tells the player: a toast, a title in the middle of the screen and a line in the chat

@@ -7,7 +7,9 @@ import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -33,17 +35,24 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class SorceryConfig {
     private SorceryConfig() {}
 
-    /** The balance profile. Only {@link #PVE} has values in v0.1; the PvP slot exists and is empty. */
-    public enum BalanceProfile {
-        PVE,
-        PVP
-    }
+    /** The config file's name in the "config" folder of the game or the server. */
+    public static final String FILE_NAME = "epicfight_sorcery-server.toml";
 
-    /** Every value in the order it was defined, for {@code /sorcery config} and for the tests. */
+    /** Every value in the order it was defined, for the tests. */
     private static final List<ModConfigSpec.ConfigValue<?>> ALL = new ArrayList<>();
 
     // ---- balance ----
     public static final ModConfigSpec.EnumValue<BalanceProfile> BALANCE_PROFILE;
+    /**
+     * The numbers of every profile, in the order of {@link BalanceProfile#values()}: one config
+     * section each. Read them through {@link #profileNumbers}.
+     */
+    private static final Map<BalanceProfile, ProfileKeys> PROFILE_KEYS = new EnumMap<>(BalanceProfile.class);
+
+    /** The six config values of one profile. */
+    private record ProfileKeys(ModConfigSpec.DoubleValue energyLag, ModConfigSpec.DoubleValue energyEcho,
+                               ModConfigSpec.DoubleValue energyRhythm, ModConfigSpec.DoubleValue energyMastery,
+                               ModConfigSpec.DoubleValue ceGainOnHitDealt, ModConfigSpec.DoubleValue ceGainOnHitTaken) {}
 
     // ---- armor: the price of being a Sorcerer ----
     public static final ModConfigSpec.IntValue ARMOR_FREE_POINTS;
@@ -51,8 +60,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue ARMOR_MAX_PENALTY;
 
     // ---- ce: where cursed energy comes from ----
-    public static final ModConfigSpec.DoubleValue CE_GAIN_ON_HIT_DEALT;
-    public static final ModConfigSpec.DoubleValue CE_GAIN_ON_HIT_TAKEN;
+    // ce.gainOnHitDealt and ce.gainOnHitTaken moved into the profiles (section "profile") on 2026-12-22.
     public static final ModConfigSpec.DoubleValue CE_REGEN_OUT_OF_COMBAT;
     public static final ModConfigSpec.DoubleValue CE_REGEN_TO_RESERVE;
     public static final ModConfigSpec.DoubleValue CE_CAPACITY;
@@ -105,7 +113,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue DIVERGENT_DELAY_SECONDS;
     // The four keys below were added with the first two ladder stages (steps 3.2, 3.3 and 6.3);
     // they are not in the design doc's key list yet.
-    public static final ModConfigSpec.DoubleValue DIVERGENT_IMPACT_DAMAGE;
+    // divergent.impactDamage moved into the profiles as energyDamage per step on 2026-12-22.
     public static final ModConfigSpec.DoubleValue DIVERGENT_STUN_SECONDS;
     public static final ModConfigSpec.DoubleValue DIVERGENT_SPARK_MIN_FOCUS;
     public static final ModConfigSpec.DoubleValue DIVERGENT_SPARK_FOCUS_COST;
@@ -173,8 +181,37 @@ public final class SorceryConfig {
 
         builder.push("balance");
         BALANCE_PROFILE = track(builder
-            .comment("Which set of balance values is used. Only PVE has values in v0.1.")
-            .defineEnum("profile", BalanceProfile.PVE));
+            .comment("Which set of balance values the whole world uses: BALANCED (the default) or CANON (close to the anime:",
+                "the energy hits harder and comes back faster). The numbers of each are in the section 'profile' below.",
+                "Change it in game with /sorcery config. A value from an older file, such as PVE,",
+                "is replaced by BALANCED when the file is read.")
+            .defineEnum("profile", BalanceProfile.BALANCED));
+        builder.pop();
+
+        builder.comment("The numbers of each balance profile. Only the profile named by balance.profile is used.",
+            "energyDamage: the damage of the second impacts that one full Focus pays for, added up, before armor.",
+            "A step that splits a full Focus over several impacts splits this damage the same way.",
+            "Until the step ladder is built, the stage Spark uses Lag's number and Control uses Echo's.",
+            "All of these are calculated first guesses; nobody has measured them in game.").push("profile");
+        for (BalanceProfile profile : BalanceProfile.values()) {
+            BalanceProfile.Numbers defaults = profile.defaults();
+            builder.push(profile.id());
+            PROFILE_KEYS.put(profile, new ProfileKeys(
+                track(builder.comment("Energy damage per full Focus at the step Lag (one impact).")
+                    .defineInRange("energyDamageLag", defaults.energyLag(), 0.0, 1000.0)),
+                track(builder.comment("Energy damage per full Focus at the step Echo (two impacts).")
+                    .defineInRange("energyDamageEcho", defaults.energyEcho(), 0.0, 1000.0)),
+                track(builder.comment("Energy damage per full Focus at the step Rhythm (three impacts). Not used before the step ladder is built.")
+                    .defineInRange("energyDamageRhythm", defaults.energyRhythm(), 0.0, 1000.0)),
+                track(builder.comment("Energy damage per full Focus at the step Mastery (four impacts). Not used before the step ladder is built.")
+                    .defineInRange("energyDamageMastery", defaults.energyMastery(), 0.0, 1000.0)),
+                track(builder.comment("Cursed energy gained per point of damage a melee hit deals. Keep it low enough that the punches",
+                        "one full Focus pays for give back less than the Focus cost (focus.ceCostFull), or energy never runs out.")
+                    .defineInRange("ceGainOnHitDealt", defaults.ceGainOnHitDealt(), 0.0, 1000.0)),
+                track(builder.comment("Cursed energy gained per point of damage taken. Keep it below ceGainOnHitDealt.")
+                    .defineInRange("ceGainOnHitTaken", defaults.ceGainOnHitTaken(), 0.0, 1000.0))));
+            builder.pop();
+        }
         builder.pop();
 
         builder.comment("Cursed energy weakens in armor heavier than leather.").push("armor");
@@ -190,12 +227,6 @@ public final class SorceryConfig {
         builder.pop();
 
         builder.comment("Where cursed energy comes from.").push("ce");
-        CE_GAIN_ON_HIT_DEALT = track(builder
-            .comment("Cursed energy gained per point of damage dealt. Playtest value: first guess.")
-            .defineInRange("gainOnHitDealt", 1.0, 0.0, 1000.0));
-        CE_GAIN_ON_HIT_TAKEN = track(builder
-            .comment("Cursed energy gained per point of damage taken. Keep it below gainOnHitDealt. Playtest value: first guess.")
-            .defineInRange("gainOnHitTaken", 0.5, 0.0, 1000.0));
         CE_REGEN_OUT_OF_COMBAT = track(builder
             .comment("Cursed energy regenerated per second out of combat, from ce.reserve up to ce.capacity: the slow part.",
                 "Slow on purpose, so that leaving a fight or waiting before one to fill the pool is not worth the time.",
@@ -245,10 +276,10 @@ public final class SorceryConfig {
                 "0 makes charging free. Not in the design doc. Playtest value: first guess.")
             .defineInRange("ceCostFull", 20.0, 0.0, 100000.0));
         FOCUS_CHARGED_HIT_DAMAGE = track(builder
-            .comment("Damage a bare-fist hit adds when it spends a full Focus. A part-full Focus adds that part of it.",
-                "It is added, not multiplied: a bare fist deals only a few points of damage, so doubling it would hardly show.",
-                "It was 8 before reinforcement.fistDamageBonus made every fist hit of a Sorcerer stronger. With 6, a fully",
-                "charged punch still hits about as hard as a diamond sword. Not in the design doc. Playtest value: first guess.")
+            .comment("The base of the damage a weapon hit adds when it spends a full Focus: this number times weapon.efficiency",
+                "(6 x 0.6 = 3.6 with the defaults). A part-full Focus adds that part of it.",
+                "A fist hit adds nothing from the Focus since 2026-12-22: the energy of a fist arrives a moment later, as",
+                "the second impact of Divergent Fist (section 'profile'). Not in the design doc. Playtest value: first guess.")
             .defineInRange("chargedHitDamage", 6.0, 0.0, 1000.0));
         FOCUS_BATTLE_MODE_CHARGE = track(builder
             .comment("How full the Focus is made by the stance a Sorcerer takes on entering Epic Fight's battle mode, from 0 to 1.",
@@ -294,7 +325,7 @@ public final class SorceryConfig {
 
         builder.comment("A weapon infused with cursed energy, compared with fists.").push("weapon");
         WEAPON_EFFICIENCY = track(builder
-            .comment("Share of focus.chargedHitDamage a weapon adds on a charged hit (1.0 = as much as a fist). Playtest value: first guess.")
+            .comment("Share of focus.chargedHitDamage a weapon adds on a charged hit (1.0 = all of it). Playtest value: first guess.")
             .defineInRange("efficiency", 0.6, 0.0, 1.0));
         WEAPON_EXTRA_DURABILITY_LOSS = track(builder
             .comment("Extra durability a weapon loses on a charged hit. Playtest value: first guess.")
@@ -370,11 +401,6 @@ public final class SorceryConfig {
                 "together with the punch in play, because a punch stuns for about that long by itself.",
                 "The key was delaySeconds until then; the new name makes an old config file take the new default.")
             .defineInRange("impactDelaySeconds", 1.0, 0.05, 10.0));
-        DIVERGENT_IMPACT_DAMAGE = track(builder
-            .comment("Damage of the second impact, the same at every stage. Armor heavier than leather weakens it.",
-                "4 is two hearts: the technique is about the stun, the charged hit is about damage.",
-                "Not in the design doc. Playtest value: first guess.")
-            .defineInRange("impactDamage", 4.0, 0.0, 1000.0));
         DIVERGENT_STUN_SECONDS = track(builder
             .comment("Seconds the second impact stuns its target (an Epic Fight short stun). 0 = no stun.",
                 "The stun is what the technique is for (the author, Dec 21). 0.8 s is about as long as Epic Fight's own",
@@ -391,22 +417,23 @@ public final class SorceryConfig {
                 "the author's rule of Dec 20 ('the whole force of the blow'). A lower value leaves the rest in the Focus;",
                 "what is left fires again only once it is back at sparkMinFocus.",
                 "In cursed energy: a full Focus costs focus.ceCostFull to charge, so with the defaults a technique costs",
-                "20 cursed energy at Spark and 4 at Control.")
+                "20 cursed energy at Spark and 10 at Control.")
             .defineInRange("sparkFocusCost", 1.0, 0.01, 1.0));
         DIVERGENT_CONTROL_FOCUS_COST = track(builder
-            .comment("Control stage: the share of the Focus one technique costs. 0.2 = a fifth, so a full Focus holds five.",
-                "A charged Focus keeps its level for focus.holdSeconds, so all five can be used in that time; after it the",
+            .comment("Control stage: the share of the Focus one technique costs. 0.5 = half, so a full Focus holds two.",
+                "A charged Focus keeps its level for focus.holdSeconds, so both can be used in that time; after it the",
                 "leak (focus.leakPerSecond) takes the last one unless Charge is held between hits.",
-                "A fist hit with at least this much in the Focus fires the technique and takes only this share.",
-                "Not in the design doc; 20% is the author's example of Dec 20.")
-            .defineInRange("controlFocusCost", 0.2, 0.01, 1.0));
+                "A fist hit with at least this much in the Focus fires the technique and takes only this share; with",
+                "less, the hit takes nothing. It was 0.2 (the author's example of Dec 20) until the plan he approved on",
+                "Dec 21 gave Control the two impacts of the step Echo.")
+            .defineInRange("controlFocusCost", 0.5, 0.01, 1.0));
         builder.pop();
 
-        builder.comment("Bare-hand fighting styles of a Sorcerer: /sorcery set style <divergent|itadori|todo|mahito>.",
+        builder.comment("Bare-hand fighting styles of a Sorcerer: /sorcery melee <divergent|itadori|todo|mahito>.",
             "Each style has three multipliers; 1.0 changes nothing. The style 'divergent' is the baseline and has none.",
             "attackSpeed: how fast the bare hands swing (only clips that follow attack speed change).",
-            "fistDamage: the whole damage of a bare-fist hit: the fist, Reinforcement's bonus and what a charged Focus adds.",
-            "impactDamage: the damage of Divergent Fist's second impact (divergent.impactDamage).",
+            "fistDamage: the whole damage of a bare-fist hit: the fist and Reinforcement's bonus.",
+            "impactDamage: the damage of Divergent Fist's second impact (the energy damage of the balance profile).",
             "Every style, 'divergent' too, also sets what the LAST hit of its ground combo does to the target:",
             "finisherStunSeconds: how long the target can do nothing after that hit. 0 = the style sets no stun and the",
             "  clip's own Epic Fight stun stays (about a third of a second for today's punches).",
@@ -531,6 +558,39 @@ public final class SorceryConfig {
         SPEC = builder.build();
     }
 
+    /** The balance profile the world uses right now ({@code balance.profile}). Call it only while a world is running. */
+    public static BalanceProfile profile() {
+        return BALANCE_PROFILE.get();
+    }
+
+    /**
+     * The numbers of one profile as the config has them right now. Call it only while a world
+     * is running.
+     */
+    public static BalanceProfile.Numbers profileNumbers(BalanceProfile profile) {
+        ProfileKeys keys = PROFILE_KEYS.get(profile);
+        return new BalanceProfile.Numbers(
+            keys.energyLag().get().floatValue(),
+            keys.energyEcho().get().floatValue(),
+            keys.energyRhythm().get().floatValue(),
+            keys.energyMastery().get().floatValue(),
+            keys.ceGainOnHitDealt().get().floatValue(),
+            keys.ceGainOnHitTaken().get().floatValue());
+    }
+
+    /**
+     * Makes another profile the one in use, at once and for everyone: the next hit already
+     * uses its numbers. The choice is not written to the config file; {@link #saveProfile} does that.
+     */
+    public static void useProfile(BalanceProfile profile) {
+        BALANCE_PROFILE.set(profile);
+    }
+
+    /** Writes the profile in use to the config file, so it is still in use after a restart. */
+    public static void saveProfile() {
+        BALANCE_PROFILE.save();
+    }
+
     /**
      * The cursed energy numbers as plain values, for {@link com.sorcery.epicfightsorcery.ce.CeModel}.
      * Like every {@code get()}, call it only while a world is running. It reads the values the
@@ -541,8 +601,9 @@ public final class SorceryConfig {
             ARMOR_FREE_POINTS.get(),
             ARMOR_FULL_PENALTY_POINTS.get(),
             ARMOR_MAX_PENALTY.get().floatValue(),
-            CE_GAIN_ON_HIT_DEALT.get().floatValue(),
-            CE_GAIN_ON_HIT_TAKEN.get().floatValue(),
+            // Both come from the profile in use.
+            profileNumbers(profile()).ceGainOnHitDealt(),
+            profileNumbers(profile()).ceGainOnHitTaken(),
             CE_REGEN_OUT_OF_COMBAT.get().floatValue(),
             CE_REGEN_TO_RESERVE.get().floatValue(),
             CE_CAPACITY.get().floatValue(),
@@ -573,7 +634,7 @@ public final class SorceryConfig {
             DIVERGENT_SPARK_MIN_FOCUS.get().floatValue(),
             DIVERGENT_SPARK_FOCUS_COST.get().floatValue(),
             DIVERGENT_CONTROL_FOCUS_COST.get().floatValue(),
-            DIVERGENT_IMPACT_DAMAGE.get().floatValue(),
+            profileNumbers(profile()),
             DIVERGENT_DELAY_SECONDS.get().floatValue(),
             DIVERGENT_STUN_SECONDS.get().floatValue(),
             LADDER_CONTROL_SPARK_KILLS.get(),

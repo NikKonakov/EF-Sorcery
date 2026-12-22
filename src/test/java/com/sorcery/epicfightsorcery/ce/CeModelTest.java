@@ -170,7 +170,7 @@ class CeModelTest {
 
     @Test
     void aGainNeverLowersCursedEnergyThatIsAlreadyAboveTheCapacity() {
-        // An admin can set any amount with /sorcery set ce. A hit must not take it away.
+        // An admin can set any amount with /sorcery energy. A hit must not take it away.
         assertEquals(500.0F, CeModel.add(500.0F, 6.0F, DEFAULTS), CLOSE);
     }
 
@@ -601,9 +601,11 @@ class CeModelTest {
     }
 
     @Test
-    void aChargedFistHitGetsTheFullBonusAndPaysNothingMore() {
+    void aChargedFistHitAddsNothingToThePunchAndPaysNothingMore() {
+        // Since 2026-12-22 the energy of a fist arrives as the second impact of Divergent Fist
+        // (DivergentFistRulesTest); the punch itself stays a plain punch. It was +6 before.
         CeModel.ChargedHit fist = hit(1.0F, 50.0F, CeModel.Carrier.FIST);
-        assertEquals(6.0F, fist.extraDamage(), CLOSE);
+        assertEquals(0.0F, fist.extraDamage(), 0.0F);
         assertEquals(50.0F, fist.cursedEnergy(), 0.0F);
         assertEquals(0, fist.extraDurabilityLoss());
     }
@@ -611,7 +613,7 @@ class CeModelTest {
     @Test
     void aChargedWeaponHitIsWeakerCostsMoreAndWearsTheWeapon() {
         CeModel.ChargedHit sword = hit(1.0F, 50.0F, CeModel.Carrier.WEAPON);
-        // 60% of the fist's +6.
+        // 60% of focus.chargedHitDamage, 6: the same +3.6 as before the fist's charge moved away.
         assertEquals(3.6F, sword.extraDamage(), CLOSE);
         // The full Focus cost 20 when it was charged; the weapon takes half of that again.
         assertEquals(40.0F, sword.cursedEnergy(), CLOSE);
@@ -628,12 +630,13 @@ class CeModelTest {
     }
 
     @Test
-    void aWeaponIsNeverBetterThanAFistWhateverTheFocusHolds() {
+    void aWeaponNeverCostsLessCursedEnergyThanAFistWhateverTheFocusHolds() {
         for (float focus = 0.0F; focus <= 1.0F; focus += 0.125F) {
             CeModel.ChargedHit fist = hit(focus, 100.0F, CeModel.Carrier.FIST);
             CeModel.ChargedHit sword = hit(focus, 100.0F, CeModel.Carrier.WEAPON);
             CeModel.ChargedHit unbreakable = hit(focus, 100.0F, CeModel.Carrier.UNBREAKABLE_WEAPON);
-            assertTrue(sword.extraDamage() <= fist.extraDamage(), "a sword hit harder than a fist at Focus " + focus);
+            // The damage is no longer compared: the fist's energy is the second impact, not a bonus on the punch.
+            assertEquals(0.0F, fist.extraDamage(), 0.0F, "a fist got damage from the Focus at " + focus);
             assertTrue(sword.cursedEnergy() <= fist.cursedEnergy(), "a sword was cheaper than a fist at Focus " + focus);
             assertTrue(unbreakable.cursedEnergy() <= sword.cursedEnergy(), "an unbreakable weapon was cheaper at Focus " + focus);
         }

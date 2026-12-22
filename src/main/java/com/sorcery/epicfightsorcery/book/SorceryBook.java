@@ -42,7 +42,7 @@ public final class SorceryBook {
         }
         if (payload.path() == SorceryPath.SORCERER) {
             // "Starts awakened": path Sorcerer plus Reinforcement, no technique stage yet. The
-            // same call the relic awakening and /sorcery set path sorcerer use.
+            // same call the relic awakening and /sorcery path sorcerer use.
             data.awaken();
             // A Sorcerer starts with the reserve of cursed energy, also one who never ate a relic (step 2.4).
             CursedEnergy.fillToReserve(player);

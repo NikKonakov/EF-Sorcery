@@ -314,7 +314,7 @@ public final class FocusCharge {
 
     /**
      * Seconds the player's Focus still keeps its level before the leak starts; 0 when it is
-     * leaking already or empty. For {@code /sorcery inspect}.
+     * leaking already or empty. For {@code /sorcery stats}.
      */
     public static float holdSecondsLeft(ServerPlayer player) {
         float focus = SorceryPlayers.get(player).getFocus();
@@ -373,22 +373,24 @@ public final class FocusCharge {
     }
 
     /**
-     * The charged hit with no target named: it spends the whole Focus, whatever the technique
-     * stage. Tests of the plain charged hit use it. Game code calls the version below.
+     * The charged hit with no target named, so the technique cannot fire: a weapon spends the
+     * whole Focus, a fist keeps it. Tests of the plain charged hit use it. Game code calls the
+     * version below.
      */
     public static float spendOnHit(ServerPlayer player, ItemStack usedItem) {
         return spendOnHit(player, null, usedItem);
     }
 
     /**
-     * Spends the Focus on one hit and says how much damage that adds. A fist gets
-     * the most out of it. A weapon gets less, takes extra cursed energy from the pool and wears
-     * faster; a weapon that cannot wear pays more cursed energy instead (step 2.7).
+     * Spends the Focus on one hit and says how much damage that adds to the hit itself.
      * <p>
-     * How much of the Focus the hit takes is decided by the technique (steps 3.2, 3.3 and 6.3):
-     * the whole Focus, except for a Sorcerer at the Control stage, whose fist hit takes only
-     * the price of one Divergent Fist. The damage added here is always for the share that was
-     * spent.
+     * A weapon turns the whole Focus into extra damage, takes extra cursed energy from the pool
+     * and wears faster; a weapon that cannot wear pays more cursed energy instead (step 2.7).
+     * <p>
+     * A fist adds nothing to the punch. Its charge is the second impact of Divergent Fist, so
+     * the technique decides how much of the Focus the punch takes (steps 3.2 and 3.3): the price
+     * of the stage when it fires, and nothing at all when it does not. A punch that fires
+     * nothing keeps the Focus: there is no bonus left to burn it for.
      *
      * @param target   the entity being hit, or null when there is none (see the version above)
      * @param usedItem the item the hit is made with; {@code ItemStack.EMPTY} for a bare hand
@@ -406,7 +408,9 @@ public final class FocusCharge {
         DivergentFistRules.Plan plan = DivergentFist.planHit(player, target, carrier == CeModel.Carrier.FIST);
         float focusSpent = plan.focusSpent();
         if (!(focusSpent > 0.0F)) {
-            // Another mob of a swing on which the technique already fired: nothing is taken.
+            // A fist hit on which the technique does not fire (no stage, too little Focus,
+            // another player as the target), or another mob of a swing on which it already
+            // fired: nothing is taken.
             return 0.0F;
         }
         CeModel.ChargedHit hit = CeModel.chargedHit(

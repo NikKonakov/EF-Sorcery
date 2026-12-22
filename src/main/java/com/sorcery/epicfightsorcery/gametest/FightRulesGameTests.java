@@ -18,6 +18,7 @@ import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -236,8 +237,9 @@ public final class FightRulesGameTests {
 
     /**
      * The Focus in a running server (step 2.6): holding the Charge key fills it from the
-     * cursed energy pool, a Human cannot charge, a Focus left alone leaks, and one hit spends
-     * all of it for the added damage the config gives.
+     * cursed energy pool, a Human cannot charge, a Focus left alone leaks, a fist hit that
+     * fires no technique keeps it (plan decision 1.12), and one weapon hit spends all of it for
+     * the added damage the config gives.
      * <p>
      * No key is pressed and no punch is thrown: the test calls the same methods the key packet,
      * the player tick and Epic Fight's hook call. That the key reaches the server and that the
@@ -294,14 +296,25 @@ public final class FightRulesGameTests {
         helper.assertTrue(Math.abs(data.getFocus() - afterLeak) < 0.0001F,
             "after one second a full Focus is " + data.getFocus() + ", expected " + afterLeak);
 
-        // One hit spends everything. The stand-in player wears no armor and holds nothing.
+        // A fist hit with no technique to fire (this hit names no target): the punch gets nothing
+        // from the Focus, and the Focus is kept. The charge of a fist is the second impact.
         data.setFocus(1.0F);
-        float added = FocusCharge.spendOnHit(player, ItemStack.EMPTY);
-        float expected = tuning.chargedHitDamage();
+        float addedToFist = FocusCharge.spendOnHit(player, ItemStack.EMPTY);
+        helper.assertTrue(addedToFist == 0.0F, "a full Focus adds " + addedToFist + " damage to a fist hit, expected none");
+        helper.assertTrue(data.getFocus() == 1.0F, "a fist hit that fired nothing took from the Focus: " + data.getFocus());
+
+        // One weapon hit spends everything, for the weapon's share of focus.chargedHitDamage.
+        // The stand-in player wears no armor, and the pool can pay the weapon's extra cost.
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        player.setItemInHand(InteractionHand.MAIN_HAND, sword);
+        data.setCursedEnergy(tuning.capacity());
+        float added = FocusCharge.spendOnHit(player, sword);
+        float expected = tuning.chargedHitDamage() * SorceryConfig.weaponTuning().efficiency();
         helper.assertTrue(Math.abs(added - expected) < 0.0001F,
-            "a full Focus adds " + added + " damage to a fist hit, expected " + expected);
-        helper.assertTrue(data.getFocus() == 0.0F, "the Focus is not empty after the charged hit");
-        helper.assertTrue(FocusCharge.spendOnHit(player, ItemStack.EMPTY) == 0.0F, "an empty Focus made a hit stronger");
+            "a full Focus adds " + added + " damage to a sword hit, expected " + expected);
+        helper.assertTrue(data.getFocus() == 0.0F, "the Focus is not empty after the charged sword hit");
+        helper.assertTrue(FocusCharge.spendOnHit(player, sword) == 0.0F, "an empty Focus made a hit stronger");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
         data.reset();
         helper.succeed();
@@ -309,9 +322,10 @@ public final class FightRulesGameTests {
 
     /**
      * Fists stay the best carrier of cursed energy (step 2.7), with real items in a running
-     * server: Epic Fight tells a sword from a fist, a charged sword hit is weaker than a fist
-     * hit, costs extra cursed energy and wears the sword, and an unbreakable sword pays in
-     * cursed energy instead.
+     * server: Epic Fight tells a sword from a fist, a charged sword hit adds less than the
+     * second impact the same Focus gives a fist, costs extra cursed energy and wears the sword,
+     * and an unbreakable sword pays in cursed energy instead. The sword's own numbers are the
+     * ones from before the charge left the fist (plan decision 1.3).
      * <p>
      * No punch is thrown: the test calls the method Epic Fight's hook calls, with the item the
      * stand-in player holds.
@@ -341,11 +355,14 @@ public final class FightRulesGameTests {
         data.awaken();
         float pool = tuning.capacity();
 
-        // A fist: the full bonus, nothing more to pay.
+        // A fist: nothing on the punch itself and nothing more to pay. What the full Focus is
+        // worth to a fist is its second impact, here at the first stage, with no armor.
         data.setFocus(1.0F);
         data.setCursedEnergy(pool);
-        float fist = FocusCharge.spendOnHit(player, ItemStack.EMPTY);
+        float onThePunch = FocusCharge.spendOnHit(player, ItemStack.EMPTY);
+        helper.assertTrue(onThePunch == 0.0F, "a charged fist hit added " + onThePunch + " damage to the punch itself");
         helper.assertTrue(data.getCursedEnergy() == pool, "a charged fist hit took cursed energy from the pool");
+        float fist = DivergentFistRules.impactDamage(TechniqueStage.SPARK, 1.0F, 1.0F, SorceryConfig.divergentTuning());
 
         // A sword in the main hand.
         player.setItemInHand(InteractionHand.MAIN_HAND, sword);
@@ -353,8 +370,13 @@ public final class FightRulesGameTests {
         data.setCursedEnergy(pool);
         float withSword = FocusCharge.spendOnHit(player, sword);
         float swordPaid = pool - data.getCursedEnergy();
-        if (weapon.efficiency() < 1.0F && tuning.chargedHitDamage() > 0.0F) {
-            helper.assertTrue(withSword < fist, "a charged sword hit adds " + withSword + " damage, not less than a fist hit (" + fist + ")");
+        float expectedWithSword = tuning.chargedHitDamage() * weapon.efficiency();
+        helper.assertTrue(Math.abs(withSword - expectedWithSword) < 0.001F,
+            "a charged sword hit adds " + withSword + " damage, expected " + expectedWithSword + " as before");
+        // Holds with the default numbers (3.6 against 6); an edited config may turn it round.
+        if (weapon.efficiency() < 1.0F && tuning.chargedHitDamage() > 0.0F && fist >= tuning.chargedHitDamage()) {
+            helper.assertTrue(withSword < fist,
+                "a charged sword hit adds " + withSword + " damage, not less than the second impact of a fist (" + fist + ")");
         }
         helper.assertTrue(withSword >= 0.0F, "a charged sword hit is weaker than an ordinary hit");
         float expectedPaid = tuning.ceCostOfFullFocus() * weapon.extraCeCost();

@@ -29,12 +29,12 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * does not edit this class.
  * <p>
  * Every row is read from the class that owns the value, with the same calls
- * {@code /sorcery inspect} makes. Names and values are short and plain on purpose: the panel is
+ * {@code /sorcery stats} makes. Names and values are short and plain on purpose: the panel is
  * read in the middle of a fight, and every letter makes it wider.
  * <p>
  * Left out on purpose: the config values (they do not change while playing;
  * {@code /sorcery config} lists them), the names of the feats (the panel shows how many;
- * {@code /sorcery inspect} names them), and anything about other players or mobs.
+ * {@code /sorcery stats} names them), and anything about other players or mobs.
  */
 final class CoreTestPanelRows {
     private CoreTestPanelRows() {}
@@ -103,7 +103,10 @@ final class CoreTestPanelRows {
             .row("Reserve", oneDecimal(CeModel.reserveOf(true, data.hasEatenRelic(), tuning)))
             .row("Armor", player.getArmorValue() + ", CE works x"
                 + twoDecimals(CeModel.armorStrength(player.getArmorValue(), tuning)))
-            .fightRow("In combat", inCombat);
+            .fightRow("In combat", inCombat)
+            // One profile for the whole world; these two numbers come from it.
+            .row("Balance profile", SorceryConfig.profile().id() + ": CE x" + twoDecimals(tuning.gainPerDamageDealt())
+                + " of damage dealt, x" + twoDecimals(tuning.gainPerDamageTaken()) + " of damage taken");
     }
 
     private static void focus(ServerPlayer player, TestPanel.Builder panel) {
@@ -145,9 +148,10 @@ final class CoreTestPanelRows {
             panel.fightRow("Hit", "none yet");
         } else {
             panel.fightRow("Hit", oneDecimal(hit.damage()) + " damage to " + hit.targetName() + ", " + secondsAgo(now, hit.gameTime()))
+                // A fist's charge adds nothing to the punch: it shows up under "Last impact".
                 .row("Charge", hit.charged()
-                    ? "Focus " + percent(hit.focusSpent()) + " spent, +" + oneDecimal(hit.extraDamage())
-                    : "not charged");
+                    ? "Focus " + percent(hit.focusSpent()) + " spent, +" + oneDecimal(hit.extraDamage()) + " on the hit"
+                    : "none spent");
             if (sorcerer) {
                 panel.row("CE from the hit", oneDecimal(hit.ceBefore()) + " -> " + oneDecimal(hit.ceAfter()));
             }

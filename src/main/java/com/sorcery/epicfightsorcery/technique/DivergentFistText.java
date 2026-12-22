@@ -22,10 +22,10 @@ public final class DivergentFistText {
             case FIRES -> PREFIX + " fires.";
             case EMPTY_FOCUS -> PREFIX + " did not fire: the Focus is empty.";
             case NOT_A_FIST -> PREFIX + " did not fire: the hit was made with a weapon, and it is a fist technique.";
-            case NO_STAGE -> PREFIX + " did not fire: no technique stage yet. A fist hit with a full Focus on a mob "
-                + "that is fighting you earns Spark; for a test use /sorcery set stage spark.";
+            case NO_STAGE -> PREFIX + " did not fire: no technique stage yet, so the hit took nothing from the Focus. "
+                + "A fist hit with a full Focus on a mob that is fighting you earns Spark; for a test use /sorcery stage spark.";
             case FOCUS_TOO_LOW -> PREFIX + " did not fire: the Focus was at " + percent(focus) + "%, the stage "
-                + stage.id() + " needs " + percent(plan.focusNeeded()) + "%. The hit was a plain charged hit.";
+                + stage.id() + " needs " + percent(plan.focusNeeded()) + "%. The hit took nothing from the Focus.";
             case ALREADY_FIRED -> PREFIX + ": another mob hit by the same swing. The technique fires once per swing; "
                 + "this hit took nothing from the Focus.";
         };
