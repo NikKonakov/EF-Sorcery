@@ -280,7 +280,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 | 7.3 | #9, #18, #20 | The feat list was the stand-in `book/BookFeats`; step 2.3 replaces it with the feat registry `feat/Feats.java` (question 20) |
 | 7.4 | #9, #18, #20 | The "!" icon shows the book key and cannot be clicked. Its corner is a constant, bottom right. Since #20 it shows from the first login (question 22). No Epic Fight menu button: Epic Fight has no API for one (`docs/checks.md` section 3). The inventory tab exists only in the survival inventory |
 
-- **Sorcery book item:** since the author's message of Dec 22 the book is also an item, `sorcery_book`, with the eye book texture (9.6 s eye cycle). A right click opens the same screen as the book key. How it is made is open question 7. The mod also has its own creative tab, `registry/SorceryCreativeTabs`, which shows every registered item by itself (branch `claude/creative-tab-and-book-item`).
+- **Sorcery book item:** since the author's message of Dec 22 the book is also an item, `sorcery_book`, with the eye book texture (9.6 s eye cycle). A right click outside battle mode opens the same screen as the book key; in battle mode that button guards. How it is made is open question 7. The mod also has its own creative tab, `registry/SorceryCreativeTabs`, which shows every registered item by itself ([#44](https://github.com/NikKonakov/EF-Sorcery/pull/44)).
 
 ## 12. M8 Playtest and release
 

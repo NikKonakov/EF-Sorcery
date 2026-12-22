@@ -11,6 +11,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 /**
  * The Sorcery Book as an item: a right click opens the same book screen as the book key.
@@ -19,9 +21,10 @@ import net.minecraft.world.level.Level;
  * who open the same book each see their own progress, and a lost book loses nothing. The key and
  * the inventory tab keep working without it.
  * <p>
- * In Epic Fight's battle mode the right mouse button is the guard, and for a Sorcerer who can
- * guard {@code client/GuardUseBlocker} cancels every item use. The book follows that rule too:
- * a guard must not put a screen in front of a fight.
+ * It opens only outside Epic Fight's battle mode, where the right mouse button is the guard: a
+ * guard must not put a screen in front of a fight. {@code client/GuardUseBlocker} already stops
+ * every item use of a Sorcerer who can guard; the check here covers everybody else, for example a
+ * Human who guards with a sword and holds the book in the other hand.
  */
 public class SorceryBookItem extends Item {
 
@@ -49,11 +52,21 @@ public class SorceryBookItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack book = player.getItemInHand(hand);
+        if (isInBattleMode(player)) {
+            // "pass" = this item did nothing with the click.
+            return InteractionResultHolder.pass(book);
+        }
         if (level.isClientSide()) {
             screenOpener.run();
         }
         player.awardStat(Stats.ITEM_USED.get(this));
         return InteractionResultHolder.sidedSuccess(book, level.isClientSide());
+    }
+
+    /** True while the player is in Epic Fight's battle mode. Both sides know it: Epic Fight syncs the mode. */
+    public static boolean isInBattleMode(Player player) {
+        PlayerPatch<?> patch = EpicFightCapabilities.getEntityPatch(player, PlayerPatch.class);
+        return patch != null && patch.isEpicFightMode();
     }
 
     /** The grey line under the item's name. {@code keybind} shows the key the player has set, not a fixed letter. */

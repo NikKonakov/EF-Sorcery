@@ -5,7 +5,7 @@
   "skill.epicfight_sorcery.category.sorcery_technique": "Sorcery Technique",
   "creative_tab.epicfight_sorcery.items": "Epic Fight: Sorcery",
   "item.epicfight_sorcery.sorcery_book": "Sorcery Book",
-  "item.epicfight_sorcery.sorcery_book.tooltip": "Right-click to open. The key %s opens it too, without the item.",
+  "item.epicfight_sorcery.sorcery_book.tooltip": "Right-click outside battle mode to open. The key %s opens it too, without the item.",
   "item.epicfight_sorcery.cursed_relic": "Cursed Relic",
   "item.epicfight_sorcery.cursed_relic.tooltip": "A Human can eat it, once. A Sorcerer cannot.",
 
@@ -26,6 +26,8 @@
   "screen.epicfight_sorcery.move_hud.panel": "Test panel",
   "message.epicfight_sorcery.move_hud_needs_debug": "The test UI is off. Switch it on with /sorcery debug on",
   "message.epicfight_sorcery.charged_hit": "Charged hit: %s damage, +%s from the Buffer (%s%% spent)",
+
+  "message.epicfight_sorcery.book_needs_vanilla_mode": "Leave battle mode (%s) to open the book, or press %s",
 
   "book.epicfight_sorcery.title": "Sorcery Book",
   "book.epicfight_sorcery.open_tooltip": "Sorcery Book (%s)",

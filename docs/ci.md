@@ -167,11 +167,11 @@ The panel's plain rules have unit tests: `TestPanelTest` (rows, what is cut and 
 
 The mod's items keep their GameTests in `gametest/ItemGameTests.java`:
 
-- `theModsTabHoldsEveryItem`: every registered item is in the mod's own creative tab, and still in its vanilla tab.
+- `theModsTabHoldsEveryItem`: every item the game lists for this mod is in the mod's own creative tab, and also in the vanilla tools, ingredients or spawn egg tab.
 - `aBookAndASpiderEyeMakeTheSorceryBook`: the running server accepted the recipe and the advancement that shows it in the recipe book.
-- `usingTheBookOnAServerKeepsIt`: a right click with the Sorcery Book on a dedicated server uses nothing up and does not crash. That the screen opens is a check in game.
+- `theBookIsUsedOnlyOutsideBattleMode`: the server's right-click code accepts the Sorcery Book outside Epic Fight's battle mode and keeps it, and passes in battle mode. That the screen opens is a check in game.
 
-A test that needs a player uses NeoForge's fake player (`testPlayer` in that class): a real server-side player object with no client behind it.
+A test that needs a player uses NeoForge's fake player (`testPlayer` in each of these classes): a real server-side player object with no client behind it.
 
 ## 7. AI review and other options
 
