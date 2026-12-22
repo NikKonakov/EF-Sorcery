@@ -4,8 +4,8 @@ package com.sorcery.epicfightsorcery.client.book;
  * How the ghost of a tab moves: it floats up and down, fades in and out slowly, and every few
  * seconds it tears into bands that slip sideways for a moment. No Minecraft classes.
  * <p>
- * A tear moves bands and gives them two coloured edges ({@link GhostTab}); it does not make them
- * brighter. The brightness changes slowly at all times, so nothing flashes.
+ * A tear moves bands and gives them two coloured edges ({@link GhostTab}).
+ * Apart from these edges the brightness changes slowly at all times, so the ghost does not flash.
  */
 final class GlitchMotion {
 

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.book.StyleNode.GoalView;
@@ -118,6 +119,13 @@ class StylePageTest {
         for (int i = 0; i < nodes.size(); i++) {
             assertEquals(i - 1, nodes.get(i).parent(), "step " + i);
         }
+    }
+
+    @Test
+    void aMisspeltLinkFailsAtOnce() {
+        List<BookStep> wrong = List.of(StepBuilder.step("lag").build(), StepBuilder.step("echo").after("lagg").build());
+
+        assertThrows(IllegalArgumentException.class, () -> StylePage.nodes(wrong, at(LAG, 0, 5, false)));
     }
 
     @Test

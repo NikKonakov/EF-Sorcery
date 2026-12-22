@@ -56,14 +56,17 @@ public final class StylePage {
         return List.copyOf(nodes);
     }
 
-    /** -1 for the start of the diagram, which comes after nothing. */
+    /** -1 for the start of the diagram, which comes after nothing. A misspelt id fails at once. */
     private static int placeOf(List<BookStep> ladder, String id) {
+        if (id.isEmpty()) {
+            return -1;
+        }
         for (int i = 0; i < ladder.size(); i++) {
             if (ladder.get(i).id().equals(id)) {
                 return i;
             }
         }
-        return -1;
+        throw new IllegalArgumentException("No step has the id \"" + id + "\"");
     }
 
     private static State stateOf(BookStep step, int place, int parent, int playerStep) {

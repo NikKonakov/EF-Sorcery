@@ -19,6 +19,10 @@ final class GhostTab {
     private static final int SPRITE_SIZE = 16;
     private static final int BAND = SPRITE_SIZE / GlitchMotion.BANDS;
 
+    /** Pixels along the outline from one gap to the next, and the length of a gap. */
+    private static final int GAP_EVERY = 22;
+    private static final int GAP = 8;
+
     /** The two colours a torn picture splits into. */
     private static final int LEFT_SHADE = 0x4FC3FF;
     private static final int RIGHT_SHADE = 0xE04FD8;
@@ -58,9 +62,9 @@ final class GhostTab {
         int width = BookTabButton.WIDTH;
         int height = BookTabButton.HEIGHT - 3; // it does not touch the page
         int around = 2 * (width + height);
-        int shift = (int) (millis / 90 % around);
+        int shift = (int) (millis / 90 % GAP_EVERY);
         for (int i = 0; i < around; i += 2) {
-            if ((i + shift) % 22 < 8) {
+            if ((i + shift) % GAP_EVERY < GAP) {
                 continue; // a gap
             }
             int px;
