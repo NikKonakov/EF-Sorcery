@@ -54,8 +54,10 @@ public final class FocusCharge {
     /**
      * When each player's Focus last grew, for the hold before the leak ({@code focus.holdSeconds}).
      * Used from the server thread only. A WeakHashMap forgets a player by itself once the player
-     * object is gone, for example after a logout or a death; the hold then starts again, see
-     * {@link FocusHold}.
+     * object is gone, for example after a logout; the hold then starts again, see
+     * {@link FocusHold}. After a death the respawned player is handed the dead one's hold (the
+     * same id makes the two equal); that is harmless, because death empties the Focus and every
+     * way to fill it again starts a new hold.
      */
     private static final Map<ServerPlayer, FocusHold> HOLDS = new WeakHashMap<>();
 
