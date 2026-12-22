@@ -402,6 +402,7 @@ Block 1:
 | 1.15 | Focus holds its level for 20 s | A | Old tests stay green | Done, Dec 22: untouched; old tests green on GitHub at `e788e6a` |
 | 1.16 | Hardcore cannot be picked yet (Dec 22: the command is `/sorcery config profile`, and the settings screen offers only what the enum has) | D | Command and enum | Done, Dec 22: the enum has two profiles; the command refuses any other word (same server test) |
 | 1.17 | ~~Stop for test 1~~ Dec 22, the author: no stop for test 1; report with the test 1 list and go on to block 2, stop after block 2 | A | ~~No commit of block 2 before his answer~~ The report with the test 1 list is sent before the first commit of block 2 | Changed by the author on Dec 22 |
+| 1.18 | Added on Dec 22, from the research for the specials (section 12.1): the second impact reaches a target that lies knocked down after a charged dash punch; it gives no stun and no push there; the dash keeps its knockdown (roadmap question 84) | D | Server test | Done, Dec 22: `TechniqueGameTests.theSecondImpactReachesAKnockedDownTargetAndLeavesItDown` knocks a real zombie down, shows that a plain hit takes nothing, and that the impact takes health, gives no stun and leaves the zombie down. A real dash punch is not thrown in the test; that is the author's to see in game |
 
 Block 2:
 
@@ -476,6 +477,7 @@ Blocks 5 to 7:
 - The second impact has its own damage type. With vanilla's "player attack" type it would spend Focus and earn CE like a punch.
 - `target.invulnerableTime` is cleared before the impact and put back after it.
 - One swing that touches several mobs fires the technique once (`FIRED_AT`).
+- Epic Fight blocks every hit a fighter causes while the target plays the knockdown clip, and the charged dash punch knocks down for longer than the impact waits. The second half of `mixin/LivingEntityPatchMixin` lets the impact's own damage type through, and `DivergentFist.strike` gives no stun to a target on the ground (added Dec 22).
 - Subtracting shares from 1.0 leaves tiny rests. `DivergentFistRules.ROUNDING` handles it. Thirds at Rhythm need it even more than fifths.
 - `SorceryView` leaves out Flow, Spark and combat time on purpose. Do not add them for normal players.
 - `run/config/epicfight_sorcery-server.toml` keeps old numbers. Always tell the author to delete it.

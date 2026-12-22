@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.BalanceProfile;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -40,6 +41,9 @@ import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+import yesman.epicfight.world.damagesource.StunType;
 
 /**
  * GameTests of Divergent Fist and its first two stages (roadmap steps 3.2, 3.3 and the Control
@@ -278,6 +282,49 @@ public final class TechniqueGameTests {
                 helper.assertTrue(TrainingDummy.isStunned(zombie),
                     "Epic Fight does not hold the zombie in a hit animation right after the second impact");
             }
+        }
+
+        zombie.discard();
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * The charged dash punch knocks its target down for longer than the second impact waits, and
+     * Epic Fight lets no fighter's hit through to a target that lies on the ground. Here a real
+     * zombie is knocked down the way Epic Fight does it. First the fault itself: a plain hit by
+     * the player takes nothing. Then the fix (the second half of {@code LivingEntityPatchMixin}):
+     * the second impact takes health, gives no stun, and the zombie still lies knocked down.
+     */
+    @GameTest(template = "empty")
+    public static void theSecondImpactReachesAKnockedDownTargetAndLeavesItDown(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-knockdown-test");
+        SorceryData data = SorceryPlayers.get(player);
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+
+        data.awaken();
+        data.setTechniqueStage(TechniqueStage.SPARK);
+
+        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
+        helper.assertTrue(patch != null, "Epic Fight keeps no patch for a zombie");
+        helper.assertTrue(!Stuns.isKnockedDown(zombie), "the zombie lies knocked down before anything hit it");
+        // The length is the clip's own for a knockdown; Epic Fight ignores the number.
+        helper.assertTrue(patch.applyStun(StunType.KNOCKDOWN, 2.0F), "Epic Fight has no knockdown clip for a zombie");
+        helper.assertTrue(Stuns.isKnockedDown(zombie), "Epic Fight's state does not say knocked down right after the knockdown began");
+
+        float healthBefore = zombie.getHealth();
+        zombie.hurt(player.damageSources().playerAttack(player), 3.0F);
+        helper.assertTrue(zombie.getHealth() == healthBefore,
+            "a plain hit by a player took health from a knocked-down zombie: Epic Fight's rule this test rests on has changed");
+        helper.assertTrue(Stuns.isKnockedDown(zombie), "the blocked plain hit got the zombie up");
+
+        DivergentFist.Impact impact = DivergentFist.strike(player, zombie, TechniqueStage.SPARK, 1.0F);
+        if (fullImpact(TechniqueStage.SPARK) > 0.0F) {
+            helper.assertTrue(impact.landed(), "the second impact did not land on a knocked-down zombie");
+            helper.assertTrue(zombie.getHealth() < healthBefore, "the second impact took no health from a knocked-down zombie");
+            helper.assertTrue(!impact.stunned(), "the second impact stunned a zombie that already lay on the ground");
+            helper.assertTrue(zombie.isAlive() && Stuns.isKnockedDown(zombie),
+                "the second impact got the knocked-down zombie up, or killed it");
         }
 
         zombie.discard();

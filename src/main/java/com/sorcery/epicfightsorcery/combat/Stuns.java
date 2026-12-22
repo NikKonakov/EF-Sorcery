@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.combat;
 import net.minecraft.world.entity.LivingEntity;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.damagesource.StunType;
 import yesman.epicfight.registry.entries.EpicFightMobEffects;
 
@@ -35,5 +36,16 @@ public final class Stuns {
         HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
         // SHORT is the stun type whose length the caller sets. False when the mob has no flinch animation.
         return patch != null && patch.applyStun(StunType.SHORT, seconds);
+    }
+
+    /**
+     * True while the target lies knocked down: Epic Fight plays its knockdown clip, the target
+     * is on the ground and can do nothing until it has got up. A stun given now would replace
+     * that clip with the short flinch and put the target back on its feet early, so whoever
+     * wants to stun asks here first.
+     */
+    public static boolean isKnockedDown(LivingEntity target) {
+        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+        return patch != null && patch.getEntityState() != null && patch.getEntityState().knockDown();
     }
 }

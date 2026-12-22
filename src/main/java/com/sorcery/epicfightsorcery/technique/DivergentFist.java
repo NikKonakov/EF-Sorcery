@@ -34,6 +34,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -407,6 +408,12 @@ public final class DivergentFist {
         // Absorption hearts (the yellow ones) are counted with the health: damage they soak up is damage dealt.
         float healthBefore = target.getHealth() + target.getAbsorptionAmount();
 
+        // A charged dash punch knocks its target down for longer than the impact waits. The impact
+        // still deals its damage to a target that lies on the ground (the mixin lets it through),
+        // but it neither stuns nor pushes it: either would get the target up early.
+        boolean targetDown = Stuns.isKnockedDown(target);
+        Vec3 motionBefore = target.getDeltaMovement();
+
         boolean hurtAccepted = true;
         if (damage > 0.0F) {
             // The player is both the "direct" and the "causing" entity: the kill is theirs.
@@ -431,6 +438,10 @@ public final class DivergentFist {
                 strikingTarget = null;
                 target.invulnerableTime = invulnerableBefore;
             }
+            if (targetDown && target.isAlive()) {
+                // Vanilla pushes whoever a fighter hurts; a stun stops that push, and here there is no stun.
+                target.setDeltaMovement(motionBefore);
+            }
         }
         // Two measures, and the larger one counts. The health the target lost is the plain one.
         // The other is what the game reports for this very hit after armor and resistance
@@ -444,7 +455,7 @@ public final class DivergentFist {
         // hurt() also answers "yes" when the target took the hit and lost nothing: full resistance,
         // or another mod that sets the damage to 0. Such an impact did not land and must not stun.
         boolean landed = DivergentFistRules.impactLanded(damage, hurtAccepted, dealt, killed);
-        boolean stunned = landed && !killed && stun(target, tuning.stunSeconds());
+        boolean stunned = landed && !killed && !targetDown && stun(target, tuning.stunSeconds());
         if (landed) {
             standInEffects(player, target);
         }
@@ -461,6 +472,9 @@ public final class DivergentFist {
             String targetName = target.getName().getString();
             String numbers = " stage=" + stage.id() + " focusSpent=" + DivergentFistText.percent(focusSpent) + "% ticksSincePunch="
                 + ticksSincePunch;
+            if (targetDown) {
+                numbers += " targetKnockedDown=true (no stun: it already lies on the ground)";
+            }
             if (landed) {
                 FightLog.add(player,
                     FightLogText.secondImpact(targetName, dealt, stunned, tuning.stunSeconds(), killed, ticksSincePunch),
