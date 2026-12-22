@@ -15,8 +15,8 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * <p>
  * <b>Debug mode</b> is one switch per player: {@code /sorcery debug on} and
  * {@code /sorcery debug off}. It starts on in the development run and off in a built jar
- * ({@link TestUiRules#startsOn}). While it is on (and, in a built jar, the player may use the debug
- * commands), the server sends that player the rows of the test panel a few times a second, and the client
+ * ({@link TestUiRules#startsOn}), where the two commands are not registered and the test UI never
+ * shows ({@link TestUiRules#shows}). While it is on, the server sends that player the rows of the test panel a few times a second, and the client
  * draws them ({@code client/testui}).
  * <p>
  * The test UI stands apart from the game a player gets. It only reads: the sources registered
@@ -31,9 +31,6 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  */
 public final class TestUi {
     private TestUi() {}
-
-    /** The permission level of the {@code /sorcery} command: an operator, or a single-player world with cheats on. */
-    public static final int DEBUG_PERMISSION_LEVEL = 2;
 
     /** Called once from the mod constructor. */
     public static void init() {
@@ -62,11 +59,11 @@ public final class TestUi {
         player.setData(SorceryAttachments.DEBUG_MODE, on);
     }
 
-    /** True when this player gets the panel right now: debug mode on and, in a built jar, allowed to use the debug commands. */
+    /** True when this player gets the panel and the fight log right now: debug mode on, and not in a built jar. */
     public static boolean shows(ServerPlayer player) {
         // The switch is asked first: for a player with debug mode off this is all that runs.
         return isOn(player)
-            && TestUiRules.shows(true, player.hasPermissions(DEBUG_PERMISSION_LEVEL), FMLEnvironment.production);
+            && TestUiRules.shows(true, FMLEnvironment.production);
     }
 
     /** Server, every tick of every player: send the panel's rows when they are due, or "off" once. */
@@ -77,7 +74,7 @@ public final class TestUi {
         boolean clientHasIt = player.hasData(SorceryAttachments.TEST_PANEL_SENT) && player.getData(SorceryAttachments.TEST_PANEL_SENT);
         if (!shows(player)) {
             if (clientHasIt) {
-                // Switched off, or no longer an operator: the client is told once to stop drawing.
+                // Switched off: the client is told once to stop drawing.
                 PacketDistributor.sendToPlayer(player, new TestPanelPayload(TestPanel.Snapshot.OFF));
                 player.setData(SorceryAttachments.TEST_PANEL_SENT, false);
             }

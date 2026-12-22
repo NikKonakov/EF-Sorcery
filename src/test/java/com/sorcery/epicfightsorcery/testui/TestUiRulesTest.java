@@ -15,20 +15,18 @@ class TestUiRulesTest {
     }
 
     @Test
-    void inABuiltJarThePanelNeedsDebugModeAndTheRightToUseDebugCommands() {
-        assertTrue(TestUiRules.shows(true, true, true));
-        // The panel shows hidden meters, so an ordinary player on a server never gets it.
-        assertFalse(TestUiRules.shows(true, false, true));
-        assertFalse(TestUiRules.shows(false, true, true));
-        assertFalse(TestUiRules.shows(false, false, true));
+    void inABuiltJarTheTestUiNeverShows() {
+        // The debug word is not registered there, so a switch saved "on" in a world from the
+        // development run could never be switched off again; it must not count.
+        assertFalse(TestUiRules.shows(true, true));
+        assertFalse(TestUiRules.shows(false, true));
     }
 
     @Test
     void inTheDevelopmentRunThePanelNeedsOnlyDebugMode() {
         // A world made with cheats off has no commands: the author must still see the panel there.
-        assertTrue(TestUiRules.shows(true, false, false));
-        assertTrue(TestUiRules.shows(true, true, false));
-        assertFalse(TestUiRules.shows(false, true, false), "debug off hides the panel in the development run too");
+        assertTrue(TestUiRules.shows(true, false));
+        assertFalse(TestUiRules.shows(false, false), "debug off hides the panel in the development run too");
     }
 
     @Test

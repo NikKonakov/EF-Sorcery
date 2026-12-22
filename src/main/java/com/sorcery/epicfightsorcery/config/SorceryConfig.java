@@ -597,13 +597,14 @@ public final class SorceryConfig {
      * game holds right now, so an edit of the config file shows up on the next call.
      */
     public static CeTuning ceTuning() {
+        BalanceProfile.Numbers inUse = profileNumbers(profile());
         return new CeTuning(
             ARMOR_FREE_POINTS.get(),
             ARMOR_FULL_PENALTY_POINTS.get(),
             ARMOR_MAX_PENALTY.get().floatValue(),
             // Both come from the profile in use.
-            profileNumbers(profile()).ceGainOnHitDealt(),
-            profileNumbers(profile()).ceGainOnHitTaken(),
+            inUse.ceGainOnHitDealt(),
+            inUse.ceGainOnHitTaken(),
             CE_REGEN_OUT_OF_COMBAT.get().floatValue(),
             CE_REGEN_TO_RESERVE.get().floatValue(),
             CE_CAPACITY.get().floatValue(),

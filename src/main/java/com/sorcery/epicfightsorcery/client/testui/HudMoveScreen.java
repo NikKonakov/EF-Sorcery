@@ -16,8 +16,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.HumanoidArm;
 
 /**
- * The screen on which the movable parts of the HUD are arranged: the test panel, the block of
- * the two bars, and the combat label (the author's requests of 2026-12-21 and 2026-12-22).
+ * The screen on which the movable parts of the HUD are arranged: the test panel, the fight log,
+ * the block of the two bars, and the combat label (the author's requests of 2026-12-21 and 2026-12-22).
  * <p>
  * It opens and closes with the "Move the test UI" key. The game goes on behind it; the screen
  * only frees the mouse cursor. Each part has a frame and, next to it, a small row of controls:

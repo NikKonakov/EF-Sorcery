@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.book.BookText;
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -286,7 +287,9 @@ public final class DivergentFist {
         long now = player.level().getGameTime();
         if (armed.gameTime() != now) {
             // Left over from a hit that never landed. It must not be pinned on a later hit.
+            // The player's tick normally clears it first, see onPlayerTick.
             ARMED.remove(player);
+            giveFocusBack(player, armed.focusSpent());
             return;
         }
         if (armed.target() != target) {
@@ -294,18 +297,29 @@ public final class DivergentFist {
         }
         ARMED.remove(player);
 
-        if (!(damage > 0.0F)) {
-            FightLog.add(player, FightLogText.techniqueNoImpact(false), "");
-            return;
-        }
-        if (!target.isAlive()) {
-            FightLog.add(player, FightLogText.techniqueNoImpact(true), "");
-            checkControlGate(player);
+        if (!(damage > 0.0F) || !target.isAlive()) {
+            // No second impact can follow: the punch took nothing, or it finished the target by
+            // itself. The Focus it took would be burnt for nothing, so it goes back (the same
+            // reason as for a punch that does not fire; roadmap question 83).
+            boolean punchKilled = damage > 0.0F;
+            giveFocusBack(player, armed.focusSpent());
+            // "true" puts the line above the hotbar instead of into the chat.
+            player.displayClientMessage(Component.translatable("message.epicfight_sorcery.charged_fist_kept",
+                DivergentFistText.oneDecimal(damage)), true);
+            FightLog.add(player, FightLogText.techniqueNoImpact(punchKilled),
+                "Focus given back: " + DivergentFistText.percent(armed.focusSpent()) + "%.");
+            if (punchKilled) {
+                checkControlGate(player);
+            }
             return;
         }
         int delay = DivergentFistRules.delayTicks(SorceryConfig.divergentTuning());
         WAITING.computeIfAbsent(player, key -> new DelayedQueue<>())
             .add(new Pending(target, armed.stage(), armed.focusSpent(), now), now + delay);
+        // The punch's own line: where the Focus went. A fist gets no damage from it, so the
+        // line of a charged weapon hit ("+6.0 from Focus") would show "+0.0" here.
+        player.displayClientMessage(Component.translatable("message.epicfight_sorcery.charged_fist",
+            DivergentFistText.oneDecimal(damage), DivergentFistText.percent(armed.focusSpent())), true);
         FightLog.add(player, FightLogText.techniqueFires(armed.focusSpent(), delay),
             DivergentFistText.armed(armed.stage(), armed.focusSpent(), armed.focusLeft(), delay));
     }
@@ -316,9 +330,22 @@ public final class DivergentFist {
 
     /** The player tick, not the level tick, which runs once for every loaded dimension. */
     private static void onPlayerTick(PlayerTickEvent.Post event) {
-        // Nearly always nothing is waiting, and the tick ends here.
-        if (!WAITING.isEmpty() && event.getEntity() instanceof ServerPlayer player) {
-            runDue(player, player.level().getGameTime());
+        // Nearly always nothing is armed and nothing is waiting, and the tick ends here.
+        if ((ARMED.isEmpty() && WAITING.isEmpty()) || !(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        long now = player.level().getGameTime();
+        Armed armed = ARMED.get(player);
+        if (armed != null && armed.gameTime() < now) {
+            // The punch that fired the technique never landed: the target blocked it, or could
+            // not be hurt at that moment. No impact follows, so the Focus goes back.
+            ARMED.remove(player);
+            giveFocusBack(player, armed.focusSpent());
+            FightLog.add(player, FightLogText.techniqueNoImpact(false),
+                "The punch never landed. Focus given back: " + DivergentFistText.percent(armed.focusSpent()) + "%.");
+        }
+        if (!WAITING.isEmpty()) {
+            runDue(player, now);
         }
     }
 
@@ -457,13 +484,27 @@ public final class DivergentFist {
         return impact;
     }
 
+    /**
+     * Puts back the Focus a punch took for a second impact that cannot come. The Focus holds
+     * its level from now, like one that was just charged: the player did nothing to lose it.
+     */
+    private static void giveFocusBack(ServerPlayer player, float share) {
+        if (!(share > 0.0F)) {
+            return;
+        }
+        SorceryData data = SorceryPlayers.get(player);
+        data.setFocus(Math.min(1.0F, data.getFocus() + share));
+        FocusCharge.heldFromNow(player);
+    }
+
     /** Stuns a mob the way an Epic Fight hit does, for the seconds the config gives ({@link Stuns}). */
     private static boolean stun(LivingEntity target, float seconds) {
         return Stuns.apply(target, seconds);
     }
 
     /**
-     * STAND-IN, to be replaced by the presentation side (Codex): vanilla's critical-hit sparks
+     * STAND-IN, to be replaced by the mod's own particles (a Claude agent's work since 2026-12-22;
+     * the sound stays with Codex): vanilla's critical-hit sparks
      * and sound, so that the second impact can be seen and heard at all while it is tested. The
      * real particles and sound of Divergent Fist are not made yet. The events they would attach
      * to are named in {@code docs/agent-coordination.md}.

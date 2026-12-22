@@ -29,10 +29,10 @@ As of: 2026-12-21. For the coding agent of PR 36. Repository path: `docs/plans/d
 - [x] The test panel (its own small pull request) is in main: pull request #41, merged on 2026-12-22, main `acbe713`
 - [x] Commit this file to the branch of PR 36 as `docs/plans/divergent-fist-v0.1.md`
 - [x] Block 0: main into the branch, own values into the panel
-- [ ] Block 1: damage and profiles
+- [x] Block 1: damage and profiles: commit `e788e6a`, three checks green, with the command scheme of Dec 22
 - [ ] Critic rounds until a round finds nothing to fix (section 13 says how)
 - [ ] The three checks are green on the last commit
-- [ ] Short list for test 1 at the top of the PR's "Test on your PC". Then stop and report
+- [ ] Short list for test 1 at the top of the PR's "Test on your PC". ~~Then stop and report~~ Dec 22, the author: report, and go straight on to block 2; stop and report after block 2
 
 PR 36 stays a draft. It goes into main only on the author's word. Only the panel's own pull request had permission to merge without his look.
 
@@ -167,7 +167,7 @@ Rules:
 5. The second impact gives no CE.
 6. The profile decides `energyDamage`, `ceGainOnHitDealt`, `ceGainOnHitTaken`. In each profile the CE for a hit taken stays below the CE for a hit dealt.
 7. `balance.profile` gets `BALANCED` (default) and `CANON`. The old value `PVE` in an existing file must end as `BALANCED`, without a crash. `HARDCORE` appears only in block 6, so nobody can pick an unfinished profile.
-8. `/sorcery set profile balanced|canon`: operators only, one profile for the whole world, works at once without a restart, survives a restart, and answers with the new numbers in one line.
+8. ~~`/sorcery set profile balanced|canon`~~ Dec 22, the author's command scheme: `/sorcery config`, and in one step `/sorcery config profile balanced|canon`: operators only, one profile for the whole world, works at once without a restart, survives a restart, and answers with the new numbers in one line.
 9. Test 1 has no four steps yet. Spark uses Lag's numbers (price 1.0, fires at 0.9). Control uses Echo's numbers and Echo's price of 0.5.
 10. The style multipliers keep working: `fistDamage` on the punch, `impactDamage` on the impact.
 
@@ -192,13 +192,13 @@ Test 1 for the author, at most 8 steps, about 15 minutes:
 2. Panel visible, drag it, leave the world, enter again: same place.
 3. Commands that make him a Sorcerer with Control and the base style.
 4. Balanced: five zombies.
-5. `/sorcery set profile canon`: five zombies.
+5. ~~`/sorcery set profile canon`~~ `/sorcery config profile canon` (Dec 22): five zombies.
 6. The same with Spark if he likes.
 7. Questions for him: which profile feels right, does energy run out at a good moment, is the plain punch still too strong.
 
 If Balanced still feels too strong, the next number to lower is the plain punch. That is his decision after test 1, not yours now.
 
-**Stop here.** Blocks 2 to 7 start after his answer to test 1.
+~~**Stop here.** Blocks 2 to 7 start after his answer to test 1.~~ Dec 22, the author ("Да, запускай" to the question whether the agent goes on to the steps without waiting for test 1): block 2 starts right after block 1 is checked; he plays test 1 whenever he likes, and his answer goes first when it comes. The stop is after block 2.
 
 ## 8. Block 2: the four steps
 
@@ -375,9 +375,9 @@ Block 0 and the panel:
 | 0.12 | Added on Dec 22, the author: "we need a mod in the current build that shows damage next to the mob", for debugging. A damage-number mod in the development run only | A | The server-start check stays green; his own look | Done, Dec 22: Floating Damage Indicators 4.1.4 as a dev-only line in `build.gradle.kts`, no library needed. Not done: a colour of its own for the second impact. The mod keeps its per-damage-type styles in a file under `run/config`, which is not in the repository, and its format could not be tried from here |
 | 0.13 | Added on Dec 22, the author: "my old work, the particles and the output of all damage to chat, should go or be made fit for debugging". The old listener with its chat line and CRIT particles goes; the charging aura and the second impact's sparks stay as stand-ins | A | No "Dealt ... damage" line reaches the chat | Done, Dec 22: the listener, its chat line and its particles are gone from `EpicFightSorcery.java`. The lines above the hotbar for a charged hit and for the second impact stay: they are the only sign of both for a player without debug mode, and they are not chat |
 | 0.14 | Added on Dec 22, the author: logs that show "which damage was dealt, which attack was used and who was hit by which effect". A fight log on the HUD and in a file, debug mode only; the dummy's lines and the hit lines go there and no longer to chat | A | Critic: does a damage line still reach the chat; can a player without debug mode receive any of it | Done, Dec 22: package `fightlog/` and `client/testui/FightLogHud`. Hits dealt and taken, Divergent Fist, the last hit of a combo, blocks and the dummy's stuns write to it. `/sorcery debug hits` and `/sorcery debug guard off` are gone with their switches; the guard check itself stays a command answer. Server test `theFightLogIsOnlyForAPlayerWithDebugMode` |
-| 0.15 | The fight log is a HUD part with the F7 controls, shows the last lines in words a person reads in a fight, and writes the same with clip id, game time, cursed energy, Focus, stage and profile to a file of its own with a size limit | D | Unit tests for the lines and the limit | Done, Dec 22, with one gap: the file names cursed energy, Focus, stage and style on every line; the profile joins them with block 1, where profiles come in. 8 lines on screen, older ones grey; file `logs/epicfight_sorcery-fight.log`, 1 MiB, one older file kept. Presses of the guard key go to the file only |
-| 0.16 | Added on Dec 22, the author approved a new command scheme ("I am happy with the command scheme"): `/sorcery stage`, `melee`, `energy`, `feats`, `stats`, `path`, `config`; `set`, `inspect`, `cestep` and the old value view go | A | Server tests call the new commands | Done, Dec 22: `command/SorceryCommand`; the client's `/sorceryview` went too. Server test `theCommandsOfTheNewSchemeSetWhatTheyName` types every word and four of the old ones |
-| 0.17 | Details of the command scheme: `energy focus` in percent, short feat names, `stats reset`, `/sorcery` alone lists the seven words, `config` opens NeoForge's settings screen with the balance profile first, `debug` is registered only in the development run and the panel stays off in a built jar, all operators only | D | Server tests; read the command class | Done, Dec 22, with one addition that is the author's to keep or drop: `/sorcery config profile <balanced, canon>` (roadmap question 81). The settings screen is `client/SorceryConfigClient`; nobody has opened it, no agent can. Names for all 94 sections and values are in the language file, checked by a unit test |
+| 0.15 | The fight log is a HUD part with the F7 controls, shows the last lines in words a person reads in a fight, and writes the same with clip id, game time, cursed energy, Focus, stage and profile to a file of its own with a size limit | D | Unit tests for the lines and the limit | Done, Dec 22: the file names cursed energy, Focus, stage, style and profile on every line; the clip's id is on the lines of hits. 8 lines on screen, older ones grey; file `logs/epicfight_sorcery-fight.log`, 1 MiB, one older file kept. Presses of the guard key go to the file only |
+| 0.16 | Added on Dec 22, the author approved a new command scheme ("I am happy with the command scheme"): `/sorcery stage`, `melee`, `energy`, `feats`, `stats`, `path`, `config`; `set`, `inspect`, `cestep` and the old value view go | A | Server tests call the new commands | Done, Dec 22: `command/SorceryCommand`; the client's `/sorceryview` went too. Server test `theCommandsOfTheNewSchemeSetWhatTheyName` types every word but `config` alone (a client screen) and `debug on`, `guard`, `dummy`, and four of the old ones; the profile test types `config profile` |
+| 0.17 | Details of the command scheme: `energy focus` in percent, short feat names, `stats reset`, `/sorcery` alone lists the seven words, `config` opens NeoForge's settings screen with the balance profile first, `debug` is registered only in the development run and the panel stays off in a built jar, all operators only | D | Server tests; read the command class | Done, Dec 22, with one addition that is the author's to keep or drop: `/sorcery config profile <balanced, canon>` (roadmap question 81). The settings screen is `client/SorceryConfigClient`; nobody has opened it, no agent can. Since the critic's round the test UI never shows in a built jar, also when the switch was saved on (`TestUiRules.shows`). Names for all 94 sections and values are in the language file, checked by a unit test |
 | 0.18 | Added on Dec 22, the author: "now Claude works on textures and particles"; Codex makes only the animations. The documents say so; no new effect is built in this pull request ("as soon as everything works, we will talk about particles") | A | Read `docs/agent-coordination.md`, `docs/codex-intake.md`, `AGENTS.md` | Done, Dec 22: `docs/agent-coordination.md` (reserved paths, new section "Who does what" with the rules for effects), `docs/codex-intake.md`, `AGENTS.md`, this plan's section 16 and roadmap questions 43 and 60. No effect was built |
 | 0.19 | Added on Dec 22, the author: before a merge, check "how far the code matches the described structure". The critic gives this its own verdict; README's layout names the new packages | A | Critic round | README's layout names every package since Dec 22. The critic's verdict is in the pull request's report |
 
@@ -387,21 +387,21 @@ Block 1:
 |---|---|---|---|---|
 | 1.1 | The +6 leaves the fist | P | Unit and server test | Done, Dec 22: `CeModel.chargedHit` adds 0 for a fist; `CeModelTest`, and the server test `theFocusChargesLeaksAndIsSpentOnOneHit` in `FightRulesGameTests` |
 | 1.2 | Impact damage follows the formula of section 5 | P | Unit test per step and profile | Done, Dec 22: `DivergentFistRules.energyDamage` and `impactDamage`; `DivergentFistRulesTest` per stage and profile. Until block 2 Spark uses Lag's number and Control Echo's |
-| 1.3 | Weapons keep +3.6 | P | Old weapon tests stay green unchanged | Done, Dec 22: weapon tests unchanged and green locally |
+| 1.3 | Weapons keep +3.6 | P | Old weapon tests stay green unchanged | Done, Dec 22: the weapon path of `CeModel.chargedHit` is untouched and still gives +3.6; one weapon test was renamed and its fist half now reads the rule; green on GitHub at `e788e6a` |
 | 1.4 | Punch stays 3.75 | P | Unit test | Done, Dec 22: Reinforcement's numbers untouched; unit test |
 | 1.5 | CE back 0.5 Balanced, 1 Canon | P | Unit test | Done, Dec 22: `BalanceProfile` defaults, `BalanceProfileTest` |
 | 1.6 | CE for a hit taken 0.25 and 0.5, always below CE dealt | P | Unit test over all profiles | Done, Dec 22: `BalanceProfileTest` and `SorceryConfigTest` over all profiles |
 | 1.7 | The second impact gives no CE | P | Server test | Done, Dec 22: server test `theSecondImpactGivesNoCursedEnergy` |
-| 1.8 | A charge never pays for itself | A | Unit test over profile, step, style | Done, Dec 22: unit test over profile, stage and style in `DivergentFistRulesTest` |
+| 1.8 | A charge never pays for itself | A | Unit test over profile, step, style | Done, Dec 22: `BalanceProfileTest` (one to four punches per full Focus, each profile) and `SorceryConfigTest.aChargeNeverPaysForItselfWithTheConfigsDefaults`; the styles' multipliers are not in that loop |
 | 1.9 | Balanced is the default | P | New config file says BALANCED | Done, Dec 22: `balance.profile` defaults to BALANCED; `SorceryConfigTest` |
 | 1.10 | ~~`/sorcery set profile`~~ Dec 22, the author's command scheme: `/sorcery config` (the settings screen; in one step `/sorcery config profile`) works at once, one for the world, operators only | P | Server test | Done, Dec 22: server test `theProfileCommandChangesTheNextImpactForOperatorsOnly` types `/sorcery config profile`. Whether the settings screen switches it inside a running world is not checked by anything |
 | 1.11 | An old file with PVE still loads | D | Unit test | Done, Dec 22: `SorceryConfigTest.anOldFileThatSaysPveEndsAsBalanced` |
-| 1.12 | A punch that does not fire keeps the Focus | D | Unit test, three cases | Done, Dec 22: `DivergentFistRulesTest`; a fist with no stage keeps the Focus too (roadmap question 79) |
+| 1.12 | A punch that does not fire keeps the Focus | D | Unit test, three cases | Done, Dec 22: `DivergentFistRulesTest`; a fist with no stage keeps the Focus too (roadmap question 79). The line that treats another player as "no stage" is covered by reading only. After the critic: a punch that fires but brings no impact (it killed, dealt nothing, or never landed) gets its Focus back, server test `aPunchThatBringsNoSecondImpactKeepsTheFocus` (roadmap question 83) |
 | 1.13 | Every number is in the config, once | A | Read `SorceryConfig` | Done, Dec 22: the three old keys are gone from `SorceryConfig`; `SorceryConfigTest.designDocKeys` lists the new ones |
-| 1.14 | Impact comes 1.0 s later and stuns 0.8 s | A | Old tests stay green | Done, Dec 22: untouched; old tests green locally |
-| 1.15 | Focus holds its level for 20 s | A | Old tests stay green | Done, Dec 22: untouched; old tests green locally |
+| 1.14 | Impact comes 1.0 s later and stuns 0.8 s | A | Old tests stay green | Done, Dec 22: untouched; old tests green on GitHub at `e788e6a` |
+| 1.15 | Focus holds its level for 20 s | A | Old tests stay green | Done, Dec 22: untouched; old tests green on GitHub at `e788e6a` |
 | 1.16 | Hardcore cannot be picked yet (Dec 22: the command is `/sorcery config profile`, and the settings screen offers only what the enum has) | D | Command and enum | Done, Dec 22: the enum has two profiles; the command refuses any other word (same server test) |
-| 1.17 | Stop for test 1 | A | No commit of block 2 before his answer | |
+| 1.17 | ~~Stop for test 1~~ Dec 22, the author: no stop for test 1; report with the test 1 list and go on to block 2, stop after block 2 | A | ~~No commit of block 2 before his answer~~ The report with the test 1 list is sent before the first commit of block 2 | Changed by the author on Dec 22 |
 
 Block 2:
 

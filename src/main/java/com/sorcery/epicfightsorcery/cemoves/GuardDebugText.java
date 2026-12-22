@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The words of the guard check ({@code /sorcery debug guard}) and of the chat lines it switches
+ * The words of the guard check ({@code /sorcery debug guard}) and of the line of the fight log's files it switches
  * on. Plain Java with no Minecraft or Epic Fight types, so a unit test can read every sentence.
  * {@link GuardDebug} collects the facts in the running game and hands them over.
  */
@@ -74,7 +74,7 @@ public final class GuardDebugText {
     }
 
     /**
-     * One chat line for a block that cost stamina: who paid how much.
+     * One line of the fight log's file for a block that cost stamina: who paid how much.
      *
      * @param cost the stamina Epic Fight asked for the block
      * @param focusBefore the Focus before the block, 0 to 1
@@ -99,7 +99,7 @@ public final class GuardDebugText {
     }
 
     /**
-     * One chat line for a hit the guard stopped, with what it means for the CE Guard feat.
+     * One line of the fight log's file for a hit the guard stopped, with what it means for the CE Guard feat.
      *
      * @param hadCeGuard CE Guard was already open before this hit
      * @param earnedNow this hit earned the feat
@@ -119,7 +119,7 @@ public final class GuardDebugText {
     }
 
     /**
-     * One chat line for a press of the guard key that reached the server.
+     * One line of the fight log's file for a press of the guard key that reached the server.
      *
      * @param handCanGuard Epic Fight accepts what is held for a guard
      * @param stateAllows the player's state allows a skill (battle mode, on the ground, not stunned)

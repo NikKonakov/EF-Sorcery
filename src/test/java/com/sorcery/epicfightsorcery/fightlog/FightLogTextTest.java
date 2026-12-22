@@ -46,8 +46,8 @@ class FightLogTextTest {
         assertEquals("Second impact stopped: Zombie took none of 6.0", FightLogText.secondImpactStopped("Zombie", 6.0F));
         assertEquals("Divergent Fist: impact in 1.0 s, Focus 20% spent", FightLogText.techniqueFires(0.2F, 20));
         assertEquals("Divergent Fist did not fire: Focus 50%, needs 90%", FightLogText.techniqueFocusTooLow(0.5F, 0.9F));
-        assertTrue(FightLogText.techniqueNoImpact(true).endsWith("the punch killed the target"));
-        assertTrue(FightLogText.techniqueNoImpact(false).endsWith("the punch dealt no damage"));
+        assertEquals("Divergent Fist: the punch killed the target, Focus kept", FightLogText.techniqueNoImpact(true));
+        assertEquals("Divergent Fist: the punch dealt no damage, Focus kept", FightLogText.techniqueNoImpact(false));
     }
 
     @Test
@@ -85,7 +85,8 @@ class FightLogTextTest {
             FightLogText.fileLine("12:03:55", 2400L, "Dev", "Punch 2: 3.8 to Zombie", "clip=divergent_fist_auto_2"));
         // A line the screen does not show has only its details.
         assertEquals("12:03:55 t=2400 Dev | Guard raised.", FightLogText.fileLine("12:03:55", 2400L, "Dev", "", "Guard raised."));
-        assertEquals("now: ce=18.0 focus=40% stage=spark style=itadori", FightLogText.state(18.0F, 0.4F, "spark", "itadori"));
+        assertEquals("now: ce=18.0 focus=40% stage=spark style=itadori profile=balanced",
+            FightLogText.state(18.0F, 0.4F, "spark", "itadori", "balanced"));
     }
 
     @Test

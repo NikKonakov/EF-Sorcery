@@ -510,6 +510,54 @@ public final class TechniqueGameTests {
     }
 
     /**
+     * A punch that fires the technique but can bring no second impact keeps the Focus (roadmap
+     * question 83): the punch that kills its target, and the punch that deals no damage. The
+     * hit is driven the way the game's events drive it: the Focus is spent just before the hit,
+     * then the hit "lands" with its damage.
+     */
+    @GameTest(template = "empty")
+    public static void aPunchThatBringsNoSecondImpactKeepsTheFocus(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-focus-back-test");
+        SorceryData data = SorceryPlayers.get(player);
+        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        data.awaken();
+        data.setTechniqueStage(TechniqueStage.SPARK);
+        data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
+        if (!(tuning.sparkFocusCost() > 0.0F)) {
+            // An edited config in which Spark costs nothing: there is no Focus to give back.
+            data.reset();
+            helper.succeed();
+            return;
+        }
+
+        // The punch deals no damage: something stopped it.
+        data.setFocus(1.0F);
+        FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+        helper.assertTrue(data.getFocus() < 1.0F, "a full-Focus fist hit at Spark took nothing from the Focus");
+        DivergentFist.landed(player, zombie, 0.0F);
+        helper.assertTrue(DivergentFist.waiting(player) == 0, "a punch that dealt no damage scheduled a second impact");
+        helper.assertTrue(Math.abs(data.getFocus() - 1.0F) < 0.001F,
+            "a punch that dealt no damage did not give the Focus back: " + data.getFocus());
+
+        // The punch kills the target by itself. Two ticks later: the technique fires once per
+        // tick, so a second punch in the same tick would take nothing and prove nothing.
+        helper.runAfterDelay(2, () -> {
+            data.setFocus(1.0F);
+            FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+            helper.assertTrue(data.getFocus() < 1.0F, "the second full-Focus fist hit took nothing from the Focus");
+            zombie.setHealth(0.0F);
+            DivergentFist.landed(player, zombie, 5.0F);
+            helper.assertTrue(DivergentFist.waiting(player) == 0, "a punch that killed its target scheduled a second impact");
+            helper.assertTrue(Math.abs(data.getFocus() - 1.0F) < 0.001F,
+                "a punch that killed its target did not give the Focus back: " + data.getFocus());
+            zombie.discard();
+            data.reset();
+            helper.succeed();
+        });
+    }
+
+    /**
      * The command scheme of 2026-12-22 (plan decisions 0.16 and 0.17): each of the words sets
      * what it names, only for a source with operator rights, and the words of the old scheme
      * do nothing any more. The lines are typed through the server's own command dispatcher,

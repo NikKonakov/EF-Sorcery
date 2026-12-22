@@ -87,16 +87,16 @@ public final class FightLogText {
         return "Divergent Fist did not fire: Focus " + percent(focus) + "%, needs " + percent(focusNeeded) + "%";
     }
 
-    /** The punch that fired Divergent Fist dealt no damage, or killed the target, so nothing follows. */
+    /** The punch that fired Divergent Fist dealt no damage, or killed the target: nothing follows, and the Focus goes back. */
     public static String techniqueNoImpact(boolean punchKilled) {
         return punchKilled
-            ? "Divergent Fist: no second impact, the punch killed the target"
-            : "Divergent Fist: no second impact, the punch dealt no damage";
+            ? "Divergent Fist: the punch killed the target, Focus kept"
+            : "Divergent Fist: the punch dealt no damage, Focus kept";
     }
 
     /** The second impact could not be delivered: the target is gone, or the player died. */
     public static String secondImpactLost() {
-        return "Second impact lost: the target is gone";
+        return "Second impact lost: the target is gone, or you died";
     }
 
     /**
@@ -171,10 +171,12 @@ public final class FightLogText {
 
     /**
      * What the player's own values are at the moment a line is written, for the file: cursed
-     * energy, the Focus in percent, the technique stage and the fighting style.
+     * energy, the Focus in percent, the technique stage, the fighting style and the world's
+     * balance profile.
      */
-    public static String state(float cursedEnergy, float focus, String stage, String style) {
-        return "now: ce=" + oneDecimal(cursedEnergy) + " focus=" + percent(focus) + "% stage=" + stage + " style=" + style;
+    public static String state(float cursedEnergy, float focus, String stage, String style, String profile) {
+        return "now: ce=" + oneDecimal(cursedEnergy) + " focus=" + percent(focus) + "% stage=" + stage + " style=" + style
+            + " profile=" + profile;
     }
 
     /**

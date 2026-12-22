@@ -8,7 +8,7 @@ import net.minecraft.world.entity.LivingEntity;
 
 /**
  * TEMPORARY stand-in effects for cursed energy, made of vanilla particles (asked for by the
- * author after the play-test of milestone M2). The presentation side replaces every method in
+ * author after the play-test of milestone M2). The mod's own particles (a Claude agent's work since 2026-12-22) replace every method in
  * this class with its own aura, particles and sound; see the M2 row in
  * {@code docs/agent-coordination.md}.
  * <p>

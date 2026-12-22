@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.fightlog;
 
 import com.mojang.logging.LogUtils;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.testui.TestUi;
@@ -26,7 +27,7 @@ import org.slf4j.Logger;
  *       ({@code client/testui/FightLogHud});</li>
  *   <li>a file, {@code logs/epicfight_sorcery-fight.log} in the game's folder, with the details
  *       the screen has no room for: the clip's name, the game time, cursed energy and Focus,
- *       the stage and the style. See {@link FightLogFile} for its size limit.</li>
+ *       the stage, the style and the balance profile. See {@link FightLogFile} for its size limit.</li>
  * </ul>
  * <p>
  * Both only for a player with debug mode on, by the same rule as the test panel
@@ -110,7 +111,7 @@ public final class FightLog {
         }
         SorceryData data = SorceryPlayers.get(player);
         String state = FightLogText.state(data.getCursedEnergy(), data.getFocus(),
-            data.getTechniqueStage().id(), data.getFightingStyle().id());
+            data.getTechniqueStage().id(), data.getFightingStyle().id(), SorceryConfig.profile().id());
         String line = FightLogText.fileLine(LocalTime.now().format(CLOCK), player.level().getGameTime(),
             player.getGameProfile().getName(), shown, detail == null || detail.isEmpty() ? state : detail + " | " + state);
         try {

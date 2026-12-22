@@ -5,7 +5,7 @@ import java.util.Locale;
 
 /**
  * The sentences {@code /sorcery melee} and {@code /sorcery stats} print about a fighting
- * style, and the chat line of a combo's last hit. Plain Java, so a unit test reads them without a
+ * style, and the sentence the fight log's file gets for a combo's last hit. Plain Java, so a unit test reads them without a
  * running game. They are for the tester: what to look for in the combo, and the numbers as the
  * game uses them right now.
  */

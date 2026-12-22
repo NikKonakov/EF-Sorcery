@@ -428,8 +428,9 @@ public final class SorceryCommand {
         float spentFromFull = DivergentFistRules.planHit(stage, 1.0F, true, false, tuning).focusSpent();
         String secondImpact = " The second impact comes " + oneDecimal(SorceryConfig.DIVERGENT_DELAY_SECONDS.get().floatValue())
             + " s after the punch, deals " + oneDecimal(DivergentFistRules.impactDamage(stage, spentFromFull, 1.0F, tuning))
-            + " damage from a full Focus (" + SorceryConfig.profile().id() + " profile, before armor) and stuns for "
-            + oneDecimal(SorceryConfig.DIVERGENT_STUN_SECONDS.get().floatValue()) + " s. The punch itself gets nothing from the Focus.";
+            + " damage and stuns for " + oneDecimal(SorceryConfig.DIVERGENT_STUN_SECONDS.get().floatValue())
+            + " s. A full Focus is worth " + oneDecimal(DivergentFistRules.energyDamage(stage, tuning)) + " damage in all ("
+            + SorceryConfig.profile().id() + " profile, before armor). The punch itself gets nothing from the Focus.";
         return switch (stage) {
             case NONE -> "Divergent Fist does not fire; a fist hit keeps the Focus, and a weapon hit spends all of it for damage.";
             case SPARK -> "Divergent Fist fires on a fist hit with the Focus at " + sparkPercent + "% or more, and takes "
@@ -534,10 +535,8 @@ public final class SorceryCommand {
     private static int debugOn(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         TestUi.setOn(target, true);
         say(context, "Debug mode is on for " + name(target) + ": the test panel shows the mod's values and the fight log shows every hit. "
-            + "Press the \"Move the test UI\" key (F7 unless changed) to drag the panel, the bars and the combat label. "
-            + "/sorcery debug off hides the panel."
-            + (TestUi.shows(target) ? ""
-                : " " + name(target) + " will not see it: in a built jar the panel is only sent to a player who may use /sorcery."));
+            + "Press the \"Move the test UI\" key (F7 unless changed) to arrange the panel, the fight log, the bars and the combat label. "
+            + "/sorcery debug off hides the panel and the log.");
         return 1;
     }
 
