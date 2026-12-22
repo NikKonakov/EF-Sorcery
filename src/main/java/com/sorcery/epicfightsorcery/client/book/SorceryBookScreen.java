@@ -14,6 +14,8 @@ import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.book.network.ChoosePathPayload;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
 import com.sorcery.epicfightsorcery.client.book.backdrop.EnergyFlame;
+import com.sorcery.epicfightsorcery.client.book.backdrop.PathAura;
+import com.sorcery.epicfightsorcery.client.book.backdrop.PathBackdrop;
 import com.sorcery.epicfightsorcery.client.book.backdrop.StyleBackdrop;
 import com.sorcery.epicfightsorcery.client.hud.CeHudLayout;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
@@ -54,6 +56,9 @@ public class SorceryBookScreen extends Screen {
     private static final int CARD_GAP = 6;
     private static final int CARD_WIDTH = (CONTENT_WIDTH - 2 * CARD_GAP) / 3;
     private static final int CARD_HEIGHT = 114;
+    /** The awakening: the time to look at the page first, and when the Human card begins to close. In milliseconds. */
+    private static final int AWAKENING_WAITS = 350;
+    private static final int OTHER_CARD_CLOSES = 800;
     private static final int CONFIRM_WIDTH = 170;
     private static final int CONFIRM_HEIGHT = 20;
 
@@ -85,6 +90,8 @@ public class SorceryBookScreen extends Screen {
     private SorceryPath selected;
     /** When the choice was made on this open book, or null. A book opened later shows its cards closed already. */
     private Long choiceMadeAt;
+    /** When the book began to show that the player has awakened, or null. Only the first book after it does. */
+    private Long awakeningAt;
     /** Set when the widgets must be rebuilt; done in {@link #tick()}, never in the middle of a click. */
     private boolean needsRebuild;
     /** The diagram of the Cursed Energy or the Style page; null on the other tabs and for a Human. */
@@ -105,8 +112,20 @@ public class SorceryBookScreen extends Screen {
         if (minecraft.player == null) {
             return;
         }
+        SorceryBookScreen screen = new SorceryBookScreen();
+        BookState state = ClientBookState.get();
+        if (state.awakeningUnseen() && state.isSorcerer()) {
+            screen.showAwakening();
+        }
         PacketDistributor.sendToServer(new BookOpenedPayload());
-        minecraft.setScreen(new SorceryBookScreen());
+        minecraft.setScreen(screen);
+    }
+
+    /** Opens the Path page and shows there how the path changes from Human to Sorcerer. */
+    void showAwakening() {
+        this.tab = BookTab.PATH;
+        lastTab = BookTab.PATH;
+        this.awakeningAt = Util.getMillis() + AWAKENING_WAITS;
     }
 
     @Override
@@ -137,14 +156,12 @@ public class SorceryBookScreen extends Screen {
             this.selected = null;
         }
 
-        int cardX = this.left + MARGIN;
         for (SorceryPath path : SorceryPath.values()) {
-            PathCardButton card = new PathCardButton(cardX, this.top + BODY_Y, CARD_WIDTH, CARD_HEIGHT,
-                    path, this.markFor(path, canChoose), () -> this.sinceClosed(path), () -> this.selectCard(path));
+            PathCardButton card = new PathCardButton(this.cardX(path), this.top + BODY_Y, CARD_WIDTH, CARD_HEIGHT,
+                    path, this.markFor(path, canChoose), () -> this.chainOn(path), () -> this.selectCard(path));
             // An inactive widget ignores clicks: locked cards, and every card once the choice is made.
             card.active = canChoose && path.playable();
             this.addRenderableWidget(card);
-            cardX += CARD_WIDTH + CARD_GAP;
         }
 
         if (canChoose && this.selected != null) {
@@ -168,10 +185,49 @@ public class SorceryBookScreen extends Screen {
         return path == this.selected ? PathCardButton.Mark.SELECTED : PathCardButton.Mark.NONE;
     }
 
-    /** A path that is not in this version was always closed. The others close when the choice is made. */
-    private long sinceClosed(SorceryPath path) {
-        return this.choiceMadeAt == null || !path.playable()
-                ? ChainMotion.LONG_AGO : Util.getMillis() - this.choiceMadeAt;
+    /** The chain on a path's card at this moment, or null when there is none. */
+    private ChainMotion chainOn(SorceryPath path) {
+        long now = Util.getMillis();
+        if (!path.playable()) {
+            // Not in this version, so it was always closed.
+            return ChainMotion.at(path.ordinal(), ChainMotion.LONG_AGO, now);
+        }
+        if (BookRules.canStillChoose(this.shown.path(), this.shown.pathChosen())) {
+            return null;
+        }
+        if (path == this.shown.path()) {
+            // A Human who had chosen to stay one had this card closed. It breaks open once.
+            boolean breaks = this.awakeningAt != null && this.shown.pathChosen()
+                    && now - this.awakeningAt < ChainMotion.BROKEN;
+            return breaks ? ChainMotion.breaking(now - this.awakeningAt) : null;
+        }
+        if (this.awakeningAt != null) {
+            long since = now - this.awakeningAt - (this.shown.pathChosen() ? OTHER_CARD_CLOSES : 0);
+            return since < 0 ? null : ChainMotion.at(path.ordinal(), since, now);
+        }
+        return ChainMotion.at(path.ordinal(),
+                this.choiceMadeAt == null ? ChainMotion.LONG_AGO : now - this.choiceMadeAt, now);
+    }
+
+    /**
+     * How long the light of the player's path has been on, in milliseconds, or a number below zero
+     * while it is still dark. It goes on with the choice, or when the chain on its card breaks.
+     */
+    private long sincePathLit() {
+        if (this.awakeningAt != null) {
+            return Util.getMillis() - this.awakeningAt - (this.shown.pathChosen() ? ChainMotion.SPRINGS_OPEN : 0);
+        }
+        return this.choiceMadeAt == null ? Long.MAX_VALUE : Util.getMillis() - this.choiceMadeAt;
+    }
+
+    /** True on the Path page once the player's path is decided, and not before the chain on its card has broken. */
+    private boolean pathIsLit() {
+        return this.tab == BookTab.PATH && this.sincePathLit() >= 0
+                && !BookRules.canStillChoose(this.shown.path(), this.shown.pathChosen());
+    }
+
+    private int cardX(SorceryPath path) {
+        return this.left + MARGIN + path.ordinal() * (CARD_WIDTH + CARD_GAP);
     }
 
     private void selectTab(BookTab newTab) {
@@ -266,6 +322,11 @@ public class SorceryBookScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick); // the background with the page, then the buttons
+        if (this.pathIsLit()) {
+            SorceryPath path = this.shown.path();
+            PathAura.drawBurst(graphics::fill, this.cardX(path), this.top + BODY_Y, CARD_WIDTH, CARD_HEIGHT,
+                    BookColors.of(path) & 0xFFFFFF, this.sincePathLit() / (double) PathAura.BURST_LASTS);
+        }
         if (this.diagram != null && this.diagramTab == this.tab) {
             this.diagram.drawHint(graphics, mouseX, mouseY, this.width, this.height);
         }
@@ -275,7 +336,12 @@ public class SorceryBookScreen extends Screen {
     private void drawBackdrop(GuiGraphics graphics) {
         graphics.pose().pushPose();
         graphics.pose().translate(this.left, this.top, 0.0F);
-        graphics.drawManaged(() -> this.tab.backdrop().draw(graphics::fill, Util.getMillis()));
+        graphics.drawManaged(() -> {
+            this.tab.backdrop().draw(graphics::fill, Util.getMillis());
+            if (this.pathIsLit()) {
+                PathBackdrop.lightRoad(graphics::fill, this.shown.path().ordinal(), Util.getMillis());
+            }
+        });
         graphics.pose().popPose();
     }
 
@@ -295,7 +361,15 @@ public class SorceryBookScreen extends Screen {
     // ------------------------------------------------------------------ Path tab
 
     private void drawPathTab(GuiGraphics graphics) {
-        // The cards and the confirm button are widgets; only the line under the cards is painted here.
+        // The cards and the confirm button are widgets; the light of the chosen path and the line under the
+        // cards are painted here, behind them.
+        if (this.pathIsLit()) {
+            SorceryPath path = this.shown.path();
+            graphics.drawManaged(() -> PathAura.draw(graphics::fill, this.cardX(path), this.top + BODY_Y, CARD_WIDTH, CARD_HEIGHT,
+                    BookColors.of(path) & 0xFFFFFF, path == SorceryPath.SORCERER,
+                    Math.min(1.0, this.sincePathLit() / (double) PathAura.BURST_LASTS), Util.getMillis()));
+        }
+
         Component hint;
         if (!BookRules.canStillChoose(this.shown.path(), this.shown.pathChosen())) {
             hint = Component.translatable("book.epicfight_sorcery.path.hint.chosen",

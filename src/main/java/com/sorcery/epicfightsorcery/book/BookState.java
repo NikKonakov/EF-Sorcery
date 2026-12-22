@@ -27,6 +27,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param feats      every feat the book lists, done or not, in display order
  * @param hasNew     true while there is progress the player has not looked at;
  *                   it shows the "!" icon
+ * @param awakeningUnseen true from the awakening until the book is opened the first time after it
  */
 public record BookState(
         SorceryPath path,
@@ -34,12 +35,13 @@ public record BookState(
         Set<CeStep> ceSteps,
         StyleProgress style,
         List<BookFeat> feats,
-        boolean hasNew
+        boolean hasNew,
+        boolean awakeningUnseen
 ) {
 
     /** What a client shows before the server has sent anything. */
     public static final BookState EMPTY =
-            new BookState(SorceryPath.HUMAN, false, Set.of(), StyleProgress.EMPTY, List.of(), false);
+            new BookState(SorceryPath.HUMAN, false, Set.of(), StyleProgress.EMPTY, List.of(), false, false);
 
     public BookState {
         // Defensive copies, so a snapshot can never change after it was made.
@@ -60,12 +62,14 @@ public record BookState(
         Set<ResourceLocation> doneFeats = Set.of();
         boolean pathChosen = false;
         boolean hasNew = false;
+        boolean awakeningUnseen = false;
         if (view.progress().isPresent()) {
             SorceryView.Progress progress = view.progress().get();
             steps = progress.ceSteps();
             doneFeats = progress.feats();
             pathChosen = progress.pathChosen();
             hasNew = progress.unseenProgress();
+            awakeningUnseen = progress.awakeningUnseen();
         }
 
         List<BookFeat> feats = new ArrayList<>();
@@ -79,7 +83,7 @@ public record BookState(
         // STAND-IN until block 2 of docs/plans/divergent-fist-v0.1.md joins the book to the real steps:
         // build a StyleProgress from the view here, and delete StandInStyle.
         StyleProgress style = StandInStyle.progress();
-        return new BookState(view.path(), pathChosen, steps, style, feats, hasNew);
+        return new BookState(view.path(), pathChosen, steps, style, feats, hasNew, awakeningUnseen);
     }
 
     public boolean isSorcerer() {

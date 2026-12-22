@@ -30,7 +30,7 @@ public final class SorceryPayloads {
      * "5": the fight log's packet is new.
      * "6": the state packet carries the step of the style ladder and the numbers of its next goal.
      */
-    private static final String PROTOCOL_VERSION = "6";
+    private static final String PROTOCOL_VERSION = "7";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {

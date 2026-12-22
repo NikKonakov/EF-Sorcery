@@ -54,6 +54,7 @@ class SorceryStatePayloadTest {
         assertTrue(progress.relicEaten());
         assertFalse(progress.pathChosen());
         assertTrue(progress.unseenProgress());
+        assertTrue(progress.awakeningUnseen());
     }
 
     @Test
@@ -88,6 +89,7 @@ class SorceryStatePayloadTest {
         assertFalse(progress.relicEaten());
         assertTrue(progress.pathChosen());
         assertFalse(progress.unseenProgress());
+        assertFalse(progress.awakeningUnseen());
     }
 
     @Test

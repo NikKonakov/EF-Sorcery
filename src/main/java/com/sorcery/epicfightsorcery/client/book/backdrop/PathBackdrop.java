@@ -42,6 +42,22 @@ public final class PathBackdrop extends Backdrop {
         }
     }
 
+    /**
+     * Makes the road of the path a player is on brighter. It goes over the finished backdrop.
+     *
+     * @param road the road's place, left to right from 0
+     */
+    public static void lightRoad(Canvas canvas, int road, long millis) {
+        double breath = 0.7 + 0.3 * breathe(millis, 4200, 0.0);
+        for (int y = 0; y < HEIGHT; y += 2) {
+            int x = roadX(road, y, millis);
+            for (int wide = 3; wide >= 0; wide--) {
+                int alpha = (int) (breath * (wide == 0 ? 150 : 62 - wide * 14));
+                canvas.fill(x - wide, y, x + wide + 1, y + 2, alpha << 24 | ROAD_COLORS[road]);
+            }
+        }
+    }
+
     /** The roads are one at the foot of the page and stand apart from the middle of it upwards. */
     private static int roadX(int road, int y, long millis) {
         double up = Math.clamp((HEIGHT - y) / 70.0, 0.0, 1.0);
