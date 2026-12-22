@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import com.sorcery.epicfightsorcery.feat.Feat;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
+import com.sorcery.epicfightsorcery.testui.TestUi;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -56,7 +57,10 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery feat grant &lt;id&gt; [player]                grants a feat of the registry: toast, "!", and its step or stage opens
  * /sorcery feat revoke &lt;id&gt; [player]               takes a feat back; what it opened stays open
  * /sorcery cestep unlock &lt;step&gt; [player]          opens one CE step without its feat, for testing
+ * /sorcery debug on [player]                      debug mode: the test panel with the mod's values on the HUD
+ * /sorcery debug off [player]                     no test panel
  * /sorcery debug fill [player]                    recognisable test values in every field
+ * /sorcery debug hits [player]                    a chat line for every melee hit, on or off
  * /sorcery debug guard [player]                   can the player block now, and will CE Guard pay; chat lines on
  * /sorcery debug guard off [player]               chat lines off
  * /sorcery reset [player]                         back to a brand new player
@@ -168,6 +172,8 @@ public final class SorceryCommand {
                     Commands.argument("step", StringArgumentType.word()).suggests(CE_STEP_SUGGESTIONS),
                     SorceryCommand::unlockCeStep))))
             .then(Commands.literal("debug").requires(OPERATOR)
+                .then(targeted(Commands.literal("on"), SorceryCommand::debugOn))
+                .then(targeted(Commands.literal("off"), SorceryCommand::debugOff))
                 .then(targeted(Commands.literal("fill"), SorceryCommand::debugFill))
                 .then(targeted(Commands.literal("hits"), SorceryCommand::debugHits))
                 .then(targeted(Commands.literal("guard"), SorceryCommand::debugGuard)
@@ -418,6 +424,27 @@ public final class SorceryCommand {
     private static int debugGuardOff(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         GuardDebug.setWatching(target, false);
         tell(context, "Guard messages in the chat of " + name(target) + ": off.");
+        return 1;
+    }
+
+    /**
+     * Debug mode: the test panel with the mod's values on the HUD ({@code testui/TestUi}). It
+     * starts on in the development run and off in a built jar; the switch is kept per player.
+     */
+    private static int debugOn(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        TestUi.setOn(target, true);
+        say(context, "Debug mode is on for " + name(target) + ": the test panel shows the mod's values. "
+            + "Press the \"Move the test UI\" key (F7 unless changed) to drag the panel, the bars and the combat label. "
+            + "/sorcery debug off hides the panel."
+            + (TestUi.shows(target) ? ""
+                : " " + name(target) + " will not see it: in a built jar the panel is only sent to a player who may use /sorcery."));
+        return 1;
+    }
+
+    private static int debugOff(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        TestUi.setOn(target, false);
+        say(context, "Debug mode is off for " + name(target) + ": no test panel, and nothing of it is sent. "
+            + "Parts you moved stay where you put them.");
         return 1;
     }
 

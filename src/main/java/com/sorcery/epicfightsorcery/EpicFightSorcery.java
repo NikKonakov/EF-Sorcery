@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.stance.StanceSync;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryItemPresets;
 import com.sorcery.epicfightsorcery.registry.SorceryMovesets;
+import com.sorcery.epicfightsorcery.testui.TestUi;
 import com.sorcery.epicfightsorcery.world.SorceryWorld;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -51,6 +52,10 @@ public class EpicFightSorcery {
 
         // Milestone M2: fight rules and cursed energy.
         SorceryFightSetup.init();
+
+        // The test UI (the author's request of Dec 21): debug mode and the panel with the mod's values.
+        // It only reads; no rule of the mod depends on it.
+        TestUi.init();
 
         // Divergent Fist animations, moveset and weapon preset.
         modEventBus.addListener(SorceryAnimations::registerAnimations);

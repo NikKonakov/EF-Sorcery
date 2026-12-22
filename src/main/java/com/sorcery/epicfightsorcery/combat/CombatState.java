@@ -121,6 +121,15 @@ public final class CombatState {
     }
 
     /**
+     * How many ticks combat goes on by itself after the last open fight ended: the time left
+     * after a kill, or until the next look for a mob that is after the player. 0 while a fight
+     * is open and when the player is out of combat. Only shown; no rule asks for it.
+     */
+    public long lingerTicksLeft() {
+        return lastBlow.isEmpty() ? Math.max(0L, combatUntil - now) : 0L;
+    }
+
+    /**
      * The strict answer: true only while at least one fight is open, which takes a mob that
      * attacked the player and blows that go on. Use it for what must not grow by waiting.
      */

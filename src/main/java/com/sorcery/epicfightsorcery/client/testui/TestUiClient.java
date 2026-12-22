@@ -1,0 +1,60 @@
+package com.sorcery.epicfightsorcery.client.testui;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+/**
+ * Client-only entry point for the test UI: it registers the panel as a layer of the HUD and the
+ * key that opens the move screen. {@code dist = Dist.CLIENT} makes NeoForge load this class
+ * only on a game client, so a dedicated server never sees the drawing code.
+ */
+@Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
+public final class TestUiClient {
+
+    public TestUiClient(IEventBus modEventBus) {
+        // Mod bus: one-time registration.
+        modEventBus.addListener(TestUiClient::registerKeys);
+        modEventBus.addListener(TestUiClient::registerGuiLayers);
+        // Game bus: things that happen while playing.
+        NeoForge.EVENT_BUS.addListener(TestUiClient::onClientTick);
+    }
+
+    private static void registerKeys(RegisterKeyMappingsEvent event) {
+        event.register(TestUiKeys.MOVE_HUD);
+    }
+
+    private static void registerGuiLayers(RegisterGuiLayersEvent event) {
+        // "Above all" draws the panel over the rest of the HUD, so nothing hides a value.
+        event.registerAboveAll(
+                ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "test_panel"),
+                TestPanelHud::render);
+    }
+
+    private static void onClientTick(ClientTickEvent.Post event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        // consumeClick() is true once for every press since the last tick.
+        while (TestUiKeys.MOVE_HUD.consumeClick()) {
+            if (minecraft.screen != null || minecraft.player == null) {
+                continue;
+            }
+            if (TestPanelHud.isOn(minecraft)) {
+                minecraft.setScreen(new HudMoveScreen());
+            } else if (!FMLEnvironment.production) {
+                // The test UI belongs to debug mode. "true" puts the line above the hotbar instead of into the chat.
+                // Only in the development run: a player of the built jar cannot use the command the
+                // line names, so for them the key does nothing at all.
+                minecraft.player.displayClientMessage(Component.translatable("message.epicfight_sorcery.move_hud_needs_debug"), true);
+            }
+        }
+    }
+}

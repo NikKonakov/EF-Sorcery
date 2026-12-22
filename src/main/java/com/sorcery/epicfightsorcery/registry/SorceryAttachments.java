@@ -1,10 +1,15 @@
 package com.sorcery.epicfightsorcery.registry;
 
+import com.mojang.serialization.Codec;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.ce.HitReport;
 import com.sorcery.epicfightsorcery.ce.StanceWindup;
+import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.combat.CombatState;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.testui.TestPanel;
+import java.util.Optional;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -102,4 +107,49 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> DEBUG_HITS =
         REGISTRY.register("debug_hits", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
+
+    /**
+     * {@code epicfight_sorcery:last_hit}, {@code last_hit_taken} and {@code last_block}: on the
+     * server, the last melee hit this player landed, the last hit they took and the last block
+     * they paid for, remembered for the test panel. No rule reads them. Unsaved and kept on the
+     * player entity, so each is empty again after a relog or a death.
+     * <p>
+     * They are attachments and not maps keyed by the player object: Minecraft gives a respawned
+     * player the id of the dead one, and two entities with the same id count as equal, so a map
+     * would hand the dead player's entry to the new one.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<HitReport.LastHit>>> LAST_HIT =
+        REGISTRY.register("last_hit", () -> AttachmentType.builder(() -> Optional.<HitReport.LastHit>empty()).build());
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<HitReport.LastHitTaken>>> LAST_HIT_TAKEN =
+        REGISTRY.register("last_hit_taken", () -> AttachmentType.builder(() -> Optional.<HitReport.LastHitTaken>empty()).build());
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<GuardDebug.LastBlock>>> LAST_BLOCK =
+        REGISTRY.register("last_block", () -> AttachmentType.builder(() -> Optional.<GuardDebug.LastBlock>empty()).build());
+
+    /**
+     * {@code epicfight_sorcery:debug_mode}: on the server, whether debug mode is on for this
+     * player ({@code /sorcery debug on} and {@code off}). Use
+     * {@link com.sorcery.epicfightsorcery.testui.TestUi} to read and set it: a player who never
+     * switched it has no value here, and the starting value depends on how the game was started.
+     * Saved with the player and kept after death, so a choice is made once.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> DEBUG_MODE =
+        REGISTRY.register("debug_mode", () -> AttachmentType.builder(() -> Boolean.FALSE)
+            .serialize(Codec.BOOL)
+            .copyOnDeath()
+            .build());
+
+    /**
+     * {@code epicfight_sorcery:test_panel_sent}: on the server, whether the rows of the test
+     * panel were sent to the client of this player entity. Unsaved and not copied on death: a
+     * new player entity, after a relog or a respawn, gets the rows again at once.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> TEST_PANEL_SENT =
+        REGISTRY.register("test_panel_sent", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
+
+    /**
+     * {@code epicfight_sorcery:client_test_panel}: on a client, the rows of the test panel the
+     * server sent last for the local player. Unsaved; a new player entity starts with "off".
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<TestPanel.Snapshot>> CLIENT_TEST_PANEL =
+        REGISTRY.register("client_test_panel", () -> AttachmentType.builder(() -> TestPanel.Snapshot.OFF).build());
 }
