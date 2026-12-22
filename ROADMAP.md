@@ -47,7 +47,7 @@ Where agents run:
 
 ## The step loop
 
-**One step from the detailed roadmap is one brief, one branch, one pull request and one session.**
+**One step from the detailed roadmap is one brief and one session. Since Dec 20 the steps of a milestone share one branch and one pull request, and you look at it and test it once, when the milestone is whole.**
 
 1. **Brief.** Copy the step's row from `docs/roadmap-v0.1.md`: goal, code and APIs, done when, test. Add anything you decided since. (5 min)
 2. **Agent works.** It makes a new branch, writes the code and tests and opens a pull request. It never pushes to `main`.
