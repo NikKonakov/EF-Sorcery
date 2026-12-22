@@ -8,7 +8,8 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Client to server: "the player opened the book". The server then clears
- * the "unseen progress" flag in the player data, which hides the "!" icon.
+ * the "unseen progress" flag in the player data, which hides the "!" icon, and the
+ * "awakening unseen" flag, so that the book shows an awakening only once.
  * It carries no data.
  */
 public record BookOpenedPayload() implements CustomPacketPayload {

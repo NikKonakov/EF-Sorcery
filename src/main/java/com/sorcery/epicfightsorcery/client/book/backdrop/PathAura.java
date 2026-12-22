@@ -9,8 +9,9 @@ package com.sorcery.epicfightsorcery.client.book.backdrop;
  */
 public final class PathAura {
 
-    /** How far the light reaches from the card. The sparks of the choice fly further. */
+    /** How far the light reaches from the card. The sparks of the choice fly to {@link #BURST_REACH}. */
     public static final int REACH = 6;
+    public static final int BURST_REACH = 12;
     /** How long the sparks of the choice fly, in milliseconds. */
     public static final int BURST_LASTS = 900;
 
@@ -109,7 +110,7 @@ public final class PathAura {
             double outY = Math.sin(angle);
             // From the card's edge outwards.
             double edge = Math.min(width / 2.0 / Math.max(1.0E-6, Math.abs(outX)), height / 2.0 / Math.max(1.0E-6, Math.abs(outY)));
-            double away = edge + 2.0 + (10.0 + i * 7 % 16) * Math.sqrt(burst);
+            double away = edge + 1.0 + (4.0 + i * 7 % 6) * Math.sqrt(burst);
             int sparkX = (int) Math.round(middleX + outX * away);
             int sparkY = (int) Math.round(middleY + outY * away);
             int size = i % 3 == 0 ? 2 : 1;

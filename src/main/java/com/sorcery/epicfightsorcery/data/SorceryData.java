@@ -30,7 +30,7 @@ import net.minecraft.resources.ResourceLocation;
  * <ul>
  *   <li><b>Progress</b> (path, path choice, cursed energy, relic, CE steps, the step on the style
  *       ladder with its counter and combat time, the old technique stage, feats, the book's
- *       "unseen progress" flag) is permanent: it survives death.</li>
+ *       "unseen progress" and "awakening unseen" flags) is permanent: it survives death.</li>
  *   <li><b>Meters</b> (Focus, Flow, Spark, Zone) are lost on death, see {@link #clearOnDeath}.</li>
  * </ul>
  * Both groups are saved with the player, so logging out and back in changes nothing.
@@ -578,6 +578,11 @@ public final class SorceryData {
         return unseenProgress;
     }
 
+    /** True from the awakening until the book is opened, which then shows it once. */
+    public boolean isAwakeningUnseen() {
+        return awakeningUnseen;
+    }
+
     /** The player has looked at the book: nothing in it is new any more. */
     public void markBookSeen() {
         if (unseenProgress || awakeningUnseen) {
@@ -676,6 +681,7 @@ public final class SorceryData {
         styleCount = 0;
         styleCombatTicks.clear();
         unseenProgress = true;
+        awakeningUnseen = false;
         focus = 0.0F;
         flow = 0.0F;
         spark = 0.0F;

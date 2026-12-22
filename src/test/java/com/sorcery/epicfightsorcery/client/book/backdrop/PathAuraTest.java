@@ -112,6 +112,7 @@ class PathAuraTest {
             double[] cover = burst(way);
             for (int at = 0; at < cover.length; at++) {
                 assertTrue(cover[at] == 0.0 || away(at) >= 0, "over the card's text");
+                assertTrue(cover[at] == 0.0 || away(at) <= PathAura.BURST_REACH, "over the next card's text");
             }
         }
         assertTrue(Arrays.stream(burst(0.05)).sum() > 5.0 * Arrays.stream(burst(0.9)).sum());

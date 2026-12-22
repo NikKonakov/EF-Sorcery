@@ -96,8 +96,8 @@ public class SorceryBookScreen extends Screen {
     private boolean needsRebuild;
     /** The diagram of the Cursed Energy or the Style page; null on the other tabs and for a Human. */
     private StepDiagramView diagram;
-    /** The tab the diagram was made for. A click changes the tab at once and the diagram at the next tick. */
-    private BookTab diagramTab;
+    /** The tab the widgets and the diagram were made for. A click changes the tab at once and these at the next tick. */
+    private BookTab widgetsTab;
 
     private int left;
     private int top;
@@ -147,7 +147,7 @@ public class SorceryBookScreen extends Screen {
             this.initPathTab();
         }
         this.diagram = this.shown.isSorcerer() ? this.createDiagram() : null;
-        this.diagramTab = this.tab;
+        this.widgetsTab = this.tab;
     }
 
     private void initPathTab() {
@@ -222,7 +222,8 @@ public class SorceryBookScreen extends Screen {
 
     /** True on the Path page once the player's path is decided, and not before the chain on its card has broken. */
     private boolean pathIsLit() {
-        return this.tab == BookTab.PATH && this.sincePathLit() >= 0
+        // The cards come one tick after a click on the tab. Until then there is nothing to light.
+        return this.tab == BookTab.PATH && this.widgetsTab == BookTab.PATH && this.sincePathLit() >= 0
                 && !BookRules.canStillChoose(this.shown.path(), this.shown.pathChosen());
     }
 
@@ -267,6 +268,12 @@ public class SorceryBookScreen extends Screen {
             // server again that the book was seen; otherwise the "!" icon would show on closing.
             // This cannot repeat forever: the server's answer has the flag cleared.
             PacketDistributor.sendToServer(new BookOpenedPayload());
+        }
+        if (latest.awakeningUnseen() && !this.shown.awakeningUnseen() && latest.isSorcerer()) {
+            // The player has awakened with the book open. A choice made in the book does not come here:
+            // the server marks it as seen at once.
+            this.showAwakening();
+            this.needsRebuild = true;
         }
         if (this.tab == BookTab.PATH && latest.pathChosen()
                 && BookRules.canStillChoose(this.shown.path(), this.shown.pathChosen())) {
@@ -324,10 +331,10 @@ public class SorceryBookScreen extends Screen {
         super.render(graphics, mouseX, mouseY, partialTick); // the background with the page, then the buttons
         if (this.pathIsLit()) {
             SorceryPath path = this.shown.path();
-            PathAura.drawBurst(graphics::fill, this.cardX(path), this.top + BODY_Y, CARD_WIDTH, CARD_HEIGHT,
-                    BookColors.of(path) & 0xFFFFFF, this.sincePathLit() / (double) PathAura.BURST_LASTS);
+            graphics.drawManaged(() -> PathAura.drawBurst(graphics::fill, this.cardX(path), this.top + BODY_Y, CARD_WIDTH,
+                    CARD_HEIGHT, BookColors.of(path) & 0xFFFFFF, this.sincePathLit() / (double) PathAura.BURST_LASTS));
         }
-        if (this.diagram != null && this.diagramTab == this.tab) {
+        if (this.diagram != null && this.widgetsTab == this.tab) {
             this.diagram.drawHint(graphics, mouseX, mouseY, this.width, this.height);
         }
     }
@@ -433,7 +440,7 @@ public class SorceryBookScreen extends Screen {
 
     private void drawDiagram(GuiGraphics graphics, int mouseX, int mouseY) {
         // After a click on another tab, init() makes its diagram at the next tick. Until then there is none.
-        if (this.diagram != null && this.diagramTab == this.tab) {
+        if (this.diagram != null && this.widgetsTab == this.tab) {
             this.diagram.draw(graphics, mouseX, mouseY);
         }
     }

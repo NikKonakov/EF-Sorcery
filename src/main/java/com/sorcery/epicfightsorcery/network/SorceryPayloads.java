@@ -29,6 +29,7 @@ public final class SorceryPayloads {
      * "4": a row of the test panel says whether it belongs to the short view.
      * "5": the fight log's packet is new.
      * "6": the state packet carries the step of the style ladder and the numbers of its next goal.
+     * "7": the state packet says that the book has not shown the awakening yet.
      */
     private static final String PROTOCOL_VERSION = "7";
 
