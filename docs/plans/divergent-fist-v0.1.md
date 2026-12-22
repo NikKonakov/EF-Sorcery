@@ -1,0 +1,477 @@
+# Divergent Fist v0.1: detailed plan for PR 36
+
+As of: 2026-12-21. For the coding agent of PR 36. Repository path: `docs/plans/divergent-fist-v0.1.md`.
+
+## Contents
+
+1. [Start here](#1-start-here): what to do now, where to stop
+2. [How to use this file](#2-how-to-use-this-file): so that no detail is lost
+3. [What the author wants](#3-what-the-author-wants): his reasons
+4. [Words](#4-words): one meaning each
+5. [Numbers](#5-numbers): every value in one place
+6. [Block 0](#6-block-0-main-comes-in): main, names, panel
+7. [Block 1](#7-block-1-damage-and-profiles): damage and profiles
+8. [Block 2](#8-block-2-the-four-steps): the four steps
+9. [Block 3](#9-block-3-specials-flow-and-the-timed-hit): specials, flow, timed hit
+10. [Block 4](#10-block-4-book-and-screen): book and screen
+11. [Block 5](#11-block-5-codexs-clips): Codex's clips
+12. [Block 6](#12-block-6-hardcore): Hardcore stamina
+13. [Block 7](#13-block-7-checks-and-hand-over): checks and hand-over
+14. [Do not build](#14-do-not-build): kept for later
+15. [Decision list](#15-decision-list): every decision with its check
+16. [Traps](#16-traps): found in the code
+17. [Sources](#17-sources)
+
+## 1. Start here
+
+**Do blocks 0 and 1 now, check them in rounds, then stop. The author plays test 1 before anything is built on top.**
+
+- [x] The test panel (its own small pull request) is in main: pull request #41, merged on 2026-12-22, main `acbe713`
+- [x] Commit this file to the branch of PR 36 as `docs/plans/divergent-fist-v0.1.md`
+- [ ] Block 0: main into the branch, own values into the panel
+- [ ] Block 1: damage and profiles
+- [ ] Critic rounds until a round finds nothing to fix (section 13 says how)
+- [ ] The three checks are green on the last commit
+- [ ] Short list for test 1 at the top of the PR's "Test on your PC". Then stop and report
+
+PR 36 stays a draft. It goes into main only on the author's word. Only the panel's own pull request had permission to merge without his look.
+
+## 2. How to use this file
+
+**The author's biggest worry is that details get lost in a long context. This file is the memory, not the chat.**
+
+1. Read this whole file at the start of every block, and again after your context was shortened.
+2. Before a block, copy its decisions from section 15 into your working list.
+3. Work decision by decision. When one is done, write the commit and the test name into its State cell, in the same commit.
+4. Never delete or reword a decision. If the author changes one, strike it through, add the new one with the date and his words.
+5. If the code makes a decision impossible, or two decisions disagree: finish the rest, write the conflict into your report, and take the option that is easiest to undo.
+6. A choice this file does not settle: take the simplest one, put it in the config if it is a number, and add it to roadmap section 14 as a new question with your default.
+
+Every decision has a source tag:
+
+| Tag | Meaning | May you change it? |
+|---|---|---|
+| A | The author's own words | No |
+| P | In the build proposal he approved on Dec 21 | No. Report it if it does not work |
+| D | Filled in by the coordinator after that, not seen by him | Yes, if the code gives a good reason. Say so in the report |
+
+## 3. What the author wants
+
+**Main problem, in his words of Dec 21: "we deal too much damage. This is the main problem."**
+
+- **Why it happens today.** At Control a full Focus costs 20 CE. The five punches it powers return about 25 CE. Charging is free, so energy never ends.
+- **Where damage should grow.** The punch scales little. The delayed energy scales more.
+- **What the late hit is for.** It hits about a second after the punch, deals damage and stuns. That is the identity of Divergent Fist.
+- **No locked fun.** He rejected main moves locked behind progress: it is either pointless or a grind. Every move works from the first step.
+- **Progress must be felt.** Neighbouring steps differ in something the player does, not only in a number.
+- **Three moods.** Canon is close to the anime. Balanced is the default. Hardcore is not low damage: it is stamina and precise hits, "high risk, high reward".
+- **Style is not technique.** Divergent Fist is a fighting style. Innate techniques come in later releases.
+- **One style now.** The special moves of this work are for the base style. The other three share the ladder and get their clips.
+- **Prototype first.** The interface must work and be readable. Beauty comes with roadmap step 8.4.
+- **Numbers in the config.** He wants to change any of them without code.
+
+## 4. Words
+
+**Use these words in code, texts and reports. One word has one meaning.**
+
+| Word | Meaning | In code |
+|---|---|---|
+| CE | Cursed energy, the big pool, 100 at most | `cursedEnergy` |
+| Focus | The small bar filled with the charge key, 0 to 1. Main still says Buffer until PR 36 | `focus` |
+| Share | The part of a full Focus one punch spends: 1 divided by the impacts of the step | new |
+| Second impact | The energy that lands after the punch | `DivergentFist.strike` |
+| Step | Lag, Echo, Rhythm, Mastery: how well the style is known | new `StyleStep` |
+| Stage | The old technique ladder (Spark, Control, Mastery, Maximum). Stays in code for later | `TechniqueStage` |
+| Timed hit | A tap of the charge key at the moment of the hit | new |
+| Special | A strong move on Epic Fight's weapon skill key | new |
+
+"Mastery" exists twice: as a style step and as an old technique stage. Name the code so that nobody can mix them up.
+
+## 5. Numbers
+
+**All of them are calculated, before armor. Nobody has measured them in game. All live in the config.**
+
+Per profile:
+
+| Value | Balanced (default) | Canon | Hardcore (block 6) |
+|---|--:|--:|--:|
+| Energy damage per full Focus: Lag | 6 | 10 | 10 |
+| Echo | 8 | 14 | 14 |
+| Rhythm | 10 | 18 | 18 |
+| Mastery | 12 | 22 | 22 |
+| CE back per point of punch damage | 0.5 | 1.0 | 0.5 |
+| CE per point of damage taken | 0.25 | 0.5 | 0.25 |
+| Stamina rules | off | off | on |
+
+The same in every profile:
+
+| Value | Number | Today in PR 36 |
+|---|--:|---|
+| Plain Sorcerer punch | 3.75 | 3.75, unchanged |
+| CE cost of a full Focus | 20 | 20, unchanged |
+| Extra damage of the charge on the fist | 0 | +6 |
+| Extra damage of the charge on a weapon | +3.6 | +3.6, unchanged |
+| CE from a second impact | 0 | 0, keep it |
+| Impacts per full Focus | 1, 2, 3, 4 | 1 at Spark, 5 at Control |
+| Delay of the second impact | 1.0 s | 1.0 s, unchanged |
+| Stun of the second impact | 0.8 s | 0.8 s, unchanged |
+| Focus hold after charging | 20 s | 20 s, unchanged |
+
+One formula gives the damage of every impact:
+
+```
+impact damage = energyDamage(step) x Focus spent x armor strength x style's impactDamage
+```
+
+Examples in Balanced: Lag spends 1.0, impact 6. Echo spends 0.5, impact 4. Mastery spends 0.25, impact 3.
+
+Hits to kill a zombie (20 health, armor ignored, one full Focus, no recharging). Use this table as a unit test:
+
+| Profile | Lag | Echo | Rhythm | Mastery |
+|---|--:|--:|--:|--:|
+| Balanced | 4 | 4 | 3 | 3 |
+| Canon and Hardcore | 3 | 2 | 3 | 3 |
+
+Hardcore stamina, for a player with 15:
+
+| Action | Stamina |
+|---|---|
+| Punch that lands | costs 1.5, gives 0.75 back |
+| Punch that misses | costs 3 |
+| Timed hit at Mastery | gives the whole 1.5 back |
+| Full charge | costs 3 |
+| Zero stamina | punches still work, carry no energy, and charging stops |
+
+## 6. Block 0: main comes in
+
+**Main holds the test panel with old names. PR 36 keeps its new names and shows its own values in the panel.**
+
+1. Merge main into `claude/step-3-3-divergent-fist-stages`. A normal merge, no rewritten history.
+2. Where main says Buffer and PR 36 says Focus, Focus wins: code, texts, config, panel.
+3. The panel must work after the merge exactly as in main: switch, dragging, saved positions.
+4. Register PR 36's values: Focus and its hold time left, technique stage, kills by the second impact, impacts on their way and the time to the next one, damage and stun of the last impact, fighting style and its numbers, last hit of the combo.
+5. A later block adds its own values to the panel in the same commit that adds the value.
+
+Done when: a debug player sees the values of point 4 change in a fight, and a player without debug mode is sent none of them.
+
+## 7. Block 1: damage and profiles
+
+**The charge moves from the fist to the second impact, and a charge can no longer pay for itself.**
+
+Rules:
+
+1. A charged fist hit deals plain punch damage. The energy damage arrives with the second impact, by the formula of section 5.
+2. A weapon's charged hit does not change.
+3. Because the fist gets nothing from the Focus any more, a fist hit on which the technique does not fire spends no Focus. This covers: Focus below the price, a second mob in the same swing, another player as the target. Today such a hit burns the Focus for bonus damage; without the bonus it would burn it for nothing.
+4. The one way to wake the technique stays in this block: the first real-fight punch with a full Focus gives Spark. Block 2 replaces it.
+5. The second impact gives no CE.
+6. The profile decides `energyDamage`, `ceGainOnHitDealt`, `ceGainOnHitTaken`. In each profile the CE for a hit taken stays below the CE for a hit dealt.
+7. `balance.profile` gets `BALANCED` (default) and `CANON`. The old value `PVE` in an existing file must end as `BALANCED`, without a crash. `HARDCORE` appears only in block 6, so nobody can pick an unfinished profile.
+8. `/sorcery set profile balanced|canon`: operators only, one profile for the whole world, works at once without a restart, survives a restart, and answers with the new numbers in one line.
+9. Test 1 has no four steps yet. Spark uses Lag's numbers (price 1.0, fires at 0.9). Control uses Echo's numbers and Echo's price of 0.5.
+10. The style multipliers keep working: `fistDamage` on the punch, `impactDamage` on the impact.
+
+Config: one section per profile, one source for each number. Remove the old keys that would now say the same thing twice (`ce.gainOnHitDealt`, `ce.gainOnHitTaken`, `divergent.impactDamage`), and name them in the PR text.
+
+Where: `config/SorceryConfig`, `technique/DivergentFistRules` (`Tuning`, `Plan`, `planHit`, `impactDamage`), `technique/DivergentFist` (`planHit`, `strike`), `ce/FocusCharge.spendOnHit`, `ce/CeModel.chargedHit`, `ce/CeTuning`, `ce/CursedEnergy`, `command/SorceryCommand`. Texts: `book.epicfight_sorcery.stage.*.desc`, the line above the hotbar, `/sorcery inspect`, `/sorcery config`.
+
+Tests to write or change:
+
+- Zombie table of section 5 for Lag and Echo in both profiles
+- For every profile, step and fighting style: CE returned by the punches of one full Focus is lower than its 20 CE price. The worst case is Canon, Mastery, Braced: 4 x 3.75 x 1.25 = 18.75
+- A fist hit below the price keeps its Focus
+- A weapon hit adds the same damage as before
+- The impact gives no CE, on the running server
+- Switching the profile changes the next hit, on the running server
+- An old config with `PVE` loads
+- `TechniqueGameTests` and `FightRulesGameTests` expect the +6 on the fist today: change the expectation, do not delete the test
+
+Test 1 for the author, at most 8 steps, about 15 minutes:
+
+1. Delete `run/config/epicfight_sorcery-server.toml`, start the game, new world.
+2. Panel visible, drag it, leave the world, enter again: same place.
+3. Commands that make him a Sorcerer with Control and the base style.
+4. Balanced: five zombies.
+5. `/sorcery set profile canon`: five zombies.
+6. The same with Spark if he likes.
+7. Questions for him: which profile feels right, does energy run out at a good moment, is the plain punch still too strong.
+
+If Balanced still feels too strong, the next number to lower is the plain punch. That is his decision after test 1, not yours now.
+
+**Stop here.** Blocks 2 to 7 start after his answer to test 1.
+
+## 8. Block 2: the four steps
+
+**A new style ladder replaces the Spark and Control rules. All moves work from Lag.**
+
+| Step | Impacts per full Focus | New for the player | Earned by |
+|---|--:|---|---|
+| Lag | 1 | Energy lands 1 s late and stuns | Every Sorcerer starts here |
+| Echo | 2 | Two stuns overlap, about 1.3 s together | 5 kills by the second impact |
+| Rhythm | 3 | A series flows into a special with no pause, and the special takes all the Focus that is left | One clean series |
+| Mastery | 4 | A choice on every hit: late energy with a stun, or energy at once with more damage | Kill a Cursed mob without being hit |
+| ??? | | Locked line, only in the book | Cannot be earned in v0.1 |
+
+Rules:
+
+1. New enum `StyleStep` in `data/`, with saved ids of its own. A new saved field. `TechniqueStage` and its saved value stay, unused by the fists.
+2. A save without the new field: Control or higher becomes Echo, everything earlier becomes Lag. A save must never fail to load.
+3. A Sorcerer has Lag from the start. The feat "first full Focus hit" no longer gates anything.
+4. Progress is one for all four fighting styles.
+5. Counters live on the server, are saved, and count only for the next step. Each starts from zero when its turn comes.
+6. Only a real fight counts: the shared rules `FeatGrants.mayEarn` and `FeatGrants.counts` (a mob that attacked, no creative, no spawner mobs).
+7. Echo: 5 kills by the second impact.
+8. Rhythm: a clean series is 6 hits landed, at most 3 s between two hits, no hit taken. A break sets the count to 0.
+9. One swing counts as one hit, however many mobs it touches. Second impacts do not count as hits. A blocked hit that takes no health does not break the series.
+10. Mastery: kill one Cursed mob without losing health to anything from the first blow of that fight to the kill.
+11. The second way: 60 minutes of real combat at the current step opens the next one.
+12. A step is announced as today: gold title, chat line, toast (`ProgressNotice`).
+13. `/sorcery set step lag|echo|rhythm|mastery` for testing.
+14. Price of a punch = 1 divided by the impacts of the step. With less Focus than the price, nothing is spent. At Lag the technique fires from 0.9, so a tiny leak does not spoil a full charge.
+15. The four old technique feats stay in code but leave the book's Feats tab, because they cannot be earned in v0.1.
+
+Config: impacts per step, kills for Echo, hits and gap of the clean series, combat minutes per step.
+
+Where: `data/StyleStep`, `data/SorceryData` (codec), `data/SorceryView`, `feat/Feats`, `feat/Feat`, `technique/DivergentFist`, `technique/DivergentFistRules`, `combat/CombatTracker`, `command/SorceryCommand`. Put the series rule into a class with no Minecraft in it, as the repo does elsewhere.
+
+Done when: each step can be earned in a normal fight, shown by server tests, and set with the command.
+
+## 9. Block 3: specials, flow and the timed hit
+
+**First find out if Epic Fight lets a special start during a punch's recovery. The rest depends on it.**
+
+Specials of the base style:
+
+| | Standing: Return Blow | Running: Ground launch |
+|---|---|---|
+| Movement | Forearms cross, arms open, one step in, one straight | Fist into the ground, energy throws him up to 4 blocks forward, straight punch on landing |
+| Length | about 1.6 s | about 1.2 s |
+| Clip until Codex delivers | `DIVERGENT_FIST_HEAVY_PUNCH` | the same |
+
+1. Both start on Epic Fight's own weapon skill key. No new key. It needs a weapon skill for bare hands and a listener for `CHANGE_INNATE_SKILL`.
+2. They work from Lag. A special is never locked behind a step.
+3. At Lag and Echo a special spends one share, like a punch. From Rhythm on it spends all the Focus that is left, as one impact. The formula of section 5 already gives the damage.
+4. With no Focus the special still hits, without energy.
+5. Only a Sorcerer with bare hands has them. A weapon keeps its own skill.
+6. Flow, from Rhythm: a series of punches goes into a special with no pause. Fallback if Epic Fight refuses: the special starts right after the last hit ends. Report which one you got.
+7. Timed hit, from Mastery: a tap of the charge key within 0.2 s of the hit. The waiting energy lands at once, deals 1.5 times its damage, and does not stun.
+8. Without a tap the hit stays late and stuns. So the player chooses on every hit, for punches and for specials.
+9. The window is a config value. Count a tap up to 0.2 s before and up to 0.2 s after the hit.
+10. A tap must not break charging: holding the key charges as today. A tap that times nothing costs nothing.
+11. The timed hit is a strong normal hit, not a Black Flash. No black sparks, no name that hints at it.
+12. The client sends only "key down" and "key up", never a time or an amount (`ChargeKeyPayload`). The server measures the window.
+
+Done when: at Mastery on the training dummy, all four moments work: charge, two punches with two late impacts, straight into the special, tap as it lands.
+
+## 10. Block 4: book and screen
+
+**The player reads the next goal like a quest and sees the count grow. This part is mostly the author's own idea.**
+
+1. A new Style tab with the four steps and the locked ??? line. The Technique tab becomes a locked page.
+2. What a normal player sees:
+
+| Step | Icon | Hint on the cursor |
+|---|---|---|
+| Earned | Check mark | What the step gives |
+| Next | Open | The goal and the count: "Kills by the second impact: 0 of 5" |
+| Later | Padlock | The name, and living question marks in place of the goal |
+| ??? | Padlock | Question marks for the name and for the goal |
+
+3. The count grows at once in the fight: 0 of 5, 1 of 5. At the end the step gets its check mark, the gold message shows, the next padlock opens and shows its goal from zero.
+4. The second way is shown too: combat minutes 0 of 60.
+5. Living question marks: each mark jumps and tilts a little on its own, never in step with the others. Their own violet, used by no other text in the book.
+6. Steps are described with a small builder, `StepBuilder`. A goal marked `.secret()` is drawn as question marks everywhere: book, hints, messages.
+7. Two kinds of hidden: a later step's goal turns into words when its turn comes. A `.secret()` goal stays hidden until the player has done it.
+8. `/sorcery debug steps` shows every goal at once. Without debug mode later goals stay hidden.
+9. A hidden goal must not reach the client of a normal player, so a modified client cannot read it.
+10. The Focus bar is split into as many parts as the step has impacts, 1 to 4.
+11. Plain look. The gothic style with the Jujutsu Kaisen palette comes with roadmap step 8.4.
+
+Where: `client/book/BookTab`, `SorceryBookScreen`, `book/BookState`, `client/hud/CeHud`, `CeHudLayout`, `data/SorceryView`, `en_us.json`. `BookLangTest` checks the texts.
+
+Done when: he can read the next goal and his progress without any command.
+
+## 11. Block 5: Codex's clips
+
+**Codex makes the clips. You bring them in under `docs/codex-intake.md` and change no movement.**
+
+| Delivery | Content | State on Dec 21 |
+|---|---|---|
+| Part 1 | Idle, walk, run for four styles, 12 clips, `animations-06-locomotion.zip` | Ready, in the author's ChatGPT library. He has not looked yet |
+| Part 2 | 38 clips: hits, sprint, air, specials, a counter, fake outs | Asked on Dec 21, 23:30 UTC |
+
+1. The files reach you only when the author hands them over. Never fetch them yourself.
+2. Base clips are named `divergent_fist_counter_*`. That name is Codex's choice.
+3. The old hand-made idle, run and stand-ins go out when their replacement is in. A stand-in stays until the new clip passes the author's eye.
+4. Hit moments come from Codex's manifest. Every ground hit follows the attack speed of the bare hands.
+5. If part 2 is late, do block 6 first.
+
+## 12. Block 6: Hardcore
+
+**Punches cost stamina, misses cost double, precision is free.**
+
+1. Add `HARDCORE` to the profiles and to the command. Damage as Canon, CE return as Balanced.
+2. Stamina numbers of section 5, as `staminaPerPunch`, `staminaMiss`, `staminaRefund`, `staminaPerCharge`. They are zero in the other two profiles.
+3. New class `fist/StaminaRules` with no Minecraft in it.
+4. Hit or miss is known at the end of the attack phase: `ATTACK_PHASE_END` together with `getCurrentlyActuallyHitEntities`.
+5. At zero stamina: the punch works, carries no energy, spends no Focus. Charging stops.
+6. A timed hit gives back the whole price of its punch.
+7. Only bare-hand punches of a Sorcerer. Weapons and Humans keep Epic Fight's own rules.
+8. CE Guard already lets the Focus pay stamina for a block. Check that both rules work together.
+
+Done when: tests cover a hit, a miss, a timed hit, a charge and empty stamina.
+
+## 13. Block 7: checks and hand-over
+
+**The critic reads the decision list, not your summary.**
+
+A critic round, after every block:
+
+1. Start a new agent that has seen none of the earlier rounds. Give it this file, the diff and AGENTS.md. Do not give it your own opinion.
+2. It answers for each decision of the block: done, partly, missing or different, with the file and line that prove it.
+3. It also looks for bugs, and for things that were built but that nobody asked for.
+4. Fix what it found. Then a new critic.
+5. The block is clean when a round finds no blocker and nothing that should be fixed.
+
+At the very end:
+
+- All decisions of section 15 have a State. None is empty.
+- Roadmap: status row, and section 14 questions 51 to 57, 60, 63, 64, 70, 71, 73 and 76 say what is true now. An old answer is struck through with the date, not deleted.
+- `docs/agent-coordination.md`: your row.
+- One "Test on your PC" list for test 2, about 40 minutes: earn Echo and Rhythm by playing, set Mastery by command, try Hardcore.
+- Game Design v2 is not in the repo. The coordinator changes it.
+
+## 14. Do not build
+
+**All of this is written down for later. A half-built start of it counts as an error.**
+
+- Black Flash and its hidden bar. The author said not even to think about it now
+- Innate techniques, and the key that switches between fists and technique
+- The energy branch: Simple Domain, Reverse Cursed Technique, Falling Blossom Emotion
+- Damage from hitting walls
+- Specials of the Compact, Planted and Loose styles
+- Final look, final particles, final sound
+- A stronger hit after a block for the base style: an idea, not decided
+
+## 15. Decision list
+
+**One row, one decision, one check. The critic goes through this table.**
+
+Block 0 and the panel:
+
+| Id | Decision | Source | Check | State |
+|---|---|---|---|---|
+| 0.1 | Main is merged into PR 36, Focus names win | A | No "Buffer" left except the old save key | |
+| 0.2 | Panel shows PR 36's own values (section 6, point 4) | A | Read each value in the panel code | |
+| 0.3 | Hidden values go only to a debug player | P | Server test | |
+| 0.4 | Panel, bars and combat sign can be dragged, positions stay after re-entering a world | A | Works as in main after the merge | |
+
+Block 1:
+
+| Id | Decision | Source | Check | State |
+|---|---|---|---|---|
+| 1.1 | The +6 leaves the fist | P | Unit and server test | |
+| 1.2 | Impact damage follows the formula of section 5 | P | Unit test per step and profile | |
+| 1.3 | Weapons keep +3.6 | P | Old weapon tests stay green unchanged | |
+| 1.4 | Punch stays 3.75 | P | Unit test | |
+| 1.5 | CE back 0.5 Balanced, 1 Canon | P | Unit test | |
+| 1.6 | CE for a hit taken 0.25 and 0.5, always below CE dealt | P | Unit test over all profiles | |
+| 1.7 | The second impact gives no CE | P | Server test | |
+| 1.8 | A charge never pays for itself | A | Unit test over profile, step, style | |
+| 1.9 | Balanced is the default | P | New config file says BALANCED | |
+| 1.10 | `/sorcery set profile` works at once, one for the world, operators only | P | Server test | |
+| 1.11 | An old file with PVE still loads | D | Unit test | |
+| 1.12 | A punch that does not fire keeps the Focus | D | Unit test, three cases | |
+| 1.13 | Every number is in the config, once | A | Read `SorceryConfig` | |
+| 1.14 | Impact comes 1.0 s later and stuns 0.8 s | A | Old tests stay green | |
+| 1.15 | Focus holds its level for 20 s | A | Old tests stay green | |
+| 1.16 | Hardcore cannot be picked yet | D | Command and enum | |
+| 1.17 | Stop for test 1 | A | No commit of block 2 before his answer | |
+
+Block 2:
+
+| Id | Decision | Source | Check | State |
+|---|---|---|---|---|
+| 2.1 | Four steps: Lag, Echo, Rhythm, Mastery | P | `StyleStep` | |
+| 2.2 | 1, 2, 3, 4 impacts per full Focus | P | Unit test | |
+| 2.3 | Every move works from Lag | A | No move asks for a step | |
+| 2.4 | Echo: 5 kills by the second impact | P | Server test | |
+| 2.5 | Rhythm: 6 hits, 3 s apart at most, none taken | P | Unit and server test | |
+| 2.6 | Mastery: clean kill of one Cursed mob | P | Server test | |
+| 2.7 | Second way: 60 combat minutes per step | P | Unit test | |
+| 2.8 | One progress for all four styles | P | Server test: change style, step stays | |
+| 2.9 | Old saves: Control and up to Echo, the rest to Lag | P | Codec test | |
+| 2.10 | Style and technique are two things in code and text | A | No text calls Divergent Fist a technique | |
+| 2.11 | Old technique ladder stays in code, unused | P | Its saved value still loads | |
+| 2.12 | A new step is announced loudly | A | `ProgressNotice` is called | |
+| 2.13 | `/sorcery set step` | P | Server test | |
+| 2.14 | What counts as one hit and what breaks a series (rule 9) | D | Unit test | |
+| 2.15 | The four old technique feats are not shown in the book | D | Feats tab test | |
+
+Block 3:
+
+| Id | Decision | Source | Check | State |
+|---|---|---|---|---|
+| 3.1 | Standing Return Blow, running Ground launch | P | Both start on the dummy | |
+| 3.2 | Epic Fight's weapon skill key, no new key | P | Key list unchanged | |
+| 3.3 | Special before Rhythm costs one share | P | Unit test | |
+| 3.4 | Special from Rhythm takes all the Focus left, as one impact | P | Unit test | |
+| 3.5 | Series flows into a special with no pause, from Rhythm | A | Server test, or the fallback named in the report | |
+| 3.6 | Timed hit: 0.2 s, energy at once, x1.5, no stun, from Mastery | P | Unit and server test | |
+| 3.7 | The player chooses on every hit | A | Two punches in a row, one of each kind | |
+| 3.8 | A timed hit is a normal hit, not Black Flash | A | Texts and effects | |
+| 3.9 | The server measures the window | D | The packet holds no time | |
+| 3.10 | Stand-in is the old heavy punch clip | P | `SorceryAnimations` unchanged | |
+| 3.11 | A tap also counts up to 0.2 s before the hit | D | Unit test | |
+
+Block 4:
+
+| Id | Decision | Source | Check | State |
+|---|---|---|---|---|
+| 4.1 | Two pages: Style, and a locked Technique | A | Book tabs | |
+| 4.2 | Later steps have a padlock, their goal is hidden | A | Book state test | |
+| 4.3 | Only the next goal is shown, in a hint on the cursor, with a count | A | "0 of 5" in the text test | |
+| 4.4 | The count grows live, then the step opens and the next goal shows | A | Server test of the sync | |
+| 4.5 | Secret goals are question marks, set in the builder | A | `StepBuilder.secret()` test | |
+| 4.6 | The marks jiggle, each on its own, in their own style | A | Read the drawing code | |
+| 4.7 | ??? hides its name too | P | Book state test | |
+| 4.8 | `/sorcery debug steps` opens all goals | A | Server test | |
+| 4.9 | A hidden goal is not sent to a normal client | D | `SorceryView` test | |
+| 4.10 | Focus bar in 1 to 4 parts | P | `CeHudLayoutTest` | |
+| 4.11 | No polish now | A | No new art files | |
+
+Blocks 5 to 7:
+
+| Id | Decision | Source | Check | State |
+|---|---|---|---|---|
+| 5.1 | All new clips go into PR 36 | A | Clip list against the manifest | |
+| 5.2 | Codex owns the clips, you change no movement | A | Checksums equal the manifest | |
+| 5.3 | Old idle and run are retired | A | No use left in code | |
+| 6.1 | Hardcore is stamina and precision, not low damage | A | Damage equals Canon | |
+| 6.2 | Five stamina rules of section 5 | P | Unit tests | |
+| 6.3 | Weapons and Humans are untouched | D | Server test | |
+| 7.1 | A fresh critic each round, until one is clean | A | Rounds listed in the report | |
+| 7.2 | PR 36 merges only on the author's word | A | Still a draft | |
+
+## 16. Traps
+
+**Each of these already cost time once.**
+
+- Epic Fight runs the attacker's base-damage hook for every damage a player causes. `DivergentFist.isStriking()` keeps the fist bonus off the second impact.
+- The second impact has its own damage type. With vanilla's "player attack" type it would spend Focus and earn CE like a punch.
+- `target.invulnerableTime` is cleared before the impact and put back after it.
+- One swing that touches several mobs fires the technique once (`FIRED_AT`).
+- Subtracting shares from 1.0 leaves tiny rests. `DivergentFistRules.ROUNDING` handles it. Thirds at Rhythm need it even more than fifths.
+- `SorceryView` leaves out Flow, Spark and combat time on purpose. Do not add them for normal players.
+- `run/config/epicfight_sorcery-server.toml` keeps old numbers. Always tell the author to delete it.
+- An unknown key or section in a config file is dropped by NeoForge, and the default takes over.
+- A cloud session cannot run Gradle. "Checked" means the three checks on GitHub are green on that commit.
+- Clips, `SorceryAnimations`, `SorceryMovesets`, particles and sounds belong to Codex (`docs/agent-coordination.md`).
+- GitHub does not let the author review a pull request opened in his own name. "Ready for him" means out of draft, and only when he can test all of it.
+
+## 17. Sources
+
+- The author's messages of Dec 20 and 21, 2026, in the project chat
+- The build proposal "Divergent Fist: build proposal for v0.1", approved Dec 21, 2026
+- The code of [PR 36](https://github.com/NikKonakov/EF-Sorcery/pull/36) at commit b2be313
+- `docs/roadmap-v0.1.md`, `docs/codex-intake.md`, `docs/agent-coordination.md`, `AGENTS.md`
