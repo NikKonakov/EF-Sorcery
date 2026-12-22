@@ -67,7 +67,7 @@ Every decision has a source tag:
 - **Three moods.** Canon is close to the anime. Balanced is the default. Hardcore is not low damage: it is stamina and precise hits, "high risk, high reward".
 - **Style is not technique.** Divergent Fist is a fighting style. Innate techniques come in later releases.
 - **One style now.** The special moves of this work are for the base style. The other three share the ladder and get their clips.
-- **Prototype first.** The interface must work and be readable. Beauty comes with roadmap step 8.4.
+- **Prototype first.** The interface must work and be readable. Beauty comes with roadmap step 8.4. For the book he changed this on Dec 22: decisions 4.13 and 4.14.
 - **Numbers in the config.** He wants to change any of them without code.
 
 ## 4. Words
@@ -267,7 +267,7 @@ Done when: at Mastery on the training dummy, all four moments work: charge, two 
 
 **The player reads the next goal like a quest and sees the count grow. This part is mostly the author's own idea.**
 
-1. A new Style tab with the four steps and the locked ??? line. The Technique tab becomes a locked page.
+1. A new Style tab with the four steps and the locked ??? step. ~~The Technique tab becomes a locked page.~~ (Dec 22, decision 4.12: there is no Technique tab, only a glitching ghost of one that cannot be opened.) The steps are a diagram that winds outwards in a spiral (decision 4.14).
 2. What a normal player sees:
 
 | Step | Icon | Hint on the cursor |
@@ -285,7 +285,9 @@ Done when: at Mastery on the training dummy, all four moments work: charge, two 
 8. `/sorcery debug steps` shows every goal at once. Without debug mode later goals stay hidden.
 9. A hidden goal must not reach the client of a normal player, so a modified client cannot read it.
 10. The Focus bar is split into as many parts as the step has impacts, 1 to 4.
-11. Plain look. The gothic style with the Jujutsu Kaisen palette comes with roadmap step 8.4.
+11. ~~Plain look.~~ (Dec 22, decision 4.13: every page of the book has its own dark, moving background.) The gothic style with the Jujutsu Kaisen palette comes with roadmap step 8.4.
+12. The Cursed Energy page has a living fire in the middle and names only what works in the game (Dec 22, decisions 4.15 and 4.16). Every tab has a paper charm as its icon (decision 4.17).
+13. A path that cannot be chosen, or not any more, is closed with a chain and a padlock (Dec 22, decision 4.19).
 
 Where: `client/book/BookTab`, `SorceryBookScreen`, `book/BookState`, `client/hud/CeHud`, `CeHudLayout`, `data/SorceryView`, `en_us.json`. `BookLangTest` checks the texts.
 
@@ -444,17 +446,25 @@ Block 4:
 
 | Id | Decision | Source | Check | State |
 |---|---|---|---|---|
-| 4.1 | Two pages: Style, and a locked Technique | A | Book tabs | |
-| 4.2 | Later steps have a padlock, their goal is hidden | A | Book state test | |
-| 4.3 | Only the next goal is shown, in a hint on the cursor, with a count | A | "0 of 5" in the text test | |
-| 4.4 | The count grows live, then the step opens and the next goal shows | A | Server test of the sync | |
-| 4.5 | Secret goals are question marks, set in the builder | A | `StepBuilder.secret()` test | |
-| 4.6 | The marks jiggle, each on its own, in their own style | A | Read the drawing code | |
-| 4.7 | ??? hides its name too | P | Book state test | |
+| 4.1 | ~~Two pages: Style, and a locked Technique~~ Struck on Dec 22, see 4.12: a Style page, and no Technique page | A | Book tabs | The Style page is done in #43 (branch `claude/book-style-tab`): `BookTab.STYLE`. The old Technique page's content is on no page now: the stat circle (its code is kept in `client/book/StatCircleView`; where it goes is a question for the author), the list of the seven stats, and the old ladder with the player's Spark or Control stage |
+| 4.2 | Later steps have a padlock, their goal is hidden | A | Book state test | Done in #43: `StylePageTest.aLaterStepShowsItsNameAndHidesItsGoal`. The hidden goal is not in the node at all (`StepNode.goalKey` is null) |
+| 4.3 | Only the next goal is shown, in a hint on the cursor, with a count | A | "0 of 5" in the text test | Done in #43: `StylePageTest.aNewSorcererHasLagAndOneNextGoal`, `BookLangTest.theNextGoalReadsLikeAQuest` ("Kills by the second impact: 0 of 5"), hint drawn by `StepDiagramView.drawHint` |
+| 4.4 | The count grows live, then the step opens and the next goal shows | A | Server test of the sync | The screen part is done in #43: the open page is built again from every new snapshot (`SorceryBookScreen.tick`, read in the code; no test opens the screen), and the next step opens (`StylePageTest.whenAStepIsEarnedTheNextPadlockOpensAndCountsFromZero`). Open: the real numbers in place of `book/StandInStyle` (one line in `BookState.fromView`), and the server test of the sync |
+| 4.5 | Secret goals are question marks, set in the builder | A | `StepBuilder.secret()` test | Done in #43 for the book: `StylePageTest.aSecretGoalStaysHiddenAlsoWhenItIsTheNextOne`, `aSecretGoalTurnsIntoWordsOnceItIsDone`. No step of v0.1 but ??? is marked secret. Messages come with block 2 |
+| 4.6 | The marks jiggle, each on its own, in their own style | A | Read the drawing code | Done in #43: `client/book/MarkMotion`, `StepDiagramView.drawMarks`, colour `BookColors.MARK`; `MarkMotionTest` (4 tests). Not seen in game |
+| 4.7 | ??? hides its name too | P | Book state test | Done in #43: `StylePageTest.theUnknownStepHidesItsNameTooAndNeverOpens`, `BookLangTest.theUnknownStepHasNoTexts` |
 | 4.8 | `/sorcery debug steps` opens all goals (Dec 22: a word of `debug`, so it exists only in the development run) | A | Server test | |
 | 4.9 | A hidden goal is not sent to a normal client | D | `SorceryView` test | |
 | 4.10 | Focus bar in 1 to 4 parts | P | `CeHudLayoutTest` | |
-| 4.11 | No polish now | A | No new art files | |
+| 4.11 | ~~No polish now~~ Struck on Dec 22 for the book, see 4.13. The Focus bar keeps it | A | No new art files | The pages are drawn by code (`client/book/PixelIcon`, `client/book/backdrop/`); the only art files are the icons of the tabs, see 4.17 |
+| 4.12 | Added on Dec 22, the author after seeing the first pictures (in English): "when you have no technique, this tab is not there as such. There is a hint, as if it glitches, and it has a floating animation, but the tab itself is not there and you cannot activate it". Replaces the locked page of 4.1 | A | Book tabs; `GlitchMotionTest` | Done in #43: `client/book/GhostTab` is a picture and not a button, `BookTab` has no Technique. In v0.1 nobody can have a technique, so every player sees the ghost. With Minecraft's "Hide Lightning Flashes" on it floats and does not tear. Not seen in game |
+| 4.13 | Added on Dec 22, the author: "I want some background": "dynamic", "the darkest", "stars shining there, some energy visible, and every page with its own background in its style". Replaces 4.11 for the book. What he liked and stays: "everything looks very cut out, perfect" | A | `BackdropTest`; his own look | Done in #43: package `client/book/backdrop/` (Path: a road of light that parts into three; Cursed Energy: flames and embers; Style: a slow galaxy; Feats: golden dust and comets). `BackdropTest` paints them and checks: nearly black, stars bright, moving, no flash, text readable on its plate. Not seen in game |
+| 4.14 | Added on Dec 22, the author: "I want to see the progression tree not just as a list but as a diagram": step 1 is joined to step 2, "after step 2, when you opened it, you have a connection to step 3", "and so the diagram goes off in a spiral", like "a very branching tree" | A | `SpiralTreeTest`, `StylePageTest.everyStepIsJoinedToTheOneBeforeIt` | Done in #43: links are set in the builder with `StepBuilder.after()`, places are found by `client/book/SpiralTree`, drawn by `StepDiagramView`. Only the steps of section 8 are in it, so it has no branch yet. The page has room for one or two forks after Echo, Rhythm or Mastery (tested); a larger tree needs a larger or scrolling diagram, and any fork needs `StyleProgress` to hold progress for each step first. The way to a later step is drawn as grey dots before it opens: a reading of his words, for his look. Not seen in game |
+| 4.15 | Added on Dec 22, the author about the Cursed Energy page (dictated, in English): it "also has to be reworked, because mostly it is not what we have"; and to the proposal that follows: "Yes, we do it that way, definitely". ~~A living core~~ (Dec 22: a fire, see 4.16) in the middle, brighter with more cursed energy, and the real numbers of CE and Focus with it. Around it a diagram that names only what works: Reinforcement and CE Guard. Further branches are padlocks with question marks that tell nothing. CE Rush and Black Flash leave the page until they exist; the enum `CeStep` and the saved data stay as they are | A | `EnergyPageTest`, `SunArmsTest`; his own look | Done in #43: `book/EnergyPage` decides what is on it, `client/book/SunArms` finds the places, `client/book/ClientEnergy` reads the same values as the HUD. When a step is built, it is added to the list `EnergyPage.BUILT` and gets a goal text and room in the diagram (tests fail without them); the old texts of CE Rush and Black Flash wait for that in `en_us.json`, and no page shows them. Not seen in game |
+| 4.16 | Added on Dec 22, the author after seeing the core of 4.15 (in English): "I think that energy, as in the anime, must burn, so such a little fire is needed" | A | `EnergyFlameTest`, `SunArmsTest.theFireLeavesRoomForEverythingElse`; his own look | Done in #43: `client/book/backdrop/EnergyFlame`, drawn from scratch. With no energy a small flame is left, with full energy it stands high and wide and its tongues come loose at the top. The ring of the Focus lies flat at its foot, because upright the fire would cover it; its far side shines through the flames. The flames at the foot of the page (4.13) are lower now. Not seen in game |
+| 4.17 | Added on Dec 22, the author: "I want the agent to propose new icons for every tab". Of three sets (things, signs of light, paper charms) he picked C, the paper charms | A | `BookSpriteTest`; his own look | Done in #43: `textures/gui/sprites/book/tab_*.png`, made by `tools/textures/gen_textures.py`. Path: a fork; Cursed Energy: a flame; Style: a fist; Feats: a star; the ghost of the Technique tab: a torn charm. Not seen in game |
+| 4.18 | Added on Dec 22: the Feats page does not list and does not count CE Rush and Black Flash while the moves are not in the game. Follows from 4.15 and from the author's word of Dec 21 that Black Flash waits. Saved data, commands and the list `Feats.ALL` stay as they are | D | `BookStateTest.aFeatForAMoveThatIsNotBuiltIsNeitherListedNorCounted` | Done in #43: `BookState.fromView` leaves out a feat that opens a step which is not in `EnergyPage.BUILT`, so one entry there brings a move back to both pages. The four technique feats are for 2.15 (block 2) |
+| 4.19 | Added on Dec 22, the author about the Path page (in English): when a path is chosen, "a small animation starts in which the other path is closed with a chain and a padlock", and "when a path is closed, the padlock hangs and sways a little from time to time": "sometimes a few seconds, sometimes 5, sometimes 10, sometimes random" | A | `ChainMotionTest`, `ChainArtTest`; his own look | Done in #43: `client/book/ChainMotion` (the timing) and `client/book/ChainArt` (the drawing), used by `PathCardButton`. The closing takes a second and a half and plays once, when the server has agreed to the choice; a book opened later shows the card closed. Heavenly Restriction is closed from the start. The pauses are 3 to 12 seconds, different on every card. Open: whether the chain on Sorcerer breaks when a Human awakens through a relic; until then the page just shows the new path. Not seen in game |
 
 Blocks 5 to 7:
 

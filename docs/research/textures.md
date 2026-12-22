@@ -15,7 +15,7 @@ As of Dec 15, 2026. Prototype art drawn in code by `tools/textures/`. Original a
 | `sorcery_book` | `models/item/sorcery_book.json` | `sorcery_book_eye_fx` (96 frames, 9.6 s loop: glow, blink, look left and right, open wide) |
 | `cursed_relic` | `models/item/cursed_relic.json` | `cursed_relic_talisman_2_stirring` (default stage) |
 | Talisman stages | `models/item/cursed_relic_talisman_{1_sealed,2_stirring,3_corrupted,4_consumed}.json` | 16 frames each (1.6 s loop); shape changes per stage |
-| Book screen sprites | none | `textures/gui/sprites/book/tab_path`, `tab_ce`, `tab_technique`, `tab_feats`, `new_badge` |
+| Book screen sprites | none | `textures/gui/sprites/book/tab_path`, `tab_ce`, `tab_style`, `tab_feats`, `tab_technique` (five paper charms, picked by the author on Dec 22; the torn one is the ghost of the Technique tab) and `new_badge` |
 
 - **Language file:** `lang/en_us.json` names both items.
 - **Stages in play:** one item can show a stage through an item property (`ItemProperties.register` plus model `overrides`) or a data component.

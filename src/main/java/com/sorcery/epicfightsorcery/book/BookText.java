@@ -5,8 +5,10 @@ import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
 
 /**
- * The lang keys of the texts the book shows for a path, a CE step and a
- * technique stage.
+ * The lang keys of the texts for a path, a CE step and a technique stage. The
+ * book shows the first two; the line above the hotbar names the stage. A
+ * stage's description is on no page since the Style tab took the place of the old ladder. The
+ * keys of a style step are in {@link BookStep}.
  * <p>
  * The three enums live in the {@code data} package and know nothing about the
  * book, so the key names are built here. Every key is in
@@ -31,6 +33,11 @@ public final class BookText {
 
     public static String descriptionKey(CeStep step) {
         return nameKey(step) + ".desc";
+    }
+
+    /** What a player has to do for a step that is not open yet. Only the steps on the page have this text. */
+    public static String goalKey(CeStep step) {
+        return nameKey(step) + ".goal";
     }
 
     /** For example "book.epicfight_sorcery.stage.spark". */
