@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.combat.CombatState;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -12,6 +13,8 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.feat.FeatEarnedPayload;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.ProgressNotice;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
@@ -203,9 +206,21 @@ public final class StyleLadder {
         if (!dead.getType().is(SorceryTags.CURSED_MOBS)) {
             return;
         }
+        if (!FeatGrants.mayEarn(player)) {
+            // Creative and the like: nothing is earned there, and the tester knows it.
+            return;
+        }
         // The fight is asked first: counts() is true only for a mob that attacked, and the clean
-        // fight is one in which the player has lost no health since that first attack.
-        if (FeatGrants.mayEarn(player) && FeatGrants.counts(player, dead) && CombatTracker.isCleanFight(player, dead)) {
+        // fight is one in which the player has lost no health since that first attack and which
+        // began after this step opened.
+        boolean fought = FeatGrants.counts(player, dead);
+        CombatState.Clean clean = CombatTracker.cleanOf(player, dead);
+        boolean counted = fought && clean == CombatState.Clean.CLEAN;
+        // The tester is told either way: a kill that silently does not count looks like a bug.
+        FightLog.add(player, FightLogText.cleanKill(counted, fought, clean == CombatState.Clean.HEALTH_LOST),
+            counted ? "" : "Mastery asks for the kill of a Cursed mob in a real fight: the mob attacked you, you lost no"
+                + " health since then, and the fight began after you reached Rhythm.");
+        if (counted) {
             data.setStyleCount(data.getStyleCount() + 1);
             checkGate(player);
         }
@@ -265,7 +280,8 @@ public final class StyleLadder {
         if (SorceryPlayers.get(player).getStyleStep() == step) {
             return;
         }
-        set(player, step);
+        // The minutes fought at the new step earlier stay: each step has its own clock, and only the command clears one.
+        enter(player, step, false);
         PacketDistributor.sendToPlayer(player, new FeatEarnedPayload(toastId(step)));
         ProgressNotice.show(player, Component.translatable(nameKey(step)),
             Component.translatable("notice.epicfight_sorcery.style_step"));
@@ -274,18 +290,27 @@ public final class StyleLadder {
     /**
      * Puts the player on a step and says nothing: for {@code /sorcery stage}, which is a test
      * tool. Everything that counts toward the step after it starts from zero: the counter, a
-     * series that was running, the combat minutes at this step, and the fights that are open.
-     * Without the last one, the punch that completes the series at Echo could open Rhythm and,
-     * by killing a Cursed mob with the same blow, Mastery too.
+     * series that was running, the fights that are open, and the combat minutes at this step,
+     * also when the player was on it already (minutes fought there earlier would open the next
+     * step again at the next look).
      */
     public static void set(ServerPlayer player, StyleStep step) {
+        enter(player, step, true);
+    }
+
+    /**
+     * The player stands on {@code step} from now on, and the goal of the step after it counts
+     * from zero: the counter, a series that was running, and the fights that are open. Without
+     * the last one, the punch that completes the series at Echo could open Rhythm and, by
+     * killing a Cursed mob with the same blow, Mastery too.
+     *
+     * @param clearClock also forget the combat minutes fought at this step
+     */
+    private static void enter(ServerPlayer player, StyleStep step, boolean clearClock) {
         SorceryData data = SorceryPlayers.get(player);
-        boolean sameStep = data.getStyleStep() == step;
         data.setStyleStep(step);
-        // Also when the step did not change: the tester asked for a fresh start at it.
         data.setStyleCount(0);
-        if (sameStep) {
-            // Minutes fought at this step earlier would open the next one again at the next look.
+        if (clearClock) {
             data.setStyleCombatTicks(step, 0);
         }
         player.getData(SorceryAttachments.CLEAN_SERIES).reset();
@@ -312,10 +337,14 @@ public final class StyleLadder {
             int minutesGoal = StyleLadderRules.combatMinutesGoal(step, tuning);
             clock = oneDecimal(data.getStyleCombatMinutes(step)) + (minutesGoal > 0 ? " of " + minutesGoal : " (this way is off)");
         }
+        // A clean fight is what Mastery's kill asks for: open, no health lost in it, begun after this step did.
+        int fights = CombatTracker.opponents(player);
+        String clean = fights == 0 ? "no open fight" : CombatTracker.cleanFights(player) + " of " + fights + " open";
         panel.section("Style ladder")
             .row("Step", step.id() + ", " + StyleLadderRules.impacts(step, tuning) + " per Focus")
             .row("Next step", next)
-            .row("Combat minutes here", clock);
+            .row("Combat minutes here", clock)
+            .row("Clean fights now", clean);
     }
 
     /** What the count toward the step after {@code step} counts, in a few words. */

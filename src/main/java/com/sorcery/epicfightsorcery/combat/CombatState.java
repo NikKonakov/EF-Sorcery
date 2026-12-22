@@ -46,6 +46,24 @@ public final class CombatState {
      */
     private final Set<UUID> healthLostIn = new HashSet<>();
 
+    /**
+     * The open fights that were already going on when the goal that asks for a clean fight
+     * became the next one ({@link #cleanFightsStartOver}). They are not clean either.
+     */
+    private final Set<UUID> beganBeforeGoal = new HashSet<>();
+
+    /** Is the fight with one mob a clean one, and if not, why not. Shown to the tester, see {@link #cleanOf}. */
+    public enum Clean {
+        /** The fight is open, no health was lost in it and it began after the goal did. */
+        CLEAN,
+        /** There is no open fight with this mob: it never attacked, or the fight is over. */
+        NO_FIGHT,
+        /** The player lost health since the fight began. */
+        HEALTH_LOST,
+        /** The fight was already open when the goal became the next one. */
+        BEGAN_BEFORE_GOAL
+    }
+
     /** Ticks this state has lived through. Only differences between two values matter. */
     private long now;
 
@@ -87,6 +105,7 @@ public final class CombatState {
      */
     public void opponentDied(UUID opponent, int lingerTicks) {
         healthLostIn.remove(opponent);
+        beganBeforeGoal.remove(opponent);
         if (lastBlow.remove(opponent) != null) {
             combatUntil = Math.max(combatUntil, now + Math.max(0, lingerTicks));
         }
@@ -110,6 +129,7 @@ public final class CombatState {
         lastBlow.entrySet().removeIf(fight -> now - fight.getValue() > memoryTicks || !stillNear.test(fight.getKey()));
         // A fight that is over takes its mark with it: if the same mob attacks again later, that is a new fight.
         healthLostIn.retainAll(lastBlow.keySet());
+        beganBeforeGoal.retainAll(lastBlow.keySet());
         if (lastBlow.isEmpty()) {
             // Either the last fight ended on this very tick, or combat is running on borrowed time.
             boolean dueNow = hadFight || (now <= combatUntil && now >= nextThreatCheck);
@@ -168,16 +188,43 @@ public final class CombatState {
      * and a goal counts from zero when its turn comes. The fights themselves go on.
      */
     public void cleanFightsStartOver() {
-        healthLostIn.addAll(lastBlow.keySet());
+        beganBeforeGoal.addAll(lastBlow.keySet());
     }
 
     /**
-     * True while the fight with this mob is open and the player has lost no health since it
-     * began, which is since the mob's first attack reached them. A mob that never attacked has
-     * no fight, so the answer for it is false.
+     * True while the fight with this mob is a clean one: it is open, the player has lost no
+     * health since it began (which is since the mob's first attack reached them), and it began
+     * after the last call of {@link #cleanFightsStartOver}. A mob that never attacked has no
+     * fight, so the answer for it is false.
      */
     public boolean isCleanFight(UUID opponent) {
-        return lastBlow.containsKey(opponent) && !healthLostIn.contains(opponent);
+        return cleanOf(opponent) == Clean.CLEAN;
+    }
+
+    /**
+     * The same question as {@link #isCleanFight}, with the reason when the answer is no. When
+     * health was lost in a fight that also began before the goal, the lost health is the answer:
+     * it is the one the player can do something about.
+     */
+    public Clean cleanOf(UUID opponent) {
+        if (!lastBlow.containsKey(opponent)) {
+            return Clean.NO_FIGHT;
+        }
+        if (healthLostIn.contains(opponent)) {
+            return Clean.HEALTH_LOST;
+        }
+        return beganBeforeGoal.contains(opponent) ? Clean.BEGAN_BEFORE_GOAL : Clean.CLEAN;
+    }
+
+    /** How many of the open fights are clean ones right now. Only shown; no rule asks for it. */
+    public int cleanFights() {
+        int clean = 0;
+        for (UUID opponent : lastBlow.keySet()) {
+            if (cleanOf(opponent) == Clean.CLEAN) {
+                clean++;
+            }
+        }
+        return clean;
     }
 
     /** How many mobs the player is fighting. */
@@ -189,6 +236,7 @@ public final class CombatState {
     public void clear() {
         lastBlow.clear();
         healthLostIn.clear();
+        beganBeforeGoal.clear();
         combatUntil = -1;
     }
 }

@@ -62,8 +62,9 @@ import yesman.epicfight.world.damagesource.StunType;
  * dedicated server of the "server-start" check, like the ones in {@link SorceryGameTests}, which
  * explains how such a test works.
  * <p>
- * No punch is thrown in these tests. They call the same methods the game's events call, in the
- * same order, with a stand-in player and a real zombie. So they prove the rules, the config
+ * No Epic Fight punch is thrown in these tests. They call the same methods the game's events
+ * call, in the same order, with a stand-in player and a real zombie; two of them send a plain
+ * vanilla punch ({@code Player.attack}'s damage) where the game's own events must do the work. So they prove the rules, the config
  * behind them, the damage type's data file and that Epic Fight accepts the second impact. That
  * Epic Fight's hooks fire for a real punch shows only in the author's game.
  */
@@ -412,8 +413,8 @@ public final class TechniqueGameTests {
      * The dummy that can die ({@code /sorcery debug dummy mortal}, the author's request of
      * 2026-12-22): it has a husk's ordinary health, a player's hit on it opens a real fight
      * although it never attacks, a kill of it by the second impact counts toward Echo, and
-     * three seconds after its death a new one stands at the same place. The three seconds
-     * "pass" by handing the respawn list a later tick.
+     * a second and a half after its death a new one stands at the same place. That time is
+     * made to "pass" by handing the respawn list a later tick.
      */
     @GameTest(template = "empty")
     public static void theMortalDummyDiesCountsForTheStepsAndComesBack(GameTestHelper helper) {
@@ -459,7 +460,7 @@ public final class TechniqueGameTests {
             helper.assertTrue(TrainingDummy.runRespawns(server, server.getTickCount() + TrainingDummy.RESPAWN_TICKS - 1L) == 0,
                 "the mortal dummy came back a tick early");
             helper.assertTrue(TrainingDummy.runRespawns(server, server.getTickCount() + (long) TrainingDummy.RESPAWN_TICKS) >= 1,
-                "the mortal dummy did not come back after its three seconds");
+                "the mortal dummy did not come back after its second and a half");
             List<Husk> back = level.getEntitiesOfClass(Husk.class, around, husk -> husk.isAlive() && TrainingDummy.isMortal(husk));
             helper.assertTrue(back.size() == 1, back.size() + " living mortal dummies stand at the place of the dead one");
             helper.assertTrue(back.get(0).getHealth() == back.get(0).getMaxHealth() && back.get(0).position().distanceTo(feet) < 0.01,
@@ -1041,8 +1042,11 @@ public final class TechniqueGameTests {
         helper.assertTrue(data.getStyleCombatTicks(StyleStep.MASTERY) == 0 && data.getStyleCombatTicks(StyleStep.LAG) == 7000,
             "/sorcery stage on the same step did not clear that step's combat minutes, or cleared another step's");
         data.setStyleCombatTicks(StyleStep.LAG, 0);
-        // The words of the old technique ladder name no step: nothing changes.
+        // The same holds for a step the player was not on: the command's answer says "starts from zero".
+        data.setStyleCombatTicks(StyleStep.ECHO, 3000);
         server.getCommands().performPrefixedCommand(operator, "sorcery stage echo");
+        helper.assertTrue(data.getStyleCombatTicks(StyleStep.ECHO) == 0, "/sorcery stage echo kept Echo's old combat minutes");
+        // The words of the old technique ladder name no step: nothing changes.
         server.getCommands().performPrefixedCommand(operator, "sorcery stage spark");
         server.getCommands().performPrefixedCommand(operator, "sorcery stage control");
         server.getCommands().performPrefixedCommand(operator, "sorcery stage maximum");

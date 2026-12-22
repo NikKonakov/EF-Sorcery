@@ -95,6 +95,26 @@ public final class FightLogText {
     }
 
     /**
+     * At the step Rhythm, a Cursed mob died by the bare hands: did the kill count toward Mastery,
+     * and if not, why not. Without this line a kill that does not count looks like a bug.
+     *
+     * @param counted     the kill counted
+     * @param fought      a real fight with the mob was open: it had attacked the player
+     * @param healthLost  the player lost health in that fight; when false and the kill did not
+     *                    count, the fight was already open when the step opened
+     */
+    public static String cleanKill(boolean counted, boolean fought, boolean healthLost) {
+        if (counted) {
+            return "Clean kill of a Cursed mob: counts toward Mastery";
+        }
+        if (!fought) {
+            return "Kill not counted toward Mastery: the mob never attacked you";
+        }
+        return healthLost ? "Kill not counted toward Mastery: you lost health in this fight"
+            : "Kill not counted toward Mastery: the fight began before this step";
+    }
+
+    /**
      * The second impact could not be delivered.
      *
      * @param focusKept the target died or left during the wait and the Focus went back; false

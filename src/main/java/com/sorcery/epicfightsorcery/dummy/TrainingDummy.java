@@ -315,7 +315,7 @@ public final class TrainingDummy {
 
     /**
      * Puts back every dummy whose time has come by the server tick {@code tick}. Public so that
-     * a GameTest can let the three seconds "pass".
+     * a GameTest can let the wait "pass".
      *
      * @return how many dummies stand again
      */

@@ -677,11 +677,6 @@ public final class SorceryConfig {
     }
 
     /**
-     * The numbers of the style ladder as plain values, for
-     * {@link com.sorcery.epicfightsorcery.fist.StyleLadderRules}. Like {@link #ceTuning()}, call
-     * it only while a world is running.
-     */
-    /**
      * How many second impacts one full Focus holds at a step, at least 1. For code that needs
      * only this number, such as the HUD, which asks every frame.
      */
@@ -695,6 +690,11 @@ public final class SorceryConfig {
         return Math.max(1, value.get());
     }
 
+    /**
+     * The numbers of the style ladder as plain values, for
+     * {@link com.sorcery.epicfightsorcery.fist.StyleLadderRules}. Like {@link #ceTuning()}, call
+     * it only while a world is running.
+     */
     public static StyleLadderRules.Tuning styleLadderTuning() {
         return new StyleLadderRules.Tuning(
             STEPS_IMPACTS_LAG.get(),

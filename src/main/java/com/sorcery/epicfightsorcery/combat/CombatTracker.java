@@ -139,12 +139,23 @@ public final class CombatTracker {
     }
 
     /**
-     * True while the fight with {@code entity} is open and the player has lost no health, to
-     * anything, since that mob's first attack reached them. The style ladder's step Mastery
+     * True while the fight with {@code entity} is open, the player has lost no health, to
+     * anything, since that mob's first attack reached them, and the fight began after the style
+     * ladder last put the player on a step ({@link #cleanFightsStartOver}). The step Mastery
      * asks for a kill in such a fight ({@code fist/StyleLadder}).
      */
     public static boolean isCleanFight(ServerPlayer player, Entity entity) {
         return state(player).isCleanFight(entity.getUUID());
+    }
+
+    /** {@link #isCleanFight} with the reason when the answer is no; see {@link CombatState#cleanOf}. Only shown. */
+    public static CombatState.Clean cleanOf(ServerPlayer player, Entity entity) {
+        return state(player).cleanOf(entity.getUUID());
+    }
+
+    /** How many of the player's open fights are clean ones right now. Only shown. */
+    public static int cleanFights(ServerPlayer player) {
+        return state(player).cleanFights();
     }
 
     /**

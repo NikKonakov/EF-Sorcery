@@ -53,6 +53,21 @@ class FightLogTextTest {
     }
 
     @Test
+    void aCursedKillAtRhythmSaysWhetherItCountedAndWhyNot() {
+        assertEquals("Clean kill of a Cursed mob: counts toward Mastery", FightLogText.cleanKill(true, true, false));
+        assertEquals("Kill not counted toward Mastery: the mob never attacked you", FightLogText.cleanKill(false, false, false));
+        assertEquals("Kill not counted toward Mastery: you lost health in this fight", FightLogText.cleanKill(false, true, true));
+        assertEquals("Kill not counted toward Mastery: the fight began before this step", FightLogText.cleanKill(false, true, false));
+        // Each one fits the log's line whole.
+        for (boolean fought : new boolean[] {false, true}) {
+            for (boolean lost : new boolean[] {false, true}) {
+                String line = FightLogText.cleanKill(false, fought, lost);
+                assertEquals(line, FightLogLines.fit(line));
+            }
+        }
+    }
+
+    @Test
     void theLastHitOfAComboSaysWhoGotWhichEffect() {
         assertEquals("Last hit: Zombie stunned 0.6 s, pushed 1.0 blocks",
             FightLogText.finisher("Zombie", true, true, 0.6F, true, true, 1.0F));

@@ -327,6 +327,33 @@ class CombatStateTest {
     }
 
     @Test
+    void aFightThatIsNotCleanSaysWhy() {
+        assertEquals(CombatState.Clean.NO_FIGHT, state.cleanOf(ZOMBIE), "a mob that never attacked");
+        state.opponentAttacked(ZOMBIE);
+        assertEquals(CombatState.Clean.CLEAN, state.cleanOf(ZOMBIE));
+        assertEquals(1, state.cleanFights());
+
+        state.cleanFightsStartOver();
+        assertEquals(CombatState.Clean.BEGAN_BEFORE_GOAL, state.cleanOf(ZOMBIE));
+        assertEquals(0, state.cleanFights());
+
+        // Lost health is the answer when both are true: it is what the player can change.
+        state.playerLostHealth();
+        assertEquals(CombatState.Clean.HEALTH_LOST, state.cleanOf(ZOMBIE));
+
+        // The skeleton joins now: one of the two open fights is clean.
+        state.opponentAttacked(SKELETON);
+        assertEquals(2, state.opponents());
+        assertEquals(1, state.cleanFights());
+
+        // A fight that is over takes both marks with it.
+        state.opponentDied(ZOMBIE, 0);
+        assertEquals(CombatState.Clean.NO_FIGHT, state.cleanOf(ZOMBIE));
+        state.opponentAttacked(ZOMBIE);
+        assertEquals(CombatState.Clean.CLEAN, state.cleanOf(ZOMBIE), "the same mob attacks again: a new fight");
+    }
+
+    @Test
     void healthLostBeforeTheFightDoesNotCount() {
         state.playerLostHealth();
         state.opponentAttacked(ZOMBIE);
