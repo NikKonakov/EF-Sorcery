@@ -32,7 +32,7 @@ final class StylePageView {
     private static final float HINT_DEPTH = 400.0F;
 
     private static final String MARK = "?";
-    private static final int MARK_STEP = 10;
+    private static final int MARK_STEP = 11;
     private static final int MARKS_IN_A_NAME = 3;
     private static final int MARKS_IN_A_GOAL = 5;
     /** Room above the text line for the hop of a mark. */

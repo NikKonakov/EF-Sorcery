@@ -10,9 +10,15 @@ import java.util.List;
  * while it is open goes to the next one. Nothing in it is real, saved or sent.
  * <p>
  * <b>To plug in the real values:</b> in {@link BookState#fromView} replace {@link #progress()} by a
- * {@link StyleProgress} built from the view, then delete this class. The compiler names the other
- * places that go with it: the click and the "Preview" line in {@code SorceryBookScreen}, and
- * {@code ClientBookState.refresh}. The text {@code book.epicfight_sorcery.style.preview} goes too.
+ * {@link StyleProgress} built from the view. Then delete:
+ * <ul>
+ * <li>this class, its click and its "Preview" line in {@code SorceryBookScreen}, and its test in
+ *     {@code StylePageTest} (the compiler names these)</li>
+ * <li>{@code ClientBookState.refresh} and the text {@code book.epicfight_sorcery.style.preview}
+ *     (the compiler does not name these)</li>
+ * </ul>
+ * And add two tests: an unknown player's book has {@link StyleProgress#EMPTY}, and the steps of
+ * {@link StylePage#LADDER} stand in the same order as the enum of the four steps.
  */
 public final class StandInStyle {
 

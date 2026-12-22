@@ -38,13 +38,23 @@ record StylePageLayout(int x, int y, int width, int rows) {
         return (int) ((mouseY - this.y) / ROW_HEIGHT);
     }
 
-    /** Beside the cursor: right of it, or left of it where the screen ends. Always wholly on the screen. */
+    /**
+     * Beside the cursor: right of it, or left of it where the screen ends. On a screen too narrow
+     * for both it goes below or above the cursor. Always wholly on the screen.
+     */
     static Corner hintCorner(int mouseX, int mouseY, int width, int height, int screenWidth, int screenHeight) {
         int x = mouseX + CURSOR_GAP;
         if (x + width + SCREEN_GAP > screenWidth) {
             x = mouseX - CURSOR_GAP - width;
         }
         int y = Math.min(mouseY - CURSOR_GAP, screenHeight - SCREEN_GAP - height);
-        return new Corner(Math.max(SCREEN_GAP, x), Math.max(SCREEN_GAP, y));
+        if (x < SCREEN_GAP) {
+            x = SCREEN_GAP;
+            y = mouseY + CURSOR_GAP;
+            if (y + height + SCREEN_GAP > screenHeight) {
+                y = mouseY - CURSOR_GAP - height;
+            }
+        }
+        return new Corner(x, Math.max(SCREEN_GAP, y));
     }
 }

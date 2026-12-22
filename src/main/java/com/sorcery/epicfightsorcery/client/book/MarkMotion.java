@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.client.book;
 
 /**
- * How one living question mark moves: it rests, crouches into a hop, tilts over and lands.
+ * How one living question mark moves: it sways on its line, hops, leans over in the air and lands.
  * <p>
  * No Minecraft classes, so it can be tested. Every mark has a rhythm of its own: the time from hop
  * to hop, the first hop, the height, the tilt and the size all follow from its number. No two of
