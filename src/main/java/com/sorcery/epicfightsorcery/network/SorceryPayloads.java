@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.feat.FeatNetwork;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.testui.TestUi;
 import net.minecraft.world.entity.Entity;
@@ -26,8 +27,9 @@ public final class SorceryPayloads {
      * "3": the test panel's packet came into main as "2" while the Divergent Fist work, which
      * had also taken "2", was still open. Two different packet sets must not share a number.
      * "4": a row of the test panel says whether it belongs to the short view.
+     * "5": the fight log's packet is new.
      */
-    private static final String PROTOCOL_VERSION = "4";
+    private static final String PROTOCOL_VERSION = "5";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -42,6 +44,8 @@ public final class SorceryPayloads {
         CombatTracker.registerPayloads(registrar);
         // The test UI: the rows of the test panel, for a player with debug mode on.
         TestUi.registerPayloads(registrar);
+        // The fight log: one line at a time, for a player with debug mode on.
+        FightLog.registerPayloads(registrar);
     }
 
     /**

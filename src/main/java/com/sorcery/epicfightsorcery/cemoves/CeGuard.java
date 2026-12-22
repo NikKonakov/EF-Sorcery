@@ -7,6 +7,8 @@ import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -84,10 +86,11 @@ public final class CeGuard {
             // Remembered for the test panel. The payment above is done by now.
             GuardDebug.blockPaid(player, cost, focusBefore, data.getFocus(), staminaLeftToPay);
         }
-        // Only for a player who typed /sorcery debug guard.
-        if (cost > 0.0F && GuardDebug.isWatching(player)) {
-            GuardDebug.tell(player, GuardDebugText.payment(data.isSorcerer(), data.hasCeStep(CeStep.CE_GUARD),
-                cost, focusBefore, data.getFocus(), staminaLeftToPay));
+        // Only for a player with debug mode on.
+        if (cost > 0.0F && FightLog.reaches(player)) {
+            FightLog.add(player, FightLogText.blockPaid(cost, focusBefore, data.getFocus()),
+                GuardDebugText.payment(data.isSorcerer(), data.hasCeStep(CeStep.CE_GUARD),
+                    cost, focusBefore, data.getFocus(), staminaLeftToPay));
         }
     }
 
@@ -107,13 +110,13 @@ public final class CeGuard {
         // peaceful), opens the CE Guard step and shows the toast. True only the first time.
         boolean earnedNow = isFeatBlock(player, event) && FeatGrants.earn(player, Feats.CE_GUARD);
 
-        // Only for a player who typed /sorcery debug guard.
-        if (GuardDebug.isWatching(player)) {
+        // Only for a player with debug mode on.
+        if (FightLog.reaches(player)) {
             Entity attacker = event.getDamageSource().getEntity();
             String attackerName = attacker == null ? "something" : attacker.getName().getString();
             float featThreshold = player.getMaxHealth() * SorceryConfig.GUARD_FEAT_HP_FRACTION.get().floatValue();
-            GuardDebug.tell(player, GuardDebugText.blocked(attackerName, event.getDamage(), data.isSorcerer(),
-                hadCeGuard, earnedNow, featThreshold));
+            FightLog.add(player, FightLogText.blocked(attackerName, event.getDamage()),
+                GuardDebugText.blocked(attackerName, event.getDamage(), data.isSorcerer(), hadCeGuard, earnedNow, featThreshold));
         }
     }
 

@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.cemoves;
 
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -67,7 +68,7 @@ public final class SorcererGuardSkill {
         }
         EpicFightNetworkManager.sendToPlayer(slot.createSyncPacketToLocalPlayer(), player);
         EpicFightNetworkManager.sendToAllPlayerTrackingThisEntity(slot.createSyncPacketToRemotePlayer(), player);
-        GuardDebug.tell(player, "The Guard skill was given to you: a Sorcerer always has one.");
+        FightLog.note(player, "The Guard skill was given: a Sorcerer always has one.");
         return true;
     }
 }

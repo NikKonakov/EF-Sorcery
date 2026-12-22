@@ -4,6 +4,9 @@ import com.sorcery.epicfightsorcery.awakening.Reinforcement;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fightlog.AttackClip;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.Locale;
 import java.util.Map;
@@ -24,8 +27,9 @@ import net.minecraft.world.entity.LivingEntity;
  *   <li>Always: a short line above the hotbar when a charged hit lands, with the damage and how
  *       much of it the Focus added. It is a stand-in until the presentation side gives a
  *       charged hit its own flash, sound and particles.</li>
- *   <li>With {@code /sorcery debug hits} switched on: one chat line for every melee hit, charged
- *       or not, with the damage, the Focus and the cursed energy before and after.</li>
+ *   <li>For a player with debug mode on: one line in the fight log ({@code fightlog/FightLog})
+ *       for every melee hit dealt, charged or not, and for every hit taken. Nothing goes to the
+ *       chat (the author's request of 2026-12-22).</li>
  * </ul>
  */
 public final class HitReport {
@@ -82,9 +86,13 @@ public final class HitReport {
 
     /** Called by {@link CursedEnergy} after a hit reached the player and its cursed energy gain, if any, was given. */
     static void taken(ServerPlayer player, @Nullable Entity attacker, float damage, float ceBefore, float ceAfter) {
+        String attackerName = attacker == null ? "something" : attacker.getName().getString();
         player.setData(SorceryAttachments.LAST_HIT_TAKEN, Optional.of(new LastHitTaken(
-            attacker == null ? "something" : attacker.getName().getString(),
-            damage, ceBefore, ceAfter, player.level().getGameTime())));
+            attackerName, damage, ceBefore, ceAfter, player.level().getGameTime())));
+        if (FightLog.reaches(player)) {
+            FightLog.add(player, FightLogText.taken(attackerName, damage),
+                "Cursed energy " + oneDecimal(ceBefore) + " -> " + oneDecimal(ceAfter) + ".");
+        }
     }
 
     /** Called by {@link FocusCharge} at the moment a hit spends the Focus. */
@@ -119,24 +127,21 @@ public final class HitReport {
                 oneDecimal(damage), oneDecimal(charged.extraDamage()), percent(charged.focusSpent())), true);
         }
 
-        if (player.getData(SorceryAttachments.DEBUG_HITS)) {
-            player.sendSystemMessage(Component.literal(debugLine(player, target, damage, charged, ceBefore, ceAfter)));
+        // Asked first: the clip's name is read from Epic Fight, which nobody else needs to pay for.
+        if (FightLog.reaches(player)) {
+            String clip = AttackClip.shortNameOf(player);
+            FightLog.add(player,
+                FightLogText.hit(FightLogText.moveName(clip), damage, target.getName().getString(), charged != null,
+                    charged != null ? charged.extraDamage() : 0.0F, charged != null ? charged.focusSpent() : 0.0F),
+                "clip=" + (clip.isEmpty() ? "none" : clip) + " " + detail(player, charged, ceBefore, ceAfter));
         }
     }
 
-    /** Switches the chat line for every hit on or off for this player. Returns the new state. */
-    public static boolean toggleDebug(ServerPlayer player) {
-        boolean on = !player.getData(SorceryAttachments.DEBUG_HITS);
-        player.setData(SorceryAttachments.DEBUG_HITS, on);
-        return on;
-    }
-
-    private static String debugLine(ServerPlayer player, LivingEntity target, float damage, Charged charged,
-                                    float ceBefore, float ceAfter) {
-        StringBuilder line = new StringBuilder("[hits] ")
-            .append(oneDecimal(damage)).append(" damage to ").append(target.getName().getString()).append(". ");
+    /** What the fight log's file says about a hit beyond its short line: why the damage is what it is. */
+    private static String detail(ServerPlayer player, Charged charged, float ceBefore, float ceAfter) {
+        StringBuilder line = new StringBuilder();
         if (!SorceryPlayers.get(player).isSorcerer()) {
-            return line.append("You are Human: no cursed energy rules apply.").toString();
+            return line.append("A Human: no cursed energy rules apply.").toString();
         }
         if (Reinforcement.appliesTo(player)) {
             // The two numbers that make a Sorcerer's plain punch stronger than a Human's.

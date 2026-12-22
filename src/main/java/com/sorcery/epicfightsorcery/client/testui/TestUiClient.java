@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.client.testui;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.hud.HudPositions;
+import com.sorcery.epicfightsorcery.fightlog.FightLogLines;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import net.minecraft.client.Minecraft;
@@ -41,6 +42,10 @@ public final class TestUiClient {
         event.registerAboveAll(
                 ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "test_panel"),
                 TestPanelHud::render);
+        // The fight log: the last lines about hits, impacts, stuns and blocks.
+        event.registerAboveAll(
+                ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "fight_log"),
+                FightLogHud::render);
     }
 
     private static void onClientTick(ClientTickEvent.Post event) {
@@ -50,6 +55,8 @@ public final class TestUiClient {
         if (minecraft.player == null) {
             // No world: the next one may be a server on which this player has no debug mode.
             HudPositions.setApplied(false);
+            // The fight log's lines belong to the world that was left.
+            FightLogLines.ON_THIS_CLIENT.clear();
         } else {
             TestPanel.Snapshot panel = minecraft.player.getData(SorceryAttachments.CLIENT_TEST_PANEL);
             if (panel.on()) {

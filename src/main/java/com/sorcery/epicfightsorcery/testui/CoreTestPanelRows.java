@@ -161,8 +161,6 @@ final class CoreTestPanelRows {
                 panel.row("CE from the hit taken", oneDecimal(taken.ceBefore()) + " -> " + oneDecimal(taken.ceAfter()));
             }
         }
-        // The test switch that belongs to hits; the guard's own switch is in the Guard group.
-        panel.row("Chat line per hit", player.getData(SorceryAttachments.DEBUG_HITS) ? "on" : "off");
     }
 
     private static void epicFight(ServerPlayer player, TestPanel.Builder panel) {

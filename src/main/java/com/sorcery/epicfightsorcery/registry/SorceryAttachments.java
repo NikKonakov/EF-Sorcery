@@ -103,14 +103,6 @@ public final class SorceryAttachments {
         REGISTRY.register("stance_windup", () -> AttachmentType.builder(() -> new StanceWindup()).build());
 
     /**
-     * {@code epicfight_sorcery:debug_hits}: on the server, whether this player asked for a chat
-     * line about every melee hit ({@code /sorcery debug hits}). Unsaved: it is off again after a
-     * relog or a death.
-     */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> DEBUG_HITS =
-        REGISTRY.register("debug_hits", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
-
-    /**
      * {@code epicfight_sorcery:last_hit}, {@code last_hit_taken} and {@code last_block}: on the
      * server, the last melee hit this player landed, the last hit they took and the last block
      * they paid for, remembered for the test panel. No rule reads them. Unsaved and kept on the

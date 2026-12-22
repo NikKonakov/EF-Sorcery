@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
@@ -92,7 +93,7 @@ public final class TestUiGameTests {
         helper.assertTrue("none yet".equals(value(human, "Last hit", "Hit")), "a player who never hit anything has a last hit");
         helper.assertTrue("none yet".equals(value(human, "Last hit", "Hit taken")), "a player who was never hit has a last hit taken");
         helper.assertTrue(value(human, "Player", "Fights count here") != null, "the panel does not say whether fights count for this player");
-        helper.assertTrue("off".equals(value(human, "Last hit", "Chat line per hit")), "the chat switch of /sorcery debug hits is not on the panel");
+        helper.assertTrue(value(human, "Last hit", "Chat line per hit") == null, "the panel still has the switch of the removed chat lines");
         helper.assertTrue(!humanTitles.contains("Test panel"), "a source of the panel failed; see the server log");
 
         data.awaken();
@@ -207,5 +208,54 @@ public final class TestUiGameTests {
         helper.assertTrue(!TestUi.shows(player), "the panel is shown with debug mode off");
         player.removeData(com.sorcery.epicfightsorcery.registry.SorceryAttachments.DEBUG_MODE);
         helper.succeed();
+    }
+
+    /**
+     * The fight log is for a player with debug mode on and for nobody else: with it on, a
+     * second impact adds a line to the screen and to the file; with it off, the same impact
+     * adds nothing anywhere. The stand-in player's connection swallows the packet, so the test
+     * reads the log's own count of lines sent.
+     */
+    @GameTest(template = "empty")
+    public static void theFightLogIsOnlyForAPlayerWithDebugMode(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-test-fight-log");
+        SorceryData data = SorceryPlayers.get(player);
+        data.awaken();
+        data.setTechniqueStage(TechniqueStage.SPARK);
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        java.nio.file.Path file = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve("logs").resolve(FightLog.FILE_NAME);
+
+        TestUi.setOn(player, true);
+        helper.assertTrue(FightLog.reaches(player), "the fight log does not reach a player with debug mode on");
+        int before = FightLog.shownCount();
+        DivergentFist.strike(player, zombie, TechniqueStage.SPARK, 1.0F);
+        helper.assertTrue(FightLog.shownCount() == before + 1, "a second impact did not add one line to the fight log");
+        helper.assertTrue(FightLog.lastShown().startsWith("Second impact"), "the line is not about the second impact: " + FightLog.lastShown());
+        helper.assertTrue(FightLog.lastShown().contains(zombie.getName().getString()), "the line does not name the target: " + FightLog.lastShown());
+        long sizeWithDebug = size(file);
+        helper.assertTrue(sizeWithDebug > 0L, "the fight log's file was not written: " + file);
+
+        TestUi.setOn(player, false);
+        helper.assertTrue(!FightLog.reaches(player), "the fight log reaches a player with debug mode off");
+        before = FightLog.shownCount();
+        zombie.setHealth(zombie.getMaxHealth());
+        DivergentFist.strike(player, zombie, TechniqueStage.SPARK, 1.0F);
+        FightLog.add(player, "a line nobody may get", "");
+        FightLog.note(player, "a note nobody may get");
+        helper.assertTrue(FightLog.shownCount() == before, "a player with debug mode off was sent a line of the fight log");
+        helper.assertTrue(size(file) == sizeWithDebug, "the fight log's file grew for a player with debug mode off");
+
+        player.removeData(com.sorcery.epicfightsorcery.registry.SorceryAttachments.DEBUG_MODE);
+        data.reset();
+        helper.succeed();
+    }
+
+    /** The size of a file in bytes, 0 when it does not exist or cannot be read. */
+    private static long size(java.nio.file.Path file) {
+        try {
+            return java.nio.file.Files.exists(file) ? java.nio.file.Files.size(file) : 0L;
+        } catch (java.io.IOException e) {
+            return 0L;
+        }
     }
 }

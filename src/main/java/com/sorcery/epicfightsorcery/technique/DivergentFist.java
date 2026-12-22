@@ -10,6 +10,8 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -114,9 +116,6 @@ public final class DivergentFist {
     /** True only while {@link #strike} is dealing the second impact's damage. */
     private static boolean striking;
 
-    /** While {@link #striking}: ticks since the punch that fired this impact; -1 when that is not known. */
-    private static long strikingTicksSincePunch = -1L;
-
     /** While {@link #striking}: the entity the second impact is aimed at. */
     private static LivingEntity strikingTarget;
 
@@ -132,15 +131,6 @@ public final class DivergentFist {
      */
     public static boolean isStriking() {
         return striking;
-    }
-
-    /**
-     * While a second impact is dealing its damage: how many ticks ago the punch that fired it
-     * landed. -1 at any other time, and for an impact that was not scheduled by a punch (a
-     * test). The training dummy reads it to tell the tester the delay of each impact.
-     */
-    public static long ticksSincePunchOfThisImpact() {
-        return striking ? strikingTicksSincePunch : -1L;
     }
 
     /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
@@ -241,7 +231,14 @@ public final class DivergentFist {
             ARMED.put(player, new Armed(target, now, stage, plan.focusSpent(), plan.focusLeft()));
             FIRED_AT.put(player, now);
         } else {
-            debug(player, DivergentFistText.notFired(plan, stage, focus));
+            String why = DivergentFistText.notFired(plan, stage, focus);
+            if (plan.verdict() == DivergentFistRules.Verdict.FOCUS_TOO_LOW) {
+                // The one "did not fire" a tester wonders about: the hit was charged, and still nothing came.
+                FightLog.add(player, FightLogText.techniqueFocusTooLow(focus, plan.focusNeeded()), why);
+            } else {
+                // The others are true of nearly every hit (an empty Focus, a sword): the file is enough.
+                FightLog.note(player, why);
+            }
         }
         return plan;
     }
@@ -294,18 +291,19 @@ public final class DivergentFist {
         ARMED.remove(player);
 
         if (!(damage > 0.0F)) {
-            debug(player, "[hits] Divergent Fist: the fist dealt no damage, so no second impact follows.");
+            FightLog.add(player, FightLogText.techniqueNoImpact(false), "");
             return;
         }
         if (!target.isAlive()) {
-            debug(player, "[hits] Divergent Fist: the fist itself killed the target, so no second impact follows.");
+            FightLog.add(player, FightLogText.techniqueNoImpact(true), "");
             checkControlGate(player);
             return;
         }
         int delay = DivergentFistRules.delayTicks(SorceryConfig.divergentTuning());
         WAITING.computeIfAbsent(player, key -> new DelayedQueue<>())
             .add(new Pending(target, armed.stage(), armed.focusSpent(), now), now + delay);
-        debug(player, DivergentFistText.armed(armed.stage(), armed.focusSpent(), armed.focusLeft(), delay));
+        FightLog.add(player, FightLogText.techniqueFires(armed.focusSpent(), delay),
+            DivergentFistText.armed(armed.stage(), armed.focusSpent(), armed.focusLeft(), delay));
     }
 
     // =====================================================================
@@ -365,7 +363,7 @@ public final class DivergentFist {
     private static Impact strike(ServerPlayer player, LivingEntity target, TechniqueStage stage, float focusSpent,
                                  long ticksSincePunch) {
         if (!player.isAlive() || !target.isAlive() || target.level() != player.level()) {
-            debug(player, "[hits] Divergent Fist: the second impact was lost. The target is gone, or you died.");
+            FightLog.add(player, FightLogText.secondImpactLost(), "The target is gone, or the player died.");
             return Impact.MISSED;
         }
         DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
@@ -391,7 +389,6 @@ public final class DivergentFist {
             int invulnerableBefore = target.invulnerableTime;
             target.invulnerableTime = 0;
             striking = true;
-            strikingTicksSincePunch = ticksSincePunch;
             strikingTarget = target;
             strikingDamageApplied = 0.0F;
             try {
@@ -399,7 +396,6 @@ public final class DivergentFist {
             } finally {
                 // "finally" runs even if hurt() throws, so the flag can never stay switched on.
                 striking = false;
-                strikingTicksSincePunch = -1L;
                 strikingTarget = null;
                 target.invulnerableTime = invulnerableBefore;
             }
@@ -429,10 +425,18 @@ public final class DivergentFist {
             Component.translatable(BookText.nameKey(stage)),
             DivergentFistText.oneDecimal(dealt),
             DivergentFistText.percent(focusSpent)), true);
-        if (landed) {
-            debug(player, DivergentFistText.impact(target.getName().getString(), dealt, damage, stunned, killed));
-        } else {
-            debug(player, DivergentFistText.stopped(target.getName().getString(), damage));
+        if (FightLog.reaches(player)) {
+            String targetName = target.getName().getString();
+            String numbers = " stage=" + stage.id() + " focusSpent=" + DivergentFistText.percent(focusSpent) + "% ticksSincePunch="
+                + ticksSincePunch;
+            if (landed) {
+                FightLog.add(player,
+                    FightLogText.secondImpact(targetName, dealt, stunned, tuning.stunSeconds(), killed, ticksSincePunch),
+                    DivergentFistText.impact(targetName, dealt, damage, stunned, killed) + numbers);
+            } else {
+                FightLog.add(player, FightLogText.secondImpactStopped(targetName, damage),
+                    DivergentFistText.stopped(targetName, damage) + numbers);
+            }
         }
 
         SorceryData data = SorceryPlayers.get(player);
@@ -481,13 +485,6 @@ public final class DivergentFist {
         if (DivergentFistRules.opensControl(data.getTechniqueStage(), data.getTechniqueKills(),
                 data.getCombatMinutes(TechniqueStage.SPARK), SorceryConfig.divergentTuning())) {
             FeatGrants.earn(player, Feats.CONTROL);
-        }
-    }
-
-    /** A chat line for a player who switched on {@code /sorcery debug hits}. */
-    private static void debug(ServerPlayer player, String line) {
-        if (player.getData(SorceryAttachments.DEBUG_HITS)) {
-            player.sendSystemMessage(Component.literal(line));
         }
     }
 }

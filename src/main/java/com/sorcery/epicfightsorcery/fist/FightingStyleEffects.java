@@ -6,6 +6,8 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
@@ -14,7 +16,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import javax.annotation.Nullable;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -221,10 +222,14 @@ public final class FightingStyleEffects {
         noted.attacker().setData(SorceryAttachments.LAST_FINISHER, Optional.of(new LastFinisher(
             noted.target().getName().getString(), done.stunned(), noted.finisher().stunSeconds(), done.pushStrength(),
             noted.attacker().level().getGameTime())));
-        boolean dummy = TrainingDummy.isDummy(noted.target());
-        if (dummy || noted.attacker().getData(SorceryAttachments.DEBUG_HITS)) {
-            noted.attacker().sendSystemMessage(Component.literal(
-                FightingStyleText.finished(noted.style(), noted.finisher(), done.stunned(), done.pushStrength() > 0.0F, dummy)));
+        if (FightLog.reaches(noted.attacker())) {
+            FightingStyleRules.Finisher finisher = noted.finisher();
+            boolean pushed = done.pushStrength() > 0.0F;
+            FightLog.add(noted.attacker(),
+                FightLogText.finisher(noted.target().getName().getString(), finisher.stuns(), done.stunned(),
+                    finisher.stunSeconds(), finisher.pushes(), pushed, finisher.knockbackBlocks()),
+                FightingStyleText.finished(noted.style(), finisher, done.stunned(), pushed,
+                    TrainingDummy.isDummy(noted.target())));
         }
     }
 

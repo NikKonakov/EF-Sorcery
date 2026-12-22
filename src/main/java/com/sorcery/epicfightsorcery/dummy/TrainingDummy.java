@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.dummy;
 
-import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -8,7 +9,6 @@ import java.util.WeakHashMap;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -19,9 +19,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
-import yesman.epicfight.api.animation.Animator;
-import yesman.epicfight.api.animation.types.AttackAnimation;
-import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
@@ -52,7 +49,9 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * On Peaceful difficulty Minecraft removes every monster, a dummy too; the command refuses to
  * make one there.
  * <p>
- * Everything here runs on the server. The words come from {@link TrainingDummyLog}.
+ * A hit on a dummy is a line of the fight log like a hit on any other target
+ * ({@code fightlog/FightLog}); the dummy adds one line of its own, how long a stun lasted
+ * ({@link StunTimer}). Everything here runs on the server.
  */
 public final class TrainingDummy {
     private TrainingDummy() {}
@@ -68,7 +67,7 @@ public final class TrainingDummy {
 
     /** What one dummy has to tell, and to whom: the player who hit it last. */
     private static final class Watch {
-        final TrainingDummyLog log = new TrainingDummyLog();
+        final StunTimer stun = new StunTimer();
         UUID lastAttacker;
     }
 
@@ -158,52 +157,17 @@ public final class TrainingDummy {
         return found.size();
     }
 
-    /** A hit has taken health from some entity. For a dummy, the attacker gets a chat line. */
+    /**
+     * A hit has taken health from some entity. For a dummy, the attacker is remembered: the
+     * line about the stun's length goes to that player's fight log. The hit itself is logged
+     * where every hit is ({@code ce/HitReport}, {@code technique/DivergentFist}).
+     */
     private static void afterDamage(LivingDamageEvent.Post event) {
         if (!(event.getEntity() instanceof Husk dummy) || !isDummy(dummy)) {
             return;
         }
-        DamageSource source = event.getSource();
-        if (!(source.getEntity() instanceof ServerPlayer attacker)) {
-            return;
-        }
-        Watch watch = WATCHES.computeIfAbsent(dummy, key -> new Watch());
-        watch.lastAttacker = attacker.getUUID();
-        float damage = event.getNewDamage();
-        String line;
-        if (source.is(DivergentFist.DAMAGE_TYPE)) {
-            line = watch.log.secondImpact(damage, DivergentFist.ticksSincePunchOfThisImpact());
-        } else {
-            // The short name of the damage type's id: "player_attack" for a punch or an Epic Fight attack.
-            String type = source.typeHolder().unwrapKey().map(key -> key.location().getPath()).orElse("unknown");
-            line = watch.log.hit(damage, type, moveOf(attacker));
-        }
-        attacker.sendSystemMessage(Component.literal(line));
-    }
-
-    /**
-     * The short name of the attack clip the player is in, for example "divergent_fist_auto_2";
-     * empty when the player is in no attack clip (a vanilla punch outside battle mode).
-     * <p>
-     * Epic Fight's "animator" of an entity knows the clip that is playing. Between two clips it
-     * plays a short blend, a "link animation"; {@code getRealAnimation} of the blend is the clip
-     * it leads to. This is only a line for a tester, so anything unexpected ends as "not known".
-     */
-    private static String moveOf(ServerPlayer attacker) {
-        try {
-            LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(attacker, LivingEntityPatch.class);
-            if (patch == null) {
-                return "";
-            }
-            Animator animator = patch.getAnimator();
-            DynamicAnimation playing = animator.getPlayerFor(null).getAnimation().get();
-            if (!(playing.getRealAnimation().get() instanceof AttackAnimation)) {
-                return "";
-            }
-            String path = playing.getRealAnimation().registryName().getPath();
-            return path.substring(path.lastIndexOf('/') + 1);
-        } catch (RuntimeException notKnown) {
-            return "";
+        if (event.getSource().getEntity() instanceof ServerPlayer attacker) {
+            WATCHES.computeIfAbsent(dummy, key -> new Watch()).lastAttacker = attacker.getUUID();
         }
     }
 
@@ -227,11 +191,12 @@ public final class TrainingDummy {
             // Never hit and not stunned: nothing to count, and no entry is made for it.
             return;
         }
-        watch.log.tick(stunned).ifPresent(line -> {
+        watch.stun.tick(stunned).ifPresent(ticks -> {
             ServerPlayer attacker = watch.lastAttacker == null || dummy.getServer() == null
                 ? null : dummy.getServer().getPlayerList().getPlayer(watch.lastAttacker);
             if (attacker != null) {
-                attacker.sendSystemMessage(Component.literal(line));
+                FightLog.add(attacker, FightLogText.stunEnded(dummy.getName().getString(), ticks),
+                    ticks + " ticks. Stuns that follow each other without a gap are counted as one.");
             }
         });
     }

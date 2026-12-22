@@ -14,20 +14,11 @@ import com.sorcery.epicfightsorcery.registry.SorceryItemPresets;
 import com.sorcery.epicfightsorcery.registry.SorceryMovesets;
 import com.sorcery.epicfightsorcery.testui.TestUi;
 import com.sorcery.epicfightsorcery.world.SorceryWorld;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import yesman.epicfight.api.event.EpicFightEventHooks;
-import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.skill.SkillCategory;
 import yesman.epicfight.skill.SkillSlot;
-import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 /**
  * Entry point of the Epic Fight: Sorcery addon.
@@ -87,7 +78,7 @@ public class EpicFightSorcery {
         BareHandGuard.init();
         // A Sorcerer is given Epic Fight's Guard skill when the guard slot is empty.
         SorcererGuardSkill.init();
-        // Test help: /sorcery debug guard switches on chat lines for guards, blocks and payments.
+        // Test help: the guard check of /sorcery debug guard, and what the test panel and the fight log say about blocks.
         GuardDebug.init();
         // STAND-IN: clients are told who is taking the battle-mode stance of M2, so they can draw the pose.
         StanceSync.init(modEventBus);
@@ -96,18 +87,5 @@ public class EpicFightSorcery {
         // on modEventBus as the addon grows. See
         // docs/universal_docs/Starting.en.md in the Epic Fight repository for
         // the exact event hooks.
-
-        //Training Material 1.
-        EpicFightEventHooks.Entity.DELIVER_DAMAGE_POST.registerEvent(EpicFightSorcery::OnLivingEntityDamaged);
     }
-
-    private static void OnLivingEntityDamaged(DealDamageEvent.Post post) {
-        if (post.getEntityPatch().getOriginal() instanceof ServerPlayer p) {
-            p.sendSystemMessage(Component.literal("Dealt " + post.getModifiedDamage() + " damage to " + post.getTarget().getName().getString()));
-            p.serverLevel().sendParticles(ParticleTypes.CRIT, p.getX(), p.getY() + 1, p.getZ(), 10, 0.5, 0.5, 0.5, 0.1);
-        }
-    }
-
-
-
 }

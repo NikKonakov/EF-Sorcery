@@ -1,0 +1,97 @@
+package com.sorcery.epicfightsorcery.fightlog;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+/** The fight log's lines say what happened in words a tester can read in the middle of a fight. */
+class FightLogTextTest {
+
+    @Test
+    void anAttackIsNamedReadablyAndNotByItsClip() {
+        assertEquals("Punch 2", FightLogText.moveName("divergent_fist_auto_2"));
+        assertEquals("Punch 1", FightLogText.moveName("fist_auto1"));
+        assertEquals("Attack 3", FightLogText.moveName("sword_auto3"));
+        assertEquals("Dash attack", FightLogText.moveName("divergent_fist_dash"));
+        assertEquals("Air attack", FightLogText.moveName("fist_air_slash"));
+        // Not an air attack: "air" is only part of a word here.
+        assertEquals("Repair swing", FightLogText.moveName("repair_swing"));
+        // A vanilla punch outside battle mode has no clip.
+        assertEquals("Hit", FightLogText.moveName(""));
+        assertEquals("Hit", FightLogText.moveName(null));
+    }
+
+    @Test
+    void aHitSaysDamageAttackAndTarget() {
+        assertEquals("Punch 2: 3.8 to Zombie", FightLogText.hit("Punch 2", 3.75F, "Zombie", false, 0.0F, 0.0F));
+        assertEquals("Punch 1: 9.8 to Zombie (+6.0 from Focus 100%)",
+            FightLogText.hit("Punch 1", 9.75F, "Zombie", true, 6.0F, 1.0F));
+        // A charge that added no damage of its own still says what it cost.
+        assertEquals("Punch 1: 3.8 to Zombie (Focus 20% spent)",
+            FightLogText.hit("Punch 1", 3.75F, "Zombie", true, 0.0F, 0.2F));
+        assertEquals("Zombie hit you: 3.0", FightLogText.taken("Zombie", 3.0F));
+    }
+
+    @Test
+    void theSecondImpactSaysDamageEffectAndDelay() {
+        assertEquals("Second impact: 6.0 to Zombie, stun 0.8 s, 1.0 s after punch",
+            FightLogText.secondImpact("Zombie", 6.0F, true, 0.8F, false, 20L));
+        assertEquals("Second impact: 6.0 to Zombie, killed, 1.0 s after punch",
+            FightLogText.secondImpact("Zombie", 6.0F, false, 0.8F, true, 20L));
+        // An impact a test made has no punch before it.
+        assertEquals("Second impact: 6.0 to Zombie, no stun",
+            FightLogText.secondImpact("Zombie", 6.0F, false, 0.8F, false, -1L));
+        assertEquals("Second impact stopped: Zombie took none of 6.0", FightLogText.secondImpactStopped("Zombie", 6.0F));
+        assertEquals("Divergent Fist: impact in 1.0 s, Focus 20% spent", FightLogText.techniqueFires(0.2F, 20));
+        assertEquals("Divergent Fist did not fire: Focus 50%, needs 90%", FightLogText.techniqueFocusTooLow(0.5F, 0.9F));
+        assertTrue(FightLogText.techniqueNoImpact(true).endsWith("the punch killed the target"));
+        assertTrue(FightLogText.techniqueNoImpact(false).endsWith("the punch dealt no damage"));
+    }
+
+    @Test
+    void theLastHitOfAComboSaysWhoGotWhichEffect() {
+        assertEquals("Last hit: Zombie stunned 0.6 s, pushed 1.0 blocks",
+            FightLogText.finisher("Zombie", true, true, 0.6F, true, true, 1.0F));
+        assertEquals("Last hit: Zombie stunned 0.5 s", FightLogText.finisher("Zombie", true, true, 0.5F, false, false, 0.0F));
+        assertEquals("Last hit: Iron Golem cannot be stunned, no push",
+            FightLogText.finisher("Iron Golem", true, false, 0.6F, true, false, 1.0F));
+        assertEquals("Last hit: Zombie takes the clip's stun, pushed 0.5 blocks",
+            FightLogText.finisher("Zombie", false, false, 0.0F, true, true, 0.5F));
+        assertEquals("Last hit: Zombie stunned 0.6 s, no push on this target",
+            FightLogText.finisher("Zombie", true, true, 0.6F, true, false, 1.0F));
+    }
+
+    @Test
+    void aBlockSaysWhoPaid() {
+        assertEquals("Block cost 2.0 stamina, Focus paid 20%", FightLogText.blockPaid(2.0F, 0.5F, 0.3F));
+        assertEquals("Block cost 2.0 stamina, stamina paid all", FightLogText.blockPaid(2.0F, 0.0F, 0.0F));
+        assertEquals("Blocked Zombie: 3.0", FightLogText.blocked("Zombie", 3.0F));
+        assertEquals("Training dummy: stun ended after 0.9 s", FightLogText.stunEnded("Training dummy", 18));
+    }
+
+    @Test
+    void theLinesForTheScreenAreShort() {
+        // The screen part is about 60 letters wide at the usual names.
+        assertTrue(FightLogText.secondImpact("Zombie", 6.0F, true, 0.8F, false, 20L).length() <= 60);
+        assertTrue(FightLogText.finisher("Zombie", true, true, 0.6F, true, true, 1.0F).length() <= 60);
+        assertTrue(FightLogText.hit("Punch 1", 9.75F, "Zombie", true, 6.0F, 1.0F).length() <= 60);
+    }
+
+    @Test
+    void aLineOfTheFileHasTimeOwnerAndDetails() {
+        assertEquals("12:03:55 t=2400 Dev | Punch 2: 3.8 to Zombie | clip=divergent_fist_auto_2",
+            FightLogText.fileLine("12:03:55", 2400L, "Dev", "Punch 2: 3.8 to Zombie", "clip=divergent_fist_auto_2"));
+        // A line the screen does not show has only its details.
+        assertEquals("12:03:55 t=2400 Dev | Guard raised.", FightLogText.fileLine("12:03:55", 2400L, "Dev", "", "Guard raised."));
+        assertEquals("now: ce=18.0 focus=40% stage=spark style=itadori", FightLogText.state(18.0F, 0.4F, "spark", "itadori"));
+    }
+
+    @Test
+    void aNameWithALineBreakCannotSplitALineOfTheFile() {
+        String line = FightLogText.fileLine("12:03:55", 1L, "Dev", "Hit: 1.0 to Bad\nName", "");
+        assertFalse(line.contains("\n"));
+        assertTrue(line.endsWith("Bad Name"));
+    }
+}

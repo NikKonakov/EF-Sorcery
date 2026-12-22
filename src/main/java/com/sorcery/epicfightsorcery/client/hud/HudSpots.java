@@ -44,6 +44,8 @@ public final class HudSpots {
     public static final String BARS = "bars";
     /** The "IN COMBAT" label. */
     public static final String COMBAT = "combat";
+    /** The fight log: the last lines about hits, impacts, stuns and blocks ({@code client/testui/FightLogHud}). */
+    public static final String LOG = "log";
 
     /**
      * Tunes the smallest size a part can be given: 30%. At GUI scale 6, which the game picks on

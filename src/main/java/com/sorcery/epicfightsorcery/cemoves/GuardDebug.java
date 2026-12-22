@@ -3,16 +3,13 @@ package com.sorcery.epicfightsorcery.cemoves;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
@@ -27,17 +24,15 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * Makes the guard visible for testing: {@code /sorcery debug guard} answers whether a player can
- * block right now, and switches on chat lines for every raised guard, every blocked hit and every
- * payment by CE Guard. Nothing here changes how a block works.
+ * block right now, the test panel has a group about the guard, and every press of the guard key
+ * is noted in the fight log's file. Nothing here changes how a block works.
  * <p>
- * Who gets the chat lines is kept in memory only. It is forgotten when the server stops, and it
- * is never saved with the player.
+ * The lines about a blocked hit and about who paid for a block are written by {@link CeGuard}
+ * into the fight log ({@code fightlog/FightLog}), for a player with debug mode on. Until
+ * 2026-12-22 they were chat lines with a switch of their own.
  */
 public final class GuardDebug {
     private GuardDebug() {}
-
-    /** Players who asked for the chat lines. Commands and game events run on the server thread. */
-    private static final Set<UUID> WATCHING = ConcurrentHashMap.newKeySet();
 
     /**
      * What the last blocked hit cost a player, for the test panel. Nothing in the rules reads it.
@@ -108,27 +103,6 @@ public final class GuardDebug {
                     block.cost() - block.staminaLeftToPay(), TestPanel.percent(block.focusBefore()),
                     TestPanel.percent(block.focusAfter()), block.staminaLeftToPay()));
         }
-        panel.row("Chat line per block", isWatching(player) ? "on" : "off");
-    }
-
-    /** Switches the chat lines on or off for a player. */
-    public static void setWatching(ServerPlayer player, boolean on) {
-        if (on) {
-            WATCHING.add(player.getUUID());
-        } else {
-            WATCHING.remove(player.getUUID());
-        }
-    }
-
-    /** Sends one line to the player's chat, if the player asked for the lines. */
-    static void tell(ServerPlayer player, String text) {
-        if (WATCHING.contains(player.getUUID())) {
-            player.sendSystemMessage(Component.literal("[Guard] " + text));
-        }
-    }
-
-    static boolean isWatching(ServerPlayer player) {
-        return WATCHING.contains(player.getUUID());
     }
 
     /**
@@ -175,10 +149,8 @@ public final class GuardDebug {
                 || !(event.getSkillContainer().getSkill() instanceof GuardSkill)) {
             return;
         }
-        ServerPlayer player = patch.getOriginal();
-        if (isWatching(player)) {
-            tell(player, GuardDebugText.guardKey(event.isSkillExecutable(), event.isStateExecutable()));
-        }
+        // File only: a line for every press of the guard key would push the hits off the screen.
+        FightLog.note(patch.getOriginal(), GuardDebugText.guardKey(event.isSkillExecutable(), event.isStateExecutable()));
     }
 
     private static boolean isShield(ItemStack stack) {

@@ -9,7 +9,6 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
-import com.sorcery.epicfightsorcery.ce.HitReport;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -66,10 +65,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery debug on [player]                      debug mode: the test panel with the mod's values on the HUD
  * /sorcery debug off [player]                     no test panel
  * /sorcery debug fill [player]                    recognisable test values in every field
- * /sorcery debug hits [player]                    a chat line for every melee hit, on or off
- * /sorcery debug guard [player]                   can the player block now, and will CE Guard pay; chat lines on
- * /sorcery debug guard off [player]               chat lines off
- * /sorcery debug dummy [player]                   a training dummy in front of the player: stands still, never dies, reports hits and stuns
+ * /sorcery debug guard [player]                   can the player block now, and will CE Guard pay
+ * /sorcery debug dummy [player]                   a training dummy in front of the player: stands still, never dies; the fight log tells its stuns
  * /sorcery debug dummy remove [player]            removes the training dummies within 64 blocks of the player
  * /sorcery reset [player]                         back to a brand new player
  * </pre>
@@ -197,9 +194,7 @@ public final class SorceryCommand {
                 .then(targeted(Commands.literal("on"), SorceryCommand::debugOn))
                 .then(targeted(Commands.literal("off"), SorceryCommand::debugOff))
                 .then(targeted(Commands.literal("fill"), SorceryCommand::debugFill))
-                .then(targeted(Commands.literal("hits"), SorceryCommand::debugHits))
-                .then(targeted(Commands.literal("guard"), SorceryCommand::debugGuard)
-                    .then(targeted(Commands.literal("off"), SorceryCommand::debugGuardOff)))
+                .then(targeted(Commands.literal("guard"), SorceryCommand::debugGuard))
                 .then(targeted(Commands.literal("dummy"), SorceryCommand::debugDummy)
                     .then(targeted(Commands.literal("remove"), SorceryCommand::debugDummyRemove))))
             .then(targeted(Commands.literal("reset").requires(OPERATOR), SorceryCommand::reset)));
@@ -482,20 +477,13 @@ public final class SorceryCommand {
 
     /**
      * The guard check: answers whether the player can block right now and whether CE Guard will
-     * pay, line by line, and switches on chat lines for that player's guards, blocks and Focus
-     * payments. Made for testing CE Guard, where nothing else on screen shows that it ran.
+     * pay, line by line. Made for testing CE Guard, where little on screen shows that it ran;
+     * the blocks themselves are lines of the fight log.
      */
     private static int debugGuard(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        GuardDebug.setWatching(target, true);
         List<String> lines = new ArrayList<>(GuardDebug.check(target));
-        lines.add("Guard messages in the chat of " + name(target) + ": ON. Turn them off with /sorcery debug guard off");
+        lines.add("Every block and who paid for it is in the fight log of " + name(target) + " while debug mode is on.");
         tell(context, String.join("\n", lines));
-        return 1;
-    }
-
-    private static int debugGuardOff(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        GuardDebug.setWatching(target, false);
-        tell(context, "Guard messages in the chat of " + name(target) + ": off.");
         return 1;
     }
 
@@ -505,7 +493,7 @@ public final class SorceryCommand {
      */
     private static int debugOn(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         TestUi.setOn(target, true);
-        say(context, "Debug mode is on for " + name(target) + ": the test panel shows the mod's values. "
+        say(context, "Debug mode is on for " + name(target) + ": the test panel shows the mod's values and the fight log shows every hit. "
             + "Press the \"Move the test UI\" key (F7 unless changed) to drag the panel, the bars and the combat label. "
             + "/sorcery debug off hides the panel."
             + (TestUi.shows(target) ? ""
@@ -515,24 +503,15 @@ public final class SorceryCommand {
 
     private static int debugOff(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         TestUi.setOn(target, false);
-        say(context, "Debug mode is off for " + name(target) + ": no test panel, and nothing of it is sent. "
+        say(context, "Debug mode is off for " + name(target) + ": no test panel and no fight log, and nothing of them is sent. "
             + "Parts you moved stay where you put them.");
-        return 1;
-    }
-
-    /** Switches the chat line about every melee hit on or off (see {@code ce/HitReport}). */
-    private static int debugHits(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        boolean on = HitReport.toggleDebug(target);
-        say(context, on
-            ? name(target) + " now gets a chat line for every melee hit: damage, what the Focus added, cursed energy before and after. Run the command again to switch it off."
-            : "The chat line for every melee hit is off for " + name(target) + ".");
         return 1;
     }
 
     /**
      * Puts a training dummy in front of the player (see {@code dummy/TrainingDummy}): a husk
-     * that stands still, never fights back and never dies, and tells whoever hits it the damage
-     * of every hit, when the second impact came and how long a stun lasted.
+     * that stands still, never fights back and never dies. Hits on it are lines of the fight
+     * log like any other hit, and it adds how long each stun lasted.
      */
     private static int debugDummy(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         if (target.serverLevel().getDifficulty() == Difficulty.PEACEFUL) {
@@ -545,9 +524,8 @@ public final class SorceryCommand {
             return 0;
         }
         say(context, "A training dummy stands in front of " + name(target) + ". It never moves, attacks or dies. "
-            + "Whoever hits it reads in chat: the damage and the move of every hit, how long after its punch a second "
-            + "impact came, and how long each stun lasted (stuns that overlap are counted as one, so punch once and wait "
-            + "to measure one). It never attacks, so no \"real fight\" starts on it and no feat is earned: "
+            + "The fight log on your screen shows every hit on it, and how long each stun lasted (stuns that overlap are "
+            + "counted as one, so punch once and wait to measure one). It never attacks, so no \"real fight\" starts on it and no feat is earned: "
             + "set the stage first with /sorcery set stage spark. Remove it with /sorcery debug dummy remove.");
         return 1;
     }

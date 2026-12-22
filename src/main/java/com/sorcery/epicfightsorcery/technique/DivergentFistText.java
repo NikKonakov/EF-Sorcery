@@ -4,15 +4,17 @@ import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import java.util.Locale;
 
 /**
- * The chat lines {@code /sorcery debug hits} prints about Divergent Fist: whether the technique
- * fired on a hit and, if it did not, why. They are for testing, so they are plain English and
- * not in the language file. Plain Java, so {@code DivergentFistTextTest} can read them.
+ * The sentences the fight log's file gets about Divergent Fist ({@code fightlog/FightLog}):
+ * whether the technique fired on a hit and, if it did not, why, with every number. The short
+ * lines for the screen are in {@code fightlog/FightLogText}. They are for testing, so they are
+ * plain English and not in the language file. Plain Java, so {@code DivergentFistTextTest} can
+ * read them.
  */
 public final class DivergentFistText {
     private DivergentFistText() {}
 
-    /** Every line starts like the hit lines of {@code ce/HitReport}, so they read as one report. */
-    private static final String PREFIX = "[hits] Divergent Fist";
+    /** Every sentence starts with the technique's name, so it is easy to search the file for. */
+    private static final String PREFIX = "Divergent Fist";
 
     /** Why the technique did not fire on a hit. */
     public static String notFired(DivergentFistRules.Plan plan, TechniqueStage stage, float focus) {

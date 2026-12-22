@@ -128,6 +128,10 @@ public final class HudMoveScreen extends Screen {
             parts.add(new Part(HudSpots.PANEL, Component.translatable("screen.epicfight_sorcery.move_hud.panel"), panel,
                 TestPanelHud.size(minecraft, this.width, this.height), HudPositions.isHidden(HudSpots.PANEL)));
         }
+        // The fight log has a fixed shape, so it has a frame here also while it has no lines.
+        parts.add(new Part(HudSpots.LOG, Component.translatable("screen.epicfight_sorcery.move_hud.log"),
+            FightLogHud.box(this.width, this.height), FightLogHud.size(this.width, this.height),
+            HudPositions.isHidden(HudSpots.LOG)));
         return parts;
     }
 

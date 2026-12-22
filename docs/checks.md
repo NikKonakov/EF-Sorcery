@@ -60,7 +60,7 @@ The vanilla row is the standard Controls list, written from memory. Section 6 ch
 
 C and X are not offered: vanilla binds them (save and load hotbar), so the Controls screen marks them red.
 
-A third key came with the test panel on Dec 21: **F7**, "Move the test UI", which opens the screen for arranging the panel, the bars and the combat label. Since Dec 22 each part has a row of controls there: drag it by its name, "-" and "+" (or the mouse wheel) change its size from 30% to 150%, "Hide" and "Show", and for the panel "Short" and "Full". It only does something in debug mode. No row of the table has F7: vanilla uses F1, F2, F3, F4, F5 and F11, and Epic Fight uses no function key.
+A third key came with the test panel on Dec 21: **F7**, "Move the test UI", which opens the screen for arranging the panel, the bars and the combat label. Since Dec 22 each part has a row of controls there: drag it by its name, "-" and "+" (or the mouse wheel) change its size from 30% to 150%, "Hide" and "Show", and for the panel "Short" and "Full". The fight log, the fourth part since Dec 22, is arranged the same way. It only does something in debug mode. No row of the table has F7: vanilla uses F1, F2, F3, F4, F5 and F11, and Epic Fight uses no function key.
 
 The vanilla row lists only keys that can be rebound. Vanilla also has fixed shortcuts that the Controls screen does not show: Esc, F1, F3 and its combinations, and Ctrl+B, which switches the narrator.
 
