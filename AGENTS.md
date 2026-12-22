@@ -97,7 +97,7 @@ From the first version of this mod (2025), as checks for any player-data code:
 - Save and load each value under the same key. CE once reset to 0 on reload because the two keys differed.
 - Copy every saved field on respawn. A Sorcerer once stopped being one after death.
 - Put per-player timers in the player tick. The level tick runs once per loaded dimension, which tripled regeneration.
-- Do not key a map by the player object when its entry must not outlive a death. Minecraft gives a respawned player the id of the dead one, and two entities with the same id are equal, so the new player is handed the dead one's entry. Keep such a value in an unsaved attachment, as `SorceryAttachments.LAST_HIT` does. The maps that already exist (`HitReport.PENDING`, the three in `technique/DivergentFist`, `FocusCharge.HOLDS`) hold what is used up within a tick or reset by death.
+- Do not key a map by the player object when its entry must not outlive a death. Minecraft gives a respawned player the id of the dead one, and two entities with the same id are equal, so the new player is handed the dead one's entry. Keep such a value in an unsaved attachment, as `SorceryAttachments.LAST_HIT` does. The maps that already exist (`HitReport.PENDING`, the three in `technique/DivergentFist`, `FocusCharge.HOLDS`) hold what is used up within a tick or reset by death; the one that outlives a tick, the second impacts on their way in `DivergentFist`, is emptied at the respawn by `DivergentFist.forgetAfterDeath`.
 
 ## Where things are
 

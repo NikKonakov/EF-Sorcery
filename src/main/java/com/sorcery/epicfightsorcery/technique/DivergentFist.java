@@ -37,6 +37,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
@@ -104,7 +105,9 @@ public final class DivergentFist {
 
     // One entry per player in each map. All three are used from the server thread only. A
     // WeakHashMap forgets a player by itself once the player object is gone, for example after
-    // a logout or a death (a respawn makes a new player object).
+    // a logout. A death is different: the respawned player is a new object with the dead one's
+    // id, two entities with the same id are equal, and so the new player would be handed the
+    // dead one's entries (the trap in AGENTS.md). forgetAfterDeath removes them at the respawn.
 
     /** Between "just before the hit" and "the hit has landed", both in the same tick. */
     private static final Map<ServerPlayer, Armed> ARMED = new WeakHashMap<>();
@@ -142,6 +145,7 @@ public final class DivergentFist {
         // A plain vanilla punch, made outside battle mode, never reaches that hook.
         gameBus.addListener(DivergentFist::afterVanillaHitDealt);
         gameBus.addListener(DivergentFist::onPlayerTick);
+        gameBus.addListener(DivergentFist::onClone);
         // The technique's own group on the test panel. The panel only reads; nothing here depends on it.
         TestPanelSources.register(DivergentFist::panelRows);
     }
@@ -353,10 +357,32 @@ public final class DivergentFist {
     }
 
     /**
-     * Delivers every second impact of this player that is due at {@code gameTime}. Public so
-     * that a GameTest can let the delay "pass" without waiting.
+     * The game makes a new player object when a player respawns after a death, and also when
+     * one comes back from the End. Only the first is a death.
+     */
+    private static void onClone(PlayerEvent.Clone event) {
+        if (event.isWasDeath() && event.getEntity() instanceof ServerPlayer player) {
+            forgetAfterDeath(player);
+        }
+    }
+
+    /**
+     * Drops what the dead player left behind: a second impact on its way, and a punch that was
+     * armed. Without this the respawned player would inherit them, strike from the respawn
+     * point or get Focus back that death had just emptied (roadmap question 85: when the player
+     * died during the wait, nothing comes back). Public for a GameTest.
+     */
+    public static void forgetAfterDeath(ServerPlayer player) {
+        WAITING.remove(player);
+        ARMED.remove(player);
+    }
+
+    /**
+     * Handles every second impact of this player that is due at {@code gameTime}: it is
+     * delivered, or its Focus goes back, or it is lost ({@link DivergentFistRules#whenDue}).
+     * Public so that a GameTest can let the delay "pass" without waiting.
      *
-     * @return how many impacts were delivered
+     * @return how many impacts were due
      */
     public static int runDue(ServerPlayer player, long gameTime) {
         DelayedQueue<Pending> queue = WAITING.get(player);
@@ -375,13 +401,14 @@ public final class DivergentFist {
                 case FOCUS_BACK -> {
                     // Another punch of the combo, or anything else, finished the target during
                     // the wait. The Focus was not used, so it goes back (roadmap question 85).
-                    giveFocusBack(player, pending.focusSpent());
+                    float back = giveFocusBack(player, pending.focusSpent());
                     // "true" puts the line above the hotbar instead of into the chat.
                     player.displayClientMessage(
                         Component.translatable("message.epicfight_sorcery.divergent_fist.lost_kept"), true);
                     FightLog.add(player, FightLogText.secondImpactLost(true),
                         "The target died or left before the impact. Focus given back: "
-                            + DivergentFistText.percent(pending.focusSpent()) + "%.");
+                            + DivergentFistText.percent(back) + "% of the "
+                            + DivergentFistText.percent(pending.focusSpent()) + "% the punch took.");
                 }
                 case LOST -> FightLog.add(player, FightLogText.secondImpactLost(false),
                     "The player died before the impact.");
@@ -390,7 +417,7 @@ public final class DivergentFist {
         return due.size();
     }
 
-    /** How many second impacts of this player are on their way. For tests and for inspect. */
+    /** How many second impacts of this player are on their way. For tests. */
     public static int waiting(ServerPlayer player) {
         DelayedQueue<Pending> queue = WAITING.get(player);
         return queue == null ? 0 : queue.size();
@@ -520,14 +547,19 @@ public final class DivergentFist {
     /**
      * Puts back the Focus a punch took for a second impact that cannot come. The Focus holds
      * its level from now, like one that was just charged: the player did nothing to lose it.
+     *
+     * @return the share that really came back: less than {@code share} when the player charged
+     *         again in the meantime and the Focus is full before all of it fits
      */
-    private static void giveFocusBack(ServerPlayer player, float share) {
+    private static float giveFocusBack(ServerPlayer player, float share) {
         if (!(share > 0.0F)) {
-            return;
+            return 0.0F;
         }
         SorceryData data = SorceryPlayers.get(player);
-        data.setFocus(DivergentFistRules.focusGivenBack(data.getFocus(), share));
+        float before = data.getFocus();
+        data.setFocus(DivergentFistRules.focusGivenBack(before, share));
         FocusCharge.heldFromNow(player);
+        return Math.max(0.0F, data.getFocus() - before);
     }
 
     /** Stuns a mob the way an Epic Fight hit does, for the seconds the config gives ({@link Stuns}). */

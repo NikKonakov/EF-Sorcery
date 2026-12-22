@@ -32,7 +32,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * read in the middle of a fight, and every letter makes it wider.
  * <p>
  * Left out on purpose: the config values (they do not change while playing;
- * {@code /sorcery config} lists them), the names of the feats (the panel shows how many;
+ * {@code /sorcery config} opens the screen that shows them), the names of the feats (the panel shows how many;
  * {@code /sorcery stats} names them), and anything about other players or mobs.
  */
 final class CoreTestPanelRows {
