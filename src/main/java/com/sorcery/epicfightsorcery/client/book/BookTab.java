@@ -1,11 +1,20 @@
 package com.sorcery.epicfightsorcery.client.book;
 
+import java.util.function.Function;
+
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
 import com.sorcery.epicfightsorcery.client.book.backdrop.EnergyBackdrop;
 import com.sorcery.epicfightsorcery.client.book.backdrop.FeatsBackdrop;
 import com.sorcery.epicfightsorcery.client.book.backdrop.PathBackdrop;
 import com.sorcery.epicfightsorcery.client.book.backdrop.StyleBackdrop;
+import com.sorcery.epicfightsorcery.client.book.window.EmberEdge;
+import com.sorcery.epicfightsorcery.client.book.window.FireEdge;
+import com.sorcery.epicfightsorcery.client.book.window.FrameShape;
+import com.sorcery.epicfightsorcery.client.book.window.LivingEdge;
+import com.sorcery.epicfightsorcery.client.book.window.MoonEdge;
+import com.sorcery.epicfightsorcery.client.book.window.StrikeEdge;
+import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -16,19 +25,27 @@ import net.minecraft.resources.ResourceLocation;
  */
 public enum BookTab {
 
-    PATH("path", new PathBackdrop()),
-    CE("ce", new EnergyBackdrop()),
+    PATH("path", new PathBackdrop(), UiAccent.MOON, "textures/gui/book/window_path.png",
+            shape -> new MoonEdge(UiAccent.MOON)),
+    CE("ce", new EnergyBackdrop(), UiAccent.ENERGY, "textures/gui/book/window_ce.png",
+            shape -> new FireEdge(UiAccent.ENERGY, shape)),
     /** Divergent Fist and its steps. */
-    STYLE("style", new StyleBackdrop()),
-    FEATS("feats", new FeatsBackdrop());
+    STYLE("style", new StyleBackdrop(), UiAccent.STRIKE, "textures/gui/book/window_style.png",
+            shape -> new StrikeEdge(UiAccent.STRIKE, shape, GhostTab::calm)),
+    FEATS("feats", new FeatsBackdrop(), UiAccent.DEEDS, "textures/gui/book/window_feats.png",
+            shape -> new EmberEdge(UiAccent.DEEDS));
 
     private final String id;
     private final ResourceLocation sprite;
     private final Backdrop backdrop;
+    private final UiAccent accent;
+    private final BookWindow window;
 
-    BookTab(String id, Backdrop backdrop) {
+    BookTab(String id, Backdrop backdrop, UiAccent accent, String windowFile, Function<FrameShape, LivingEdge> edge) {
         this.id = id;
         this.backdrop = backdrop;
+        this.accent = accent;
+        this.window = new BookWindow(windowFile, this.ordinal(), edge);
         // A GUI sprite id is the file's path under textures/gui/sprites/, without ".png".
         this.sprite = ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "book/tab_" + id);
     }
@@ -41,6 +58,16 @@ public enum BookTab {
     /** The moving picture behind the tab's page. */
     Backdrop backdrop() {
         return this.backdrop;
+    }
+
+    /** The colour of the tab's page. Whatever a page draws in its own colour takes it from here. */
+    UiAccent accent() {
+        return this.accent;
+    }
+
+    /** The frame around the tab's page. */
+    BookWindow window() {
+        return this.window;
     }
 
     public String titleKey() {

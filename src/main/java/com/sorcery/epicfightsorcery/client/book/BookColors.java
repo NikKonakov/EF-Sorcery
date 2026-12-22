@@ -16,7 +16,6 @@ final class BookColors {
 
     static final int BOX = 0xFF161026;
     static final int BOX_HOVER = 0xFF2B2145;
-    static final int BOX_LOCKED = 0xFF0C0914;
     static final int BOX_BORDER = 0xFF4A3B78;
 
     static final int TEXT = 0xFFE6E0F0;
@@ -40,9 +39,6 @@ final class BookColors {
             case HEAVENLY_RESTRICTION -> 0xFF6FB6F2;
         };
     }
-
-    /** Behind a hint: not see-through. */
-    static final int HINT = 0xFF0C0914;
 
     /** The lines of the diagram: behind the player, and still closed. */
     static final int LINK = 0xFF8F63F0;

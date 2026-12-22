@@ -17,11 +17,11 @@ import com.sorcery.epicfightsorcery.client.book.backdrop.PathAura;
 import com.sorcery.epicfightsorcery.client.book.backdrop.PathBackdrop;
 import com.sorcery.epicfightsorcery.client.book.backdrop.StyleBackdrop;
 import com.sorcery.epicfightsorcery.client.hud.CeHudLayout;
+import com.sorcery.epicfightsorcery.client.ui.UiButton;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -41,8 +41,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public class SorceryBookScreen extends Screen {
 
-    // --- Layout, in GUI pixels. With the tabs the book is 300 x 220, which fits
-    // --- Minecraft's smallest GUI of 320 x 240, so it works at every GUI scale.
+    // --- Layout, in GUI pixels. With its tabs the page is 300 x 220, and the window's frame is 10 wide:
+    // --- together Minecraft's smallest GUI of 320 x 240, so the book works at every GUI scale.
     private static final int PANEL_WIDTH = Backdrop.WIDTH;
     private static final int PANEL_HEIGHT = Backdrop.HEIGHT;
     private static final int MARGIN = 10;
@@ -50,7 +50,6 @@ public class SorceryBookScreen extends Screen {
     private static final int TITLE_Y = 8;
     /** Where a tab's own content starts, below the title and its rule. */
     private static final int BODY_Y = 26;
-    private static final int TAB_GAP = 2;
 
     private static final int CARD_GAP = 6;
     private static final int CARD_WIDTH = (CONTENT_WIDTH - 2 * CARD_GAP) / 3;
@@ -59,7 +58,6 @@ public class SorceryBookScreen extends Screen {
     private static final int AWAKENING_WAITS = 350;
     private static final int OTHER_CARD_CLOSES = 800;
     private static final int CONFIRM_WIDTH = 170;
-    private static final int CONFIRM_HEIGHT = 20;
 
     /** The middle of the Cursed Energy page's fire, from the page's corner, and how far its arms reach. */
     static final int CORE_X = PANEL_WIDTH / 2;
@@ -133,13 +131,9 @@ public class SorceryBookScreen extends Screen {
         this.left = (this.width - PANEL_WIDTH) / 2;
         this.top = (this.height - PANEL_HEIGHT - BookTabButton.HEIGHT) / 2 + BookTabButton.HEIGHT;
 
-        int tabX = this.left + MARGIN - 2;
-        // The tabs overlap the panel's top border by one pixel, so the open tab joins the page.
-        int tabY = this.top - BookTabButton.HEIGHT + 1;
         for (BookTab bookTab : BookTab.values()) {
-            this.addRenderableWidget(new BookTabButton(tabX, tabY, bookTab, bookTab == this.tab,
-                    () -> this.selectTab(bookTab)));
-            tabX += BookTabButton.WIDTH + TAB_GAP;
+            this.addRenderableWidget(new BookTabButton(this.left + BookTabButton.leftOf(bookTab), this.top + BookTabButton.TOP,
+                    bookTab, this.tab, () -> this.selectTab(bookTab)));
         }
 
         if (this.tab == BookTab.PATH) {
@@ -166,11 +160,10 @@ public class SorceryBookScreen extends Screen {
         if (canChoose && this.selected != null) {
             Component label = Component.translatable("book.epicfight_sorcery.path.confirm",
                     Component.translatable(BookText.nameKey(this.selected)));
-            this.addRenderableWidget(Button.builder(label, button -> this.confirmChoice())
-                    .bounds(this.left + (PANEL_WIDTH - CONFIRM_WIDTH) / 2,
-                            this.top + PANEL_HEIGHT - MARGIN - CONFIRM_HEIGHT,
-                            CONFIRM_WIDTH, CONFIRM_HEIGHT)
-                    .build());
+            UiButton confirm = UiButton.text(CONFIRM_WIDTH, () -> label, () -> true, this::confirmChoice);
+            confirm.setPosition(this.left + (PANEL_WIDTH - CONFIRM_WIDTH) / 2,
+                    this.top + PANEL_HEIGHT - MARGIN - UiButton.SIZE);
+            this.addRenderableWidget(confirm);
         }
     }
 
@@ -300,17 +293,17 @@ public class SorceryBookScreen extends Screen {
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(graphics, mouseX, mouseY, partialTick); // the usual blur and dimming
 
-        graphics.fill(this.left - 1, this.top - 1, this.left + PANEL_WIDTH + 1, this.top + PANEL_HEIGHT + 1,
-                BookColors.PANEL_BORDER);
+        // From the back to the front: flames and sparks, the page, the dark ground of its title, the frame.
+        BookWindow window = this.tab.window();
+        window.drawBehind(graphics, this.left, this.top);
         this.drawBackdrop(graphics);
-        GhostTab.draw(graphics, this.left + MARGIN - 2 + BookTab.values().length * (BookTabButton.WIDTH + TAB_GAP) + 2,
+        graphics.fill(this.left, this.top, this.left + PANEL_WIDTH, this.top + TITLE_Y + 12, BookColors.PLATE);
+        window.drawFrame(graphics, this.left, this.top);
+        GhostTab.draw(graphics, this.left + BookTabButton.leftOf(BookTab.values().length) + 2,
                 this.top - BookTabButton.HEIGHT, Util.getMillis(), GhostTab.calm());
 
-        graphics.fill(this.left, this.top, this.left + PANEL_WIDTH, this.top + TITLE_Y + 12, BookColors.PLATE);
         graphics.drawString(this.font, this.tabTitle(), this.left + MARGIN, this.top + TITLE_Y, BookColors.GOLD, false);
         BookIcon.draw(graphics, this.left + PANEL_WIDTH - MARGIN - BookIcon.SIZE, this.top + 3);
-        graphics.fill(this.left + MARGIN, this.top + TITLE_Y + 12, this.left + PANEL_WIDTH - MARGIN,
-                this.top + TITLE_Y + 13, BookColors.RULE);
 
         switch (this.tab) {
             case PATH -> this.drawPathTab(graphics);
@@ -420,12 +413,12 @@ public class SorceryBookScreen extends Screen {
         return switch (this.tab) {
             case CE -> {
                 List<StepNode> nodes = EnergyPage.nodes(this.shown.ceSteps());
-                yield new StepDiagramView(this.font, nodes, SunArms.place(StepNode.parents(nodes),
+                yield new StepDiagramView(this.font, this.tab.accent(), nodes, SunArms.place(StepNode.parents(nodes),
                         this.left + CORE_X, this.top + CORE_Y, CORE, ARMS_X, ARMS_Y));
             }
             case STYLE -> {
                 List<StepNode> nodes = StylePage.nodes(this.shown.style());
-                yield new StepDiagramView(this.font, nodes, SpiralTree.place(StepNode.parents(nodes),
+                yield new StepDiagramView(this.font, this.tab.accent(), nodes, SpiralTree.place(StepNode.parents(nodes),
                         this.left + StyleBackdrop.CENTER_X, this.top + StyleBackdrop.CENTER_Y, SPIRAL_X, SPIRAL_Y));
             }
             case PATH, FEATS -> null;

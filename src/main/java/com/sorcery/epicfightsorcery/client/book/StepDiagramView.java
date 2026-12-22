@@ -6,6 +6,8 @@ import java.util.List;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.sorcery.epicfightsorcery.book.StepNode;
+import com.sorcery.epicfightsorcery.client.ui.UiAccent;
+import com.sorcery.epicfightsorcery.client.ui.UiTheme;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -51,14 +53,19 @@ final class StepDiagramView {
     private static final int NODE_MARKS = HINT_GOAL_MARKS + MARKS_IN_A_GOAL;
 
     private final Font font;
+    private final UiAccent accent;
     private final List<StepNode> nodes;
     private final Diagram diagram;
     /** For each node the number of its first question mark. */
     private final int[] firstMark;
 
-    /** @param diagram the places of the nodes, in screen pixels */
-    StepDiagramView(Font font, List<StepNode> nodes, Diagram diagram) {
+    /**
+     * @param accent  the colour of the page, for the frame of a hint
+     * @param diagram the places of the nodes, in screen pixels
+     */
+    StepDiagramView(Font font, UiAccent accent, List<StepNode> nodes, Diagram diagram) {
         this.font = font;
+        this.accent = accent;
         this.nodes = nodes;
         this.diagram = diagram;
         this.firstMark = new int[nodes.size()];
@@ -79,8 +86,16 @@ final class StepDiagramView {
             for (Diagram.Link link : this.diagram.links()) {
                 this.drawLink(graphics, link, now);
             }
+        });
+        // The panes are pictures. A picture is drawn at once, so the lines above had to be sent off before.
+        for (int i = 0; i < this.nodes.size(); i++) {
+            drawPane(graphics, this.nodes.get(i), this.diagram.x()[i], this.diagram.y()[i], i == hovered, now);
+        }
+        graphics.drawManaged(() -> {
             for (int i = 0; i < this.nodes.size(); i++) {
-                drawTile(graphics, this.nodes.get(i), this.diagram.x()[i], this.diagram.y()[i], i == hovered, now);
+                StepNode node = this.nodes.get(i);
+                PixelIcon icon = PixelIcon.of(node.state());
+                icon.draw(graphics, this.diagram.x()[i] - icon.width() / 2, this.diagram.y()[i] - icon.height() / 2, colorOf(node.state()));
             }
         });
         for (int i = 0; i < this.nodes.size(); i++) {
@@ -124,20 +139,13 @@ final class StepDiagramView {
         }
     }
 
-    private static void drawTile(GuiGraphics graphics, StepNode node, int x, int y, boolean hovered, long now) {
-        boolean locked = node.state() == StepNode.State.LOCKED;
-        int color = colorOf(node.state());
+    private static void drawPane(GuiGraphics graphics, StepNode node, int x, int y, boolean hovered, long now) {
         if (node.state() == StepNode.State.NEXT) {
             // A slow golden breath around the step the player is working on.
             double breath = 0.5 - 0.5 * Math.cos(now % 2600 / 2600.0 * 2.0 * Math.PI);
-            int alpha = (int) (30 + 50 * breath) << 24;
-            tile(graphics, x, y, TILE + 3, alpha | color & 0xFFFFFF);
-            tile(graphics, x, y, TILE + 1, alpha | color & 0xFFFFFF);
+            BookPictures.paneGlow(graphics, x, y, (float) (0.4 + 0.6 * breath));
         }
-        tile(graphics, x, y, TILE, locked && !hovered ? BookColors.BOX_BORDER : color);
-        tile(graphics, x, y, TILE - 1, hovered ? BookColors.BOX_HOVER : locked ? BookColors.BOX_LOCKED : BookColors.BOX);
-        PixelIcon icon = PixelIcon.of(node.state());
-        icon.draw(graphics, x - icon.width() / 2, y - icon.height() / 2, color);
+        BookPictures.pane(graphics, x, y, node.state(), hovered);
     }
 
     private void drawName(GuiGraphics graphics, StepNode node, int x, int y, int firstMark) {
@@ -152,15 +160,6 @@ final class StepDiagramView {
         graphics.fill(left - 2, y + NAME_Y - 1, left + width + 1, y + NAME_Y + LINE_HEIGHT - 1, BookColors.PLATE);
         graphics.drawString(this.font, name, left, y + NAME_Y,
                 node.state() == StepNode.State.LOCKED ? BookColors.TEXT_DIM : BookColors.TEXT, false);
-    }
-
-    /** A square with its four corners cut off. {@code half} is from the middle to a side. */
-    private static void tile(GuiGraphics graphics, int x, int y, int half, int color) {
-        graphics.fill(x - half + 2, y - half, x + half - 1, y - half + 1, color);
-        graphics.fill(x - half + 1, y - half + 1, x + half, y - half + 2, color);
-        graphics.fill(x - half, y - half + 2, x + half + 1, y + half - 1, color);
-        graphics.fill(x - half + 1, y + half - 1, x + half, y + half, color);
-        graphics.fill(x - half + 2, y + half, x + half - 1, y + half + 1, color);
     }
 
     /** The node under the cursor, its name included, or -1. */
@@ -214,9 +213,7 @@ final class StepDiagramView {
         PoseStack pose = graphics.pose();
         pose.pushPose();
         pose.translate(0.0F, 0.0F, HINT_DEPTH);
-        graphics.fill(corner.x() - 1, corner.y() - 1, corner.x() + width + 1, corner.y() + height + 1,
-                BookColors.PANEL_BORDER);
-        graphics.fill(corner.x(), corner.y(), corner.x() + width, corner.y() + height, BookColors.HINT);
+        UiTheme.hint(graphics, corner.x(), corner.y(), width, height, this.accent);
         int x = corner.x() + HINT_PADDING;
         int y = corner.y() + HINT_PADDING;
         for (HintLine line : lines) {

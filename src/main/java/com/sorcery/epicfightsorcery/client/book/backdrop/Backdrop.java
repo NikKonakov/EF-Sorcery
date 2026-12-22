@@ -25,7 +25,7 @@ public abstract class Backdrop {
         this.stars = stars;
     }
 
-    /** The page's own near-black, solid. The open tab has it too, so that it joins the page. */
+    /** The page's own near-black, solid. */
     public final int base() {
         return this.base;
     }
@@ -59,17 +59,17 @@ public abstract class Backdrop {
     }
 
     /** From 0 to 1 and back, smoothly, once per period. */
-    protected static double breathe(long millis, int period, double start) {
+    public static double breathe(long millis, int period, double start) {
         return 0.5 - 0.5 * Math.cos((turn(millis, period) + start) * 2.0 * Math.PI);
     }
 
     /** Where in its period a clock is: 0 up to, not including, 1. */
-    protected static double turn(long millis, int period) {
+    public static double turn(long millis, int period) {
         return Math.floorMod(millis, (long) period) / (double) period;
     }
 
     /** The part after the point, also below zero: 1.25 gives 0.25, and so does -0.75. */
-    protected static double part(double value) {
+    public static double part(double value) {
         return value - Math.floor(value);
     }
 }

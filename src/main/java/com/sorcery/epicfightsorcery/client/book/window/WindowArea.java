@@ -1,0 +1,59 @@
+package com.sorcery.epicfightsorcery.client.book.window;
+
+/**
+ * The measures of the book's window: how large its pictures are, where the page lies in them, and
+ * how far along the frame a place is. No Minecraft classes.
+ * <p>
+ * All numbers are GUI pixels from the upper left corner of the window's picture. The still frame
+ * keeps {@link #AIR} pixels away from the picture's edge. So with that air left out the window is
+ * 320 x 240, Minecraft's smallest screen, and only flames and sparks reach outside.
+ */
+public final class WindowArea {
+
+    public static final int WIDTH = 340;
+    public static final int HEIGHT = 260;
+    public static final int AIR = 10;
+
+    /** Where the page's upper left corner lies in the window. */
+    public static final int PAGE_X = 20;
+    public static final int PAGE_Y = 44;
+
+    /** The line in the middle of the frame's four beams. */
+    static final int LEFT = 16;
+    static final int TOP = 40;
+    static final int RIGHT = 324;
+    static final int BOTTOM = 244;
+
+    /** The way around the frame along that line. */
+    static final int AROUND = 2 * (RIGHT - LEFT) + 2 * (BOTTOM - TOP);
+
+    /** How far along the frame a place is: clockwise from the upper left corner, 0 up to {@link #AROUND}. */
+    static int along(int x, int y) {
+        int nearX = Math.clamp(x, LEFT, RIGHT);
+        int nearY = Math.clamp(y, TOP, BOTTOM);
+        int toTop = Math.abs(y - TOP);
+        int toRight = Math.abs(x - RIGHT);
+        int toBottom = Math.abs(y - BOTTOM);
+        int toLeft = Math.abs(x - LEFT);
+        int nearest = Math.min(Math.min(toTop, toBottom), Math.min(toLeft, toRight));
+        if (nearest == toTop) {
+            return nearX - LEFT;
+        }
+        if (nearest == toRight) {
+            return RIGHT - LEFT + nearY - TOP;
+        }
+        if (nearest == toBottom) {
+            return RIGHT - LEFT + BOTTOM - TOP + RIGHT - nearX;
+        }
+        return (2 * (RIGHT - LEFT) + BOTTOM - TOP + BOTTOM - nearY) % AROUND;
+    }
+
+    /** The shorter way between two places on the frame. */
+    static double between(double a, double b) {
+        double way = Math.abs(a - b) % AROUND;
+        return Math.min(way, AROUND - way);
+    }
+
+    private WindowArea() {
+    }
+}

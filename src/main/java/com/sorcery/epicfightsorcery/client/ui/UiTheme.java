@@ -26,6 +26,11 @@ public final class UiTheme {
     public static final int ROW = 0xFF161026;
     public static final int ROW_ACTIVE = 0xFF2B2145;
 
+    /** Tunes the ground of a hint on the cursor. */
+    public static final int HINT = 0xFF0C0914;
+    /** Full opacity, for a colour of {@link UiAccent}. */
+    private static final int SOLID = 0xFF000000;
+
     /** Tunes a button: its ground, its ground under the mouse, its edge. */
     public static final int BUTTON = 0xFF241A3C;
     public static final int BUTTON_HOVER = 0xFF4A3478;
@@ -59,6 +64,25 @@ public final class UiTheme {
         stud(graphics, x + width - 1, y);
         stud(graphics, x, y + height - 1);
         stud(graphics, x + width - 1, y + height - 1);
+    }
+
+    /**
+     * The box of a hint on the cursor: a dark ground that nothing shines through, a line in the
+     * page's colour with its corners cut, and a light point on each side.
+     */
+    public static void hint(GuiGraphics graphics, int x, int y, int width, int height, UiAccent accent) {
+        int right = x + width;
+        int bottom = y + height;
+        graphics.fill(x - 1, y - 2, right + 1, bottom + 2, SOLID | accent.deep());
+        graphics.fill(x - 2, y - 1, right + 2, bottom + 1, SOLID | accent.deep());
+        graphics.fill(x, y - 1, right, bottom + 1, SOLID | accent.base());
+        graphics.fill(x - 1, y, right + 1, bottom, SOLID | accent.base());
+        graphics.fill(x, y, right, bottom, HINT);
+        int middleX = x + width / 2;
+        for (int edge : new int[] {y - 1, bottom}) {
+            graphics.fill(middleX - 2, edge, middleX + 3, edge + 1, SOLID | accent.light());
+            graphics.fill(middleX, edge, middleX + 1, edge + 1, SOLID | accent.shine());
+        }
     }
 
     /** A small diamond with its middle on this pixel. */
