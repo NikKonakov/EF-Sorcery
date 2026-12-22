@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.ui;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.navigation.CommonInputs;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -33,6 +34,8 @@ public final class ArrangeScreen extends Screen {
     private static final int CALM_TICKS = 10;
     /** Tunes how far the mouse has to move with the button held before a press counts as dragging, in GUI pixels. */
     private static final double DRAG_START = 2.0;
+
+    private static final int NO_KEY = -1;
 
     static final int RESET_ALL_WIDTH = 120;
     static final int DONE_WIDTH = 80;
@@ -80,6 +83,8 @@ public final class ArrangeScreen extends Screen {
     /** Wheel movement not yet turned into a step, and what the wheel was turned over: an element's id, or "" for the list. */
     private double wheelRest;
     private String wheelOver;
+    /** Enter or Space while it is held down. */
+    private int heldKey = NO_KEY;
 
     public ArrangeScreen() {
         super(Component.translatable("ui.epicfight_sorcery.arrange.title"));
@@ -405,10 +410,11 @@ public final class ArrangeScreen extends Screen {
             return true;
         }
         // The buttons come first; "true" means one of them took the click.
-        if (super.mouseClicked(mouseX, mouseY, button)) {
-            // A clicked button keeps the keyboard's focus, and Space or Enter would press it
-            // again: a jump by habit while the game goes on behind must not switch anything.
-            this.setFocused(null);
+        boolean onButton = super.mouseClicked(mouseX, mouseY, button);
+        // A button that keeps the keyboard's focus is pressed again by Space or Enter: a jump by
+        // habit while the game goes on behind must not switch anything.
+        this.setFocused(null);
+        if (onButton) {
             return true;
         }
         // Button 0 is the left mouse button.
@@ -495,7 +501,8 @@ public final class ArrangeScreen extends Screen {
         for (Row row : this.rows) {
             HudBox box = row.element().id().equals(id) ? row.element().box(this.screen()) : null;
             if (box != null && this.layout.covers(box)) {
-                this.setFolded(true);
+                // Without the calm time: the mouse is on the element, which the player may take again at once.
+                this.folded = true;
                 this.placeButtons();
                 if (this.layout.covers(box)) {
                     this.listX = this.layout.x();
@@ -542,14 +549,39 @@ public final class ArrangeScreen extends Screen {
         return true;
     }
 
+    /**
+     * No button has the keyboard's focus when the screen opens. Minecraft would give it to the
+     * first one after a keyboard was used, for example to type a command, and a jump by habit
+     * would press it. Tab still starts to walk through the buttons.
+     */
+    @Override
+    protected void setInitialFocus() {
+    }
+
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        // A key held down arrives again and again. Enter and Space count once until they are
+        // let go, or holding one on "Reset all" would confirm it too.
+        if (CommonInputs.selected(keyCode)) {
+            if (this.heldKey == keyCode) {
+                return true;
+            }
+            this.heldKey = keyCode;
+        }
         // The key that opens this screen also closes it. Escape is handled by Screen itself.
         if (UiKeys.ARRANGE.matches(keyCode, scanCode)) {
             this.onClose();
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == this.heldKey) {
+            this.heldKey = NO_KEY;
+        }
+        return super.keyReleased(keyCode, scanCode, modifiers);
     }
 
     /** Runs every game tick. The test parts come and go with debug mode, so the list is made anew when they do. */
@@ -562,8 +594,13 @@ public final class ArrangeScreen extends Screen {
         if (this.calmTicksLeft > 0) {
             this.calmTicksLeft--;
         }
-        if (!UiElements.listed().equals(this.rows.stream().map(Row::element).toList())) {
-            this.dragging = null;
+        List<UiElement> listed = UiElements.listed();
+        if (!listed.equals(this.rows.stream().map(Row::element).toList())) {
+            if (listed.stream().noneMatch(element -> element.id().equals(this.dragging))) {
+                // The part being dragged is gone. Any other drag goes on.
+                this.dragging = null;
+                HudPositions.save();
+            }
             this.rebuildWidgets();
         }
     }

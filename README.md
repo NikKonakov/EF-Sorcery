@@ -174,7 +174,7 @@ Colors, frames and the look of buttons are in `UiTheme`, the signs on buttons in
 | A size that depends on a text or the screen | `.size(screen -> new UiSize(...))` |
 | Drawn right after a layer of the game, not on top of everything | `.above(VanillaGuiLayers.HOTBAR)` |
 | Covers the whole screen, can only be hidden | `.wholeScreen()` instead of a size and a place |
-| Smaller or larger limits than 30% to 150% | `.sizeLimits(0.8F, 1.2F)` |
+| Narrower size limits than 30% to 150% | `.sizeLimits(0.8F, 1.2F)` |
 | Steps aside for the F3 screen | `.stepsAsideForF3()` |
 
 ## History
