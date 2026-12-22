@@ -384,6 +384,7 @@ public final class DivergentFist {
     public static void forgetAfterDeath(ServerPlayer player) {
         WAITING.remove(player);
         ARMED.remove(player);
+        FIRED_AT.remove(player);
     }
 
     /**

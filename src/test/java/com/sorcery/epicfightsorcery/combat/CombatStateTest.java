@@ -277,6 +277,77 @@ class CombatStateTest {
         assertFalse(tick());
     }
 
+    // ---------------------------------------------------------------
+    // A clean fight: no health lost since the mob's first attack (the style ladder's step Mastery)
+    // ---------------------------------------------------------------
+
+    @Test
+    void aFightIsCleanUntilThePlayerLosesHealth() {
+        state.opponentAttacked(ZOMBIE);
+        tick(5);
+        assertTrue(state.isCleanFight(ZOMBIE), "the attack was blocked: nothing was lost");
+
+        state.playerLostHealth();
+
+        assertFalse(state.isCleanFight(ZOMBIE));
+        state.opponentAttacked(ZOMBIE);
+        state.playerHit(ZOMBIE);
+        assertFalse(state.isCleanFight(ZOMBIE), "more blows do not make it clean again");
+    }
+
+    @Test
+    void aMobThatNeverAttackedHasNoCleanFight() {
+        state.playerHit(ZOMBIE);
+
+        assertFalse(state.isCleanFight(ZOMBIE), "a kill from behind is not a fight");
+    }
+
+    @Test
+    void healthLostToAnythingSpoilsEveryOpenFightAndNoLaterOne() {
+        state.opponentAttacked(ZOMBIE);
+        state.playerLostHealth();
+        // The skeleton joins after the health was lost: its fight starts clean.
+        state.opponentAttacked(SKELETON);
+
+        assertFalse(state.isCleanFight(ZOMBIE));
+        assertTrue(state.isCleanFight(SKELETON));
+    }
+
+    @Test
+    void healthLostBeforeTheFightDoesNotCount() {
+        state.playerLostHealth();
+        state.opponentAttacked(ZOMBIE);
+
+        assertTrue(state.isCleanFight(ZOMBIE));
+    }
+
+    @Test
+    void aFightThatEndedAndStartsAgainIsANewFight() {
+        state.opponentAttacked(ZOMBIE);
+        state.playerLostHealth();
+        tick(MEMORY + 1);
+        assertFalse(state.isFighting(ZOMBIE));
+        assertFalse(state.isCleanFight(ZOMBIE), "no fight, so no clean fight");
+
+        state.opponentAttacked(ZOMBIE);
+
+        assertTrue(state.isCleanFight(ZOMBIE));
+    }
+
+    @Test
+    void theDeathOfTheMobAndClearForgetTheMark() {
+        state.opponentAttacked(ZOMBIE);
+        state.playerLostHealth();
+        state.opponentDied(ZOMBIE, LINGER);
+        state.opponentAttacked(ZOMBIE);
+        assertTrue(state.isCleanFight(ZOMBIE), "the same id in a new fight starts clean");
+
+        state.playerLostHealth();
+        state.clear();
+        state.opponentAttacked(ZOMBIE);
+        assertTrue(state.isCleanFight(ZOMBIE));
+    }
+
     @Test
     void clearEndsEveryFight() {
         state.opponentAttacked(ZOMBIE);

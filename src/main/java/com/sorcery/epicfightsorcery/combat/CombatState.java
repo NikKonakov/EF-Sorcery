@@ -1,7 +1,9 @@
 package com.sorcery.epicfightsorcery.combat;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
@@ -37,6 +39,12 @@ public final class CombatState {
 
     /** For each mob in an open fight: the value of {@link #now} at the last blow in either direction. */
     private final Map<UUID, Long> lastBlow = new HashMap<>();
+
+    /**
+     * The open fights in which the player has lost health since that fight began. The style
+     * ladder's step Mastery asks for a kill in a fight that is not in here ({@link #isCleanFight}).
+     */
+    private final Set<UUID> healthLostIn = new HashSet<>();
 
     /** Ticks this state has lived through. Only differences between two values matter. */
     private long now;
@@ -78,6 +86,7 @@ public final class CombatState {
      * player out of combat. The death of any other mob changes nothing.
      */
     public void opponentDied(UUID opponent, int lingerTicks) {
+        healthLostIn.remove(opponent);
         if (lastBlow.remove(opponent) != null) {
             combatUntil = Math.max(combatUntil, now + Math.max(0, lingerTicks));
         }
@@ -99,6 +108,8 @@ public final class CombatState {
         now++;
         boolean hadFight = !lastBlow.isEmpty();
         lastBlow.entrySet().removeIf(fight -> now - fight.getValue() > memoryTicks || !stillNear.test(fight.getKey()));
+        // A fight that is over takes its mark with it: if the same mob attacks again later, that is a new fight.
+        healthLostIn.retainAll(lastBlow.keySet());
         if (lastBlow.isEmpty()) {
             // Either the last fight ended on this very tick, or combat is running on borrowed time.
             boolean dueNow = hadFight || (now <= combatUntil && now >= nextThreatCheck);
@@ -142,6 +153,24 @@ public final class CombatState {
         return lastBlow.containsKey(opponent);
     }
 
+    /**
+     * The player lost health, to anything: a mob, a fall, fire. Every fight that is open right
+     * now stops being a clean one. A blocked or dodged attack takes no health and is not
+     * reported here.
+     */
+    public void playerLostHealth() {
+        healthLostIn.addAll(lastBlow.keySet());
+    }
+
+    /**
+     * True while the fight with this mob is open and the player has lost no health since it
+     * began, which is since the mob's first attack reached them. A mob that never attacked has
+     * no fight, so the answer for it is false.
+     */
+    public boolean isCleanFight(UUID opponent) {
+        return lastBlow.containsKey(opponent) && !healthLostIn.contains(opponent);
+    }
+
     /** How many mobs the player is fighting. */
     public int opponents() {
         return lastBlow.size();
@@ -150,6 +179,7 @@ public final class CombatState {
     /** Ends every fight at once, for example when the player switches to creative mode. */
     public void clear() {
         lastBlow.clear();
+        healthLostIn.clear();
         combatUntil = -1;
     }
 }
