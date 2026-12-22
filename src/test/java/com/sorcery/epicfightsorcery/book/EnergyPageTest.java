@@ -34,6 +34,17 @@ class EnergyPageTest {
         assertNull(nodes.get(CE_GUARD).descriptionKey());
     }
 
+    /** An awakened Sorcerer always has Reinforcement, so this is for a hand-made save. */
+    @Test
+    void withoutReinforcementTheGuardKeepsItsGoalToItself() {
+        List<StepNode> nodes = EnergyPage.nodes(Set.of());
+
+        assertEquals(State.NEXT, nodes.get(REINFORCEMENT).state());
+        assertEquals(State.LOCKED, nodes.get(CE_GUARD).state());
+        assertEquals(GoalView.MARKS, nodes.get(CE_GUARD).goalView());
+        assertNull(nodes.get(CE_GUARD).goalKey());
+    }
+
     @Test
     void anOpenGuardSaysWhatItDoes() {
         StepNode guard = EnergyPage.nodes(Set.of(CeStep.REINFORCEMENT, CeStep.CE_GUARD)).get(CE_GUARD);

@@ -20,6 +20,7 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -49,10 +50,9 @@ class BookLangTest {
             keys.add(BookText.nameKey(step));
             keys.add(BookText.descriptionKey(step));
         }
-        for (StepNode node : EnergyPage.nodes(Set.of())) {
-            if (!node.nameHidden()) {
-                keys.add(node.goalKey());
-            }
+        // What the Cursed Energy page says of a step that is the next one.
+        for (Set<CeStep> open : List.of(Set.<CeStep>of(), Set.of(CeStep.REINFORCEMENT))) {
+            EnergyPage.nodes(open).stream().map(StepNode::goalKey).filter(Objects::nonNull).forEach(keys::add);
         }
         for (TechniqueStage stage : TechniqueStage.values()) {
             keys.add(BookText.nameKey(stage));

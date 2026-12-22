@@ -9,7 +9,7 @@ import com.sorcery.epicfightsorcery.book.StepNode.State;
 import com.sorcery.epicfightsorcery.data.CeStep;
 
 /**
- * Decides what a player sees around the core on the Cursed Energy page, in plain Java.
+ * Decides what a player sees around the fire on the Cursed Energy page, in plain Java.
  * <p>
  * Only what works in the game is named: Reinforcement and CE Guard. {@link CeStep} knows two more
  * steps, CE Rush and Black Flash; they come back to this page when they are built.
@@ -21,7 +21,7 @@ public final class EnergyPage {
 
     private static final int FUTURE_BRANCHES = 3;
 
-    /** The nodes of the diagram. A node without a parent grows out of the core. */
+    /** The nodes of the diagram. A node without a parent grows out of the fire. */
     public static List<StepNode> nodes(Set<CeStep> open) {
         List<StepNode> nodes = new ArrayList<>();
         nodes.add(node(-1, CeStep.REINFORCEMENT, open, true));
@@ -37,7 +37,10 @@ public final class EnergyPage {
             return new StepNode(parent, State.EARNED, BookText.nameKey(step), BookText.descriptionKey(step),
                     GoalView.NONE, null, 0, 0, 0, 0);
         }
-        return new StepNode(parent, reachable ? State.NEXT : State.LOCKED, BookText.nameKey(step), null,
+        if (!reachable) {
+            return new StepNode(parent, State.LOCKED, BookText.nameKey(step), null, GoalView.MARKS, null, 0, 0, 0, 0);
+        }
+        return new StepNode(parent, State.NEXT, BookText.nameKey(step), null,
                 GoalView.WORDS, BookText.goalKey(step), 0, 0, 0, 0);
     }
 

@@ -13,7 +13,7 @@ import com.sorcery.epicfightsorcery.book.StylePage;
 import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.book.network.ChoosePathPayload;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
-import com.sorcery.epicfightsorcery.client.book.backdrop.EnergyCore;
+import com.sorcery.epicfightsorcery.client.book.backdrop.EnergyFlame;
 import com.sorcery.epicfightsorcery.client.book.backdrop.StyleBackdrop;
 import com.sorcery.epicfightsorcery.client.hud.CeHudLayout;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
@@ -57,12 +57,14 @@ public class SorceryBookScreen extends Screen {
     private static final int CONFIRM_WIDTH = 170;
     private static final int CONFIRM_HEIGHT = 20;
 
-    /** The middle of the Cursed Energy page's core, from the page's corner, and how far its arms reach. */
+    /** The middle of the Cursed Energy page's fire, from the page's corner, and how far its arms reach. */
     static final int CORE_X = PANEL_WIDTH / 2;
     static final int CORE_Y = 98;
+    /** The ways around the fire begin this far from its middle. */
+    static final int CORE = 40;
     static final int ARMS_X = 122;
     static final int ARMS_Y = 70;
-    /** The top of the two numbers of the Cursed Energy page. They stand in the middle, under the core. */
+    /** The top of the two numbers of the Cursed Energy page. They stand in the middle, under the fire. */
     static final int NUMBERS_Y = 143;
 
     /** How far the diagram of the Style page reaches from its first step. */
@@ -306,7 +308,7 @@ public class SorceryBookScreen extends Screen {
         this.drawDiagram(graphics, mouseX, mouseY);
 
         ClientEnergy energy = ClientEnergy.now();
-        graphics.drawManaged(() -> EnergyCore.draw(graphics::fill, this.left + CORE_X, this.top + CORE_Y,
+        graphics.drawManaged(() -> EnergyFlame.draw(graphics::fill, this.left + CORE_X, this.top + CORE_Y,
                 energy.fullness(), energy.focus(), Util.getMillis()));
 
         // The same texts as on the two bars of the HUD.
@@ -331,7 +333,7 @@ public class SorceryBookScreen extends Screen {
             case CE -> {
                 List<StepNode> nodes = EnergyPage.nodes(this.shown.ceSteps());
                 yield new StepDiagramView(this.font, nodes, SunArms.place(StepNode.parents(nodes),
-                        this.left + CORE_X, this.top + CORE_Y, EnergyCore.REACH + 2, ARMS_X, ARMS_Y));
+                        this.left + CORE_X, this.top + CORE_Y, CORE, ARMS_X, ARMS_Y));
             }
             case STYLE -> {
                 List<StepNode> nodes = StylePage.nodes(this.shown.style());

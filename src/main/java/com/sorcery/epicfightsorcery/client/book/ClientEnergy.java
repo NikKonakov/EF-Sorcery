@@ -8,7 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 
 /**
- * Your own cursed energy and Focus as they are at this moment, for the core on the Cursed Energy
+ * Your own cursed energy and Focus as they are at this moment, for the fire on the Cursed Energy
  * page: the same values the HUD bars show.
  * <p>
  * They are not in {@code BookState}, because they change many times a second in a fight, and a new

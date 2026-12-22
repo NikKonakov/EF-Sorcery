@@ -1,7 +1,5 @@
 package com.sorcery.epicfightsorcery.client.book;
 
-import java.util.Optional;
-
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
 import com.sorcery.epicfightsorcery.client.book.backdrop.EnergyBackdrop;
@@ -35,9 +33,9 @@ public enum BookTab {
         this.sprite = ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "book/tab_" + id);
     }
 
-    /** The tab's picture. The Style tab has none yet and shows {@link PixelIcon#STEPS}. */
-    public Optional<ResourceLocation> sprite() {
-        return this == STYLE ? Optional.empty() : Optional.of(this.sprite);
+    /** The tab's picture: a paper charm with the tab's sign in ink. */
+    public ResourceLocation sprite() {
+        return this.sprite;
     }
 
     /** The moving picture behind the tab's page. */

@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * Finds a place for every node of a diagram that grows out of something large in the middle of the
- * page, as the Cursed Energy page's does out of its core. No Minecraft classes.
+ * page, as the Cursed Energy page's does out of its fire. No Minecraft classes.
  * <p>
  * Every node without a parent starts an arm of its own, and the arms stand evenly around the
  * middle. A node with a parent stands further out on the same arm, a little further round.

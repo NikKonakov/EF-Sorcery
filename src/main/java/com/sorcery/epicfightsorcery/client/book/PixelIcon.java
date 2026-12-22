@@ -4,7 +4,7 @@ import com.sorcery.epicfightsorcery.book.StepNode;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
- * The small one-colour signs of the Style tab, drawn from rows of characters.
+ * The small one-colour signs on the tiles of a diagram, drawn from rows of characters.
  * They are placeholders without art files; the final look comes with roadmap step 8.4.
  */
 enum PixelIcon {
@@ -41,21 +41,7 @@ enum PixelIcon {
             "### ###",
             "### ###",
             "#######",
-            "#######"),
-    /** The Style tab: four steps going up. */
-    STEPS(
-            "            ###",
-            "            ###",
-            "            ###",
-            "        #######",
-            "        #######",
-            "        #######",
-            "    ###########",
-            "    ###########",
-            "    ###########",
-            "###############",
-            "###############",
-            "###############");
+            "#######");
 
     private final String[] rows;
 

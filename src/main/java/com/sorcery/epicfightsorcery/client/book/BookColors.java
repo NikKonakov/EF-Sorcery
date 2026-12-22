@@ -26,7 +26,7 @@ final class BookColors {
     static final int MARK = 0xFFD06BFF;
     static final int MARK_SHADE = 0xFF4B1470;
 
-    /** The two numbers beside the core: the violet and the blue of the HUD bars, lighter, because this is text. */
+    /** The two numbers under the fire: the violet and the blue of the HUD bars, lighter, because this is text. */
     static final int CURSED_ENERGY = 0xFFB79CFF;
     static final int FOCUS = 0xFF6FB2FF;
 

@@ -2,7 +2,7 @@ package com.sorcery.epicfightsorcery.client.book.backdrop;
 
 import java.util.Random;
 
-/** The Cursed Energy page: violet and blue flames lick up from the foot of the page and throw embers. */
+/** The Cursed Energy page: low violet and blue flames at the foot of the page throw embers. The fire in the middle is {@link EnergyFlame}'s. */
 public final class EnergyBackdrop extends Backdrop {
 
     private static final int OUTER = 0x3B1E8F;
@@ -33,7 +33,7 @@ public final class EnergyBackdrop extends Backdrop {
             // Every speed is a whole number of turns a minute, so the flames do not jump when the clock wraps.
             double wave = Math.sin(x / 13.0 + time * 17.0) + Math.sin(x / 7.3 - time * 29.0) * 0.7
                     + Math.sin(x / 31.0 + time * 7.0) * 1.3;
-            double height = 30.0 + wave * 8.5;
+            double height = 15.0 + wave * 4.2;
             this.tongue(x, height, OUTER, 0.30);
             this.tongue(x, height * 0.62, MIDDLE, 0.34);
             this.tongue(x, height * 0.30, INNER, 0.30);

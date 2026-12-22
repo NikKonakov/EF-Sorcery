@@ -7,7 +7,7 @@ scaled preview sheet.
 
 Usage:  python3 gen_textures.py [--modid efsorcery] [--out ../]
 """
-import argparse, colorsys, json, math, os
+import argparse, colorsys, json, os
 from PIL import Image, ImageDraw, ImageFont
 
 def hx(s):
@@ -191,42 +191,100 @@ def relic(kind, glow=1.0, spark_phase=0):
     return im
 
 # ---------------------------------------------------------------- GUI icons (book tabs)
-FLAME = [
- "................",
- ".......v........",
- "......vV........",
- "......vVv.......",
- ".....vVVv..v....",
- ".....vVwVvvV....",
- "....vVwwVVVv....",
- "....vVwwwVv.....",
- "...vVwwwwVv.....",
- "...vVwwWwwVv....",
- "...vVwWWWwVv....",
- "...vVwwWwwVv....",
- "....vVwwwVv.....",
- ".....vVVVv......",
- "......vvv.......",
- "................",
-]
-SIGN = [
- "................",
- ".......pp.......",
- "..VVVVVVVVVV....",
- "..VvvvvvvvvvV...",
- "..VVVVVVVVVV....",
- ".......pP.......",
- ".......pP.......",
- "....BBBBBBBBBB..",
- "...BbbbbbbbbbB..",
- "....BBBBBBBBBB..",
- ".......pP.......",
- ".......pP.......",
- ".......pP.......",
- "......pppP......",
- "................",
- "................",
-]
+# Five paper charms, each with its sign in ink (picked by the author on 2026-12-22). They bring their
+# own outline, 'k', because the torn one is open at its edges.
+CHARMS = {
+ 'tab_path': [
+ "...kkkkkkkkkk...",
+ "..kppppppppqqk..",
+ "..kpmmmmmmmmqk..",
+ "..kppppppppqqk..",
+ "..kipppipppiqk..",
+ "..kiippippiiqk..",
+ "..kpiipipiipqk..",
+ "..kppiiiiippqk..",
+ "..kpppiiipppqk..",
+ "..kppppippppqk..",
+ "..kppppippppqk..",
+ "..kppppippppqk..",
+ "..kpppiiippqqk..",
+ "..kqpqqppqqpqk..",
+ "..kkqkkqqkkqkk..",
+ "....k..kk..k....",
+],
+ 'tab_ce': [
+ "...kkkkkkkkkk...",
+ "..kppppppppqqk..",
+ "..kpmmmmmmmmqk..",
+ "..kppppppppqqk..",
+ "..kppppvppppqk..",
+ "..kpppvvppppqk..",
+ "..kpppvvvpvpqk..",
+ "..kpvpvvvvvpqk..",
+ "..kpvvvllvvvqk..",
+ "..kpvvllllvvqk..",
+ "..kpvvlpplvvqk..",
+ "..kppvlpplvpqk..",
+ "..kpppvvvvpqqk..",
+ "..kqpqqppqqpqk..",
+ "..kkqkkqqkkqkk..",
+ "....k..kk..k....",
+],
+ 'tab_style': [
+ "...kkkkkkkkkk...",
+ "..kppppppppqqk..",
+ "..kpmmmmmmmmqk..",
+ "..kppppppppqqk..",
+ "..kiipiipiipqk..",
+ "..kiipiipiipik..",
+ "..kiipiipiipik..",
+ "..kiiiiiiiipik..",
+ "..kpppppppppik..",
+ "..kiiiiiipiiik..",
+ "..kiiiiiiiiiqk..",
+ "..kpiiiiiiipqk..",
+ "..kpiiiiiiiqqk..",
+ "..kqpqqppqqpqk..",
+ "..kkqkkqqkkqkk..",
+ "....k..kk..k....",
+],
+ 'tab_feats': [
+ "...kkkkkkkkkk...",
+ "..kppppppppqqk..",
+ "..kpmmmmmmmmqk..",
+ "..kppppppppqqk..",
+ "..kppppgppppqk..",
+ "..kppppgppppqk..",
+ "..kpppgggpppqk..",
+ "..kgggggggggqk..",
+ "..kpgggggggpqk..",
+ "..kppgggggppqk..",
+ "..kppgggggppqk..",
+ "..kpgggpgggpqk..",
+ "..kpgpppppgqqk..",
+ "..kqpqqppqqpqk..",
+ "..kkqkkqqkkqkk..",
+ "....k..kk..k....",
+],
+ 'tab_technique': [
+ "...kkkkkkkkkk...",
+ "..kppppppppqqk..",
+ "..kpmmmmmmmmqk..",
+ "..kppppppppqqk..",
+ "..kppplllppqk...",
+ "..kpplvvvlpk....",
+ "..kplvppvkk.....",
+ "..kpppvkk....k..",
+ "..kpkkk....kkqk.",
+ "..kk.....kkvpqk.",
+ "......kkkvvppqk.",
+ ".....kpplvpppqk.",
+ ".....kppppppqqk.",
+ ".....kpplvppqqk.",
+ ".....kqpppqkpqk.",
+ "......kkkkk.kk..",
+],
+}
 BANG = [
  "................",
  "................",
@@ -246,44 +304,12 @@ BANG = [
  "................",
 ]
 
-def icon_rings():
-    im = Image.new('RGBA', (16, 16), (0,0,0,0))
-    V, v, w = hx('b48cff'), hx('6a3bd0'), hx('f3eaff')
-    cx = cy = 7.5
-    for y in range(16):
-        for x in range(16):
-            r = math.hypot(x-cx, y-cy)
-            if 5.6 <= r < 6.6: im.putpixel((x, y), v if (x+y) % 3 else V)
-            elif 2.6 <= r < 3.6: im.putpixel((x, y), V)
-            elif r < 1.3: im.putpixel((x, y), w)
-    return outline(im)
-
-def icon_star():
-    im = Image.new('RGBA', (16, 16), (0,0,0,0))
-    d = ImageDraw.Draw(im)
-    pts = []
-    for i in range(10):
-        a = -math.pi/2 + i*math.pi/5
-        r = 6.6 if i % 2 == 0 else 2.9
-        pts.append((7.5 + r*math.cos(a), 8.0 + r*math.sin(a)))
-    d.polygon(pts, fill=hx('e2bd5c'))
-    px = im.load()
-    for y in range(16):          # top-left light, bottom-right shade
-        for x in range(16):
-            if px[x, y][3] and x + y > 16:
-                px[x, y] = hx('b48a34')
-    px[7, 5] = hx('fff1b8'); px[6, 7] = hx('fff1b8')
-    return outline(im)
-
 def icons():
-    return {
-        'tab_ce': outline(grid(FLAME, {'v': hx('5a2ea6'), 'V': hx('8f5cff'), 'w': hx('d3b8ff'), 'W': hx('ffffff')})),
-        'tab_path': outline(grid(SIGN, {'p': hx('5e4128'), 'P': hx('7a5531'), 'V': hx('8f5cff'), 'v': hx('6a3bd0'),
-                                         'B': hx('a47a4a'), 'b': hx('7a5531')})),
-        'tab_technique': icon_rings(),
-        'tab_feats': icon_star(),
-        'new_badge': outline(grid(BANG, {'Y': hx('ffe46b'), 'y': hx('e0a92c')}), 0.3),
-    }
+    # paper p q, its shade and outline k, the red band m; ink i, violet ink v l, gold ink g
+    palette = {'k': hx('1b1230'), 'p': hx('f1e4c3'), 'q': hx('d9c295'), 'i': hx('2a1b52'), 'v': hx('6a2fe0'),
+               'l': hx('a06bff'), 'm': hx('c8324f'), 'g': hx('d08a1c')}
+    tabs = {name: grid(rows, palette) for name, rows in CHARMS.items()}
+    return tabs | {'new_badge': outline(grid(BANG, {'Y': hx('ffe46b'), 'y': hx('e0a92c')}), 0.3)}
 
 # ---------------------------------------------------------------- output
 def save_anim(frames, path):
