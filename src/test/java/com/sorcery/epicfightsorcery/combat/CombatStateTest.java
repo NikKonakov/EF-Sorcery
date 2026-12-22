@@ -314,6 +314,19 @@ class CombatStateTest {
     }
 
     @Test
+    void whenCleanFightsStartOverAnOpenFightIsNoLongerCleanAndGoesOn() {
+        // The style ladder calls this when a step opens: the fight began before the new goal did.
+        state.opponentAttacked(ZOMBIE);
+        state.cleanFightsStartOver();
+
+        assertFalse(state.isCleanFight(ZOMBIE));
+        assertTrue(state.isFighting(ZOMBIE), "the fight itself is not over");
+        // A mob that attacks from now on has a clean fight.
+        state.opponentAttacked(SKELETON);
+        assertTrue(state.isCleanFight(SKELETON));
+    }
+
+    @Test
     void healthLostBeforeTheFightDoesNotCount() {
         state.playerLostHealth();
         state.opponentAttacked(ZOMBIE);

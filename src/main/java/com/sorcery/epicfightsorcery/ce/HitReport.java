@@ -164,7 +164,7 @@ public final class HitReport {
         } else {
             float focus = SorceryPlayers.get(player).getFocus();
             line.append(focus > 0.0F
-                ? "Focus kept at " + percent(focus) + "%: this hit fired no technique, and a fist spends Focus only on one. "
+                ? "Focus kept at " + percent(focus) + "%: this hit carried no second impact, and a fist spends Focus only on one. "
                 : "Not charged: the Focus was empty. ");
         }
         line.append("Cursed energy ").append(oneDecimal(ceBefore)).append(" -> ").append(oneDecimal(ceAfter)).append(". ");

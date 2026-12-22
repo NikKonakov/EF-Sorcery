@@ -73,7 +73,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  *       never attacked, so hits and kills on it count for the steps like those on a mob that
  *       fights back. Nothing else in the mod treats a mob that way;</li>
  *   <li>it drops nothing when it dies;</li>
- *   <li>a few seconds after its death a new one stands at the same place
+ *   <li>a moment after its death a new one stands at the same place
  *       ({@link #RESPAWN_TICKS}), until it is removed with {@code /sorcery debug dummy remove}.
  *       The list of dummies that are due to come back is not saved: one that was dead when the
  *       world was closed stays away.</li>
@@ -92,8 +92,12 @@ public final class TrainingDummy {
     /** The second tag of a dummy that can die. It has {@link #TAG} too. */
     public static final String MORTAL_TAG = "epicfight_sorcery.training_dummy.mortal";
 
-    /** How long after its death a dummy that can die stands at its place again: 3 seconds. */
-    public static final int RESPAWN_TICKS = 60;
+    /**
+     * How long after its death a dummy that can die stands at its place again: 1.5 seconds.
+     * Shorter than the longest pause the clean series of the style ladder allows (3 seconds by
+     * default), so that a series can go on from a dummy that died to the one that takes its place.
+     */
+    public static final int RESPAWN_TICKS = 30;
 
     /** The three dummies of {@code /sorcery debug dummy}. */
     public enum Kind {

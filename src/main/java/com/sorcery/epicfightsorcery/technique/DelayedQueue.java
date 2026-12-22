@@ -7,7 +7,9 @@ import java.util.function.Predicate;
 
 /**
  * A waiting list of things that happen at a later game tick. Divergent Fist uses one per player
- * for its second impacts, which land about a second after the fist (roadmap step 3.2).
+ * for its second impacts, which land about a second after the fist (roadmap step 3.2), and the
+ * training dummy that can die uses one for the dummies that are due to come back
+ * ({@code dummy/TrainingDummy}).
  * <p>
  * Minecraft has no "run this in 20 ticks" for game logic, so the mod keeps the list itself and
  * asks it every tick what is due. Plain Java with no Minecraft import, so

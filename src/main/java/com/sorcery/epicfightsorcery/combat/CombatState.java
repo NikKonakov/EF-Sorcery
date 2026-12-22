@@ -163,6 +163,15 @@ public final class CombatState {
     }
 
     /**
+     * None of the fights that are open right now counts as a clean one any more, although no
+     * health was lost: the goal that asks for a clean fight has only just become the next one,
+     * and a goal counts from zero when its turn comes. The fights themselves go on.
+     */
+    public void cleanFightsStartOver() {
+        healthLostIn.addAll(lastBlow.keySet());
+    }
+
+    /**
      * True while the fight with this mob is open and the player has lost no health since it
      * began, which is since the mob's first attack reached them. A mob that never attacked has
      * no fight, so the answer for it is false.

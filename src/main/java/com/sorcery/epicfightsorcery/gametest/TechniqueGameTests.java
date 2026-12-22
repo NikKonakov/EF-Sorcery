@@ -687,6 +687,49 @@ public final class TechniqueGameTests {
     }
 
     /**
+     * A step counts from zero when its turn comes (plan section 8, rule 5), also inside one
+     * blow: the punch that completes the clean series opens Rhythm, and when that same punch
+     * kills a Cursed mob in a fight that was clean so far, it does not open Mastery as well.
+     * The punch is a real one of the bare hand, so the game's damage event and then its death
+     * event reach the ladder in the order of a fight.
+     */
+    @GameTest(template = "empty")
+    public static void thePunchThatOpensRhythmDoesNotOpenMasteryToo(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-one-step-per-punch-test");
+        SorceryData data = SorceryPlayers.get(player);
+        StyleLadderRules.Tuning ladder = SorceryConfig.styleLadderTuning();
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        player.removeData(SorceryAttachments.CLEAN_SERIES);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
+        data.awaken();
+        StyleLadder.set(player, StyleStep.ECHO);
+        LivingEntity cursed = helper.spawn(SorceryEntities.CURSED_ZOMBIE.get(), new BlockPos(1, 1, 1));
+        openFight(helper, player, cursed);
+        helper.assertTrue(CombatTracker.isCleanFight(player, cursed), "the fight is not clean before the punch");
+
+        // One hit short of the series, put in with the ticks just before now (the clock stands still in a test).
+        CleanSeries series = player.getData(SorceryAttachments.CLEAN_SERIES);
+        int goal = StyleLadderRules.goal(StyleStep.ECHO, ladder);
+        long now = player.level().getGameTime();
+        for (int hit = 1; hit < goal; hit++) {
+            data.setStyleCount(series.hit(now - goal + hit, StyleLadderRules.seriesGapTicks(ladder)));
+        }
+
+        cursed.setHealth(1.0F);
+        cursed.hurt(player.damageSources().playerAttack(player), 5.0F);
+        helper.assertTrue(!cursed.isAlive(), "the punch did not kill a Cursed zombie with 1 health");
+        helper.assertTrue(data.getStyleStep() == StyleStep.RHYTHM,
+            "the punch that completed the series and killed a Cursed mob left the step at " + data.getStyleStep() + ", expected Rhythm");
+        helper.assertTrue(data.getStyleCount() == 0, "Rhythm's count did not start from zero: " + data.getStyleCount());
+
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        player.removeData(SorceryAttachments.CLEAN_SERIES);
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
      * Rhythm to Mastery (plan decision 2.6): the kill of a Cursed mob with the bare hands, in a
      * fight in which the Sorcerer lost no health, opens Mastery. A kill after losing health does
      * not, and neither does the kill of a mob that is not a Cursed one. The mobs are killed for
@@ -734,13 +777,15 @@ public final class TechniqueGameTests {
         helper.assertTrue(data.getStyleStep() == StyleStep.RHYTHM && data.getStyleCount() == before,
             "a kill in a fight in which the Sorcerer lost health counted toward Mastery");
 
-        // A Cursed mob in a clean fight.
+        // A Cursed mob in a clean fight, killed by a plain punch of the bare hand this time: the
+        // game's own damage and death events tell the ladder, as for a punch outside battle mode.
         LivingEntity cleanFight = helper.spawn(SorceryEntities.CURSED_ZOMBIE.get(), middle);
         openFight(helper, player, cleanFight);
         helper.assertTrue(CombatTracker.isCleanFight(player, cleanFight), "a fight that has just begun is not clean");
         cleanFight.setHealth(1.0F);
-        DivergentFist.strike(player, cleanFight, StyleStep.RHYTHM, 1.0F);
-        helper.assertTrue(!cleanFight.isAlive(), "the second impact did not kill the second Cursed zombie");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        cleanFight.hurt(player.damageSources().playerAttack(player), 5.0F);
+        helper.assertTrue(!cleanFight.isAlive(), "the punch did not kill the second Cursed zombie");
         helper.assertTrue(data.getStyleStep() == StyleStep.MASTERY,
             "the clean kill of a Cursed mob did not open Mastery: step " + data.getStyleStep() + ", count " + data.getStyleCount());
 
@@ -988,6 +1033,14 @@ public final class TechniqueGameTests {
             helper.assertTrue(data.getStyleStep() == step, "/sorcery stage " + step.id() + " left the step at " + data.getStyleStep());
             helper.assertTrue(data.getStyleCount() == 0, "/sorcery stage " + step.id() + " kept the old count");
         }
+        // Setting the step the player is already on is a fresh start at it: its combat minutes go too,
+        // or the second way would open the next step again a moment later.
+        data.setStyleCombatTicks(StyleStep.MASTERY, 5000);
+        data.setStyleCombatTicks(StyleStep.LAG, 7000);
+        server.getCommands().performPrefixedCommand(operator, "sorcery stage mastery");
+        helper.assertTrue(data.getStyleCombatTicks(StyleStep.MASTERY) == 0 && data.getStyleCombatTicks(StyleStep.LAG) == 7000,
+            "/sorcery stage on the same step did not clear that step's combat minutes, or cleared another step's");
+        data.setStyleCombatTicks(StyleStep.LAG, 0);
         // The words of the old technique ladder name no step: nothing changes.
         server.getCommands().performPrefixedCommand(operator, "sorcery stage echo");
         server.getCommands().performPrefixedCommand(operator, "sorcery stage spark");

@@ -3,7 +3,6 @@ package com.sorcery.epicfightsorcery.client.hud;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.SorceryView;
-import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -112,7 +111,7 @@ public final class CeHud {
         drawBar(graphics, x, focusY, width, focusFilled, focusFilled == innerWidth ? FOCUS_FULL_COLOR : FOCUS_COLOR);
         // One part for each second impact a full Focus holds at the player's step of the style
         // ladder: the marks show how much one punch takes. Drawn over the fill, under the label.
-        int focusParts = configReady ? StyleLadderRules.impacts(view.styleStep(), SorceryConfig.styleLadderTuning()) : 1;
+        int focusParts = configReady ? SorceryConfig.impactsOf(view.styleStep()) : 1;
         for (int markColumn : CeHudLayout.focusPartMarks(focusParts, innerWidth)) {
             int markX = x + 1 + markColumn;
             graphics.fill(markX, focusY + 1, markX + 1, focusY + CeHudLayout.BAR_HEIGHT - 1, FRAME_COLOR);

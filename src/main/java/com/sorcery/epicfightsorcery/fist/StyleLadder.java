@@ -22,6 +22,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
@@ -81,9 +82,12 @@ public final class StyleLadder {
     // Names
     // =====================================================================
 
-    /** The lang key of a step's name, for example {@code style_step.epicfight_sorcery.echo}. */
+    /**
+     * The lang key of a step's name, for example {@code book.epicfight_sorcery.style_step.echo}:
+     * the key the book's Style tab uses ({@code book/BookStep.nameKey}), so a step has one name.
+     */
     public static String nameKey(StyleStep step) {
-        return "style_step." + EpicFightSorcery.MOD_ID + "." + step.id();
+        return "book." + EpicFightSorcery.MOD_ID + ".style_step." + step.id();
     }
 
     /**
@@ -176,8 +180,10 @@ public final class StyleLadder {
         DamageSource source = event.getSource();
         if (source.getEntity() instanceof ServerPlayer player) {
             boolean byImpact = source.is(DivergentFist.DAMAGE_TYPE);
-            // A melee kill: the player is also the "direct" cause. For an arrow that is the arrow.
-            boolean byBareHand = source.getDirectEntity() == player
+            // A melee kill: the damage is a player's attack (Epic Fight's attacks use the same
+            // vanilla type) and the player is also its "direct" cause. For an arrow that is the
+            // arrow, and thorns on the player's armor have a type of their own.
+            boolean byBareHand = source.is(DamageTypes.PLAYER_ATTACK) && source.getDirectEntity() == player
                 && FocusCharge.carrierOf(player.getMainHandItem()) == CeModel.Carrier.FIST;
             mobKilled(player, event.getEntity(), byImpact || byBareHand);
         }
@@ -267,14 +273,23 @@ public final class StyleLadder {
 
     /**
      * Puts the player on a step and says nothing: for {@code /sorcery stage}, which is a test
-     * tool. The counter of the next goal and a series that was running start from zero.
+     * tool. Everything that counts toward the step after it starts from zero: the counter, a
+     * series that was running, the combat minutes at this step, and the fights that are open.
+     * Without the last one, the punch that completes the series at Echo could open Rhythm and,
+     * by killing a Cursed mob with the same blow, Mastery too.
      */
     public static void set(ServerPlayer player, StyleStep step) {
         SorceryData data = SorceryPlayers.get(player);
+        boolean sameStep = data.getStyleStep() == step;
         data.setStyleStep(step);
         // Also when the step did not change: the tester asked for a fresh start at it.
         data.setStyleCount(0);
+        if (sameStep) {
+            // Minutes fought at this step earlier would open the next one again at the next look.
+            data.setStyleCombatTicks(step, 0);
+        }
         player.getData(SorceryAttachments.CLEAN_SERIES).reset();
+        CombatTracker.cleanFightsStartOver(player);
     }
 
     // =====================================================================

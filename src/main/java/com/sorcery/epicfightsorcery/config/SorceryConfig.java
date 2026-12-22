@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -680,6 +681,20 @@ public final class SorceryConfig {
      * {@link com.sorcery.epicfightsorcery.fist.StyleLadderRules}. Like {@link #ceTuning()}, call
      * it only while a world is running.
      */
+    /**
+     * How many second impacts one full Focus holds at a step, at least 1. For code that needs
+     * only this number, such as the HUD, which asks every frame.
+     */
+    public static int impactsOf(StyleStep step) {
+        ModConfigSpec.IntValue value = switch (step) {
+            case LAG -> STEPS_IMPACTS_LAG;
+            case ECHO -> STEPS_IMPACTS_ECHO;
+            case RHYTHM -> STEPS_IMPACTS_RHYTHM;
+            case MASTERY -> STEPS_IMPACTS_MASTERY;
+        };
+        return Math.max(1, value.get());
+    }
+
     public static StyleLadderRules.Tuning styleLadderTuning() {
         return new StyleLadderRules.Tuning(
             STEPS_IMPACTS_LAG.get(),

@@ -45,6 +45,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.monster.Husk;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
@@ -395,7 +396,8 @@ public final class SorceryCommand {
         }
         // Set without the announcement a step earned in a fight gets: this is a test tool.
         StyleLadder.set(target, step.get());
-        say(context, "Step of " + name(target) + " on the style ladder set to " + step.get().id() + ". " + whatTheStepDoes(step.get()));
+        say(context, "Step of " + name(target) + " on the style ladder set to " + step.get().id()
+            + "; what counts toward the next step starts from zero. " + whatTheStepDoes(step.get()));
         return 1;
     }
 
@@ -596,7 +598,7 @@ public final class SorceryCommand {
             return fail(context, "A training dummy cannot stand on Peaceful difficulty: Minecraft removes it at once. "
                 + "Use /difficulty easy first.");
         }
-        net.minecraft.world.entity.monster.Husk dummy = TrainingDummy.spawnInFrontOf(target, kind);
+        Husk dummy = TrainingDummy.spawnInFrontOf(target, kind);
         if (dummy == null) {
             tell(context, "No training dummy could be placed in front of " + name(target) + ".");
             return 0;
@@ -606,7 +608,7 @@ public final class SorceryCommand {
             + " health. It never moves or attacks. Your hit on it starts a real fight with it, so hits and kills on it count "
             + "for the steps of the style ladder"
             + (kind == TrainingDummy.Kind.CURSED ? ", also the clean kill of a Cursed mob that Mastery asks for" : "")
-            + "; not in creative mode. " + (TrainingDummy.RESPAWN_TICKS / 20) + " seconds after it dies a new one stands at the same place. "
+            + "; not in creative mode. " + oneDecimal(TrainingDummy.RESPAWN_TICKS / 20.0F) + " seconds after it dies a new one stands at the same place. "
             + "Remove it with /sorcery debug dummy remove.");
         return 1;
     }

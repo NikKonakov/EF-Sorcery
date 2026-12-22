@@ -120,6 +120,14 @@ public final class CombatTracker {
     }
 
     /**
+     * The style ladder has put the player on a new step: a fight that is open now began before
+     * that, so its kill is not the "clean kill" the new step may ask for ({@link #isCleanFight}).
+     */
+    public static void cleanFightsStartOver(ServerPlayer player) {
+        state(player).cleanFightsStartOver();
+    }
+
+    /**
      * Opens the fight with a mob that never attacks, or keeps it going: only for the training
      * dummy that can die ({@code dummy/TrainingDummy}), a tool of the development run. The same
      * limits hold as for a real attacker: no fight in creative or on Peaceful.

@@ -34,7 +34,7 @@ Progress comes from feats in real fights, so AFK farms earn nothing. Every numbe
 | M3 Divergent Fist | Bare-hand moveset, delayed second impact, the four steps of the style ladder |
 | M4 Black Flash and Zone | Flow meter, Black Flash, Zone and timing ring |
 | M5 World and awakening | Cursed mobs, relics, the awakening |
-| M6 CE moves and ladder | CE Guard, CE Rush, Control, Mastery and Maximum |
+| M6 CE moves and ladder | CE Guard, CE Rush; the stages Control, Mastery and Maximum of the technique ladder wait for a later release (roadmap question 94) |
 | M7 Book and path choice | The Sorcery book screen |
 | M8 Playtest and release | Balance, server checks, **v0.1** |
 
