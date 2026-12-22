@@ -1,8 +1,9 @@
 package com.sorcery.epicfightsorcery.client.testui;
 
-import com.sorcery.epicfightsorcery.client.hud.HudBox;
-import com.sorcery.epicfightsorcery.client.hud.HudPositions;
-import com.sorcery.epicfightsorcery.client.hud.HudSpots;
+import com.sorcery.epicfightsorcery.client.ui.HudBox;
+import com.sorcery.epicfightsorcery.client.ui.HudPositions;
+import com.sorcery.epicfightsorcery.client.ui.HudSpots;
+import com.sorcery.epicfightsorcery.client.ui.UiKeys;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelLayout;
@@ -30,7 +31,7 @@ import net.minecraft.network.chat.Component;
  * How large it is drawn. While the player has given it no size, it starts at about 70% of full
  * size ({@link TestPanelLayout#startScales}) and aims at a third of the screen's width at
  * most: when it would be wider than that, or higher than the screen, it is drawn smaller, as
- * far as the letters stay readable ({@link TestPanelLayout#pickScale}). On the move screen the player gives it a size from 30%
+ * far as the letters stay readable ({@link TestPanelLayout#pickScale}). On the arranging screen the player gives it a size from 30%
  * to 150% (the author's request of 2026-12-22); that size is kept with its place and is only
  * lowered when the panel would not fit on the screen. In a very small window even the smallest
  * size can be too large; then the panel starts at the screen's edge and its far end is cut off.
@@ -86,7 +87,7 @@ public final class TestPanelHud {
         Minecraft minecraft = Minecraft.getInstance();
         TestPanel.Snapshot snapshot = snapshot(minecraft);
         // hideGui is F1.
-        // A panel the player hid on the move screen is not drawn; that screen shows where it is.
+        // A panel the player hid on the arranging screen is not drawn; that screen shows where it is.
         if (snapshot == null || minecraft.options.hideGui || HudPositions.isHidden(HudSpots.PANEL)) {
             return;
         }
@@ -105,7 +106,7 @@ public final class TestPanelHud {
     }
 
     /**
-     * Where the panel is and how large, for the move screen, or null when there is no panel to
+     * Where the panel is and how large, for the arranging screen, or null when there is no panel to
      * draw: not in a world, or debug mode is off.
      */
     public static HudBox box(Minecraft minecraft, int guiWidth, int guiHeight) {
@@ -116,7 +117,7 @@ public final class TestPanelHud {
         return place(minecraft.font, snapshot, guiWidth, guiHeight).box();
     }
 
-    /** The size the panel is drawn at right now, 1 = full size, for the move screen; 1 when there is no panel. */
+    /** The size the panel is drawn at right now, 1 = full size, for the arranging screen; 1 when there is no panel. */
     public static float size(Minecraft minecraft, int guiWidth, int guiHeight) {
         TestPanel.Snapshot snapshot = snapshot(minecraft);
         if (snapshot == null) {
@@ -165,7 +166,7 @@ public final class TestPanelHud {
     private static Placed place(Font font, TestPanel.Snapshot snapshot, int guiWidth, int guiHeight) {
         int guiScale = (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale());
         // The key's name as the Controls screen shows it, so the hint is right after a rebind.
-        String keyName = TestUiKeys.MOVE_HUD.getTranslatedKeyMessage().getString();
+        String keyName = UiKeys.ARRANGE.getTranslatedKeyMessage().getString();
         Float given = HudPositions.size(HudSpots.PANEL);
         float wanted = given == null ? Float.NaN : given;
         boolean shortNow = HudPositions.isShort(HudSpots.PANEL);
@@ -212,7 +213,7 @@ public final class TestPanelHud {
     }
 
     /**
-     * @param keyName    the name of the key that opens the move screen, for the hint in the header
+     * @param keyName    the name of the key that opens the arranging screen, for the hint in the header
      * @param columnRoom the height a column of groups may have, in the panel's own unscaled pixels
      */
     private static Measured measure(Font font, TestPanel.Snapshot snapshot, String keyName, int columnRoom) {

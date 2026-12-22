@@ -1,4 +1,4 @@
-package com.sorcery.epicfightsorcery.client.hud;
+package com.sorcery.epicfightsorcery.client.ui;
 
 import com.mojang.logging.LogUtils;
 import java.io.IOException;
@@ -17,8 +17,10 @@ import org.slf4j.Logger;
  * they hid, kept between sessions.
  * <p>
  * A part asks here for its place and names the place it has when nobody moved it, and likewise
- * for its size; it also asks whether it is hidden. The move screen
- * ({@code client/testui/HudMoveScreen}) writes all of these. They are kept in the file
+ * for its size; it also asks whether it is hidden. An element made with {@link UiBuilder} never
+ * calls this class: {@link UiElement} does it for all of them. {@link ArrangeScreen} writes all of
+ * these, for every player and not only in debug mode (the author's request of 2026-12-22: a
+ * player has to be able to move a part another mod lies on). They are kept in the file
  * {@code config/epicfight_sorcery-hud-places.txt} on the player's own computer, so they are the
  * same in every world and on every server, and still there when the game is started again.
  * {@link HudSpots} has the arithmetic and the file's format.
@@ -41,25 +43,12 @@ public final class HudPositions {
     private static Set<String> shortView;
 
     /**
-     * False while the local player's debug mode is off. Then every part is at its usual place
-     * and size and none is hidden, whatever the file says: what a tester arranged must never
-     * move or hide the bars of a normal game. The file is kept and counts again once debug
-     * mode is back on. {@code client/testui/TestUiClient} sets it every tick.
-     */
-    private static boolean applied;
-
-    /** Says whether the saved places, sizes and hidden parts count right now; see {@link #applied}. */
-    public static void setApplied(boolean nowApplied) {
-        applied = nowApplied;
-    }
-
-    /**
      * The left edge of a part.
      *
      * @param defaultX where it is when nobody moved it
      */
     public static int x(String id, int defaultX, int screenWidth, int partWidth) {
-        HudSpots.Spot spot = applied ? spots().get(id) : null;
+        HudSpots.Spot spot = spots().get(id);
         if (spot == null) {
             // The usual place goes through the same rule as a moved one: never off the screen.
             return HudSpots.onScreen(defaultX, screenWidth, partWidth);
@@ -69,7 +58,7 @@ public final class HudPositions {
 
     /** The top edge of a part; {@code defaultY} is where it is when nobody moved it. */
     public static int y(String id, int defaultY, int screenHeight, int partHeight) {
-        HudSpots.Spot spot = applied ? spots().get(id) : null;
+        HudSpots.Spot spot = spots().get(id);
         if (spot == null) {
             return HudSpots.onScreen(defaultY, screenHeight, partHeight);
         }
@@ -78,7 +67,7 @@ public final class HudPositions {
 
     /** True when the player moved this part; false while it is at its usual place. */
     public static boolean isMoved(String id) {
-        return applied && spots().containsKey(id);
+        return spots().containsKey(id);
     }
 
     /** Puts a part's top left corner at these pixels, pulled back onto the screen if needed. Not written to the file yet. */
@@ -92,7 +81,7 @@ public final class HudPositions {
      */
     public static Float size(String id) {
         spots();
-        return applied ? sized.get(id) : null;
+        return sized.get(id);
     }
 
     /** The size the player gave this part, or {@code startSize} while they gave it none. */
@@ -107,10 +96,10 @@ public final class HudPositions {
         sized.put(id, HudSpots.clampSize(size));
     }
 
-    /** True when the player hid this part: the game does not draw it, the move screen still shows where it is. */
+    /** True when the player hid this part: the game does not draw it, the arranging screen still shows where it is. */
     public static boolean isHidden(String id) {
         spots();
-        return applied && hidden.contains(id);
+        return hidden.contains(id);
     }
 
     /** Hides a part or shows it again. Not written to the file yet. */
@@ -126,7 +115,7 @@ public final class HudPositions {
     /** True when the player set this part to its short view. Only the test panel has one. */
     public static boolean isShort(String id) {
         spots();
-        return applied && shortView.contains(id);
+        return shortView.contains(id);
     }
 
     /** Sets a part to its short view or back to the full one. Not written to the file yet. */
@@ -137,6 +126,19 @@ public final class HudPositions {
         } else {
             shortView.remove(id);
         }
+    }
+
+    /** True when the player changed anything about this part: its place, its size, hidden, or the short view. */
+    public static boolean isChanged(String id) {
+        return spots().containsKey(id) || sized.containsKey(id) || hidden.contains(id) || shortView.contains(id);
+    }
+
+    /** One part goes back to how it is when nobody changed it. Not written to the file yet. */
+    public static void reset(String id) {
+        spots().remove(id);
+        sized.remove(id);
+        hidden.remove(id);
+        shortView.remove(id);
     }
 
     /**
@@ -152,13 +154,13 @@ public final class HudPositions {
 
     /** Writes places, sizes and the rest to the file. A failure is logged and everything stays as it is for this session. */
     public static void save() {
-        Path file = file();
         try {
             spots();
+            Path file = file();
             Files.createDirectories(file.getParent());
             Files.writeString(file, HudSpots.write(moved, sized, hidden, shortView), StandardCharsets.UTF_8);
         } catch (IOException | RuntimeException e) {
-            LOGGER.warn("Could not write the HUD places to {}", file, e);
+            LOGGER.warn("Could not write the HUD places to {}", FILE_NAME, e);
         }
     }
 
@@ -175,8 +177,8 @@ public final class HudPositions {
         sized = new LinkedHashMap<>();
         hidden = new LinkedHashSet<>();
         shortView = new LinkedHashSet<>();
-        Path file = file();
         try {
+            Path file = file();
             if (Files.isRegularFile(file)) {
                 String text = Files.readString(file, StandardCharsets.UTF_8);
                 moved = HudSpots.parse(text);
@@ -188,7 +190,7 @@ public final class HudPositions {
             }
         } catch (IOException | RuntimeException e) {
             // A file that cannot be read must never stop the HUD: every part is at its usual place.
-            LOGGER.warn("Could not read the HUD places from {}; every part is at its usual place and size", file, e);
+            LOGGER.warn("Could not read the HUD places from {}; every part is at its usual place and size", FILE_NAME, e);
         }
     }
 

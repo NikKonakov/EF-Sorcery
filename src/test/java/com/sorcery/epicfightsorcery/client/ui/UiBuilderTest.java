@@ -1,0 +1,162 @@
+package com.sorcery.epicfightsorcery.client.ui;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+/**
+ * What every element of the interface gets from {@link UiBuilder}, without a game window. The
+ * places are kept in memory only: these tests never save.
+ */
+class UiBuilderTest {
+
+    private static final float TINY = 0.0001F;
+    private static final UiSize SCREEN = new UiSize(640, 360);
+    private static final String ID = "builder_test";
+
+    @AfterEach
+    void forget() {
+        HudPositions.reset();
+    }
+
+    /** An element 100 x 20 in the bottom right corner, 4 from both edges. */
+    private static UiBuilder simple() {
+        return UiBuilder.element(ID).name("a").about("b").size(100, 20).place(UiPlace.bottomRight(4, 4)).draw((graphics, size) -> { });
+    }
+
+    @Test
+    void anElementStandsAtItsUsualPlaceUntilThePlayerMovesIt() {
+        UiElement element = simple().build();
+        assertEquals(new HudBox(536, 336, 100, 20), element.box(SCREEN));
+        assertFalse(HudPositions.isChanged(ID));
+
+        HudPositions.moveTo(ID, 10, 30, SCREEN.width(), SCREEN.height(), 100, 20);
+        assertEquals(new HudBox(10, 30, 100, 20), element.box(SCREEN));
+        assertTrue(HudPositions.isChanged(ID));
+
+        HudPositions.reset(ID);
+        assertEquals(new HudBox(536, 336, 100, 20), element.box(SCREEN));
+        assertFalse(HudPositions.isChanged(ID));
+    }
+
+    @Test
+    void anElementMadeLargerStaysAtItsCornerAndOnTheScreen() {
+        UiElement element = simple().build();
+        HudPositions.setSize(ID, 1.5F);
+        assertEquals(new HudBox(486, 326, 150, 30), element.box(SCREEN));
+        // A usual place off the screen is pulled back in.
+        UiElement outside = UiBuilder.element(ID).name("a").about("b").size(100, 20)
+            .place((screen, size) -> new UiPlace.Corner(9000, -50)).draw((graphics, size) -> { }).build();
+        assertEquals(new HudBox(490, 0, 150, 30), outside.box(SCREEN));
+    }
+
+    @Test
+    void resettingOneElementLeavesTheOthers() {
+        HudPositions.setSize(ID, 0.5F);
+        HudPositions.setHidden("other", true);
+        HudPositions.reset(ID);
+        assertFalse(HudPositions.isChanged(ID));
+        assertTrue(HudPositions.isHidden("other"));
+    }
+
+    @Test
+    void theSizeStaysInsideTheElementsOwnLimits() {
+        UiElement element = simple().sizeLimits(0.8F, 1.2F).build();
+        assertEquals(1.0F, element.size(SCREEN), TINY);
+        assertTrue(element.canStep(SCREEN, true));
+        HudPositions.setSize(ID, 1.5F);
+        assertEquals(1.2F, element.size(SCREEN), TINY);
+        assertFalse(element.canStep(SCREEN, true), "the button for larger does nothing at the limit");
+        assertTrue(element.canStep(SCREEN, false));
+        HudPositions.setSize(ID, 0.3F);
+        assertEquals(0.8F, element.size(SCREEN), TINY);
+        assertFalse(element.canStep(SCREEN, false));
+        assertEquals(0.9F, element.step(0.8F, true), TINY);
+    }
+
+    @Test
+    void theButtonForLargerIsOffWhenTheScreenHasNoRoom() {
+        UiElement element = simple().build();
+        // 100 wide on a screen 105 wide: 110% would not fit.
+        UiSize narrow = new UiSize(105, 360);
+        assertFalse(element.canStep(narrow, true));
+        assertTrue(element.canStep(narrow, false));
+    }
+
+    @Test
+    void anElementWithNoRoomHasNoBox() {
+        UiElement element = UiBuilder.element(ID).name("a").about("b").size(screen -> new UiSize(0, 20))
+            .place(UiPlace.topLeft(0, 0)).draw((graphics, size) -> { }).build();
+        assertNull(element.box(SCREEN));
+    }
+
+    @Test
+    void aWholeScreenElementHasNoPlaceAndNoSizeToChange() {
+        UiElement frame = UiBuilder.element(ID).name("a").about("b").wholeScreen().draw((graphics, size) -> { }).build();
+        assertFalse(frame.hasPlace());
+        assertFalse(frame.canStep(SCREEN, true));
+        assertEquals(new HudBox(0, 0, 640, 360), frame.box(SCREEN));
+    }
+
+    @Test
+    void theUsualPlacesAreTheFourCorners() {
+        UiSize size = new UiSize(100, 20);
+        assertEquals(new UiPlace.Corner(3, 5), UiPlace.topLeft(3, 5).on(SCREEN, size));
+        assertEquals(new UiPlace.Corner(537, 5), UiPlace.topRight(3, 5).on(SCREEN, size));
+        assertEquals(new UiPlace.Corner(3, 335), UiPlace.bottomLeft(3, 5).on(SCREEN, size));
+        assertEquals(new UiPlace.Corner(537, 335), UiPlace.bottomRight(3, 5).on(SCREEN, size));
+    }
+
+    @Test
+    void aMistakeInADeclarationIsNamed() {
+        // A dot or a space would break the line of the places file.
+        assertThrows(IllegalArgumentException.class, () -> UiBuilder.element("my.timer"));
+        assertThrows(IllegalArgumentException.class, () -> UiBuilder.element("My timer"));
+        assertThrows(IllegalArgumentException.class, () -> UiBuilder.element(null));
+        String message = assertThrows(IllegalStateException.class,
+            () -> UiBuilder.element(ID).name("a").about("b").size(1, 1).draw((graphics, size) -> { }).build()).getMessage();
+        assertTrue(message.contains(ID) && message.contains("place"), message);
+        assertThrows(IllegalStateException.class, () -> UiBuilder.element(ID).about("b").build());
+        assertThrows(IllegalStateException.class, () -> UiBuilder.element(ID).name("a").about("b").place(UiPlace.topLeft(0, 0)).size(1, 1).build());
+    }
+
+    @Test
+    void theRegisterRefusesASecondElementWithTheSameIdAndKeepsTestPartsLast() {
+        UiBuilder.OwnPlacement nowhere = new UiBuilder.OwnPlacement() {
+            @Override
+            public HudBox box(UiSize screen) {
+                return null;
+            }
+
+            @Override
+            public float size(UiSize screen) {
+                return 1.0F;
+            }
+        };
+        boolean[] debugMode = {false};
+        UiElement test = UiBuilder.element("a_test_part").name("a").about("b").testPart(() -> debugMode[0]).placesItself(nowhere).register();
+        UiElement player = UiBuilder.element("z_player_part").name("a").about("b").wholeScreen().draw((graphics, size) -> { }).register();
+        assertThrows(IllegalStateException.class, () -> UiBuilder.element("z_player_part").name("a").about("b").placesItself(nowhere).register());
+
+        assertTrue(UiElements.all().indexOf(player) < UiElements.all().indexOf(test));
+        assertFalse(UiElements.listed().contains(test), "a test part is not listed while debug mode is off");
+        debugMode[0] = true;
+        assertTrue(UiElements.listed().contains(test));
+    }
+
+    @Test
+    void everySignIsASquareOfItsSize() {
+        for (UiIcon icon : UiIcon.values()) {
+            assertEquals(UiIcon.SIZE, icon.rows().length, icon.name());
+            for (String row : icon.rows()) {
+                assertEquals(UiIcon.SIZE, row.length(), icon.name());
+                assertTrue(row.matches("[.#]+"), icon.name());
+            }
+        }
+    }
+}

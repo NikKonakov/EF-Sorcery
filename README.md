@@ -34,7 +34,7 @@ Progress comes from feats in real fights, so AFK farms earn nothing. Every numbe
 | M3 Divergent Fist | Bare-hand moveset, delayed second impact, the four steps of the style ladder |
 | M4 Black Flash and Zone | Flow meter, Black Flash, Zone and timing ring |
 | M5 World and awakening | Cursed mobs, relics, the awakening |
-| M6 CE moves and ladder | CE Guard, CE Rush; the stages Control, Mastery and Maximum of the technique ladder wait for a later release (roadmap question 94) |
+| M6 CE moves and ladder | CE Guard, CE Rush; the stages Control, Mastery and Maximum of the technique ladder wait for a later release (roadmap question 95) |
 | M7 Book and path choice | The Sorcery book screen |
 | M8 Playtest and release | Balance, server checks, **v0.1** |
 
@@ -114,8 +114,9 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── entity/                      # the Cursed mobs
 ├── world/                       # natural spawning of Cursed mobs, set-up of milestone M5
 ├── awakening/                   # the awakening kill and Reinforcement
-├── client/                      # client-only code: book screen, mob renderers, HUD (hud/), test panel,
-│                                #   fight log and the F7 screen (testui/), the settings screen of /sorcery config
+├── client/                      # client-only code: book screen, mob renderers, HUD (hud/), test panel and
+│                                #   fight log (testui/), the settings screen of /sorcery config
+│   └── ui/                      # the interface: UiBuilder, its colors and buttons, the F7 screen
 ├── gametest/                    # tests that run inside a dedicated server (./gradlew runGameTestServer)
 └── registry/                    # animations, movesets, item presets, attachments, items, entities, tags
 src/test/java/                   # unit tests, run by ./gradlew build
@@ -130,6 +131,51 @@ tools/                           # animation and texture scripts
 build.gradle.kts                 # ModDevGradle build script
 gradle.properties                # mod id, version and dependency versions
 ```
+
+## Adding an element to the interface
+
+Everything the mod shows over the game is made with one class, `client/ui/UiBuilder`. You say what the element is; moving, sizing, hiding, resetting and saving come with it. The player does all of that on the "Arrange the interface" screen (F7, changeable under Options > Controls).
+
+1. Declare it, in the constructor of a client-only `@Mod` class such as `client/hud/SorceryHudClient`:
+
+   ```java
+   UiBuilder.element("zone_timer")
+       .name("ui.epicfight_sorcery.zone_timer")
+       .about("ui.epicfight_sorcery.zone_timer.about")
+       .size(80, 12)                          // GUI pixels
+       .place(UiPlace.topRight(4, 4))         // while the player has not moved it
+       .shownWhen(ZoneTimer::isRunning)
+       .draw(ZoneTimer::draw)
+       .register();
+   ```
+
+   and the two methods it names:
+
+   ```java
+   static boolean isRunning() {
+       return SorceryPlayers.view(Minecraft.getInstance().player).isSorcerer() && ticksLeft > 0;
+   }
+
+   // Draws from 0, 0 at the designed size; the place and the player's size are applied around it.
+   static void draw(GuiGraphics graphics, UiSize size) {
+       graphics.fill(0, 0, size.width(), size.height(), UiTheme.WINDOW);
+   }
+   ```
+
+   `shownWhen` is the only place that says who sees the element, so a part of a Sorcerer's HUD asks for a Sorcerer there. `draw` is also called for the sample on the F7 screen while `shownWhen` says no, so it must cope with a timer that is not running.
+
+2. Add the two texts to `en_us.json`: a name of two or three words and a description of about 25 letters.
+3. Start the game and press F7. The new element is in the list. While the game does not show it, the screen draws a sample.
+
+Colors, frames and the look of buttons are in `UiTheme`, the signs on buttons in `UiIcon`. A change there changes every screen built on them.
+
+| Need | Call |
+|---|---|
+| A size that depends on a text or the screen | `.size(screen -> new UiSize(...))` |
+| Drawn right after a layer of the game, not on top of everything | `.above(VanillaGuiLayers.HOTBAR)` |
+| Covers the whole screen, can only be hidden | `.wholeScreen()` instead of a size and a place |
+| Narrower size limits than 30% to 150% | `.sizeLimits(0.8F, 1.2F)` |
+| Steps aside for the F3 screen | `.stepsAsideForF3()` |
 
 ## History
 

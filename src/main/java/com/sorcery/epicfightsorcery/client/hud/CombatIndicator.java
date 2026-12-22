@@ -1,10 +1,11 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
+import com.sorcery.epicfightsorcery.client.ui.UiBuilder;
+import com.sorcery.epicfightsorcery.client.ui.UiPlace;
+import com.sorcery.epicfightsorcery.client.ui.UiSize;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -24,6 +25,9 @@ import net.minecraft.network.chat.Component;
  * <p>
  * The client only draws. Whether the player is in a fight is decided by
  * {@link CombatTracker} on the server and arrives in its own small packet.
+ * <p>
+ * The label and the frame are two elements of the interface ({@link UiBuilder}): the label can be
+ * moved, sized and hidden, the frame only hidden, because it has no place to move.
  */
 public final class CombatIndicator {
     private CombatIndicator() {}
@@ -36,8 +40,6 @@ public final class CombatIndicator {
     private static final int TEXT_HEIGHT = 8;
     /** Tunes the size of the label: 2 draws it twice as wide and twice as high as normal text. */
     private static final float LABEL_SCALE = 2.0F;
-    /** The label's height at its designed size, in GUI pixels. */
-    private static final int DESIGNED_HEIGHT = Math.round((TEXT_HEIGHT + 2 * PADDING) * LABEL_SCALE);
     /** Tunes the thickness of the frame around the screen, in GUI pixels. */
     private static final int FRAME_THICKNESS = 2;
 
@@ -52,74 +54,66 @@ public final class CombatIndicator {
     /** Tunes the frame around the screen: bright red, a little see-through. */
     private static final int FRAME_COLOR = 0xB0FF3030;
 
-    /** Called by Minecraft every frame as one layer of the HUD. */
-    public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
-        Minecraft minecraft = Minecraft.getInstance();
-        LocalPlayer player = minecraft.player;
-        // hideGui is F1. The F3 screen writes over this corner, so the label steps aside for it.
-        if (player == null || minecraft.options.hideGui || minecraft.gui.getDebugOverlay().showDebugScreen()) {
-            return;
-        }
-        // Like the bars, the label is part of a Sorcerer's HUD; a Human sees nothing of the mod.
-        if (!SorceryPlayers.view(player).isSorcerer() || !CombatTracker.shownInCombat(player)) {
-            return;
-        }
+    static void register() {
+        UiBuilder.element("combat")
+            .name("ui.epicfight_sorcery.combat")
+            .about("ui.epicfight_sorcery.combat.about")
+            .size(CombatIndicator::labelSize)
+            .place(UiPlace.topLeft(FRAME_THICKNESS + MARGIN, FRAME_THICKNESS + MARGIN))
+            .shownWhen(CombatIndicator::isShown)
+            // The F3 screen writes over the top left corner.
+            .stepsAsideForF3()
+            .draw(CombatIndicator::drawLabel)
+            .register();
+        UiBuilder.element("combat_frame")
+            .name("ui.epicfight_sorcery.combat_frame")
+            .about("ui.epicfight_sorcery.combat_frame.about")
+            .wholeScreen()
+            .shownWhen(CombatIndicator::isShown)
+            .stepsAsideForF3()
+            .draw(CombatIndicator::drawFrame)
+            .register();
+    }
 
-        // The frame: four thin bars along the edges of the screen. It is seen from the corner
-        // of the eye, where a label in a corner is not.
+    private static boolean isShown() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        // Like the bars, both are part of a Sorcerer's HUD.
+        return SorceryPlayers.view(player).isSorcerer() && CombatTracker.shownInCombat(player);
+    }
+
+    /**
+     * Four thin bars along the edges of the screen. They are seen from the corner of the eye,
+     * where a label in a corner is not.
+     */
+    private static void drawFrame(GuiGraphics graphics, UiSize screen) {
+        int width = screen.width();
+        int height = screen.height();
         // fill(left, top, right, bottom, color): right and bottom are not part of the rectangle.
-        int screenWidth = graphics.guiWidth();
-        int screenHeight = graphics.guiHeight();
-        graphics.fill(0, 0, screenWidth, FRAME_THICKNESS, FRAME_COLOR);
-        graphics.fill(0, screenHeight - FRAME_THICKNESS, screenWidth, screenHeight, FRAME_COLOR);
-        graphics.fill(0, FRAME_THICKNESS, FRAME_THICKNESS, screenHeight - FRAME_THICKNESS, FRAME_COLOR);
-        graphics.fill(screenWidth - FRAME_THICKNESS, FRAME_THICKNESS, screenWidth, screenHeight - FRAME_THICKNESS, FRAME_COLOR);
+        graphics.fill(0, 0, width, FRAME_THICKNESS, FRAME_COLOR);
+        graphics.fill(0, height - FRAME_THICKNESS, width, height, FRAME_COLOR);
+        graphics.fill(0, FRAME_THICKNESS, FRAME_THICKNESS, height - FRAME_THICKNESS, FRAME_COLOR);
+        graphics.fill(width - FRAME_THICKNESS, FRAME_THICKNESS, width, height - FRAME_THICKNESS, FRAME_COLOR);
+    }
 
-        // A tester can hide the label on the move screen; the frame stays, it has no place to move.
-        if (HudPositions.isHidden(HudSpots.COMBAT)) {
-            return;
-        }
-        // The label, drawn larger: everything between pushPose and popPose is moved to the
-        // corner and scaled, so the numbers below are in the label's own small units.
-        Component label = Component.translatable("hud.epicfight_sorcery.in_combat");
-        int width = minecraft.font.width(label) + 2 * PADDING;
+    /** The label at its designed size, twice as large as normal text. */
+    private static UiSize labelSize(UiSize screen) {
+        return new UiSize(Math.round(textWidth() * LABEL_SCALE), Math.round((TEXT_HEIGHT + 2 * PADDING) * LABEL_SCALE));
+    }
+
+    private static int textWidth() {
+        return Minecraft.getInstance().font.width(Component.translatable("hud.epicfight_sorcery.in_combat")) + 2 * PADDING;
+    }
+
+    private static void drawLabel(GuiGraphics graphics, UiSize size) {
+        int width = textWidth();
         int height = TEXT_HEIGHT + 2 * PADDING;
-        // The label is in the top left corner unless the player moved it.
-        HudBox box = box(minecraft.font, screenWidth, screenHeight);
         graphics.pose().pushPose();
-        graphics.pose().translate((float) box.x(), (float) box.y(), 0.0F);
-        float scale = LABEL_SCALE * size(minecraft.font, screenWidth, screenHeight);
-        graphics.pose().scale(scale, scale, 1.0F);
+        // The numbers below are in the label's own small units.
+        graphics.pose().scale(LABEL_SCALE, LABEL_SCALE, 1.0F);
         graphics.fill(0, 0, width, height, BACKGROUND_COLOR);
         graphics.fill(0, height - 1, width, height, ACCENT_COLOR);
-        graphics.drawString(minecraft.font, label, PADDING, PADDING, TEXT_COLOR, true);
+        graphics.drawString(Minecraft.getInstance().font, Component.translatable("hud.epicfight_sorcery.in_combat"),
+            PADDING, PADDING, TEXT_COLOR, true);
         graphics.pose().popPose();
-    }
-
-    /**
-     * Where the label is and how large, in GUI pixels, whether or not it is shown right now.
-     * Its usual place is the top left corner; a place the player chose on the move screen wins
-     * ({@link HudPositions}). The frame around the screen does not move.
-     */
-    public static HudBox box(Font font, int guiWidth, int guiHeight) {
-        float size = size(font, guiWidth, guiHeight);
-        int width = HudSpots.scaled(designedWidth(font), size);
-        int height = HudSpots.scaled(DESIGNED_HEIGHT, size);
-        int x = HudPositions.x(HudSpots.COMBAT, FRAME_THICKNESS + MARGIN, guiWidth, width);
-        int y = HudPositions.y(HudSpots.COMBAT, FRAME_THICKNESS + MARGIN, guiHeight, height);
-        return new HudBox(x, y, width, height);
-    }
-
-    /**
-     * The size the label is drawn at, 1 = as designed: the size the player gave it on the move
-     * screen, lowered only when the label would not fit on the screen.
-     */
-    public static float size(Font font, int guiWidth, int guiHeight) {
-        return HudSpots.fitSize(HudPositions.sizeOr(HudSpots.COMBAT, 1.0F), designedWidth(font), DESIGNED_HEIGHT, guiWidth, guiHeight);
-    }
-
-    /** The label's width at its designed size, in GUI pixels. */
-    private static int designedWidth(Font font) {
-        return Math.round((font.width(Component.translatable("hud.epicfight_sorcery.in_combat")) + 2 * PADDING) * LABEL_SCALE);
     }
 }
