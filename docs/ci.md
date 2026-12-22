@@ -35,9 +35,9 @@ Default: do not merge while a check is red, and still run "Test on your PC" befo
 
 `server-start` waits for `build`. If `build` is red, `server-start` is skipped.
 
-### The 12 rules of `static-checks`
+### The 13 rules of `static-checks`
 
-**Each rule looks for a mistake that compiles fine and only shows in game.**
+**Most rules look for a mistake that compiles fine and only shows in game; `layout` and `committed-files` keep the repository itself tidy.**
 
 | Rule | The mistake it finds | In game it would look like |
 |---|---|---|
@@ -53,6 +53,7 @@ Default: do not merge while a check is red, and still run "Test on your PC" befo
 | `known-traps` | A trap from `AGENTS.md`: `setModifiedDamage`, the placeholder namespace `efsorcery` | Damage changes that do nothing |
 | `mod-metadata` | A broken `neoforge.mods.toml` or `pack.mcmeta` | The mod does not load |
 | `committed-files` | `CLAUDE.local.md`, `run/`, logs, jars, files over 5 MB, merge conflict markers, Russian text | Private or generated files in a public repository |
+| `layout` | A package of the mod with no line in the project layout of `README.md`, or a line whose package is gone | Nothing. The next person or agent looks for code in the wrong place |
 
 The job also runs `tools/clean_animations.py --check`, the check that [docs/animations.md](animations.md) asks for after every Blender export.
 
@@ -140,7 +141,7 @@ public static void relicIsRegistered(GameTestHelper helper) {
 }
 ```
 
-`helper.assertTrue(condition, message)` fails the test with the message. `helper.succeed()` ends it; a test that never calls it fails after 5 seconds. `"empty"` is a 3x3x3 cube of air to run in.
+`helper.assertTrue(condition, message)` fails the test with the message. `helper.succeed()` ends it; a test that never calls it fails after 5 seconds. `"empty"` is a 3x3x3 cube of air to run in, the file `data/epicfight_sorcery/structure/empty.nbt`.
 
 Run them on your PC with `./gradlew runGameTestServer` (`gradlew.bat runGameTestServer` on Windows). The server starts with no window, runs the tests and stops.
 
@@ -204,13 +205,12 @@ Options that are not set up, because each is the author's decision:
 | File | What it is |
 |---|---|
 | `.github/workflows/build.yml` | The workflow: jobs `build`, `static-checks`, `server-start` |
-| `tools/ci/check_repo.py` | The 12 rules. One function per rule, named `check_<rule>` |
-| `tools/ci/test_check_repo.py` | 33 tests that break a small fake mod once per rule and expect the rule to notice |
+| `tools/ci/check_repo.py` | The 13 rules. One function per rule, named `check_<rule>` |
+| `tools/ci/test_check_repo.py` | 35 tests that break a small fake mod once per rule and expect the rule to notice |
 | `tools/ci/test_summary.py` | Writes the unit test table on the Summary page |
 | `tools/ci/check_server_log.py` | Reads the server log: at least one GameTest ran, names each failed GameTest, no error about the mod |
 | `tools/ci/test_check_server_log.py` | 4 tests of that reader, on log lines copied from real runs |
 | `tools/ci/gradle_retry.sh` | Runs Gradle again when a download server refuses the runner |
-| `tools/ci/make_empty_structure.py` | Wrote `data/epicfight_sorcery/structure/empty.nbt`, the 3x3x3 air cube the GameTests run in |
 
 **Limits**
 

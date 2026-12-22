@@ -24,6 +24,10 @@ ASSETS = "src/main/resources/assets/%s/" % MOD
 DATA = "src/main/resources/data/%s/" % MOD
 JAVA = "src/main/java/com/sorcery/epicfightsorcery/"
 
+# The project layout as README.md draws it. The folders below docs/ are not packages.
+LAYOUT = ("```\n" + JAVA + "\n├── EpicFightSorcery.java  # entry point\n├── registry/  # items\n├── book/  # the book\n"
+          "└── client/  # screens\ndocs/\n└── research/  # notes\n```\n")
+
 
 def png(width, height):
     """A real, empty PNG image of the given size."""
@@ -39,6 +43,8 @@ def correct_mod():
     track = {"name": "Root", "time": [0.0, 0.5], "transform": [[1.0] * 16, [1.0] * 16]}
     return {
         "gradle.properties": "modId=%s\n" % MOD,
+        "README.md": LAYOUT,
+        JAVA + "EpicFightSorcery.java": "package com.sorcery.epicfightsorcery;\npublic class EpicFightSorcery { }",
         "src/main/resources/pack.mcmeta": json.dumps({"pack": {"description": "test", "pack_format": 34}}),
         "src/main/resources/META-INF/neoforge.mods.toml": 'modLoader = "javafml"\n[[mods]]\nmodId = "${modId}"\n',
         ASSETS + "lang/en_us.json": json.dumps({
@@ -226,8 +232,8 @@ class CheckRepoTest(unittest.TestCase):
         self.expect("sides", "client-only class yesman.epicfight.api.client.model.Meshes", {JAVA + "book/Extra.java": code})
 
     def test_sides_a_reviewed_exception_passes_and_nothing_else_in_that_file_does(self):
-        skill = "com/sorcery/epicfightsorcery/skill/DemoSkill.java"
-        code = ("package com.sorcery.epicfightsorcery.skill;\nimport net.minecraft.client.gui.GuiGraphics;\n"
+        skill = "com/sorcery/epicfightsorcery/book/DemoSkill.java"
+        code = ("package com.sorcery.epicfightsorcery.book;\nimport net.minecraft.client.gui.GuiGraphics;\n"
                 "class DemoSkill { void drawOnGui(GuiGraphics graphics) { } }")
         allowed_before = dict(check_repo.ALLOWED_CLIENT_USES)
         check_repo.ALLOWED_CLIENT_USES[skill] = {"net.minecraft.client.gui.GuiGraphics"}
@@ -259,6 +265,13 @@ class CheckRepoTest(unittest.TestCase):
     def test_committed_files_russian_text(self):
         code = "package com.sorcery.epicfightsorcery.book;\n// \u0443\u0434\u0430\u0440 \u043a\u0443\u043b\u0430\u043a\u043e\u043c\nclass Extra { }"
         self.expect("committed-files", "Russian text", {JAVA + "book/Extra.java": code})
+
+    def test_layout_new_package_has_no_line(self):
+        code = "package com.sorcery.epicfightsorcery.combat;\nclass Extra { }"
+        self.expect("layout", 'no line for the package "combat"', {JAVA + "combat/Extra.java": code})
+
+    def test_layout_names_a_package_that_is_gone(self):
+        self.expect("layout", '"relics", which does not exist', {"README.md": LAYOUT.replace("├── book/", "├── relics/\n├── book/")})
 
 
 if __name__ == "__main__":

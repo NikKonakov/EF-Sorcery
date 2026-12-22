@@ -622,6 +622,28 @@ def check_committed_files(repo, report):
                     break
 
 
+def check_layout(repo, report):
+    """Every package of the mod has its line in the project layout of README.md, and the other way round.
+
+    People and agents look there to see where code belongs. In the layout, a
+    package is a line such as "├── combat/   # who is in a real fight" below
+    the path of the mod's root package. Sub-packages need no line.
+    """
+    entry = next((java.path for java in repo.java if java.path.endswith("/EpicFightSorcery.java")), None)
+    if not entry:
+        report.error(JAVA_ROOT, "has no EpicFightSorcery.java, so the mod's root package cannot be found")
+        return
+    root = entry[:entry.rindex("/") + 1]
+    packages = {java.path[len(root):].split("/")[0] for java in repo.java
+                if java.path.startswith(root) and "/" in java.path[len(root):]}
+    tree = re.search(r"^%s\n((?:[├└│].*\n)+)" % re.escape(root), repo.read("README.md") or "", re.M)
+    named = set(re.findall(r"^[├└]── (\w+)/", tree.group(1), re.M)) if tree else set()
+    for package in sorted(packages - named):
+        report.error("README.md", 'the project layout has no line for the package "%s"; add one that says what it is for' % package)
+    for package in sorted(named - packages):
+        report.error("README.md", 'the project layout names the package "%s", which does not exist' % package)
+
+
 CHECKS = (
     ("json", check_json),
     ("file-names", check_file_names),
@@ -635,6 +657,7 @@ CHECKS = (
     ("known-traps", check_known_traps),
     ("mod-metadata", check_mod_metadata),
     ("committed-files", check_committed_files),
+    ("layout", check_layout),
 )
 
 

@@ -28,6 +28,7 @@ For the author, before merging:
 - [ ] It does the step and nothing more
 - [ ] I can say in two sentences what it changes and why
 - [ ] I asked about every line I could not explain
+- [ ] The code matches the described structure (`AGENTS.md`, "Code rules"), and no one-off script or preview came in
 - [ ] No known trap from `AGENTS.md` is repeated
 - [ ] I ran "Test on your PC" in game
 - [ ] The step's row in the status table of `docs/roadmap-v0.1.md` names this pull request and its gaps

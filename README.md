@@ -89,31 +89,48 @@ All version numbers live in `gradle.properties`. The dev runtime also includes a
 
 ```
 src/main/java/com/sorcery/epicfightsorcery/
-├── EpicFightSorcery.java        # mod entry point (@Mod)
+├── EpicFightSorcery.java        # mod entry point (@Mod): switches every part on
+├── SorceryPlayerDataSetup.java  # switches on milestone M1: player data, config, the command
+├── SorceryFightSetup.java       # switches on milestone M2: fight rules and cursed energy
 ├── SorcerySkillSlots.java       # custom Epic Fight skill slots
 ├── SorcerySkillCategories.java  # custom Epic Fight skill categories
-├── SorceryPlayerDataSetup.java  # registers player data, config and the command
 ├── data/                        # player data: path, cursed energy, progress, meters
-├── network/                     # the packet that sends player data to clients
+├── network/                     # registers the mod's packets; the packet with a player's state
 ├── config/                      # every tunable number (server config)
 ├── command/                     # the /sorcery admin and debug command
-├── book/                        # the Sorcery book: path choice rule, what the tabs show
+├── registry/                    # animations, movesets, item presets, attachments, items, entities, tags
+├── combat/                      # who is in a real fight, and combat time
+├── ce/                          # cursed energy: the numbers (CeModel), gain, the Buffer, the charged hit
+├── cemoves/                     # moves paid with cursed energy: CE Guard, the bare-hand guard
+├── stance/                      # tells clients who is taking the battle-mode stance
+├── feat/                        # feats: the list, granting one, the notice to the player
+├── awakening/                   # the awakening kill, and Reinforcement (harder bare fists)
 ├── item/                        # the Cursed Relic
 ├── entity/                      # the Cursed mobs
-├── world/                       # natural spawning of Cursed mobs, set-up of milestone M5
-├── awakening/                   # the awakening kill and Reinforcement
-├── client/                      # client-only code: book screen, mob renderers, /sorceryview
-├── gametest/                    # tests that run inside a dedicated server (./gradlew runGameTestServer)
-└── registry/                    # animations, movesets, item presets, attachments, items, entities, tags
+├── world/                       # natural spawning of Cursed mobs; switches on milestone M5
+├── book/                        # the Sorcery book: path choice rule, what the tabs show, its packets
+├── client/                      # client-only code: book screen, HUD, keys, mob renderers, /sorceryview
+├── testui/                      # the test panel: a feature's tracked values, for testing
+└── gametest/                    # tests that run inside a dedicated server (./gradlew runGameTestServer)
 src/test/java/                   # unit tests, run by ./gradlew build
 src/main/resources/
 ├── META-INF/neoforge.mods.toml  # mod metadata and dependencies
-└── assets/epicfight_sorcery/    # Divergent Fist animations, item textures and models
+├── assets/epicfight_sorcery/    # Divergent Fist animations, textures, models, texts
+└── data/                        # loot tables and modifiers, tags, the GameTests' empty room
 docs/
 ├── roadmap-v0.1.md              # the v0.1 plan, step by step
+├── agent-coordination.md        # which agent owns which area
+├── ci.md                        # the automatic checks
+├── checks.md                    # checks done by hand: keys, menus, other mods
+├── codex-intake.md              # how files made outside the repository come in
 ├── animations.md                # the Divergent Fist clips
+├── ai-notes.md                  # the author's notes on working with agents
 └── research/                    # Epic Fight API, VFX and texture notes
-tools/                           # animation and texture scripts
+tools/
+├── ci/                          # what the automatic checks run
+├── intake/                      # checks a delivery of files made outside the repository
+├── clean_animations.py          # cleans and checks clips after a Blender export
+└── test-datapack/               # puts the Divergent Fist moveset on a stick, for testing
 build.gradle.kts                 # ModDevGradle build script
 gradle.properties                # mod id, version and dependency versions
 ```

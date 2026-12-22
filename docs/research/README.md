@@ -13,6 +13,5 @@ As of Dec 15, 2026. Findings gathered while planning v0.1. The plan itself is `d
 | `vfx-guide.md` | Black Flash and cursed energy effects, hit-stop, three screen-flash variants, Lodestone adapter; no combat music in the first release |
 | `vfx/` | Starter VFX code (reference only, placeholder package) and the Lodestone setup |
 | `textures.md` | The item textures now in `src/main/resources/assets/epicfight_sorcery/` |
-| `textures-preview/` | Preview sheets and GIFs of the textures |
 
-Tools: `tools/anim-synth/` writes Epic Fight animation JSON without Blender (reads the armature at run time, ships no Epic Fight data). `tools/textures/` draws the item textures.
+The scripts behind these notes ran once and are no longer in the repository: the one that writes Epic Fight animation JSON without Blender (`tools/anim-synth/`) and the ones that drew the item textures (`tools/textures/`). Their last copy is in commit `acbe713`.

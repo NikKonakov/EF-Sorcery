@@ -32,7 +32,7 @@ The author asked for this file on Dec 20, after the guard work in pull request #
 | 3 | No way to see whether the block or the skill ran | Epic Fight shows nothing when a guard cannot start | `/sorcery debug guard` prints a checklist and a chat line per block | `cemoves/GuardDebug` |
 | 4 | Food shakes in the hand while blocking | Guard and "use item" are both on the right mouse button. Epic Fight's client setting `ingame.key_conflict_resolve_scope` defaults to a value that lets the item be used next to the guard | The item use is cancelled on the client while a Sorcerer can guard | `client/GuardUseBlocker` |
 | 5 | Even a Sorcerer cannot block until a skill command is typed | Guard is a learned skill. With an empty guard slot there is nothing to cast | The mod puts Epic Fight's Guard into the empty guard slot of every Sorcerer | `cemoves/SorcererGuardSkill` |
-| 6 | The guard pose is not a cross: one arm, then arms apart, then hands only meeting | No guard clip Epic Fight ships has crossed forearms. All seven were measured from their clip files | A temporary cross computed from numbers, until the animation owner's clips | `tools/cross-guard/make_cross_guard.py`, `biped/skill/cross_guard_temp*` |
+| 6 | The guard pose is not a cross: one arm, then arms apart, then hands only meeting | No guard clip Epic Fight ships has crossed forearms. All seven were measured from their clip files | A temporary cross computed from numbers, until the animation owner's clips | `biped/skill/cross_guard_temp*` |
 | 7 | While guarding, the character looks to the right | The first cross moved the torso, head and arms but not the hips. Epic Fight's idle turns the hips 31 degrees to the right and turns the head back (trap 3.3) | The pose uses the mask `root_upper_joints`, as Epic Fight's own guards do, and its hips face straight ahead | `biped/skill/data/cross_guard_temp.json` |
 | 8 | Wanted: a fighting stance while battle mode is being activated | The Divergent Fist moveset, with its stance, is not on a Sorcerer's hands until roadmap step 3.1; the wind-up of the stance runs on the server only | The existing stance clip is played while the wind-up lasts; the server tells the clients who is in it | `client/SorcererStance`, `stance/StanceSync` |
 
@@ -129,7 +129,7 @@ The author's screenshot of the cross shows rows 1, 5 and 6 at work: a Sorcerer h
 - A clip is a list of joints; each key is a 4x4 matrix, row by row, relative to the parent joint and including the joint's rest position.
 - Seen from the character: x is to its right, y is forward, z is up, in blocks. Bones run along their own y axis. Upper arm and forearm are 0.3 long each; the shoulders sit at x = 0.375 either side.
 - `Elbow` and `Knee` are helper joints that slide as the limb bends.
-- **Avoid:** computing a pose by hand without drawing it. `tools/cross-guard/make_cross_guard.py` prints where elbows and wrists end up and whether the forearms cross.
+- **Avoid:** computing a pose by hand without drawing it. The script that wrote the temporary cross printed where elbows and wrists end up and whether the forearms cross; its last copy is in commit `acbe713`, `tools/cross-guard/make_cross_guard.py`.
 
 ## 4. What a replacement guard clip must match
 
@@ -144,7 +144,7 @@ The author's screenshot of the cross shows rows 1, 5 and 6 at work: a Sorcerer h
 - [ ] Original work: no file of Epic Fight's and no edit of one.
 - [ ] Run `tools/clean_animations.py` on the files.
 - [ ] Register at the end of `registry/SorceryAnimations.build`.
-- [ ] Delete the temporary cross: the two clip files, their data file, the two `TEMP_CROSS_GUARD` entries and `tools/cross-guard/`.
+- [ ] Delete the temporary cross: the two clip files, their data file and the two `TEMP_CROSS_GUARD` entries.
 - [ ] Ask the author for an in-game look, also while walking and with an item in the hand.
 
 ## 5. Not verified
