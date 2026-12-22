@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.feat.FeatNetwork;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.testui.TestUi;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -21,8 +22,11 @@ public final class SorceryPayloads {
     /**
      * The version of this packet set. A client and a server with different versions refuse to
      * connect instead of misreading each other, so raise it whenever a payload's layout changes.
+     * <p>
+     * "3": the test panel's packet came into main as "2" while the Divergent Fist work, which
+     * had also taken "2", was still open. Two different packet sets must not share a number.
      */
-    private static final String PROTOCOL_VERSION = "2";
+    private static final String PROTOCOL_VERSION = "3";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -35,6 +39,8 @@ public final class SorceryPayloads {
         FocusCharge.registerPayloads(registrar);
         // After the author's review of M2: "you are in a fight" or "you are not", for the combat indicator.
         CombatTracker.registerPayloads(registrar);
+        // The test UI: the rows of the test panel, for a player with debug mode on.
+        TestUi.registerPayloads(registrar);
     }
 
     /**

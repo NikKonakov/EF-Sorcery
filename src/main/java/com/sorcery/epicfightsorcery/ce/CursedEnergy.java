@@ -164,7 +164,11 @@ public final class CursedEnergy {
     /** Something with an owner (a mob, a mob's arrow) has damaged an entity that Epic Fight patches. */
     private static void afterHitTaken(TakeDamageEvent.Post event) {
         if (event.getEntityPatch().getOriginal() instanceof ServerPlayer player) {
-            hitTaken(player, event.getDamageSource().getEntity(), event.getDamage());
+            Entity attacker = event.getDamageSource().getEntity();
+            float ceBefore = SorceryPlayers.get(player).getCursedEnergy();
+            hitTaken(player, attacker, event.getDamage());
+            // Remembered for the test panel, like the last hit given. The rule above is done by now.
+            HitReport.taken(player, attacker, event.getDamage(), ceBefore, SorceryPlayers.get(player).getCursedEnergy());
         }
     }
 

@@ -43,6 +43,17 @@ public final class DelayedQueue<T> {
         return due;
     }
 
+    /** The game time at which the next item is due, or -1 when nothing is waiting. Only shown; no rule asks for it. */
+    public long nextDue() {
+        long next = -1L;
+        for (Entry<T> entry : entries) {
+            if (next < 0L || entry.dueTime() < next) {
+                next = entry.dueTime();
+            }
+        }
+        return next;
+    }
+
     public boolean isEmpty() {
         return entries.isEmpty();
     }

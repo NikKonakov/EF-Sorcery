@@ -45,4 +45,17 @@ class DelayedQueueTest {
         assertEquals(1, queue.size());
         assertEquals(List.of("later"), queue.takeDue(200L));
     }
+
+    @Test
+    void theNextDueTimeIsTheEarliestOne() {
+        DelayedQueue<String> queue = new DelayedQueue<>();
+        assertEquals(-1L, queue.nextDue());
+        queue.add("second", 120L);
+        queue.add("first", 106L);
+        assertEquals(106L, queue.nextDue());
+        queue.takeDue(106L);
+        assertEquals(120L, queue.nextDue());
+        queue.takeDue(120L);
+        assertEquals(-1L, queue.nextDue());
+    }
 }

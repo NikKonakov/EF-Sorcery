@@ -13,8 +13,12 @@ import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.testui.TestPanel;
+import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.WeakHashMap;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -83,6 +87,17 @@ public final class DivergentFist {
         static final Impact MISSED = new Impact(false, 0.0F, false, false);
     }
 
+    /**
+     * The last second impact of a player, for the test panel. Nothing in the rules reads it.
+     * Kept in {@code SorceryAttachments.LAST_IMPACT}.
+     *
+     * @param targetName  what it was aimed at
+     * @param impact      what it came to
+     * @param stunSeconds how long it stunned, 0 when it did not
+     * @param gameTime    the level's game time when it was delivered
+     */
+    public record LastImpact(String targetName, Impact impact, float stunSeconds, long gameTime) {}
+
     // One entry per player in each map. All three are used from the server thread only. A
     // WeakHashMap forgets a player by itself once the player object is gone, for example after
     // a logout or a death (a respawn makes a new player object).
@@ -135,6 +150,54 @@ public final class DivergentFist {
         // A plain vanilla punch, made outside battle mode, never reaches that hook.
         gameBus.addListener(DivergentFist::afterVanillaHitDealt);
         gameBus.addListener(DivergentFist::onPlayerTick);
+        // The technique's own group on the test panel. The panel only reads; nothing here depends on it.
+        TestPanelSources.register(DivergentFist::panelRows);
+    }
+
+    /** The technique's rows on the test panel ({@code testui/TestPanelSources}), for a Sorcerer. */
+    private static void panelRows(ServerPlayer player, TestPanel.Builder panel) {
+        SorceryData data = SorceryPlayers.get(player);
+        if (!data.isSorcerer()) {
+            return;
+        }
+        long now = player.level().getGameTime();
+        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
+        DelayedQueue<Pending> queue = WAITING.get(player);
+        String onTheirWay = "none";
+        if (queue != null && !queue.isEmpty()) {
+            onTheirWay = queue.size() + ", next in " + seconds(Math.max(0L, queue.nextDue() - now));
+        }
+        String last = "none yet";
+        LastImpact lastImpact = player.getData(SorceryAttachments.LAST_IMPACT).orElse(null);
+        if (lastImpact != null) {
+            Impact impact = lastImpact.impact();
+            String outcome;
+            if (!impact.landed()) {
+                outcome = "stopped, no damage";
+            } else if (impact.killed()) {
+                outcome = oneDecimal(impact.damage()) + " damage, killed";
+            } else if (impact.stunned()) {
+                outcome = oneDecimal(impact.damage()) + " damage, stun " + oneDecimal(lastImpact.stunSeconds()) + " s";
+            } else {
+                outcome = oneDecimal(impact.damage()) + " damage, no stun";
+            }
+            last = outcome + ", " + lastImpact.targetName() + ", " + seconds(Math.max(0L, now - lastImpact.gameTime())) + " ago";
+        }
+        // The stage itself is in the Player group.
+        panel.section("Divergent Fist")
+            // Counted at Spark only: the kills are one of the two ways to Control.
+            .row("Kills by 2nd impact", data.getTechniqueKills() + " of " + tuning.controlTechniqueKills())
+            .row("Impacts on their way", onTheirWay)
+            .row("Last impact", last);
+    }
+
+    private static String seconds(long ticks) {
+        return oneDecimal(ticks / 20.0F) + " s";
+    }
+
+    private static String oneDecimal(float value) {
+        // Locale.ROOT keeps the decimal point a point on every computer.
+        return String.format(Locale.ROOT, "%.1f", value);
     }
 
     // =====================================================================
@@ -378,7 +441,11 @@ public final class DivergentFist {
             data.setTechniqueKills(data.getTechniqueKills() + 1);
         }
         checkControlGate(player);
-        return new Impact(landed, dealt, stunned, killed);
+        Impact impact = new Impact(landed, dealt, stunned, killed);
+        // Remembered for the test panel; the rules are done with this impact.
+        player.setData(SorceryAttachments.LAST_IMPACT, Optional.of(new LastImpact(
+            target.getName().getString(), impact, stunned ? tuning.stunSeconds() : 0.0F, player.level().getGameTime())));
+        return impact;
     }
 
     /** Stuns a mob the way an Epic Fight hit does, for the seconds the config gives ({@link Stuns}). */

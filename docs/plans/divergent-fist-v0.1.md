@@ -28,7 +28,7 @@ As of: 2026-12-21. For the coding agent of PR 36. Repository path: `docs/plans/d
 
 - [x] The test panel (its own small pull request) is in main: pull request #41, merged on 2026-12-22, main `acbe713`
 - [x] Commit this file to the branch of PR 36 as `docs/plans/divergent-fist-v0.1.md`
-- [ ] Block 0: main into the branch, own values into the panel
+- [x] Block 0: main into the branch, own values into the panel
 - [ ] Block 1: damage and profiles
 - [ ] Critic rounds until a round finds nothing to fix (section 13 says how)
 - [ ] The three checks are green on the last commit
@@ -361,10 +361,10 @@ Block 0 and the panel:
 
 | Id | Decision | Source | Check | State |
 |---|---|---|---|---|
-| 0.1 | Main is merged into PR 36, Focus names win | A | No "Buffer" left except the old save key | |
-| 0.2 | Panel shows PR 36's own values (section 6, point 4) | A | Read each value in the panel code | |
-| 0.3 | Hidden values go only to a debug player | P | Server test | |
-| 0.4 | Panel, bars and combat sign can be dragged, positions stay after re-entering a world | A | Works as in main after the merge | |
+| 0.1 | Main is merged into PR 36, Focus names win | A | No "Buffer" left except the old save key | Done in the merge commit of main `acbe713` (Dec 22). `grep -rn Buffer src/main/java/com/sorcery/epicfightsorcery/{testui,cemoves,client,ce}` finds only Minecraft's `FriendlyByteBuf`. Packet set version is "3" |
+| 0.2 | Panel shows PR 36's own values (section 6, point 4) | A | Read each value in the panel code | Done in the same commit. Focus and its hold time: `CoreTestPanelRows.focus`. Technique stage: `CoreTestPanelRows.player`. Kills by the second impact, impacts on their way with the time to the next, damage and stun of the last impact: `DivergentFist.panelRows`. Style, its three numbers, its last-hit numbers and what the last hit of a combo last did: `FightingStyleEffects.panelRows`. GameTest `thePanelShowsDivergentFistAndTheFightingStyle` |
+| 0.3 | Hidden values go only to a debug player | P | Server test | As in main: `TestUi.onPlayerTick` builds and sends rows only when `TestUi.shows(player)`. GameTest `debugModeIsOneSwitchKeptOnThePlayer` checks that `shows` is false with debug mode off; unit test `TestUiRulesTest` checks the rule. No test watches the packets themselves: a stand-in player has no connection |
+| 0.4 | Panel, bars and combat sign can be dragged, positions stay after re-entering a world | A | Works as in main after the merge | The code of main is unchanged by the merge except `CeHud`, where the Focus bar now takes its place from the same box. `HudSpotsTest` (8 tests) green. Not seen in game by anyone |
 
 Block 1:
 

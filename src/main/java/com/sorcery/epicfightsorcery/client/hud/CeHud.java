@@ -68,7 +68,9 @@ public final class CeHud {
             // A screen too narrow for the bars.
             return;
         }
-        int x = CeHudLayout.x(graphics.guiWidth(), offhandSlotOnLeft);
+        // The two bars are one block. It stands left of the hotbar unless the player moved it.
+        HudBox box = box(graphics.guiWidth(), graphics.guiHeight(), offhandSlotOnLeft);
+        int x = box.x();
         int innerWidth = width - 2;
 
         // A server config has no values for a moment while a world is joined. Then the cursed
@@ -78,7 +80,7 @@ public final class CeHud {
         float reserve = configReady ? SorceryConfig.CE_RESERVE.get().floatValue() : 0.0F;
 
         // ---- The cursed energy bar ----
-        int ceY = CeHudLayout.cursedEnergyY(graphics.guiHeight());
+        int ceY = box.y();
         int ceFilled = CeHudLayout.filledPixels(CeHudLayout.fraction(view.cursedEnergy(), capacity), innerWidth);
         drawBar(graphics, x, ceY, width, ceFilled, CE_COLOR);
 
@@ -97,12 +99,25 @@ public final class CeHud {
         drawLabel(graphics, minecraft.font, ceLabel, x, ceY, width);
 
         // ---- The Focus bar ----
-        int focusY = CeHudLayout.focusY(graphics.guiHeight());
+        int focusY = box.y() + CeHudLayout.BAR_HEIGHT;
         int focusFilled = CeHudLayout.filledPixels(view.focus(), innerWidth);
         drawBar(graphics, x, focusY, width, focusFilled, focusFilled == innerWidth ? FOCUS_FULL_COLOR : FOCUS_COLOR);
 
         Component focusLabel = Component.translatable("hud.epicfight_sorcery.focus", CeHudLayout.percent(view.focus()));
         drawLabel(graphics, minecraft.font, focusLabel, x, focusY, width);
+    }
+
+    /**
+     * Where the block of the two bars is and how large, or a box of no width on a screen too
+     * narrow for them. Its usual place is left of the hotbar ({@link CeHudLayout}); a place the
+     * player chose on the move screen wins ({@link HudPositions}).
+     */
+    public static HudBox box(int guiWidth, int guiHeight, boolean offhandSlotOnLeft) {
+        int width = Math.max(0, CeHudLayout.width(guiWidth, offhandSlotOnLeft));
+        int height = 2 * CeHudLayout.BAR_HEIGHT;
+        int x = HudPositions.x(HudSpots.BARS, CeHudLayout.x(guiWidth, offhandSlotOnLeft), guiWidth, width);
+        int y = HudPositions.y(HudSpots.BARS, CeHudLayout.cursedEnergyY(guiHeight), guiHeight, height);
+        return new HudBox(x, y, width, height);
     }
 
     /** One bar: a black frame, a dark inside, and the fill growing from the left. */

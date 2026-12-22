@@ -7,8 +7,11 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.testui.TestPanel;
+import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
@@ -87,8 +90,49 @@ public final class FightingStyleEffects {
     @Nullable
     private static Pending pending;
 
+    /**
+     * What the last hit of a ground combo last did, for the test panel. Nothing in the rules
+     * reads it. Kept in {@code SorceryAttachments.LAST_FINISHER}.
+     *
+     * @param targetName   what was hit
+     * @param stunned      the style's stun was applied
+     * @param stunSeconds  the stun the style asks for, from the config
+     * @param pushStrength the knockback strength that was applied, 0 for none
+     * @param gameTime     the level's game time of the hit
+     */
+    public record LastFinisher(String targetName, boolean stunned, float stunSeconds, float pushStrength, long gameTime) {}
+
+    /** The style's rows on the test panel ({@code testui/TestPanelSources}), for a player whose bare hands use a style. */
+    private static void panelRows(ServerPlayer player, TestPanel.Builder panel) {
+        Optional<FightingStyle> inUse = SorceryPlayers.fightingStyleInUse(player);
+        if (inUse.isEmpty()) {
+            return;
+        }
+        FightingStyle style = inUse.get();
+        FightingStyleRules.Modifiers numbers = FightingStyleRules.modifiersOf(style, SorceryConfig.styleModifiers(style));
+        FightingStyleRules.Finisher finisher = SorceryConfig.styleFinisher(style);
+        String last = "none yet";
+        LastFinisher done = player.getData(SorceryAttachments.LAST_FINISHER).orElse(null);
+        if (done != null) {
+            float secondsAgo = Math.max(0L, player.level().getGameTime() - done.gameTime()) / 20.0F;
+            last = String.format(Locale.ROOT, "%s: %s, %s, %.1f s ago", done.targetName(),
+                done.stunned() ? String.format(Locale.ROOT, "stun %.1f s", done.stunSeconds()) : "no stun",
+                done.pushStrength() > 0.0F ? "pushed" : "not pushed", secondsAgo);
+        }
+        panel.section("Fighting style")
+            .row("Style", style.id())
+            .row("Attack speed", String.format(Locale.ROOT, "x%.2f", numbers.attackSpeed()))
+            .row("Fist damage", String.format(Locale.ROOT, "x%.2f", numbers.fistDamage()))
+            .row("2nd impact damage", String.format(Locale.ROOT, "x%.2f", numbers.impactDamage()))
+            .row("Last hit of a combo", finisher.isNone() ? "nothing extra"
+                : String.format(Locale.ROOT, "stun %.1f s, push %.1f blocks", finisher.stunSeconds(), finisher.knockbackBlocks()))
+            .row("Last time it landed", last);
+    }
+
     /** Called once from the mod constructor. */
     public static void init() {
+        // The style's own group on the test panel. The panel only reads; nothing here depends on it.
+        TestPanelSources.register(FightingStyleEffects::panelRows);
         EpicFightEventHooks.Entity.MODIFY_ATTACK_SPEED.registerEvent(FightingStyleEffects::onModifyAttackSpeed);
         EpicFightEventHooks.Entity.DELIVER_DAMAGE_PRE.registerEvent(FightingStyleEffects::beforeHitDealt);
         EpicFightEventHooks.Entity.DELIVER_DAMAGE_POST.registerEvent(FightingStyleEffects::afterHitDealt);
@@ -173,6 +217,10 @@ public final class FightingStyleEffects {
         }
         Vec3 from = event.getDamageSource().getInitialPosition();
         Finished done = finish(noted.target(), noted.finisher(), from != null ? from : noted.attacker().position());
+        // Remembered for the test panel; the rules are done with this hit.
+        noted.attacker().setData(SorceryAttachments.LAST_FINISHER, Optional.of(new LastFinisher(
+            noted.target().getName().getString(), done.stunned(), noted.finisher().stunSeconds(), done.pushStrength(),
+            noted.attacker().level().getGameTime())));
         boolean dummy = TrainingDummy.isDummy(noted.target());
         if (dummy || noted.attacker().getData(SorceryAttachments.DEBUG_HITS)) {
             noted.attacker().sendSystemMessage(Component.literal(

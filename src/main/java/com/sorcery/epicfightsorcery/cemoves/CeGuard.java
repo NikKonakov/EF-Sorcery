@@ -80,6 +80,10 @@ public final class CeGuard {
         // setAmount is read back by Epic Fight right after the listeners ran.
         event.setAmount(staminaLeftToPay);
 
+        if (cost > 0.0F) {
+            // Remembered for the test panel. The payment above is done by now.
+            GuardDebug.blockPaid(player, cost, focusBefore, data.getFocus(), staminaLeftToPay);
+        }
         // Only for a player who typed /sorcery debug guard.
         if (cost > 0.0F && GuardDebug.isWatching(player)) {
             GuardDebug.tell(player, GuardDebugText.payment(data.isSorcerer(), data.hasCeStep(CeStep.CE_GUARD),

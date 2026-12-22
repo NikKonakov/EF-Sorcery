@@ -104,6 +104,11 @@ public final class CombatTracker {
                 && canBeOpponent(mob)).isEmpty();
     }
 
+    /** How many ticks combat still goes on with no open fight; see {@link CombatState#lingerTicksLeft}. Only shown. */
+    public static long lingerTicksLeft(ServerPlayer player) {
+        return state(player).lingerTicksLeft();
+    }
+
     /** How many mobs the player is fighting right now. */
     public static int opponents(ServerPlayer player) {
         return state(player).opponents();
