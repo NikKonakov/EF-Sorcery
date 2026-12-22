@@ -33,7 +33,8 @@ final class StarField {
             this.x[i] = random.nextDouble() * Backdrop.WIDTH;
             this.y[i] = random.nextInt(Backdrop.HEIGHT);
             double close = random.nextDouble();
-            this.near[i] = close * close * close; // most stars are far away
+            // Most stars are far away, and every sixth is a near one that shines.
+            this.near[i] = i % 6 == 0 ? 0.65 + 0.35 * close : 0.5 * close * close;
             this.period[i] = 2600 + random.nextInt(4200);
             this.start[i] = random.nextDouble();
             this.color[i] = i % 4 == 0 ? tint : COLORS[random.nextInt(COLORS.length)];
@@ -47,12 +48,12 @@ final class StarField {
             double moved = this.x[i] - seconds * DRIFT * (0.15 + 0.85 * close);
             int px = (int) (Backdrop.part(moved / Backdrop.WIDTH) * Backdrop.WIDTH);
             double shine = Backdrop.breathe(millis, this.period[i], this.start[i]);
-            page.dot(px, this.y[i], this.color[i], 0.20 + 0.22 * close + (0.28 + 0.30 * close) * shine);
+            page.dot(px, this.y[i], this.color[i], 0.20 + 0.20 * close + (0.30 + 0.35 * close) * shine);
             if (close > 0.45 && shine > 0.35) {
-                double arm = (shine - 0.35) * 0.8 * close;
+                double arm = (shine - 0.35) * 1.1 * close;
                 this.cross(page, px, this.y[i], 1, arm, this.color[i]);
                 if (close > 0.75) {
-                    this.cross(page, px, this.y[i], 2, arm * 0.45, this.color[i]);
+                    this.cross(page, px, this.y[i], 2, arm * 0.5, this.color[i]);
                 }
             }
         }

@@ -16,7 +16,7 @@ public final class EnergyBackdrop extends Backdrop {
     private final double[] emberStart = new double[EMBERS];
 
     public EnergyBackdrop() {
-        super(0xFF07040E, new StarField(23L, 130, 0xC4A2FF));
+        super(0xFF07040E, new StarField(24L, 160, 0xD6C2FF));
         Random random = new Random(29L);
         for (int i = 0; i < EMBERS; i++) {
             this.emberX[i] = random.nextInt(WIDTH);
