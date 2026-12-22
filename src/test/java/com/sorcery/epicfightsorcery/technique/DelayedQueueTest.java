@@ -58,4 +58,16 @@ class DelayedQueueTest {
         queue.takeDue(120L);
         assertEquals(-1L, queue.nextDue());
     }
+
+    @Test
+    void entriesThatAreCalledOffLeaveTheListWhateverTheirTime() {
+        DelayedQueue<String> queue = new DelayedQueue<>();
+        queue.add("here", 100L);
+        queue.add("there", 200L);
+        queue.add("here", 300L);
+        assertEquals(2, queue.removeIf("here"::equals));
+        assertEquals(1, queue.size());
+        assertEquals(List.of("there"), queue.takeDue(1000L));
+        assertEquals(0, queue.removeIf(item -> true));
+    }
 }

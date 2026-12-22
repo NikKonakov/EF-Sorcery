@@ -63,6 +63,8 @@ public record BookState(
         boolean pathChosen = false;
         boolean hasNew = false;
         boolean awakeningUnseen = false;
+        // Another player's view has no progress part: their book would show the first step and no numbers.
+        StyleProgress style = StyleProgress.EMPTY;
         if (view.progress().isPresent()) {
             SorceryView.Progress progress = view.progress().get();
             steps = progress.ceSteps();
@@ -70,6 +72,11 @@ public record BookState(
             pathChosen = progress.pathChosen();
             hasNew = progress.unseenProgress();
             awakeningUnseen = progress.awakeningUnseen();
+            // The step, and the numbers of the next goal only: the server sends no others
+            // (data/SorceryPlayers). A step's place in the StyleStep enum is its place on StylePage.LADDER.
+            SorceryView.Style numbers = progress.style();
+            style = new StyleProgress(view.styleStep().place(), numbers.count(), numbers.goal(),
+                numbers.combatMinutes(), numbers.combatMinutesGoal(), numbers.showAll());
         }
 
         List<BookFeat> feats = new ArrayList<>();
@@ -80,9 +87,6 @@ public record BookState(
                 feats.add(new BookFeat(feat.id(), doneFeats.contains(feat.id())));
             }
         }
-        // STAND-IN until block 2 of docs/plans/divergent-fist-v0.1.md joins the book to the real steps:
-        // build a StyleProgress from the view here, and delete StandInStyle.
-        StyleProgress style = StandInStyle.progress();
         return new BookState(view.path(), pathChosen, steps, style, feats, hasNew, awakeningUnseen);
     }
 

@@ -7,7 +7,6 @@ import com.sorcery.epicfightsorcery.book.BookRules;
 import com.sorcery.epicfightsorcery.book.BookState;
 import com.sorcery.epicfightsorcery.book.BookText;
 import com.sorcery.epicfightsorcery.book.EnergyPage;
-import com.sorcery.epicfightsorcery.book.StandInStyle;
 import com.sorcery.epicfightsorcery.book.StepNode;
 import com.sorcery.epicfightsorcery.book.StylePage;
 import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
@@ -90,7 +89,7 @@ public class SorceryBookScreen extends Screen {
     private SorceryPath selected;
     /** When the choice was made on this open book, or null. A book opened later shows its cards closed already. */
     private Long choiceMadeAt;
-    /** When the book began to show that the player has awakened, or null. Only the first book after it does. */
+    /** When the book began to show that the player has awakened, or null. Only an open book, or the first one after it, does. */
     private Long awakeningAt;
     /** Set when the widgets must be rebuilt; done in {@link #tick()}, never in the middle of a click. */
     private boolean needsRebuild;
@@ -232,11 +231,6 @@ public class SorceryBookScreen extends Screen {
     }
 
     private void selectTab(BookTab newTab) {
-        if (newTab == BookTab.STYLE && this.tab == BookTab.STYLE) {
-            // Part of the stand-in: a second click shows the next made-up state.
-            StandInStyle.next();
-            ClientBookState.refresh();
-        }
         this.tab = newTab;
         lastTab = newTab;
         this.selected = null;
@@ -263,7 +257,7 @@ public class SorceryBookScreen extends Screen {
         super.tick();
         // A new snapshot is a new object, so comparing references is enough to notice it.
         BookState latest = ClientBookState.get();
-        if (latest != this.shown && latest.hasNew()) {
+        if (latest != this.shown && (latest.hasNew() || latest.awakeningUnseen())) {
             // Progress arrived while the book is open. The player is looking at it, so tell the
             // server again that the book was seen; otherwise the "!" icon would show on closing.
             // This cannot repeat forever: the server's answer has the flag cleared.
@@ -329,7 +323,7 @@ public class SorceryBookScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick); // the background with the page, then the buttons
-        if (this.pathIsLit()) {
+        if (this.pathIsLit() && this.sincePathLit() < PathAura.BURST_LASTS) {
             SorceryPath path = this.shown.path();
             graphics.drawManaged(() -> PathAura.drawBurst(graphics::fill, this.cardX(path), this.top + BODY_Y, CARD_WIDTH,
                     CARD_HEIGHT, BookColors.of(path) & 0xFFFFFF, this.sincePathLit() / (double) PathAura.BURST_LASTS));
@@ -453,11 +447,6 @@ public class SorceryBookScreen extends Screen {
             return;
         }
         this.drawDiagram(graphics, mouseX, mouseY);
-        Component preview = Component.translatable("book.epicfight_sorcery.style.preview",
-                StandInStyle.number(), StandInStyle.count());
-        int y = this.top + PANEL_HEIGHT - 12;
-        this.plate(graphics, this.left + MARGIN, y, this.font.width(preview), 1);
-        graphics.drawString(this.font, preview, this.left + MARGIN, y, BookColors.TEXT_DIM, false);
     }
 
     // ------------------------------------------------------------------ Feats tab

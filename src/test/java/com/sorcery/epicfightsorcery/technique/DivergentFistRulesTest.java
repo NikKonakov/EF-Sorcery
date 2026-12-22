@@ -33,7 +33,7 @@ class DivergentFistRulesTest {
 
     /** The default config. */
     private static final Tuning DEFAULTS = new Tuning(
-        BALANCED, // the profile: energy damage per full Focus 6 at Lag, 8 at Echo, 10 at Rhythm, 12 at Mastery
+        BALANCED, // the profile: energy damage per full Focus 6 at Lag, 9 at Echo, 10 at Rhythm, 12 at Mastery
         1.0F,     // seconds between the fist and the second impact
         0.8F,     // seconds the target is stunned
         LADDER);
@@ -242,9 +242,10 @@ class DivergentFistRulesTest {
     @Test
     void theImpactIsTheEnergyOfTheStepTimesTheFocusThePunchSpent() {
         // Plan section 5: impact damage = energyDamage(step) x Focus spent x armor strength.
-        // Balanced: Lag spends 1.0, impact 6. Echo spends 0.5, impact 4. Mastery spends 0.25, impact 3.
+        // Balanced: Lag spends 1.0, impact 6. Echo spends 0.5, impact 4.5 (4 until the author's
+        // word after his test 1 on 2026-12-22). Mastery spends 0.25, impact 3.
         assertEquals(6.0F, DivergentFistRules.impactDamage(StyleStep.LAG, 1.0F, 1.0F, DEFAULTS), CLOSE);
-        assertEquals(4.0F, DivergentFistRules.impactDamage(StyleStep.ECHO, 0.5F, 1.0F, DEFAULTS), CLOSE);
+        assertEquals(4.5F, DivergentFistRules.impactDamage(StyleStep.ECHO, 0.5F, 1.0F, DEFAULTS), CLOSE);
         assertEquals(10.0F / 3.0F, DivergentFistRules.impactDamage(StyleStep.RHYTHM, 1.0F / 3.0F, 1.0F, DEFAULTS), CLOSE);
         assertEquals(3.0F, DivergentFistRules.impactDamage(StyleStep.MASTERY, 0.25F, 1.0F, DEFAULTS), CLOSE);
         // Canon: 10 at Lag, two impacts of 7 at Echo, three of 6 at Rhythm, four of 5.5 at Mastery.
@@ -299,9 +300,10 @@ class DivergentFistRulesTest {
 
     @Test
     void aZombieTakesAsManyPunchesAsThePlansTableSays() {
-        // Plan section 5, a zombie with 20 health: Balanced 4, 4, 3, 3 and Canon 3, 2, 3, 3.
+        // Plan section 5, a zombie with 20 health: Balanced 4, 3, 3, 3 and Canon 3, 2, 3, 3.
+        // Echo in Balanced was 4 punches while its energy was 8; with 9 the third punch kills.
         assertEquals(4, punchesToKill(20.0F, StyleStep.LAG, DEFAULTS));
-        assertEquals(4, punchesToKill(20.0F, StyleStep.ECHO, DEFAULTS));
+        assertEquals(3, punchesToKill(20.0F, StyleStep.ECHO, DEFAULTS));
         assertEquals(3, punchesToKill(20.0F, StyleStep.RHYTHM, DEFAULTS));
         assertEquals(3, punchesToKill(20.0F, StyleStep.MASTERY, DEFAULTS));
         assertEquals(3, punchesToKill(20.0F, StyleStep.LAG, with(CANON)));

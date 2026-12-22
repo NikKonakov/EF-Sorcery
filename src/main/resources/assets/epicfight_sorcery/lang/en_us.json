@@ -85,7 +85,6 @@
   "book.epicfight_sorcery.style.goal_and_count": "%s: %s",
   "book.epicfight_sorcery.style.count": "%s of %s",
   "book.epicfight_sorcery.style.minutes": "Or minutes in real fights: %s of %s",
-  "book.epicfight_sorcery.style.preview": "Preview %s of %s, not real. Click the tab again.",
   "book.epicfight_sorcery.style_step.lag": "Lag",
   "book.epicfight_sorcery.style_step.lag.desc": "The energy of your punch lands a moment after the fist and stuns.",
   "book.epicfight_sorcery.style_step.echo": "Echo",

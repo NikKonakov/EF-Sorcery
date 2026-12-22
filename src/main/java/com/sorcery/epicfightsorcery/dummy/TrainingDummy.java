@@ -1,29 +1,42 @@
 package com.sorcery.epicfightsorcery.dummy;
 
+import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
+import com.sorcery.epicfightsorcery.registry.SorceryEntities;
+import com.sorcery.epicfightsorcery.technique.DelayedQueue;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
- * The training dummy: a target that stands still, never fights back and never dies, so that one
+ * The training dummy: a target that stands still, never fights back and, in its first kind, never dies, so that one
  * combo move or Divergent Fist's second impact can be tested alone (asked for by the author on
  * 2026-12-21). It is a testing tool. Only an operator can make one, with
  * {@code /sorcery debug dummy}; nothing in the game spawns it.
@@ -49,6 +62,23 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * On Peaceful difficulty Minecraft removes every monster, a dummy too; the command refuses to
  * make one there.
  * <p>
+ * <b>The dummy that can die</b> (asked for by the author on 2026-12-22, after his test 1: the
+ * steps of the style ladder are earned by kills, and a dummy that never dies cannot show that).
+ * {@code /sorcery debug dummy mortal} makes a husk with a husk's ordinary health that is not
+ * healed, and {@code /sorcery debug dummy cursed} the same as a Cursed husk, the kind of mob the
+ * step Mastery asks for. Such a dummy still stands still and never attacks. Three things make
+ * it useful for the ladder:
+ * <ul>
+ *   <li>a player's hit on it opens a real fight with it ({@code CombatTracker}), although it
+ *       never attacked, so hits and kills on it count for the steps like those on a mob that
+ *       fights back. Nothing else in the mod treats a mob that way;</li>
+ *   <li>it drops nothing when it dies;</li>
+ *   <li>a few seconds after its death a new one stands at the same place
+ *       ({@link #RESPAWN_TICKS}), until it is removed with {@code /sorcery debug dummy remove}.
+ *       The list of dummies that are due to come back is not saved: one that was dead when the
+ *       world was closed stays away.</li>
+ * </ul>
+ * <p>
  * A hit on a dummy is a line of the fight log like a hit on any other target
  * ({@code fightlog/FightLog}); the dummy adds one line of its own, how long a stun lasted
  * ({@link StunTimer}). Everything here runs on the server.
@@ -58,6 +88,47 @@ public final class TrainingDummy {
 
     /** The entity tag that marks a husk as a training dummy. Also usable in selectors: {@code @e[tag=...]}. */
     public static final String TAG = "epicfight_sorcery.training_dummy";
+
+    /** The second tag of a dummy that can die. It has {@link #TAG} too. */
+    public static final String MORTAL_TAG = "epicfight_sorcery.training_dummy.mortal";
+
+    /** How long after its death a dummy that can die stands at its place again: 3 seconds. */
+    public static final int RESPAWN_TICKS = 60;
+
+    /** The three dummies of {@code /sorcery debug dummy}. */
+    public enum Kind {
+        /** Never dies: for combos, stuns and damage numbers. */
+        ENDLESS("Training dummy"),
+        /** A husk's ordinary health, dies, comes back: for the steps that are earned by hits and kills. */
+        MORTAL("Mortal dummy"),
+        /** The same as a Cursed husk: for the step that asks for the kill of a Cursed mob. */
+        CURSED("Cursed dummy");
+
+        private final String shownName;
+
+        Kind(String shownName) {
+            this.shownName = shownName;
+        }
+
+        /** The name over the dummy's head. */
+        public String shownName() {
+            return shownName;
+        }
+
+        /** True for the dummies that can die. */
+        public boolean mortal() {
+            return this != ENDLESS;
+        }
+    }
+
+    /** A dummy that died and is due to come back: where, facing which way, and which kind. */
+    private record Respawn(ResourceKey<Level> dimension, Vec3 feet, float yaw, Kind kind) {}
+
+    /**
+     * The dummies that are due to come back, by the server's tick count. Used from the server
+     * thread only; emptied when the server stops, so nothing crosses into the next world.
+     */
+    private static final DelayedQueue<Respawn> RESPAWNS = new DelayedQueue<>();
 
     /** How far in front of the player a dummy appears, in blocks: close enough to punch after one step. */
     private static final double SPAWN_DISTANCE = 2.5D;
@@ -89,6 +160,13 @@ public final class TrainingDummy {
     public static void register(IEventBus gameBus) {
         gameBus.addListener(TrainingDummy::afterDamage);
         gameBus.addListener(TrainingDummy::beforeTick);
+        // The dummy that can die.
+        gameBus.addListener(TrainingDummy::beforeDamage);
+        gameBus.addListener(TrainingDummy::onDeath);
+        gameBus.addListener(TrainingDummy::onDrops);
+        gameBus.addListener(TrainingDummy::onExperienceDrop);
+        gameBus.addListener(TrainingDummy::onServerTick);
+        gameBus.addListener(TrainingDummy::onServerStopped);
     }
 
     /** True for a husk that {@link #spawn} made, also after a reload of the world. */
@@ -96,11 +174,21 @@ public final class TrainingDummy {
         return entity instanceof Husk && entity.getTags().contains(TAG);
     }
 
+    /** True for a dummy that can die, of either kind, also after a reload of the world. */
+    public static boolean isMortal(Entity entity) {
+        return isDummy(entity) && entity.getTags().contains(MORTAL_TAG);
+    }
+
     /** Puts a dummy 2.5 blocks in front of the player, at the height of the player's feet, facing the player. */
-    public static Husk spawnInFrontOf(ServerPlayer player) {
+    public static Husk spawnInFrontOf(ServerPlayer player, Kind kind) {
         // xRot 0: only the direction the player faces counts, not whether they look up or down.
         Vec3 ahead = Vec3.directionFromRotation(0.0F, player.getYRot());
-        return spawn(player.serverLevel(), player.position().add(ahead.scale(SPAWN_DISTANCE)), player.getYRot() + 180.0F);
+        return spawn(player.serverLevel(), player.position().add(ahead.scale(SPAWN_DISTANCE)), player.getYRot() + 180.0F, kind);
+    }
+
+    /** Makes the dummy that never dies; see {@link #spawn(ServerLevel, Vec3, float, Kind)}. */
+    public static Husk spawn(ServerLevel level, Vec3 feet, float yaw) {
+        return spawn(level, feet, yaw, Kind.ENDLESS);
     }
 
     /**
@@ -108,10 +196,12 @@ public final class TrainingDummy {
      *
      * @param feet where its feet are. A dummy does not fall, so over a hole it hangs in the air.
      * @param yaw  the direction it faces, in degrees, as in the F3 screen
+     * @param kind which of the three dummies
      * @return the dummy, or null if the level refused the entity
      */
-    public static Husk spawn(ServerLevel level, Vec3 feet, float yaw) {
-        Husk dummy = EntityType.HUSK.create(level);
+    public static Husk spawn(ServerLevel level, Vec3 feet, float yaw, Kind kind) {
+        // A Cursed husk is a husk too (entity/CursedHusk), so everything below fits both.
+        Husk dummy = kind == Kind.CURSED ? SorceryEntities.CURSED_HUSK.get().create(level) : EntityType.HUSK.create(level);
         if (dummy == null) {
             return null;
         }
@@ -125,12 +215,17 @@ public final class TrainingDummy {
         dummy.setPersistenceRequired();
         dummy.setCanPickUpLoot(false);
         dummy.setSilent(true);
-        dummy.setCustomName(Component.literal("Training dummy"));
+        dummy.setCustomName(Component.literal(kind.shownName()));
         dummy.setCustomNameVisible(true);
         dummy.addTag(TAG);
-        AttributeInstance maxHealth = dummy.getAttribute(Attributes.MAX_HEALTH);
-        if (maxHealth != null) {
-            maxHealth.setBaseValue(HEALTH);
+        if (kind.mortal()) {
+            // Its health stays what the entity type gives it: 20 for a husk.
+            dummy.addTag(MORTAL_TAG);
+        } else {
+            AttributeInstance maxHealth = dummy.getAttribute(Attributes.MAX_HEALTH);
+            if (maxHealth != null) {
+                maxHealth.setBaseValue(HEALTH);
+            }
         }
         dummy.setHealth(dummy.getMaxHealth());
         if (!level.addFreshEntity(dummy)) {
@@ -141,20 +236,101 @@ public final class TrainingDummy {
     }
 
     /**
-     * Removes every dummy whose feet are within {@code radius} blocks of {@code centre}.
+     * Removes every dummy whose feet are within {@code radius} blocks of {@code centre}, and
+     * calls off every dummy that died there and is due to come back.
      *
-     * @return how many were removed
+     * @return how many were removed or called off
      */
     public static int removeNear(ServerLevel level, Vec3 centre, double radius) {
         List<Husk> found = level.getEntitiesOfClass(Husk.class,
             AABB.ofSize(centre, radius * 2.0D, radius * 2.0D, radius * 2.0D), TrainingDummy::isDummy);
+        int removed = 0;
         for (Husk dummy : found) {
             WATCHES.remove(dummy);
             ANCHORS.remove(dummy);
+            if (dummy.isAlive()) {
+                // A dead one is counted below, as the dummy that will not come back.
+                removed++;
+            }
             // discard() takes the entity out of the world with no death animation and no drops.
             dummy.discard();
         }
-        return found.size();
+        AABB box = AABB.ofSize(centre, radius * 2.0D, radius * 2.0D, radius * 2.0D);
+        removed += RESPAWNS.removeIf(respawn -> respawn.dimension().equals(level.dimension()) && box.contains(respawn.feet()));
+        return removed;
+    }
+
+    // =====================================================================
+    // The dummy that can die
+    // =====================================================================
+
+    /**
+     * A player is about to hit a dummy that can die: the fight with it opens, or goes on. The
+     * dummy never attacks, so without this no hit and no kill on it would count for anything.
+     */
+    private static void beforeDamage(LivingIncomingDamageEvent event) {
+        if (event.getSource().getEntity() instanceof ServerPlayer attacker && isMortal(event.getEntity())) {
+            CombatTracker.fightWithDummy(attacker, event.getEntity());
+        }
+    }
+
+    /** A dummy that can die has died: a new one is due at its place in {@link #RESPAWN_TICKS}. */
+    private static void onDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof Husk dummy) || !isMortal(dummy) || !(dummy.level() instanceof ServerLevel level)) {
+            return;
+        }
+        Vec3 feet = ANCHORS.getOrDefault(dummy, dummy.position());
+        Kind kind = dummy.getType() == SorceryEntities.CURSED_HUSK.get() ? Kind.CURSED : Kind.MORTAL;
+        RESPAWNS.add(new Respawn(level.dimension(), feet, dummy.getYRot(), kind),
+            level.getServer().getTickCount() + (long) RESPAWN_TICKS);
+    }
+
+    /** A dummy drops nothing: a place where one is killed again and again must not fill with rotten flesh. */
+    private static void onDrops(LivingDropsEvent event) {
+        if (isDummy(event.getEntity())) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** And no experience, for the same reason. */
+    private static void onExperienceDrop(LivingExperienceDropEvent event) {
+        if (isDummy(event.getEntity())) {
+            event.setCanceled(true);
+        }
+    }
+
+    private static void onServerTick(ServerTickEvent.Post event) {
+        if (!RESPAWNS.isEmpty()) {
+            runRespawns(event.getServer(), event.getServer().getTickCount());
+        }
+    }
+
+    private static void onServerStopped(ServerStoppedEvent event) {
+        RESPAWNS.removeIf(respawn -> true);
+    }
+
+    /**
+     * Puts back every dummy whose time has come by the server tick {@code tick}. Public so that
+     * a GameTest can let the three seconds "pass".
+     *
+     * @return how many dummies stand again
+     */
+    public static int runRespawns(MinecraftServer server, long tick) {
+        int back = 0;
+        for (Respawn respawn : RESPAWNS.takeDue(tick)) {
+            ServerLevel level = server.getLevel(respawn.dimension());
+            // On Peaceful the game would remove the new dummy at once.
+            if (level != null && level.getDifficulty() != Difficulty.PEACEFUL
+                    && spawn(level, respawn.feet(), respawn.yaw(), respawn.kind()) != null) {
+                back++;
+            }
+        }
+        return back;
+    }
+
+    /** How many dummies are due to come back. For tests and the command's answer. */
+    public static int respawnsWaiting() {
+        return RESPAWNS.size();
     }
 
     /**
@@ -177,7 +353,7 @@ public final class TrainingDummy {
         if (!(event.getEntity() instanceof Husk dummy) || dummy.level().isClientSide() || !isDummy(dummy)) {
             return;
         }
-        if (dummy.isAlive() && dummy.getHealth() < dummy.getMaxHealth()) {
+        if (dummy.isAlive() && dummy.getHealth() < dummy.getMaxHealth() && !isMortal(dummy)) {
             dummy.setHealth(dummy.getMaxHealth());
         }
         boolean stunned = isStunned(dummy);

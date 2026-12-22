@@ -24,7 +24,7 @@ import net.minecraft.resources.ResourceLocation;
  *                       they see, because it decides which moves Epic Fight shows
  * @param styleStep      the step on the style ladder (Lag, Echo, Rhythm, Mastery)
  * @param progress       only for your own player: CE steps, feats, the relic flag, the path
- *                       choice flag and the "unseen progress" flag. Empty for other players.
+ *                       choice flag and the two flags of the book. Empty for other players.
  */
 public record SorceryView(SorceryPath path, float cursedEnergy, float focus, TechniqueStage techniqueStage,
                           boolean divergentFist, FightingStyle fightingStyle, StyleStep styleStep,

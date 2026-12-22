@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.book.StepNode.GoalView;
 import com.sorcery.epicfightsorcery.book.StepNode.State;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -203,15 +204,14 @@ class StylePageTest {
     }
 
     @Test
-    void theStandInWalksThroughEveryStateAndBackToTheFirst() {
-        int first = StandInStyle.number();
-        for (int i = 0; i < StandInStyle.count(); i++) {
-            StandInStyle.next();
+    void theStepsOfThePageStandInTheOrderOfTheStepsInThePlayerData() {
+        // BookState puts StyleStep.place() into StyleProgress.step(), so the two lists must agree.
+        StyleStep[] steps = StyleStep.values();
+        for (StyleStep step : steps) {
+            assertEquals(step.id(), StylePage.LADDER.get(step.place()).id(), "place " + step.place());
         }
-        assertEquals(first, StandInStyle.number());
-        for (int step = LAG; step <= MASTERY; step++) {
-            int wanted = step;
-            assertTrue(StandInStyle.STATES.stream().anyMatch(state -> state.step() == wanted), "step " + step);
-        }
+        // After the last real step the page has only the line without a name.
+        assertEquals(steps.length + 1, StylePage.LADDER.size());
+        assertTrue(StylePage.LADDER.get(steps.length).nameless());
     }
 }

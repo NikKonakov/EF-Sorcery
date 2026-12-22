@@ -736,7 +736,7 @@ public final class SorceryData {
         return viewDirty;
     }
 
-    /** True when the part only the player's own client gets (CE steps, feats, relic, path choice, the book's "unseen progress" flag, the numbers of the style ladder) has changed. */
+    /** True when the part only the player's own client gets (CE steps, feats, relic, path choice, the two flags of the book, the numbers of the style ladder) has changed. */
     public boolean needsProgressSync() {
         return progressDirty;
     }
