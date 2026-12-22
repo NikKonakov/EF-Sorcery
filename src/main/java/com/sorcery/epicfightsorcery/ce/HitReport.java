@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
@@ -55,13 +56,10 @@ public final class HitReport {
     public record LastHit(String targetName, float damage, boolean charged, float bufferSpent, float extraDamage,
                           float ceBefore, float ceAfter, long gameTime) {}
 
-    /** One entry per player; a WeakHashMap forgets a player who left. Server thread only. */
-    private static final Map<ServerPlayer, LastHit> LAST_HITS = new WeakHashMap<>();
-
     /** The last melee hit of this player that landed, or null when there was none since this player entity was made (joining, respawning). */
     @Nullable
     public static LastHit lastHit(ServerPlayer player) {
-        return LAST_HITS.get(player);
+        return player.getData(SorceryAttachments.LAST_HIT).orElse(null);
     }
 
     /**
@@ -76,19 +74,17 @@ public final class HitReport {
      */
     public record LastHitTaken(String attackerName, float damage, float ceBefore, float ceAfter, long gameTime) {}
 
-    /** One entry per player; a WeakHashMap forgets a player who left. Server thread only. */
-    private static final Map<ServerPlayer, LastHitTaken> LAST_HITS_TAKEN = new WeakHashMap<>();
-
     /** The last hit this player took, or null when there was none since this player entity was made. */
     @Nullable
     public static LastHitTaken lastHitTaken(ServerPlayer player) {
-        return LAST_HITS_TAKEN.get(player);
+        return player.getData(SorceryAttachments.LAST_HIT_TAKEN).orElse(null);
     }
 
     /** Called by {@link CursedEnergy} after a hit reached the player and its cursed energy gain, if any, was given. */
     static void taken(ServerPlayer player, @Nullable Entity attacker, float damage, float ceBefore, float ceAfter) {
-        LAST_HITS_TAKEN.put(player, new LastHitTaken(attacker == null ? "something" : attacker.getName().getString(),
-            damage, ceBefore, ceAfter, player.level().getGameTime()));
+        player.setData(SorceryAttachments.LAST_HIT_TAKEN, Optional.of(new LastHitTaken(
+            attacker == null ? "something" : attacker.getName().getString(),
+            damage, ceBefore, ceAfter, player.level().getGameTime())));
     }
 
     /** Called by {@link BufferCharge} at the moment a hit spends the Buffer. */
@@ -110,9 +106,10 @@ public final class HitReport {
             charged = null;
         }
 
-        LAST_HITS.put(player, new LastHit(target.getName().getString(), damage, charged != null,
+        // Remembered for the test panel; the rules are done with this hit.
+        player.setData(SorceryAttachments.LAST_HIT, Optional.of(new LastHit(target.getName().getString(), damage, charged != null,
             charged != null ? charged.bufferSpent() : 0.0F, charged != null ? charged.extraDamage() : 0.0F,
-            ceBefore, ceAfter, player.level().getGameTime()));
+            ceBefore, ceAfter, player.level().getGameTime())));
 
         if (charged != null) {
             // Temporary stand-in for the presentation side's hit effect.

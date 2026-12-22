@@ -16,14 +16,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The rows of the test panel for what the mod tracked when the panel was made: the player's
- * path, cursed energy, the Buffer, the last hit given and taken, Epic Fight's own numbers, the
- * hidden meters and the test switches. A later feature adds its own group from its own package
+ * path, cursed energy, the Buffer, the last hit given and taken, Epic Fight's own numbers and
+ * the hidden meters. A later feature adds its own group from its own package
  * with {@link TestPanelSources#register}, as {@code cemoves/GuardDebug} does for the guard; it
  * does not edit this class.
  * <p>
@@ -45,7 +46,6 @@ final class CoreTestPanelRows {
         TestPanelSources.register(CoreTestPanelRows::lastHit);
         TestPanelSources.register(CoreTestPanelRows::epicFight);
         TestPanelSources.register(CoreTestPanelRows::hiddenMeters);
-        TestPanelSources.register(CoreTestPanelRows::switches);
     }
 
     private static void player(ServerPlayer player, TestPanel.Builder panel) {
@@ -63,7 +63,24 @@ final class CoreTestPanelRows {
             .row("Feats", String.valueOf(data.getFeats().size()))
             .row("Book has news (!)", yesNo(data.hasUnseenProgress()))
             // Why "In combat" stays "no" and nothing is earned: the mod counts no fight in these cases.
-            .row("Fights count here", CombatTracker.canFight(player) ? "yes" : "no (creative, spectator or peaceful)");
+            .row("Fights count here", fightsCount(player));
+    }
+
+    /** The first reason a fight does not count for this player, in the order the rule checks them. */
+    private static String fightsCount(ServerPlayer player) {
+        if (CombatTracker.canFight(player)) {
+            return "yes";
+        }
+        if (player.isCreative()) {
+            return "no: creative";
+        }
+        if (player.isSpectator()) {
+            return "no: spectator";
+        }
+        if (player.level().getDifficulty() == Difficulty.PEACEFUL) {
+            return "no: peaceful";
+        }
+        return "no: dead";
     }
 
     private static void cursedEnergy(ServerPlayer player, TestPanel.Builder panel) {
@@ -84,7 +101,7 @@ final class CoreTestPanelRows {
         panel.section("Cursed energy")
             .row("CE", oneDecimal(data.getCursedEnergy()) + " / " + oneDecimal(SorceryConfig.CE_CAPACITY.get().floatValue()))
             .row("Reserve", oneDecimal(CeModel.reserveOf(true, data.hasEatenRelic(), tuning)))
-            .row("Armor", player.getArmorValue() + " points, CE strength x"
+            .row("Armor", player.getArmorValue() + ", CE works x"
                 + twoDecimals(CeModel.armorStrength(player.getArmorValue(), tuning)))
             .row("In combat", inCombat);
     }
@@ -115,7 +132,7 @@ final class CoreTestPanelRows {
         if (hit == null) {
             panel.row("Hit", "none yet");
         } else {
-            panel.row("Hit", oneDecimal(hit.damage()) + " to " + hit.targetName() + ", " + secondsAgo(now, hit.gameTime()))
+            panel.row("Hit", oneDecimal(hit.damage()) + " damage to " + hit.targetName() + ", " + secondsAgo(now, hit.gameTime()))
                 .row("Charge", hit.charged()
                     ? "Buffer " + percent(hit.bufferSpent()) + " spent, +" + oneDecimal(hit.extraDamage())
                     : "not charged")
@@ -125,9 +142,11 @@ final class CoreTestPanelRows {
         if (taken == null) {
             panel.row("Hit taken", "none yet");
         } else {
-            panel.row("Hit taken", oneDecimal(taken.damage()) + " from " + taken.attackerName() + ", " + secondsAgo(now, taken.gameTime()))
+            panel.row("Hit taken", oneDecimal(taken.damage()) + " damage from " + taken.attackerName() + ", " + secondsAgo(now, taken.gameTime()))
                 .row("CE from the hit taken", oneDecimal(taken.ceBefore()) + " -> " + oneDecimal(taken.ceAfter()));
         }
+        // The test switch that belongs to hits; the guard's own switch is in the Guard group.
+        panel.row("Chat line per hit", player.getData(SorceryAttachments.DEBUG_HITS) ? "on" : "off");
     }
 
     private static void epicFight(ServerPlayer player, TestPanel.Builder panel) {
@@ -142,7 +161,7 @@ final class CoreTestPanelRows {
         // getAttackSpeed asks Epic Fight's listeners for their modifiers, as every swing does. It changes nothing.
         panel.row("Battle mode", patch.isEpicFightMode() ? "on" : "off")
             .row("Stamina", oneDecimal(patch.getStamina()) + " / " + oneDecimal(patch.getMaxStamina()))
-            .row("Attack speed", twoDecimals(patch.getAttackSpeed(InteractionHand.MAIN_HAND)));
+            .row("Attack speed", twoDecimals(patch.getAttackSpeed(InteractionHand.MAIN_HAND)) + " per second");
     }
 
     private static void hiddenMeters(ServerPlayer player, TestPanel.Builder panel) {
@@ -166,11 +185,6 @@ final class CoreTestPanelRows {
             .row("Combat minutes", minutes.isEmpty() ? "none yet" : String.join(", ", minutes));
     }
 
-    private static void switches(ServerPlayer player, TestPanel.Builder panel) {
-        panel.section("Test switches")
-            .row("Chat line per hit", player.getData(SorceryAttachments.DEBUG_HITS) ? "on" : "off");
-    }
-
     private static String secondsAgo(long now, long then) {
         return oneDecimal(Math.max(0L, now - then) / 20.0F) + " s ago";
     }
@@ -188,7 +202,17 @@ final class CoreTestPanelRows {
         return String.format(Locale.ROOT, "%.2f", value);
     }
 
+    /**
+     * A share as a whole percentage, by the rule the Buffer bar uses ({@code client/hud/CeHudLayout}),
+     * so the panel and the bar never disagree: any amount shows at least 1, and only a full one shows 100.
+     */
     private static String percent(float fraction) {
-        return Math.round(Math.max(0.0F, Math.min(1.0F, fraction)) * 100.0F) + "%";
+        if (!(fraction > 0.0F)) {
+            return "0%";
+        }
+        if (fraction >= 1.0F) {
+            return "100%";
+        }
+        return Math.max(1, Math.min(99, (int) Math.floor(fraction * 100.0F))) + "%";
     }
 }

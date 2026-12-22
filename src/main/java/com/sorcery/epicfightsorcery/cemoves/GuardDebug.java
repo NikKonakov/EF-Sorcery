@@ -3,14 +3,14 @@ package com.sorcery.epicfightsorcery.cemoves;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -41,6 +41,7 @@ public final class GuardDebug {
 
     /**
      * What the last blocked hit cost a player, for the test panel. Nothing in the rules reads it.
+     * Kept in {@code SorceryAttachments.LAST_BLOCK}.
      *
      * @param cost             the stamina Epic Fight asked for the block
      * @param bufferBefore     the Buffer before the block, 0 to 1
@@ -48,14 +49,12 @@ public final class GuardDebug {
      * @param staminaLeftToPay what the stamina bar still paid
      * @param gameTime         the level's game time of the block
      */
-    private record LastBlock(float cost, float bufferBefore, float bufferAfter, float staminaLeftToPay, long gameTime) {}
-
-    /** One entry per player; a WeakHashMap forgets a player who left. Server thread only. */
-    private static final Map<ServerPlayer, LastBlock> LAST_BLOCKS = new WeakHashMap<>();
+    public record LastBlock(float cost, float bufferBefore, float bufferAfter, float staminaLeftToPay, long gameTime) {}
 
     /** Called by {@link CeGuard} after a block was paid for. */
     static void blockPaid(ServerPlayer player, float cost, float bufferBefore, float bufferAfter, float staminaLeftToPay) {
-        LAST_BLOCKS.put(player, new LastBlock(cost, bufferBefore, bufferAfter, staminaLeftToPay, player.level().getGameTime()));
+        player.setData(SorceryAttachments.LAST_BLOCK,
+            Optional.of(new LastBlock(cost, bufferBefore, bufferAfter, staminaLeftToPay, player.level().getGameTime())));
     }
 
     /** Called once from the mod constructor. */
@@ -93,18 +92,23 @@ public final class GuardDebug {
             canBlock = "yes";
         }
         boolean cePays = data.isSorcerer() && data.hasCeStep(CeStep.CE_GUARD) && data.getBuffer() > 0.0F;
-        LastBlock block = LAST_BLOCKS.get(player);
-        String lastBlock = "none yet";
-        if (block != null) {
-            float secondsAgo = Math.max(0L, player.level().getGameTime() - block.gameTime()) / 20.0F;
-            lastBlock = String.format(Locale.ROOT, "cost %.1f: Buffer paid %.1f, stamina %.1f, %.1f s ago",
-                block.cost(), block.cost() - block.staminaLeftToPay(), block.staminaLeftToPay(), secondsAgo);
-        }
+        boolean guardUp = skill != null && patch.isHoldingSkill(skill);
         panel.row("Guard skill", skill == null ? "none" : String.valueOf(skill.getRegistryName()))
             .row("Can block now", canBlock)
-            .row("Next block is paid by", cePays ? "the Buffer (CE Guard)" : "stamina")
-            .row("Last block", lastBlock)
-            .row("Chat line per block", isWatching(player) ? "on" : "off");
+            .row("Guard is up", guardUp ? "yes" : "no")
+            .row("Next block is paid by", cePays ? "the Buffer (CE Guard)" : "stamina");
+        LastBlock block = player.getData(SorceryAttachments.LAST_BLOCK).orElse(null);
+        if (block == null) {
+            panel.row("Last block", "none yet");
+        } else {
+            float secondsAgo = Math.max(0L, player.level().getGameTime() - block.gameTime()) / 20.0F;
+            // The block's price is in stamina; the Buffer's share of it is what the stamina bar did not pay.
+            panel.row("Last block", String.format(Locale.ROOT, "cost %.1f stamina, %.1f s ago", block.cost(), secondsAgo))
+                .row("Paid by", String.format(Locale.ROOT, "Buffer %.1f (%d%% -> %d%%), stamina %.1f",
+                    block.cost() - block.staminaLeftToPay(), Math.round(block.bufferBefore() * 100.0F),
+                    Math.round(block.bufferAfter() * 100.0F), block.staminaLeftToPay()));
+        }
+        panel.row("Chat line per block", isWatching(player) ? "on" : "off");
     }
 
     /** Switches the chat lines on or off for a player. */

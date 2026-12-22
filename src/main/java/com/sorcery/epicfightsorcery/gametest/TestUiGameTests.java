@@ -83,6 +83,7 @@ public final class TestUiGameTests {
         helper.assertTrue("none yet".equals(value(human, "Last hit", "Hit")), "a player who never hit anything has a last hit");
         helper.assertTrue("none yet".equals(value(human, "Last hit", "Hit taken")), "a player who was never hit has a last hit taken");
         helper.assertTrue(value(human, "Player", "Fights count here") != null, "the panel does not say whether fights count for this player");
+        helper.assertTrue("off".equals(value(human, "Last hit", "Chat line per hit")), "the chat switch of /sorcery debug hits is not on the panel");
         helper.assertTrue(!humanTitles.contains("Test panel"), "a source of the panel failed; see the server log");
 
         data.awaken();
@@ -90,7 +91,7 @@ public final class TestUiGameTests {
         data.setBuffer(0.5F);
         TestPanel.Snapshot sorcerer = TestPanelSources.snapshot(player);
         List<String> titles = titles(sorcerer);
-        for (String expected : List.of("Player", "Cursed energy", "Buffer", "Last hit", "Epic Fight", "Guard", "Hidden meters", "Test switches")) {
+        for (String expected : List.of("Player", "Cursed energy", "Buffer", "Last hit", "Epic Fight", "Guard", "Hidden meters")) {
             helper.assertTrue(titles.contains(expected), "a Sorcerer's panel lacks the group " + expected + ": " + titles);
         }
         helper.assertTrue(!titles.contains("Test panel"), "a source of the panel failed; see the server log");

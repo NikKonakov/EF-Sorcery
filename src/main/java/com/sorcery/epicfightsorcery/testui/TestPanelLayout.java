@@ -65,15 +65,65 @@ public final class TestPanelLayout {
     }
 
     // =====================================================================
-    // A panel too large for the screen is drawn smaller
+    // A panel too large for its share of the screen is drawn smaller
     // =====================================================================
 
     /**
-     * Tunes the sizes the panel may be drawn at, largest first: full size, then smaller steps.
-     * The drawing code takes the first one at which the whole panel is on the screen. Below
-     * half size the letters cannot be read, so the list ends there.
+     * Tunes how much of the screen's width the panel may take: half. The panel lies over the
+     * game, so it must leave the fight visible and leave room to be dragged somewhere.
      */
-    public static final float[] SCALES = {1.0F, 0.85F, 0.75F, 0.66F, 0.5F};
+    public static final float WIDTH_SHARE = 0.5F;
+
+    /** Tunes the smallest size the panel is drawn at: half. Below that the letters cannot be read. */
+    public static final float SMALLEST_SCALE = 0.5F;
+
+    /**
+     * The sizes the panel may be drawn at, largest first, 1 = full size.
+     * <p>
+     * Minecraft draws one GUI pixel as "GUI Scale" screen pixels. Only a size that keeps a GUI
+     * pixel a whole number of screen pixels gives letters of even thickness, so at GUI scale 4
+     * the sizes are 1, 3/4 and 1/2, and at GUI scale 2 they are 1 and 1/2.
+     *
+     * @param guiScale the "GUI Scale" in use: screen pixels per GUI pixel, 1 or more
+     */
+    public static float[] scalesFor(int guiScale) {
+        int full = Math.max(1, guiScale);
+        int smallest = (int) Math.ceil(full * SMALLEST_SCALE);
+        float[] scales = new float[full - smallest + 1];
+        for (int i = 0; i < scales.length; i++) {
+            scales[i] = (full - i) / (float) full;
+        }
+        return scales;
+    }
+
+    /** Measures the panel for a column height: answers its width and height in unscaled GUI pixels. */
+    @FunctionalInterface
+    public interface Sizer {
+        int[] size(int columnRoom);
+    }
+
+    /**
+     * The size the panel is drawn at on this screen: the largest of {@code scales} at which the
+     * panel takes no more than {@link #WIDTH_SHARE} of the screen's width and is not higher than
+     * the screen. A smaller panel may have higher columns, so it is measured again for every
+     * size. When no size does it, the smallest is taken: it covers the least.
+     *
+     * @param scales largest first, as {@link #scalesFor} gives them
+     * @param sizer  measures the panel for a column height
+     * @param margin the free space kept at each edge of the screen
+     * @param chrome the panel's own height apart from the groups: padding and header, unscaled
+     */
+    public static float pickScale(float[] scales, Sizer sizer, int screenWidth, int screenHeight, int margin, int chrome) {
+        int maxWidth = Math.round(screenWidth * WIDTH_SHARE);
+        int maxHeight = screenHeight - 2 * margin;
+        for (float scale : scales) {
+            int[] size = sizer.size(columnRoom(screenHeight, scale, margin, chrome));
+            if (scaled(size[0], scale) <= maxWidth && scaled(size[1], scale) <= maxHeight) {
+                return scale;
+            }
+        }
+        return scales[scales.length - 1];
+    }
 
     /**
      * The height a column of groups may have when the panel is drawn at this scale. A panel
@@ -86,11 +136,6 @@ public final class TestPanelLayout {
      */
     public static int columnRoom(int screenHeight, float scale, int margin, int chrome) {
         return (int) Math.floor((screenHeight - 2 * margin) / scale) - chrome;
-    }
-
-    /** True when a panel of this unscaled size, drawn at this scale, is on the screen as a whole. */
-    public static boolean fits(int width, int height, float scale, int screenWidth, int screenHeight, int margin) {
-        return scaled(width, scale) <= screenWidth - 2 * margin && scaled(height, scale) <= screenHeight - 2 * margin;
     }
 
     /** A length in GUI pixels after scaling, rounded up so the last pixel row is never lost. */

@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.testui;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -122,22 +123,48 @@ class TestPanelTest {
     }
 
     @Test
-    void aPanelTooLargeForTheScreenIsDrawnSmallerUntilItFits() {
-        // The sizes are tried largest first and end at half size.
-        assertEquals(1.0F, TestPanelLayout.SCALES[0]);
-        for (int i = 1; i < TestPanelLayout.SCALES.length; i++) {
-            assertTrue(TestPanelLayout.SCALES[i] < TestPanelLayout.SCALES[i - 1]);
+    void thePanelIsOnlyDrawnAtSizesThatKeepItsLettersEven() {
+        // GUI scale 4: one GUI pixel is 4 screen pixels, so 4/4, 3/4 and 2/4 are whole screen pixels.
+        assertArrayEquals(new float[] {1.0F, 0.75F, 0.5F}, TestPanelLayout.scalesFor(4));
+        assertArrayEquals(new float[] {1.0F, 0.5F}, TestPanelLayout.scalesFor(2));
+        assertArrayEquals(new float[] {1.0F, 2 / 3.0F}, TestPanelLayout.scalesFor(3));
+        // GUI scale 1 has nothing smaller that can be read; a broken value still gives one size.
+        assertArrayEquals(new float[] {1.0F}, TestPanelLayout.scalesFor(1));
+        assertArrayEquals(new float[] {1.0F}, TestPanelLayout.scalesFor(0));
+        for (int guiScale = 1; guiScale <= 8; guiScale++) {
+            float[] scales = TestPanelLayout.scalesFor(guiScale);
+            assertEquals(1.0F, scales[0]);
+            assertTrue(scales[scales.length - 1] >= TestPanelLayout.SMALLEST_SCALE);
         }
-        // The development run's default window is 427 x 240 GUI pixels. A panel 542 wide does
-        // not fit at full size and does at three quarters.
-        assertFalse(TestPanelLayout.fits(542, 217, 1.0F, 427, 240, 4));
-        assertFalse(TestPanelLayout.fits(542, 217, 0.85F, 427, 240, 4));
-        assertTrue(TestPanelLayout.fits(542, 217, 0.75F, 427, 240, 4));
-        // Height counts too, and the margin is kept on both sides.
-        assertFalse(TestPanelLayout.fits(100, 233, 1.0F, 427, 240, 4));
-        assertTrue(TestPanelLayout.fits(100, 232, 1.0F, 427, 240, 4));
-        assertEquals(407, TestPanelLayout.scaled(542, 0.75F));
-        assertEquals(100, TestPanelLayout.scaled(100, 1.0F));
+    }
+
+    /** A panel of one group that is 260 wide: as high as its lines when the column has room, two columns otherwise. */
+    private static int[] panelOf(int linesHigh, int columnRoom) {
+        int height = linesHigh * TestPanelLayout.LINE_HEIGHT;
+        return height <= columnRoom ? new int[] {260, height + 28} : new int[] {530, height / 2 + 28};
+    }
+
+    @Test
+    void thePanelTakesAtMostHalfTheScreensWidth() {
+        float[] scales = TestPanelLayout.scalesFor(2);
+        // A large screen: full size, 260 of 960 wide.
+        assertEquals(1.0F, TestPanelLayout.pickScale(scales, room -> panelOf(40, room), 960, 540, 4, 28));
+        // The development run's default window, 427 x 240: at full size the panel needs two
+        // columns and 530 pixels; at half size one column fits and takes 130 of 427.
+        assertEquals(0.5F, TestPanelLayout.pickScale(scales, room -> panelOf(40, room), 427, 240, 4, 28));
+        // 1920x1080 at GUI scale 4 is 480 x 270: three quarters is not enough, half is.
+        assertEquals(0.5F, TestPanelLayout.pickScale(TestPanelLayout.scalesFor(4), room -> panelOf(40, room), 480, 270, 4, 28));
+        // A short panel on the same screen keeps its full size: 260 is not half of 480, so it is drawn at three quarters.
+        assertEquals(0.75F, TestPanelLayout.pickScale(TestPanelLayout.scalesFor(4), room -> panelOf(10, room), 480, 270, 4, 28));
+    }
+
+    @Test
+    void whenNoSizeKeepsToHalfTheScreenTheSmallestIsTaken() {
+        // A panel that is always 2000 wide never fits; the smallest size covers the least.
+        assertEquals(0.5F, TestPanelLayout.pickScale(TestPanelLayout.scalesFor(4), room -> new int[] {2000, 100}, 480, 270, 4, 28));
+        assertEquals(1.0F, TestPanelLayout.pickScale(TestPanelLayout.scalesFor(1), room -> new int[] {2000, 100}, 480, 270, 4, 28));
+        // Too high counts like too wide.
+        assertEquals(0.5F, TestPanelLayout.pickScale(TestPanelLayout.scalesFor(2), room -> new int[] {100, 300}, 427, 240, 4, 28));
     }
 
     @Test
@@ -146,5 +173,7 @@ class TestPanelTest {
         assertEquals(204, TestPanelLayout.columnRoom(240, 1.0F, 4, 28));
         assertEquals(436, TestPanelLayout.columnRoom(240, 0.5F, 4, 28));
         assertTrue(TestPanelLayout.columnRoom(240, 0.75F, 4, 28) > TestPanelLayout.columnRoom(240, 1.0F, 4, 28));
+        assertEquals(407, TestPanelLayout.scaled(542, 0.75F));
+        assertEquals(100, TestPanelLayout.scaled(100, 1.0F));
     }
 }

@@ -66,7 +66,7 @@ public final class TestPanelSources {
             } catch (RuntimeException e) {
                 broken++;
                 if (REPORTED.add(source)) {
-                    LOGGER.warn("A source of the Sorcery test panel failed and is skipped from now on in the log", e);
+                    LOGGER.warn("A source of the Sorcery test panel failed. It is tried again every time; this is logged once", e);
                 }
             }
             // The next source starts with no group open, so its rows cannot join this one's group.

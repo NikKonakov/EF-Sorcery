@@ -25,8 +25,10 @@ import net.minecraft.network.chat.Component;
  * <p>
  * The look is plain on purpose: this is a tool for testing, not the game's interface. Plain
  * rectangles and the game's own font, no texture. The groups stand in as many columns as the
- * screen's height asks for, and a panel that is still too large for the screen is drawn smaller
- * until all of it is on the screen ({@link TestPanelLayout}), so no value is ever out of sight.
+ * screen's height asks for. The panel lies over the game, so it takes at most half the screen's
+ * width: when it would be wider or higher than that it is drawn smaller, down to half size
+ * ({@link TestPanelLayout#pickScale}). In a very small window even half size can be larger than
+ * that; then the panel starts at the screen's edge and its far end is cut off.
  */
 public final class TestPanelHud {
     private TestPanelHud() {}
@@ -39,9 +41,12 @@ public final class TestPanelHud {
     private static final int LABEL_GAP = 6;
     /** The panel keeps this far from the screen's edges when it works out how large it may be. */
     private static final int SCREEN_MARGIN = 4;
-    /** Where the panel is when nobody moved it: on the left, below the combat label. */
-    private static final int DEFAULT_X = 4;
-    private static final int DEFAULT_Y = 44;
+    /**
+     * Where the panel is when nobody moved it: in the top right corner, this far from the edges.
+     * The left side has the combat label at the top and the bars at the bottom; the top right
+     * has only the icons of potion effects.
+     */
+    private static final int DEFAULT_GAP = 4;
     /** The header is two lines: the panel's name, and which key moves it. */
     private static final int HEADER_HEIGHT = 2 * TestPanelLayout.LINE_HEIGHT + 2;
 
@@ -73,7 +78,7 @@ public final class TestPanelHud {
         if (snapshot == null || minecraft.options.hideGui) {
             return;
         }
-        // The F3 screen writes over the whole left side, where the panel is until it is moved.
+        // The F3 screen writes down both sides, also where the panel is until it is moved.
         // A panel the player put somewhere else stays, so both can be read together.
         if (minecraft.gui.getDebugOverlay().showDebugScreen() && !HudPositions.isMoved(HudSpots.PANEL)) {
             return;
@@ -113,37 +118,58 @@ public final class TestPanelHud {
         return snapshot.on() ? snapshot : null;
     }
 
+    // The last panel measured, kept between frames. The rows change five times a second and the
+    // screen almost never, so measuring every frame would be wasted work.
+    private static TestPanel.Snapshot cachedSnapshot;
+    private static int cachedWidth;
+    private static int cachedHeight;
+    private static int cachedGuiScale;
+    private static String cachedKeyName;
+    private static Measured cachedMeasured;
+    private static float cachedScale;
+
     /**
      * Measures the panel for this screen and decides its size and place.
      * <p>
-     * The sizes of {@link TestPanelLayout#SCALES} are tried from full size down, and the first
-     * at which the whole panel is on the screen is taken. A smaller panel may have higher
-     * columns, so it is measured again for every size. If even the smallest does not fit, the
-     * smallest is used and the panel starts at the screen's edge.
+     * The size is the largest at which the panel keeps to half the screen's width
+     * ({@link TestPanelLayout#pickScale}). The place is asked for every frame, because the
+     * player may be dragging the panel right now.
      */
     private static Placed place(Font font, TestPanel.Snapshot snapshot, int guiWidth, int guiHeight) {
-        Measured measured = null;
-        float scale = 1.0F;
-        for (float candidate : TestPanelLayout.SCALES) {
-            scale = candidate;
-            measured = measure(font, snapshot,
-                TestPanelLayout.columnRoom(guiHeight, candidate, SCREEN_MARGIN, 2 * PADDING + HEADER_HEIGHT));
-            if (TestPanelLayout.fits(measured.width(), measured.height(), candidate, guiWidth, guiHeight, SCREEN_MARGIN)) {
-                break;
-            }
+        int guiScale = (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale());
+        // The key's name as the Controls screen shows it, so the hint is right after a rebind.
+        String keyName = TestUiKeys.MOVE_HUD.getTranslatedKeyMessage().getString();
+        // "!=" on purpose: a new packet makes a new object, and that is when the rows may have changed.
+        if (snapshot != cachedSnapshot || guiWidth != cachedWidth || guiHeight != cachedHeight
+                || guiScale != cachedGuiScale || !keyName.equals(cachedKeyName)) {
+            int chrome = 2 * PADDING + HEADER_HEIGHT;
+            float scale = TestPanelLayout.pickScale(TestPanelLayout.scalesFor(guiScale),
+                columnRoom -> {
+                    Measured measured = measure(font, snapshot, keyName, columnRoom);
+                    return new int[] {measured.width(), measured.height()};
+                },
+                guiWidth, guiHeight, SCREEN_MARGIN, chrome);
+            cachedMeasured = measure(font, snapshot, keyName, TestPanelLayout.columnRoom(guiHeight, scale, SCREEN_MARGIN, chrome));
+            cachedScale = scale;
+            cachedSnapshot = snapshot;
+            cachedWidth = guiWidth;
+            cachedHeight = guiHeight;
+            cachedGuiScale = guiScale;
+            cachedKeyName = keyName;
         }
-        int width = TestPanelLayout.scaled(measured.width(), scale);
-        int height = TestPanelLayout.scaled(measured.height(), scale);
+        int width = TestPanelLayout.scaled(cachedMeasured.width(), cachedScale);
+        int height = TestPanelLayout.scaled(cachedMeasured.height(), cachedScale);
         // HudPositions never gives a place off the screen, moved or not.
-        int x = HudPositions.x(HudSpots.PANEL, DEFAULT_X, guiWidth, width);
-        int y = HudPositions.y(HudSpots.PANEL, DEFAULT_Y, guiHeight, height);
-        return new Placed(measured, scale, new HudBox(x, y, width, height));
+        int x = HudPositions.x(HudSpots.PANEL, guiWidth - width - DEFAULT_GAP, guiWidth, width);
+        int y = HudPositions.y(HudSpots.PANEL, DEFAULT_GAP, guiHeight, height);
+        return new Placed(cachedMeasured, cachedScale, new HudBox(x, y, width, height));
     }
 
     /**
+     * @param keyName    the name of the key that opens the move screen, for the hint in the header
      * @param columnRoom the height a column of groups may have, in the panel's own unscaled pixels
      */
-    private static Measured measure(Font font, TestPanel.Snapshot snapshot, int columnRoom) {
+    private static Measured measure(Font font, TestPanel.Snapshot snapshot, String keyName, int columnRoom) {
         List<TestPanel.Section> sections = snapshot.sections();
         List<Integer> heights = new ArrayList<>();
         for (TestPanel.Section section : sections) {
@@ -173,8 +199,7 @@ public final class TestPanelHud {
 
         // Translatable, so a language file can rename them. The texts are in lang/en_us.json.
         Component title = Component.translatable("hud.epicfight_sorcery.test_panel.title");
-        // getTranslatedKeyMessage is the key's name as the Controls screen shows it, so the hint is right after a rebind.
-        Component hint = Component.translatable("hud.epicfight_sorcery.test_panel.hint", TestUiKeys.MOVE_HUD.getTranslatedKeyMessage());
+        Component hint = Component.translatable("hud.epicfight_sorcery.test_panel.hint", keyName);
         contentWidth = Math.max(contentWidth, Math.max(font.width(title), font.width(hint)));
 
         int width = contentWidth + 2 * PADDING;

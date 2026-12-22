@@ -57,7 +57,10 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery feat grant &lt;id&gt; [player]                grants a feat of the registry: toast, "!", and its step or stage opens
  * /sorcery feat revoke &lt;id&gt; [player]               takes a feat back; what it opened stays open
  * /sorcery cestep unlock &lt;step&gt; [player]          opens one CE step without its feat, for testing
+ * /sorcery debug on [player]                      debug mode: the test panel with the mod's values on the HUD
+ * /sorcery debug off [player]                     no test panel
  * /sorcery debug fill [player]                    recognisable test values in every field
+ * /sorcery debug hits [player]                    a chat line for every melee hit, on or off
  * /sorcery debug guard [player]                   can the player block now, and will CE Guard pay; chat lines on
  * /sorcery debug guard off [player]               chat lines off
  * /sorcery reset [player]                         back to a brand new player

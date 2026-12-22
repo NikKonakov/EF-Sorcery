@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
@@ -48,8 +49,10 @@ public final class TestUiClient {
             }
             if (TestPanelHud.isOn(minecraft)) {
                 minecraft.setScreen(new HudMoveScreen());
-            } else {
+            } else if (!FMLEnvironment.production) {
                 // The test UI belongs to debug mode. "true" puts the line above the hotbar instead of into the chat.
+                // Only in the development run: a player of the built jar cannot use the command the
+                // line names, so for them the key does nothing at all.
                 minecraft.player.displayClientMessage(Component.translatable("message.epicfight_sorcery.move_hud_needs_debug"), true);
             }
         }
