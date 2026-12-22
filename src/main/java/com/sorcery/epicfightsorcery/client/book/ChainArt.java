@@ -66,10 +66,8 @@ final class ChainArt {
     private static final int OPEN = 4;
 
     private static final int SPARKS = 8;
-    private static final int SPARKS_LAST = 320;
 
-    /** @param since as for {@link ChainMotion#at}; only the sparks of the snap need it here */
-    static void draw(Canvas canvas, int left, int top, int width, int height, ChainMotion motion, long since) {
+    static void draw(Canvas canvas, int left, int top, int width, int height, ChainMotion motion) {
         Canvas card = (x0, y0, x1, y1, color) -> {
             int fromX = Math.max(x0, left);
             int fromY = Math.max(y0, top);
@@ -85,26 +83,38 @@ final class ChainArt {
         // The upper chain comes in from both sides as well, and meets in the middle.
         for (int link = half / LINK + 1; link >= 0; link--) {
             double away = link * LINK;
-            double upper = top + UPPER_Y + motion.slack() * 0.25 * hang(away / half);
-            drawLink(card, link, middle - away - outside, upper);
-            drawLink(card, link, middle + away + outside, upper);
+            double upper = top + UPPER_Y + motion.slack() * 0.25 * hang(away / half) + fallen(motion, away / half);
+            double apart = outside + flung(motion, link);
+            drawLink(card, link, middle - away - apart, upper);
+            drawLink(card, link, middle + away + apart, upper);
         }
-        double pull = Math.sin(Math.toRadians(motion.angle())) * 7.0;
+        // The chain goes along with a swing, but not with a padlock that has come off it.
+        double pull = motion.shut() ? Math.sin(Math.toRadians(motion.angle())) * 7.0 : 0.0;
         for (int link = half / LINK + 1; link >= 0; link--) {
             double away = link * LINK;
             double follow = pull * Math.max(0.0, 1.0 - away / FOLLOWS);
-            double lower = top + height - LOWER_Y + (SAG + motion.slack()) * hang(away / half);
-            drawLink(card, link, middle - away - outside + follow, lower);
-            drawLink(card, link, middle + away + outside + follow, lower);
+            double lower = top + height - LOWER_Y + (SAG + motion.slack()) * hang(away / half) + fallen(motion, away / half);
+            double apart = outside + flung(motion, link);
+            drawLink(card, link, middle - away - apart + follow, lower);
+            drawLink(card, link, middle + away + apart + follow, lower);
         }
         if (motion.shown()) {
             double hook = top + height - LOWER_Y + SAG + motion.slack() - 1.0;
             drawLock(card, middle + pull, hook - motion.drop(), motion);
         }
-        long snapped = since - ChainMotion.SNAPS_SHUT;
-        if (snapped >= 0 && snapped < SPARKS_LAST) {
-            drawSparks(card, middle, top + height - LOWER_Y + 12, snapped / (double) SPARKS_LAST);
+        if (motion.sparks() >= 0.0) {
+            drawSparks(card, middle, top + height - LOWER_Y + 12, motion.sparks());
         }
+    }
+
+    /** How far a link of a torn chain has fallen. The links in the middle, where it snapped, go first. */
+    private static double fallen(ChainMotion motion, double way) {
+        return ChainMotion.FALL * motion.torn() * motion.torn() * (1.3 - 0.6 * Math.min(1.0, way));
+    }
+
+    /** How far a link of a torn chain has flown to its side. */
+    private static double flung(ChainMotion motion, int link) {
+        return link == 0 ? 0.0 : 30.0 * motion.torn();
     }
 
     /** How deep a hanging chain is at a part of the way from its middle, 1, to its end, 0. */
@@ -145,14 +155,15 @@ final class ChainArt {
         double sin = Math.sin(turn);
         int open = motion.shut() ? 0 : OPEN;
         int x0 = (int) Math.floor(hookX);
-        int y0 = (int) Math.floor(hookY);
+        int y0 = (int) Math.round(hookY);
         for (int i = -OPEN - 2; i <= LOCK_HEIGHT + 2; i++) {
             int dy = i;
             drawRow(canvas, x0 - LOCK_WIDTH, y0 + dy, 2 * LOCK_WIDTH + 1, at -> {
                 // For each pixel of the screen: which pixel of the drawing is there?
+                // Asked for the middle of the pixel, so that a very small turn changes nothing.
                 int dx = at - LOCK_WIDTH;
-                double column = dx * cos - dy * sin + LOCK_WIDTH / 2.0;
-                double row = dx * sin + dy * cos;
+                double column = dx * cos - (dy + 0.5) * sin + LOCK_WIDTH / 2.0;
+                double row = dx * sin + (dy + 0.5) * cos;
                 return lockColor((int) Math.floor(column), (int) Math.floor(row), open);
             });
         }

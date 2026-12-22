@@ -1,5 +1,7 @@
 package com.sorcery.epicfightsorcery.client.book;
 
+import com.sorcery.epicfightsorcery.data.SorceryPath;
+
 /**
  * The book's colours as 0xAARRGGBB, taken from the purple and gold of the
  * tab sprites. They are looks, not balance, so they are constants and not config.
@@ -29,6 +31,15 @@ final class BookColors {
     /** The two numbers under the fire: the violet and the blue of the HUD bars, lighter, because this is text. */
     static final int CURSED_ENERGY = 0xFFB79CFF;
     static final int FOCUS = 0xFF6FB2FF;
+
+    /** Each path has its colour: warm for Human, violet for Sorcerer, cold for Heavenly Restriction. */
+    static int of(SorceryPath path) {
+        return switch (path) {
+            case HUMAN -> 0xFFF0B45A;
+            case SORCERER -> 0xFFA97BFF;
+            case HEAVENLY_RESTRICTION -> 0xFF6FB6F2;
+        };
+    }
 
     /** Behind a hint: not see-through. */
     static final int HINT = 0xFF0C0914;

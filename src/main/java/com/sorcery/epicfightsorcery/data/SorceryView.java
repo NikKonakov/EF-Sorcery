@@ -24,7 +24,7 @@ import net.minecraft.resources.ResourceLocation;
  *                       they see, because it decides which moves Epic Fight shows
  * @param styleStep      the step on the style ladder (Lag, Echo, Rhythm, Mastery)
  * @param progress       only for your own player: CE steps, feats, the relic flag, the path
- *                       choice flag and the "unseen progress" flag. Empty for other players.
+ *                       choice flag and the two flags of the book. Empty for other players.
  */
 public record SorceryView(SorceryPath path, float cursedEnergy, float focus, TechniqueStage techniqueStage,
                           boolean divergentFist, FightingStyle fightingStyle, StyleStep styleStep,
@@ -65,15 +65,16 @@ public record SorceryView(SorceryPath path, float cursedEnergy, float focus, Tec
      * @param relicEaten true once the player has eaten a Cursed Relic
      * @param pathChosen true once the player has used the book's one-time path choice
      * @param unseenProgress true while the book has progress the player has not looked at (the "!" icon)
+     * @param awakeningUnseen true from the awakening until the book is opened, which then shows it once
      * @param style      the numbers of the style ladder's next goal
      */
     public record Progress(Set<CeStep> ceSteps, Set<ResourceLocation> feats, boolean relicEaten, boolean pathChosen,
-                           boolean unseenProgress, Style style) {
+                           boolean unseenProgress, boolean awakeningUnseen, Style style) {
 
         /** Progress with no numbers of the style ladder, for code and tests that do not care about it. */
         public Progress(Set<CeStep> ceSteps, Set<ResourceLocation> feats, boolean relicEaten, boolean pathChosen,
                         boolean unseenProgress) {
-            this(ceSteps, feats, relicEaten, pathChosen, unseenProgress, Style.NONE);
+            this(ceSteps, feats, relicEaten, pathChosen, unseenProgress, false, Style.NONE);
         }
         /** Copies both sets, so a later change to the server data cannot change a view that was already built. */
         public Progress {

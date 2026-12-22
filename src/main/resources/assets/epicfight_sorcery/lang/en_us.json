@@ -64,7 +64,6 @@
   "book.epicfight_sorcery.path.heavenly_restriction.desc": "A third path. Not playable in this version.",
   "book.epicfight_sorcery.path.mark.selected": "Selected",
   "book.epicfight_sorcery.path.mark.current": "Your path",
-  "book.epicfight_sorcery.path.mark.locked": "Locked",
   "book.epicfight_sorcery.path.confirm": "Confirm: %s",
   "book.epicfight_sorcery.path.hint.pick": "Pick a card. You choose once. If you never choose, you stay Human.",
   "book.epicfight_sorcery.path.hint.confirm": "You choose once. The cards cannot be used again after this.",

@@ -27,6 +27,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param feats      every feat the book lists, done or not, in display order
  * @param hasNew     true while there is progress the player has not looked at;
  *                   it shows the "!" icon
+ * @param awakeningUnseen true from the awakening until the book is opened the first time after it
  */
 public record BookState(
         SorceryPath path,
@@ -34,12 +35,13 @@ public record BookState(
         Set<CeStep> ceSteps,
         StyleProgress style,
         List<BookFeat> feats,
-        boolean hasNew
+        boolean hasNew,
+        boolean awakeningUnseen
 ) {
 
     /** What a client shows before the server has sent anything. */
     public static final BookState EMPTY =
-            new BookState(SorceryPath.HUMAN, false, Set.of(), StyleProgress.EMPTY, List.of(), false);
+            new BookState(SorceryPath.HUMAN, false, Set.of(), StyleProgress.EMPTY, List.of(), false, false);
 
     public BookState {
         // Defensive copies, so a snapshot can never change after it was made.
@@ -60,6 +62,7 @@ public record BookState(
         Set<ResourceLocation> doneFeats = Set.of();
         boolean pathChosen = false;
         boolean hasNew = false;
+        boolean awakeningUnseen = false;
         // Another player's view has no progress part: their book would show the first step and no numbers.
         StyleProgress style = StyleProgress.EMPTY;
         if (view.progress().isPresent()) {
@@ -68,6 +71,7 @@ public record BookState(
             doneFeats = progress.feats();
             pathChosen = progress.pathChosen();
             hasNew = progress.unseenProgress();
+            awakeningUnseen = progress.awakeningUnseen();
             // The step, and the numbers of the next goal only: the server sends no others
             // (data/SorceryPlayers). A step's place in the StyleStep enum is its place on StylePage.LADDER.
             SorceryView.Style numbers = progress.style();
@@ -83,7 +87,7 @@ public record BookState(
                 feats.add(new BookFeat(feat.id(), doneFeats.contains(feat.id())));
             }
         }
-        return new BookState(view.path(), pathChosen, steps, style, feats, hasNew);
+        return new BookState(view.path(), pathChosen, steps, style, feats, hasNew, awakeningUnseen);
     }
 
     public boolean isSorcerer() {

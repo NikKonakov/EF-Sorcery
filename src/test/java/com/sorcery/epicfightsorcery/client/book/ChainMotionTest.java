@@ -64,7 +64,9 @@ class ChainMotionTest {
         assertEquals(0.0, last.slack(), 0.01);
         assertEquals(0.0, last.angle(), 0.01);
         assertEquals(0.0, last.drop());
-        assertEquals(ChainMotion.at(1, ChainMotion.CLOSED, 777), ChainMotion.at(1, ChainMotion.LONG_AGO, 777));
+
+        ChainMotion rest = ChainMotion.at(0, ChainMotion.CLOSED, 0);
+        assertEquals(rest, new ChainMotion(1.0, 0.0, 0.0, true, true, 0.0, 0.0, ChainMotion.NO_SPARKS));
     }
 
     @Test
@@ -109,5 +111,38 @@ class ChainMotionTest {
                 before = now;
             }
         }
+    }
+
+    /** The closing can end at any moment of the clock, also when a swing would be under way. */
+    @Test
+    void aPadlockThatHasJustSnappedShutRestsFirst() {
+        for (int card = 0; card < CARDS; card++) {
+            for (long closedAt = 0; closedAt < 60_000; closedAt += 170) {
+                for (int after = 0; after < ChainMotion.SHORTEST_PAUSE; after += 50) {
+                    double angle = ChainMotion.at(card, ChainMotion.CLOSED + after, closedAt + after).angle();
+                    assertEquals(0.0, angle, "card " + card + " swings " + after + " after it closed at " + closedAt);
+                }
+                double before = 0.0;
+                for (int after = ChainMotion.SHORTEST_PAUSE; after < 15_000; after += 10) {
+                    double now = ChainMotion.at(card, ChainMotion.CLOSED + after, closedAt + after).angle();
+                    assertTrue(Math.abs(now - before) < 1.5, "a jump " + after + " after it closed at " + closedAt);
+                    before = now;
+                }
+            }
+        }
+    }
+
+    @Test
+    void thePadlockSpringsOpenThenTheChainSnaps() {
+        ChainMotion shaking = ChainMotion.breaking(ChainMotion.SPRINGS_OPEN - 1);
+        assertTrue(shaking.shut() && shaking.torn() == 0.0);
+
+        ChainMotion open = ChainMotion.breaking(ChainMotion.SPRINGS_OPEN + 60);
+        assertFalse(open.shut());
+        assertTrue(open.drop() < 0.0, "an open padlock falls");
+        assertEquals(0.0, open.torn(), "the chain is still whole");
+
+        assertTrue(ChainMotion.breaking(ChainMotion.CHAIN_SNAPS + 1).torn() > 0.0);
+        assertEquals(ChainMotion.NO_SPARKS, ChainMotion.breaking(ChainMotion.BROKEN).sparks());
     }
 }

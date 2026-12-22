@@ -30,7 +30,7 @@ import net.minecraft.resources.ResourceLocation;
  * <ul>
  *   <li><b>Progress</b> (path, path choice, cursed energy, relic, CE steps, the step on the style
  *       ladder with its counter and combat time, the old technique stage, feats, the book's
- *       "unseen progress" flag) is permanent: it survives death.</li>
+ *       "unseen progress" and "awakening unseen" flags) is permanent: it survives death.</li>
  *   <li><b>Meters</b> (Focus, Flow, Spark, Zone) are lost on death, see {@link #clearOnDeath}.</li>
  * </ul>
  * Both groups are saved with the player, so logging out and back in changes nothing.
@@ -64,6 +64,8 @@ public final class SorceryData {
     private final EnumMap<StyleStep, Integer> styleCombatTicks = new EnumMap<>(StyleStep.class);
     /** Starts as true: a new player has not looked at the book yet, and the "!" icon tells them it exists. */
     private boolean unseenProgress = true;
+    /** True from the awakening until the book is opened: the book then shows once how the path changes. */
+    private boolean awakeningUnseen;
 
     // ---- Meters: cleared on death ----
     private float focus;
@@ -85,7 +87,7 @@ public final class SorceryData {
      */
     private SorceryData(SorceryPath path, boolean pathChosen, float cursedEnergy, boolean relicEaten, List<String> ceStepIds,
                         TechniqueStage techniqueStage, List<String> featIds, Map<String, Integer> combatTicksByStageId,
-                        boolean unseenProgress, SavedFocus savedFocus, float flow, float spark, int zoneTicksLeft, int zoneChains,
+                        SavedBook savedBook, SavedFocus savedFocus, float flow, float spark, int zoneTicksLeft, int zoneChains,
                         int techniqueKills, SavedStyle savedStyle) {
         this.path = path;
         this.pathChosen = pathChosen;
@@ -109,7 +111,8 @@ public final class SorceryData {
                 this.combatTicks.put(stage.get(), ticks);
             }
         });
-        this.unseenProgress = unseenProgress;
+        this.unseenProgress = savedBook.unseenProgress();
+        this.awakeningUnseen = savedBook.awakeningUnseen();
         // A save written before the meter was renamed holds the value under "buffer", see FOCUS_FIELDS.
         this.focus = fraction(savedFocus.value());
         this.flow = fraction(flow);
@@ -175,6 +178,15 @@ public final class SorceryData {
         MAYBE_FLOAT.lenientOptionalFieldOf("buffer", Optional.<Float>empty()).forGetter(SavedFocus::savedAsBuffer)
     ).apply(instance, SavedFocus::new));
 
+    /** The two flags of the book as one entry of {@link #CODEC}, for the same reason as {@link #FOCUS_FIELDS}. */
+    private record SavedBook(boolean unseenProgress, boolean awakeningUnseen) {
+    }
+
+    private static final MapCodec<SavedBook> BOOK_FIELDS = RecordCodecBuilder.mapCodec(instance -> instance.group(
+        Codec.BOOL.lenientOptionalFieldOf("unseen_progress", true).forGetter(SavedBook::unseenProgress),
+        Codec.BOOL.lenientOptionalFieldOf("awakening_unseen", false).forGetter(SavedBook::awakeningUnseen)
+    ).apply(instance, SavedBook::new));
+
     /** A text that may be missing from the save, like {@link #MAYBE_FLOAT}. */
     private static final Codec<Optional<String>> MAYBE_TEXT = Codec.STRING.xmap(Optional::of, value -> value.orElse(""));
 
@@ -227,7 +239,7 @@ public final class SorceryData {
         STAGE_CODEC.lenientOptionalFieldOf("technique_stage", TechniqueStage.NONE).forGetter(data -> data.techniqueStage),
         Codec.STRING.listOf().lenientOptionalFieldOf("feats", List.of()).forGetter(SorceryData::featIds),
         Codec.unboundedMap(Codec.STRING, Codec.INT).lenientOptionalFieldOf("combat_ticks", Map.of()).forGetter(SorceryData::combatTicksByStageId),
-        Codec.BOOL.lenientOptionalFieldOf("unseen_progress", true).forGetter(data -> data.unseenProgress),
+        BOOK_FIELDS.forGetter(data -> new SavedBook(data.unseenProgress, data.awakeningUnseen)),
         FOCUS_FIELDS.forGetter(data -> new SavedFocus(Optional.of(data.focus), Optional.empty())),
         Codec.FLOAT.lenientOptionalFieldOf("flow", 0.0F).forGetter(data -> data.flow),
         Codec.FLOAT.lenientOptionalFieldOf("spark", 0.0F).forGetter(data -> data.spark),
@@ -311,6 +323,10 @@ public final class SorceryData {
      * sorcerer} all call this, so "awakened" means the same thing everywhere.
      */
     public void awaken() {
+        if (!isSorcerer()) {
+            awakeningUnseen = true;
+            progressDirty = true;
+        }
         setPath(SorceryPath.SORCERER);
         unlockCeStep(CeStep.REINFORCEMENT);
     }
@@ -562,10 +578,16 @@ public final class SorceryData {
         return unseenProgress;
     }
 
+    /** True from the awakening until the book is opened, which then shows it once. */
+    public boolean isAwakeningUnseen() {
+        return awakeningUnseen;
+    }
+
     /** The player has looked at the book: nothing in it is new any more. */
     public void markBookSeen() {
-        if (unseenProgress) {
+        if (unseenProgress || awakeningUnseen) {
             unseenProgress = false;
+            awakeningUnseen = false;
             progressDirty = true;
         }
     }
@@ -659,6 +681,7 @@ public final class SorceryData {
         styleCount = 0;
         styleCombatTicks.clear();
         unseenProgress = true;
+        awakeningUnseen = false;
         focus = 0.0F;
         flow = 0.0F;
         spark = 0.0F;
@@ -692,6 +715,7 @@ public final class SorceryData {
         setStyleCombatTicks(StyleStep.RHYTHM, 9 * TICKS_PER_MINUTE);
         // A new player starts with "unseen progress" set, so the recognisable test value is "seen".
         markBookSeen();
+        awakeningUnseen = true;
         setFocus(0.75F);
         setFlow(0.5F);
         setSpark(0.25F);
@@ -712,7 +736,7 @@ public final class SorceryData {
         return viewDirty;
     }
 
-    /** True when the part only the player's own client gets (CE steps, feats, relic, path choice, the book's "unseen progress" flag, the numbers of the style ladder) has changed. */
+    /** True when the part only the player's own client gets (CE steps, feats, relic, path choice, the two flags of the book, the numbers of the style ladder) has changed. */
     public boolean needsProgressSync() {
         return progressDirty;
     }
@@ -750,7 +774,8 @@ public final class SorceryData {
             // place in the view, so a client cannot be told by accident.
             SorceryView.Style style = new SorceryView.Style(styleCount, styleGoal,
                 getStyleCombatTicks(styleStep) / TICKS_PER_MINUTE, styleMinutesGoal, showAllStyleGoals);
-            progress = Optional.of(new SorceryView.Progress(ceSteps, feats, relicEaten, pathChosen, unseenProgress, style));
+            progress = Optional.of(new SorceryView.Progress(ceSteps, feats, relicEaten, pathChosen, unseenProgress,
+                awakeningUnseen, style));
         }
         return new SorceryView(path, cursedEnergy, focus, techniqueStage, usesDivergentFist(), fightingStyle, styleStep, progress);
     }

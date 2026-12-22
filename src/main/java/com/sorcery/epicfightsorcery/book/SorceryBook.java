@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -28,6 +29,9 @@ public final class SorceryBook {
     public static void init(IEventBus modEventBus) {
         // Mod bus: events about setting the mod up.
         modEventBus.addListener(BookNetwork::register);
+        // The "!" flag has its row in the panel's group "Player".
+        TestPanelSources.register((player, panel) -> panel.section("Book")
+                .row("Awakening not shown yet", SorceryPlayers.get(player).isAwakeningUnseen() ? "yes" : "no"));
     }
 
     /** A client asked to take a path. The client's word is never trusted: check, then store. */

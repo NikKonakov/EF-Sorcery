@@ -154,6 +154,23 @@ class BookStateTest {
         assertFalse(bookOf(data).hasNew());
     }
 
+    /** The book shows the awakening once: at the first opening after it, whatever else has happened by then. */
+    @Test
+    void theAwakeningIsNewUntilTheBookIsOpened() {
+        SorceryData data = new SorceryData();
+        data.setPathChosen(true); // chose Human, and ate a relic later
+        assertFalse(bookOf(data).awakeningUnseen());
+
+        data.awaken();
+        data.grantFeat(CE_GUARD_FEAT);
+        assertTrue(bookOf(data).awakeningUnseen());
+
+        data.markBookSeen();
+        data.grantFeat(Feats.SPARK.id());
+        data.awaken(); // nothing changes for a player who is a Sorcerer already
+        assertFalse(bookOf(data).awakeningUnseen());
+    }
+
     @Test
     void whatOtherPlayersGetCarriesNoProgress() {
         SorceryData data = new SorceryData();
@@ -172,7 +189,7 @@ class BookStateTest {
     @Test
     void aSnapshotDoesNotChangeWhenTheSetItWasBuiltFromChanges() {
         Set<CeStep> steps = EnumSet.of(CeStep.REINFORCEMENT);
-        BookState book = new BookState(SorceryPath.SORCERER, true, steps, StyleProgress.EMPTY, List.of(), false);
+        BookState book = new BookState(SorceryPath.SORCERER, true, steps, StyleProgress.EMPTY, List.of(), false, false);
 
         steps.add(CeStep.CE_GUARD);
 

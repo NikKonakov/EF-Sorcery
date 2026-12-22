@@ -1,16 +1,14 @@
 package com.sorcery.epicfightsorcery.client.book;
 
 import java.util.List;
-import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 
 import com.sorcery.epicfightsorcery.book.BookText;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
-import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -36,21 +34,21 @@ final class PathCardButton extends AbstractButton {
     private static final int PADDING = 4;
     /** At most this many lines of description fit above the bottom line. */
     private static final int MAX_DESCRIPTION_LINES = 7;
-    /** On a closed card the lower chain takes the room of the last line. */
+    /** On a closed card the lower chain takes the room of the last line. The Sorcerer's English text just fits. */
     static final int MAX_LINES_ON_A_CLOSED_CARD = 6;
 
     private final SorceryPath path;
     private final Mark mark;
-    /** Milliseconds since the card began to close; only a closed card asks. */
-    private final LongSupplier sinceClosed;
+    /** The chain on the card at this moment, or null when there is none. */
+    private final Supplier<ChainMotion> chain;
     private final Runnable action;
 
-    PathCardButton(int x, int y, int width, int height, SorceryPath path, Mark mark, LongSupplier sinceClosed,
+    PathCardButton(int x, int y, int width, int height, SorceryPath path, Mark mark, Supplier<ChainMotion> chain,
                    Runnable action) {
         super(x, y, width, height, Component.translatable(BookText.nameKey(path)));
         this.path = path;
         this.mark = mark;
-        this.sinceClosed = sinceClosed;
+        this.chain = chain;
         this.action = action;
     }
 
@@ -69,17 +67,11 @@ final class PathCardButton extends AbstractButton {
         int centerX = x + this.getWidth() / 2;
         int textWidth = this.getWidth() - 2 * PADDING;
 
-        long since = this.mark == Mark.CLOSED ? this.sinceClosed.getAsLong() : 0L;
-        ChainMotion chain = this.mark == Mark.CLOSED
-                ? ChainMotion.at(this.path.ordinal(), since, Util.getMillis()) : null;
-        // The card goes dark when the padlock snaps shut, not before.
+        ChainMotion chain = this.chain.get();
+        // The card is dark only while the padlock is shut.
         boolean shut = chain != null && chain.shut();
 
-        int border = switch (this.mark) {
-            case SELECTED -> BookColors.GOLD;
-            case CURRENT -> BookColors.GREEN;
-            default -> BookColors.BOX_BORDER;
-        };
+        int border = shut ? BookColors.BOX_BORDER : this.signColor();
         int inside = shut ? BookColors.BOX_LOCKED
                 : this.active && this.isHoveredOrFocused() ? BookColors.BOX_HOVER : BookColors.BOX;
         graphics.fill(x, y, right, bottom, border);
@@ -106,31 +98,32 @@ final class PathCardButton extends AbstractButton {
             lineY += font.lineHeight;
         }
 
-        if (chain != null) {
-            graphics.drawManaged(() -> ChainArt.draw(graphics::fill, x, y, this.getWidth(), this.getHeight(), chain, since));
-            return;
-        }
-
-        // Bottom line: what this card is right now.
+        // Bottom line: what this card is right now. On a closed card the padlock says it.
         Component status = switch (this.mark) {
             case SELECTED -> Component.translatable("book.epicfight_sorcery.path.mark.selected");
             case CURRENT -> Component.translatable("book.epicfight_sorcery.path.mark.current");
             case NONE, CLOSED -> Component.empty();
         };
-        int statusColor = switch (this.mark) {
+        if (!shut) {
+            graphics.drawString(font, status, centerX - font.width(status) / 2, bottom - font.lineHeight - 3,
+                    this.signColor(), false);
+        }
+        if (chain != null) {
+            graphics.drawManaged(() -> ChainArt.draw(graphics::fill, x, y, this.getWidth(), this.getHeight(), chain));
+        }
+    }
+
+    /** The colour of the frame and the bottom line: gold for a card that is picked, the path's own for your path. */
+    private int signColor() {
+        return switch (this.mark) {
             case SELECTED -> BookColors.GOLD;
-            case CURRENT -> BookColors.GREEN;
-            default -> BookColors.TEXT_DIM;
+            case CURRENT -> BookColors.of(this.path);
+            case NONE, CLOSED -> BookColors.BOX_BORDER;
         };
-        graphics.drawString(font, status, centerX - font.width(status) / 2, bottom - font.lineHeight - 3,
-                statusColor, false);
     }
 
     @Override
     protected void updateWidgetNarration(NarrationElementOutput output) {
         this.defaultButtonNarrationText(output);
-        if (this.mark == Mark.CLOSED) {
-            output.add(NarratedElementType.HINT, Component.translatable("book.epicfight_sorcery.path.mark.locked"));
-        }
     }
 }
