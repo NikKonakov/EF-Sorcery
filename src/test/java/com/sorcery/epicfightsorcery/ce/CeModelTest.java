@@ -559,8 +559,9 @@ class CeModelTest {
     // =====================================================================
 
     @Test
-    void aFistHitWithAFullFocusAddsTheFullChargedDamage() {
-        // A bare fist deals only a few points of damage, so the charge is added, not multiplied: +6.
+    void aHitWithAFullFocusAddsTheFullChargedDamage() {
+        // The base number of a charged hit, before the weapon's share: +6. Since Dec 22 a fist
+        // adds none of it to the punch (CeModel.chargedHit); a weapon still does.
         assertEquals(6.0F, CeModel.chargedHitDamage(1.0F, 1.0F, DEFAULTS), CLOSE);
     }
 

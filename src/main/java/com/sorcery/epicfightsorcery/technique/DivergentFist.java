@@ -298,7 +298,7 @@ public final class DivergentFist {
         }
         ARMED.remove(player);
 
-        if (!(damage > 0.0F) || !target.isAlive()) {
+        if (!DivergentFistRules.impactCanFollow(damage, target.isAlive())) {
             // No second impact can follow: the punch took nothing, or it finished the target by
             // itself. The Focus it took would be burnt for nothing, so it goes back (the same
             // reason as for a punch that does not fire; roadmap question 83).
@@ -338,8 +338,10 @@ public final class DivergentFist {
         long now = player.level().getGameTime();
         Armed armed = ARMED.get(player);
         if (armed != null && armed.gameTime() < now) {
-            // The punch that fired the technique never landed: the target blocked it, or could
-            // not be hurt at that moment. No impact follows, so the Focus goes back.
+            // The punch that fired the technique never landed. A defence only: as Epic Fight and
+            // NeoForge order their events today, a hit that is blocked or cancelled never gets as
+            // far as taking the Focus, so nothing should be left here. If something is, no
+            // impact follows and the Focus goes back.
             ARMED.remove(player);
             giveFocusBack(player, armed.focusSpent());
             FightLog.add(player, FightLogText.techniqueNoImpact(false),
@@ -366,7 +368,24 @@ public final class DivergentFist {
             WAITING.remove(player);
         }
         for (Pending pending : due) {
-            strike(player, pending.target(), pending.stage(), pending.focusSpent(), gameTime - pending.punchedAt());
+            LivingEntity target = pending.target();
+            boolean targetInReach = target.isAlive() && target.level() == player.level();
+            switch (DivergentFistRules.whenDue(player.isAlive(), targetInReach)) {
+                case STRIKE -> strike(player, target, pending.stage(), pending.focusSpent(), gameTime - pending.punchedAt());
+                case FOCUS_BACK -> {
+                    // Another punch of the combo, or anything else, finished the target during
+                    // the wait. The Focus was not used, so it goes back (roadmap question 85).
+                    giveFocusBack(player, pending.focusSpent());
+                    // "true" puts the line above the hotbar instead of into the chat.
+                    player.displayClientMessage(
+                        Component.translatable("message.epicfight_sorcery.divergent_fist.lost_kept"), true);
+                    FightLog.add(player, FightLogText.secondImpactLost(true),
+                        "The target died or left before the impact. Focus given back: "
+                            + DivergentFistText.percent(pending.focusSpent()) + "%.");
+                }
+                case LOST -> FightLog.add(player, FightLogText.secondImpactLost(false),
+                    "The player died before the impact.");
+            }
         }
         return due.size();
     }
@@ -395,7 +414,7 @@ public final class DivergentFist {
     private static Impact strike(ServerPlayer player, LivingEntity target, TechniqueStage stage, float focusSpent,
                                  long ticksSincePunch) {
         if (!player.isAlive() || !target.isAlive() || target.level() != player.level()) {
-            FightLog.add(player, FightLogText.secondImpactLost(), "The target is gone, or the player died.");
+            FightLog.add(player, FightLogText.secondImpactLost(false), "The target is gone, or the player died.");
             return Impact.MISSED;
         }
         DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
@@ -455,7 +474,7 @@ public final class DivergentFist {
         // hurt() also answers "yes" when the target took the hit and lost nothing: full resistance,
         // or another mod that sets the damage to 0. Such an impact did not land and must not stun.
         boolean landed = DivergentFistRules.impactLanded(damage, hurtAccepted, dealt, killed);
-        boolean stunned = landed && !killed && !targetDown && stun(target, tuning.stunSeconds());
+        boolean stunned = DivergentFistRules.impactStuns(landed, killed, targetDown) && stun(target, tuning.stunSeconds());
         if (landed) {
             standInEffects(player, target);
         }
@@ -507,7 +526,7 @@ public final class DivergentFist {
             return;
         }
         SorceryData data = SorceryPlayers.get(player);
-        data.setFocus(Math.min(1.0F, data.getFocus() + share));
+        data.setFocus(DivergentFistRules.focusGivenBack(data.getFocus(), share));
         FocusCharge.heldFromNow(player);
     }
 

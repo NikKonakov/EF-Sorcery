@@ -48,6 +48,8 @@ class FightLogTextTest {
         assertEquals("Divergent Fist did not fire: Focus 50%, needs 90%", FightLogText.techniqueFocusTooLow(0.5F, 0.9F));
         assertEquals("Divergent Fist: the punch killed the target, Focus kept", FightLogText.techniqueNoImpact(true));
         assertEquals("Divergent Fist: the punch dealt no damage, Focus kept", FightLogText.techniqueNoImpact(false));
+        assertEquals("Second impact lost: the target is gone, Focus kept", FightLogText.secondImpactLost(true));
+        assertEquals("Second impact lost: the target is gone, or you died", FightLogText.secondImpactLost(false));
     }
 
     @Test

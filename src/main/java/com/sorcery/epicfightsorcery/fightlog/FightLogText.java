@@ -94,9 +94,15 @@ public final class FightLogText {
             : "Divergent Fist: the punch dealt no damage, Focus kept";
     }
 
-    /** The second impact could not be delivered: the target is gone, or the player died. */
-    public static String secondImpactLost() {
-        return "Second impact lost: the target is gone, or you died";
+    /**
+     * The second impact could not be delivered.
+     *
+     * @param focusKept the target died or left during the wait and the Focus went back; false
+     *                  when nothing came back (the player died, or it is not known which)
+     */
+    public static String secondImpactLost(boolean focusKept) {
+        return focusKept ? "Second impact lost: the target is gone, Focus kept"
+            : "Second impact lost: the target is gone, or you died";
     }
 
     /**

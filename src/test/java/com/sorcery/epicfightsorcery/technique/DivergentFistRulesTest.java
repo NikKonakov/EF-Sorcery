@@ -317,6 +317,48 @@ class DivergentFistRulesTest {
     }
 
     @Test
+    void noSecondImpactFollowsAPunchThatTookNothingOrKilled() {
+        assertTrue(DivergentFistRules.impactCanFollow(3.0F, true));
+        // The punch took nothing.
+        assertFalse(DivergentFistRules.impactCanFollow(0.0F, true));
+        assertFalse(DivergentFistRules.impactCanFollow(Float.NaN, true));
+        // The punch finished the target by itself.
+        assertFalse(DivergentFistRules.impactCanFollow(3.0F, false));
+    }
+
+    @Test
+    void aDueImpactStrikesOrGivesTheFocusBackOrIsLost() {
+        assertEquals(DivergentFistRules.Due.STRIKE, DivergentFistRules.whenDue(true, true));
+        // The target died or left during the wait: the Focus was not used, so it goes back.
+        assertEquals(DivergentFistRules.Due.FOCUS_BACK, DivergentFistRules.whenDue(true, false));
+        // The player died during the wait: nothing comes back, with or without a target.
+        assertEquals(DivergentFistRules.Due.LOST, DivergentFistRules.whenDue(false, true));
+        assertEquals(DivergentFistRules.Due.LOST, DivergentFistRules.whenDue(false, false));
+    }
+
+    @Test
+    void theSecondImpactDoesNotStunATargetThatLiesKnockedDown() {
+        assertTrue(DivergentFistRules.impactStuns(true, false, false));
+        // Knocked down by the charged dash punch: the flinch would get it up early.
+        assertFalse(DivergentFistRules.impactStuns(true, false, true));
+        // A dead target and an impact that did not land are never stunned.
+        assertFalse(DivergentFistRules.impactStuns(true, true, false));
+        assertFalse(DivergentFistRules.impactStuns(false, false, false));
+    }
+
+    @Test
+    void aShareGivenBackNeverLiftsTheFocusAboveFull() {
+        assertEquals(1.0F, DivergentFistRules.focusGivenBack(0.0F, 1.0F), CLOSE);
+        assertEquals(0.7F, DivergentFistRules.focusGivenBack(0.5F, 0.2F), CLOSE);
+        // The player charged again during the wait.
+        assertEquals(1.0F, DivergentFistRules.focusGivenBack(0.9F, 0.2F), CLOSE);
+        // Nothing to give back.
+        assertEquals(0.4F, DivergentFistRules.focusGivenBack(0.4F, 0.0F), CLOSE);
+        assertEquals(0.4F, DivergentFistRules.focusGivenBack(0.4F, -1.0F), CLOSE);
+        assertEquals(0.4F, DivergentFistRules.focusGivenBack(0.4F, Float.NaN), CLOSE);
+    }
+
+    @Test
     void heavyArmorWeakensTheSecondImpactLikeAllCursedEnergy() {
         // 0.3 is the strength of cursed energy in a full diamond set.
         assertEquals(1.8F, DivergentFistRules.impactDamage(TechniqueStage.SPARK, 1.0F, 0.3F, DEFAULTS), CLOSE);
