@@ -29,7 +29,7 @@ public final class EnergyBackdrop extends Backdrop {
     protected void drawEnergy(long millis) {
         double time = turn(millis, 60_000) * 2.0 * Math.PI;
         for (int x = 0; x < WIDTH; x += TONGUE_WIDTH) {
-            // Waves of different length that run at different speeds: the sum never looks the same.
+            // Waves of different length that run at different speeds: the sum repeats only once a minute.
             // Every speed is a whole number of turns a minute, so the flames do not jump when the clock wraps.
             double wave = Math.sin(x / 13.0 + time * 17.0) + Math.sin(x / 7.3 - time * 29.0) * 0.7
                     + Math.sin(x / 31.0 + time * 7.0) * 1.3;

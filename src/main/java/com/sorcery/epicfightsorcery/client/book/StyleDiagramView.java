@@ -68,15 +68,18 @@ final class StyleDiagramView {
 
     void draw(GuiGraphics graphics, int mouseX, int mouseY) {
         long now = Util.getMillis();
-        // Every fill is a picture of its own for the graphics card, unless they are collected first.
+        int hovered = this.nodeAt(mouseX, mouseY);
+        // Every fill is a draw call of its own for the graphics card, unless they are collected first.
         graphics.drawManaged(() -> {
             for (SpiralTree.Link link : this.tree.links()) {
                 this.drawLink(graphics, link, now);
             }
+            for (int i = 0; i < this.nodes.size(); i++) {
+                drawTile(graphics, this.nodes.get(i), this.tree.x(i), this.tree.y(i), i == hovered, now);
+            }
         });
-        int hovered = this.nodeAt(mouseX, mouseY);
         for (int i = 0; i < this.nodes.size(); i++) {
-            this.drawNode(graphics, this.nodes.get(i), this.tree.x(i), this.tree.y(i), i == hovered, now);
+            this.drawName(graphics, this.nodes.get(i), this.tree.x(i), this.tree.y(i));
         }
     }
 
@@ -116,7 +119,7 @@ final class StyleDiagramView {
         }
     }
 
-    private void drawNode(GuiGraphics graphics, StyleNode node, int x, int y, boolean hovered, long now) {
+    private static void drawTile(GuiGraphics graphics, StyleNode node, int x, int y, boolean hovered, long now) {
         boolean locked = node.state() == StyleNode.State.LOCKED;
         int color = colorOf(node.state());
         if (node.state() == StyleNode.State.NEXT) {
@@ -130,7 +133,9 @@ final class StyleDiagramView {
         tile(graphics, x, y, TILE - 1, hovered ? BookColors.BOX_HOVER : locked ? BookColors.BOX_LOCKED : BookColors.BOX);
         PixelIcon icon = PixelIcon.of(node.state());
         icon.draw(graphics, x - icon.width() / 2, y - icon.height() / 2, color);
+    }
 
+    private void drawName(GuiGraphics graphics, StyleNode node, int x, int y) {
         if (node.nameHidden()) {
             int width = MARKS_IN_A_NAME * MARK_STEP;
             this.drawMarks(graphics, x - width / 2 + 2, y + NAME_Y + 1, MARKS_IN_A_NAME, NODE_MARKS);
@@ -140,7 +145,8 @@ final class StyleDiagramView {
         int width = this.font.width(name);
         int left = x - width / 2;
         graphics.fill(left - 2, y + NAME_Y - 1, left + width + 1, y + NAME_Y + LINE_HEIGHT - 1, BookColors.PLATE);
-        graphics.drawString(this.font, name, left, y + NAME_Y, locked ? BookColors.TEXT_DIM : BookColors.TEXT, false);
+        graphics.drawString(this.font, name, left, y + NAME_Y,
+                node.state() == StyleNode.State.LOCKED ? BookColors.TEXT_DIM : BookColors.TEXT, false);
     }
 
     /** A square with its four corners cut off. {@code half} is from the middle to a side. */

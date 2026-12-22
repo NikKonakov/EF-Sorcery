@@ -7,7 +7,7 @@ package com.sorcery.epicfightsorcery.book;
  * StepBuilder.step("rhythm").after("echo").goal("clean_series").secret().build()
  * </pre>
  * {@link #after} is the line of the diagram that leads to the step. Two steps after the same one
- * make a fork; the diagram finds a place for both by itself. Before the first real fork is added,
+ * make a fork; how many the page has room for is said in {@code client/book/SpiralTree}. Before the first real fork is added,
  * {@link StyleProgress} must learn to hold progress for each step: today it is one number.
  * <p>
  * The words themselves are in {@code en_us.json}, under {@code style_step.<id>} and
