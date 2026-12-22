@@ -17,7 +17,7 @@
   "hud.epicfight_sorcery.test_panel.title": "Sorcery test panel",
   "hud.epicfight_sorcery.test_panel.hint": "%s: move, resize, hide",
   "ui.epicfight_sorcery.arrange.title": "Arrange the interface",
-  "ui.epicfight_sorcery.arrange.help": "Drag a framed part, or use its buttons.",
+  "ui.epicfight_sorcery.arrange.help": "Drag a part, or this title to move the list.",
   "ui.epicfight_sorcery.arrange.percent": "%s%%",
   "ui.epicfight_sorcery.arrange.smaller": "Smaller",
   "ui.epicfight_sorcery.arrange.larger": "Larger",

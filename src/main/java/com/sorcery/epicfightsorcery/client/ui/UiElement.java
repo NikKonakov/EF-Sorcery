@@ -70,9 +70,12 @@ public final class UiElement {
         if (this.made.ownPlacement != null) {
             return this.made.ownPlacement.size(screen);
         }
+        return this.fitted(this.inLimits(HudPositions.sizeOr(this.id(), 1.0F)), screen);
+    }
+
+    private float fitted(float wanted, UiSize screen) {
         UiSize designed = this.made.designedSize.apply(screen);
-        return HudSpots.fitSize(this.inLimits(HudPositions.sizeOr(this.id(), this.made.startSize)),
-            designed.width(), designed.height(), screen.width(), screen.height());
+        return HudSpots.fitSize(wanted, designed.width(), designed.height(), screen.width(), screen.height());
     }
 
     /** Where it is and how large, or null while it has nothing to draw on this screen. */
@@ -104,10 +107,18 @@ public final class UiElement {
 
     /** True when one more step changes the size, so the button for it does something. */
     boolean canStep(UiSize screen, boolean larger) {
+        if (!this.hasPlace()) {
+            return false;
+        }
         float current = this.size(screen);
+        float next = this.step(current, larger);
+        if (this.made.ownPlacement == null) {
+            // On a small screen the element may have no room to get larger.
+            next = this.fitted(next, screen);
+        }
         int now = HudSpots.sizePercent(current);
-        int next = HudSpots.sizePercent(this.step(current, larger));
-        return this.hasPlace() && (larger ? next > now : next < now);
+        int then = HudSpots.sizePercent(next);
+        return larger ? then > now : then < now;
     }
 
     private float inLimits(float size) {

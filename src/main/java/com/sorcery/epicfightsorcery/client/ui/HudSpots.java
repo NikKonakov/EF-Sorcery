@@ -145,7 +145,7 @@ public final class HudSpots {
         return Math.max(SMALLEST_SIZE, Math.min(LARGEST_SIZE, size));
     }
 
-    /** A size as the whole percentage the move screen shows: 0.7 is 70. */
+    /** A size as the whole percentage the arranging screen shows: 0.7 is 70. */
     public static int sizePercent(float size) {
         return Math.round(size * 100.0F);
     }

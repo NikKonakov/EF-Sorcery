@@ -21,7 +21,7 @@ import net.minecraft.client.gui.GuiGraphics;
  * only while the test panel is on, which is the same rule seen from the client.
  * <p>
  * The part has a fixed shape, room for {@link FightLogLines#KEPT} lines, so that it can be
- * placed, sized and hidden on the move screen like the panel, also while it is empty. Only the
+ * placed, sized and hidden on the arranging screen like the panel, also while it is empty. Only the
  * lines that exist get a background, from the bottom up: an empty log shows nothing at all.
  * <p>
  * Its usual place is the left edge under the combat label. The chat is lower on the same side,
@@ -49,7 +49,7 @@ public final class FightLogHud {
     /** Called by Minecraft every frame as one layer of the HUD. */
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
-        // hideGui is F1. A log the player hid on the move screen is not drawn; that screen shows where it is.
+        // hideGui is F1. A log the player hid on the arranging screen is not drawn; that screen shows where it is.
         if (!TestPanelHud.isOn(minecraft) || minecraft.options.hideGui || HudPositions.isHidden(HudSpots.LOG)) {
             return;
         }
@@ -92,7 +92,7 @@ public final class FightLogHud {
 
     /**
      * Where the log is and how large, in GUI pixels, whether or not it has lines right now. A
-     * place the player chose on the move screen wins over the usual one ({@link HudPositions}).
+     * place the player chose on the arranging screen wins over the usual one ({@link HudPositions}).
      */
     public static HudBox box(int guiWidth, int guiHeight) {
         float size = size(guiWidth, guiHeight);

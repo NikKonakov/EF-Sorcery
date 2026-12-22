@@ -111,6 +111,20 @@ class ArrangeLayoutTest {
     }
 
     @Test
+    void theFoldedListFindsAPlaceBesideAnElementItWouldCover() {
+        for (int[] screen : SCREENS) {
+            for (int top : new int[] {0, screen[1] / 2, screen[1] - 28}) {
+                HudBox box = new HudBox(screen[0] / 2 - 50, top, 100, 28);
+                ArrangeLayout list = ArrangeLayout.of(screen[0], screen[1], null, ArrangeLayout.titleBeside(box, screen[1]), 6, true);
+                assertFalse(list.covers(box), "an element at " + top + " on " + screen[0] + "x" + screen[1]);
+            }
+        }
+        // The open list in the middle does cover an element in the middle.
+        assertTrue(ArrangeLayout.of(640, 360, null, null, 4, false).covers(new HudBox(300, 170, 40, 20)));
+        assertFalse(ArrangeLayout.of(640, 360, null, null, 4, false).covers(new HudBox(0, 0, 40, 20)));
+    }
+
+    @Test
     void aPointIsInTheRowItIsDrawnIn() {
         ArrangeLayout list = ArrangeLayout.of(640, 360, null, null, 4, false);
         double x = list.x() + 20.0;

@@ -47,8 +47,8 @@ public final class UiButton extends AbstractButton {
     }
 
     /** A button with a text on it. */
-    public static UiButton text(int width, Supplier<Component> text, Runnable action) {
-        return new UiButton(width, null, text, () -> true, action);
+    public static UiButton text(int width, Supplier<Component> text, BooleanSupplier enabled, Runnable action) {
+        return new UiButton(width, null, text, enabled, action);
     }
 
     /** Asks again what it shows and whether it can be pressed. */
@@ -56,7 +56,7 @@ public final class UiButton extends AbstractButton {
         this.active = this.enabled.getAsBoolean();
         Component now = this.words.get();
         this.setMessage(now);
-        // A new hint only when the words changed: a new one starts its waiting time again.
+        // A new hint only when the words changed, not one every frame.
         if (this.icon != null && !now.getString().equals(this.hintText)) {
             this.hintText = now.getString();
             this.setTooltip(Tooltip.create(now));

@@ -145,9 +145,24 @@ Everything the mod shows over the game is made with one class, `client/ui/UiBuil
        .size(80, 12)                          // GUI pixels
        .place(UiPlace.topRight(4, 4))         // while the player has not moved it
        .shownWhen(ZoneTimer::isRunning)
-       .draw(ZoneTimer::draw)                 // draws from 0, 0
+       .draw(ZoneTimer::draw)
        .register();
    ```
+
+   and the two methods it names:
+
+   ```java
+   static boolean isRunning() {
+       return SorceryPlayers.view(Minecraft.getInstance().player).isSorcerer() && ticksLeft > 0;
+   }
+
+   // Draws from 0, 0 at the designed size; the place and the player's size are applied around it.
+   static void draw(GuiGraphics graphics, UiSize size) {
+       graphics.fill(0, 0, size.width(), size.height(), UiTheme.WINDOW);
+   }
+   ```
+
+   `shownWhen` is the only place that says who sees the element, so a part of a Sorcerer's HUD asks for a Sorcerer there. `draw` is also called for the sample on the F7 screen while `shownWhen` says no, so it must cope with a timer that is not running.
 
 2. Add the two texts to `en_us.json`: a name of two or three words and a description of about 25 letters.
 3. Start the game and press F7. The new element is in the list. While the game does not show it, the screen draws a sample.

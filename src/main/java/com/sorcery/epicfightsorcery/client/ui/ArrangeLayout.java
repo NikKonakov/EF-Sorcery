@@ -67,6 +67,17 @@ public record ArrangeLayout(int x, int y, int width, int rows, boolean folded) {
         return HudSpots.contains(x, y, width, height(), pointX, pointY);
     }
 
+    /** True when the window lies on any part of this rectangle. */
+    boolean covers(HudBox box) {
+        return box.x() < x + width && x < box.x() + box.width() && box.y() < y + height() && y < box.y() + box.height();
+    }
+
+    /** Where the folded window's top edge goes so that it does not lie on this rectangle: below it, or above it near the bottom. */
+    static int titleBeside(HudBox box, int screenHeight) {
+        int below = box.y() + box.height() + PAD;
+        return below + HEADER <= screenHeight ? below : Math.max(0, box.y() - PAD - HEADER);
+    }
+
     /** True on the title's part, which is the handle of the window. */
     boolean onHeader(double pointX, double pointY) {
         return HudSpots.contains(x, y, width, HEADER, pointX, pointY);

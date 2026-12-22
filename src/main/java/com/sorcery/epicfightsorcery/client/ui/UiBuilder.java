@@ -57,7 +57,6 @@ public final class UiBuilder {
     String aboutKey;
     Function<UiSize, UiSize> designedSize;
     UiPlace usualPlace;
-    float startSize = 1.0F;
     float smallest = HudSpots.SMALLEST_SIZE;
     float largest = HudSpots.LARGEST_SIZE;
     BooleanSupplier shown = () -> true;
@@ -117,12 +116,6 @@ public final class UiBuilder {
         return this;
     }
 
-    /** The size it has while the player gave it none, 1 = as designed. Not called: 1. */
-    public UiBuilder startSize(float size) {
-        this.startSize = size;
-        return this;
-    }
-
     /** How small and how large the player can make it. Not called: 30% to 150%, which are also the outer limits. */
     public UiBuilder sizeLimits(float smallestSize, float largestSize) {
         this.smallest = HudSpots.clampSize(smallestSize);
@@ -130,13 +123,19 @@ public final class UiBuilder {
         return this;
     }
 
-    /** When the game shows it. Asked every frame, only while there is a player. Not called: always. */
+    /**
+     * When the game shows it. Asked every frame, only while there is a player. An element of a
+     * Sorcerer's HUD asks for that here too: nothing else does. Not called: always.
+     */
     public UiBuilder shownWhen(BooleanSupplier rule) {
         this.shown = rule;
         return this;
     }
 
-    /** How it is drawn. The arranging screen calls it too, also while {@link #shownWhen} says no. */
+    /**
+     * How it is drawn. The arranging screen calls it too, as a sample, also while
+     * {@link #shownWhen} says no: it has to draw something sensible then.
+     */
     public UiBuilder draw(Painter how) {
         this.painter = how;
         return this;

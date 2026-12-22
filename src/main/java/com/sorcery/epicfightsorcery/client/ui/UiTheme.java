@@ -20,7 +20,7 @@ public final class UiTheme {
     public static final int WINDOW = 0xF00C0914;
     /** Tunes the outer line of a window and its corners. */
     public static final int WINDOW_EDGE = 0xFF7A5CC8;
-    /** Tunes the thin inner line of a window and the lines between its parts. */
+    /** Tunes the thin inner line of a window. */
     public static final int RULE = 0xFF3A2F55;
     /** Tunes the ground of a row in a list, and of the row under the mouse. */
     public static final int ROW = 0xFF161026;
@@ -69,11 +69,6 @@ public final class UiTheme {
         }
         graphics.fill(x - 1, y, x + 2, y + 1, GOLD);
         graphics.fill(x, y - 1, x + 1, y + 2, GOLD);
-    }
-
-    /** A line across a window between two of its parts. */
-    public static void rule(GuiGraphics graphics, int left, int right, int y) {
-        graphics.fill(left, y, right, y + 1, RULE);
     }
 
     /** The ground and the edge of a button. */

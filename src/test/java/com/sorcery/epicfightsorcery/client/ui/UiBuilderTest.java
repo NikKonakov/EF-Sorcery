@@ -80,8 +80,12 @@ class UiBuilderTest {
     }
 
     @Test
-    void anElementStartsAtTheSizeItAsksFor() {
-        assertEquals(0.7F, simple().startSize(0.7F).build().size(SCREEN), TINY);
+    void theButtonForLargerIsOffWhenTheScreenHasNoRoom() {
+        UiElement element = simple().build();
+        // 100 wide on a screen 105 wide: 110% would not fit.
+        UiSize narrow = new UiSize(105, 360);
+        assertFalse(element.canStep(narrow, true));
+        assertTrue(element.canStep(narrow, false));
     }
 
     @Test

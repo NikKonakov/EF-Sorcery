@@ -18,14 +18,21 @@ import net.minecraft.network.chat.Component;
  * its size. An element that is not shown in the game right now is drawn as a sample, so the
  * player sees what they move.
  * <p>
- * The list can be dragged by its title and folded up to it, and it steps out of the way while an
- * element is dragged. Every change is written at once to a file on this computer
+ * The list can be dragged by its title and folded up to it. It steps out of the way while an
+ * element is dragged, and folds up when the element is dropped where the list was. Every change is written at once to a file on this computer
  * ({@link HudPositions}).
  */
 public final class ArrangeScreen extends Screen {
 
     /** Tunes how long "Reset all" waits for the second press, in game ticks: 60 is three seconds. */
     private static final int RESET_TICKS = 60;
+    /**
+     * Tunes how long a button takes no second click, in game ticks: 10 is half a second. A
+     * double-click must neither confirm "Reset all" nor hit what a folding list put under the mouse.
+     */
+    private static final int CALM_TICKS = 10;
+    /** Tunes how far the mouse has to move with the button held before a press counts as dragging, in GUI pixels. */
+    private static final double DRAG_START = 2.0;
 
     static final int RESET_ALL_WIDTH = 120;
     static final int DONE_WIDTH = 80;
@@ -55,8 +62,10 @@ public final class ArrangeScreen extends Screen {
     private Integer listX;
     private Integer listY;
     private int resetTicksLeft;
+    /** Counts down after the list folded or opened; until 0 the screen takes no clicks. */
+    private int calmTicksLeft;
 
-    /** The element picked by a click on its row or on itself: it is grabbed first where elements lie on each other. */
+    /** The element picked by a click on its row: it is grabbed first where elements lie on each other. */
     private String picked;
     /** What is being dragged: the id of an element, or the list. */
     private String dragging;
@@ -64,8 +73,13 @@ public final class ArrangeScreen extends Screen {
     /** Where on the dragged thing the mouse took hold, so it does not jump under the cursor. */
     private double grabX;
     private double grabY;
-    /** Wheel movement not yet turned into a step. */
+    /** Where the mouse was pressed, and whether it has moved far enough since to be dragging. */
+    private double pressX;
+    private double pressY;
+    private boolean moving;
+    /** Wheel movement not yet turned into a step, and what the wheel was turned over: an element's id, or "" for the list. */
     private double wheelRest;
+    private String wheelOver;
 
     public ArrangeScreen() {
         super(Component.translatable("ui.epicfight_sorcery.arrange.title"));
@@ -85,12 +99,12 @@ public final class ArrangeScreen extends Screen {
         this.fold = this.addRenderableWidget(UiButton.icon(
             () -> this.folded ? UiIcon.UNFOLD : UiIcon.FOLD,
             () -> Component.translatable(this.folded ? "ui.epicfight_sorcery.arrange.unfold" : "ui.epicfight_sorcery.arrange.fold"),
-            () -> true, () -> this.folded = !this.folded));
+            () -> true, () -> this.setFolded(!this.folded)));
         this.resetAll = this.addRenderableWidget(UiButton.text(RESET_ALL_WIDTH,
             () -> Component.translatable(this.resetTicksLeft > 0
                 ? "ui.epicfight_sorcery.arrange.reset_all.sure" : "ui.epicfight_sorcery.arrange.reset_all"),
-            this::pressResetAll));
-        this.done = this.addRenderableWidget(UiButton.text(DONE_WIDTH, () -> Component.translatable("gui.done"), this::onClose));
+            () -> this.resetTicksLeft <= RESET_TICKS - CALM_TICKS || this.resetTicksLeft == 0, this::pressResetAll));
+        this.done = this.addRenderableWidget(UiButton.text(DONE_WIDTH, () -> Component.translatable("gui.done"), () -> true, this::onClose));
         this.placeButtons();
     }
 
@@ -134,14 +148,25 @@ public final class ArrangeScreen extends Screen {
         return new Row(element, smaller, larger, eye, view, reset);
     }
 
-    /** The first press only asks: one slip of the mouse must not undo everything the player arranged. */
+    private void setFolded(boolean nowFolded) {
+        this.folded = nowFolded;
+        this.calmTicksLeft = CALM_TICKS;
+    }
+
+    /**
+     * The first press only asks: one slip of the mouse must not undo everything the player
+     * arranged. Only what the list shows is put back, so with debug mode off a tester's panel
+     * stays where it was put.
+     */
     private void pressResetAll() {
         if (this.resetTicksLeft <= 0) {
             this.resetTicksLeft = RESET_TICKS;
             return;
         }
         this.resetTicksLeft = 0;
-        HudPositions.reset();
+        for (Row row : this.rows) {
+            HudPositions.reset(row.element().id());
+        }
         HudPositions.save();
     }
 
@@ -376,8 +401,14 @@ public final class ArrangeScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         this.placeButtons();
+        if (this.calmTicksLeft > 0) {
+            return true;
+        }
         // The buttons come first; "true" means one of them took the click.
         if (super.mouseClicked(mouseX, mouseY, button)) {
+            // A clicked button keeps the keyboard's focus, and Space or Enter would press it
+            // again: a jump by habit while the game goes on behind must not switch anything.
+            this.setFocused(null);
             return true;
         }
         // Button 0 is the left mouse button.
@@ -402,8 +433,10 @@ public final class ArrangeScreen extends Screen {
             return false;
         }
         HudBox box = element.box(this.screen());
-        this.picked = element.id();
         this.dragging = element.id();
+        this.moving = false;
+        this.pressX = mouseX;
+        this.pressY = mouseY;
         this.grabX = mouseX - box.x();
         this.grabY = mouseY - box.y();
         return true;
@@ -423,6 +456,12 @@ public final class ArrangeScreen extends Screen {
             return true;
         }
         if (button == 0 && this.dragging != null) {
+            // A click with a small shake must not count as moved: a moved element no longer
+            // follows its usual place, such as the edge of the hotbar.
+            this.moving |= Math.abs(mouseX - this.pressX) >= DRAG_START || Math.abs(mouseY - this.pressY) >= DRAG_START;
+            if (!this.moving) {
+                return true;
+            }
             for (Row row : this.rows) {
                 HudBox box = row.element().id().equals(this.dragging) ? row.element().box(this.screen()) : null;
                 if (box != null) {
@@ -439,6 +478,9 @@ public final class ArrangeScreen extends Screen {
         if (button == 0) {
             this.draggingList = false;
             if (this.dragging != null) {
+                if (this.moving) {
+                    this.stepAsideFor(this.dragging);
+                }
                 this.dragging = null;
                 // Written at once, not only when the screen closes: a game window closed with
                 // this screen open must not lose the place.
@@ -446,6 +488,21 @@ public final class ArrangeScreen extends Screen {
             }
         }
         return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    /** The list comes back after a drag. Where it would cover the element that was just dropped, it folds up beside it. */
+    private void stepAsideFor(String id) {
+        for (Row row : this.rows) {
+            HudBox box = row.element().id().equals(id) ? row.element().box(this.screen()) : null;
+            if (box != null && this.layout.covers(box)) {
+                this.setFolded(true);
+                this.placeButtons();
+                if (this.layout.covers(box)) {
+                    this.listX = this.layout.x();
+                    this.listY = ArrangeLayout.titleBeside(box, this.height);
+                }
+            }
+        }
     }
 
     /**
@@ -464,8 +521,13 @@ public final class ArrangeScreen extends Screen {
         boolean overList = this.layout.contains(mouseX, mouseY);
         UiElement element = overList ? null : this.elementAt(mouseX, mouseY);
         if (!overList && element == null) {
-            this.wheelRest = 0.0;
+            this.wheelOver = null;
             return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        }
+        String over = overList ? "" : element.id();
+        if (!over.equals(this.wheelOver)) {
+            this.wheelOver = over;
+            this.wheelRest = 0.0;
         }
         this.wheelRest += scrollY;
         int steps = (int) this.wheelRest;
@@ -496,6 +558,9 @@ public final class ArrangeScreen extends Screen {
         super.tick();
         if (this.resetTicksLeft > 0) {
             this.resetTicksLeft--;
+        }
+        if (this.calmTicksLeft > 0) {
+            this.calmTicksLeft--;
         }
         if (!UiElements.listed().equals(this.rows.stream().map(Row::element).toList())) {
             this.dragging = null;
