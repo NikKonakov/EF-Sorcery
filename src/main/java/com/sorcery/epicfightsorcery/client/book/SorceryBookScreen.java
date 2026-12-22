@@ -10,8 +10,11 @@ import com.sorcery.epicfightsorcery.book.StandInStyle;
 import com.sorcery.epicfightsorcery.book.StylePage;
 import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.book.network.ChoosePathPayload;
+import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
+import com.sorcery.epicfightsorcery.client.book.backdrop.StyleBackdrop;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -21,8 +24,8 @@ import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The Sorcery book: the mod's own screen with the tabs Path, CE, Style,
- * Technique and Feats (design doc section 11). It is a plain Minecraft screen, so an
+ * The Sorcery book: the mod's own screen with the tabs Path, CE, Style
+ * and Feats (design doc section 11). It is a plain Minecraft screen, so an
  * Epic Fight update cannot break it.
  * <p>
  * The screen only draws {@link ClientBookState}. The one thing it can ask
@@ -36,8 +39,8 @@ public class SorceryBookScreen extends Screen {
 
     // --- Layout, in GUI pixels. With the tabs the book is 300 x 220, which fits
     // --- Minecraft's smallest GUI of 320 x 240, so it works at every GUI scale.
-    private static final int PANEL_WIDTH = 300;
-    private static final int PANEL_HEIGHT = 196;
+    private static final int PANEL_WIDTH = Backdrop.WIDTH;
+    private static final int PANEL_HEIGHT = Backdrop.HEIGHT;
     private static final int MARGIN = 10;
     private static final int CONTENT_WIDTH = PANEL_WIDTH - 2 * MARGIN;
     private static final int TITLE_Y = 8;
@@ -54,10 +57,6 @@ public class SorceryBookScreen extends Screen {
     private static final int CE_ROW_HEIGHT = 38;
     private static final int CE_BADGE_SIZE = 20;
 
-    /** From the top of the body to the first line of the Style tab, below the style's name and two lines about it. */
-    private static final int STYLE_ROWS_Y = 36;
-    /** One character of the padlock on the locked Technique page, in GUI pixels. */
-    private static final int BIG_LOCK_PIXEL = 4;
     private static final int FEAT_COLUMNS = 2;
     private static final int FEAT_ROW_HEIGHT = 40;
     private static final int FEAT_COLUMN_GAP = 8;
@@ -72,8 +71,8 @@ public class SorceryBookScreen extends Screen {
     private SorceryPath selected;
     /** Set when the widgets must be rebuilt; done in {@link #tick()}, never in the middle of a click. */
     private boolean needsRebuild;
-    /** The lines of the Style tab; null on every other tab and for a Human. */
-    private StylePageView stylePage;
+    /** The diagram of the Style tab; null on every other tab and for a Human. */
+    private StyleDiagramView diagram;
 
     private int left;
     private int top;
@@ -110,7 +109,7 @@ public class SorceryBookScreen extends Screen {
         if (this.tab == BookTab.PATH) {
             this.initPathTab();
         }
-        this.stylePage = this.tab == BookTab.STYLE && this.shown.isSorcerer() ? this.createStylePage() : null;
+        this.diagram = this.tab == BookTab.STYLE && this.shown.isSorcerer() ? this.createDiagram() : null;
     }
 
     private void initPathTab() {
@@ -216,8 +215,11 @@ public class SorceryBookScreen extends Screen {
 
         graphics.fill(this.left - 1, this.top - 1, this.left + PANEL_WIDTH + 1, this.top + PANEL_HEIGHT + 1,
                 BookColors.PANEL_BORDER);
-        graphics.fill(this.left, this.top, this.left + PANEL_WIDTH, this.top + PANEL_HEIGHT, BookColors.PANEL);
+        this.drawBackdrop(graphics);
+        GhostTab.draw(graphics, this.left + MARGIN - 2 + BookTab.values().length * (BookTabButton.WIDTH + TAB_GAP) + 2,
+                this.top - BookTabButton.HEIGHT, Util.getMillis(), GhostTab.calm());
 
+        graphics.fill(this.left, this.top, this.left + PANEL_WIDTH, this.top + TITLE_Y + 12, BookColors.PLATE);
         graphics.drawString(this.font, this.tabTitle(), this.left + MARGIN, this.top + TITLE_Y, BookColors.GOLD, false);
         BookIcon.draw(graphics, this.left + PANEL_WIDTH - MARGIN - BookIcon.SIZE, this.top + 3);
         graphics.fill(this.left + MARGIN, this.top + TITLE_Y + 12, this.left + PANEL_WIDTH - MARGIN,
@@ -227,7 +229,6 @@ public class SorceryBookScreen extends Screen {
             case PATH -> this.drawPathTab(graphics);
             case CE -> this.drawCeTab(graphics);
             case STYLE -> this.drawStyleTab(graphics, mouseX, mouseY);
-            case TECHNIQUE -> this.drawTechniqueTab(graphics);
             case FEATS -> this.drawFeatsTab(graphics);
         }
     }
@@ -235,13 +236,25 @@ public class SorceryBookScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick); // the background with the page, then the buttons
-        if (this.tab == BookTab.STYLE && this.stylePage != null) {
-            this.stylePage.drawHint(graphics, mouseX, mouseY, this.width, this.height);
+        if (this.tab == BookTab.STYLE && this.diagram != null) {
+            this.diagram.drawHint(graphics, mouseX, mouseY, this.width, this.height);
         }
+    }
+
+    /** The moving picture of the open page. Collected first, then sent to the graphics card in one go. */
+    private void drawBackdrop(GuiGraphics graphics) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(this.left, this.top, 0.0F);
+        graphics.drawManaged(() -> this.tab.backdrop().draw(graphics::fill, Util.getMillis()));
+        graphics.pose().popPose();
     }
 
     private Component tabTitle() {
         Component title = Component.translatable(this.tab.titleKey());
+        if (this.tab == BookTab.STYLE) {
+            return Component.translatable("book.epicfight_sorcery.style.title", title,
+                    Component.translatable("book.epicfight_sorcery.technique.divergent_fist"));
+        }
         if (this.tab == BookTab.FEATS) {
             return Component.translatable("book.epicfight_sorcery.feats.count", title,
                     this.shown.doneFeatCount(), this.shown.feats().size());
@@ -262,6 +275,8 @@ public class SorceryBookScreen extends Screen {
         } else {
             hint = Component.translatable("book.epicfight_sorcery.path.hint.pick");
         }
+        this.plate(graphics, this.left + MARGIN, this.top + BODY_Y + CARD_HEIGHT + 6,
+                Math.min(CONTENT_WIDTH, this.font.width(hint)), this.linesOf(hint, CONTENT_WIDTH, 2));
         this.drawWrapped(graphics, hint, this.left + MARGIN, this.top + BODY_Y + CARD_HEIGHT + 6,
                 CONTENT_WIDTH, BookColors.TEXT_DIM, 2);
     }
@@ -289,14 +304,20 @@ public class SorceryBookScreen extends Screen {
             graphics.drawString(this.font, digit, x + (CE_BADGE_SIZE - this.font.width(digit)) / 2 + 1, y + 6,
                     open ? BookColors.GOLD : BookColors.TEXT_DIM, false);
 
+            Component what = Component.translatable(BookText.descriptionKey(step));
+            int lines = this.linesOf(what, CONTENT_WIDTH - CE_BADGE_SIZE - 6, 2);
+            int nameWidth = this.font.width(Component.translatable(BookText.nameKey(step)));
+            this.plate(graphics, textX, y, nameWidth, 1);
+            this.plate(graphics, textX, y + 11, this.widthOf(what, CONTENT_WIDTH - CE_BADGE_SIZE - 6), lines);
             graphics.drawString(this.font, Component.translatable(BookText.nameKey(step)), textX, y,
                     open ? BookColors.TEXT : BookColors.TEXT_DIM, false);
             Component status = Component.translatable(open
                     ? "book.epicfight_sorcery.state.open" : "book.epicfight_sorcery.state.locked");
+            this.plate(graphics, this.left + PANEL_WIDTH - MARGIN - this.font.width(status), y, this.font.width(status), 1);
             graphics.drawString(this.font, status, this.left + PANEL_WIDTH - MARGIN - this.font.width(status), y,
                     open ? BookColors.GREEN : BookColors.TEXT_DIM, false);
 
-            this.drawWrapped(graphics, Component.translatable(BookText.descriptionKey(step)), textX, y + 11,
+            this.drawWrapped(graphics, what, textX, y + 11,
                     CONTENT_WIDTH - CE_BADGE_SIZE - 6, BookColors.TEXT_DIM, 2);
 
             y += CE_ROW_HEIGHT;
@@ -306,9 +327,9 @@ public class SorceryBookScreen extends Screen {
 
     // ------------------------------------------------------------------ Style tab
 
-    private StylePageView createStylePage() {
-        return new StylePageView(this.font, StylePage.rows(this.shown.style()),
-                this.left + MARGIN, this.top + BODY_Y + STYLE_ROWS_Y, CONTENT_WIDTH);
+    private StyleDiagramView createDiagram() {
+        return new StyleDiagramView(this.font, StylePage.nodes(this.shown.style()),
+                this.left + StyleBackdrop.CENTER_X, this.top + StyleBackdrop.CENTER_Y);
     }
 
     private void drawStyleTab(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -316,39 +337,16 @@ public class SorceryBookScreen extends Screen {
             this.drawSorcererOnly(graphics);
             return;
         }
-        if (this.stylePage == null) {
-            // The tab was clicked a moment ago; init() makes the page at the next tick.
+        if (this.diagram == null) {
+            // The tab was clicked a moment ago; init() makes the diagram at the next tick.
             return;
         }
-        int x = this.left + MARGIN;
-        graphics.drawString(this.font, Component.translatable("book.epicfight_sorcery.technique.divergent_fist"),
-                x, this.top + BODY_Y + 2, BookColors.GOLD, false);
-        this.drawWrapped(graphics, Component.translatable("book.epicfight_sorcery.technique.divergent_fist.desc"),
-                x, this.top + BODY_Y + 13, CONTENT_WIDTH, BookColors.TEXT_DIM, 2);
-        this.stylePage.drawRows(graphics, mouseX, mouseY);
-        this.drawWrapped(graphics, Component.translatable("book.epicfight_sorcery.style.help"),
-                x, this.stylePage.bottom() + 3, CONTENT_WIDTH, BookColors.TEXT_DIM, 1);
-        this.drawWrapped(graphics, Component.translatable("book.epicfight_sorcery.style.preview",
-                StandInStyle.number(), StandInStyle.count()),
-                x, this.stylePage.bottom() + 13, CONTENT_WIDTH, BookColors.TEXT_DIM, 1);
-    }
-
-    // ------------------------------------------------------------------ Technique tab
-
-    /** A closed page: innate techniques come after v0.1, and Divergent Fist is a style, not a technique. */
-    private void drawTechniqueTab(GuiGraphics graphics) {
-        PixelIcon lock = PixelIcon.PADLOCK;
-        graphics.fill(this.left + MARGIN, this.top + BODY_Y, this.left + PANEL_WIDTH - MARGIN,
-                this.top + PANEL_HEIGHT - MARGIN, BookColors.BOX_LOCKED);
-        lock.draw(graphics, this.left + (PANEL_WIDTH - lock.width() * BIG_LOCK_PIXEL) / 2, this.top + 60,
-                BIG_LOCK_PIXEL, BookColors.BOX_BORDER);
-        Component text = Component.translatable("book.epicfight_sorcery.technique.locked");
-        int y = this.top + 108;
-        for (FormattedCharSequence line : this.font.split(text, CONTENT_WIDTH - 60)) {
-            graphics.drawString(this.font, line, this.left + (PANEL_WIDTH - this.font.width(line)) / 2, y,
-                    BookColors.TEXT_DIM, false);
-            y += this.font.lineHeight;
-        }
+        this.diagram.draw(graphics, mouseX, mouseY);
+        Component preview = Component.translatable("book.epicfight_sorcery.style.preview",
+                StandInStyle.number(), StandInStyle.count());
+        int y = this.top + PANEL_HEIGHT - 12;
+        this.plate(graphics, this.left + MARGIN, y, this.font.width(preview), 1);
+        graphics.drawString(this.font, preview, this.left + MARGIN, y, BookColors.TEXT_DIM, false);
     }
 
     // ------------------------------------------------------------------ Feats tab
@@ -356,8 +354,9 @@ public class SorceryBookScreen extends Screen {
     private void drawFeatsTab(GuiGraphics graphics) {
         List<BookFeat> feats = this.shown.feats();
         if (feats.isEmpty()) {
-            this.drawWrapped(graphics, Component.translatable("book.epicfight_sorcery.feats.none"),
-                    this.left + MARGIN, this.top + BODY_Y + 4, CONTENT_WIDTH, BookColors.TEXT_DIM, 3);
+            Component none = Component.translatable("book.epicfight_sorcery.feats.none");
+            this.plate(graphics, this.left + MARGIN, this.top + BODY_Y + 4, this.font.width(none), 1);
+            this.drawWrapped(graphics, none, this.left + MARGIN, this.top + BODY_Y + 4, CONTENT_WIDTH, BookColors.TEXT_DIM, 3);
             return;
         }
 
@@ -369,11 +368,14 @@ public class SorceryBookScreen extends Screen {
             int x = this.left + MARGIN + (i / rows) * (columnWidth + FEAT_COLUMN_GAP);
             int y = this.top + BODY_Y + 2 + (i % rows) * FEAT_ROW_HEIGHT;
             if (feat.done()) {
+                Component what = Component.translatable(feat.descriptionKey());
+                this.plate(graphics, x, y, columnWidth, 1 + this.linesOf(what, columnWidth, 3));
                 graphics.drawString(this.font, Component.translatable(feat.nameKey()), x, y, BookColors.GOLD, false);
-                this.drawWrapped(graphics, Component.translatable(feat.descriptionKey()), x, y + 10,
+                this.drawWrapped(graphics, what, x, y + 10,
                         columnWidth, BookColors.TEXT_DIM, 3);
             } else {
                 // A feat that is not found yet keeps its secret.
+                this.plate(graphics, x, y, this.font.width("???"), 1);
                 graphics.drawString(this.font, "???", x, y, BookColors.TEXT_DIM, false);
             }
         }
@@ -387,8 +389,28 @@ public class SorceryBookScreen extends Screen {
         boolean canChoose = BookRules.canStillChoose(this.shown.path(), this.shown.pathChosen());
         Component text = Component.translatable(canChoose
                 ? "book.epicfight_sorcery.sorcerer_only" : "book.epicfight_sorcery.sorcerer_only.chosen");
+        this.plate(graphics, this.left + MARGIN, this.top + BODY_Y + 4, CONTENT_WIDTH, this.linesOf(text, CONTENT_WIDTH, 4));
         this.drawWrapped(graphics, text,
                 this.left + MARGIN, this.top + BODY_Y + 4, CONTENT_WIDTH, BookColors.TEXT_DIM, 4);
+    }
+
+    /** The dark ground behind {@code lines} lines of text at (x, y). */
+    private void plate(GuiGraphics graphics, int x, int y, int width, int lines) {
+        graphics.fill(x - 3, y - 3, x + width + 3, y + lines * this.font.lineHeight + 1, BookColors.PLATE);
+    }
+
+    /** The width of the longest line that {@link #drawWrapped} will draw. */
+    private int widthOf(Component text, int width) {
+        int longest = 0;
+        for (FormattedCharSequence line : this.font.split(text, width)) {
+            longest = Math.max(longest, this.font.width(line));
+        }
+        return longest;
+    }
+
+    /** How many lines {@link #drawWrapped} will draw. */
+    private int linesOf(Component text, int width, int maxLines) {
+        return Math.min(maxLines, this.font.split(text, width).size());
     }
 
     /**

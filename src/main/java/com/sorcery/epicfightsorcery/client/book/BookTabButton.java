@@ -41,7 +41,7 @@ final class BookTabButton extends AbstractButton {
     protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         int x = this.getX();
         int y = this.getY();
-        int inside = this.selected ? BookColors.PANEL
+        int inside = this.selected ? this.tab.backdrop().base()
                 : this.isHoveredOrFocused() ? BookColors.BOX_HOVER : BookColors.BOX_LOCKED;
 
         graphics.fill(x, y, x + WIDTH, y + HEIGHT, BookColors.PANEL_BORDER);
@@ -51,12 +51,7 @@ final class BookTabButton extends AbstractButton {
                 sprite -> graphics.blitSprite(sprite,
                         x + (WIDTH - SPRITE_SIZE) / 2, y + (HEIGHT - SPRITE_SIZE) / 2, SPRITE_SIZE, SPRITE_SIZE),
                 () -> PixelIcon.STEPS.draw(graphics, x + (WIDTH - PixelIcon.STEPS.width()) / 2,
-                        y + (HEIGHT - PixelIcon.STEPS.height()) / 2, 1, BookColors.PANEL_BORDER));
-        if (this.tab == BookTab.TECHNIQUE) {
-            // A small padlock in the corner: the page is closed in this version.
-            PixelIcon.PADLOCK.draw(graphics, x + WIDTH - PixelIcon.PADLOCK.width() - 3,
-                    y + HEIGHT - PixelIcon.PADLOCK.height() - 2, 1, BookColors.TEXT);
-        }
+                        y + (HEIGHT - PixelIcon.STEPS.height()) / 2, BookColors.PANEL_BORDER));
     }
 
     @Override

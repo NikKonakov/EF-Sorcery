@@ -10,8 +10,8 @@ import net.minecraft.client.gui.GuiGraphics;
 /**
  * Draws the stat circle of a technique.
  * <p>
- * No page shows it at the moment: it was on the Technique tab, which is locked since Divergent
- * Fist became a style with a page of its own. It waits here for the author's word on where the
+ * No page shows it at the moment: it was on the Technique tab, which is gone since Divergent Fist
+ * became a style with a page of its own (see {@link GhostTab}). It waits here for the author's word on where the
  * circle goes: the Style tab, or the first innate technique.
  */
 final class StatCircleView {

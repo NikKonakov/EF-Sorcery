@@ -56,7 +56,7 @@ class BookLangTest {
             keys.add(stat.nameKey());
         }
         for (BookStep step : StylePage.LADDER) {
-            // The ??? line has no name and no goal, and so no text that could give one away.
+            // The ??? step has no name and no goal, and so no text that could give one away.
             if (!step.nameless()) {
                 keys.add(step.nameKey());
                 keys.add(step.descriptionKey());
@@ -64,9 +64,6 @@ class BookLangTest {
             if (step.hasGoal()) {
                 keys.add(step.goalKey());
             }
-        }
-        for (StyleRow.State state : StyleRow.State.values()) {
-            keys.add(state.key());
         }
         for (Feat feat : Feats.ALL) {
             // The book builds its keys from the id (BookFeat); the toast uses the feat's own. Both must exist.
@@ -80,14 +77,14 @@ class BookLangTest {
         for (RelicOutcome outcome : RelicOutcome.values()) {
             keys.add(outcome.messageKey());
         }
-        for (String tab : List.of("path", "ce", "style", "technique", "feats")) {
+        for (String tab : List.of("path", "ce", "style", "feats")) {
             // The same keys client/book/BookTab builds. That class is client code, so it is not used here.
             keys.add("book.epicfight_sorcery.tab." + tab);
             keys.add("book.epicfight_sorcery.tab." + tab + ".hint");
         }
         keys.add("item.epicfight_sorcery.cursed_relic.tooltip");
-        keys.add("book.epicfight_sorcery.style.help");
-        keys.add("book.epicfight_sorcery.technique.locked");
+        keys.add("book.epicfight_sorcery.style.title");
+        keys.add("book.epicfight_sorcery.technique.divergent_fist");
         keys.add("book.epicfight_sorcery.sorcerer_only");
         keys.add("book.epicfight_sorcery.sorcerer_only.chosen");
 
@@ -101,7 +98,7 @@ class BookLangTest {
     @Test
     void theNextGoalReadsLikeAQuest() throws IOException {
         JsonObject lang = lang();
-        StyleRow next = StylePage.rows(new StyleProgress(0, 0, 5, 0, 60, false)).get(1);
+        StyleNode next = StylePage.nodes(new StyleProgress(0, 0, 5, 0, 60, false)).get(1);
 
         String count = String.format(lang.get("book.epicfight_sorcery.style.count").getAsString(), next.count(), next.goal());
         String goal = String.format(lang.get("book.epicfight_sorcery.style.goal_and_count").getAsString(),
@@ -114,9 +111,9 @@ class BookLangTest {
     }
 
     @Test
-    void theUnknownLineHasNoTexts() throws IOException {
+    void theUnknownStepHasNoTexts() throws IOException {
         for (String key : lang().keySet()) {
-            assertFalse(key.contains("nameless"), key + " would tell what is behind the ??? line");
+            assertFalse(key.contains("nameless"), key + " would tell what is behind the ??? step");
         }
     }
 }

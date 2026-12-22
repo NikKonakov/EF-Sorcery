@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.sorcery.epicfightsorcery.book.StyleRow.GoalView;
-import com.sorcery.epicfightsorcery.book.StyleRow.State;
+import com.sorcery.epicfightsorcery.book.StyleNode.GoalView;
+import com.sorcery.epicfightsorcery.book.StyleNode.State;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -24,19 +24,19 @@ class StylePageTest {
         return new StyleProgress(step, count, goal, 12, 60, showAll);
     }
 
-    private static List<State> states(List<StyleRow> rows) {
-        return rows.stream().map(StyleRow::state).toList();
+    private static List<State> states(List<StyleNode> nodes) {
+        return nodes.stream().map(StyleNode::state).toList();
     }
 
     @Test
     void aNewSorcererHasLagAndOneNextGoal() {
-        List<StyleRow> rows = StylePage.rows(at(LAG, 0, 5, false));
+        List<StyleNode> nodes = StylePage.nodes(at(LAG, 0, 5, false));
 
-        assertEquals(List.of(State.EARNED, State.NEXT, State.LOCKED, State.LOCKED, State.LOCKED), states(rows));
-        assertEquals("book.epicfight_sorcery.style_step.lag.desc", rows.get(LAG).descriptionKey());
-        assertEquals(GoalView.NONE, rows.get(LAG).goalView());
+        assertEquals(List.of(State.EARNED, State.NEXT, State.LOCKED, State.LOCKED, State.LOCKED), states(nodes));
+        assertEquals("book.epicfight_sorcery.style_step.lag.desc", nodes.get(LAG).descriptionKey());
+        assertEquals(GoalView.NONE, nodes.get(LAG).goalView());
 
-        StyleRow next = rows.get(ECHO);
+        StyleNode next = nodes.get(ECHO);
         assertEquals(GoalView.COUNTED, next.goalView());
         assertEquals("book.epicfight_sorcery.style_goal.impact_kills", next.goalKey());
         assertEquals(0, next.count());
@@ -46,44 +46,44 @@ class StylePageTest {
 
     @Test
     void theSecondWayIsShownOnTheNextStepOnly() {
-        List<StyleRow> rows = StylePage.rows(at(ECHO, 2, 6, false));
+        List<StyleNode> nodes = StylePage.nodes(at(ECHO, 2, 6, false));
 
-        for (int i = 0; i < rows.size(); i++) {
-            assertEquals(i == RHYTHM, rows.get(i).showsMinutes(), "line " + i);
+        for (int i = 0; i < nodes.size(); i++) {
+            assertEquals(i == RHYTHM, nodes.get(i).showsMinutes(), "step " + i);
         }
-        assertEquals(12, rows.get(RHYTHM).minutes());
-        assertEquals(60, rows.get(RHYTHM).minutesGoal());
+        assertEquals(12, nodes.get(RHYTHM).minutes());
+        assertEquals(60, nodes.get(RHYTHM).minutesGoal());
     }
 
     @Test
     void aLaterStepShowsItsNameAndHidesItsGoal() {
-        StyleRow later = StylePage.rows(at(LAG, 0, 5, false)).get(MASTERY);
+        StyleNode later = StylePage.nodes(at(LAG, 0, 5, false)).get(MASTERY);
 
         assertEquals("book.epicfight_sorcery.style_step.mastery", later.nameKey());
         assertEquals(GoalView.MARKS, later.goalView());
-        assertNull(later.goalKey(), "the hidden goal must not travel with the line");
+        assertNull(later.goalKey(), "the hidden goal must not travel with the node");
         assertNull(later.descriptionKey());
         assertEquals(0, later.goal());
     }
 
     @Test
     void whenAStepIsEarnedTheNextPadlockOpensAndCountsFromZero() {
-        assertEquals(5, StylePage.rows(at(LAG, 5, 5, false)).get(ECHO).count());
+        assertEquals(5, StylePage.nodes(at(LAG, 5, 5, false)).get(ECHO).count());
 
-        List<StyleRow> rows = StylePage.rows(at(ECHO, 0, 6, false));
+        List<StyleNode> nodes = StylePage.nodes(at(ECHO, 0, 6, false));
 
-        assertEquals(List.of(State.EARNED, State.EARNED, State.NEXT, State.LOCKED, State.LOCKED), states(rows));
-        assertEquals(GoalView.COUNTED, rows.get(RHYTHM).goalView());
-        assertEquals("book.epicfight_sorcery.style_goal.clean_series", rows.get(RHYTHM).goalKey());
-        assertEquals(0, rows.get(RHYTHM).count());
-        assertEquals(6, rows.get(RHYTHM).goal());
+        assertEquals(List.of(State.EARNED, State.EARNED, State.NEXT, State.LOCKED, State.LOCKED), states(nodes));
+        assertEquals(GoalView.COUNTED, nodes.get(RHYTHM).goalView());
+        assertEquals("book.epicfight_sorcery.style_goal.clean_series", nodes.get(RHYTHM).goalKey());
+        assertEquals(0, nodes.get(RHYTHM).count());
+        assertEquals(6, nodes.get(RHYTHM).goal());
     }
 
     @Test
-    void theUnknownLineHidesItsNameTooAndNeverOpens() {
+    void theUnknownStepHidesItsNameTooAndNeverOpens() {
         for (int step = LAG; step <= MASTERY; step++) {
             for (boolean showAll : new boolean[] {false, true}) {
-                StyleRow unknown = StylePage.rows(at(step, 0, 5, showAll)).get(UNKNOWN);
+                StyleNode unknown = StylePage.nodes(at(step, 0, 5, showAll)).get(UNKNOWN);
                 assertEquals(State.LOCKED, unknown.state());
                 assertTrue(unknown.nameHidden());
                 assertEquals(GoalView.MARKS, unknown.goalView());
@@ -97,29 +97,51 @@ class StylePageTest {
     @Test
     void atMasteryNothingIsNext() {
         assertEquals(List.of(State.EARNED, State.EARNED, State.EARNED, State.EARNED, State.LOCKED),
-                states(StylePage.rows(at(MASTERY, 0, 0, false))));
+                states(StylePage.nodes(at(MASTERY, 0, 0, false))));
     }
 
     @Test
     void showEverythingPutsLaterGoalsInWordsAndKeepsThePadlocks() {
-        List<StyleRow> rows = StylePage.rows(at(LAG, 1, 5, true));
+        List<StyleNode> nodes = StylePage.nodes(at(LAG, 1, 5, true));
 
-        assertEquals(State.LOCKED, rows.get(RHYTHM).state());
-        assertEquals(GoalView.WORDS, rows.get(RHYTHM).goalView());
-        assertEquals("book.epicfight_sorcery.style_goal.clean_series", rows.get(RHYTHM).goalKey());
-        assertEquals("book.epicfight_sorcery.style_goal.cursed_kill", rows.get(MASTERY).goalKey());
-        assertEquals(GoalView.COUNTED, rows.get(ECHO).goalView());
+        assertEquals(State.LOCKED, nodes.get(RHYTHM).state());
+        assertEquals(GoalView.WORDS, nodes.get(RHYTHM).goalView());
+        assertEquals("book.epicfight_sorcery.style_goal.clean_series", nodes.get(RHYTHM).goalKey());
+        assertEquals("book.epicfight_sorcery.style_goal.cursed_kill", nodes.get(MASTERY).goalKey());
+        assertEquals(GoalView.COUNTED, nodes.get(ECHO).goalView());
     }
 
-    /** A ladder with a goal marked .secret(), which v0.1 has only on the ??? line. */
+    @Test
+    void everyStepIsJoinedToTheOneBeforeIt() {
+        List<StyleNode> nodes = StylePage.nodes(at(LAG, 0, 5, false));
+
+        for (int i = 0; i < nodes.size(); i++) {
+            assertEquals(i - 1, nodes.get(i).parent(), "step " + i);
+        }
+    }
+
+    @Test
+    void aForkOpensEveryWayFromAnEarnedStep() {
+        List<BookStep> fork = List.of(
+                StepBuilder.step("lag").build(),
+                StepBuilder.step("echo").after("lag").goal("impact_kills").build(),
+                StepBuilder.step("rhythm").after("lag").goal("clean_series").build(),
+                StepBuilder.step("mastery").after("rhythm").goal("cursed_kill").build());
+
+        List<StyleNode> nodes = StylePage.nodes(fork, at(LAG, 0, 5, false));
+
+        assertEquals(List.of(State.EARNED, State.NEXT, State.NEXT, State.LOCKED), states(nodes));
+    }
+
+    /** A ladder with a goal marked .secret(), which v0.1 has only on the ??? step. */
     private static final List<BookStep> WITH_A_SECRET = List.of(
             StepBuilder.step("lag").build(),
-            StepBuilder.step("echo").goal("impact_kills").secret().build(),
-            StepBuilder.step("rhythm").goal("clean_series").build());
+            StepBuilder.step("echo").after("lag").goal("impact_kills").secret().build(),
+            StepBuilder.step("rhythm").after("echo").goal("clean_series").build());
 
     @Test
     void aSecretGoalStaysHiddenAlsoWhenItIsTheNextOne() {
-        StyleRow next = StylePage.rows(WITH_A_SECRET, at(LAG, 3, 5, false)).get(ECHO);
+        StyleNode next = StylePage.nodes(WITH_A_SECRET, at(LAG, 3, 5, false)).get(ECHO);
 
         assertEquals(State.NEXT, next.state());
         assertNotNull(next.nameKey());
@@ -131,7 +153,7 @@ class StylePageTest {
 
     @Test
     void aSecretGoalTurnsIntoWordsOnceItIsDone() {
-        StyleRow earned = StylePage.rows(WITH_A_SECRET, at(ECHO, 0, 6, false)).get(ECHO);
+        StyleNode earned = StylePage.nodes(WITH_A_SECRET, at(ECHO, 0, 6, false)).get(ECHO);
 
         assertEquals(State.EARNED, earned.state());
         assertEquals(GoalView.WORDS, earned.goalView());
@@ -140,7 +162,7 @@ class StylePageTest {
 
     @Test
     void showEverythingShowsASecretGoalToo() {
-        StyleRow next = StylePage.rows(WITH_A_SECRET, at(LAG, 3, 5, true)).get(ECHO);
+        StyleNode next = StylePage.nodes(WITH_A_SECRET, at(LAG, 3, 5, true)).get(ECHO);
 
         assertEquals(GoalView.COUNTED, next.goalView());
         assertEquals(3, next.count());
@@ -156,7 +178,7 @@ class StylePageTest {
 
     @Test
     void beforeTheServerHasSentNumbersNoCountIsShown() {
-        StyleRow next = StylePage.rows(StyleProgress.EMPTY).get(ECHO);
+        StyleNode next = StylePage.nodes(StyleProgress.EMPTY).get(ECHO);
 
         assertEquals(GoalView.WORDS, next.goalView());
         assertFalse(next.showsMinutes());

@@ -1,11 +1,12 @@
 package com.sorcery.epicfightsorcery.book;
 
 /**
- * One line of the Style tab, with its hint, ready to draw.
+ * One node of the diagram on the Style tab, with its hint, ready to draw.
  * <p>
  * What the player may not know yet is not in here: a hidden name or goal is null, never a key
  * with a "do not draw" flag beside it. So the drawing code has nothing it could show by mistake.
  *
+ * @param parent         the place of the node that leads to this one, or -1 for the first
  * @param state          where the step stands for this player; it decides the icon
  * @param nameKey        the step's name, or null when it is drawn as question marks
  * @param descriptionKey what the step gives; null until it is earned
@@ -16,28 +17,17 @@ package com.sorcery.epicfightsorcery.book;
  * @param minutes        minutes in real fights, the second way to the step
  * @param minutesGoal    how many minutes open the step; 0 when the hint does not show the second way
  */
-public record StyleRow(State state, String nameKey, String descriptionKey, GoalView goalView, String goalKey,
-                       int count, int goal, int minutes, int minutesGoal) {
+public record StyleNode(int parent, State state, String nameKey, String descriptionKey, GoalView goalView,
+                        String goalKey, int count, int goal, int minutes, int minutesGoal) {
 
     /** Where a step stands for the player. */
     public enum State {
         /** The player has it. */
-        EARNED("earned"),
+        EARNED,
         /** The one the player is working on. */
-        NEXT("next"),
-        /** Behind a padlock: a later step, or the ??? line. */
-        LOCKED("locked");
-
-        private final String id;
-
-        State(String id) {
-            this.id = id;
-        }
-
-        /** The word at the end of the line, for example "Next". */
-        public String key() {
-            return "book.epicfight_sorcery.style_state." + this.id;
-        }
+        NEXT,
+        /** Behind a padlock: a later step, or the ??? step. */
+        LOCKED
     }
 
     /** How a hint shows the goal of its step. */

@@ -1,10 +1,10 @@
 package com.sorcery.epicfightsorcery.client.book;
 
-import com.sorcery.epicfightsorcery.book.StyleRow;
+import com.sorcery.epicfightsorcery.book.StyleNode;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
- * The small one-colour signs of the Style and Technique tabs, drawn from rows of characters.
+ * The small one-colour signs of the Style tab, drawn from rows of characters.
  * They are placeholders without art files; the final look comes with roadmap step 8.4.
  */
 enum PixelIcon {
@@ -63,7 +63,7 @@ enum PixelIcon {
         this.rows = rows;
     }
 
-    static PixelIcon of(StyleRow.State state) {
+    static PixelIcon of(StyleNode.State state) {
         return switch (state) {
             case EARNED -> CHECK;
             case NEXT -> OPEN;
@@ -79,8 +79,8 @@ enum PixelIcon {
         return this.rows.length;
     }
 
-    /** @param pixel how many GUI pixels one character is wide and high */
-    void draw(GuiGraphics graphics, int x, int y, int pixel, int color) {
+    /** One character is one GUI pixel. */
+    void draw(GuiGraphics graphics, int x, int y, int color) {
         for (int row = 0; row < this.rows.length; row++) {
             String line = this.rows[row];
             int column = 0;
@@ -94,7 +94,7 @@ enum PixelIcon {
                 while (end < line.length() && line.charAt(end) == '#') {
                     end++;
                 }
-                graphics.fill(x + column * pixel, y + row * pixel, x + end * pixel, y + (row + 1) * pixel, color);
+                graphics.fill(x + column, y + row, x + end, y + row + 1, color);
                 column = end;
             }
         }

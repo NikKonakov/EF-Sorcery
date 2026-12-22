@@ -3,41 +3,46 @@ package com.sorcery.epicfightsorcery.book;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.sorcery.epicfightsorcery.book.StyleRow.GoalView;
-import com.sorcery.epicfightsorcery.book.StyleRow.State;
+import com.sorcery.epicfightsorcery.book.StyleNode.GoalView;
+import com.sorcery.epicfightsorcery.book.StyleNode.State;
 
 /**
  * Decides what a player sees on the Style tab, in plain Java.
  * <p>
- * The page works like a list of quests: what is earned, the one next goal with its count, and
- * padlocks. {@link #rows} turns the ladder and the player's numbers into lines; the screen in
- * {@code client/book} only draws them.
+ * The page works like a map of quests: what is earned, the one next goal with its count, and
+ * padlocks. {@link #nodes} turns the steps and the player's numbers into the nodes of a diagram;
+ * the screen in {@code client/book} only draws them.
  */
 public final class StylePage {
 
-    /** The style ladder, first step first. A step's place in this list is {@link StyleProgress#step}. */
+    /**
+     * The steps, first one first. A step's place in this list is {@link StyleProgress#step}, and a step
+     * stands after the one that leads to it.
+     */
     public static final List<BookStep> LADDER = List.of(
             StepBuilder.step("lag").build(),
-            StepBuilder.step("echo").goal("impact_kills").build(),
-            StepBuilder.step("rhythm").goal("clean_series").build(),
-            StepBuilder.step("mastery").goal("cursed_kill").build(),
-            StepBuilder.nameless().build());
+            StepBuilder.step("echo").after("lag").goal("impact_kills").build(),
+            StepBuilder.step("rhythm").after("echo").goal("clean_series").build(),
+            StepBuilder.step("mastery").after("rhythm").goal("cursed_kill").build(),
+            StepBuilder.nameless().after("mastery").build());
 
-    /** The lines of the page for this player, one per step of the ladder. */
-    public static List<StyleRow> rows(StyleProgress progress) {
-        return rows(LADDER, progress);
+    /** The nodes of the diagram for this player, one per step, in the order of {@link #LADDER}. */
+    public static List<StyleNode> nodes(StyleProgress progress) {
+        return nodes(LADDER, progress);
     }
 
-    static List<StyleRow> rows(List<BookStep> ladder, StyleProgress progress) {
-        List<StyleRow> rows = new ArrayList<>();
+    static List<StyleNode> nodes(List<BookStep> ladder, StyleProgress progress) {
+        List<StyleNode> nodes = new ArrayList<>();
         for (int i = 0; i < ladder.size(); i++) {
             BookStep step = ladder.get(i);
-            State state = stateOf(step, i, progress.step());
+            int parent = placeOf(ladder, step.after());
+            State state = stateOf(step, i, parent, progress.step());
             GoalView view = goalView(step, state, progress);
             boolean inWords = view == GoalView.COUNTED || view == GoalView.WORDS;
             boolean counted = view == GoalView.COUNTED;
             boolean next = state == State.NEXT;
-            rows.add(new StyleRow(
+            nodes.add(new StyleNode(
+                    parent,
                     state,
                     step.nameless() ? null : step.nameKey(),
                     state == State.EARNED ? step.descriptionKey() : null,
@@ -48,10 +53,20 @@ public final class StylePage {
                     next ? progress.combatMinutes() : 0,
                     next ? progress.combatMinutesGoal() : 0));
         }
-        return List.copyOf(rows);
+        return List.copyOf(nodes);
     }
 
-    private static State stateOf(BookStep step, int place, int playerStep) {
+    /** -1 for the start of the diagram, which comes after nothing. */
+    private static int placeOf(List<BookStep> ladder, String id) {
+        for (int i = 0; i < ladder.size(); i++) {
+            if (ladder.get(i).id().equals(id)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static State stateOf(BookStep step, int place, int parent, int playerStep) {
         if (step.nameless()) {
             // It cannot be earned, so it never becomes the next goal either.
             return State.LOCKED;
@@ -59,7 +74,8 @@ public final class StylePage {
         if (place <= playerStep) {
             return State.EARNED;
         }
-        return place == playerStep + 1 ? State.NEXT : State.LOCKED;
+        // The way to a step is open once the step that leads to it is earned.
+        return parent <= playerStep ? State.NEXT : State.LOCKED;
     }
 
     /**
@@ -68,7 +84,7 @@ public final class StylePage {
      */
     private static GoalView goalView(BookStep step, State state, StyleProgress progress) {
         if (!step.hasGoal()) {
-            // The ??? line has no goal written down anywhere; its hint shows question marks.
+            // The ??? step has no goal written down anywhere; its hint shows question marks.
             return step.secretGoal() ? GoalView.MARKS : GoalView.NONE;
         }
         return switch (state) {
