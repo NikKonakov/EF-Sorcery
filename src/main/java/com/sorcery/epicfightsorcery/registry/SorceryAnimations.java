@@ -53,6 +53,9 @@ public final class SorceryAnimations {
     /** The idle clip is 0.67 s long. Slowed down it reads as breathing instead of bouncing. */
     private static final PlaybackSpeedModifier IDLE_SPEED = (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 0.35F;
 
+    /** Seconds the body takes to blend into a stance, walk or run of a fighting style. Epic Fight's own default. */
+    private static final float LIVING_BLEND = 0.15F;
+
     /** Big box around the fist for the dash, so a fast body does not pass through a target between ticks. */
     public static final Collider DIVERGENT_FIST_DASH_COLLIDER = new OBBCollider(1.0D, 1.0D, 1.0D, 0.0D, -1.0D, -0.1D);
 
@@ -85,6 +88,21 @@ public final class SorceryAnimations {
     // clips; those replace these two (docs/agent-coordination.md, M6 row). Used by cemoves/BareHandGuard.
     public static AnimationAccessor<StaticAnimation> TEMP_CROSS_GUARD;
     public static AnimationAccessor<GuardAnimation> TEMP_CROSS_GUARD_HIT;
+
+    // Stance, walk and run of the four fighting styles (Dec 23). The prefixes are the clip files' names:
+    // compact is the style Step-in, planted is Braced, loose is Folding.
+    public static AnimationAccessor<StaticAnimation> DIVERGENT_FIST_B_IDLE;
+    public static AnimationAccessor<MovementAnimation> DIVERGENT_FIST_B_WALK;
+    public static AnimationAccessor<MovementAnimation> DIVERGENT_FIST_B_RUN;
+    public static AnimationAccessor<StaticAnimation> COMPACT_B_IDLE;
+    public static AnimationAccessor<MovementAnimation> COMPACT_B_WALK;
+    public static AnimationAccessor<MovementAnimation> COMPACT_B_RUN;
+    public static AnimationAccessor<StaticAnimation> PLANTED_B_IDLE;
+    public static AnimationAccessor<MovementAnimation> PLANTED_B_WALK;
+    public static AnimationAccessor<MovementAnimation> PLANTED_B_RUN;
+    public static AnimationAccessor<StaticAnimation> LOOSE_B_IDLE;
+    public static AnimationAccessor<MovementAnimation> LOOSE_B_WALK;
+    public static AnimationAccessor<MovementAnimation> LOOSE_B_RUN;
 
     /** Mod bus listener. Epic Fight fires this event once while mods are being constructed. */
     public static void registerAnimations(AnimationRegistryEvent event) {
@@ -217,5 +235,36 @@ public final class SorceryAnimations {
         // locks them, and the recoils of a mob in touch ran into each other (DashRules has the story).
         TEMP_CROSS_GUARD_HIT = builder.nextAccessor("biped/skill/cross_guard_temp_hit", (accessor) ->
             new GuardAnimation(0.05F, DashRules.GUARD_RECOIL_LOCK_SECONDS, accessor, Armatures.BIPED));
+
+        // Stance, walk and run of the four fighting styles, registered last so no other id moves.
+        // The walk and run clips are made for the speed Epic Fight plays them at: MovementAnimation
+        // scales a clip by how fast the player moves, about 1.0 at a walk and 1.16 at a sprint, and at
+        // those speeds the planted foot stays where it is on the ground. So they get no speed modifier.
+        // The stances are slow by themselves and play at normal speed, unlike DIVERGENT_FIST_IDLE.
+        // None of the twelve has a layer file under data/: they move the whole body.
+        DIVERGENT_FIST_B_IDLE = builder.nextAccessor("biped/living/divergent_fist_b_idle", (accessor) ->
+            new StaticAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        DIVERGENT_FIST_B_WALK = builder.nextAccessor("biped/living/divergent_fist_b_walk", (accessor) ->
+            new MovementAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        DIVERGENT_FIST_B_RUN = builder.nextAccessor("biped/living/divergent_fist_b_run", (accessor) ->
+            new MovementAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        COMPACT_B_IDLE = builder.nextAccessor("biped/living/compact_b_idle", (accessor) ->
+            new StaticAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        COMPACT_B_WALK = builder.nextAccessor("biped/living/compact_b_walk", (accessor) ->
+            new MovementAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        COMPACT_B_RUN = builder.nextAccessor("biped/living/compact_b_run", (accessor) ->
+            new MovementAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        PLANTED_B_IDLE = builder.nextAccessor("biped/living/planted_b_idle", (accessor) ->
+            new StaticAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        PLANTED_B_WALK = builder.nextAccessor("biped/living/planted_b_walk", (accessor) ->
+            new MovementAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        PLANTED_B_RUN = builder.nextAccessor("biped/living/planted_b_run", (accessor) ->
+            new MovementAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        LOOSE_B_IDLE = builder.nextAccessor("biped/living/loose_b_idle", (accessor) ->
+            new StaticAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        LOOSE_B_WALK = builder.nextAccessor("biped/living/loose_b_walk", (accessor) ->
+            new MovementAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        LOOSE_B_RUN = builder.nextAccessor("biped/living/loose_b_run", (accessor) ->
+            new MovementAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
     }
 }

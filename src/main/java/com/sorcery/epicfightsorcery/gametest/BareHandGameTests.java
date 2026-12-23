@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -21,6 +22,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -106,7 +108,7 @@ public final class BareHandGameTests {
         helper.assertTrue(combo.get(3).equals(SorceryAnimations.DIVERGENT_FIST_DASH),
             "the dash attack of the bare-hand combo is not the Divergent Fist dash");
         // The standing clip Epic Fight sends to the clients.
-        helper.assertTrue(SorceryAnimations.DIVERGENT_FIST_IDLE.equals(
+        helper.assertTrue(SorceryAnimations.DIVERGENT_FIST_B_IDLE.equals(
                 held.getLivingMotionModifier(patch, InteractionHand.MAIN_HAND).get(LivingMotions.IDLE)),
             "the bare-hand capability does not bring the Divergent Fist stance");
 
@@ -197,10 +199,10 @@ public final class BareHandGameTests {
     }
 
     /**
-     * Each character style has stance, walk and run slots of its own, and Epic Fight gets the
-     * clips of the style a Sorcerer fights in (the author's word of 2026-12-21). Today the slots
-     * hold stand-ins; this test does not care which clip is in a slot, only that the slot's clip
-     * is the one that reaches Epic Fight.
+     * Each fighting style has stance, walk and run slots of its own, and Epic Fight gets the
+     * clips of the style a Sorcerer fights in (the author's word of 2026-12-21). The test does not
+     * care which clip is in a slot. It checks that the slot's clip is the one that reaches Epic
+     * Fight, and that no two styles share a stance, a walk or a run.
      */
     @GameTest(template = "empty")
     public static void everyStyleBringsItsOwnStanceWalkAndRun(GameTestHelper helper) {
@@ -210,6 +212,7 @@ public final class BareHandGameTests {
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
         data.awaken();
 
+        Set<ResourceLocation> seen = new HashSet<>();
         for (FightingStyle style : FightingStyle.values()) {
             data.setFightingStyle(style);
             CapabilityItem held = patch.getHoldingItemCapability(InteractionHand.MAIN_HAND);
@@ -220,10 +223,6 @@ public final class BareHandGameTests {
             for (LivingMotion motion : List.of(LivingMotions.IDLE, LivingMotions.WALK, LivingMotions.CHASE, LivingMotions.RUN)) {
                 helper.assertTrue(motions.get(motion) != null, "the style " + style.id() + " has no clip for " + motion);
             }
-            if (style == FightingStyle.DIVERGENT) {
-                // Its clips are in SorceryMovesets.DIVERGENT_FIST, a set of their own.
-                continue;
-            }
             SorceryFightingStyles.Living living = SorceryFightingStyles.living(style);
             helper.assertTrue(living.idle().equals(motions.get(LivingMotions.IDLE)),
                 "the stance slot of the style " + style.id() + " does not reach Epic Fight");
@@ -231,6 +230,12 @@ public final class BareHandGameTests {
                 "the walk slot of the style " + style.id() + " does not reach Epic Fight");
             helper.assertTrue(living.run().equals(motions.get(LivingMotions.RUN)),
                 "the run slot of the style " + style.id() + " does not reach Epic Fight");
+            for (AnimationAccessor<? extends StaticAnimation> clip : List.of(living.idle(), living.walk(), living.run())) {
+                helper.assertTrue(seen.add(clip.registryName()),
+                    "the style " + style.id() + " shares the clip " + clip.registryName() + " with another style or slot");
+            }
+            helper.assertTrue(SorceryFightingStyles.isStyleStance(motions.get(LivingMotions.IDLE)),
+                "the stance of the style " + style.id() + " is not recognised as a style's stance");
         }
 
         data.reset();

@@ -1,6 +1,6 @@
 # Divergent Fist animations
 
-As of: 2026-12-14
+As of: 2026-12-23 (stance, walk and run of the four styles added; the rest is of 2026-12-14)
 
 1. [Start here](#1-start-here): what changed, what to test
 2. [The clips](#2-the-clips): what each one is, with timings
@@ -25,7 +25,7 @@ Default next step: build, then play each clip with the command in section 4.
 
 ## 2. The clips
 
-**Seven attacks, two stance clips, and one early sketch. Red frames in the previews are the hit window.**
+**Seven attacks, two old stance clips, one early sketch, and since Dec 23 stance, walk and run of the four fighting styles. Red frames in the previews are the hit window.**
 
 In the previews the right side of the body is red and the left side is blue. The top row is the side view (forward is to the right), the bottom row is the front view. "moved" is how far the body has travelled forward, in blocks.
 
@@ -39,10 +39,32 @@ In the previews the right side of the body is red and the left side is blue. The
 | `biped/skill/divergent_fist_heavy_punch_skill` | Step in, pull back, right haymaker | 1.45 s | 1.08 to 1.30 s | Right hand | Not used yet |
 | `biped/skill/divergent_fist_triple_kick_skill` | Jumping triple kick | 4.0 s | 0.73 to 0.85, 0.93 to 1.05, 1.23 to 1.38 s | Left leg | Not used yet |
 | `biped/combat/divergent_fist_triple_kick` | Early sketch of the kick | 0.75 s | 0.55 to 0.70 s | Left leg | Not used, kept to compare |
-| `biped/living/divergent_fist_idle` | Fighting stance | 0.67 s loop | none | none | Idle |
-| `biped/living/divergent_fist_run` | Run | 0.67 s loop | none | none | Run |
+| `biped/living/divergent_fist_idle` | Old fighting stance | 0.67 s loop | none | none | Nothing since Dec 23; still plays by command |
+| `biped/living/divergent_fist_run` | Old run | 0.67 s loop | none | none | Nothing since Dec 23; still plays by command |
 
-Walking uses Epic Fight's own walk. The air attack uses Epic Fight's own fist air attack, because there is no Divergent Fist air clip yet.
+### Stance, walk and run of the four fighting styles
+
+**Twelve loops, three per style, made by a Claude agent on the author's word of Dec 22 and Dec 23. Nobody has seen them in game yet.** All are in `biped/living/`; the file name is the prefix plus `_idle`, `_walk` or `_run`.
+
+| Prefix | Style | Stance | Walk | Run | How it should read |
+|---|---|---:|---:|---:|---|
+| `divergent_fist_b` | Plain | 2.50 s | 0.55 s | 0.70 s | Guarded: side-on, the front arm stays up as a shield |
+| `compact_b` | Step-in | 2.40 s | 0.50 s | 0.65 s | Compact and quick, on the balls of the feet |
+| `planted_b` | Braced | 3.00 s | 0.62 s | 0.75 s | Wide and heavy, chest open, breathes deep |
+| `loose_b` | Folding | 2.80 s | 0.60 s | 0.67 s | Loose: a waddling walk, a run with the arms trailing behind, a head that flicks aside |
+
+![stances](animations/styles_b_idle.png)
+
+![walks](animations/styles_b_walk.png)
+
+![runs](animations/styles_b_run.png)
+
+- **Speed:** a walk clip fits 4.32 blocks per second, a run clip 5.61, the normal walk and sprint of the game. Epic Fight plays a clip faster or slower with the player, so the planted foot should stay put. Measured on the clip files against a floor that moves at those speeds, it slides by 0.03 to 0.22 blocks per second on average.
+- **Other speeds:** with a speed effect or while slowed Epic Fight scales the clip in the same proportion. Walking backward plays the walk in reverse, walking sideways has no clip of its own.
+- **Size:** 20 to 60 keys per second, 53 to 143 KB a clip.
+- **Not in the clips:** sneaking, jumping, falling and swimming stay Epic Fight's.
+
+The air attack uses Epic Fight's own fist air attack, because there is no Divergent Fist air clip yet.
 
 ### Previews
 
