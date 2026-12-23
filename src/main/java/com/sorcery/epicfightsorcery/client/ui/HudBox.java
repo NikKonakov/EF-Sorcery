@@ -13,6 +13,13 @@ public record HudBox(int x, int y, int width, int height) {
 
     /** True when the two rectangles have any part in common. */
     boolean overlaps(HudBox other) {
-        return other.x() < x + width && x < other.x() + other.width() && other.y() < y + height && y < other.y() + other.height();
+        return sharedArea(other) > 0;
+    }
+
+    /** How many pixels the two rectangles have in common. */
+    int sharedArea(HudBox other) {
+        int wide = Math.min(x + width, other.x() + other.width()) - Math.max(x, other.x());
+        int high = Math.min(y + height, other.y() + other.height()) - Math.max(y, other.y());
+        return Math.max(0, wide) * Math.max(0, high);
     }
 }

@@ -549,7 +549,7 @@ public final class SorceryCommand {
     private static int debugOn(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         TestUi.setOn(target, true);
         say(context, "Debug mode is on for " + name(target) + ": the test panel shows the mod's values and the fight log shows every hit. "
-            + "F8 frees the mouse for the buttons on both windows. "
+            + "The key \"Mouse for the test windows\" (F8 unless changed) frees the mouse for the buttons on both windows. "
             + "The \"Arrange the interface\" key (F7 unless changed) arranges them, the bars and the combat label. "
             + "/sorcery debug off hides the panel and the log.");
         return 1;

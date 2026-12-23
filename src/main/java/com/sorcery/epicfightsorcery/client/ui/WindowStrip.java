@@ -25,7 +25,8 @@ record WindowStrip(HudBox box, List<HudBox> buttons) {
 
     /**
      * Lays the strip out in the middle above the hotbar. Where it would lie on a title bar, it
-     * goes to a side or to the top of the screen, so a window dropped there can still be reached.
+     * goes to a side or to the top of the screen, so a window dropped there can still be reached. On a small screen with
+     * no free place it takes the one where it covers the least.
      *
      * @param helpWidth the width of the line of help
      * @param widths    the width of each button; they go on in a second row when the screen is too narrow
@@ -49,13 +50,15 @@ record WindowStrip(HudBox box, List<HudBox> buttons) {
         int width = widest + 2 * PAD;
         int height = 2 * PAD + HELP + top + UiButton.SIZE;
         HudBox box = null;
+        int covered = Integer.MAX_VALUE;
         for (int wantedY : new int[] {screen.height() - ABOVE_HOTBAR - height, EDGE}) {
             for (int wantedX : new int[] {(screen.width() - width) / 2, EDGE, screen.width() - EDGE - width}) {
                 HudBox place = new HudBox(HudSpots.onScreen(wantedX, screen.width(), width),
                     HudSpots.onScreen(wantedY, screen.height(), height), width, height);
-                // The usual place, unless another one is free of title bars and it is not.
-                if (box == null || coversAny(box, bars) && !coversAny(place, bars)) {
+                int covers = bars.stream().mapToInt(place::sharedArea).sum();
+                if (covers < covered) {
                     box = place;
+                    covered = covers;
                 }
             }
         }
@@ -65,9 +68,5 @@ record WindowStrip(HudBox box, List<HudBox> buttons) {
                 widths.get(i), UiButton.SIZE));
         }
         return new WindowStrip(box, List.copyOf(buttons));
-    }
-
-    private static boolean coversAny(HudBox box, List<HudBox> bars) {
-        return bars.stream().anyMatch(box::overlaps);
     }
 }

@@ -173,7 +173,7 @@ public final class UiElement {
         button.change(this.id());
         HudBox after = this.box(screen);
         if (before != null && after != null) {
-            HudPositions.keepTop(this.id(), before, after, screen);
+            HudPositions.keepTopRight(this.id(), before, after, screen);
         }
         HudPositions.save();
     }

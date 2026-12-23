@@ -21,6 +21,11 @@ import net.minecraft.network.chat.Component;
  */
 public final class WindowsScreen extends Screen {
 
+    /**
+     * Tunes how long no click counts after a window was hidden, in game ticks: 10 is half a
+     * second. The strip can move under the mouse then, and a double-click must not hit it.
+     */
+    private static final int CALM_TICKS = 10;
     /** Tunes how far the mouse has to move with the button held before a press counts as dragging, in GUI pixels. */
     private static final double DRAG_START = 2.0;
 
@@ -28,7 +33,10 @@ public final class WindowsScreen extends Screen {
     private record Entry(UiElement element, UiButton chip) {}
 
     private List<Entry> entries = List.of();
+    /** The windows from the lowest to the one on top: a click brings a window to the front. */
+    private List<UiElement> stack = List.of();
     private WindowStrip strip;
+    private int calmTicksLeft;
     private final WheelSteps wheel = new WheelSteps();
     private final HeldKey heldKey = new HeldKey();
 
@@ -67,6 +75,7 @@ public final class WindowsScreen extends Screen {
                 }))));
         }
         this.entries = made;
+        this.stack = new ArrayList<>(made.stream().map(Entry::element).toList());
         this.placeStrip();
     }
 
@@ -110,13 +119,12 @@ public final class WindowsScreen extends Screen {
         return HudPositions.isHidden(element.id()) ? null : element.window(this.screen());
     }
 
-    /** The window at this point, or null. The strip lies over the windows; of two windows the one drawn last is on top. */
+    /** The window at this point, or null. The strip lies over the windows. */
     private UiElement windowAt(double mouseX, double mouseY) {
         if (this.strip.box().contains(mouseX, mouseY)) {
             return null;
         }
-        for (int i = this.entries.size() - 1; i >= 0; i--) {
-            UiElement element = this.entries.get(i).element();
+        for (UiElement element : this.stack.reversed()) {
             WindowFrame window = this.shown(element);
             if (window != null && window.box().contains(mouseX, mouseY)) {
                 return element;
@@ -133,18 +141,22 @@ public final class WindowsScreen extends Screen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         this.placeStrip();
         UiElement pointed = this.dragged == null ? this.windowAt(mouseX, mouseY) : null;
-        for (Entry entry : this.entries) {
-            UiElement element = entry.element();
+        graphics.pose().pushPose();
+        for (UiElement element : this.stack) {
             WindowFrame window = this.shown(element);
             if (window == null) {
                 continue;
             }
+            // Each window a step nearer than the one before: letters with a shadow stand a
+            // little in front of their ground, and would show through what is drawn over them.
+            graphics.pose().translate(0.0F, 0.0F, 1.0F);
             WindowButton hovered = element == pointed ? window.buttonAt(mouseX, mouseY) : null;
             element.draw(graphics, true, hovered);
             if (hovered != null) {
                 this.setTooltipForNextRenderPass(hovered.hint(element.id()));
             }
         }
+        graphics.pose().translate(0.0F, 0.0F, 1.0F);
         if (this.dragged == null) {
             HudBox box = this.strip.box();
             UiTheme.window(graphics, box.x(), box.y(), box.width(), box.height());
@@ -152,6 +164,7 @@ public final class WindowsScreen extends Screen {
         }
         // The strip's buttons, over it. The rest of the HUD is drawn by the game behind this screen.
         super.render(graphics, mouseX, mouseY, partialTick);
+        graphics.pose().popPose();
     }
 
     /** No blur and no darkening: the game goes on and stays visible. */
@@ -165,6 +178,9 @@ public final class WindowsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (this.calmTicksLeft > 0) {
+            return true;
+        }
         this.placeStrip();
         boolean onChip = super.mouseClicked(mouseX, mouseY, button);
         // A button that keeps the keyboard's focus is pressed again by Space: a jump by habit must not switch anything.
@@ -173,10 +189,13 @@ public final class WindowsScreen extends Screen {
         if (element == null) {
             return onChip;
         }
+        this.stack.remove(element);
+        this.stack.add(element);
         WindowFrame window = this.shown(element);
         WindowButton pressed = window.buttonAt(mouseX, mouseY);
         if (pressed != null) {
             element.press(pressed, this.screen());
+            this.calmTicksLeft = pressed == WindowButton.HIDE ? CALM_TICKS : 0;
         } else if (window.bar().contains(mouseX, mouseY)) {
             this.dragged = element;
             this.moving = false;
@@ -259,6 +278,9 @@ public final class WindowsScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
+        if (this.calmTicksLeft > 0) {
+            this.calmTicksLeft--;
+        }
         List<UiElement> now = windows();
         if (now.isEmpty()) {
             this.onClose();

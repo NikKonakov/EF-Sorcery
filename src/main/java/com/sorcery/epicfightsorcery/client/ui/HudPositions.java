@@ -19,8 +19,9 @@ import org.slf4j.Logger;
  * A part asks here for its place and names the place it has when nobody moved it, and likewise
  * for its size; it also asks whether it is hidden. An element made with {@link UiBuilder} never
  * calls this class: {@link UiElement} does it for all of them. {@link ArrangeScreen} and, for the
- * windows of the test UI, {@link WindowsScreen} write all of these, the first for every player and not only in debug mode (the author's request of 2026-12-22: a
- * player has to be able to move a part another mod lies on). They are kept in the file
+ * windows of the test UI, {@link WindowsScreen} write all of these, the first for every player
+ * and not only in debug mode (the author's request of 2026-12-22: a player has to be able to
+ * move a part another mod lies on). They are kept in the file
  * {@code config/epicfight_sorcery-hud-places.txt} on the player's own computer, so they are the
  * same in every world and on every server, and still there when the game is started again.
  * {@link HudSpots} has the arithmetic and the file's format.
@@ -77,17 +78,19 @@ public final class HudPositions {
     }
 
     /**
-     * Keeps the top edge of a moved part where it was after its height changed, so a window's
-     * title bar stays under the mouse. Without this a part near the bottom of the screen would
-     * keep its lower edge, and minimizing it would throw the title bar down there. A part at its
-     * usual place needs nothing. Not written to the file yet.
+     * Keeps the top right corner of a moved part where it was after its size changed. That is
+     * where a window has its buttons, so the one that was pressed stays under the mouse. Without
+     * this a part keeps the corner nearest the screen's edge: minimizing a window near the bottom
+     * would throw its title bar down there. A part at its usual place needs nothing. Not written
+     * to the file yet.
      *
      * @param before where the part was
      * @param after  where it is now
      */
-    static void keepTop(String id, HudBox before, HudBox after, UiSize screen) {
-        if (isMoved(id) && before.y() != after.y()) {
-            moveTo(id, after.x(), before.y(), screen.width(), screen.height(), after.width(), after.height());
+    static void keepTopRight(String id, HudBox before, HudBox after, UiSize screen) {
+        int left = before.x() + before.width() - after.width();
+        if (isMoved(id) && (after.x() != left || after.y() != before.y())) {
+            moveTo(id, left, before.y(), screen.width(), screen.height(), after.width(), after.height());
         }
     }
 

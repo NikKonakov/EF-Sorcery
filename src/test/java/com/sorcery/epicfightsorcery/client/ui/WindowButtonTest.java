@@ -41,20 +41,34 @@ class WindowButtonTest {
         for (int top = 0; top <= 360 - open.height(); top += 7) {
             HudPositions.moveTo(ID, 30, top, 640, 360, open.width(), open.height());
             HudBox start = at(screen, open);
-            HudPositions.keepTop(ID, start, at(screen, bar), screen);
+            HudPositions.keepTopRight(ID, start, at(screen, bar), screen);
             assertEquals(top, at(screen, bar).y(), "minimized");
-            HudPositions.keepTop(ID, at(screen, bar), at(screen, open), screen);
+            HudPositions.keepTopRight(ID, at(screen, bar), at(screen, open), screen);
             assertEquals(start, at(screen, open), "opened again");
         }
         // A bar left at the very bottom opens as far down as the whole window fits.
         HudPositions.moveTo(ID, 30, 350, 640, 360, bar.width(), bar.height());
-        HudPositions.keepTop(ID, at(screen, bar), at(screen, open), screen);
+        HudPositions.keepTopRight(ID, at(screen, bar), at(screen, open), screen);
         assertEquals(360 - open.height(), at(screen, open).y());
     }
 
     @Test
+    void theButtonsStayUnderTheMouseWhenTheShortViewIsNarrower() {
+        UiSize screen = new UiSize(427, 240);
+        UiSize full = new UiSize(139, 160);
+        UiSize narrow = new UiSize(132, 40);
+        for (int left = 0; left <= 427 - full.width(); left += 9) {
+            HudPositions.moveTo(ID, left, 20, 427, 240, full.width(), full.height());
+            HudPositions.keepTopRight(ID, at(screen, full), at(screen, narrow), screen);
+            assertEquals(left + full.width(), at(screen, narrow).x() + narrow.width(), "short");
+            HudPositions.keepTopRight(ID, at(screen, narrow), at(screen, full), screen);
+            assertEquals(new HudBox(left, 20, full.width(), full.height()), at(screen, full), "everything again");
+        }
+    }
+
+    @Test
     void aWindowAtItsUsualPlaceDoesNotCountAsMoved() {
-        HudPositions.keepTop(ID, new HudBox(0, 300, 50, 50), new HudBox(0, 340, 50, 10), new UiSize(640, 360));
+        HudPositions.keepTopRight(ID, new HudBox(0, 300, 50, 50), new HudBox(0, 340, 50, 10), new UiSize(640, 360));
         assertFalse(HudPositions.isMoved(ID));
     }
 
