@@ -104,6 +104,9 @@ From Epic Fight 21.17.3:
 - Epic Fight's client raises the guard for as long as the button is down, not once per press: after a punch, a stagger, a dash or a change of the held item the guard comes up again by itself, and `startHolding` runs again. The server cannot tell the two apart; `client/GuardPress` does and says it in a packet of its own (`GuardPressPayload`). For a held skill Epic Fight passes null as the arguments of `gatherHoldArguments`, so nothing can be added to its request.
 - `CONSUME_SKILL` fires twice when a held skill starts, once for the check and once for the price, and only once in creative mode. Something that must happen once per block belongs in `startHolding`.
 - The two pitch numbers of Epic Fight's `playSound(sound, min, max)` only set how far the pitch strays at random. For a higher or lower sound use the level's `playSound` with a pitch.
+- Epic Fight closes the weapon skill slot for an empty hand every time the held item changes, on both sides. A skill for bare hands has to be put back and opened after that, on the server and with a packet on the client: `special/SpecialSlot`.
+- Epic Fight's knockdown clip takes every push away, in each tick. A blow that shall throw somebody plays `SorcerySpecials.THROWN`, the same file with that rule off (`Stuns.knockDown`).
+- Epic Fight's list of who was hit (`getCurrentlyActuallyHitEntities`) is emptied only when the first strike of the next clip begins. Whoever asks it earlier hears the targets of the last punch: call `removeHurtEntities()` when the move starts.
 - The full table of gaps is section 10 of `docs/research/epic-fight-guide.md`. Read it before a step that uses an Epic Fight API new to this repo.
 
 From the first version of this mod (2025), as checks for any player-data code:

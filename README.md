@@ -103,6 +103,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── feat/                        # feats: the registry and how one is earned
 ├── technique/                   # Divergent Fist: when a punch fires it, what it takes from the Focus, its second impact
 ├── fist/                        # a Sorcerer's bare hands: the fighting styles and the style ladder (Lag, Echo, Rhythm, Mastery)
+├── special/                     # the special moves of the fighting styles: which one the key gives, how it runs, what it hits
 ├── cemoves/                     # CE Guard with its parry and the locked guard slot, the bare-hand guard, the dash out of a block
 ├── stance/                      # the battle-mode stance
 ├── dummy/                       # the training dummies of the development run: the endless one and the two that can die

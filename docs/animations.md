@@ -107,6 +107,31 @@ In the previews the right side of the body is red and the left side is blue. The
 - **Folding's sprint hit** keeps its full way. Epic Fight normally stops an attacker in front of the target, and this swing reaches him only on the way past.
 - **Size:** 60 to 136 KB a clip.
 
+### The special moves
+
+**Twelve clips on one key, for three styles. Folding has none yet. Nobody has seen them in the game yet.**
+
+Drawn in December 2026 and picked by the author from drawings. The numbers are in `registry/SorcerySpecials.java`; which move the key gives is in `special/SpecialRules.java`. They play at one speed whatever the attack speed, because the forearms, the grip and the enemy's own clip have to fit together. All under `biped/skill/`.
+
+| Clip | What it is | Length | Hits | Next move from |
+|---|---|---:|---|---:|
+| `divergent_fist_b_return_blow` | Plain, standing. Forearms up, then two punches | 1.70 s | block 0.15 to 0.50; 0.785 to 0.900 and 1.000 to 1.100 s, right fist | 1.470 |
+| `divergent_fist_b_guard_crash` | Plain, running. Rams in a block, a straight follows | 0.98 s | block 0.10 to 0.42; forearms 0.330 to 0.420, right fist 0.585 to 0.683 s | 0.880 |
+| `divergent_fist_b_guard_crash_miss` | The same with nobody there: he stumbles | 0.62 s | none; follows at 0.683 s | 0.500 |
+| `compact_b_final_blow` | Step-in, standing. Aims with the open hand, one lunge, one straight | 2.02 s | 1.040 to 1.100 s, right fist | 1.760 |
+| `compact_b_slide` | Step-in, running. Slides on the hip. Nobody touched: he runs on | 0.83 s | touch 0.250 to 0.450 s, right sole | 0.600 |
+| `compact_b_slide_kick_follow` | Follows the touch at once: both feet into the chest, the body flies after them | 1.20 s | 0.400 to 0.490 s, both feet | 0.950 |
+| `planted_b_grab` | Braced, standing. The hands go out | 0.33 s | grip at 0.28 s | none |
+| `planted_b_lift_slam` | Somebody was there: up over the head and down | 1.37 s | floor at 0.660 s | at its end |
+| `planted_b_lift_slam_target` | What the lifted enemy plays, begun in the same tick | 1.37 s | none | he gets up after it |
+| `planted_b_smash` | Nobody to lift: both fists on the floor | 1.37 s | floor at 0.660 s | at its end |
+| `planted_b_dropkick` | Braced, running. Both feet, then a slide on the hip | 1.70 s | 0.480 to 0.560 s, both feet | 1.200 |
+| `planted_b_elbow_drop` | Braced, in the air. Waits with the elbow raised at 0.45 s until the floor is near | 1.55 s | floor at 0.630 s, left elbow | 0.900 |
+
+- **Only the dropkick may lift the player.** Its file has a track of its own for the way (`Coord`). All others have `MOVE_VERTICAL` off.
+- **An enemy in the way shortens the way up to the hit** (`special/SpecialPaths`), so that the foot arrives at him and not behind him. The slide's kick is the exception: the player flies through the place where the enemy stood.
+- **To swap a clip**, replace the file and check the row in `SorcerySpecials` against it. The two clips of the lift have to stay equally long.
+
 ### Previews
 
 Combo hit 1, `divergent_fist_auto_1`

@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.client.ui.ArrangeScreen;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.special.SpecialRules;
 import java.lang.ref.WeakReference;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -75,7 +76,7 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
                 SorceryConfig.ceTuning(), SorceryConfig.weaponTuning());
         }
         return FocusBlows.ofFists(view.styleStep(), view.focus(), strength,
-            SorceryConfig.styleModifiers(view.fightingStyle()), SorceryConfig.divergentTuning());
+            SorceryConfig.styleModifiers(view.fightingStyle()), SpecialRules.hasSpecials(view.fightingStyle()), SorceryConfig.divergentTuning());
     }
 
     /** The Focus is completely full. */

@@ -39,16 +39,16 @@ public record FocusBlows(int parts, float firesFrom, int ready, Share next, Shar
     /**
      * Bare hands: Divergent Fist at a step of the style ladder.
      * <p>
-     * The strongest blow is the punch itself for now. The charged specials of the build plan
-     * (block 3) will spend the whole Focus; when they are in the game, {@code strongest} and
-     * {@code damage} become theirs from Rhythm on.
+     * The strongest blow is the style's special move: from Rhythm on it takes the whole Focus.
+     * Before that, and in a style without specials, it takes and adds what a punch does.
      *
      * @param focus     the Focus now, 0 to 1
      * @param strength  {@code CeModel.armorStrength} of the player
      * @param modifiers the numbers of the fighting style in use
+     * @param special   the style has special moves
      */
     public static FocusBlows ofFists(StyleStep step, float focus, float strength, FightingStyleRules.Modifiers modifiers,
-                                     DivergentFistRules.Tuning tuning) {
+                                     boolean special, DivergentFistRules.Tuning tuning) {
         int parts = StyleLadderRules.impacts(step, tuning.ladder());
         float firesFrom = DivergentFistRules.focusNeeded(step, tuning);
         DivergentFistRules.Plan punch = DivergentFistRules.planHit(step, focus, true, true, false, tuning);
@@ -65,9 +65,10 @@ public record FocusBlows(int parts, float firesFrom, int ready, Share next, Shar
         // Marked as a whole part, although a punch takes its price from the top of the fill: what
         // the player counts are parts, and after the punch exactly this one is no longer ready.
         Share next = parts == 1 ? new Share(0.0F, Math.min(1.0F, focus)) : new Share((ready - 1.0F) / parts, Math.min((float) ready / parts, Math.min(1.0F, focus + ROUNDING)));
-        float damage = FightingStyleRules.impactDamage(
-            DivergentFistRules.impactDamage(step, punch.focusSpent(), strength, tuning), modifiers);
-        return new FocusBlows(parts, firesFrom, ready, next, next, damage);
+        float spent = special ? DivergentFistRules.planSpecial(step, focus, true, true, tuning).focusSpent() : punch.focusSpent();
+        Share strongest = spent > punch.focusSpent() ? new Share(0.0F, Math.min(1.0F, focus)) : next;
+        float damage = FightingStyleRules.impactDamage(DivergentFistRules.impactDamage(step, spent, strength, tuning), modifiers);
+        return new FocusBlows(parts, firesFrom, ready, next, strongest, damage);
     }
 
     /**

@@ -29,7 +29,7 @@ class RoundPicturesTest {
     private static final int RED = 0xFFFF0000;
 
     private static FocusBlows fists(StyleStep step, float focus) {
-        return FocusBlows.ofFists(step, focus, 1.0F, FightingStyleRules.Modifiers.PLAIN, TUNING);
+        return FocusBlows.ofFists(step, focus, 1.0F, FightingStyleRules.Modifiers.PLAIN, false, TUNING);
     }
 
     private static EnergyStatus status(float energy, float focus, FocusBlows blows) {
