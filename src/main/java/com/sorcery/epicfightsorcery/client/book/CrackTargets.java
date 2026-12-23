@@ -7,6 +7,7 @@ import java.util.Random;
 
 import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
 import com.sorcery.epicfightsorcery.client.book.window.BlackCrack.End;
+import com.sorcery.epicfightsorcery.client.book.window.BlackCrack.Kind;
 import com.sorcery.epicfightsorcery.client.book.window.BlackCrack.Strike;
 import com.sorcery.epicfightsorcery.client.book.window.WindowArea;
 
@@ -38,7 +39,7 @@ final class CrackTargets {
         List<End> steps = new ArrayList<>();
         for (int i = 0; i < x.length; i++) {
             if (i != nameless) {
-                steps.add(new End(x[i], y[i], true));
+                steps.add(new End(x[i], y[i], Kind.STEP));
             }
         }
         List<End> parts = parts(random);
@@ -51,7 +52,7 @@ final class CrackTargets {
         boolean onwards = false;
         if (kind < FORKS) {
             second = parts.get(this.draw(parts.size(), random));
-        } else if (kind < FORKS + JUMPS_ON && !target.step() && !steps.isEmpty()) {
+        } else if (kind < FORKS + JUMPS_ON && target.kind() != Kind.STEP && !steps.isEmpty()) {
             first = steps.get(random.nextInt(steps.size()));
             second = target;
             onwards = true;
@@ -79,20 +80,22 @@ final class CrackTargets {
         // The tabs, near their foot, under the picture. The torn fifth one floats, so there it is the beam below.
         int tabFoot = WindowArea.PAGE_Y + BookTabButton.TOP + BookTabButton.HEIGHT - 5;
         for (int place = 0; place <= BookTab.COUNT; place++) {
-            parts.add(new End(WindowArea.PAGE_X + BookTabButton.leftOf(place) + BookTabButton.WIDTH / 2, tabFoot, false));
+            parts.add(new End(WindowArea.PAGE_X + BookTabButton.leftOf(place) + BookTabButton.WIDTH / 2, tabFoot,
+                    place < BookTab.COUNT ? Kind.OTHER : Kind.FRAME));
         }
-        parts.add(new End(BookWindow.EYE_X + BookWindow.EYE_WIDTH / 2, BookWindow.EYE_Y + BookWindow.EYE_HEIGHT / 2, false));
+        parts.add(new End(BookWindow.EYE_X + BookWindow.EYE_WIDTH / 2, BookWindow.EYE_Y + BookWindow.EYE_HEIGHT / 2, Kind.OTHER));
         parts.add(new End(WindowArea.PAGE_X + SorceryBookScreen.BOOK_ICON_X + BookIcon.SIZE / 2,
-                WindowArea.PAGE_Y + SorceryBookScreen.BOOK_ICON_Y + BookIcon.SIZE / 2, false));
+                WindowArea.PAGE_Y + SorceryBookScreen.BOOK_ICON_Y + BookIcon.SIZE / 2, Kind.OTHER));
         // The two sides, each in an upper and a lower half, and the foot to the left and to the right.
         int quarter = Backdrop.HEIGHT / 4;
         for (int side : new int[] {WindowArea.LEFT, WindowArea.RIGHT}) {
-            parts.add(new End(side, WindowArea.PAGE_Y + 20 + random.nextInt(quarter), false));
-            parts.add(new End(side, WindowArea.PAGE_Y + 2 * quarter + random.nextInt(quarter), false));
-            parts.add(new End(side, WindowArea.BOTTOM, false)); // the corner
+            parts.add(new End(side, WindowArea.PAGE_Y + 36 + random.nextInt(quarter), Kind.FRAME)); // below the rope
+            parts.add(new End(side, WindowArea.PAGE_Y + 2 * quarter + random.nextInt(quarter), Kind.FRAME));
+            parts.add(new End(side, WindowArea.BOTTOM, Kind.FRAME)); // the corner
         }
-        parts.add(new End(WindowArea.WIDTH / 2, WindowArea.BOTTOM, false)); // the paper charm
-        parts.add(new End(WindowArea.WIDTH / 2 + 30 + random.nextInt(100), WindowArea.BOTTOM, false));
+        // Left and right of the paper charm: cracks across paper look wrong.
+        parts.add(new End(WindowArea.WIDTH / 2 - 50 - random.nextInt(80), WindowArea.BOTTOM, Kind.FRAME));
+        parts.add(new End(WindowArea.WIDTH / 2 + 50 + random.nextInt(80), WindowArea.BOTTOM, Kind.FRAME));
         return parts;
     }
 }

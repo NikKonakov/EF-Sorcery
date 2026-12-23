@@ -12,6 +12,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 import com.sorcery.epicfightsorcery.client.book.window.BlackCrack.End;
+import com.sorcery.epicfightsorcery.client.book.window.BlackCrack.Kind;
 import com.sorcery.epicfightsorcery.client.book.window.BlackCrack.Strike;
 import com.sorcery.epicfightsorcery.client.book.window.WindowArea;
 
@@ -64,7 +65,7 @@ class CrackTargetsTest {
         for (int beam : new int[] {WindowArea.LEFT, WindowArea.RIGHT}) {
             assertTrue(struck.stream().filter(end -> end.x() == beam).count() > 5, "always the same places on the beam at " + beam);
         }
-        assertTrue(struck.contains(new End(X[0], Y[0], true)) && struck.contains(new End(X[2], Y[2], true)), "a step was never struck");
+        assertTrue(struck.contains(new End(X[0], Y[0], Kind.STEP)) && struck.contains(new End(X[2], Y[2], Kind.STEP)), "a step was never struck");
     }
 
     /** The places are inside the window's picture, so they are right at every size of the game's window. */
@@ -78,6 +79,19 @@ class CrackTargetsTest {
                         && part.y() >= WindowArea.AIR && part.y() < WindowArea.HEIGHT - WindowArea.AIR, part + " is outside");
             }
             assertEquals(parts.size(), Set.copyOf(parts).size(), "two parts at one place");
+        }
+    }
+
+    /** Only what is the frame's cracks: all but the four tabs, the eye, the book in the title and the steps. */
+    @Test
+    void theBeamsAndCornersArePartsOfTheFrame() {
+        List<End> parts = CrackTargets.parts(new Random(9));
+        List<End> whole = parts.stream().filter(part -> part.kind() != Kind.FRAME).toList();
+        assertEquals(BookTab.COUNT + 2, whole.size());
+        assertTrue(whole.containsAll(parts.subList(0, BookTab.COUNT)));
+        for (End part : parts) {
+            boolean onBeam = part.x() == WindowArea.LEFT || part.x() == WindowArea.RIGHT || part.y() == WindowArea.BOTTOM;
+            assertTrue(!onBeam || part.kind() == Kind.FRAME, part + " does not crack");
         }
     }
 
