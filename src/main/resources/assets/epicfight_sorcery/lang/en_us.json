@@ -6,7 +6,7 @@
   "skill.epicfight_sorcery.ce_guard": "CE Guard",
   "skill.epicfight_sorcery.ce_guard.tooltip": "Hold to block. A hit in the first moment of the block is parried: it costs nothing, and a melee attacker staggers and is pushed back. Tapping the button over and over, or keeping it down while you punch, does not parry again. With the CE Guard step open, the Focus pays the stamina of a block.",
   "message.epicfight_sorcery.guard_locked": "A Sorcerer always blocks with CE Guard. Only a Human can choose another guard skill.",
-  "gui.epicfight_sorcery.guard_locked.parry": "Press the block just before a hit lands to parry it: it costs nothing and the attacker staggers. You can always do this; the CE Guard step in the book adds the Focus to a normal block.",
+  "gui.epicfight_sorcery.guard_locked.parry": "Press and hold the block just before a hit lands to parry it: it costs nothing and the attacker staggers. You can always do this; the CE Guard step in the book adds the Focus to a normal block.",
   "item.epicfight_sorcery.sorcery_book": "Sorcery Book",
   "item.epicfight_sorcery.cursed_relic": "Cursed Relic",
   "item.epicfight_sorcery.cursed_relic.tooltip": "A Human can eat it, once. A Sorcerer cannot.",

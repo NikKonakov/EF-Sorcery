@@ -145,9 +145,9 @@ public final class GuardDebugText {
         return switch (check.verdict()) {
             case RAISED_TOO_EARLY -> check.ticksLate() < NEAR_MISS_TICKS
                 // The window closes on the tick itself, so the smallest miss is one tick.
-                ? "raised " + seconds(check.ticksLate() + 1) + " s too early" : "";
+                ? seconds(check.ticksLate() + 1) + " s too early" : "";
             case TAPPED -> "raised again too soon";
-            case KEPT_HELD -> "button not pressed again";
+            case KEPT_HELD -> "not pressed again";
             case ALREADY_PARRIED -> "one per block";
             case PARRIED, NO_WINDOW -> "";
         };

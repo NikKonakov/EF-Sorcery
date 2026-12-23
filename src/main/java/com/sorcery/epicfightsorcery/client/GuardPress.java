@@ -44,7 +44,10 @@ public final class GuardPress {
     }
 
     private static void onClientTick(ClientTickEvent.Pre event) {
-        if (!InputManager.isActionActive(EpicFightInputAction.GUARD)) {
+        // Outside a world, and while a screen is open, nothing blocks and Epic Fight's keys are not to be asked.
+        if (Minecraft.getInstance().player == null || Minecraft.getInstance().screen != null) {
+            isNew = true;
+        } else if (!InputManager.isActionActive(EpicFightInputAction.GUARD)) {
             isNew = true;
         } else if (isNew && isBlocking()) {
             // Only now, not when the request is sent: the server may refuse the first request and take the next.
