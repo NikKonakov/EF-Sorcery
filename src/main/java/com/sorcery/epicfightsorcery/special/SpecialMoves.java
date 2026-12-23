@@ -364,7 +364,7 @@ public final class SpecialMoves {
         if (strength > 0.0F) {
             patch.knockBackEntity(from, strength);
         }
-        if (hit.lift() > 0.0F && !cast.laysDown && target.onGround()) {
+        if (hit.lift() > 0.0F && !cast.laysDown) {
             // Weight and resistance count for the way up as Epic Fight counts them for the way back.
             double lift = hit.lift() * Math.min(1.0, FightingStyleRules.REFERENCE_WEIGHT / patch.getWeight())
                 * (1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));

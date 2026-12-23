@@ -84,7 +84,6 @@ public final class ChaseGameTests {
         Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, NEAR);
         zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
         zombie.setHealth(200.0F);
-        zombie.setOnGround(true);
         return zombie;
     }
 
@@ -221,7 +220,6 @@ public final class ChaseGameTests {
         for (SpecialMove leap : List.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN)) {
             float before = zombie.getHealth();
             zombie.setDeltaMovement(0.0, 0.0, 0.0);
-            zombie.setOnGround(true);
             if (!landed || !pressUntilItLeaps(patch, clip) || !plays(patch, SorcerySpecials.of(leap))) {
                 seen.add(leap + " did not follow");
                 break;
@@ -230,7 +228,7 @@ public final class ChaseGameTests {
             for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, clip) && zombie.getHealth() == before; tick++) {
                 tick(patch);
             }
-            pushes.add(zombie.getDeltaMovement() + (zombie.onGround() ? "" : " in the air"));
+            pushes.add(zombie.getDeltaMovement().toString());
             seen.add(leap.id() + (zombie.getHealth() < before ? "" : " missed")
                 + (plays(hurt, SorcerySpecials.STAGGERED) ? " staggers" : plays(hurt, SorcerySpecials.THROWN) ? " throws" : " does nothing")
                 + (zombie.getDeltaMovement().z > 0.05 ? "" : " without a push") + (zombie.getDeltaMovement().y > 0.1 ? " upward" : ""));
