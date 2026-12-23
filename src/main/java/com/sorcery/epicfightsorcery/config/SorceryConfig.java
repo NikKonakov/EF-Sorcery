@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
+import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import com.sorcery.epicfightsorcery.data.StyleStep;
@@ -184,6 +185,12 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_PER_BLOCK;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_MOST;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_SAFE_FALL;
+    // Mahito's chase. Read them through chaseLimits and chaseCatchUp.
+    private static final ModConfigSpec.IntValue SPECIAL_CHASE_LEAPS;
+    private static final ModConfigSpec.IntValue SPECIAL_CHASE_LEAPS_UNCHARGED;
+    private static final ModConfigSpec.DoubleValue SPECIAL_CHASE_FOCUS_SHARE;
+    private static final ModConfigSpec.DoubleValue SPECIAL_CHASE_PAUSE_SECONDS;
+    private static final ModConfigSpec.DoubleValue SPECIAL_CHASE_CATCH_UP;
 
     // ---- technique ladder gates ----
     public static final ModConfigSpec.IntValue LADDER_CONTROL_SPARK_KILLS;
@@ -553,12 +560,13 @@ public final class SorceryConfig {
         STYLE_TODO_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 3.0, 0.0, 10.0));
         STYLE_TODO_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 1.3, 0.0, 5.0));
         builder.pop();
-        builder.comment("Folding: the second impact first. Weaker fists, a stronger second impact. The last hit stuns briefly and opens a little distance.").push("mahito");
+        builder.comment("Folding: the second impact first. Weaker fists, a stronger second impact. The last hit sends the target back two blocks",
+            "and leaves it standing, so that a leap can follow (special.chase).").push("mahito");
         STYLE_MAHITO_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 1.0, 0.1, 10.0));
         STYLE_MAHITO_FIST_DAMAGE = track(builder.comment("Multiplier on the damage of a bare-fist hit in this style. 1.0 = unchanged.").defineInRange("fistDamage", 0.85, 0.1, 10.0));
         STYLE_MAHITO_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.5, 0.1, 10.0));
-        STYLE_MAHITO_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.4, 0.0, 5.0));
-        STYLE_MAHITO_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 0.5, 0.0, 10.0));
+        STYLE_MAHITO_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.8, 0.0, 5.0));
+        STYLE_MAHITO_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 2.0, 0.0, 10.0));
         STYLE_MAHITO_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 1.0, 0.0, 5.0));
         builder.pop();
         builder.pop();
@@ -609,6 +617,26 @@ public final class SorceryConfig {
         SPECIAL_ELBOW_SAFE_FALL = track(builder
             .comment("Blocks of a fall that do not hurt whoever lands on his elbow. What is above that hurts as always.")
             .defineInRange("elbowSafeFall", 12.0, 0.0, 1000.0));
+        builder.comment("Mahito's chase: a hit has landed, the key is pressed, he leaps after the enemy; when the leap lands he may",
+            "leap again. After a combo hit it goes forward, after the knee out of a sprint up, after the kick in the air",
+            "down, and never the same way twice in a row.").push("chase");
+        SPECIAL_CHASE_LEAPS = track(builder
+            .comment("Leaps in one chase with a charged Focus. The last of them lays the enemy down, the others leave him standing.")
+            .defineInRange("leaps", 3, 1, 10));
+        SPECIAL_CHASE_LEAPS_UNCHARGED = track(builder
+            .comment("Leaps in one chase when the Focus holds less than focusShare. What is left of it goes into them.")
+            .defineInRange("leapsUncharged", 1, 0, 10));
+        SPECIAL_CHASE_FOCUS_SHARE = track(builder
+            .comment("The part of a full Focus a leap that lands takes, at every step of the style ladder. With less left it takes the rest.")
+            .defineInRange("focusShare", 1.0 / 3.0, 0.01, 1.0));
+        SPECIAL_CHASE_PAUSE_SECONDS = track(builder
+            .comment("A chase is forgotten after this many seconds without a landed hit. When it is over (its last leap, a miss,",
+                "a blow you take), a new one can begin this many seconds after its last leap began.")
+            .defineInRange("pauseSeconds", 2.0, 0.0, 60.0));
+        SPECIAL_CHASE_CATCH_UP = track(builder
+            .comment("Blocks the leaps up and down travel at most to reach an enemy the last leap has pushed away.")
+            .defineInRange("catchUpBlocks", 2.5, 0.0, 10.0));
+        builder.pop();
         builder.pop();
 
         builder.comment("Gates of the technique ladder (Spark, Control, Mastery, Maximum). Not read in v0.1: the bare hands use the",
@@ -882,6 +910,17 @@ public final class SorceryConfig {
     /** The blocks a special move's blow pushes a zombie-weight target. */
     public static float specialPush(SpecialHit hit) {
         return SPECIAL_PUSH.get(hit).get().floatValue();
+    }
+
+    /** The numbers of Mahito's chase, for {@link ChaseRules}. */
+    public static ChaseRules.Limits chaseLimits() {
+        return new ChaseRules.Limits(SPECIAL_CHASE_LEAPS.get(), SPECIAL_CHASE_LEAPS_UNCHARGED.get(),
+            SPECIAL_CHASE_FOCUS_SHARE.get().floatValue(), (int) Math.round(SPECIAL_CHASE_PAUSE_SECONDS.get() * 20.0));
+    }
+
+    /** How many blocks further than drawn a leap of the chase goes after the enemy. Asked on the player's client too. */
+    public static float chaseCatchUp() {
+        return SPECIAL_CHASE_CATCH_UP.get().floatValue();
     }
 
     /** Defines the hold of one kind of hit; only the static block above calls it. */

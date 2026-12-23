@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.List;
@@ -121,6 +122,10 @@ public final class HitStop {
         }
         CapabilityItem weapon = patch.getHoldingItemCapability(patch.getPrimaryHand());
         HitKind kind = player.isPassenger() ? HitKind.COMBO : kindOf(clip, weapon.getAutoAttackMotion(patch));
+        if (SpecialMoves.laysDown(player)) {
+            // The last leap of Mahito's chase is played with the same clip as the lighter ones.
+            kind = HitKind.SPECIAL;
+        }
         // One clip can hold several strikes; Epic Fight calls each a "phase". Time 0 while it still blends into the clip.
         float clipTime = playing.getAnimation().get().isLinkAnimation() ? 0.0F : playing.getElapsedTime();
         kind = HitStopRules.ofStrike(kind, attack.getPhaseOrderByTime(clipTime), attack.phases.length);

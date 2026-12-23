@@ -46,7 +46,7 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
         return SpecialMoves.moveNow(container.getExecutor()).isPresent();
     }
 
-    /** Epic Fight allows no skill in the air; the elbow drop is one. {@link SpecialRules#situation} has the rest. */
+    /** Epic Fight allows no skill in the air; the elbow drop and Mahito's leap down are two. {@link SpecialRules#situation} has the rest. */
     @Override
     public boolean isExecutableState(PlayerPatch<?> executor) {
         return !executor.getOriginal().isSpectator() && executor.getEntityState().canUseSkill();

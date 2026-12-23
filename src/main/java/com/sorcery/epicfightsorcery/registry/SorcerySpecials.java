@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.registry;
 
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.special.Lifting;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
@@ -22,10 +23,12 @@ import yesman.epicfight.api.animation.types.AttackAnimation.JointColliderPair;
 import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
 import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.api.animation.types.KnockdownAnimation;
+import yesman.epicfight.api.animation.types.LongHitAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.collider.Collider;
 import yesman.epicfight.api.collider.MultiOBBCollider;
 import yesman.epicfight.api.utils.math.ValueModifier;
+import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.gameasset.Armatures;
 import yesman.epicfight.gameasset.ColliderPreset;
@@ -34,7 +37,7 @@ import yesman.epicfight.registry.entries.EpicFightSounds;
 
 /**
  * The clips of the special moves (build plan, block 3; package {@code special/} runs them): the
- * author's pick of Dec 23 for the plain style, Step-in and Braced. The numbers are seconds on
+ * author's picks of Dec 23 for the four fighting styles. The numbers are seconds on
  * each clip's own timeline and belong to the drawing. Where they come from is in
  * {@code docs/animations.md}.
  * <p>
@@ -60,8 +63,17 @@ public final class SorcerySpecials {
     public static AnimationAccessor<KnockdownAnimation> LIFT_SLAM_TARGET;
     public static AnimationAccessor<SpecialAnimation> DROPKICK;
     public static AnimationAccessor<SpecialAnimation> ELBOW_DROP;
+    /** Mahito's chase: the slow leap from standing, and the three that follow a hit that landed. */
+    public static AnimationAccessor<SpecialAnimation> CHASE_START;
+    public static AnimationAccessor<SpecialAnimation> CHASE_FORWARD;
+    public static AnimationAccessor<SpecialAnimation> CHASE_UP;
+    public static AnimationAccessor<SpecialAnimation> CHASE_DOWN;
+    /** The end of the first two when the kick met nobody: he flies past and stands open for almost a second. */
+    public static AnimationAccessor<ActionAnimation> CHASE_MISS;
     /** Epic Fight's knockdown, but a push still moves whoever falls: see {@link #thrown}. */
     public static AnimationAccessor<KnockdownAnimation> THROWN;
+    /** Epic Fight's long stagger, but only a push moves whoever staggers: see {@link #staggered}. */
+    public static AnimationAccessor<LongHitAnimation> STAGGERED;
     /** The last part of Epic Fight's knockdown: a slammed enemy gets up again. */
     public static AnimationAccessor<KnockdownAnimation> STANDS_UP;
 
@@ -71,12 +83,18 @@ public final class SorcerySpecials {
     public static final float CRASH_MISSED = 0.533F;
     /** In {@link #GUARD_CRASH}: the forearms open and whoever they carried flies ahead. */
     public static final float CRASH_THROWS = 0.620F;
+    /** In {@link #CHASE_FORWARD} and {@link #CHASE_START}: the kick is over; with nobody hit, {@link #CHASE_MISS} goes on from here. */
+    private static final float FORWARD_KICKED = 0.467F;
+    private static final float START_KICKED = 0.827F;
     /** In {@link #ELBOW_DROP}: what is left out when the key is pressed in the air, the crouch before a jump. */
     public static final float ELBOW_SKIPS = 0.12F;
 
     /** Seconds the body takes to blend into a special, as into a combo hit and into a sprint attack. */
     private static final float BLEND = 0.08F;
     private static final float RUNNING_BLEND = 0.06F;
+
+    /** The leaps begin in many poses, so the body gets a little longer. */
+    private static final float LEAP_BLEND = 0.10F;
 
     /** When the elbow drop leaves the floor, blocks per tick upward, and from how low it still pushes off. */
     private static final float ELBOW_PUSH_AT = 0.20F;
@@ -89,6 +107,7 @@ public final class SorcerySpecials {
     // The clips that are Epic Fight's own files, played a second time with other rules. Not
     // written inside nextAccessor(...): tools/ci/check_repo.py takes a name there for a file of ours.
     private static final String THROWN_ID = "biped/skill/thrown_down";
+    private static final String STAGGERED_ID = "biped/skill/staggered";
     private static final String STANDS_UP_ID = "biped/skill/slammed_stands_up";
 
     /** The same foot as in {@code SorceryStyleHits}: a leg's joint is the knee, the foot is 0.39 blocks further down. */
@@ -104,7 +123,22 @@ public final class SorcerySpecials {
             case LIFT_SLAM -> GRAB;
             case DROPKICK -> DROPKICK;
             case ELBOW_DROP -> ELBOW_DROP;
+            case CHASE_START -> CHASE_START;
+            case CHASE_FORWARD -> CHASE_FORWARD;
+            case CHASE_UP -> CHASE_UP;
+            case CHASE_DOWN -> CHASE_DOWN;
         };
+    }
+
+    /**
+     * Has the kick of the leap forward gone through empty air by now, so that {@link #CHASE_MISS} takes
+     * over? The other two leaps have no clip for a miss.
+     *
+     * @param time seconds in the move's clip
+     */
+    public static boolean fliesPast(SpecialMove move, float time) {
+        return move == SpecialMove.CHASE_FORWARD && time >= FORWARD_KICKED - 0.001F
+            || move == SpecialMove.CHASE_START && time >= START_KICKED - 0.001F;
     }
 
     /** Called once, after every other clip of the mod, so that none of their ids moves. */
@@ -165,7 +199,31 @@ public final class SorcerySpecials {
         DROPKICK = builder.nextAccessor("biped/skill/planted_b_dropkick_follow", clip -> dropkick(clip));
         ELBOW_DROP = builder.nextAccessor("biped/skill/planted_b_elbow_drop", clip -> elbowDrop(clip));
 
+        // --- Folding (Mahito) ---
+        // One kick in two clips: after a hit that landed, and with a wind-up of a third of a second for a
+        // press from standing. The numbers behind the hit limbs: where the next leap may begin (he has
+        // landed), and how far from the enemy's middle he is when the heel arrives.
+        CHASE_START = builder.nextAccessor("biped/skill/chase_b_forward_start", clip ->
+            leap(clip, SpecialHit.CHASE_FORWARD, phase(0.0F, 0.40F, 0.727F, START_KICKED, 1.010F, Float.MAX_VALUE, foot(body().legR)),
+                0.900F, SpecialPaths.shortenedUpTo(0.760F, 1.05F)));
+        CHASE_FORWARD = builder.nextAccessor("biped/skill/chase_b_forward", clip ->
+            leap(clip, SpecialHit.CHASE_FORWARD, phase(0.0F, 0.10F, 0.367F, FORWARD_KICKED, 0.650F, Float.MAX_VALUE, foot(body().legR)),
+                0.550F, SpecialPaths.shortenedUpTo(0.400F, 1.05F)));
+        // These two are drawn for an enemy who stands right there. After another leap he has been pushed
+        // away, so they travel up to him.
+        CHASE_UP = builder.nextAccessor("biped/skill/chase_b_up", clip ->
+            leap(clip, SpecialHit.CHASE_UP, phase(0.0F, 0.10F, 0.240F, 0.340F, 0.700F, Float.MAX_VALUE, foot(body().legR)),
+                0.600F, SpecialPaths.fittedTo(0.280F, 0.80F, SorceryConfig::chaseCatchUp)));
+        CHASE_DOWN = builder.nextAccessor("biped/skill/chase_b_down", clip ->
+            leap(clip, SpecialHit.CHASE_DOWN, phase(0.0F, 0.10F, 0.280F, 0.370F, 0.600F, Float.MAX_VALUE, foot(body().legR)),
+                0.450F, SpecialPaths.fittedTo(0.310F, 0.95F, SorceryConfig::chaseCatchUp)));
+        // Begins in the picture the kick ends with, a third of a block up; the game's gravity brings him down.
+        CHASE_MISS = builder.nextAccessor("biped/skill/chase_b_forward_miss", clip ->
+            new ActionAnimation(0.0F, 0.80F, clip, Armatures.BIPED)
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
+
         // --- Whoever is hit ---
+        STAGGERED = builder.nextAccessor(STAGGERED_ID, clip -> staggered(clip));
         THROWN = builder.nextAccessor(THROWN_ID, clip -> thrown(clip));
         STANDS_UP = builder.nextAccessor(STANDS_UP_ID, clip ->
             epicFightsKnockdown(clip)
@@ -233,6 +291,37 @@ public final class SorcerySpecials {
     }
 
     /**
+     * A leap of Mahito's chase. Like the dropkick it lifts the player: the file has a track for the
+     * way ("Coord"). When its kick has landed, skills open again as soon as he is down, so that the
+     * next leap can follow.
+     *
+     * @param landedFrom from here on the next leap may follow
+     * @param way        fits the way up to the kick to where the enemy is
+     */
+    private static SpecialAnimation leap(AnimationAccessor<SpecialAnimation> clip, SpecialHit hit, Phase kick, float landedFrom,
+                                         MoveCoordFunctions.MoveCoordSetter way) {
+        SpecialAnimation leap = new SpecialAnimation(LEAP_BLEND, clip, List.of(hit), null, landedFrom, kick);
+        leap.addProperty(ActionAnimationProperty.MOVE_VERTICAL, true);
+        leap.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
+        leap.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
+        // Nobody leaps after an enemy over the edge he was kicked off. The leap down begins in the air,
+        // about a jump above the floor, so for it the edge is that much deeper.
+        leap.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, hit == SpecialHit.CHASE_DOWN ? 4.0 : 2.5));
+        // A leap out of a fall: Epic Fight stops the pull of the ground while a clip rises, but not the
+        // speed he already falls with. Again in the first pictures, because gravity works during the blend.
+        AnimationEvent.E0 stopFalling = (patch, self, params) -> {
+            LivingEntity player = patch.getOriginal();
+            Vec3 motion = player.getDeltaMovement();
+            if (motion.y < 0.0) {
+                player.setDeltaMovement(motion.x, 0.0, motion.z);
+            }
+        };
+        leap.addEvents(StaticAnimationProperty.ON_BEGIN_EVENTS, AnimationEvent.SimpleEvent.create(stopFalling, AnimationEvent.Side.LOCAL_CLIENT));
+        leap.addEvents(AnimationEvent.InPeriodEvent.create(0.0F, 0.15F, stopFalling, AnimationEvent.Side.LOCAL_CLIENT));
+        return leap;
+    }
+
+    /**
      * Falls with the game's own gravity: the clip waits with the elbow raised until the floor is
      * near. From a low hop he first pushes himself up, or there would be no time to turn over.
      */
@@ -260,6 +349,19 @@ public final class SorcerySpecials {
         thrown.addProperty(ActionAnimationProperty.REMOVE_DELTA_MOVEMENT, false);
         thrown.addProperty(ActionAnimationProperty.STOP_MOVEMENT, false);
         return thrown;
+    }
+
+    /**
+     * Epic Fight's long stagger moves whoever plays it 0.9 blocks back by itself and takes every push
+     * away. Here it is the other way round, so that the blocks in the config are the blocks he goes.
+     */
+    private static LongHitAnimation staggered(AnimationAccessor<LongHitAnimation> clip) {
+        LongHitAnimation staggered = new LongHitAnimation(BLEND, clip, Armatures.BIPED)
+            .setResourceLocation(Animations.BIPED_HIT_LONG.registryName().getNamespace(), Animations.BIPED_HIT_LONG.registryName().getPath());
+        staggered.addProperty(ActionAnimationProperty.REMOVE_DELTA_MOVEMENT, false);
+        staggered.addProperty(ActionAnimationProperty.STOP_MOVEMENT, false);
+        staggered.addProperty(ActionAnimationProperty.COORD_GET, (self, patch, sheet, before, now) -> new Vec3f());
+        return staggered;
     }
 
     /** A second registration of Epic Fight's own knockdown file, read from Epic Fight and not copied. */

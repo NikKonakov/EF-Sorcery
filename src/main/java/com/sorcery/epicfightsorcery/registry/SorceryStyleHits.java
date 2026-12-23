@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -48,7 +49,7 @@ import yesman.epicfight.world.damagesource.StunType;
  * <p>
  * A name that ends in {@code _follow} is a hit drawn a second time, so that the body goes with the
  * blow (the author's request of 2026-12-23). The first version of Braced's third hit is still
- * registered, at the end of {@link #build}.
+ * registered, at the end of {@link #build}, and so are the six hits Folding had before.
  * <p>
  * No clip lifts the player. Epic Fight switches that off for combo and sprint hits by itself;
  * for air hits it has to be done here (see {@link #air}).
@@ -125,6 +126,9 @@ public final class SorceryStyleHits {
         JointColliderPair.of(body.toolR, ColliderPreset.FIST), JointColliderPair.of(body.toolL, ColliderPreset.FIST));
     private static final Limb LEFT_ELBOW = body -> strikers(JointColliderPair.of(body.elbowL, ColliderPreset.FIST));
     private static final Limb RIGHT_FOOT = body -> strikers(JointColliderPair.of(body.legR, FOOT));
+    private static final Limb BOTH_FEET = body -> strikers(JointColliderPair.of(body.legR, FOOT), JointColliderPair.of(body.legL, FOOT));
+    /** The joint of a leg is the knee, so here the plain box sits right. */
+    private static final Limb RIGHT_KNEE = body -> strikers(JointColliderPair.of(body.legR, ColliderPreset.FIST));
 
     private static JointColliderPair[] strikers(JointColliderPair... pairs) {
         return pairs;
@@ -168,22 +172,32 @@ public final class SorceryStyleHits {
             // A hammer with both fists side by side.
             builder.nextAccessor("biped/combat/planted_b_air", clip -> air(clip, 0.360F, 0.450F, 0.650F, BOTH_FISTS))));
 
-        // Folding, the files' "loose": hits once from an odd angle and is gone. Stand-ins since 2026-12-23:
-        // the author wants this style's moves made new from scratch.
+        // Folding, the files' "chase" (the author's pick of 2026-12-23): one turn of the body runs through
+        // all four hits, and every hit that lands leads into a leap (special/ChaseRules). So nobody falls:
+        // Epic Fight counts a hit on somebody who lies on the floor as blocked.
         HITS.put(FightingStyle.FOLDING, new Hits(List.of(
-            // Whipped left hand, backhand out of a turn, a sole that pushes him a block away, a long low lunge.
-            builder.nextAccessor("biped/combat/loose_b_auto_1", clip -> combo(clip, 0.230F, 0.310F, 0.417F, LEFT_FIST)),
-            builder.nextAccessor("biped/combat/loose_b_auto_2", clip -> combo(clip, 0.303F, 0.383F, 0.483F, RIGHT_FIST)),
-            builder.nextAccessor("biped/combat/loose_b_auto_3", clip -> combo(clip, 0.130F, 0.210F, 0.533F, RIGHT_FOOT)),
-            builder.nextAccessor("biped/combat/loose_b_auto_4", clip -> combo(clip, 0.390F, 0.490F, 0.600F, RIGHT_FIST))),
-            // Slips past the enemy's side and hits in passing.
-            builder.nextAccessor("biped/combat/loose_b_dash", clip -> sprintPast(clip, 0.230F, 0.345F, 0.500F, LEFT_FIST)),
-            // The heel comes over the top and pushes him off again.
-            builder.nextAccessor("biped/combat/loose_b_airslash", clip -> air(clip, 0.250F, 0.360F, 0.550F, RIGHT_FOOT))));
+            // Hook in a long step, heel out of the turn, fist from above, both heels over the hands.
+            builder.nextAccessor("biped/combat/chase_b_auto_1", clip -> combo(clip, 0.180F, 0.250F, 0.317F, LEFT_FIST)),
+            builder.nextAccessor("biped/combat/chase_b_auto_2", clip -> combo(clip, 0.283F, 0.367F, 0.417F, RIGHT_FOOT)),
+            builder.nextAccessor("biped/combat/chase_b_auto_3", clip -> combo(clip, 0.180F, 0.260F, 0.367F, RIGHT_FIST)),
+            builder.nextAccessor("biped/combat/chase_b_auto_4", clip -> combo(clip, 0.267F, 0.367F, 0.583F, BOTH_FEET))),
+            // Bursts off one foot, the knee goes in with hips and chest behind it.
+            builder.nextAccessor("biped/combat/chase_b_dash", clip -> sprintStagger(clip, 0.220F, 0.250F, 0.330F, 0.467F, RIGHT_KNEE, 0.65F)),
+            // Knees to the chest, then both soles down.
+            builder.nextAccessor("biped/combat/chase_b_air", clip -> airStagger(clip, 0.240F, 0.340F, 0.360F, BOTH_FEET))));
 
         // The first drawing of Braced's third hit, in no moveset. It plays by command, to compare. To go
         // back to it, let this name and the "_follow" one above change places.
         builder.<ComboAttackAnimation>nextAccessor("biped/combat/planted_b_auto_3", clip -> combo(clip, 0.300F, 0.400F, 0.517F, LEFT_FIST));
+
+        // Folding's six hits before the chase, the files' "loose", in no moveset. The author keeps them for
+        // Mahito's cursed technique in a later release. They play by command.
+        builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_1", clip -> combo(clip, 0.230F, 0.310F, 0.417F, LEFT_FIST));
+        builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_2", clip -> combo(clip, 0.303F, 0.383F, 0.483F, RIGHT_FIST));
+        builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_3", clip -> combo(clip, 0.130F, 0.210F, 0.533F, RIGHT_FOOT));
+        builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_4", clip -> combo(clip, 0.390F, 0.490F, 0.600F, RIGHT_FIST));
+        builder.<DashAttackAnimation>nextAccessor("biped/combat/loose_b_dash", clip -> sprintPast(clip, 0.230F, 0.345F, 0.500F, LEFT_FIST));
+        builder.<AirSlashAnimation>nextAccessor("biped/combat/loose_b_airslash", clip -> air(clip, 0.250F, 0.360F, 0.550F, RIGHT_FOOT));
     }
 
     /**
@@ -218,6 +232,30 @@ public final class SorceryStyleHits {
     private static DashAttackAnimation sprintPast(AnimationAccessor<DashAttackAnimation> clip, float opens, float closes, float next, Limb limb) {
         DashAttackAnimation hit = sprint(clip, opens, closes, next, limb);
         hit.addProperty(AttackAnimationProperty.FIXED_MOVE_DISTANCE, true);
+        return hit;
+    }
+
+    /**
+     * A sprint attack after which the enemy stays on his feet, bent over, one block further back: Epic
+     * Fight's long stagger. Its limb is short, and Epic Fight's own rule stops an attacker too early
+     * for it, so the way ends where the knee arrives ({@link SpecialPaths#shortenedUpTo}).
+     *
+     * @param arrives  the moment the limb is drawn to arrive
+     * @param standOff blocks between the player and the enemy's middle then
+     */
+    private static DashAttackAnimation sprintStagger(AnimationAccessor<DashAttackAnimation> clip, float opens, float arrives, float closes,
+                                                     float next, Limb limb, float standOff) {
+        DashAttackAnimation hit = sprint(clip, opens, closes, next, limb);
+        hit.addProperty(AttackPhaseProperty.STUN_TYPE, StunType.LONG);
+        hit.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.shortenedUpTo(arrives, standOff));
+        hit.addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.shortenedUpTo(arrives, standOff));
+        return hit;
+    }
+
+    /** An attack in the air with the same stagger. */
+    private static AirSlashAnimation airStagger(AnimationAccessor<AirSlashAnimation> clip, float opens, float closes, float next, Limb limb) {
+        AirSlashAnimation hit = air(clip, opens, closes, next, limb);
+        hit.addProperty(AttackPhaseProperty.STUN_TYPE, StunType.LONG);
         return hit;
     }
 

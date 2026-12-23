@@ -229,11 +229,18 @@ public final class DivergentFist {
 
         // Every Sorcerer has the first step, so every charged punch on a mob carries energy.
         StyleStep step = data.getStyleStep();
-        // A special move takes its Focus once, whatever it hits, and from Rhythm on all of it.
+        // A special move takes its Focus once, whatever it hits, and from Rhythm on all of it. A leap
+        // of Mahito's chase takes a part of its own.
         boolean special = fist && SpecialMoves.isStriking(player);
-        DivergentFistRules.Plan plan = special
-            ? DivergentFistRules.planSpecial(step, focus, hasTarget, SpecialMoves.mayCarryFocus(player), tuning)
-            : DivergentFistRules.planHit(step, focus, fist, hasTarget, firedThisTick, tuning);
+        float part = special ? SpecialMoves.focusPart(player) : 0.0F;
+        DivergentFistRules.Plan plan;
+        if (part > 0.0F) {
+            plan = DivergentFistRules.planPart(part, focus, hasTarget, SpecialMoves.mayCarryFocus(player));
+        } else if (special) {
+            plan = DivergentFistRules.planSpecial(step, focus, hasTarget, SpecialMoves.mayCarryFocus(player), tuning);
+        } else {
+            plan = DivergentFistRules.planHit(step, focus, fist, hasTarget, firedThisTick, tuning);
+        }
         if (plan.fires()) {
             if (special) {
                 SpecialMoves.focusSpent(player);
@@ -425,6 +432,12 @@ public final class DivergentFist {
             }
         }
         return due.size();
+    }
+
+    /** Did a hit of this player send energy in this very tick? Mahito's chase asks when a hit lands. */
+    public static boolean sentEnergyNow(ServerPlayer player) {
+        Long firedAt = FIRED_AT.get(player);
+        return firedAt != null && firedAt == player.level().getGameTime();
     }
 
     /** How many second impacts of this player are on their way. For tests, and for {@code hint/LastWords}, which waits for them. */

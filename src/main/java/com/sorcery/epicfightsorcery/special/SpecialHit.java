@@ -35,10 +35,20 @@ public enum SpecialHit {
     DROPKICK("dropkick", 2.0, 6.0, SpecialHit.KNOCKDOWN),
     /** Grows with the fall, see {@link SpecialRules#elbowDamage}. */
     ELBOW_DROP("elbowDrop", 2.0, 0.0, SpecialHit.KNOCKDOWN),
-    ELBOW_WAVE("elbowWave", 0.75, 1.5, 0.5F);
+    ELBOW_WAVE("elbowWave", 0.75, 1.5, 0.5F),
+    /**
+     * The three kicks of Mahito's chase. Each one is weak: three of them do about as much as one slam
+     * and take a little longer. The enemy stumbles but keeps his feet, so that the next one can
+     * land; only the last of a chase lays him down ({@link ChaseRules#laysDown}).
+     */
+    CHASE_FORWARD("chaseForward", 1.0, 2.0, SpecialHit.STAGGER_SECONDS),
+    CHASE_UP("chaseUp", 1.0, 0.3, SpecialHit.STAGGER_SECONDS),
+    CHASE_DOWN("chaseDown", 1.0, 0.3, SpecialHit.STAGGER_SECONDS);
 
     /** In place of a stun time: the target is thrown on its back and gets up again. */
     private static final float KNOCKDOWN = -1.0F;
+    /** As long as Epic Fight's long stagger, which most of the chase's targets play. */
+    private static final float STAGGER_SECONDS = 0.83F;
 
     private final String key;
     private final double defaultDamage;
@@ -72,6 +82,16 @@ public enum SpecialHit {
 
     public boolean knocksDown() {
         return stunSeconds < 0.0F;
+    }
+
+    /** The target bends over and stumbles back ({@code combat/Stuns.stagger}) in place of the short flinch. */
+    public boolean staggers() {
+        return stunSeconds == STAGGER_SECONDS;
+    }
+
+    /** Blocks per tick upward the target gets on top of the push: about a third of a block for a zombie. */
+    public float lift() {
+        return this == CHASE_UP ? 0.25F : 0.0F;
     }
 
     /** False for a shock wave: the Focus goes into the enemy the move was meant for. */

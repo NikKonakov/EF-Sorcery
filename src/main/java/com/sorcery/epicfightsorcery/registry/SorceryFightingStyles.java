@@ -44,7 +44,7 @@ public final class SorceryFightingStyles {
     /** Braced: heavy, wide hits with the whole body behind them. */
     public static final DeferredMoveset BRACED_MOVESET = MOVESETS.registerMoveset("style_braced", () -> moveset(FightingStyle.BRACED));
 
-    /** Folding: hits from odd angles, and keeps away. */
+    /** Folding: hits that flow into each other, with a leap after whoever was hit. */
     public static final DeferredMoveset FOLDING_MOVESET = MOVESETS.registerMoveset("style_folding", () -> moveset(FightingStyle.FOLDING));
 
     public static final DeferredWeapon STEP_IN = preset("style_step_in", STEP_IN_MOVESET);

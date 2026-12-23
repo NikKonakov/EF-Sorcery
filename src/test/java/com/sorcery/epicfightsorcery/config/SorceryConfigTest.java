@@ -124,8 +124,8 @@ class SorceryConfigTest {
         keys.put("style.itadori.finisherKnockbackBlocks", 0.2);
         keys.put("style.todo.finisherStunSeconds", 1.0);
         keys.put("style.todo.finisherKnockbackBlocks", 3.0);
-        keys.put("style.mahito.finisherStunSeconds", 0.4);
-        keys.put("style.mahito.finisherKnockbackBlocks", 0.5);
+        keys.put("style.mahito.finisherStunSeconds", 0.8);
+        keys.put("style.mahito.finisherKnockbackBlocks", 2.0);
         // Hit-stop (the author's request of Dec 23). Not in the design doc; first guesses for the playtest.
         for (String key : List.of("enabled", "strength", "takenSeconds", "comboSeconds", "sprintSeconds", "airSeconds",
             "lastHitSeconds", "chargedExtraSeconds", "secondImpactSeconds", "timedSeconds", "specialSeconds", "blackFlashSeconds")) {
@@ -144,6 +144,12 @@ class SorceryConfigTest {
         keys.put("special.elbowDamagePerBlock", null);
         keys.put("special.elbowMostDamage", null);
         keys.put("special.elbowSafeFall", null);
+        // Mahito's chase: first guesses of the clips' author, ChaseRulesTest has the rules.
+        keys.put("special.chase.leaps", 3);
+        keys.put("special.chase.leapsUncharged", 1);
+        keys.put("special.chase.focusShare", null);
+        keys.put("special.chase.pauseSeconds", 2.0);
+        keys.put("special.chase.catchUpBlocks", null);
         keys.put("ladder.control.sparkKills", 5);
         keys.put("ladder.control.combatMinutes", 60);
         keys.put("ladder.mastery.advancements", List.of("minecraft:nether/obtain_blaze_rod"));

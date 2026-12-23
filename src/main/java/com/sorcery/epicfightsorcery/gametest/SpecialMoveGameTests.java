@@ -73,7 +73,7 @@ public final class SpecialMoveGameTests {
      */
     private static final Vec3 FIELD = new Vec3(40.5, 100.0, 40.5);
 
-    private static ServerPlayer sorcerer(GameTestHelper helper, String name, FightingStyle style) {
+    static ServerPlayer sorcerer(GameTestHelper helper, String name, FightingStyle style) {
         ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
             new GameProfile(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), name));
         SorceryData data = SorceryPlayers.get(player);
@@ -92,13 +92,13 @@ public final class SpecialMoveGameTests {
         return player;
     }
 
-    private static ServerPlayerPatch patchOf(GameTestHelper helper, ServerPlayer player) {
+    static ServerPlayerPatch patchOf(GameTestHelper helper, ServerPlayer player) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
         return patch;
     }
 
-    private static <T extends Mob> T put(GameTestHelper helper, EntityType<T> type, double ahead) {
+    static <T extends Mob> T put(GameTestHelper helper, EntityType<T> type, double ahead) {
         T mob = type.create(helper.getLevel());
         helper.assertTrue(mob != null, "no " + type + " could be made");
         mob.setPos(FIELD.x, FIELD.y, FIELD.z + ahead);
@@ -106,13 +106,13 @@ public final class SpecialMoveGameTests {
         return mob;
     }
 
-    private static boolean plays(LivingEntityPatch<?> patch, AnimationAccessor<? extends StaticAnimation> clip) {
+    static boolean plays(LivingEntityPatch<?> patch, AnimationAccessor<? extends StaticAnimation> clip) {
         // The server's "no clip" has no name.
         return clip.registryName().equals(patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName());
     }
 
     /** Begins a move and plays it to its end; {@code eachTick} hears the time in the clip that is playing. */
-    private static void play(ServerPlayerPatch patch, SpecialMove move, DoubleConsumer eachTick) {
+    static void play(ServerPlayerPatch patch, SpecialMove move, DoubleConsumer eachTick) {
         // Epic Fight remembers where the player was a tick ago and looks for targets along the way from there.
         patch.preTick();
         SpecialMoves.start(patch, move);
@@ -140,17 +140,16 @@ public final class SpecialMoveGameTests {
     // The key
     // =====================================================================
 
-    /** The slot for the weapon's skill holds the special for three styles, and for nobody else. */
+    /** The slot for the weapon's skill holds the special for all four styles, and for nobody else. */
     @GameTest(template = "empty")
-    public static void onlyBareHandsOfTheThreeStylesHaveTheSpecialInTheSlot(GameTestHelper helper) {
+    public static void onlyASorcerersBareHandsHaveTheSpecialInTheSlot(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_special_slot", FightingStyle.DIVERGENT);
         SorceryData data = SorceryPlayers.get(player);
         SkillContainer slot = patchOf(helper, player).getSkill(SkillSlots.WEAPON_INNATE);
         for (FightingStyle style : FightingStyle.values()) {
             data.setFightingStyle(style);
             SpecialSlot.settle(player);
-            boolean expected = style != FightingStyle.FOLDING;
-            helper.assertTrue((slot.getSkill() == SorcerySkills.STYLE_SPECIAL.get()) == expected && slot.isDisabled() != expected,
+            helper.assertTrue(slot.getSkill() == SorcerySkills.STYLE_SPECIAL.get() && !slot.isDisabled(),
                 style.id() + " has " + slot.getSkill() + " in the slot, disabled: " + slot.isDisabled());
         }
         data.setFightingStyle(FightingStyle.BRACED);
@@ -184,7 +183,7 @@ public final class SpecialMoveGameTests {
         ServerPlayer player = sorcerer(helper, "sorcery_test_special_press", FightingStyle.DIVERGENT);
         SorceryData data = SorceryPlayers.get(player);
         ServerPlayerPatch patch = patchOf(helper, player);
-        for (FightingStyle style : List.of(FightingStyle.DIVERGENT, FightingStyle.STEP_IN, FightingStyle.BRACED)) {
+        for (FightingStyle style : FightingStyle.values()) {
             data.setFightingStyle(style);
             SpecialSlot.settle(player);
             SpecialMove expected = SpecialMoves.moveNow(patch).orElse(null);
@@ -208,12 +207,15 @@ public final class SpecialMoveGameTests {
     // The clips
     // =====================================================================
 
-    /** Each clip was loaded, holds its strikes in order, and only the dropkick may lift the player. */
+    /** Each clip was loaded, holds its strikes in order, and only the dropkick and Mahito's leaps may lift the player. */
     @GameTest(template = "empty")
     public static void everySpecialFitsIntoItsClip(GameTestHelper helper) {
-        List<AnimationAccessor<SpecialAnimation>> clips = List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH,
+        List<AnimationAccessor<SpecialAnimation>> lifting = List.of(SorcerySpecials.DROPKICK, SorcerySpecials.CHASE_START,
+            SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_UP, SorcerySpecials.CHASE_DOWN);
+        List<AnimationAccessor<SpecialAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH,
             SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.LIFT_SLAM,
-            SorcerySpecials.SMASH, SorcerySpecials.DROPKICK, SorcerySpecials.ELBOW_DROP);
+            SorcerySpecials.SMASH, SorcerySpecials.ELBOW_DROP));
+        clips.addAll(lifting);
         for (AnimationAccessor<SpecialAnimation> accessor : clips) {
             SpecialAnimation clip = accessor.get();
             float before = 0.0F;
@@ -224,7 +226,7 @@ public final class SpecialMoveGameTests {
                         + strike.recovery + " s, but the clip is " + clip.getTotalTime() + " s long");
                 before = strike.contact;
             }
-            helper.assertTrue(clip.getProperty(ActionAnimationProperty.MOVE_VERTICAL).orElse(false) == (accessor == SorcerySpecials.DROPKICK),
+            helper.assertTrue(clip.getProperty(ActionAnimationProperty.MOVE_VERTICAL).orElse(false) == lifting.contains(accessor),
                 accessor.registryName() + " moves the player up or down");
         }
         // The pair of the lift has to be equally long, and Epic Fight's own knockdown file was found twice.

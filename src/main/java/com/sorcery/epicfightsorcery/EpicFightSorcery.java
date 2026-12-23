@@ -70,7 +70,7 @@ public class EpicFightSorcery {
         SorceryFightingStyles.MOVESETS.register(modEventBus);
         SorceryFightingStyles.PRESETS.register(modEventBus);
         FightingStyleEffects.init();
-        // The special moves of the plain style, Itadori's and Todo's (build plan block 3): one skill in
+        // The special moves of the four styles (build plan block 3): one skill in
         // Epic Fight's slot for a weapon's skill, so on Epic Fight's own key.
         SpecialMoves.init();
         SpecialSlot.init();

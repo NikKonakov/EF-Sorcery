@@ -40,12 +40,13 @@ public record FocusBlows(int parts, float firesFrom, int ready, Share next, Shar
      * Bare hands: Divergent Fist at a step of the style ladder.
      * <p>
      * The strongest blow is the style's special move: from Rhythm on it takes the whole Focus.
-     * Before that, and in a style without specials, it takes and adds what a punch does.
+     * Before that it takes and adds what a punch does. In Mahito's style the line shows the punch at every
+     * step: his leaps take a third of a full Focus each, which it does not show yet.
      *
      * @param focus     the Focus now, 0 to 1
      * @param strength  {@code CeModel.armorStrength} of the player
      * @param modifiers the numbers of the fighting style in use
-     * @param special   the style has special moves
+     * @param special   the style has special moves that take the whole Focus from Rhythm on
      */
     public static FocusBlows ofFists(StyleStep step, float focus, float strength, FightingStyleRules.Modifiers modifiers,
                                      boolean special, DivergentFistRules.Tuning tuning) {

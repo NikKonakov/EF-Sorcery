@@ -15,12 +15,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import javax.annotation.Nullable;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -50,7 +52,7 @@ import yesman.epicfight.world.damagesource.EpicFightDamageTypeTags;
  * <ol>
  *   <li>{@link #start}: the first clip begins.</li>
  *   <li>{@link #tick}: some moves have a second clip that depends on what happened: the slide's
- *       kick, the slam after the grab, the stumble after a ram that met nobody.</li>
+ *       kick, the slam after the grab, the stumble after a ram or a leap that met nobody.</li>
  *   <li>{@link #during} and {@link #afterHitDealt}: a blow lands and does to the enemy what its
  *       {@link SpecialHit} says.</li>
  *   <li>{@link #beforeDamageTaken}: the two moves with raised forearms stop a blow from the front.</li>
@@ -74,6 +76,7 @@ public final class SpecialMoves {
         NeoForge.EVENT_BUS.addListener(SpecialMoves::onFall);
         EpicFightEventHooks.Entity.TAKE_DAMAGE_INCOME.registerEvent(SpecialMoves::beforeDamageTaken);
         EpicFightEventHooks.Entity.DELIVER_DAMAGE_POST.registerEvent(SpecialMoves::afterHitDealt);
+        Chasing.init();
         TestPanelSources.register(SpecialMoves::panelRows);
     }
 
@@ -89,12 +92,15 @@ public final class SpecialMoves {
 
     /** The special the key would give now, whether or not the player is free to start it. */
     public static Optional<SpecialMove> moveNow(PlayerPatch<?> patch) {
-        return styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation(patch)));
+        SpecialRules.Situation situation = situation(patch);
+        // Mahito's hit has just landed: the leap that fits it, on the ground and in the air.
+        Optional<SpecialMove> leap = situation == SpecialRules.Situation.NONE ? Optional.empty() : Chasing.next(patch);
+        return leap.isPresent() ? leap : styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation));
     }
 
     /** True when the punch, dodge or other clip the player is in lets a special follow. */
     public static boolean mayFollow(PlayerPatch<?> patch) {
-        return SpecialRules.mayFollow(SorceryPlayers.view(patch.getOriginal()).styleStep(), patch.getEntityState().inaction());
+        return Chasing.next(patch).isPresent() || SpecialRules.mayFollow(SorceryPlayers.view(patch.getOriginal()).styleStep(), patch.getEntityState().inaction());
     }
 
     private static SpecialRules.Situation situation(PlayerPatch<?> patch) {
@@ -130,6 +136,11 @@ public final class SpecialMoves {
         ServerPlayer player = patch.getOriginal();
         SpecialCast cast = new SpecialCast(move, move == SpecialMove.LIFT_SLAM ? SpecialCast.Part.GRAB : SpecialCast.Part.MOVE,
             player.getY());
+        if (move.isLeap()) {
+            cast.laysDown = Chasing.leapBegins(player, move);
+            // He leaves the ground, or the enemy he stood on, anew: only the fall from here on counts.
+            player.resetFallDistance();
+        }
         player.setData(SorceryAttachments.SPECIAL_CAST, cast);
         // A negative time lets a clip begin later on its own timeline: in the air he has left the floor already.
         patch.playAnimationSynchronized(SorcerySpecials.of(move), move == SpecialMove.ELBOW_DROP ? -SorcerySpecials.ELBOW_SKIPS : 0.0F);
@@ -144,7 +155,8 @@ public final class SpecialMoves {
     }
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player && castOf(player).part != SpecialCast.Part.OVER) {
+        if (event.getEntity() instanceof ServerPlayer player
+                && (castOf(player).part != SpecialCast.Part.OVER || Chasing.of(player).next() != null)) {
             ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
             if (patch != null) {
                 tick(patch);
@@ -159,6 +171,7 @@ public final class SpecialMoves {
     public static void tick(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
         SpecialCast cast = castOf(player);
+        Chasing.tick(patch);
         if (cast.part == SpecialCast.Part.OVER) {
             return;
         }
@@ -168,6 +181,9 @@ public final class SpecialMoves {
             // The clip is over, or a blow or another skill has ended it. Whoever was carried only staggers on.
             if (cast.part == SpecialCast.Part.LIFT && !cast.slammed) {
                 Lifting.letGo(cast);
+            }
+            if (cast.move.isLeap() && cast.hits == 0) {
+                Chasing.leapMissed(player);
             }
             cast.part = SpecialCast.Part.OVER;
             return;
@@ -194,6 +210,10 @@ public final class SpecialMoves {
             cast.part = SpecialCast.Part.OVER;
             patch.playAnimationInstantly(SorcerySpecials.GUARD_CRASH_MISS);
             FightLog.note(player, "Guard Crash met nobody.");
+        } else if (cast.part == SpecialCast.Part.MOVE && !cast.touched && SorcerySpecials.fliesPast(cast.move, time)) {
+            cast.part = SpecialCast.Part.OVER;
+            patch.playAnimationInstantly(SorcerySpecials.CHASE_MISS);
+            Chasing.leapMissed(player);
         }
         cast.lastPlace = player.position();
     }
@@ -210,12 +230,18 @@ public final class SpecialMoves {
     /** Seconds this clip has played for the entity; 0 while Epic Fight still blends into it, -1 when another clip plays. */
     static float timeIn(LivingEntityPatch<?> patch, AnimationAccessor<? extends StaticAnimation> clip) {
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
-        // By name: Epic Fight may hand out more than one accessor object for one clip.
-        // The server's "no clip" after the end of one has no name at all, so ours is asked.
-        if (playing.isEnd() || !clip.registryName().equals(playing.getRealAnimation().registryName())) {
+        if (!isPlaying(patch, clip.registryName().toString())) {
             return -1.0F;
         }
         return playing.getAnimation().get().isLinkAnimation() ? 0.0F : playing.getElapsedTime();
+    }
+
+    /** Does the entity play the clip with this name, or blend into it? */
+    static boolean isPlaying(LivingEntityPatch<?> patch, String clip) {
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        // By name: Epic Fight may hand out more than one accessor object for one clip.
+        // The server's "no clip" after the end of one has no name at all, so it is turned into text here.
+        return !playing.isEnd() && String.valueOf(playing.getRealAnimation().registryName()).equals(clip);
     }
 
     /** Whoever falls on his elbow has landed as he wanted to; from very high it still hurts. */
@@ -266,6 +292,20 @@ public final class SpecialMoves {
         return blow != null && blow.hit().carriesFocus() && !castOf(player).focusSpent;
     }
 
+    /**
+     * The part of a full Focus the blow that is landing takes, 0 to 1, for a leap of Mahito's
+     * chase; 0 for every other special, whose price follows the style ladder.
+     */
+    public static float focusPart(ServerPlayer player) {
+        SpecialMove move = castOf(player).move;
+        return isStriking(player) && move != null && move.isLeap() ? SorceryConfig.chaseLimits().focusShare() : 0.0F;
+    }
+
+    /** True while the blow that is landing is the last leap of a chase. {@code HitStop} asks: it weighs more. */
+    public static boolean laysDown(ServerPlayer player) {
+        return isStriking(player) && castOf(player).laysDown;
+    }
+
     /** {@code DivergentFist} has put the energy of this special into the hit. */
     public static void focusSpent(ServerPlayer player) {
         castOf(player).focusSpent = true;
@@ -279,7 +319,11 @@ public final class SpecialMoves {
     /** Server. The damage is known: stun or knock down, then push. A blow that took nothing does neither. */
     private static void afterHitDealt(DealDamageEvent.Post event) {
         Blow now = blow;
-        if (now == null || event.getEntityPatch().getOriginal() != now.player()) {
+        if (now == null) {
+            Chasing.afterOrdinaryHit(event);
+            return;
+        }
+        if (event.getEntityPatch().getOriginal() != now.player()) {
             return;
         }
         float damage = event.getModifiedDamage();
@@ -289,6 +333,9 @@ public final class SpecialMoves {
         SpecialCast cast = castOf(now.player());
         cast.hits++;
         cast.damage += damage;
+        if (cast.move != null && cast.move.isLeap()) {
+            Chasing.leapLanded(now.player(), cast.move);
+        }
         if (event.getTarget().isAlive()) {
             effect(cast, event.getTarget(), now.hit(), now.from() != null ? now.from() : now.player().position());
         }
@@ -304,8 +351,10 @@ public final class SpecialMoves {
             return; // Epic Fight does not animate this kind of entity.
         }
         if (!Stuns.isKnockedDown(target) && patch.getStunShield() <= 0.0F) {
-            if (hit.knocksDown()) {
+            if (hit.knocksDown() || cast.laysDown) {
                 Stuns.knockDown(target);
+            } else if (hit.staggers()) {
+                Stuns.stagger(target, hit.stunSeconds());
             } else if (Stuns.apply(target, hit.stunSeconds()) && hit == SpecialHit.CRASH_RAM) {
                 cast.carried.add(target);
                 return; // He goes along on the forearms first; the push comes when they open.
@@ -314,6 +363,13 @@ public final class SpecialMoves {
         float strength = FightingStyleRules.pushStrength(SorceryConfig.specialPush(hit), patch.getWeight());
         if (strength > 0.0F) {
             patch.knockBackEntity(from, strength);
+        }
+        if (hit.lift() > 0.0F && !cast.laysDown) {
+            // Weight and resistance count for the way up as Epic Fight counts them for the way back.
+            double lift = hit.lift() * Math.min(1.0, FightingStyleRules.REFERENCE_WEIGHT / patch.getWeight())
+                * (1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+            target.setDeltaMovement(target.getDeltaMovement().with(Direction.Axis.Y, Math.max(lift, target.getDeltaMovement().y)));
+            target.hurtMarked = true;
         }
     }
 
@@ -395,5 +451,8 @@ public final class SpecialMoves {
                 + (cast.part == SpecialCast.Part.OVER ? "" : ", " + cast.part.name().toLowerCase(Locale.ROOT)))
             .row("Its hits", cast.move == null ? "none yet"
                 : String.format(Locale.ROOT, "%d, %.1f damage%s", cast.hits, cast.damage, cast.focusSpent ? ", with Focus" : ""));
+        if (SorceryPlayers.fightingStyleInUse(player).get() == FightingStyle.FOLDING) {
+            panel.row("Chase", Chasing.words(player));
+        }
     }
 }

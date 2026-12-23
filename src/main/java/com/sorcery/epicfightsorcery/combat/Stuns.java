@@ -65,6 +65,25 @@ public final class Stuns {
     }
 
     /**
+     * The target bends over and stumbles, but keeps its feet: Epic Fight's long stagger, about 0.8
+     * seconds. As with {@link #knockDown}, a push given after this call moves it, and nothing else
+     * does. A mob without a human's body gets the short flinch for {@code seconds}. False when
+     * nothing happened, for the same reasons as {@link #apply}.
+     */
+    public static boolean stagger(LivingEntity target, float seconds) {
+        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+        // The flinch first, for the bookkeeping: see knockDown.
+        if (patch == null || !apply(target, seconds)) {
+            return false;
+        }
+        AssetAccessor<? extends StaticAnimation> own = patch.getHitAnimation(StunType.LONG);
+        if (own != null && own.registryName().equals(Animations.BIPED_HIT_LONG.registryName())) {
+            patch.playAnimationSynchronized(SorcerySpecials.STAGGERED, 0.0F);
+        }
+        return true;
+    }
+
+    /**
      * True while the target lies knocked down: Epic Fight plays its knockdown clip, the target
      * is on the ground and can do nothing until it has got up. A stun given now would replace
      * that clip with the short flinch and put the target back on its feet early, so whoever

@@ -13,7 +13,9 @@ import com.sorcery.epicfightsorcery.fist.CleanSeries;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.hint.LastWordsState;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
+import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import java.util.Optional;
@@ -179,6 +181,20 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<SpecialCast>> SPECIAL_CAST =
         REGISTRY.register("special_cast", () -> AttachmentType.builder(() -> SpecialCast.none()).build());
+
+    /**
+     * {@code epicfight_sorcery:chase}: on the server, Mahito's chase: how many leaps it has had and
+     * which one may follow ({@code special/Chasing}). Unsaved and not copied on death.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<ChaseState>> CHASE =
+        REGISTRY.register("chase", () -> AttachmentType.builder(() -> new ChaseState()).build());
+
+    /**
+     * {@code epicfight_sorcery:client_chase_next}: on a client, the leap the server last said may
+     * follow now. Unsaved; a new player entity starts with none.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<SpecialMove>>> CLIENT_CHASE_NEXT =
+        REGISTRY.register("client_chase_next", () -> AttachmentType.builder(() -> Optional.<SpecialMove>empty()).build());
 
     /**
      * {@code epicfight_sorcery:debug_mode}: on the server, whether debug mode is on for this

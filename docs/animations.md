@@ -70,7 +70,7 @@ In the previews the right side of the body is red and the left side is blue. The
 
 Four of them are second versions, `_follow` in the name: hips and chest now go into the enemy with the fist. The author picked the three of Plain on Dec 23. Braced's third hit is in for him to judge in game; its first version, `planted_b_auto_3`, is in no moveset and plays by command, to compare.
 
-**Folding's six are stand-ins.** On Dec 23 the author asked for that style to be made new from scratch.
+**Folding's six are the set "Chase"**, made new from scratch on the author's word of Dec 23 and picked by him the same day. The six before them, `loose_b_auto_1` to `_4`, `loose_b_dash` and `loose_b_airslash`, are in no moveset and play by command: he keeps them for Mahito's cursed technique. The picture below still shows those. Stance, walk, run, sneak and jump are still the `loose_b` ones.
 
 ![the 24 hits at contact](animations/styles_b_hits.png)
 
@@ -94,26 +94,27 @@ Four of them are second versions, `_follow` in the name: hips and chest now go i
 | `planted_b_auto_4` | Braced 4: a hop that falls into the fist | 1.28 s | 0.415 to 0.500 s | 0.750 | Right fist | 2.2 |
 | `planted_b_dash` | Braced sprint: a ram with the elbow | 0.92 s | 0.280 to 0.400* s | 0.600* | Left elbow | 3.1 |
 | `planted_b_air` | Braced air: a hammer with both fists | 0.93 s | 0.360 to 0.450* s | 0.650* | Both fists | 1.7 |
-| `loose_b_auto_1` | Folding 1: whipped left hand | 0.83 s | 0.230 to 0.310 s | 0.417 | Left fist | 1.6 |
-| `loose_b_auto_2` | Folding 2: backhand out of a turn | 0.97 s | 0.303 to 0.383 s | 0.483 | Right fist | 1.9 |
-| `loose_b_auto_3` | Folding 3: a sole that pushes him away | 1.03 s | 0.130 to 0.210 s | 0.533 | Right foot | 1.4 |
-| `loose_b_auto_4` | Folding 4: a long low lunge | 1.05 s | 0.390 to 0.490 s | 0.600 | Right fist | 3.3 |
-| `loose_b_dash` | Folding sprint: slips past the enemy and hits in passing | 0.95 s | 0.230 to 0.345 s | 0.500 | Left fist | 2.4 |
-| `loose_b_airslash` | Folding air: the heel comes over the top | 0.87 s | 0.250 to 0.360 s | 0.550 | Right foot | 1.7 |
+| `chase_b_auto_1` | Folding 1: a long step, left hook | 0.72 s | 0.180 to 0.250 s | 0.317 | Left fist | 2.5 |
+| `chase_b_auto_2` | Folding 2: turns on, right heel | 0.88 s | 0.283 to 0.367 s | 0.417 | Right foot | 2.4 |
+| `chase_b_auto_3` | Folding 3: the kicking foot stamps down, a fist from above | 0.83 s | 0.180 to 0.260 s | 0.367 | Right fist | 2.2 |
+| `chase_b_auto_4` | Folding 4: hands to the floor, both heels come over | 1.02 s | 0.267 to 0.367 s | 0.583 | Both feet | 2.5 |
+| `chase_b_dash` | Folding sprint: brakes, bursts off one foot, knee | 0.95 s | 0.220 to 0.330 s | 0.467 | Right knee | 2.5 |
+| `chase_b_air` | Folding air: knees to the chest, both soles down | 1.08 s | 0.240 to 0.340 s | 0.360 | Both feet | 1.3 |
 
 - **Times** are seconds on the clip's own timeline. They come from whoever drew the clip and were checked against the frame in which the fist or foot arrives. The seven with a star had no number; they were read off the path of the arm when the clips went in.
 - **Reach** is the farthest distance in blocks, from the player to a zombie standing straight in front, at which the hit still lands. The step in the clip is included. It is calculated from the clip, the box on the limb and the player's size, not measured in game. A hit also lands at every distance closer than that. For comparison, the old hits: 1.4, 1.4 and 1.9, the old dash 5.0.
 - **Next hit from** is also the pose the following clip begins with (the first hit after a fourth one is the exception: there the body blends). A click that comes later starts from a pose further on, so the body has a little to blend.
 - **Speed:** the ground hits follow attack speed, the air hits by half, the sprint hits not at all.
-- **Pace:** with each style's own attack speed, one ground hit takes about 0.49 s for Plain (0.38 with the old clips), 0.36 for Step-in (0.40), 0.81 for Braced (0.65) and 0.61 for Folding (0.57).
+- **Pace:** with each style's own attack speed, one ground hit takes about 0.49 s for Plain (0.38 with the old clips), 0.36 for Step-in (0.40), 0.81 for Braced (0.65) and 0.42 for Folding (0.57).
 - **Up and down:** no clip moves the player up. Epic Fight switches that off for ground and sprint hits; for air hits `SorceryStyleHits.air` does.
 - **Foot:** Epic Fight's leg joint is the knee, so a fist box on it falls 0.3 blocks short of the foot. The two kicks have a box of their own.
-- **Folding's sprint hit** keeps its full way. Epic Fight normally stops an attacker in front of the target, and this swing reaches him only on the way past.
+- **Folding's sprint knee** is short, so the player goes closer to the enemy than Epic Fight's own rule would let him. Its reach and the air hit's come mostly from the way he runs or flies, which the server test cannot see.
+- **Folding's sprint and air hits** make the enemy stagger longer (Epic Fight's long stun), because the leap that follows takes a moment. See the special moves below.
 - **Size:** 60 to 136 KB a clip.
 
 ### The special moves
 
-**Twelve clips on one key, for three styles. Folding has none yet. Nobody has seen them in the game yet.**
+**Seventeen clips on one key, for four styles. Nobody has seen them in the game yet.**
 
 Drawn in December 2026 and picked by the author from drawings. The numbers are in `registry/SorcerySpecials.java`; which move the key gives is in `special/SpecialRules.java`. They play at one speed whatever the attack speed, because the forearms, the grip and the enemy's own clip have to fit together. All under `biped/skill/`.
 
@@ -131,8 +132,14 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
 | `planted_b_smash` | Nobody to lift: both fists on the floor | 1.37 s | floor at 0.660 s | at its end |
 | `planted_b_dropkick_follow` | Braced, running. Both feet, the body in one line behind them, then a slide on the hip | 1.70 s | 0.480 to 0.560 s, both feet | 1.200 |
 | `planted_b_elbow_drop` | Braced, in the air. Waits with the elbow raised at 0.45 s until the floor is near | 1.55 s | floor at 0.630 s, left elbow | 0.900 |
+| `chase_b_forward_start` | Folding, nothing landed. Forward with a wind-up one can see | 1.52 s | 0.727 to 0.827 s, right foot | 1.010 (next leap 0.900) |
+| `chase_b_forward` | Folding, after a combo hit. A turn in the air, the heel into the chest | 1.15 s | 0.367 to 0.467 s, right foot | 0.650 (next leap 0.550) |
+| `chase_b_forward_miss` | Either of the two with nobody hit: he flies past and looks back | 0.90 s | none; follows when the kick is over | 0.800 |
+| `chase_b_up` | Folding, after the sprint knee. A somersault backwards, the foot under the chin | 1.18 s | 0.240 to 0.340 s, right foot | 0.700 (next leap 0.600) |
+| `chase_b_down` | Folding, after the air hit. Up once more, then the heel from above | 1.07 s | 0.280 to 0.370 s, right foot | 0.600 (next leap 0.450) |
 
-- **Only the dropkick's drawing may lift the player.** (Out of a low hop the elbow drop gives him a small push up by code, so that he has time to turn over.) Its file has a track of its own for the way (`Coord`). All others have `MOVE_VERTICAL` off.
+- **Folding's chase:** a leap follows a hit that landed (`special/ChaseRules`, `special/ChaseState`). "Next leap" in the table is where one leap may lead into the next, only when it has landed. Leaps up and down are drawn for an enemy who stands right there, so they travel up to 2.5 blocks further after one who was pushed away (config `special.chase.catchUpBlocks`), and no leap goes over an edge. With the way in the clip they reach about 3.5 blocks forward (4.1 for the slow one), 1.5 up and 1.6 down, calculated like the hits.
+- **Only the drawings of the dropkick and of the four leaps may lift the player.** (Out of a low hop the elbow drop gives him a small push up by code, so that he has time to turn over.) Their files have a track of their own for the way (`Coord`). All others have `MOVE_VERTICAL` off.
 - **An enemy in the way shortens the way up to the hit** of the slide and the dropkick (`special/SpecialPaths`), so that the foot arrives at him and not behind him. Return Blow and Final Blow follow Epic Fight's own rule, which asks only for the enemy in the crosshair. The slide's kick and Guard Crash are never shortened: the player goes through the place where the enemy stood, and the enemy is thrown or carried ahead of him.
 - **`planted_b_dropkick` is in the files and unused:** the version before `_follow`, with the same times. The author has not picked between the two yet; `_follow` is the default for his test. When he has, the other file goes.
 - **To swap a clip**, replace the file and check the row in `SorcerySpecials` against it. The two clips of the lift have to stay equally long.

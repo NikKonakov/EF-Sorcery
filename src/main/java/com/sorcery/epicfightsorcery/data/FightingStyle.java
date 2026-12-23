@@ -22,7 +22,7 @@ public enum FightingStyle {
     STEP_IN("itadori"),
     /** Heavy hits: slower, each one stronger. */
     BRACED("todo"),
-    /** The technique first: weaker fists, a stronger second impact. */
+    /** Relentless follow-up: weaker fists, a stronger second impact, and leaps after an enemy who was hit. */
     FOLDING("mahito");
 
     /** The style of a player who never chose one. */
