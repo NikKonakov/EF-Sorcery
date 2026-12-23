@@ -1,0 +1,155 @@
+package com.sorcery.epicfightsorcery.client.dig;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.command.SorceryCommand;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import yesman.epicfight.api.client.camera.EpicFightCameraAPI;
+import yesman.epicfight.api.client.input.InputManager;
+import yesman.epicfight.api.client.input.action.MinecraftInputAction;
+import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+
+/**
+ * A test switch: with it on, the left mouse button breaks the block under the crosshair in battle
+ * mode too, whatever is in the hand (the author's request of 2026-12-23).
+ * <p>
+ * {@code /sorcery debug blocks} switches it on, and off when typed again. Like every other word
+ * under {@code debug} it exists only in the development run. It starts off with every start of
+ * the game and is not saved: a switch forgotten from yesterday would turn clicks in today's
+ * fight test into digging, and nobody would know why.
+ * <p>
+ * Epic Fight stands between the click and the block in two places, and this class answers both:
+ * <ol>
+ *   <li>{@code LocalPlayerPatch.canPlayAttackAnimation()} decides "hit or dig" for every click.
+ *       {@code mixin/client/LocalPlayerPatchMixin} asks {@link #digsNow} at the end of it.</li>
+ *   <li>For an item of Epic Fight's combat list, a listener in its {@code ControlEngine} cancels
+ *       the click itself on every block the item is no faster on than a bare hand, such as stone
+ *       for a sword. {@link #letTheDigThrough} takes that back.</li>
+ * </ol>
+ * From there on it is the plain game's digging: same speed, same packets, same drops. A server
+ * sees an ordinary player breaking a block, and Epic Fight's own server side never looks at
+ * digging, so nothing is sent and the server needs to know nothing.
+ * <p>
+ * {@code dist = Dist.CLIENT} makes NeoForge load this class only on a game client.
+ */
+@Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
+public final class BattleDig {
+
+    /** The switch. It belongs to this game client, not to a world or a player. */
+    private static boolean on;
+
+    public BattleDig() {
+        NeoForge.EVENT_BUS.addListener(BattleDig::registerCommand);
+        // LOWEST and "true": after Epic Fight's own listener, and also when that one cancelled the click.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true,
+            InputEvent.InteractionKeyMappingTriggered.class, BattleDig::letTheDigThrough);
+        NeoForge.EVENT_BUS.addListener(BattleDig::onClientTick);
+    }
+
+    /**
+     * Whether a click digs right now although Epic Fight chose a hit. Asked by the mixin with
+     * every click and every frame, so the switch is looked at first.
+     */
+    public static boolean digsNow(LocalPlayerPatch patch) {
+        if (!on) {
+            return false;
+        }
+        return BattleDigRules.digs(
+            patch.isEpicFightMode(),
+            EpicFightCameraAPI.getInstance().isLockingOnTarget(),
+            // "Inaction" is Epic Fight's word for "an action clip has the body": hits, dodges, staggers.
+            patch.getEntityState().inaction() || patch.isHoldingAny(),
+            isOnABreakableBlock(patch.getOriginal()));
+    }
+
+    /**
+     * Whether the crosshair is on a block this player can break with what they hold.
+     * {@code Minecraft.hitResult} is what the plain game digs at; Epic Fight writes the target of
+     * its third-person crosshair into the same field, so one question covers every camera.
+     */
+    private static boolean isOnABreakableBlock(LocalPlayer player) {
+        Minecraft minecraft = Minecraft.getInstance();
+        MultiPlayerGameMode gameMode = minecraft.gameMode;
+        // A look into the air is a BlockHitResult too, of the type MISS.
+        if (gameMode == null || !(minecraft.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+            return false;
+        }
+        BlockPos pos = hit.getBlockPos();
+        BlockState block = player.level().getBlockState(pos);
+        // The third-person crosshair can point at a block out of the character's own reach.
+        return player.canInteractWithBlock(pos, 0.0D)
+            // A sword breaks nothing in creative mode. That is the plain game's rule, and the click stays a hit.
+            && player.getMainHandItem().getItem().canAttackBlock(block, player.level(), pos, player)
+            // Adventure mode.
+            && !player.blockActionRestricted(player.level(), pos, gameMode.getPlayerMode());
+    }
+
+    /**
+     * The game asks before every click and while the button is held on a block. Epic Fight says
+     * "no" for a sword on stone; when the switch says "dig", that "no" is taken back.
+     */
+    private static void letTheDigThrough(InputEvent.InteractionKeyMappingTriggered event) {
+        if (!on || !event.isAttack() || !event.isCanceled()) {
+            return;
+        }
+        LocalPlayerPatch patch = EpicFightCapabilities.getCachedLocalPlayerPatch();
+        if (patch != null && digsNow(patch)) {
+            event.setCanceled(false);
+            event.setSwingHand(true);
+        }
+    }
+
+    /**
+     * Letting the button go always ends the dig. The plain game does this itself, but Epic Fight
+     * switches that code off while the answer is "hit": a button let go with a mob in front of the
+     * block would leave the cracks on it, and the right button dead, until the next look at a block.
+     */
+    private static void onClientTick(ClientTickEvent.Post event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (on && minecraft.player != null && minecraft.gameMode != null && minecraft.gameMode.isDestroying()
+                && !InputManager.isActionActive(MinecraftInputAction.ATTACK_DESTROY)) {
+            minecraft.gameMode.stopDestroyBlock();
+        }
+    }
+
+    /**
+     * A client command, because the choice is made on the client. NeoForge tries a typed command
+     * here first and sends it to the server when the client does not know it, so every other
+     * {@code /sorcery debug} word still reaches the server (as in {@code client/SorceryConfigClient}).
+     */
+    private static void registerCommand(RegisterClientCommandsEvent event) {
+        if (!SorceryCommand.debugIsRegistered()) {
+            return;
+        }
+        event.getDispatcher().register(Commands.literal("sorcery")
+            .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
+            .then(Commands.literal("debug")
+                .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .then(Commands.literal("blocks").executes(context -> toggle(context.getSource())))));
+    }
+
+    private static int toggle(CommandSourceStack source) {
+        on = !on;
+        source.sendSuccess(() -> Component.literal(on
+            ? "Breaking blocks in battle mode is on: with the crosshair on a block the left button digs, on a mob or in the air it hits. "
+                + "Locked on, during a hit and while guarding it always stays Epic Fight's. Type it again to switch it off."
+            : "Breaking blocks in battle mode is off: Epic Fight decides again whether a click hits or digs."), false);
+        return 1;
+    }
+}

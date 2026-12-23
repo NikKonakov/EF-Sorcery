@@ -6,6 +6,9 @@
   "mixins": [
     "LivingEntityPatchMixin"
   ],
+  "client": [
+    "client.LocalPlayerPatchMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

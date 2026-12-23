@@ -31,7 +31,8 @@ description = '''Adds a Sorcerer subclass to Epic Fight: Cursed Energy infusion,
     ordering = "AFTER"
     side = "BOTH"
 
-# The one mixin class of this mod, into an Epic Fight class: the bare-hand moveset (roadmap step 3.1) and
-# the second impact on a knocked-down target (roadmap question 84). See mixin/LivingEntityPatchMixin.java.
+# The mixins of this mod, both into Epic Fight classes: the bare-hand moveset (roadmap step 3.1) and
+# the second impact on a knocked-down target (roadmap question 84), see mixin/LivingEntityPatchMixin.java,
+# and on a game client the test switch "break blocks in battle mode", see mixin/client/LocalPlayerPatchMixin.java.
 [[mixins]]
 config = "epicfight_sorcery.mixins.json"

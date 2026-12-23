@@ -108,7 +108,8 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── dummy/                       # the training dummies of the development run: the endless one and the two that can die
 ├── testui/                      # debug mode and the test panel's rows (server side)
 ├── fightlog/                    # the fight log: what a fight did, on the HUD and in a file, debug mode only
-├── mixin/                       # the few changes made inside Epic Fight's own classes
+├── mixin/                       # the few changes made inside Epic Fight's own classes; client/ holds those
+│                                #   that exist on a game client only
 ├── book/                        # the Sorcery book: path choice rule, what the tabs show
 ├── item/                        # the Cursed Relic
 ├── entity/                      # the Cursed mobs
@@ -118,6 +119,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 │                                #   fight log (testui/), the settings screen of /sorcery config
 │   ├── book/                    # the book's screen and pages; the moving backgrounds (backdrop/);
 │   │                            #   the window's frame and its living edges (window/)
+│   ├── dig/                     # the test switch /sorcery debug blocks: break blocks in battle mode
 │   └── ui/                      # the interface: UiBuilder, its colors and buttons, the F7 screen
 ├── gametest/                    # tests that run inside a dedicated server (./gradlew runGameTestServer)
 └── registry/                    # animations, movesets, item presets, attachments, items, entities, tags
