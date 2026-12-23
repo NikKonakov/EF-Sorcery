@@ -44,6 +44,8 @@ public final class SpecialCast {
     /** The blow against the floor has happened. */
     boolean slammed;
     boolean focusSpent;
+    /** The last leap of Mahito's chase: whoever it hits falls. */
+    boolean laysDown;
     /** Where the player stood a tick ago. */
     @Nullable Vec3 lastPlace;
     /** The highest point of a jump or fall during the move. */

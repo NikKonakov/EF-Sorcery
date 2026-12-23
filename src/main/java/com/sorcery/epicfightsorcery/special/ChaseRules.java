@@ -1,0 +1,91 @@
+package com.sorcery.epicfightsorcery.special;
+
+import javax.annotation.Nullable;
+
+/**
+ * The rules of Mahito's special, the chase (the author's pick of Dec 23): a hit has landed, the key
+ * is pressed, and he leaps after the enemy. When the leap lands he may leap again. Which leap comes
+ * is decided here, how long a chase lasts in {@link ChaseState}.
+ * <p>
+ * Plain Java without a Minecraft import, so {@code ChaseRulesTest} proves them without the game.
+ */
+public final class ChaseRules {
+    private ChaseRules() {}
+
+    /** Which ordinary hit has landed. It decides the first leap. */
+    public enum Opening {
+        /** Any hit of the ground combo. */
+        COMBO,
+        /** The knee out of a sprint. */
+        SPRINT,
+        /** The kick in the air. */
+        AIR
+    }
+
+    /**
+     * The numbers of a chase, from the config section {@code special.chase}.
+     *
+     * @param leaps          leaps in one chase when the Focus was charged; the last of them lays the enemy down
+     * @param leapsUncharged the same with too little in the Focus
+     * @param focusShare     the part of a full Focus each leap that lands takes, 0 to 1
+     * @param pauseTicks     without a landed hit for this long a chase is over; and from the start
+     *                       of its last leap it takes this long until a new one can begin
+     */
+    public record Limits(int leaps, int leapsUncharged, float focusShare, int pauseTicks) {}
+
+    /** The leap that fits the hit that landed: after the enemy, under his chin, down on him. */
+    public static SpecialMove after(Opening landed) {
+        return switch (landed) {
+            case COMBO -> SpecialMove.CHASE_FORWARD;
+            case SPRINT -> SpecialMove.CHASE_UP;
+            case AIR -> SpecialMove.CHASE_DOWN;
+        };
+    }
+
+    /** The leap that follows a leap: forward, up, down, forward. */
+    public static SpecialMove after(SpecialMove leap) {
+        return switch (leap) {
+            case CHASE_START, CHASE_FORWARD -> SpecialMove.CHASE_UP;
+            case CHASE_UP -> SpecialMove.CHASE_DOWN;
+            default -> SpecialMove.CHASE_FORWARD;
+        };
+    }
+
+    /**
+     * The leap the key gives after an ordinary hit: the one that fits it, but never the same one
+     * twice in a row. This is the one place that chooses. A leap that depends on a movement key
+     * (round the enemy, back from him, a low sweep: drawn, not in the game yet) becomes a second
+     * question here.
+     *
+     * @param last the leap before, or null when this chase has none yet
+     */
+    public static SpecialMove pick(Opening landed, @Nullable SpecialMove last) {
+        SpecialMove fits = after(landed);
+        // The slow leap from standing is the same kick as the one forward.
+        boolean again = fits == last || fits == SpecialMove.CHASE_FORWARD && last == SpecialMove.CHASE_START;
+        return again ? after(fits) : fits;
+    }
+
+    /** May one more leap follow after {@code done} of them? */
+    public static boolean goesOn(int done, boolean charged, Limits limits) {
+        return done < (charged ? limits.leaps() : Math.min(limits.leapsUncharged(), limits.leaps()));
+    }
+
+    /**
+     * Does leap number {@code number} lay the enemy down? Only the last one of a full chase: Epic
+     * Fight counts every ordinary hit on somebody who lies on the floor as blocked, so an enemy who
+     * fell earlier would end the chase.
+     */
+    public static boolean laysDown(int number, Limits limits) {
+        return number >= limits.leaps();
+    }
+
+    /**
+     * Does this hit show a charged Focus? Either it sent energy itself, which may have emptied the
+     * Focus (at the step Lag one punch takes all of it), or enough for a leap is left.
+     */
+    public static boolean isCharged(boolean sentEnergy, float focusLeft, Limits limits) {
+        // The small part is rounding: two thirds of a Focus minus one third.
+        return sentEnergy || focusLeft > 0.0F && focusLeft + 0.0005F >= limits.focusShare();
+    }
+}

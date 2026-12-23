@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.special;
 
 import java.util.List;
+import java.util.function.Supplier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -46,6 +47,17 @@ public final class SpecialPaths {
      * @param standOff blocks between the player and the enemy's middle at that moment
      */
     public static MoveCoordSetter shortenedUpTo(float hitTime, float standOff) {
+        return fittedTo(hitTime, standOff, () -> 0.0F);
+    }
+
+    /**
+     * The same, but an enemy who is further away than the clip travels is reached too, up to
+     * {@code most} blocks more: the leaps of Mahito's chase go after somebody who has just been
+     * pushed away.
+     *
+     * @param most asked while the move plays, because it is a config value
+     */
+    public static MoveCoordSetter fittedTo(float hitTime, float standOff, Supplier<Float> most) {
         return (self, patch, sheet) -> {
             TransformSheet path = self.getCoord().copyAll();
             if (!self.isLinkAnimation()) {
@@ -53,13 +65,17 @@ public final class SpecialPaths {
                 float way = -path.getInterpolatedTranslation(hitTime).z;
                 Vec3 start = patch.getAnimator().getVariables()
                     .getOrDefault(ActionAnimation.BEGINNING_LOCATION, self.getRealAnimation());
-                double distance = distanceToFirst(patch.getOriginal(), start == null ? patch.getOriginal().position() : start,
-                    patch.getYRot(), way + standOff);
-                float share = SpecialRules.shareOfTheWay((float) distance, way, standOff);
-                if (share < 1.0F) {
+                float further = most.get();
+                float distance = (float) distanceToFirst(patch.getOriginal(), start == null ? patch.getOriginal().position() : start,
+                    patch.getYRot(), way + standOff + further);
+                float share = SpecialRules.shareOfTheWay(distance, way, standOff);
+                float extra = SpecialRules.extraWay(distance, way, standOff, further);
+                if (share < 1.0F || extra > 0.0F) {
                     for (Keyframe key : path.getKeyframes()) {
                         Vec3f at = key.transform().translation();
-                        at.z = key.time() <= hitTime ? at.z * share : at.z + way * (1.0F - share);
+                        // The extra way is spread evenly up to the hit; what comes after the hit keeps its shape.
+                        at.z = key.time() <= hitTime ? at.z * share - extra * key.time() / hitTime
+                            : at.z + way * (1.0F - share) - extra;
                     }
                 }
             }

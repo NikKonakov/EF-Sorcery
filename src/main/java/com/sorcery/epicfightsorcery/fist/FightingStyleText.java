@@ -28,7 +28,7 @@ public final class FightingStyleText {
             case DIVERGENT -> "Four hits: lead straight, low rear straight, hook, a full step with a rear straight.";
             case STEP_IN -> "Four hits, each a step forward: straight, cross, hook to the ribs, leaping uppercut.";
             case BRACED -> "Four wide hits: body hook, sweep, rising forearm, a hop that falls into the fist.";
-            case FOLDING -> "Four odd hits: whipped left hand, turning backhand, a kick that pushes him away, a long low lunge.";
+            case FOLDING -> "Four hits in one turn: hook, heel, fist from above, both heels over the hands. A hit that lands opens a leap (the special move key).";
         };
     }
 

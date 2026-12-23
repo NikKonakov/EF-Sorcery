@@ -31,7 +31,11 @@ public final class SpecialRules {
     /** A floor this close under the feet still counts as standing: a step down is not a jump. */
     public static final float AIR_FROM_BLOCKS = 0.3F;
 
-    /** The move of a style in a situation, or empty when it has none. Folding gets its own specials later. */
+    /**
+     * The move of a style in a situation, or empty when it has none. Folding has only one here, the
+     * slow leap for a moment in which no hit has landed; its core is the leap out of a hit that did
+     * ({@link ChaseRules}).
+     */
     public static Optional<SpecialMove> pick(FightingStyle style, Situation situation) {
         SpecialMove move = switch (style) {
             case DIVERGENT -> switch (situation) {
@@ -50,7 +54,10 @@ public final class SpecialRules {
                 case AIR -> SpecialMove.ELBOW_DROP;
                 default -> null;
             };
-            case FOLDING -> null;
+            case FOLDING -> switch (situation) {
+                case STANDING, RUNNING -> SpecialMove.CHASE_START;
+                default -> null;
+            };
         };
         return Optional.ofNullable(move);
     }
@@ -58,6 +65,14 @@ public final class SpecialRules {
     /** True for a style that has specials at all. */
     public static boolean hasSpecials(FightingStyle style) {
         return pick(style, Situation.STANDING).isPresent();
+    }
+
+    /**
+     * Does a special of this style take the whole Focus from Rhythm on? A leap of the chase takes
+     * its own part instead, at every step. The energy display asks.
+     */
+    public static boolean takesWholeFocus(FightingStyle style) {
+        return hasSpecials(style) && style != FightingStyle.FOLDING;
     }
 
     public static Situation situation(boolean canAct, boolean floorNear, int sprintTicks) {
@@ -71,7 +86,8 @@ public final class SpecialRules {
     }
 
     /**
-     * May a special follow the clip the player is in? From Rhythm on it flows out of a punch, as
+     * May a special follow the clip the player is in? (Not asked for a leap of Mahito's chase: there
+     * a hit that has landed is enough, at every step.) From Rhythm on it flows out of a punch, as
      * soon as the punch's hit window has closed: Epic Fight lets a skill in from that moment, a
      * little before the next punch could start. Before Rhythm the punch has to be played out:
      * the pause the build plan asks for (block 3).
@@ -136,5 +152,15 @@ public final class SpecialRules {
             return 1.0F;
         }
         return Math.max(0.0F, Math.min(1.0F, (distance - standOff) / way));
+    }
+
+    /**
+     * Blocks he has to travel further than the clip does, so that the limb reaches an enemy who has
+     * been pushed away: 0 for a near one and when nobody is there ({@code distance} infinite), never
+     * more than {@code most}.
+     */
+    public static float extraWay(float distance, float way, float standOff, float most) {
+        float missing = distance - standOff - way;
+        return missing > 0.0F && !Float.isInfinite(missing) ? Math.min(missing, Math.max(0.0F, most)) : 0.0F;
     }
 }

@@ -22,7 +22,15 @@ public enum SpecialMove {
     /** Braced, running: both soles first. */
     DROPKICK("dropkick", 0.0F, 0.0F),
     /** Braced, in the air: falls on the enemy with the elbow. */
-    ELBOW_DROP("elbow_drop", 0.0F, 0.0F);
+    ELBOW_DROP("elbow_drop", 0.0F, 0.0F),
+    /** Folding, no hit has landed: a wind-up the enemy can see, then the same leap as {@link #CHASE_FORWARD}. */
+    CHASE_START("chase_start", 0.0F, 0.0F),
+    /** Folding, after a combo hit: he leaps after the enemy, turns once in the air and kicks his chest. */
+    CHASE_FORWARD("chase_forward", 0.0F, 0.0F),
+    /** Folding, after the knee: sinks under the enemy, somersault with the foot under his chin. */
+    CHASE_UP("chase_up", 0.0F, 0.0F),
+    /** Folding, after the kick in the air: pushes off the enemy, rises once more, the heel comes down. */
+    CHASE_DOWN("chase_down", 0.0F, 0.0F);
 
     private final String id;
     private final float blockFrom;
@@ -43,6 +51,11 @@ public enum SpecialMove {
     public String words() {
         String words = id.replace('_', ' ');
         return Character.toUpperCase(words.charAt(0)) + words.substring(1);
+    }
+
+    /** True for the leaps of Mahito's chase ({@link ChaseRules}). */
+    public boolean isLeap() {
+        return this == CHASE_START || this == CHASE_FORWARD || this == CHASE_UP || this == CHASE_DOWN;
     }
 
     /**

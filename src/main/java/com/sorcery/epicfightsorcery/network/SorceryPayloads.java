@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.feat.FeatNetwork;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.special.Chasing;
 import com.sorcery.epicfightsorcery.testui.TestUi;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -30,8 +31,9 @@ public final class SorceryPayloads {
      * "5": the fight log's packet is new.
      * "6": the state packet carries the step of the style ladder and the numbers of its next goal.
      * "7": the state packet says that the book has not shown the awakening yet.
+     * "8": Mahito's chase tells the client which leap the key gives.
      */
-    private static final String PROTOCOL_VERSION = "7";
+    private static final String PROTOCOL_VERSION = "8";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -48,6 +50,8 @@ public final class SorceryPayloads {
         TestUi.registerPayloads(registrar);
         // The fight log: one line at a time, for a player with debug mode on.
         FightLog.registerPayloads(registrar);
+        // Mahito's chase: which leap may follow the hit that has just landed.
+        Chasing.registerPayloads(registrar);
     }
 
     /**

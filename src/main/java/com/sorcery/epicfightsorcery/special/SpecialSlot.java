@@ -14,7 +14,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * Keeps {@link StyleSpecialSkill} in Epic Fight's slot for a weapon's skill while a Sorcerer's bare
- * hands swing in a style that has specials.
+ * hands swing in a style that has specials (today every one has).
  * <p>
  * Epic Fight fills that slot when the held item changes and reads the item itself for it. An
  * empty hand has no skill there, so it switches the slot off. The style can also change with

@@ -55,6 +55,16 @@ public class SpecialAnimation extends AttackAnimation {
      */
     public SpecialAnimation(float blend, AnimationAccessor<? extends SpecialAnimation> accessor, List<SpecialHit> hits,
                             @Nullable Aim aim, Phase... phases) {
+        this(blend, accessor, hits, aim, Float.MAX_VALUE, phases);
+    }
+
+    /**
+     * @param landedFrom seconds in the clip from which skills are open again when the blow has landed,
+     *                   before the next punch may come: a leap of Mahito's chase leads into the next
+     *                   one. {@code Float.MAX_VALUE} = never earlier than the next punch
+     */
+    public SpecialAnimation(float blend, AnimationAccessor<? extends SpecialAnimation> accessor, List<SpecialHit> hits,
+                            @Nullable Aim aim, float landedFrom, Phase... phases) {
         super(blend, accessor, Armatures.BIPED, phases);
         this.hits = hits;
         this.aim = aim;
@@ -64,7 +74,14 @@ public class SpecialAnimation extends AttackAnimation {
                 .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
                 .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT_HARD.get());
             // Epic Fight allows skills again as soon as the hit window closes.
-            this.stateSpectrumBlueprint.newTimePair(phase.contact, phase.recovery).addState(EntityState.SKILL_EXECUTABLE, false);
+            float closedUntil = Math.min(landedFrom, phase.recovery);
+            this.stateSpectrumBlueprint.newTimePair(phase.contact, closedUntil).addState(EntityState.SKILL_EXECUTABLE, false);
+            if (closedUntil < phase.recovery) {
+                // Two spans must not overlap with different answers: Epic Fight takes them in no fixed order.
+                this.stateSpectrumBlueprint.newConditionalTimePair(patch -> patch.isLastAttackSuccess() ? 1 : 0, closedUntil, phase.recovery)
+                    .addConditionalState(0, EntityState.SKILL_EXECUTABLE, false)
+                    .addConditionalState(1, EntityState.SKILL_EXECUTABLE, true);
+            }
         }
         this.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, Animations.ReusableSources.CONSTANT_ONE);
         // Jump and fall are the game's, not the clip's: nobody is lifted by a drawing.
@@ -88,6 +105,8 @@ public class SpecialAnimation extends AttackAnimation {
             case SLIDE_TOUCH -> HitKind.COMBO;
             // The enemy rides on the forearms right after the hit; a long hold would hide that.
             case CRASH_RAM -> HitKind.SPRINT;
+            // The next leap follows at once. The last one of a chase counts as a full special (HitStop asks).
+            case CHASE_FORWARD, CHASE_UP, CHASE_DOWN -> HitKind.SPRINT;
             default -> HitKind.SPECIAL;
         };
     }

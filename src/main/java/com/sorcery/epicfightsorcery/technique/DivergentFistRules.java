@@ -160,6 +160,27 @@ public final class DivergentFistRules {
         return new Plan(Verdict.FIRES, clamp01(focus), 0.0F, asPunch.focusNeeded());
     }
 
+    /**
+     * The same for a leap of Mahito's chase ({@code special/ChaseRules}). It takes a fixed part of a
+     * full Focus at every step, or what is there when less is left.
+     *
+     * @param part 0 to 1
+     */
+    public static Plan planPart(float part, float focus, boolean hasTarget, boolean mayCarry) {
+        float held = clamp01(focus);
+        if (!(held > 0.0F)) {
+            return new Plan(Verdict.EMPTY_FOCUS, 0.0F, 0.0F, 0.0F);
+        }
+        if (!mayCarry) {
+            return new Plan(Verdict.ALREADY_FIRED, 0.0F, held, 0.0F);
+        }
+        if (!hasTarget) {
+            return new Plan(Verdict.NO_TARGET, 0.0F, held, 0.0F);
+        }
+        float left = held - clamp01(part);
+        return left < ROUNDING ? new Plan(Verdict.FIRES, held, 0.0F, 0.0F) : new Plan(Verdict.FIRES, held - left, left, 0.0F);
+    }
+
     /** How much must be in the Focus for a punch to carry energy at a step, 0 to 1. */
     public static float focusNeeded(StyleStep step, Tuning tuning) {
         return clamp01(StyleLadderRules.focusNeeded(step, tuning.ladder()));
