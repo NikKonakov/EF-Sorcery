@@ -50,15 +50,6 @@ public final class CeGuardRules {
     }
 
     /**
-     * True when a player should be given Epic Fight's basic Guard skill
-     * ({@link SorcererGuardSkill}): a Sorcerer whose guard slot is empty. A slot that already
-     * holds a guard skill is never touched, and a Human learns the skill the Epic Fight way.
-     */
-    public static boolean shouldGiveGuardSkill(boolean sorcerer, boolean guardSlotEmpty) {
-        return sorcerer && guardSlotEmpty;
-    }
-
-    /**
      * True when the right mouse button should only guard and leave the held item alone
      * ({@code client/GuardUseBlocker}). All five must hold.
      *

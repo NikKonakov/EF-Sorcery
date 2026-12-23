@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.cemoves;
 
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -52,6 +53,24 @@ public final class GuardDebug {
             Optional.of(new LastBlock(cost, focusBefore, focusAfter, staminaLeftToPay, player.level().getGameTime())));
     }
 
+    /**
+     * How the last hit on the guard was judged ({@link ParryTimer}), for the test panel and for
+     * the fight log's line about the same hit. No rule reads it. Kept in
+     * {@code SorceryAttachments.LAST_PARRY_CHECK}.
+     */
+    public record LastParryCheck(ParryTimer.Result result, long gameTime) {}
+
+    /** Called by {@link CeGuardSkill} for every hit it could parry, before the hit is stopped. */
+    static void parryChecked(ServerPlayer player, ParryTimer.Result result, long gameTime) {
+        player.setData(SorceryAttachments.LAST_PARRY_CHECK, Optional.of(new LastParryCheck(result, gameTime)));
+    }
+
+    /** The check of a hit that is being dealt right now; empty when this hit was not checked. */
+    static Optional<ParryTimer.Result> parryCheckOfThisHit(ServerPlayer player) {
+        long now = player.level().getGameTime();
+        return player.getData(SorceryAttachments.LAST_PARRY_CHECK).filter(check -> check.gameTime() == now).map(LastParryCheck::result);
+    }
+
     /** Called once from the mod constructor. */
     public static void init() {
         EpicFightEventHooks.Player.CAST_SKILL.registerEvent(GuardDebug::onCastSkill);
@@ -92,6 +111,9 @@ public final class GuardDebug {
             .row("Can block now", canBlock)
             .row("Guard is up", guardUp ? "yes" : "no")
             .row("Next block is paid by", cePays ? "the Focus (CE Guard)" : "stamina");
+        if (skill instanceof CeGuardSkill) {
+            parryRows(player, panel, guardUp);
+        }
         LastBlock block = player.getData(SorceryAttachments.LAST_BLOCK).orElse(null);
         if (block == null) {
             panel.row("Last block", "none yet");
@@ -103,6 +125,19 @@ public final class GuardDebug {
                     block.cost() - block.staminaLeftToPay(), TestPanel.percent(block.focusBefore()),
                     TestPanel.percent(block.focusAfter()), block.staminaLeftToPay()));
         }
+    }
+
+    /** The parry: what it would do now, how the last hit was judged, and the config values it uses. */
+    private static void parryRows(ServerPlayer player, TestPanel.Builder panel, boolean guardUp) {
+        long now = player.level().getGameTime();
+        int window = CeGuardSkill.windowTicks();
+        ParryTimer timer = player.getData(SorceryAttachments.PARRY_TIMER);
+        panel.fightRow("Parry", GuardDebugText.parryNow(timer.look(now, window), guardUp, window, timer.restLeft(now, CeGuardSkill.restTicks())));
+        LastParryCheck last = player.getData(SorceryAttachments.LAST_PARRY_CHECK).orElse(null);
+        panel.row("Last hit on the guard", last == null ? "none yet" : GuardDebugText.parryCheck(last.result()));
+        panel.row("Parry values", String.format(Locale.ROOT, "window %.2f s, wait %.2f s, stagger %.2f s, push %.1f blocks",
+            SorceryConfig.GUARD_PARRY_WINDOW_SECONDS.get(), SorceryConfig.GUARD_PARRY_REST_SECONDS.get(),
+            SorceryConfig.GUARD_PARRY_STUN_SECONDS.get(), SorceryConfig.GUARD_PARRY_PUSH_BLOCKS.get()));
     }
 
     /**

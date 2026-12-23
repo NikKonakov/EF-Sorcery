@@ -134,6 +134,65 @@ public final class GuardDebugText {
         return "Guard key pressed, but you cannot guard right now (in the air, stunned or busy).";
     }
 
+    /** A guard that was up longer than this before the hit was held on purpose, not raised for a parry. */
+    private static final int NEAR_MISS_TICKS = 20;
+
+    /**
+     * Why a blocked hit was not parried, for the short line of the fight log. Empty for a parry
+     * and for a guard that was simply held: only a near miss is worth reading in a fight.
+     */
+    public static String noParry(ParryTimer.Result check) {
+        return switch (check.verdict()) {
+            case RAISED_TOO_EARLY -> check.ticksLate() < NEAR_MISS_TICKS
+                // The window closes on the tick itself, so the smallest miss is one tick.
+                ? "raised " + seconds(check.ticksLate() + 1) + " s too early" : "";
+            case TAPPED -> "raised again too soon";
+            case ALREADY_PARRIED -> "one per block";
+            case PARRIED, NO_WINDOW -> "";
+        };
+    }
+
+    /** The same check for the log's file and the test panel, with every verdict in words. */
+    public static String parryCheck(ParryTimer.Result check) {
+        String held = "guard up for " + seconds(check.ticksHeld()) + " s";
+        return switch (check.verdict()) {
+            case PARRIED -> "parried, " + held;
+            case RAISED_TOO_EARLY -> "not parried: the window was over, " + held;
+            case TAPPED -> "not parried: raised again too soon after the last time, " + held;
+            case ALREADY_PARRIED -> "not parried: this block had parried already, " + held;
+            case NO_WINDOW -> "not parried: no window";
+        };
+    }
+
+    /**
+     * What the parry would do right now, for the test panel.
+     *
+     * @param now         the check of a hit at this moment
+     * @param guardUp     the guard is held
+     * @param windowTicks the length of the window
+     * @param waitTicks   how long until a new raise parries again
+     */
+    public static String parryNow(ParryTimer.Result now, boolean guardUp, int windowTicks, int waitTicks) {
+        if (windowTicks <= 0) {
+            return "off in the config";
+        }
+        if (!guardUp) {
+            return waitTicks > 0 ? "wait " + seconds(waitTicks) + " s" : "ready";
+        }
+        return switch (now.verdict()) {
+            case PARRIED -> "OPEN, " + seconds(windowTicks - now.ticksHeld()) + " s left";
+            case RAISED_TOO_EARLY -> "over, this is a block now";
+            case TAPPED -> "none: raised again too soon";
+            case ALREADY_PARRIED -> "done, one per block";
+            case NO_WINDOW -> "none";
+        };
+    }
+
+    private static String seconds(int ticks) {
+        // A game tick is 1/20 of a second; two decimals, because the window is short.
+        return twoDecimals(ticks / 20.0F);
+    }
+
     static String percent(float fraction) {
         return Math.round(fraction * 100.0F) + "%";
     }
