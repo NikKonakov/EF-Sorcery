@@ -1,11 +1,14 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
+import com.sorcery.epicfightsorcery.cemoves.GuardPressPayload;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.PacketDistributor;
 import yesman.epicfight.api.client.input.InputManager;
 import yesman.epicfight.api.client.input.action.EpicFightInputAction;
 import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
@@ -35,24 +38,25 @@ public final class GuardPress {
         NeoForge.EVENT_BUS.addListener(GuardPress::onClientTick);
     }
 
-    /** True when the button was let go since the last block. */
-    public static boolean isNew() {
-        return isNew;
+    /** Called when Epic Fight is about to ask the server for the block. */
+    public static void tellServer() {
+        PacketDistributor.sendToServer(new GuardPressPayload(isNew));
     }
 
     private static void onClientTick(ClientTickEvent.Pre event) {
         if (!InputManager.isActionActive(EpicFightInputAction.GUARD)) {
             isNew = true;
-        } else if (isNew && isHolding()) {
+        } else if (isNew && isBlocking()) {
             // Only now, not when the request is sent: the server may refuse the first request and take the next.
             isNew = false;
         }
     }
 
-    private static boolean isHolding() {
+    private static boolean isBlocking() {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayerPatch patch = minecraft.player == null ? null
             : EpicFightCapabilities.getEntityPatch(minecraft.player, LocalPlayerPatch.class);
-        return patch != null && patch.isHoldingAny();
+        // Not "holds any skill": a charged weapon skill is held too, and it uses up no press.
+        return patch != null && patch.getHoldingSkill() instanceof CeGuardSkill;
     }
 }

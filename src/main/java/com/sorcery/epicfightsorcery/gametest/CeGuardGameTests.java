@@ -91,14 +91,13 @@ public final class CeGuardGameTests {
         raiseGuard(helper, player, true);
     }
 
-    /** Asks for the guard as Epic Fight's client does, so everything Epic Fight checks before a block is checked here too. */
+    /** What the server does with the client's two packets: the mod's word about the button, then Epic Fight's request, which carries no arguments. */
     private static void raiseGuard(GameTestHelper helper, ServerPlayer player, boolean newPress) {
         ServerPlayerPatch patch = patchOf(helper, player);
         patch.resetHolding();
         patch.toEpicFightMode(false);
-        CompoundTag request = new CompoundTag();
-        request.putBoolean(CeGuardSkill.NEW_PRESS, newPress);
-        helper.assertTrue(slotOf(helper, player).requestHold(patch, request) && patch.isHoldingSkill(SorcerySkills.CE_GUARD.get()),
+        CeGuardSkill.announce(player, newPress);
+        helper.assertTrue(slotOf(helper, player).requestHold(patch, null) && patch.isHoldingSkill(SorcerySkills.CE_GUARD.get()),
             "Epic Fight did not raise the guard with " + player.getMainHandItem());
     }
 

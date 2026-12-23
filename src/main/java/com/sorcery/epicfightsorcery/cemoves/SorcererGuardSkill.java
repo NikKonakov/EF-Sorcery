@@ -115,8 +115,9 @@ public final class SorcererGuardSkill {
     }
 
     /**
-     * CE Guard goes in. It is not put on the list of learned skills: that list is what Epic
-     * Fight's screen offers, and a Human must not find it there.
+     * CE Guard goes in. It is not put on the server's list of learned skills: that list is what
+     * Epic Fight's screen offers, and a Human must not find it there. The player's client adds
+     * it to its own list when it is told; {@link #giveBack} takes it off again.
      */
     private static void give(ServerPlayer player, SkillContainer slot) {
         slot.setSkill(SorcerySkills.CE_GUARD.get());

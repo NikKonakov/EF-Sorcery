@@ -101,6 +101,19 @@ class ParryTimerTest {
     }
 
     @Test
+    void whatTheClientSaidCountsForOneRaise() {
+        timer.announce(true);
+        assertTrue(timer.raisedAsAnnounced(100, REST));
+        // A second "yes" was on its way when the guard went up. The next request takes it back.
+        timer.announce(true);
+        timer.announce(false);
+        assertFalse(timer.raisedAsAnnounced(140, REST));
+        timer.announce(true);
+        assertTrue(timer.raisedAsAnnounced(160, REST));
+        assertFalse(timer.raisedAsAnnounced(200, REST), "nothing was said about this one");
+    }
+
+    @Test
     void aGuardThatComesUpByItselfDoesNotStartThePauseAgain() {
         timer.raised(100, REST, true);
         timer.raised(112, REST, false);

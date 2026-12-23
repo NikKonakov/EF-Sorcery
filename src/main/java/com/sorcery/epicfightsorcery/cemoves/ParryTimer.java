@@ -60,6 +60,20 @@ public final class ParryTimer {
     /** A press has started a pause, and no parry has ended it. */
     private boolean waiting;
     private Window window = Window.NONE;
+    /** What the client said about the next raise. Used up by it. */
+    private boolean announcedPress;
+
+    /** The client says whether the button was pressed for the block it asks for next. */
+    public void announce(boolean newPress) {
+        announcedPress = newPress;
+    }
+
+    /** The guard goes up, and it is a new press only if the client said so for this block. */
+    public boolean raisedAsAnnounced(long now, int restTicks) {
+        boolean newPress = announcedPress;
+        announcedPress = false;
+        return raised(now, restTicks, newPress);
+    }
 
     /**
      * The guard goes up.

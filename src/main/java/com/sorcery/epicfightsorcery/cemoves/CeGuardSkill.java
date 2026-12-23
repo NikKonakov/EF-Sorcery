@@ -15,13 +15,14 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.CreativeModeTab;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.event.EntityEventListener;
-import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
-import yesman.epicfight.api.event.types.player.SkillConsumeEvent;
 import yesman.epicfight.client.events.engine.ControlEngine;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.particle.HitParticleType;
@@ -64,12 +65,10 @@ import yesman.epicfight.world.capabilities.item.WeaponCategory;
  */
 public final class CeGuardSkill extends ParryingSkill {
 
-    /** What the client adds to its request to raise the guard: true for a new press of the button. */
-    public static final String NEW_PRESS = "sorcery_new_press";
-
-    /** Called once from the mod constructor. */
-    public static void init() {
-        EpicFightEventHooks.Player.CONSUME_SKILL.registerEvent(CeGuardSkill::raised);
+    /** Called once from the mod constructor: the packet that says whether the button was pressed. */
+    public static void init(IEventBus modEventBus) {
+        modEventBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar(GuardPressPayload.PROTOCOL_VERSION)
+            .playToServer(GuardPressPayload.TYPE, GuardPressPayload.STREAM_CODEC, CeGuardSkill::onGuardPress));
     }
 
     public CeGuardSkill(GuardSkill.Builder builder) {
@@ -133,28 +132,42 @@ public final class CeGuardSkill extends ParryingSkill {
     // =====================================================================
 
     /**
-     * The client asks the server to raise the guard and says whether the button was pressed for
-     * it. The server cannot see that: Epic Fight's client also asks when the button only stayed
-     * down, after a punch, a stagger or a dash has ended the block. The one client class in the
-     * signature is why this file stands in ALLOWED_CLIENT_USES of tools/ci/check_repo.py.
+     * Runs on the client when it is about to ask the server to raise the guard. The client says
+     * first whether the button was pressed for it. The server cannot see that: Epic Fight's
+     * client also asks when the button only stayed down, after a punch, a stagger or a dash has
+     * ended the block.
+     * <p>
+     * The word travels in a packet of the mod's own: for a skill that is held, Epic Fight hands
+     * over no arguments here ({@code arguments} is null). The packet leaves at once, and Epic
+     * Fight's request only at the end of the client's tick, so the server hears them in this order.
+     * <p>
+     * The client class in the signature is why this file stands in ALLOWED_CLIENT_USES of
+     * tools/ci/check_repo.py.
      */
     @Override
-    public void gatherHoldArguments(SkillContainer container, ControlEngine controlEngine, CompoundTag arguments) {
-        arguments.putBoolean(NEW_PRESS, GuardPress.isNew());
+    public void gatherHoldArguments(SkillContainer container, ControlEngine controlEngine, @Nullable CompoundTag arguments) {
+        GuardPress.tellServer();
     }
 
-    /**
-     * The guard goes up: the moment the window is counted from. This runs once for every block,
-     * after the server has accepted it and just before {@code startHolding}, and it is the place
-     * where Epic Fight still has the client's words.
-     */
-    private static void raised(SkillConsumeEvent event) {
-        if (event.getEntityPatch() instanceof ServerPlayerPatch patch && event.getSkill() instanceof CeGuardSkill
-                && event.getArguments() != null && event.getArguments().contains(NEW_PRESS)) {
-            ServerPlayer player = patch.getOriginal();
-            player.getData(SorceryAttachments.PARRY_TIMER)
-                .raised(player.level().getGameTime(), restTicks(), event.getArguments().getBoolean(NEW_PRESS));
+    private static void onGuardPress(GuardPressPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            announce(player, payload.newPress());
         }
+    }
+
+    /** What the client said about the block it is about to ask for. Public for the GameTests, which have no client. */
+    public static void announce(ServerPlayer player, boolean newPress) {
+        player.getData(SorceryAttachments.PARRY_TIMER).announce(newPress);
+    }
+
+    /** The server has accepted the block and the guard goes up: the moment the window is counted from. */
+    @Override
+    public void startHolding(SkillContainer container) {
+        super.startHolding(container);
+        container.runOnServer(patch -> {
+            ServerPlayer player = patch.getOriginal();
+            player.getData(SorceryAttachments.PARRY_TIMER).raisedAsAnnounced(player.level().getGameTime(), restTicks());
+        });
     }
 
     /**
