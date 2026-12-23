@@ -32,7 +32,9 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -193,6 +195,41 @@ public final class BareHandGameTests {
         helper.assertTrue(patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).isEmpty(),
             "a Human with a saved style got a Sorcerer's bare-hand moves");
         helper.assertTrue(FightingStyleEffects.impactDamage(player, 4.0F) == 4.0F, "a Human's style changed the second impact");
+
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * The stance reaches the player's clips by the tick, and again after a respawn. A respawned
+     * player is a new object with the old one's id and Epic Fight's own clips; here the clips are
+     * taken away by hand to stand for that, because the stand-in player cannot die.
+     */
+    @GameTest(template = "empty")
+    public static void theStanceComesBackAfterARespawn(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery_test_respawn");
+        SorceryData data = SorceryPlayers.get(player);
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        SorcererFist.forgetSentClips(player);
+        data.awaken();
+        data.setFightingStyle(FightingStyle.BRACED);
+
+        NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+        helper.assertTrue(SorceryFightingStyles.living(FightingStyle.BRACED).idle().equals(
+                patch.getAnimator().getLivingAnimation(LivingMotions.IDLE, null)),
+            "the tick did not give the player the stance of the style");
+
+        patch.getAnimator().resetLivingAnimations();
+        NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+        helper.assertTrue(patch.getAnimator().getLivingAnimation(LivingMotions.IDLE, null) == null,
+            "the clips are sent again without a respawn, so this test proves nothing");
+
+        SorcererFist.forgetSentClips(player);
+        NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+        helper.assertTrue(SorceryFightingStyles.isStyleStance(
+                patch.getAnimator().getLivingAnimation(LivingMotions.IDLE, null)),
+            "after a respawn the player does not get the stance of the style back");
 
         data.reset();
         helper.succeed();

@@ -18,15 +18,16 @@ import yesman.epicfight.api.event.types.animation.InitAnimatorEvent;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 /**
- * The pose of the battle-mode stance for a Sorcerer who holds a weapon.
+ * The pose of the battle-mode stance for a Sorcerer with a weapon in the main hand.
  * <p>
  * A Sorcerer who turns battle mode on takes a stance: for a moment they are slowed, then the
  * Focus gets a small charge (milestone M2, {@code ce/FocusCharge.beginStance}; the author's
  * request of Dec 20). With bare hands nothing has to be done here: the moveset of the player's
  * fighting style brings its own stance and its own walk, and they are what the wind-up shows.
- * With a weapon in hand Epic Fight would show the weapon's idle, so while the wind-up lasts this
- * class shows the plain style's stance, {@code biped/living/divergent_fist_b_idle}, instead.
- * When the wind-up ends or is cancelled the player is back in the weapon's own clips.
+ * With a weapon in the main hand Epic Fight would show its idle for that weapon, so while the
+ * wind-up lasts this class shows the plain style's stance instead,
+ * {@code biped/living/divergent_fist_b_idle}. When the wind-up ends or is cancelled the player is
+ * back in Epic Fight's clips.
  * <p>
  * The server knows who is winding up; {@code stance/StanceSync} passes that on to the clients.
  * <p>
@@ -75,8 +76,8 @@ public final class SorcererStance {
         LivingMotion motion = event.getMotion();
         boolean onFeet = motion == LivingMotions.IDLE || motion == LivingMotions.WALK || motion == LivingMotions.RUN;
         boolean windingUp = StanceSync.isShown(event.getPlayerPatch().getOriginal().getId());
-        // The clip registered for standing still tells whether a style's moveset is on the hands. It is
-        // known for every player this client draws, because Epic Fight's server sends it to all of them.
+        // The clip registered for standing still tells whether a style's moveset is on the hands. Epic
+        // Fight's server sends it to everyone who sees the player, so this works for other players too.
         boolean ownStance = windingUp && SorceryFightingStyles.isStyleStance(
             event.getPlayerPatch().getAnimator().getLivingAnimation(LivingMotions.IDLE, null));
         if (StanceRules.showsStance(windingUp, onFeet, ownStance)) {
