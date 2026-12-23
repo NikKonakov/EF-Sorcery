@@ -22,6 +22,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -51,6 +52,9 @@ public final class StyleHitGameTests {
 
     /** No clip is longer than 1.3 seconds; the slowest style plays them at 0.85. */
     private static final int MORE_TICKS_THAN_ANY_CLIP = 40;
+
+    /** Where the hits are tried: the middle of the world, high in the air, with no block near. */
+    private static final Vec3 FIELD = new Vec3(8.5, 100.0, 8.5);
 
     /** A Sorcerer with empty hands who stands in for a player, as in {@link FightRulesGameTests}. */
     private static ServerPlayer sorcerer(GameTestHelper helper, String name) {
@@ -132,6 +136,10 @@ public final class StyleHitGameTests {
      * player has none, so the steps in the clips are not part of this. A kick with the box on the
      * knee instead of the foot would miss at 1.2.
      * <p>
+     * It does not happen in the test room but in the middle of the world. The server puts the rooms
+     * up to 15 million blocks away, and Epic Fight works out its hit boxes in floats, which are off
+     * by up to a block there: the same kick lands in one run and misses in the next.
+     * <p>
      * It cannot tell whether the window fits the drawing: it compares Epic Fight with the numbers
      * {@link SorceryStyleHits} gave it. That is measured on the clips and seen in game.
      */
@@ -142,60 +150,42 @@ public final class StyleHitGameTests {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
 
+        ChunkPos field = new ChunkPos(BlockPos.containing(FIELD));
+        helper.getLevel().setChunkForced(field.x, field.z, true);
+        helper.getLevel().getChunk(field.x, field.z);
+
         // All 24 are tried before the test fails, so that one run names every hit that is wrong.
         List<String> wrong = new ArrayList<>();
         for (FightingStyle style : FightingStyle.values()) {
             data.setFightingStyle(style);
             for (AnimationAccessor<? extends AttackAnimation> hit : hitsOf(patch)) {
                 AttackAnimation.Phase strike = hit.get().phases[0];
-                List<Float> near = playAndCount(helper, player, patch, hit, 1, 1.2);
+                List<Float> near = playAndCount(helper, player, patch, hit, 1.2);
                 if (near.size() != 1) {
-                    wrong.add(hit.registryName().getPath() + " hurt a zombie 1.2 blocks away " + near.size() + " times: " + near + diag(helper, player, patch, hit));
+                    wrong.add(hit.registryName().getPath() + " hurt a zombie 1.2 blocks away " + near.size() + " times: " + near);
                 } else if (near.get(0) < strike.preDelay || near.get(0) > strike.contact + TICK) {
                     wrong.add(hit.registryName().getPath() + " hit at " + near.get(0) + " s, the window is " + strike.preDelay + " to " + strike.contact + " s");
                 }
-                List<Float> far = playAndCount(helper, player, patch, hit, 2, 2.3);
+                List<Float> far = playAndCount(helper, player, patch, hit, 2.3);
                 if (!far.isEmpty()) {
                     wrong.add(hit.registryName().getPath() + " hurt a zombie 2.3 blocks away at " + far);
                 }
             }
         }
+        helper.getLevel().setChunkForced(field.x, field.z, false);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
 
         data.reset();
         helper.succeed();
     }
 
-    // DIAG-BEGIN
-    private static String diag(GameTestHelper helper, ServerPlayer player, ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit) {
-        StringBuilder out = new StringBuilder(" {");
-        for (double d : new double[] {0.7, 0.8, 0.9, 1.0, 1.1}) {
-            out.append(d).append(':').append(playAndCount(helper, player, patch, hit, 1, d)).append(' ');
-        }
-        var strike = hit.get().phases[0];
-        for (var pair : strike.getColliders()) {
-            for (float t : new float[] {strike.preDelay, 0.15F, 0.2F, strike.contact}) {
-                var m = patch.getArmature().getBoundTransformFor(hit.get().getPoseByTime(patch, t, 1.0F), pair.getFirst());
-                out.append(pair.getFirst().getName()).append('@').append(t).append(String.format(java.util.Locale.ROOT,
-                    " pos %.2f %.2f %.2f yaxis %.2f %.2f %.2f; ", m.m30, m.m31, m.m32, m.m10, m.m11, m.m12));
-            }
-            out.append(pair.getSecond());
-        }
-        var model = patch.getModelMatrix(1.0F);
-        return out.append(String.format(java.util.Locale.ROOT, " model x %.2f %.2f %.2f z %.2f %.2f %.2f}", model.m00, model.m01, model.m02, model.m20, model.m21, model.m22)).toString();
-    }
-    // DIAG-END
-
-    /**
-     * Plays a hit from start to end at a fresh zombie. Returns the clip time of every loss of health.
-     * Player and zombie both have to stand inside the 3 blocks of the test room: its walls would stop
-     * a hit, and a test of "too far" would then pass for the wrong reason.
-     *
-     * @param row the zombie's place in the room along the player's look, 0 to 2
-     */
+    /** Plays a hit from start to end at a fresh zombie. Returns the clip time of every loss of health. */
     private static List<Float> playAndCount(GameTestHelper helper, ServerPlayer player, ServerPlayerPatch patch,
-                                            AnimationAccessor<? extends AttackAnimation> hit, int row, double distance) {
-        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, row));
+                                            AnimationAccessor<? extends AttackAnimation> hit, double distance) {
+        Zombie zombie = EntityType.ZOMBIE.create(helper.getLevel());
+        helper.assertTrue(zombie != null, "no zombie could be made");
+        zombie.setPos(FIELD);
+        helper.assertTrue(helper.getLevel().addFreshEntity(zombie), "the zombie could not be put into the world");
         // Yaw 0 looks along +z.
         Vec3 stand = zombie.position().add(0.0, 0.0, -distance);
         player.moveTo(stand.x, stand.y, stand.z, 0.0F, 0.0F);
