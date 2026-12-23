@@ -47,7 +47,7 @@ None of its code is used here. The mod's code was written from scratch, and it w
 
 ## 4. How ours works
 
-1. **The server sees the hit** (`hitstop/HitStop`): a player's melee hit from `ce/HitReport.landed`, the second impact from `technique/DivergentFist.strike`, a mob's blow from Epic Fight's `TAKE_DAMAGE_POST`. It names the kind of hit by its place in the weapon's combo list, never by its damage, so a change of balance profile does not change the feel.
+1. **The server sees the hit** (`hitstop/HitStop`): a player's melee hit from `ce/CursedEnergy.afterHitDealt`, the second impact from `technique/DivergentFist.strike`, a mob's blow from Epic Fight's `TAKE_DAMAGE_POST`. It names the kind of hit by its place in the weapon's combo list, never by its damage, so a change of balance profile does not change the feel.
 2. **It asks for a length** (`hitstop/HitStopRules`) and sends one packet to everyone who sees the target.
 3. **The client holds the picture** (`client/hitstop/HitStopClient`): the pose, through the mixin `mixin/client/ClientAnimatorMixin` at the end of `ClientAnimator.getPose(float)`, and the place of the target, through NeoForge's `RenderLivingEvent.Pre`.
 4. **It catches up** in 0.05 to 0.15 seconds (`hitstop/HoldTimeline`), fast at first and gently at the end.
@@ -55,8 +55,8 @@ None of its code is used here. The mod's code was written from scratch, and it w
 What follows from that:
 
 - Damage, stun length, knockback, the second impact's delay and the combo's input window are untouched. `HitStopGameTests` compares a hit with and without it.
-- Nobody can stay frozen. The end is fixed when the hold starts, and it lives only on the client that draws it.
-- Several targets: every one of them is held, the attacker once per swing. Holds are never added up.
+- Nobody can stay frozen. A hold ends by its own clock on the client that draws it: 1 second at most for one hit, and 0.15 to catch up.
+- Several targets: every one of them is held, the attacker once per swing. Light hits are never added up; a heavier hit during a hold gets its full length.
 - A blocked hit holds nobody; the block has its own recoil.
 - The hit that kills is held like any other, then the target falls.
 
@@ -78,8 +78,12 @@ Styles multiply it: Todo 1.3, Itadori 0.8, Mahito and the default style 1.0 (`st
 
 A later feature needs one call: `HitStop.play(player, target, HitKind.BLACK_FLASH, false)`.
 
+A weapon whose combo is a single hit (Epic Fight's one-handed spear) counts that hit as the last one.
+
 ## 6. Known limits
 
+- The player's own body is not held in place, because the camera moves with it. In third person it can glide a little in a still pose, most in the sprint attack, whose clip moves the player far. Others on a server see it stand still.
+- The direction a body faces is not held. Epic Fight turns a stunned target toward the attacker, so one that is hit from behind turns during the hold.
 - An entity that Epic Fight does not animate is held in place only; its legs keep moving.
 - In first person, clips with a camera of their own (some of Epic Fight's weapon skills) are drawn from another layer and are not held. The mod's clips have none.
 - A weapon's weight is not read: a dagger and a greatsword have the same scale.

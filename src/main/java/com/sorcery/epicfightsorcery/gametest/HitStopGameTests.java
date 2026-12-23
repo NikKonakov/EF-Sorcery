@@ -24,7 +24,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -34,6 +36,7 @@ import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.damagesource.EpicFightDamageSources;
 
 /**
  * GameTests of the hit-stop's server half: which kind of hit it takes a real Epic Fight hit for,
@@ -139,11 +142,14 @@ public final class HitStopGameTests {
         boolean configured = SorceryConfig.HIT_STOP_ENABLED.get();
         try {
             SorceryConfig.HIT_STOP_ENABLED.set(true);
+            // Epic Fight moves a clip by one tick when it is put on; the hit after it must not move it again.
+            patch.playAnimationInstantly(punch);
+            float clockBefore = patch.getServerAnimator().animationPlayer.getElapsedTime();
             float with = hit(helper, patch, punch);
             helper.assertTrue(last(player).seconds() > 0.0F, "a punch with hit-stop on is not held");
             helper.assertTrue(!patch.getServerAnimator().hardPaused && !patch.getServerAnimator().softPaused,
                 "the hit-stop paused Epic Fight's own clip");
-            helper.assertTrue(patch.getServerAnimator().animationPlayer.getElapsedTime() == 0.0F,
+            helper.assertTrue(patch.getServerAnimator().animationPlayer.getElapsedTime() == clockBefore,
                 "the hit-stop moved the clock of Epic Fight's clip");
             SorceryConfig.HIT_STOP_ENABLED.set(false);
             float without = hit(helper, patch, punch);
@@ -176,10 +182,22 @@ public final class HitStopGameTests {
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
 
         DivergentFist.Impact impact = DivergentFist.strike(player, zombie, StyleStep.LAG, 1.0F);
-        if (impact.landed()) {
-            helper.assertTrue(last(player) != null && last(player).kind() == HitKind.SECOND_IMPACT && !last(player).attackerHeld(),
-                "the second impact is " + last(player));
-        }
+        helper.assertTrue(impact.landed(), "the test's second impact did not land");
+        helper.assertTrue(last(player) != null && last(player).kind() == HitKind.SECOND_IMPACT && !last(player).attackerHeld(),
+            "the second impact is " + last(player));
+
+        // An arrow shot earlier lands while the player is in a punch: it is the player's hit, but not the punch.
+        AnimationAccessor<? extends AttackAnimation> punch =
+            patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).getAutoAttackMotion(patch).get(0);
+        Zombie shot = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        Arrow arrow = new Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), null);
+        forget(player);
+        patch.playAnimationInstantly(punch);
+        float healthBefore = shot.getHealth();
+        shot.hurt(EpicFightDamageSources.fromVanillaDamageSource(player.damageSources().arrow(arrow, player)), 4.0F);
+        helper.assertTrue(shot.getHealth() < healthBefore, "the test arrow took no health");
+        helper.assertTrue(last(player) == null, "an arrow is held like a punch: " + last(player));
+        shot.discard();
 
         // The stand-in player cannot be hurt, so Epic Fight's "damage was taken" event is posted by hand.
         forget(player);

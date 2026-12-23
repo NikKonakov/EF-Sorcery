@@ -125,7 +125,7 @@ The look: black bolts with a red glow tearing out of the impact point, one dark 
 
 | Layer | Ticks (20 per second) | How | Starter code |
 | --- | --- | --- | --- |
-| Hit-stop | 0–3 | Freeze the attacker's and target's Epic Fight animations with `HARD_PAUSE`, the same call as Epic Fight's animator command; the server syncs it to clients. No mixin | `HitStop` (3 ticks) |
+| Hit-stop | 0–3 | Freeze the attacker's and target's Epic Fight animations with `HARD_PAUSE`, the same call as Epic Fight's animator command; the server syncs it to clients. No mixin. **Replaced on Dec 23, see [hit-stop.md](hit-stop.md)** | `HitStop` (3 ticks) |
 | 4 main bolts + 4 branches | 0–7 | `BoltParticle`: seeded zig-zag (midpoint displacement), reshaped every 2 ticks for flicker, tapers to the tip | `BoltParticle`, `SorceryRenderTypes` |
 | Ember sparks | 0–20 | \~28 `ce_ember` particles flying out, red cooling to black | `EmberParticle` |
 | Dark frame | 0–2 | Full-screen near-black with red cast: attacker 2 ticks, victim 3 ticks and darker, players nearby none | `ScreenFlash` |
@@ -289,7 +289,7 @@ Which music to use:
 | Decision | Default | Other choice |
 | --- | --- | --- |
 | Add a VFX library? | Decided: Lodestone 1.8.2, optional, through adapters | Effect code calls `VfxBackend`: `LodestoneVfxBackend` when Lodestone is installed, `VanillaVfxBackend` (own code) otherwise. Bolts, hit-stop and screen flash stay own code. Setup in `vfx/LODESTONE.md` |
-| Hit-stop on Black Flash? | Decided: yes, 3 ticks, in the starter code | Tune the length in HitStop.BLACK\_FLASH\_TICKS |
+| Hit-stop on Black Flash? | Decided: yes, 3 ticks, in the starter code | **Since Dec 23:** 0.5 seconds, the config value `hitStop.blackFlashSeconds` ([hit-stop.md](hit-stop.md)) |
 | Post-processing blur? | Not in v0.1 | Add later behind a config switch |
 
 The black-and-red palette in the code (glow 0.95/0.05/0.10, core almost black) is a first guess; change the numbers in `BoltParticle` and `EmberParticle` once you see it in game.

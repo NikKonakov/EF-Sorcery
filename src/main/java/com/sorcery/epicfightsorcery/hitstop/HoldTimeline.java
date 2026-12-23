@@ -5,27 +5,34 @@ package com.sorcery.epicfightsorcery.hitstop;
  * game. Plain Java with no Minecraft import, proven by {@code HoldTimelineTest}.
  * <p>
  * All times are in game ticks with a fraction (1 tick = 1/20 of a second), because a picture is
- * drawn between two ticks. The end is fixed when the hold starts, so a hold cannot last forever,
- * whatever happens to the entity or the connection.
+ * drawn between two ticks. The end is known from the start and nothing has to arrive for it to
+ * come, so a hold cannot last forever, whatever happens to the entity or the connection.
  */
 public final class HoldTimeline {
     private static final float TICKS_PER_SECOND = 20.0F;
 
     private final double start;
     private float holdTicks;
+    /** The longest hold any hit asked for so far. Not always {@link #holdTicks}, see {@link #alsoHold}. */
+    private float heaviestTicks;
 
     public HoldTimeline(double start, float holdSeconds) {
         this.start = start;
         this.holdTicks = Math.max(0.0F, holdSeconds) * TICKS_PER_SECOND;
+        this.heaviestTicks = holdTicks;
     }
 
     /**
-     * Another hit asked for a hold while this one stands. The longer one counts, measured from
-     * the start of this one. Holds are never added up: a swing through five mobs must not hold
-     * five times as long as a swing through one.
+     * Another hit asked for a hold while this one stands. A heavier hit gets its full length
+     * from now on. One that is not heavier changes nothing: a flurry of light hits must not add
+     * up to a long stop.
      */
-    public void alsoHold(float holdSeconds) {
-        holdTicks = Math.max(holdTicks, holdSeconds * TICKS_PER_SECOND);
+    public void alsoHold(double now, float holdSeconds) {
+        float asked = holdSeconds * TICKS_PER_SECOND;
+        if (asked > heaviestTicks) {
+            heaviestTicks = asked;
+            holdTicks = (float) (now - start) + asked;
+        }
     }
 
     /** True while the picture stands still. */

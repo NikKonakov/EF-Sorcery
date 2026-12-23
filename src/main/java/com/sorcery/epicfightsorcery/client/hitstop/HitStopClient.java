@@ -38,7 +38,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  *       never touched.</li>
  *   <li><b>The place.</b> A target that is knocked away hangs where it was hit and then flies.
  *       The camera's own entity is never held in place: the camera moves with it, and its body
- *       would lag behind the camera.</li>
+ *       would lag behind the camera. The direction a body faces is not held either: Epic Fight turns
+ *       the whole model outside the pose.</li>
  * </ul>
  * Everything here runs on the game's main client thread. {@code dist = Dist.CLIENT} makes
  * NeoForge load this class only on a game client.
@@ -71,7 +72,8 @@ public final class HitStopClient {
         NeoForge.EVENT_BUS.addListener(HitStopClient::onLoggingOut);
     }
 
-    private static void onClientTick(ClientTickEvent.Post event) {
+    /** "Pre", so that what is worked out inside the tick, such as a weapon's trail, has the same time as the picture after it. */
+    private static void onClientTick(ClientTickEvent.Pre event) {
         if (!Minecraft.getInstance().isPaused()) {
             ticks++;
         }
@@ -111,7 +113,7 @@ public final class HitStopClient {
         double now = ticks + partialTick;
         Held before = heldOf(living);
         if (before != null && before.time().isHolding(now)) {
-            before.time().alsoHold(seconds);
+            before.time().alsoHold(now, seconds);
             return;
         }
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(living, LivingEntityPatch.class);

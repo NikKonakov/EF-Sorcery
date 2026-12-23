@@ -96,10 +96,11 @@ public final class HitStop {
     // =====================================================================
 
     /**
-     * Called by {@code ce/HitReport} when a melee hit of the player has dealt its damage. A
+     * Called by {@code ce/CursedEnergy} when a hit the player made in battle mode, by hand or with
+     * the weapon in hand, has dealt its damage. A
      * blocked hit deals none and never gets here, so a block holds nothing: it has its own recoil.
      * <p>
-     * Only Epic Fight's battle mode has a pose to hold. A vanilla punch outside it is left alone.
+     * Only Epic Fight's battle mode has a pose to hold. A vanilla punch never gets here.
      *
      * @param charged the hit spent Focus
      */
@@ -122,9 +123,10 @@ public final class HitStop {
         // One clip can hold several strikes; Epic Fight calls each a "phase". Time 0 while it still blends into the clip.
         float clipTime = playing.getAnimation().get().isLinkAnimation() ? 0.0F : playing.getElapsedTime();
         kind = HitStopRules.ofStrike(kind, attack.getPhaseOrderByTime(clipTime), attack.phases.length);
-        // Epic Fight adds a target to this list after its hit is done. Empty means: this is the
-        // first target of the swing. The attacker is held once per swing, or a swing that reaches
-        // three mobs one after the other would stutter.
+        // Epic Fight adds a target to this list after its hit is done, also one that blocked. Empty
+        // means: this is the first target of the swing. The attacker is held at most once per swing,
+        // or a swing that reaches three mobs one after the other would stutter. A swing that a
+        // guarding mob stops first does not hold the attacker at all.
         boolean firstOfSwing = patch.getCurrentlyActuallyHitEntities().isEmpty();
         play(player, player, target, kind, charged, firstOfSwing, styleStrength(SorcererFist.styleOf(weapon)));
     }
@@ -183,16 +185,15 @@ public final class HitStop {
     /** Which kind of hit this clip is, by its place in the combo list of the weapon that swings. */
     static HitKind kindOf(AssetAccessor<? extends StaticAnimation> clip,
                           @Nullable List<AnimationAccessor<? extends AttackAnimation>> combo) {
-        if (combo == null) {
-            return HitKind.SPECIAL;
-        }
-        for (int index = 0; index < combo.size(); index++) {
+        for (int index = 0; combo != null && index < combo.size(); index++) {
             // By name: Epic Fight may hand out more than one accessor object for one clip.
             if (combo.get(index).registryName().equals(clip.registryName())) {
                 return HitStopRules.kindOf(index, combo.size());
             }
         }
-        return HitKind.SPECIAL;
+        // In no list. A weapon's style can change in the middle of a swing, and the list with it;
+        // Epic Fight still knows the clip as a hit of a combo. Anything else is a special move.
+        return clip.get().isComboAttackAnimation() ? HitKind.COMBO : HitKind.SPECIAL;
     }
 
     /** The style's multiplier on every hold; 1 when no style swings (a weapon, a Human). */

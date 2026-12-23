@@ -36,17 +36,26 @@ class HoldTimelineTest {
     }
 
     @Test
-    void manyHitsAtOnceHoldNoLongerThanTheHeaviestOfThem() {
+    void manyLightHitsAreNotAddedUp() {
         HoldTimeline hold = new HoldTimeline(0.0, 0.05F);
-        for (int hit = 0; hit < 5; hit++) {
-            hold.alsoHold(0.05F);
+        for (int hit = 1; hit <= 5; hit++) {
+            hold.alsoHold(hit * 0.15, 0.05F);
         }
+        assertTrue(hold.isHolding(0.9));
         assertFalse(hold.isHolding(1.01), "five light hits were added up");
-        hold.alsoHold(0.15F);
-        assertTrue(hold.isHolding(2.9));
-        assertFalse(hold.isHolding(3.01));
-        // A lighter one does not cut the heavier one short.
-        hold.alsoHold(0.05F);
-        assertTrue(hold.isHolding(2.9));
+    }
+
+    @Test
+    void aHeavierHitGetsItsFullLengthAndALighterOneDoesNotCutIt() {
+        // A last punch holds for 2 ticks; one tick later the second impact asks for 3.
+        HoldTimeline hold = new HoldTimeline(10.0, 0.1F);
+        hold.alsoHold(11.0, 0.15F);
+        assertTrue(hold.isHolding(13.9));
+        assertFalse(hold.isHolding(14.01));
+        hold.alsoHold(12.0, 0.05F);
+        // The same weight again: no longer either.
+        hold.alsoHold(13.0, 0.15F);
+        assertTrue(hold.isHolding(13.9));
+        assertFalse(hold.isHolding(14.01));
     }
 }
