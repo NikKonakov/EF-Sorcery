@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
+import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import yesman.epicfight.registry.EpicFightRegistries;
@@ -23,4 +24,8 @@ public final class SorcerySkills {
     /** {@code epicfight_sorcery:ce_guard}: the block of every Sorcerer. The id is in players' saves, so it never changes. */
     public static final DeferredHolder<Skill, CeGuardSkill> CE_GUARD =
         REGISTRY.register("ce_guard", key -> CeGuardSkill.createBuilder().build(key));
+
+    /** {@code epicfight_sorcery:style_special}: the special moves of the bare-hand fighting styles, one skill for all of them. */
+    public static final DeferredHolder<Skill, StyleSpecialSkill> STYLE_SPECIAL =
+        REGISTRY.register("style_special", key -> new StyleSpecialSkill.Builder().build(key));
 }

@@ -112,6 +112,8 @@ public final class SorceryAnimations {
             build(builder);
             // Crouch, crouched step, jump, fall and landing of the four styles. Last, so no other id moves.
             SorceryStandardMotions.build(builder);
+            // The special moves of the styles, after them for the same reason.
+            SorcerySpecials.build(builder);
         });
     }
 

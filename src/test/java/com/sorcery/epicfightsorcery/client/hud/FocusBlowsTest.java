@@ -25,7 +25,7 @@ class FocusBlowsTest {
     private static final FightingStyleRules.Modifiers PLAIN = FightingStyleRules.Modifiers.PLAIN;
 
     private static FocusBlows fists(StyleStep step, float focus) {
-        return FocusBlows.ofFists(step, focus, 1.0F, PLAIN, TUNING);
+        return FocusBlows.ofFists(step, focus, 1.0F, PLAIN, false, TUNING);
     }
 
     @Test
@@ -58,6 +58,22 @@ class FocusBlowsTest {
         assertEquals("3", mastery.damageText());
     }
 
+    @Test
+    void fromRhythmOnTheStrongestBlowIsTheSpecialWithTheWholeFocus() {
+        FocusBlows echo = FocusBlows.ofFists(StyleStep.ECHO, 1.0F, 1.0F, PLAIN, true, TUNING);
+        assertEquals(echo.next(), echo.strongest());
+        assertEquals("4.5", echo.damageText());
+
+        FocusBlows mastery = FocusBlows.ofFists(StyleStep.MASTERY, 1.0F, 1.0F, PLAIN, true, TUNING);
+        assertEquals(new FocusBlows.Share(0.75F, 1.0F), mastery.next());
+        assertEquals(new FocusBlows.Share(0.0F, 1.0F), mastery.strongest());
+        assertEquals("12", mastery.damageText());
+
+        // One punch is left in the Focus: the special takes the same as the punch, and the bit above it.
+        assertEquals(new FocusBlows.Share(0.0F, 0.3F), FocusBlows.ofFists(StyleStep.MASTERY, 0.3F, 1.0F, PLAIN, true, TUNING).strongest());
+        assertNull(FocusBlows.ofFists(StyleStep.MASTERY, 0.2F, 1.0F, PLAIN, true, TUNING).strongest());
+    }
+
     /** Plays a whole Focus through the rules of the real hit and compares the display before every punch. */
     @Test
     void theDisplayCountsAsManyBlowsAsThereAre() {
@@ -81,16 +97,16 @@ class FocusBlowsTest {
         // Two impacts at Lag, and it fires from 30%: at 85% the second punch still has 35% to fire with.
         DivergentFistRules.Tuning odd = new DivergentFistRules.Tuning(BalanceProfile.BALANCED.defaults(), 1.0F, 0.8F,
             new StyleLadderRules.Tuning(2, 2, 3, 4, 0.3F, 20, 3, 1.5F, 10, 30));
-        assertEquals(2, FocusBlows.ofFists(StyleStep.LAG, 0.85F, 1.0F, PLAIN, odd).ready());
+        assertEquals(2, FocusBlows.ofFists(StyleStep.LAG, 0.85F, 1.0F, PLAIN, false, odd).ready());
         // The marked piece never reaches past what is in the Focus.
-        assertEquals(0.35F, FocusBlows.ofFists(StyleStep.LAG, 0.35F, 1.0F, PLAIN, odd).next().to(), 0.001F);
+        assertEquals(0.35F, FocusBlows.ofFists(StyleStep.LAG, 0.35F, 1.0F, PLAIN, false, odd).next().to(), 0.001F);
     }
 
     @Test
     void styleAndArmorAreInTheDamage() {
         FightingStyleRules.Modifiers strong = new FightingStyleRules.Modifiers(1.0F, 0.8F, 1.5F);
-        assertEquals("9", FocusBlows.ofFists(StyleStep.LAG, 1.0F, 1.0F, strong, TUNING).damageText());
-        assertEquals("1.8", FocusBlows.ofFists(StyleStep.LAG, 1.0F, 0.3F, PLAIN, TUNING).damageText());
+        assertEquals("9", FocusBlows.ofFists(StyleStep.LAG, 1.0F, 1.0F, strong, false, TUNING).damageText());
+        assertEquals("1.8", FocusBlows.ofFists(StyleStep.LAG, 1.0F, 0.3F, PLAIN, false, TUNING).damageText());
     }
 
     @Test

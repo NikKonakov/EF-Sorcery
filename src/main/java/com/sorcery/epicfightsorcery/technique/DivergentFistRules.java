@@ -72,7 +72,7 @@ public final class DivergentFistRules {
         NO_TARGET,
         /** The Focus holds less than a punch costs at this step. */
         FOCUS_TOO_LOW,
-        /** A second impact has been started in this tick already: this is another mob of the same swing. */
+        /** A second impact has been started already: this is another mob of the same swing, or a later blow of the same special move. */
         ALREADY_FIRED
     }
 
@@ -142,6 +142,22 @@ public final class DivergentFistRules {
             return new Plan(Verdict.FIRES, held, 0.0F, needed);
         }
         return new Plan(Verdict.FIRES, price, left, needed);
+    }
+
+    /**
+     * The same for a special move of a fighting style (build plan, block 3). It sends one impact
+     * like a punch. At Lag and Echo it takes the same share a punch takes; from Rhythm on it takes
+     * everything that is in the Focus, so that all of it arrives in one blow.
+     *
+     * @param mayCarry false when this special has sent its impact already, and for a shock wave:
+     *                 only the enemy the move was meant for gets the energy
+     */
+    public static Plan planSpecial(StyleStep step, float focus, boolean hasTarget, boolean mayCarry, Tuning tuning) {
+        Plan asPunch = planHit(step, focus, true, hasTarget, !mayCarry, tuning);
+        if (!asPunch.fires() || !step.isAtLeast(StyleStep.RHYTHM)) {
+            return asPunch;
+        }
+        return new Plan(Verdict.FIRES, clamp01(focus), 0.0F, asPunch.focusNeeded());
     }
 
     /** How much must be in the Focus for a punch to carry energy at a step, 0 to 1. */

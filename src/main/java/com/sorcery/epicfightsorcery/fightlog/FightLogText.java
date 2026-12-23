@@ -24,11 +24,13 @@ public final class FightLogText {
     private static final Pattern COMBO_HIT = Pattern.compile("auto_?(\\d+)");
     private static final Pattern DASH = Pattern.compile("(^|_)dash(_|$)");
     private static final Pattern AIR = Pattern.compile("(^|_)air(_?slash)?(_|$)");
+    /** The style's own word at the front of the clips of Dec 23, as in "planted_b_dropkick". */
+    private static final Pattern STYLE = Pattern.compile("^(divergent_fist|compact|planted|loose)_b_");
 
     /**
      * A name for an attack that a reader does not have to decode: "Punch 2" for
      * {@code divergent_fist_auto_2}, "Attack 1" for {@code sword_auto1}, "Dash attack",
-     * "Air attack". A clip that fits none of these keeps its own name with spaces, and a hit
+     * "Air attack", "Dropkick". A clip that fits none of these keeps its own name with spaces, and a hit
      * with no attack clip (a vanilla punch outside battle mode) is simply a "Hit". The clip's
      * exact name is in the file.
      *
@@ -49,7 +51,7 @@ public final class FightLogText {
         if (AIR.matcher(name).find()) {
             return "Air attack";
         }
-        String words = name.replace('_', ' ').trim();
+        String words = STYLE.matcher(name).replaceFirst("").replace('_', ' ').trim();
         return words.isEmpty() ? "Hit" : Character.toUpperCase(words.charAt(0)) + words.substring(1);
     }
 

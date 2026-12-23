@@ -218,6 +218,42 @@ class DivergentFistRulesTest {
     }
 
     // =====================================================================
+    // A special move
+    // =====================================================================
+
+    /** The first blow of a special move on a mob. */
+    private static Plan special(StyleStep step, float focus) {
+        return DivergentFistRules.planSpecial(step, focus, true, true, DEFAULTS);
+    }
+
+    @Test
+    void aSpecialTakesOneShareUntilEchoAndFromRhythmOnEverything() {
+        assertEquals(1.0F, special(StyleStep.LAG, 1.0F).focusSpent(), CLOSE);
+        assertEquals(0.5F, special(StyleStep.ECHO, 1.0F).focusSpent(), CLOSE);
+        assertEquals(0.5F, special(StyleStep.ECHO, 1.0F).focusLeft(), CLOSE);
+        assertEquals(1.0F, special(StyleStep.RHYTHM, 1.0F).focusSpent(), CLOSE);
+        assertEquals(0.0F, special(StyleStep.RHYTHM, 1.0F).focusLeft(), CLOSE);
+        // Two punches at Mastery have taken a half; the special takes the other half in one blow.
+        assertEquals(0.5F, special(StyleStep.MASTERY, 0.5F).focusSpent(), CLOSE);
+        assertEquals(0.0F, special(StyleStep.MASTERY, 0.5F).focusLeft(), CLOSE);
+    }
+
+    @Test
+    void aSpecialWithoutEnoughFocusHitsWithoutEnergyAndKeepsIt() {
+        assertEquals(Verdict.EMPTY_FOCUS, special(StyleStep.LAG, 0.0F).verdict());
+        assertEquals(Verdict.FOCUS_TOO_LOW, special(StyleStep.LAG, 0.5F).verdict());
+        assertEquals(0.5F, special(StyleStep.LAG, 0.5F).focusLeft(), CLOSE);
+        assertEquals(Verdict.FOCUS_TOO_LOW, special(StyleStep.MASTERY, 0.1F).verdict());
+    }
+
+    @Test
+    void aSpecialSpendsItsFocusOnce() {
+        Plan later = DivergentFistRules.planSpecial(StyleStep.ECHO, 0.5F, true, false, DEFAULTS);
+        assertEquals(Verdict.ALREADY_FIRED, later.verdict());
+        assertEquals(0.5F, later.focusLeft(), CLOSE);
+    }
+
+    // =====================================================================
     // The second impact
     // =====================================================================
 
