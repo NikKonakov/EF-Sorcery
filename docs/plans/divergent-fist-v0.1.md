@@ -356,7 +356,7 @@ At the very end:
 - Innate techniques, and the key that switches between fists and technique
 - The energy branch: Simple Domain, Reverse Cursed Technique, Falling Blossom Emotion
 - Damage from hitting walls
-- ~~Specials of the Compact, Planted and Loose styles~~ Compact (Step-in) and Planted (Braced) are built since Dec 23 on the author's word. Loose (Folding) stays here
+- ~~Specials of the Compact, Planted and Loose styles~~ Compact (Step-in) and Planted (Braced) are built since Dec 23 on the author's word. ~~Loose (Folding) stays here~~ Folding's too, the same day: the chase, [#63](https://github.com/NikKonakov/EF-Sorcery/pull/63)
 - Final look, final particles, final sound
 - A stronger hit after a block for the base style: an idea, not decided
 
@@ -440,10 +440,10 @@ Block 3:
 | Id | Decision | Source | Check | State |
 |---|---|---|---|---|
 | 3.1 | Standing Return Blow, running ~~Ground launch~~ Guard Crash (the author, Dec 23) | A | Both start on the dummy | Built Dec 23: `special/SpecialMoves`; server tests in `SpecialMoveGameTests`. In game: the author's check |
-| 3.2 | Epic Fight's weapon skill key, no new key | P | Key list unchanged | Built Dec 23: `special/SpecialSlot` keeps the special in that slot for bare hands; server test `onlyBareHandsOfTheThreeStylesHaveTheSpecialInTheSlot` |
+| 3.2 | Epic Fight's weapon skill key, no new key | P | Key list unchanged | Built Dec 23: `special/SpecialSlot` keeps the special in that slot for bare hands; server test `onlyASorcerersBareHandsHaveTheSpecialInTheSlot` |
 | 3.3 | Special before Rhythm costs one share | P | Unit test | Built Dec 23: `DivergentFistRules.planSpecial`; unit test `aSpecialTakesOneShareUntilEchoAndFromRhythmOnEverything` |
-| 3.4 | Special from Rhythm takes all the Focus left, as one impact | P | Unit test | The same, and the server test `aSpecialSendsOneImpactWithItsShare` |
-| 3.5 | Series flows into a special with no pause, from Rhythm | A | Server test, or the fallback named in the report | Built Dec 23: from Rhythm on a special starts as soon as the next punch could; before that only when the punch's clip is over. Unit test `onlyFromRhythmOnASpecialFlowsOutOfAPunch`. How it feels: in game. Note of Dec 23, after the critic of the second test package: "as soon as the next punch could" is not exact, Epic Fight lets a skill in when the punch's hit window has closed, a little earlier; and the recoil of a block or a parry counts as a clip to play out, see roadmap question 125 |
+| 3.4 | Special from Rhythm takes all the Focus left, as one impact | P | Unit test | The same, and the server test `aSpecialSendsOneImpactWithItsShare`. Folding's leaps take a third of a full Focus each at every step (roadmap question 128) |
+| 3.5 | Series flows into a special with no pause, from Rhythm | A | Server test, or the fallback named in the report | Built Dec 23: from Rhythm on a special starts as soon as the next punch could; before that only when the punch's clip is over. Unit test `onlyFromRhythmOnASpecialFlowsOutOfAPunch`. How it feels: in game. Note of Dec 23, after the critic of the second test package: "as soon as the next punch could" is not exact, Epic Fight lets a skill in when the punch's hit window has closed, a little earlier; and the recoil of a block or a parry counts as a clip to play out, see roadmap question 125. Folding's leaps are the exception: they follow a hit that landed, at every step (roadmap question 126) |
 | 3.6 | Timed hit: 0.2 s, energy at once, x1.5, no stun, from Mastery | P | Unit and server test | Not built. It is a step of its own |
 | 3.7 | The player chooses on every hit | A | Two punches in a row, one of each kind | Not built. It is a step of its own |
 | 3.8 | A timed hit is a normal hit, not Black Flash | A | Texts and effects | Not built. It is a step of its own |
