@@ -118,7 +118,8 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── hint/                        # hints at a later version: the line a dying Cursed mob sometimes says
 ├── client/                      # client-only code: book screen, mob renderers, HUD (hud/), test panel and
 │                                #   fight log (testui/), the held picture of the hit-stop (hitstop/), the
-│                                #   settings screen of /sorcery config
+│                                #   Charge key (charge/), the notice of a new feat (feat/), the settings
+│                                #   screen of /sorcery config
 │   ├── book/                    # the book's screen and pages; the moving backgrounds (backdrop/); the
 │   │                            #   window's frame, its living edges, the black lightning and its
 │   │                            #   cracks in the frame (window/)
