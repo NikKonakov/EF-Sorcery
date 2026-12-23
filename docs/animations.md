@@ -50,8 +50,8 @@ In the previews the right side of the body is red and the left side is blue. The
 |---|---|---:|---:|---:|---|
 | `divergent_fist_b` | Plain | 2.50 s | 0.55 s | 0.70 s | Guarded: side-on, the front arm stays up as a shield |
 | `compact_b` | Step-in | 2.40 s | 0.50 s | 0.65 s | Compact and quick, on the balls of the feet |
-| `planted_b` | Braced | 3.00 s | 0.62 s | 0.75 s | Wide and heavy, chest open, breathes deep |
-| `loose_b` | Folding | 2.80 s | 0.60 s | 0.67 s | Loose: a waddling walk, a run with the arms trailing behind, a head that flicks aside |
+| `planted_b` | Braced | 3.00 s | 0.62 s | 0.75 s | Broad and heavy: the walk puts its weight over every step, chest open, breathes deep |
+| `loose_b` | Folding | 2.80 s | 0.60 s | 0.67 s | Loose: a slouching stroll with late arms, a run with the arms trailing behind, a head that flicks aside |
 
 ![stances](animations/styles_b_idle.png)
 
