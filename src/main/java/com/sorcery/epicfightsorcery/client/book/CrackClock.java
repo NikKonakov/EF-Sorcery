@@ -3,53 +3,62 @@ package com.sorcery.epicfightsorcery.client.book;
 import java.util.Random;
 
 /**
- * When the black crack splits the Style page ({@code backdrop/BlackCrack}). No Minecraft classes.
+ * When a black lightning strikes on the Style page ({@code window/BlackCrack}). No Minecraft classes.
  * <p>
- * It is meant to be seen rarely (the author, 2026-12-23: it must not annoy). When the page is
- * opened, one visit in {@link #ONE_VISIT_IN} gets a crack, a few seconds in, and only one. After a
- * crack was seen there is none for {@link #REST}. A page that is closed before its crack began has
- * not used it up.
+ * The author's numbers (2026-12-23): once or twice a minute, three times at most. So the next one
+ * comes {@link #SHORTEST_GAP} to {@link #LONGEST_GAP} after the last. Only the time in which the page
+ * is open counts, and the rest of a gap is kept for the next visit. So many short looks into the
+ * book show as few of them as one long look, and not one at each opening.
  */
 final class CrackClock {
 
-    /** Tunes how long after a crack the next one may come, in milliseconds: ten minutes. */
-    static final int REST = 600_000;
-    /** Tunes how many visits it takes on average, once the rest is over. */
-    static final int ONE_VISIT_IN = 3;
-    /** Tunes when in a visit it comes: at the earliest, and how much later at most. In milliseconds. */
-    static final int EARLIEST = 2500;
-    static final int SPREAD = 4000;
-    /** For the tester, who does not want to wait. */
-    static final int EARLIEST_WHEN_TESTING = 700;
+    /** Tunes the time from one strike to the next, in milliseconds. At the shortest gap three fit into a minute, never four. */
+    static final int SHORTEST_GAP = 25_000;
+    static final int LONGEST_GAP = 50_000;
+    /** Tunes how long an opened page stays quiet at least: the player looks at it first. */
+    static final int QUIET_START = 1500;
 
-    /** When the crack of this visit begins, or null when this visit has none. */
-    private Long begins;
-    /** When a crack was last seen, or null. */
-    private Long seenAt;
-    /** The shape of this visit's crack. */
-    private long seed;
+    /** For the tester, who does not want to wait. Longer than any lightning lasts. */
+    static final int GAP_WHEN_TESTING = 2000;
+    static final int QUIET_START_WHEN_TESTING = 400;
 
-    /** @param testing true gives every visit a crack at once ({@code /sorcery debug crack}) */
-    void pageOpened(long now, Random random, boolean testing) {
-        this.begins = null;
-        if (testing) {
-            this.begins = now + EARLIEST_WHEN_TESTING;
-        } else if ((this.seenAt == null || now - this.seenAt >= REST) && random.nextInt(ONE_VISIT_IN) == 0) {
-            this.begins = now + EARLIEST + random.nextInt(SPREAD);
-        }
-        this.seed = random.nextLong();
+    private final int shortest;
+    private final int longest;
+    private final int quietStart;
+
+    /** Milliseconds of open page until the next one. */
+    private long left;
+    private long lastLook;
+
+    private CrackClock(int shortest, int longest, int quietStart, Random random) {
+        this.shortest = shortest;
+        this.longest = longest;
+        this.quietStart = quietStart;
+        this.left = random.nextInt(shortest); // the first one after the start of the game does not take a whole gap
     }
 
-    /** Asked with every frame of the open page. @return the milliseconds since the crack began, or -1 while there is none */
-    long since(long now) {
-        if (this.begins == null || now < this.begins) {
-            return -1;
-        }
-        this.seenAt = this.begins;
-        return now - this.begins;
+    static CrackClock usual(Random random) {
+        return new CrackClock(SHORTEST_GAP, LONGEST_GAP, QUIET_START, random);
     }
 
-    long seed() {
-        return this.seed;
+    /** One after the other, for {@code /sorcery debug crack}. */
+    static CrackClock testing(Random random) {
+        return new CrackClock(GAP_WHEN_TESTING, GAP_WHEN_TESTING, QUIET_START_WHEN_TESTING, random);
+    }
+
+    void pageOpened(long now) {
+        this.lastLook = now;
+        this.left = Math.max(this.left, this.quietStart);
+    }
+
+    /** Asked with every frame of the open page. @return true when one strikes now */
+    boolean strikes(long now, Random random) {
+        this.left -= now - this.lastLook;
+        this.lastLook = now;
+        if (this.left > 0) {
+            return false;
+        }
+        this.left = this.shortest + random.nextInt(this.longest - this.shortest + 1);
+        return true;
     }
 }

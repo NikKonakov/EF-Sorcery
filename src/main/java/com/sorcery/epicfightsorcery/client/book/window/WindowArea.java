@@ -23,10 +23,10 @@ public final class WindowArea {
     static final int PAGE_BOTTOM = PAGE_Y + Backdrop.HEIGHT;
 
     /** The line in the middle of the frame's four beams. */
-    static final int LEFT = 16;
+    public static final int LEFT = 16;
     static final int TOP = 40;
-    static final int RIGHT = 324;
-    static final int BOTTOM = 244;
+    public static final int RIGHT = 324;
+    public static final int BOTTOM = 244;
 
     /** The way around the frame along that line. */
     static final int AROUND = 2 * (RIGHT - LEFT) + 2 * (BOTTOM - TOP);

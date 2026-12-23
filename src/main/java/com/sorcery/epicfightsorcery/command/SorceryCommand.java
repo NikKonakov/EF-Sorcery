@@ -81,8 +81,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery debug dummy mortal|cursed [player]       a dummy that can die and comes back; kills on it count for the steps
  * /sorcery debug steps [player]                     the book shows the goal of every step of the style ladder; again to hide them
  * /sorcery debug voice [player]                     every Cursed mob the player kills says a line; again to make it rare again
- * /sorcery debug crack                              the black crack comes at every opening of the book's Style page; again to make
- *                                                   it rare again. A command of the game client, registered in client/book/CrackCommand
+ * /sorcery debug crack                              opens the book's Style page and lets one black lightning after the other strike.
+ *                                                   A command of the game client, registered in client/book/CrackCommand
  * /sorcery debug blocks                             the left button breaks blocks in battle mode; again to switch it off.
  *                                                   A command of the game client, registered in client/dig/BattleDig
  * </pre>

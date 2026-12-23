@@ -36,10 +36,10 @@ final class BookWindow {
     private static final int PARTS_HEIGHT = 56;
 
     /** The eye in the arch: its place in the window, its size, and how far it is closed over one blink. */
-    private static final int EYE_X = 243;
-    private static final int EYE_Y = 25;
-    private static final int EYE_WIDTH = 17;
-    private static final int EYE_HEIGHT = 9;
+    static final int EYE_X = 243;
+    static final int EYE_Y = 25;
+    static final int EYE_WIDTH = 17;
+    static final int EYE_HEIGHT = 9;
     private static final int[] BLINK = {1, 2, 3, 3, 2, 1};
     private static final int BLINK_STEP = 60;
     /** Tunes how often the eye blinks. */
@@ -57,8 +57,9 @@ final class BookWindow {
     private final ResourceLocation light;
     private final int page;
     private final Function<Supplier<FrameShape>, LivingEdge> makeEdge;
-    /** Made when the page is opened for the first time, and kept until the game is closed. */
+    /** Both made when they are first asked for, and kept until the game is closed. */
     private LivingEdge edge;
+    private FrameShape shape;
 
     /**
      * @param file the frame's picture; the light's lies beside it with "_light" at the end of its name
@@ -134,11 +135,13 @@ final class BookWindow {
     }
 
     /** The frame with the tabs on it, read from their pictures. */
-    private FrameShape shape() {
-        FrameShape shape = new FrameShape();
-        forEachPixel(this.frame, WindowArea.WIDTH, WindowArea.HEIGHT, shape::add);
-        BookPictures.addTabs(shape);
-        return shape;
+    FrameShape shape() {
+        if (this.shape == null) {
+            this.shape = new FrameShape();
+            forEachPixel(this.frame, WindowArea.WIDTH, WindowArea.HEIGHT, this.shape::add);
+            BookPictures.addTabs(this.shape);
+        }
+        return this.shape;
     }
 
     /** What to do with a pixel of a picture that is not see-through. */

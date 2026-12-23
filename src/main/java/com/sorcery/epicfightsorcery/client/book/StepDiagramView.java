@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.client.book;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -88,12 +89,13 @@ final class StepDiagramView {
         return -1;
     }
 
-    int xOf(int node) {
-        return this.diagram.x()[node];
+    /** The middles of the steps, counted from this place on the screen. */
+    int[] xFrom(int left) {
+        return Arrays.stream(this.diagram.x()).map(x -> x - left).toArray();
     }
 
-    int yOf(int node) {
-        return this.diagram.y()[node];
+    int[] yFrom(int top) {
+        return Arrays.stream(this.diagram.y()).map(y -> y - top).toArray();
     }
 
     void draw(GuiGraphics graphics, int mouseX, int mouseY) {

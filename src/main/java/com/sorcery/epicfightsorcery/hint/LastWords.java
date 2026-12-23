@@ -20,7 +20,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * the hotbar to the player who killed it. It changes nothing in the game.
  * <p>
  * How often, and which line, is decided by {@link LastWordsState}. {@code hints.enabled} in the
- * config switches it off together with the book's black crack ({@code client/book/CrackClock}).
+ * config switches it off together with the book's black lightning ({@code client/book/CrackView}).
  */
 public final class LastWords {
 
