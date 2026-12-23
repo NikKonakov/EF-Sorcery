@@ -62,7 +62,6 @@ final class PathCardButton extends AbstractButton {
         Font font = Minecraft.getInstance().font;
         int x = this.getX();
         int y = this.getY();
-        int right = x + this.getWidth();
         int bottom = y + this.getHeight();
         int centerX = x + this.getWidth() / 2;
         int textWidth = this.getWidth() - 2 * PADDING;
@@ -71,11 +70,7 @@ final class PathCardButton extends AbstractButton {
         // The card is dark only while the padlock is shut.
         boolean shut = chain != null && chain.shut();
 
-        int border = shut ? BookColors.BOX_BORDER : this.signColor();
-        int inside = shut ? BookColors.BOX_LOCKED
-                : this.active && this.isHoveredOrFocused() ? BookColors.BOX_HOVER : BookColors.BOX;
-        graphics.fill(x, y, right, bottom, border);
-        graphics.fill(x + 1, y + 1, right - 1, bottom - 1, inside);
+        BookPictures.card(graphics, x, y, this.path, this.look(shut));
 
         // Name: up to two centred lines, because "Heavenly Restriction" is wider than a card.
         int nameColor = shut ? BookColors.TEXT_DIM : BookColors.GOLD;
@@ -86,7 +81,6 @@ final class PathCardButton extends AbstractButton {
             graphics.drawString(font, line, centerX - font.width(line) / 2, lineY, nameColor, false);
             lineY += font.lineHeight;
         }
-        graphics.fill(x + PADDING, y + 27, right - PADDING, y + 28, BookColors.RULE);
 
         // Description, wrapped to the card's width.
         int textColor = shut ? BookColors.TEXT_DIM : BookColors.TEXT;
@@ -113,7 +107,19 @@ final class PathCardButton extends AbstractButton {
         }
     }
 
-    /** The colour of the frame and the bottom line: gold for a card that is picked, the path's own for your path. */
+    private BookPictures.Card look(boolean shut) {
+        if (shut) {
+            return BookPictures.Card.CLOSED;
+        }
+        boolean hovered = this.active && this.isHoveredOrFocused();
+        return switch (this.mark) {
+            case SELECTED -> hovered ? BookPictures.Card.PICKED_HOVERED : BookPictures.Card.PICKED;
+            case CURRENT -> BookPictures.Card.CHOSEN;
+            case NONE, CLOSED -> hovered ? BookPictures.Card.HOVERED : BookPictures.Card.OPEN;
+        };
+    }
+
+    /** The colour of the bottom line: gold for a card that is picked, the path's own for your path. */
     private int signColor() {
         return switch (this.mark) {
             case SELECTED -> BookColors.GOLD;

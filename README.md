@@ -116,6 +116,8 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── awakening/                   # the awakening kill and Reinforcement
 ├── client/                      # client-only code: book screen, mob renderers, HUD (hud/), test panel and
 │                                #   fight log (testui/), the settings screen of /sorcery config
+│   ├── book/                    # the book's screen and pages; the moving backgrounds (backdrop/);
+│   │                            #   the window's frame and its living edges (window/)
 │   └── ui/                      # the interface: UiBuilder, its colors and buttons, the F7 screen
 ├── gametest/                    # tests that run inside a dedicated server (./gradlew runGameTestServer)
 └── registry/                    # animations, movesets, item presets, attachments, items, entities, tags
