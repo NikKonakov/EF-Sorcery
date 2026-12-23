@@ -19,8 +19,8 @@ import net.minecraft.network.chat.Component;
  * player sees what they move.
  * <p>
  * The list can be dragged by its title and folded up to it. It steps out of the way while an
- * element is dragged, and folds up when the element is dropped where the list was. Every change is written at once to a file on this computer
- * ({@link HudPositions}).
+ * element is dragged, and folds up when the element is dropped where the list was. Every change
+ * is written at once to a file on this computer ({@link HudPositions}).
  */
 public final class ArrangeScreen extends Screen {
 
@@ -424,6 +424,13 @@ public final class ArrangeScreen extends Screen {
         if (element == null) {
             this.picked = null;
             return false;
+        }
+        // The mouse is free here too, so the buttons on a window's title bar work as on F8.
+        WindowFrame window = HudPositions.isHidden(element.id()) ? null : element.window(this.screen());
+        WindowButton pressed = window == null ? null : window.buttonAt(mouseX, mouseY);
+        if (pressed != null) {
+            element.press(pressed, this.screen());
+            return true;
         }
         HudBox box = element.box(this.screen());
         this.dragging = element.id();

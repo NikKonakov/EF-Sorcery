@@ -22,8 +22,9 @@ import net.minecraft.network.chat.Component;
 public final class WindowsScreen extends Screen {
 
     /**
-     * Tunes how long no click counts after a window was hidden, in game ticks: 10 is half a
-     * second. The strip can move under the mouse then, and a double-click must not hit it.
+     * Tunes how long no second click counts at the place where a window was hidden, in game
+     * ticks: 10 is half a second. The strip can move under the mouse then, and a double-click
+     * must not hit it.
      */
     private static final int CALM_TICKS = 10;
     /** Tunes how far the mouse has to move with the button held before a press counts as dragging, in GUI pixels. */
@@ -33,19 +34,20 @@ public final class WindowsScreen extends Screen {
     private record Entry(UiElement element, UiButton chip) {}
 
     private List<Entry> entries = List.of();
-    /** The windows from the lowest to the one on top: a click brings a window to the front. */
+    /** The windows from the lowest to the one on top: a click brings a window to the front while this screen is open. */
     private List<UiElement> stack = List.of();
     private WindowStrip strip;
     private int calmTicksLeft;
     private final WheelSteps wheel = new WheelSteps();
     private final HeldKey heldKey = new HeldKey();
 
+    /** Where the mouse was pressed last. */
+    private double pressX;
+    private double pressY;
     /** The window being dragged, where on it the mouse took hold, and whether it has moved far enough yet. */
     private UiElement dragged;
     private double grabX;
     private double grabY;
-    private double pressX;
-    private double pressY;
     private boolean moving;
 
     public WindowsScreen() {
@@ -148,7 +150,7 @@ public final class WindowsScreen extends Screen {
                 continue;
             }
             // Each window a step nearer than the one before: letters with a shadow stand a
-            // little in front of their ground, and would show through what is drawn over them.
+            // little in front of their ground, and would be drawn over the window above them.
             graphics.pose().translate(0.0F, 0.0F, 1.0F);
             WindowButton hovered = element == pointed ? window.buttonAt(mouseX, mouseY) : null;
             element.draw(graphics, true, hovered);
@@ -178,9 +180,11 @@ public final class WindowsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (this.calmTicksLeft > 0) {
+        if (this.calmTicksLeft > 0 && Math.abs(mouseX - this.pressX) < DRAG_START && Math.abs(mouseY - this.pressY) < DRAG_START) {
             return true;
         }
+        this.pressX = mouseX;
+        this.pressY = mouseY;
         this.placeStrip();
         boolean onChip = super.mouseClicked(mouseX, mouseY, button);
         // A button that keeps the keyboard's focus is pressed again by Space: a jump by habit must not switch anything.
@@ -199,8 +203,6 @@ public final class WindowsScreen extends Screen {
         } else if (window.bar().contains(mouseX, mouseY)) {
             this.dragged = element;
             this.moving = false;
-            this.pressX = mouseX;
-            this.pressY = mouseY;
             this.grabX = mouseX - window.box().x();
             this.grabY = mouseY - window.box().y();
         }

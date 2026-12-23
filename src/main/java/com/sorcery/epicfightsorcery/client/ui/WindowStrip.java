@@ -25,8 +25,8 @@ record WindowStrip(HudBox box, List<HudBox> buttons) {
 
     /**
      * Lays the strip out in the middle above the hotbar. Where it would lie on a title bar, it
-     * goes to a side or to the top of the screen, so a window dropped there can still be reached. On a small screen with
-     * no free place it takes the one where it covers the least.
+     * goes to a side or to the top of the screen, so a window dropped there can still be
+     * reached. On a small screen with no free place it takes the one where it covers the least.
      *
      * @param helpWidth the width of the line of help
      * @param widths    the width of each button; they go on in a second row when the screen is too narrow

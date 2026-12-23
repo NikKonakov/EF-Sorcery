@@ -17,8 +17,9 @@ import org.slf4j.Logger;
  * they hid, kept between sessions.
  * <p>
  * A part asks here for its place and names the place it has when nobody moved it, and likewise
- * for its size; it also asks whether it is hidden. An element made with {@link UiBuilder} never
- * calls this class: {@link UiElement} does it for all of them. {@link ArrangeScreen} and, for the
+ * for its size; it also asks whether it is hidden. {@link UiElement} does all of that for every
+ * element made with {@link UiBuilder}; the element itself asks only {@link #isShort}, when it has
+ * a short view. {@link ArrangeScreen} and, for the
  * windows of the test UI, {@link WindowsScreen} write all of these, the first for every player
  * and not only in debug mode (the author's request of 2026-12-22: a player has to be able to
  * move a part another mod lies on). They are kept in the file
