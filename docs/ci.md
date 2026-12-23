@@ -157,6 +157,8 @@ The bare-hand moveset and the fighting styles keep theirs in `gametest/BareHandG
 
 The test switch "break blocks in battle mode" has one GameTest, `gametest/BattleDigGameTests.java`: a server lets a player in battle mode dig with a sword. `BattleDigRulesTest` proves which clicks dig, and `LocalPlayerPatchMixinTest` that Epic Fight's jar still has the method the client mixin names, because no check starts a game client. The click itself is the author's check.
 
+The crouch, jump, fall and landing clips of the styles keep theirs in `gametest/StandardMotionGameTests.java`. `everyStyleCrouchesJumpsAndLandsInItsOwnWay`: Epic Fight gets the five clips of the style a Sorcerer fights in, and no two styles share one. `aLandingLocksNoLongerThanEpicFightsOwn`: the landing, which locks the player, is not longer than the one it replaces. `aRiderDoesNotLandOnTheHorsesBack`: a rider gets Epic Fight's reaction in the saddle in its place. `theCrouchedStepFollowsTheGround`: the play speed of the crouched step is 1 at the sneaking speed and grows with it. They do not prove how a clip looks.
+
 Milestone M2 keeps its GameTests in a class of its own, `gametest/FightRulesGameTests.java`, so that two pull requests which both add a test do not edit the same lines. Its tests:
 
 - `cursedEnergyNumbersComeFromTheLoadedConfig`: the armor rule and the four config keys of step 2.1 reach the CE maths from the config a running server has loaded.

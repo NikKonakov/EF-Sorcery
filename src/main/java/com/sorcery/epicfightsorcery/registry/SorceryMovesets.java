@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import yesman.epicfight.api.animation.LivingMotions;
 import yesman.epicfight.api.ex_cap.data.Moveset;
 import yesman.epicfight.gameasset.Animations;
@@ -36,5 +37,11 @@ public final class SorceryMovesets {
                 SorceryAnimations.DIVERGENT_FIST_AUTO_3,
                 SorceryAnimations.DIVERGENT_FIST_DASH,
                 Animations.FIST_AIR_SLASH)
+            // Crouch, crouched step, jump, fall and landing of the style.
+            .addLivingMotionModifier(LivingMotions.KNEEL, SorceryStandardMotions.of(FightingStyle.DIVERGENT).kneel())
+            .addLivingMotionModifier(LivingMotions.SNEAK, SorceryStandardMotions.of(FightingStyle.DIVERGENT).sneak())
+            .addLivingMotionModifier(LivingMotions.JUMP, SorceryStandardMotions.of(FightingStyle.DIVERGENT).jump())
+            .addLivingMotionModifier(LivingMotions.FALL, SorceryStandardMotions.of(FightingStyle.DIVERGENT).fall())
+            .addLivingMotionModifier(LivingMotions.LANDING_RECOVERY, SorceryStandardMotions.of(FightingStyle.DIVERGENT).landing())
     );
 }
