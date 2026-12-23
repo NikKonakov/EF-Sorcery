@@ -70,28 +70,15 @@ class FightingStyleRulesTest {
         assertEquals(0.0F, FightingStyleRules.attackSpeed(-1.0F, heavy), TINY);
     }
 
-    @Test
-    void eachStyleSwapsExactlyOneHitOfTheGroundCombo() {
-        assertEquals(-1, FightingStyleRules.swappedComboHit(FightingStyle.DIVERGENT));
-        Set<Integer> slots = new HashSet<>();
-        for (FightingStyle style : FightingStyle.values()) {
-            if (style == FightingStyle.DIVERGENT) {
-                continue;
-            }
-            int slot = FightingStyleRules.swappedComboHit(style);
-            assertTrue(slot >= 0 && slot < FightingStyleRules.GROUND_COMBO_HITS, style + " swaps a hit outside the ground combo");
-            assertTrue(slots.add(slot), "two styles swap the same hit, so they would look alike");
-        }
-    }
-
     // ---- The last hit of the ground combo ----
 
     @Test
     void theFinisherIsTheLastGroundHitWhateverTheLengthOfTheCombo() {
-        // Today: three ground hits, the dash attack, the air attack.
-        assertEquals(2, FightingStyleRules.finisherIndex(5));
-        // The clips asked of the animation side: four ground hits.
+        // The styles: four ground hits, the dash attack, the air attack.
+        assertEquals(FightingStyleRules.GROUND_COMBO_HITS - 1, FightingStyleRules.finisherIndex(FightingStyleRules.GROUND_COMBO_HITS + 2));
         assertEquals(3, FightingStyleRules.finisherIndex(6));
+        // Three ground hits, as it was until Dec 23.
+        assertEquals(2, FightingStyleRules.finisherIndex(5));
         // One ground hit is its own finisher.
         assertEquals(0, FightingStyleRules.finisherIndex(3));
         // Only a dash and an air attack, or less: no ground hit, no finisher.

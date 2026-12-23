@@ -16,6 +16,12 @@ class FightLogTextTest {
         assertEquals("Attack 3", FightLogText.moveName("sword_auto3"));
         assertEquals("Dash attack", FightLogText.moveName("divergent_fist_dash"));
         assertEquals("Air attack", FightLogText.moveName("fist_air_slash"));
+        // The clips of the fighting styles, whose names do not all say "fist" or "air" as a word of its own.
+        assertEquals("Punch 4", FightLogText.moveName("divergent_fist_b_auto_4"));
+        assertEquals("Attack 3", FightLogText.moveName("loose_b_auto_3"));
+        assertEquals("Dash attack", FightLogText.moveName("compact_b_dash"));
+        assertEquals("Air attack", FightLogText.moveName("planted_b_air"));
+        assertEquals("Air attack", FightLogText.moveName("loose_b_airslash"));
         // Not an air attack: "air" is only part of a word here.
         assertEquals("Repair swing", FightLogText.moveName("repair_swing"));
         // A vanilla punch outside battle mode has no clip.

@@ -1,0 +1,244 @@
+package com.sorcery.epicfightsorcery.registry;
+
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.world.InteractionHand;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
+import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
+import yesman.epicfight.api.animation.property.AnimationProperty.AttackAnimationProperty;
+import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
+import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
+import yesman.epicfight.api.animation.types.AirSlashAnimation;
+import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.api.animation.types.AttackAnimation.JointColliderPair;
+import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
+import yesman.epicfight.api.animation.types.ComboAttackAnimation;
+import yesman.epicfight.api.animation.types.DashAttackAnimation;
+import yesman.epicfight.api.collider.Collider;
+import yesman.epicfight.api.collider.MultiOBBCollider;
+import yesman.epicfight.api.utils.math.ValueModifier;
+import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.gameasset.Armatures;
+import yesman.epicfight.gameasset.ColliderPreset;
+import yesman.epicfight.model.armature.HumanoidArmature;
+import yesman.epicfight.registry.entries.EpicFightParticles;
+import yesman.epicfight.registry.entries.EpicFightSounds;
+import yesman.epicfight.world.damagesource.StunType;
+
+/**
+ * The ordinary hits of the four bare-hand fighting styles: four combo hits, the attack out of a
+ * sprint and the attack in the air, 24 clips (the author's request of 2026-12-23). They took the
+ * place of the three Divergent Fist punches that every style shared, of the three study clips
+ * under {@code biped/lab} and of Epic Fight's own fist air attack.
+ * <p>
+ * Registered here and not in {@code SorceryAnimations}, because within one kind of hit only
+ * times and the striking limb differ, and a reader should see those in one table. The numbers in
+ * {@link #build} are seconds on the clip's own timeline:
+ * <ul>
+ *   <li><b>opens, closes</b>: the hit window. It opens one or two pictures before the fist or
+ *       foot is fully out.</li>
+ *   <li><b>next</b>: from here the next hit may start. In a combo it is also the moment whose
+ *       pose the next clip begins with, so it belongs to the drawing: a combo that goes on
+ *       earlier or later than this jumps.</li>
+ * </ul>
+ * Where each number comes from, and how far each hit reaches, is in {@code docs/animations.md}.
+ * <p>
+ * No clip lifts the player. Epic Fight switches that off for combo and sprint hits by itself;
+ * for air hits it has to be done here (see {@link #air}).
+ * <p>
+ * {@code SorceryMovesets} (plain style) and {@code SorceryFightingStyles} (the three character
+ * styles) put these lists into movesets.
+ */
+public final class SorceryStyleHits {
+    private SorceryStyleHits() {}
+
+    /**
+     * One style's six hits.
+     *
+     * @param combo  the four hits of the ground combo, in order
+     * @param sprint the attack out of a sprint; Epic Fight calls it "dash attack"
+     * @param air    the attack in the air
+     */
+    public record Hits(List<AnimationAccessor<ComboAttackAnimation>> combo,
+                       AnimationAccessor<DashAttackAnimation> sprint,
+                       AnimationAccessor<AirSlashAnimation> air) {
+        /**
+         * The six in the order Epic Fight reads them. It goes by position: the last entry is the
+         * air attack, the one before it the sprint attack, everything earlier the ground combo.
+         */
+        @SuppressWarnings({"unchecked", "rawtypes"}) // Java cannot create an array of a generic type.
+        public AnimationAccessor<? extends AttackAnimation>[] inEpicFightsOrder() {
+            AnimationAccessor[] all = new AnimationAccessor[this.combo.size() + 2];
+            for (int hit = 0; hit < this.combo.size(); hit++) {
+                all[hit] = this.combo.get(hit);
+            }
+            all[this.combo.size()] = this.sprint;
+            all[this.combo.size() + 1] = this.air;
+            return all;
+        }
+    }
+
+    /**
+     * Seconds the body takes to blend into a combo hit, the number of the old punches. Hits 2 to 4
+     * begin in the pose the hit before them has at its "next" time, so there is little to blend;
+     * the time is for the first hit and for a late click, which start from the stance.
+     */
+    private static final float COMBO_BLEND = 0.08F;
+    /** The same for the other two. The numbers are those of Epic Fight's own fist sprint and air attack. */
+    private static final float SPRINT_BLEND = 0.06F;
+    private static final float AIR_BLEND = 0.1F;
+
+    /** From here on a sprinting player cannot turn any more: the number of the old dash punch. */
+    private static final float SPRINT_COMMITS = 0.1F;
+
+    /**
+     * Epic Fight's fist box (0.8 blocks wide), moved from the knee to the foot. A leg's joint is the
+     * knee, and the foot is 0.39 blocks further along the shin, the joint's own y axis. A box on the
+     * knee would cut a kick's reach by about 0.3 blocks. Three boxes along the way of one tick, as
+     * with the fist.
+     */
+    private static final Collider FOOT = new MultiOBBCollider(3, 0.4D, 0.4D, 0.4D, 0.0D, 0.3D, 0.0D);
+
+    private static final Map<FightingStyle, Hits> HITS = new EnumMap<>(FightingStyle.class);
+
+    /** The six hits of a style. Filled while mods are constructed, long before a moveset is built. */
+    public static Hits of(FightingStyle style) {
+        return HITS.get(style);
+    }
+
+    /** Which part of the body strikes. Asked when a clip is made, because the body is not loaded before that. */
+    @FunctionalInterface
+    private interface Limb {
+        JointColliderPair[] of(HumanoidArmature body);
+    }
+
+    private static final Limb LEFT_FIST = body -> strikers(JointColliderPair.of(body.toolL, ColliderPreset.FIST));
+    private static final Limb RIGHT_FIST = body -> strikers(JointColliderPair.of(body.toolR, ColliderPreset.FIST));
+    private static final Limb BOTH_FISTS = body -> strikers(
+        JointColliderPair.of(body.toolR, ColliderPreset.FIST), JointColliderPair.of(body.toolL, ColliderPreset.FIST));
+    private static final Limb LEFT_ELBOW = body -> strikers(JointColliderPair.of(body.elbowL, ColliderPreset.FIST));
+    private static final Limb RIGHT_FOOT = body -> strikers(JointColliderPair.of(body.legR, FOOT));
+
+    private static JointColliderPair[] strikers(JointColliderPair... pairs) {
+        return pairs;
+    }
+
+    /** Called once, from the mod's one animation builder, after every other clip, so no other id moves. */
+    static void build(AnimationBuilder builder) {
+        // Plain style: every defence loads the next hit.
+        HITS.put(FightingStyle.DIVERGENT, new Hits(List.of(
+            // Lead straight, rear straight to the body, lead hook, full step with a rear straight.
+            builder.nextAccessor("biped/combat/divergent_fist_b_auto_1", clip -> combo(clip, 0.170F, 0.260F, 0.367F, LEFT_FIST)),
+            builder.nextAccessor("biped/combat/divergent_fist_b_auto_2", clip -> combo(clip, 0.150F, 0.255F, 0.400F, RIGHT_FIST)),
+            builder.nextAccessor("biped/combat/divergent_fist_b_auto_3", clip -> combo(clip, 0.135F, 0.240F, 0.383F, LEFT_FIST)),
+            builder.nextAccessor("biped/combat/divergent_fist_b_auto_4", clip -> combo(clip, 0.200F, 0.330F, 0.383F, RIGHT_FIST))),
+            // The front leg brakes, the running mass goes into a lead straight.
+            builder.nextAccessor("biped/combat/divergent_fist_b_dash", clip -> sprint(clip, 0.270F, 0.390F, 0.560F, LEFT_FIST)),
+            // Arches back, then a straight downward.
+            builder.nextAccessor("biped/combat/divergent_fist_b_air", clip -> air(clip, 0.275F, 0.370F, 0.600F, RIGHT_FIST))));
+
+        // Step-in, the files' "compact": every hit is also a step into the enemy.
+        HITS.put(FightingStyle.STEP_IN, new Hits(List.of(
+            // Lunging straight, cross, hook across the ribs, leaping uppercut.
+            builder.nextAccessor("biped/combat/compact_b_auto_1", clip -> combo(clip, 0.133F, 0.230F, 0.317F, LEFT_FIST)),
+            builder.nextAccessor("biped/combat/compact_b_auto_2", clip -> combo(clip, 0.107F, 0.203F, 0.300F, RIGHT_FIST)),
+            builder.nextAccessor("biped/combat/compact_b_auto_3", clip -> combo(clip, 0.127F, 0.223F, 0.317F, LEFT_FIST)),
+            builder.nextAccessor("biped/combat/compact_b_auto_4", clip -> combo(clip, 0.158F, 0.272F, 0.350F, RIGHT_FIST))),
+            // A long bound, the straight lands together with the front foot.
+            builder.nextAccessor("biped/combat/compact_b_dash", clip -> sprint(clip, 0.240F, 0.360F, 0.600F, RIGHT_FIST)),
+            // Knees up, a cross aimed at the ground in front.
+            builder.nextAccessor("biped/combat/compact_b_air", clip -> air(clip, 0.275F, 0.370F, 0.600F, RIGHT_FIST))));
+
+        // Braced, the files' "planted": wide and heavy, the whole body behind each hit.
+        HITS.put(FightingStyle.BRACED, new Hits(List.of(
+            // Body hook, wide sweep across the chest, rising forearm to the chin, a hop that falls into the fist.
+            builder.nextAccessor("biped/combat/planted_b_auto_1", clip -> combo(clip, 0.350F, 0.440F, 0.583F, LEFT_FIST)),
+            builder.nextAccessor("biped/combat/planted_b_auto_2", clip -> combo(clip, 0.267F, 0.357F, 0.500F, RIGHT_FIST)),
+            builder.nextAccessor("biped/combat/planted_b_auto_3", clip -> combo(clip, 0.300F, 0.400F, 0.517F, LEFT_FIST)),
+            builder.nextAccessor("biped/combat/planted_b_auto_4", clip -> combo(clip, 0.415F, 0.500F, 0.750F, RIGHT_FIST))),
+            // A ram with shoulder and elbow.
+            builder.nextAccessor("biped/combat/planted_b_dash", clip -> sprint(clip, 0.280F, 0.400F, 0.600F, LEFT_ELBOW)),
+            // A hammer with both fists side by side.
+            builder.nextAccessor("biped/combat/planted_b_air", clip -> air(clip, 0.360F, 0.450F, 0.650F, BOTH_FISTS))));
+
+        // Folding, the files' "loose": hits once from an odd angle and is gone.
+        HITS.put(FightingStyle.FOLDING, new Hits(List.of(
+            // Whipped left hand, backhand out of a turn, a sole that pushes him a block away, a long low lunge.
+            builder.nextAccessor("biped/combat/loose_b_auto_1", clip -> combo(clip, 0.230F, 0.310F, 0.417F, LEFT_FIST)),
+            builder.nextAccessor("biped/combat/loose_b_auto_2", clip -> combo(clip, 0.303F, 0.383F, 0.483F, RIGHT_FIST)),
+            builder.nextAccessor("biped/combat/loose_b_auto_3", clip -> combo(clip, 0.130F, 0.210F, 0.533F, RIGHT_FOOT)),
+            builder.nextAccessor("biped/combat/loose_b_auto_4", clip -> combo(clip, 0.390F, 0.490F, 0.600F, RIGHT_FIST))),
+            // Slips past the enemy's side and hits in passing.
+            builder.nextAccessor("biped/combat/loose_b_dash", clip -> sprintPast(clip, 0.230F, 0.345F, 0.500F, LEFT_FIST)),
+            // The heel comes over the top and pushes him off again.
+            builder.nextAccessor("biped/combat/loose_b_airslash", clip -> air(clip, 0.250F, 0.360F, 0.550F, RIGHT_FOOT))));
+    }
+
+    /**
+     * A hit of the ground combo. Impact, stun, particle and sound are those of the punches it
+     * replaces. It follows attack speed and has no speed of its own: the one speed rule of the
+     * styles, {@code fist/FightingStyleRules.followsAttackSpeed}.
+     */
+    private static ComboAttackAnimation combo(AnimationAccessor<ComboAttackAnimation> clip, float opens, float closes, float next, Limb limb) {
+        ComboAttackAnimation hit = new ComboAttackAnimation(COMBO_BLEND, clip, Armatures.BIPED, strike(opens, opens, closes, next, limb)
+            .addProperty(AttackPhaseProperty.IMPACT_MODIFIER, ValueModifier.multiplier(SorceryAnimations.COMBO_IMPACT_MULTIPLIER))
+            .addProperty(AttackPhaseProperty.STUN_TYPE, StunType.HOLD));
+        hit.addProperty(AttackAnimationProperty.BASIS_ATTACK_SPEED, SorceryAnimations.BARE_HAND_ATTACK_SPEED);
+        return hit;
+    }
+
+    /**
+     * The attack out of a sprint. It knocks down and plays at a fixed speed, as the dash punch it
+     * replaces. With a target in front Epic Fight shortens the way so that he stops at the target.
+     */
+    private static DashAttackAnimation sprint(AnimationAccessor<DashAttackAnimation> clip, float opens, float closes, float next, Limb limb) {
+        DashAttackAnimation hit = new DashAttackAnimation(SPRINT_BLEND, clip, Armatures.BIPED, strike(SPRINT_COMMITS, opens, closes, next, limb)
+            .addProperty(AttackPhaseProperty.STUN_TYPE, StunType.KNOCKDOWN)
+            .addProperty(AttackPhaseProperty.SWING_SOUND, EpicFightSounds.ROCKET_JUMP.get()));
+        hit.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, Animations.ReusableSources.CONSTANT_ONE);
+        return hit;
+    }
+
+    /**
+     * A sprint attack that goes past the target. Its way is never shortened: he would stop in front
+     * of the enemy, where this swing does not reach, and hit nobody who is more than 1.6 blocks away.
+     */
+    private static DashAttackAnimation sprintPast(AnimationAccessor<DashAttackAnimation> clip, float opens, float closes, float next, Limb limb) {
+        DashAttackAnimation hit = sprint(clip, opens, closes, next, limb);
+        hit.addProperty(AttackAnimationProperty.FIXED_MOVE_DISTANCE, true);
+        return hit;
+    }
+
+    /**
+     * The attack in the air. {@code AirSlashAnimation} brings Epic Fight's rules for it: half again
+     * the damage, and half as sensitive to attack speed.
+     * <p>
+     * It also turns {@code MOVE_VERTICAL} on, which moves the player up whenever the hips rise in
+     * the clip, for example when he stands up from the landing. Jump and fall are the game's here,
+     * so it is turned off again.
+     */
+    private static AirSlashAnimation air(AnimationAccessor<AirSlashAnimation> clip, float opens, float closes, float next, Limb limb) {
+        AirSlashAnimation hit = new AirSlashAnimation(AIR_BLEND, clip, Armatures.BIPED, strike(opens, opens, closes, next, limb));
+        hit.addProperty(ActionAnimationProperty.MOVE_VERTICAL, false);
+        hit.addProperty(AttackAnimationProperty.BASIS_ATTACK_SPEED, SorceryAnimations.BARE_HAND_ATTACK_SPEED);
+        // The chest follows the player's look up and down. The short constructors of Epic Fight's class do the same.
+        hit.addProperty(StaticAnimationProperty.POSE_MODIFIER, Animations.ReusableSources.COMBO_ATTACK_DIRECTION_MODIFIER);
+        return hit;
+    }
+
+    /**
+     * The one strike of a clip. It counts for the main hand also with the left fist: a Sorcerer's
+     * bare hands are one weapon, and it sits in the main hand.
+     *
+     * @param commits from here on the player cannot turn. A combo hit ignores it: Epic Fight lets
+     *                the player turn there until the window closes
+     */
+    private static Phase strike(float commits, float opens, float closes, float next, Limb limb) {
+        return new Phase(0.0F, commits, opens, closes, next, Float.MAX_VALUE, InteractionHand.MAIN_HAND, limb.of(Armatures.BIPED.get()))
+            .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
+            .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT.get());
+    }
+}
