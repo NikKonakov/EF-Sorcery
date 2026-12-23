@@ -393,7 +393,7 @@ public final class SorceryConfig {
             .defineInRange("restSeconds", 0.8, 0.0, 60.0));
         GUARD_PARRY_STUN_SECONDS = track(builder
             .comment("Seconds a parried melee attacker staggers. 0 = no stagger. Playtest value: first guess.",
-                "With the hits of Dec 23 a first punch after a parry lands about 0.5 to 0.65 s after it in three styles,",
+                "With the hits of Dec 23 a first punch after a parry lands about 0.45 to 0.65 s after it in three styles,",
                 "and 0.75 to 0.85 s after it in Braced: there only a well-timed punch still finds the attacker staggering.")
             .defineInRange("stunSeconds", 0.8, 0.0, 60.0));
         GUARD_PARRY_PUSH_BLOCKS = track(builder
