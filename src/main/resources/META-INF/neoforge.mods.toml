@@ -33,6 +33,6 @@ description = '''Adds a Sorcerer subclass to Epic Fight: Cursed Energy infusion,
 
 # The mod's mixins, all into Epic Fight's classes. mixin/LivingEntityPatchMixin.java: the bare-hand moveset
 # (roadmap step 3.1) and the second impact on a knocked-down target (question 84). The other four keep
-# CE Guard in a Sorcerer's guard slot (question 101): mixin/SkillContainerMixin.java has the rule.
+# CE Guard in a Sorcerer's guard slot (question 106): mixin/SkillContainerMixin.java has the rule.
 [[mixins]]
 config = "epicfight_sorcery.mixins.json"
