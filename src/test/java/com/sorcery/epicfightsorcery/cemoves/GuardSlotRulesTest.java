@@ -26,10 +26,12 @@ class GuardSlotRulesTest {
 
     @Test
     void onlyTakingCeGuardOutOfTheGuardSlotIsRefused() {
-        assertTrue(GuardSlotRules.refuses(true, true, false, false));
-        assertFalse(GuardSlotRules.refuses(false, true, false, false), "another slot");
-        assertFalse(GuardSlotRules.refuses(true, false, false, false), "the slot holds something else, as while a save loads");
-        assertFalse(GuardSlotRules.refuses(true, true, true, false), "Epic Fight reloads the same skill");
-        assertFalse(GuardSlotRules.refuses(true, true, false, true), "the mod itself");
+        assertTrue(GuardSlotRules.refuses(true, false, true, false, false));
+        assertFalse(GuardSlotRules.refuses(false, false, true, false, false), "another slot");
+        assertFalse(GuardSlotRules.refuses(true, true, false, true, false), "an empty slot, as while a save loads");
+        assertFalse(GuardSlotRules.refuses(true, false, true, true, false), "Epic Fight reloads the same skill");
+        assertFalse(GuardSlotRules.refuses(true, false, true, false, true), "the mod itself");
+        assertFalse(GuardSlotRules.refuses(true, false, false, false, false), "a Human swaps one guard skill for another");
+        assertTrue(GuardSlotRules.refuses(true, false, false, true, false), "a command puts CE Guard over a Human's own guard skill");
     }
 }

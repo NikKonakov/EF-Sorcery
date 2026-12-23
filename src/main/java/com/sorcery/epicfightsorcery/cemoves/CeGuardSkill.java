@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.cemoves;
 
+import com.sorcery.epicfightsorcery.client.GuardPress;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -8,6 +9,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.List;
 import java.util.Set;
 import javax.annotation.Nullable;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -17,7 +19,10 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.event.EntityEventListener;
+import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
+import yesman.epicfight.api.event.types.player.SkillConsumeEvent;
+import yesman.epicfight.client.events.engine.ControlEngine;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.particle.HitParticleType;
 import yesman.epicfight.registry.entries.EpicFightParticles;
@@ -58,6 +63,14 @@ import yesman.epicfight.world.capabilities.item.WeaponCategory;
  * listens to every guard skill and so to this one too.
  */
 public final class CeGuardSkill extends ParryingSkill {
+
+    /** What the client adds to its request to raise the guard: true for a new press of the button. */
+    public static final String NEW_PRESS = "sorcery_new_press";
+
+    /** Called once from the mod constructor. */
+    public static void init() {
+        EpicFightEventHooks.Player.CONSUME_SKILL.registerEvent(CeGuardSkill::raised);
+    }
 
     public CeGuardSkill(GuardSkill.Builder builder) {
         super(builder);
@@ -119,14 +132,29 @@ public final class CeGuardSkill extends ParryingSkill {
     // The parry
     // =====================================================================
 
-    /** The guard goes up: the moment the window is counted from. */
+    /**
+     * The client asks the server to raise the guard and says whether the button was pressed for
+     * it. The server cannot see that: Epic Fight's client also asks when the button only stayed
+     * down, after a punch, a stagger or a dash has ended the block. The one client class in the
+     * signature is why this file stands in ALLOWED_CLIENT_USES of tools/ci/check_repo.py.
+     */
     @Override
-    public void startHolding(SkillContainer container) {
-        super.startHolding(container);
-        container.runOnServer(patch -> {
+    public void gatherHoldArguments(SkillContainer container, ControlEngine controlEngine, CompoundTag arguments) {
+        arguments.putBoolean(NEW_PRESS, GuardPress.isNew());
+    }
+
+    /**
+     * The guard goes up: the moment the window is counted from. This runs once for every block,
+     * after the server has accepted it and just before {@code startHolding}, and it is the place
+     * where Epic Fight still has the client's words.
+     */
+    private static void raised(SkillConsumeEvent event) {
+        if (event.getEntityPatch() instanceof ServerPlayerPatch patch && event.getSkill() instanceof CeGuardSkill
+                && event.getArguments() != null && event.getArguments().contains(NEW_PRESS)) {
             ServerPlayer player = patch.getOriginal();
-            player.getData(SorceryAttachments.PARRY_TIMER).raised(player.level().getGameTime(), restTicks());
-        });
+            player.getData(SorceryAttachments.PARRY_TIMER)
+                .raised(player.level().getGameTime(), restTicks(), event.getArguments().getBoolean(NEW_PRESS));
+        }
     }
 
     /**
@@ -199,8 +227,10 @@ public final class CeGuardSkill extends ParryingSkill {
         if (attackerPatch.getStunShield() <= 0.0F) {
             Stuns.apply(attacker, SorceryConfig.GUARD_PARRY_STUN_SECONDS.get().floatValue());
         }
-        float strength = FightingStyleRules.pushStrength(
-            SorceryConfig.GUARD_PARRY_PUSH_BLOCKS.get().floatValue(), attackerPatch.getWeight());
+        // Something heavier than a zombie slides less far. Something lighter does not fly further,
+        // or the punch after the parry could never reach it.
+        float strength = FightingStyleRules.pushStrength(SorceryConfig.GUARD_PARRY_PUSH_BLOCKS.get().floatValue(),
+            Math.max(attackerPatch.getWeight(), FightingStyleRules.REFERENCE_WEIGHT));
         if (strength > 0.0F) {
             attackerPatch.knockBackEntity(player.position(), strength);
         }

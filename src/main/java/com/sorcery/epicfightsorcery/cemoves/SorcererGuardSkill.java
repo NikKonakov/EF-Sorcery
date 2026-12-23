@@ -170,12 +170,15 @@ public final class SorcererGuardSkill {
      */
     public static boolean refuses(SkillContainer slot, @Nullable Skill next) {
         if (!(slot.getExecutor() instanceof ServerPlayerPatch patch)
-                || !GuardSlotRules.refuses(slot.getSlot() == SkillSlots.GUARD, isCeGuard(slot.getSkill()), isCeGuard(next), ownChange)) {
+                || !GuardSlotRules.refuses(slot.getSlot() == SkillSlots.GUARD, slot.getSkill() == null,
+                    isCeGuard(slot.getSkill()), isCeGuard(next), ownChange)) {
             return false;
         }
         ServerPlayer player = patch.getOriginal();
         TELL_AGAIN.add(player.getUUID());
-        player.displayClientMessage(Component.translatable(LOCKED_KEY), true);
+        if (isCeGuard(slot.getSkill())) {
+            player.displayClientMessage(Component.translatable(LOCKED_KEY), true);
+        }
         return true;
     }
 

@@ -370,14 +370,14 @@ public final class SorceryConfig {
                 "0 switches the parry off. Playtest value.")
             .defineInRange("windowSeconds", 0.4, 0.0, 5.0));
         GUARD_PARRY_REST_SECONDS = track(builder
-            .comment("Seconds that must pass since the guard was last raised before raising it parries again.",
+            .comment("Seconds that must pass since the guard button was last pressed before pressing it parries again.",
                 "A parry ends the wait. This is what stops tapping the button over and over. Playtest value.")
             .defineInRange("restSeconds", 0.8, 0.0, 60.0));
         GUARD_PARRY_STUN_SECONDS = track(builder
             .comment("Seconds a parried melee attacker staggers: enough for one punch. 0 = no stagger. Playtest value: first guess.")
             .defineInRange("stunSeconds", 0.8, 0.0, 60.0));
         GUARD_PARRY_PUSH_BLOCKS = track(builder
-            .comment("Blocks a parried melee attacker is pushed back, for a target as heavy as a zombie. 0 = no push.",
+            .comment("Blocks a parried melee attacker is pushed back, a heavier one than a zombie less far. 0 = no push.",
                 "Keep it short, or the punch after the parry does not reach. Playtest value: first guess.")
             .defineInRange("pushBlocks", 0.5, 0.0, 20.0));
         builder.pop();

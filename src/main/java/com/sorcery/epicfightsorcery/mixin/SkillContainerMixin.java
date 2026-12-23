@@ -10,7 +10,7 @@ import yesman.epicfight.skill.SkillContainer;
 
 /**
  * Keeps CE Guard in a Sorcerer's guard slot. A {@code SkillContainer} is one skill slot of one
- * player, and {@code setSkill} is the one method through which Epic Fight changes it, whether the
+ * player, and {@code setSkill} is the one method through which Epic Fight's server changes it, whether the
  * change comes from its skill screen, a skill book or a command. There is no event to refuse a
  * change with in Epic Fight 21.17.3, so the mod asks its own rule at the start of the method.
  * "Refused" is the method's own answer {@code false}, which every caller already handles.

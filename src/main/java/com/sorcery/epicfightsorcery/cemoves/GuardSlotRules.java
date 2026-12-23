@@ -40,18 +40,20 @@ public final class GuardSlotRules {
 
     /**
      * True when a change of a skill slot must be refused: CE Guard is in the guard slot and
-     * something else, or nothing, is to take its place.
+     * something else, or nothing, is to take its place. The other way round too: CE Guard does
+     * not take the place of another guard skill, or a command would cost a Human theirs.
      * <p>
      * The rule asks what the slot holds and not which path the player is on, because Epic Fight
      * also fills the slots while a save is being read, when the path may not be known yet. An
      * empty slot is open; {@link #next} puts it right within a second.
      *
      * @param guardSlot     the slot is the guard slot
+     * @param empty         it holds nothing now
      * @param holdsCeGuard  it holds CE Guard now
-     * @param staysCeGuard  the new skill is CE Guard too (Epic Fight puts a skill in again to reload it)
+     * @param nextIsCeGuard the new skill is CE Guard (Epic Fight also puts a skill in again to reload it)
      * @param ownChange     the mod itself is changing the slot
      */
-    public static boolean refuses(boolean guardSlot, boolean holdsCeGuard, boolean staysCeGuard, boolean ownChange) {
-        return guardSlot && holdsCeGuard && !staysCeGuard && !ownChange;
+    public static boolean refuses(boolean guardSlot, boolean empty, boolean holdsCeGuard, boolean nextIsCeGuard, boolean ownChange) {
+        return guardSlot && !empty && !ownChange && holdsCeGuard != nextIsCeGuard;
     }
 }

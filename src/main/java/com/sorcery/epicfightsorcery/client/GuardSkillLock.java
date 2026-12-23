@@ -52,7 +52,9 @@ public final class GuardSkillLock {
         slot.active = false;
         graphics.fill(slot.getX() + 1, slot.getY() + 1, slot.getX() + slot.getWidth() - 1, slot.getY() + slot.getHeight() - 1, SHADE);
         UiIcon.LOCKED.draw(graphics, slot.getX() + (slot.getWidth() - UiIcon.SIZE) / 2, slot.getY() + (slot.getHeight() - UiIcon.SIZE) / 2, PADLOCK);
-        slot.setTooltip(Tooltip.create(Component.translatable(SorcererGuardSkill.LOCKED_KEY)));
+        // The closed slot opens no page of the skill, so the parry is explained here.
+        slot.setTooltip(Tooltip.create(Component.translatable(SorcererGuardSkill.LOCKED_KEY)
+            .append("\n\n").append(Component.translatable("gui.epicfight_sorcery.guard_locked.parry"))));
     }
 
     private static void onScreenOpened(ScreenEvent.Init.Post event) {

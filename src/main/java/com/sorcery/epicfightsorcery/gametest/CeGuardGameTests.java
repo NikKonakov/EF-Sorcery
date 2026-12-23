@@ -50,8 +50,8 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem.WeaponCategories;
  * dedicated server of the "server-start" check, like the ones in {@link SorceryGameTests}, which
  * explains how such a test works.
  * <p>
- * No key is pressed and no attack is animated. The guard is raised with the method the key's
- * packet ends in, and a hit is handed to Epic Fight's own {@code tryHurt}, which asks the guard.
+ * No key is pressed and no attack is animated. The guard is raised with the method the client's
+ * request ends in ({@code SkillContainer.requestHold}), and a hit is handed to Epic Fight's own {@code tryHurt}, which asks the guard.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
 // Without this line NeoForge would look for the structure "ceguardgametests.empty" instead of "empty".
@@ -86,11 +86,20 @@ public final class CeGuardGameTests {
         return patchOf(helper, player).getPlayerSkills().getSkillContainerFor(SkillSlots.GUARD);
     }
 
-    /** Lets go of the guard and raises it again, as a new press of the key does. */
+    /** Lets go of the guard and raises it again, as a new press of the button does. */
     private static void raiseGuard(GameTestHelper helper, ServerPlayer player) {
+        raiseGuard(helper, player, true);
+    }
+
+    /** Asks for the guard as Epic Fight's client does, so everything Epic Fight checks before a block is checked here too. */
+    private static void raiseGuard(GameTestHelper helper, ServerPlayer player, boolean newPress) {
         ServerPlayerPatch patch = patchOf(helper, player);
         patch.resetHolding();
-        helper.assertTrue(patch.startSkillHolding(SorcerySkills.CE_GUARD.get()), "the guard could not be raised");
+        patch.toEpicFightMode(false);
+        CompoundTag request = new CompoundTag();
+        request.putBoolean(CeGuardSkill.NEW_PRESS, newPress);
+        helper.assertTrue(slotOf(helper, player).requestHold(patch, request) && patch.isHoldingSkill(SorcerySkills.CE_GUARD.get()),
+            "Epic Fight did not raise the guard with " + player.getMainHandItem());
     }
 
     private static Verdict lastVerdict(ServerPlayer player) {
@@ -102,7 +111,8 @@ public final class CeGuardGameTests {
      * A bare-handed Sorcerer and a zombie in front of him. In the first moment of the block the
      * hit is parried: it is stopped, neither Focus nor stamina pays, and the zombie staggers and
      * slides away. After the window the same hit is a plain block that costs Focus and does
-     * nothing to the zombie. A guard raised again at once has no window.
+     * nothing to the zombie. A guard raised again at once has no window, and neither has one that
+     * came up by itself while the button stayed down.
      */
     @GameTest(template = "empty")
     public static void theFirstMomentOfABlockParries(GameTestHelper helper) {
@@ -118,8 +128,9 @@ public final class CeGuardGameTests {
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
         zombie.setDeltaMovement(Vec3.ZERO);
 
-        // Inside the window.
+        // Inside the window. Raising the guard itself is free.
         raiseGuard(helper, player);
+        helper.assertTrue(data.getFocus() == 0.5F && patch.getStamina() == stamina, "raising the guard cost Focus or stamina");
         AttackResult parried = patch.tryHurt(player.damageSources().mobAttack(zombie), 3.0F);
         helper.assertTrue(!parried.resultType.dealtDamage(), "a parried hit got through");
         helper.assertTrue(lastVerdict(player) == Verdict.PARRIED, "a hit on the tick the guard went up was judged " + lastVerdict(player));
@@ -138,7 +149,7 @@ public final class CeGuardGameTests {
         int window = (int) Math.round(SorceryConfig.GUARD_PARRY_WINDOW_SECONDS.get() * 20.0);
         raiseGuard(helper, player);
         player.getData(SorceryAttachments.PARRY_TIMER).hit(player.level().getGameTime(), window); // uses this window up
-        player.getData(SorceryAttachments.PARRY_TIMER).raised(player.level().getGameTime() - window, 0);
+        player.getData(SorceryAttachments.PARRY_TIMER).raised(player.level().getGameTime() - window, 0, true);
         AttackResult blocked = patch.tryHurt(player.damageSources().mobAttack(second), 3.0F);
         helper.assertTrue(!blocked.resultType.dealtDamage(), "a blocked hit got through");
         helper.assertTrue(lastVerdict(player) == Verdict.RAISED_TOO_EARLY, "a hit after the window was judged " + lastVerdict(player));
@@ -151,8 +162,15 @@ public final class CeGuardGameTests {
         patch.tryHurt(player.damageSources().mobAttack(second), 3.0F);
         helper.assertTrue(lastVerdict(player) == Verdict.TAPPED, "a guard raised again at once was judged " + lastVerdict(player));
 
+        // Up again by itself, although a parry has just ended every pause.
+        player.getData(SorceryAttachments.PARRY_TIMER).raised(player.level().getGameTime(), 0, true);
+        player.getData(SorceryAttachments.PARRY_TIMER).hit(player.level().getGameTime(), window);
+        raiseGuard(helper, player, false);
+        patch.tryHurt(player.damageSources().mobAttack(second), 3.0F);
+        helper.assertTrue(lastVerdict(player) == Verdict.KEPT_HELD, "a guard nobody pressed for was judged " + lastVerdict(player));
+
         // From behind nothing is parried and nothing is blocked.
-        player.getData(SorceryAttachments.PARRY_TIMER).raised(player.level().getGameTime(), 0);
+        player.getData(SorceryAttachments.PARRY_TIMER).raised(player.level().getGameTime(), 0, true);
         player.setYHeadRot(180.0F);
         helper.assertTrue(patch.tryHurt(player.damageSources().mobAttack(second), 3.0F).resultType.dealtDamage(),
             "a hit from behind was stopped");
@@ -206,6 +224,7 @@ public final class CeGuardGameTests {
 
         helper.assertFalse(SorcererGuardSkill.settle(player), "a Human's guard slot was changed");
         helper.assertTrue(guard.setSkill(EpicFightSkills.PARRYING.get()), "a Human could not take Parrying");
+        helper.assertFalse(guard.setSkill(ceGuard), "CE Guard took the place of a Human's own guard skill");
         helper.assertTrue(guard.setSkill(null), "a Human could not empty the slot");
 
         SorceryPlayers.get(player).awaken();

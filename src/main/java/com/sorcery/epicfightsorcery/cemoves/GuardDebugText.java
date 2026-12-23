@@ -147,6 +147,7 @@ public final class GuardDebugText {
                 // The window closes on the tick itself, so the smallest miss is one tick.
                 ? "raised " + seconds(check.ticksLate() + 1) + " s too early" : "";
             case TAPPED -> "raised again too soon";
+            case KEPT_HELD -> "button not pressed again";
             case ALREADY_PARRIED -> "one per block";
             case PARRIED, NO_WINDOW -> "";
         };
@@ -159,6 +160,7 @@ public final class GuardDebugText {
             case PARRIED -> "parried, " + held;
             case RAISED_TOO_EARLY -> "not parried: the window was over, " + held;
             case TAPPED -> "not parried: raised again too soon after the last time, " + held;
+            case KEPT_HELD -> "not parried: the button stayed down and was not pressed again, " + held;
             case ALREADY_PARRIED -> "not parried: this block had parried already, " + held;
             case NO_WINDOW -> "not parried: no window";
         };
@@ -170,7 +172,7 @@ public final class GuardDebugText {
      * @param now         the check of a hit at this moment
      * @param guardUp     the guard is held
      * @param windowTicks the length of the window
-     * @param waitTicks   how long until a new raise parries again
+     * @param waitTicks   how long until a new press parries again
      */
     public static String parryNow(ParryTimer.Result now, boolean guardUp, int windowTicks, int waitTicks) {
         if (windowTicks <= 0) {
@@ -183,6 +185,7 @@ public final class GuardDebugText {
             case PARRIED -> "OPEN, " + seconds(windowTicks - now.ticksHeld()) + " s left";
             case RAISED_TOO_EARLY -> "over, this is a block now";
             case TAPPED -> "none: raised again too soon";
+            case KEPT_HELD -> "none: press the button again";
             case ALREADY_PARRIED -> "done, one per block";
             case NO_WINDOW -> "none";
         };
