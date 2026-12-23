@@ -95,13 +95,14 @@ Run, `divergent_fist_run`
 | `_kneel` | Crouching on the spot | 2.40 to 3.00 s loop | The style's stance, lower: same feet, same guard |
 | `_sneak` | Crouched step | 0.80 to 1.07 s loop | Made for 1.30 blocks per second, the normal sneaking speed. A play speed modifier keeps the planted foot on its spot at any speed |
 | `_jump` | Jump | 0.50 s | Pose only: the game lifts the player. Ends in the stance as the feet come down |
-| `_fall` | Falling fast | 1.00 to 1.60 s loop | Starts below a drop of more than a block, never in a plain jump |
+| `_fall` | Falling fast | 1.00 to 1.60 s loop | Starts in a drop of more than a block, never in a plain jump |
 | `_landing` | Landing after a fall that hurts | 0.833 s | Exactly as long as Epic Fight's own, because it locks the player. Ends in the stance |
 
 ![crouch, jump, fall and landing](animations/styles_b_standard.png)
 
 - **Made for the new stances.** They start and end in `*_b_idle`. Next to the old stance `divergent_fist_idle` they would jump.
-- **What stays Epic Fight's:** swimming, floating, climbing, riding, sitting, flying, sleeping, dying, digging, eating, drinking. Looked at next to the four stances, nothing breaks.
+- **What stays Epic Fight's:** swimming, floating, climbing, riding, sitting, flying, sleeping, dying, digging, eating, drinking. Looked at next to the four stances, nothing breaks. A rider hurt by the mount's fall also keeps Epic Fight's reaction (`fist/MountedLanding`).
+- **First person:** a long fall shows the plain hand, as standing and walking do. Epic Fight's own fall has an arm pose and a camera shake there; these clips have none.
 - **Measured on the files:** no joint leaves human limits, nothing passes through the body or the floor, also in the blends to and from stance, walk and run. The planted foot of the crouched step drifts by 0.05 blocks per second or less.
 - **Size:** 31 to 65 keys, 1.6 MB for all twenty.
 

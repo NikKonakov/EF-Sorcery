@@ -10,6 +10,7 @@ import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimation
 import yesman.epicfight.api.animation.types.LongHitAnimation;
 import yesman.epicfight.api.animation.types.MovementAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.gameasset.Armatures;
 
 /**
@@ -59,9 +60,10 @@ public final class SorceryStandardMotions {
 
     /**
      * Plays the crouched step exactly as fast as the player moves, so the planted foot stays where
-     * it is on the ground, also with Swift Sneak. Epic Fight's own rule for walking clips does this
-     * only while the speed is steady; until then it plays the clip at full speed, which for a step
-     * this slow would be a scurry of a third of a second at every start.
+     * it is on the ground, also with Swift Sneak. Epic Fight's own rule for walking clips
+     * ({@code MovementAnimation.getPlaySpeed}) would play a clip at 0.30 times its speed here: it is
+     * made for walking. The clip could be written that much shorter instead, but then it would hold
+     * only a third of the key frames for a step the player sees in full.
      * <p>
      * The short blend into the clip counts as playing too and keeps its own length.
      */
@@ -73,6 +75,11 @@ public final class SorceryStandardMotions {
     /** The five clips of a style. Filled while mods are constructed, long before a moveset is built. */
     public static Motions of(FightingStyle style) {
         return MOTIONS.get(style);
+    }
+
+    /** Whether a clip is the landing of one of the four styles. */
+    public static boolean isLanding(AssetAccessor<? extends StaticAnimation> clip) {
+        return MOTIONS.values().stream().anyMatch(motions -> motions.landing().equals(clip));
     }
 
     /** 1.0 at the normal sneaking speed, for which the clips are made. */
@@ -94,6 +101,8 @@ public final class SorceryStandardMotions {
                     new StaticAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED)),
                 // The class of Epic Fight's own landing: it locks the player for the whole clip. The clips
                 // are as long as Epic Fight's (0.833 s), so a high fall costs a Sorcerer no more than before.
+                // Their files under data/ give them the low priority of Epic Fight's landing; without one the
+                // class takes the highest and would switch off the arms' layers. Riders: fist/MountedLanding.
                 builder.nextAccessor(clip + "landing", (accessor) ->
                     new LongHitAnimation(LANDING_BLEND, accessor, Armatures.BIPED))));
         }

@@ -5,17 +5,21 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fist.MountedLanding;
 import com.sorcery.epicfightsorcery.registry.SorceryStandardMotions;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.horse.Horse;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -89,6 +93,31 @@ public final class StandardMotionGameTests {
             helper.assertTrue(ours > 0.0F && ours <= own + 0.001F,
                 "the landing of the style " + style.id() + " takes " + ours + " s, Epic Fight's own " + own + " s");
         }
+        helper.succeed();
+    }
+
+    /**
+     * A rider hurt by the mount's fall gets Epic Fight's reaction in the saddle, not the style's
+     * landing; on foot the landing stays. The damage itself is not dealt: a stand-in player takes none.
+     */
+    @GameTest(template = "empty")
+    public static void aRiderDoesNotLandOnTheHorsesBack(GameTestHelper helper) {
+        ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
+            new GameProfile(UUID.nameUUIDFromBytes("sorcery_test_rider".getBytes(StandardCharsets.UTF_8)), "sorcery_test_rider"));
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        AnimationAccessor<? extends StaticAnimation> landing = SorceryStandardMotions.of(FightingStyle.BRACED).landing();
+
+        patch.getAnimator().playAnimation(landing, 0.0F);
+        helper.assertTrue(SorceryStandardMotions.isLanding(patch.getAnimator().getPlayerFor(null).getRealAnimation()), "the landing does not play");
+        Horse horse = helper.spawn(EntityType.HORSE, new BlockPos(1, 2, 1));
+        helper.assertTrue(player.startRiding(horse, true), "the stand-in player could not mount");
+        MountedLanding.stayInTheSaddle(patch);
+        helper.assertTrue(Animations.BIPED_HIT_ON_MOUNT.equals(patch.getAnimator().getPlayerFor(null).getRealAnimation()),
+            "a rider still plays the landing of a player on foot");
+
+        player.stopRiding();
+        horse.discard();
         helper.succeed();
     }
 
