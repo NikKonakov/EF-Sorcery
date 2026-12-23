@@ -128,7 +128,7 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
 | `planted_b_dropkick_follow` | Braced, running. Both feet, the body in one line behind them, then a slide on the hip | 1.70 s | 0.480 to 0.560 s, both feet | 1.200 |
 | `planted_b_elbow_drop` | Braced, in the air. Waits with the elbow raised at 0.45 s until the floor is near | 1.55 s | floor at 0.630 s, left elbow | 0.900 |
 
-- **Only the dropkick may lift the player.** Its file has a track of its own for the way (`Coord`). All others have `MOVE_VERTICAL` off.
+- **Only the dropkick's drawing may lift the player.** (Out of a low hop the elbow drop gives him a small push up by code, so that he has time to turn over.) Its file has a track of its own for the way (`Coord`). All others have `MOVE_VERTICAL` off.
 - **An enemy in the way shortens the way up to the hit** of the slide and the dropkick (`special/SpecialPaths`), so that the foot arrives at him and not behind him. Return Blow and Final Blow follow Epic Fight's own rule, which asks only for the enemy in the crosshair. The slide's kick and Guard Crash are never shortened: the player goes through the place where the enemy stood, and the enemy is thrown or carried ahead of him.
 - **`planted_b_dropkick` is in the files and unused:** the version before `_follow`, with the same times. The author has not picked between the two yet; `_follow` is the default for his test. When he has, the other file goes.
 - **To swap a clip**, replace the file and check the row in `SorcerySpecials` against it. The two clips of the lift have to stay equally long.

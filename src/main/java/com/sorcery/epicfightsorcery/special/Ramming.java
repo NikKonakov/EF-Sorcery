@@ -29,6 +29,8 @@ final class Ramming {
      */
     private static final double LEAD_TICKS = 2.0;
     private static final double MOST_LEAD = 1.2;
+    /** The whole ram travels less than this: something teleported one of the two, and nobody is dragged after him. */
+    private static final double LOST = 6.0;
 
     /** One tick of the way together. */
     static void carry(ServerPlayerPatch patch, SpecialCast cast) {
@@ -41,7 +43,7 @@ final class Ramming {
             }
             Vec3 to = enemy.position().subtract(patch.getOriginal().position());
             double missing = AHEAD + lead - (to.x * ahead.x + to.z * ahead.z);
-            if (missing > 0.0) {
+            if (missing > 0.0 && missing < LOST) {
                 enemy.move(MoverType.SELF, ahead.scale(missing));
                 // Tells the players around in this tick; the game would wait up to three.
                 enemy.hasImpulse = true;
