@@ -450,4 +450,22 @@ class DivergentFistRulesTest {
         assertEquals(0.5F, plan.focusSpent(), CLOSE);
         assertEquals(0.5F, plan.focusLeft(), CLOSE);
     }
+
+    @Test
+    void aLeapOfTheChaseTakesItsOwnPartAtEveryStep() {
+        float third = 1.0F / 3.0F;
+        Plan first = DivergentFistRules.planPart(third, 1.0F, true, true);
+        assertTrue(first.fires());
+        assertEquals(third, first.focusSpent(), 0.001F);
+        Plan second = DivergentFistRules.planPart(third, first.focusLeft(), true, true);
+        Plan last = DivergentFistRules.planPart(third, second.focusLeft(), true, true);
+        assertEquals(third, last.focusSpent(), 0.001F);
+        assertEquals(0.0F, last.focusLeft(), 0.0F);
+        // With less left it takes the rest, and with nothing left it carries nothing.
+        assertEquals(0.2F, DivergentFistRules.planPart(third, 0.2F, true, true).focusSpent(), 0.001F);
+        assertFalse(DivergentFistRules.planPart(third, 0.0F, true, true).fires());
+        // Once per leap, and only when there is somebody the impact can follow.
+        assertFalse(DivergentFistRules.planPart(third, 1.0F, true, false).fires());
+        assertFalse(DivergentFistRules.planPart(third, 1.0F, false, true).fires());
+    }
 }

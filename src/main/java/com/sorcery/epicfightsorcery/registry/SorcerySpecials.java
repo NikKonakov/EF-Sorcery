@@ -307,7 +307,7 @@ public final class SorcerySpecials {
         // Nobody leaps after an enemy over the edge he was kicked off.
         leap.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         // A leap out of a fall: Epic Fight stops the pull of the ground while a clip rises, but not the
-        // speed he already falls with. Twice, because the blend into the clip pulls him down again.
+        // speed he already falls with. Again in the first pictures, because gravity works during the blend.
         AnimationEvent.E0 stopFalling = (patch, self, params) -> {
             LivingEntity player = patch.getOriginal();
             Vec3 motion = player.getDeltaMovement();
@@ -316,7 +316,7 @@ public final class SorcerySpecials {
             }
         };
         leap.addEvents(StaticAnimationProperty.ON_BEGIN_EVENTS, AnimationEvent.SimpleEvent.create(stopFalling, AnimationEvent.Side.LOCAL_CLIENT));
-        leap.addEvents(AnimationEvent.InTimeEvent.create(0.0F, stopFalling, AnimationEvent.Side.LOCAL_CLIENT));
+        leap.addEvents(AnimationEvent.InPeriodEvent.create(0.0F, 0.15F, stopFalling, AnimationEvent.Side.LOCAL_CLIENT));
         return leap;
     }
 

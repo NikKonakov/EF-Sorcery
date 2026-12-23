@@ -6,7 +6,7 @@
   "skill.epicfight_sorcery.ce_guard": "CE Guard",
   "skill.epicfight_sorcery.ce_guard.tooltip": "Hold to block. A hit in the first moment of the block is parried: it costs nothing, and a melee attacker staggers and is pushed back. Tapping the button over and over, or keeping it down while you punch, does not parry again. With the CE Guard step open, the Focus pays the stamina of a block.",
   "skill.epicfight_sorcery.style_special": "Special Move",
-  "skill.epicfight_sorcery.style_special.tooltip": "The special move of your fighting style. It changes with what you do: stand, run or jump. With enough Focus its energy follows as a second impact.",
+  "skill.epicfight_sorcery.style_special.tooltip": "The special move of your fighting style. It changes with what you do: stand, run or jump. In Mahito's style it follows a hit that has landed. With enough Focus its energy follows as a second impact.",
   "message.epicfight_sorcery.guard_locked": "A Sorcerer always blocks with CE Guard. Only a Human can choose another guard skill.",
   "gui.epicfight_sorcery.guard_locked.parry": "Press and hold the block just before a hit lands to parry it: it costs nothing and the attacker staggers. You can always do this; the CE Guard step in the book adds the Focus to a normal block.",
   "item.epicfight_sorcery.sorcery_book": "Sorcery Book",
@@ -333,5 +333,14 @@
   "epicfight_sorcery.configuration.dropkick": "Dropkick",
   "epicfight_sorcery.configuration.elbowDrop": "Elbow drop",
   "epicfight_sorcery.configuration.elbowWave": "Shock wave of the elbow drop",
+  "epicfight_sorcery.configuration.chaseForward": "Chase, the leap forward",
+  "epicfight_sorcery.configuration.chaseUp": "Chase, the leap up",
+  "epicfight_sorcery.configuration.chaseDown": "Chase, the leap down",
+  "epicfight_sorcery.configuration.chase": "Mahito's chase",
+  "epicfight_sorcery.configuration.leaps": "Leaps with a charged Focus",
+  "epicfight_sorcery.configuration.leapsUncharged": "Leaps without Focus",
+  "epicfight_sorcery.configuration.focusShare": "Focus a leap takes (part of a full one)",
+  "epicfight_sorcery.configuration.pauseSeconds": "Pause between two chases (seconds)",
+  "epicfight_sorcery.configuration.catchUpBlocks": "Leaps up and down: blocks after the enemy",
   "epicfight_sorcery.configuration.zone": "Zone"
 }

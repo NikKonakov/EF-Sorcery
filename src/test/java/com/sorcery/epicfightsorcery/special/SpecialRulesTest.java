@@ -29,20 +29,27 @@ class SpecialRulesTest {
         assertEquals(Optional.of(SpecialMove.LIFT_SLAM), SpecialRules.pick(FightingStyle.BRACED, Situation.STANDING));
         assertEquals(Optional.of(SpecialMove.DROPKICK), SpecialRules.pick(FightingStyle.BRACED, Situation.RUNNING));
         assertEquals(Optional.of(SpecialMove.ELBOW_DROP), SpecialRules.pick(FightingStyle.BRACED, Situation.AIR));
+        // Mahito's slow leap, standing or running; his others follow a hit that landed (ChaseRulesTest).
+        assertEquals(Optional.of(SpecialMove.CHASE_START), SpecialRules.pick(FightingStyle.FOLDING, Situation.STANDING));
+        assertEquals(Optional.of(SpecialMove.CHASE_START), SpecialRules.pick(FightingStyle.FOLDING, Situation.RUNNING));
+        assertEquals(Optional.empty(), SpecialRules.pick(FightingStyle.FOLDING, Situation.AIR));
     }
 
     @Test
-    void everyMoveBelongsToOneStyleAndMahitoHasNoneYet() {
+    void everyMoveBelongsToOneStyle() {
         Set<SpecialMove> given = EnumSet.noneOf(SpecialMove.class);
         for (FightingStyle style : FightingStyle.values()) {
             for (Situation situation : Situation.values()) {
-                SpecialRules.pick(style, situation).ifPresent(move -> assertTrue(given.add(move), move + " is given twice"));
+                SpecialRules.pick(style, situation)
+                    .ifPresent(move -> assertTrue(given.add(move) || move == SpecialMove.CHASE_START, move + " is given twice"));
             }
             assertEquals(Optional.empty(), SpecialRules.pick(style, Situation.NONE));
+            assertTrue(SpecialRules.hasSpecials(style), style.id());
         }
-        assertEquals(EnumSet.allOf(SpecialMove.class), given);
-        assertFalse(SpecialRules.hasSpecials(FightingStyle.FOLDING));
-        assertTrue(SpecialRules.hasSpecials(FightingStyle.DIVERGENT));
+        // The three leaps that need a hit first are not among them.
+        assertEquals(EnumSet.complementOf(EnumSet.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN)), given);
+        assertTrue(SpecialRules.takesWholeFocus(FightingStyle.BRACED));
+        assertFalse(SpecialRules.takesWholeFocus(FightingStyle.FOLDING));
     }
 
     @Test
@@ -114,6 +121,17 @@ class SpecialRulesTest {
         assertEquals(1.0F, SpecialRules.shareOfTheWay(0.5F, 0.0F, 1.0F), CLOSE);
     }
 
+    @Test
+    void aLeapGoesAfterAnEnemyWhoWasPushedAway() {
+        // The clip travels 0.1 blocks, the foot reaches 0.8 further.
+        assertEquals(1.1F, SpecialRules.extraWay(2.0F, 0.1F, 0.8F, 2.5F), CLOSE);
+        assertEquals(0.0F, SpecialRules.extraWay(0.7F, 0.1F, 0.8F, 2.5F), CLOSE);
+        assertEquals(2.5F, SpecialRules.extraWay(3.6F, 0.1F, 0.8F, 2.5F), CLOSE);
+        // Nobody there: he leaps as drawn.
+        assertEquals(0.0F, SpecialRules.extraWay(Float.POSITIVE_INFINITY, 0.1F, 0.8F, 2.5F), CLOSE);
+        assertEquals(0.0F, SpecialRules.extraWay(2.0F, 0.1F, 0.8F, 0.0F), CLOSE);
+    }
+
     /**
      * Damage per second against one enemy, from the key press to the next punch, compared with the
      * ground combo of the same style: four hits in the time their "next" moments add up to
@@ -133,6 +151,9 @@ class SpecialRulesTest {
         assertAtMost(braced, 1.70, SpecialHit.SMASH);
         assertAtMost(braced, 1.20, SpecialHit.DROPKICK);
         assertAtMost(braced, 0.90, SpecialHit.ELBOW_DROP);
+        // Mahito: from the press out of a combo hit to the moment the next leap may follow, all three.
+        double folding = 4.0 / (0.317 + 0.417 + 0.367 + 0.583);
+        assertAtMost(folding, 3 * 0.10 + 0.55 + 0.60 + 0.60, SpecialHit.CHASE_FORWARD, SpecialHit.CHASE_UP, SpecialHit.CHASE_DOWN);
     }
 
     private static void assertAtMost(double punchesPerSecond, double seconds, SpecialHit... hits) {
@@ -155,5 +176,10 @@ class SpecialRulesTest {
         assertTrue(SpecialHit.LIFT_SLAM.carriesFocus());
         assertTrue(SpecialHit.DROPKICK.knocksDown());
         assertFalse(SpecialHit.FINAL_BLOW.knocksDown());
+        // Whether a leap of the chase lays somebody down depends on its number, not on the blow.
+        assertTrue(SpecialHit.CHASE_FORWARD.staggers() && !SpecialHit.CHASE_FORWARD.knocksDown());
+        assertFalse(SpecialHit.FINAL_BLOW.staggers());
+        assertTrue(SpecialHit.CHASE_UP.lift() > 0.0F);
+        assertEquals(0.0F, SpecialHit.CHASE_FORWARD.lift(), CLOSE);
     }
 }
