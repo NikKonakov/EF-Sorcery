@@ -87,7 +87,7 @@ public class EpicFightSorcery {
         SorcererDodgeSkill.init();
         // Test help: the guard check of /sorcery debug guard, and what the test panel and the fight log say about blocks.
         GuardDebug.init();
-        // STAND-IN: clients are told who is taking the battle-mode stance of M2, so they can draw the pose.
+        // Clients are told who is taking the battle-mode stance of M2, so they can draw the pose.
         StanceSync.init(modEventBus);
 
         // TODO: register entity patches (EntityPatchRegistryEvent) and skills

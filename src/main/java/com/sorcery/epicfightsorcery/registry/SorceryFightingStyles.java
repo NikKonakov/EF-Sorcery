@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.LivingMotions;
 import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.api.ex_cap.data.Moveset;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.registry.deferred.ItemPresetRegister;
@@ -16,10 +17,10 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
 import yesman.epicfight.world.capabilities.item.WeaponCapability;
 
 /**
- * STAND-IN movesets and weapon presets of the three character fighting styles (the author's
+ * Movesets with STAND-IN hits, and weapon presets, of the three character fighting styles (the author's
  * request of Dec 20; see {@link FightingStyle}).
  * <p>
- * Each style has its own stance, walk and run ({@link #living}; stand-ins today) and the
+ * Each style has its own stance, walk and run ({@link #living}, its own clips since Dec 23) and the
  * Divergent Fist combo with one hit swapped for the one clip the animation side has delivered
  * for that character: the three motion studies under {@code biped/lab}. Which hit is swapped is a rule, {@code fist/FightingStyleRules.swappedComboHit},
  * and a unit test keeps the three apart. No clip is made or changed here; the lab clips keep
@@ -28,9 +29,8 @@ import yesman.epicfight.world.capabilities.item.WeaponCapability;
  * <p>
  * This is a gameplay-side class on purpose: {@code SorceryMovesets} and {@code SorceryItemPresets}
  * are reserved for the animation side ({@code docs/agent-coordination.md}). When the full
- * movesets arrive (per character: stance, walk, run, four combo hits, a sprint attack, an air
- * attack), {@link #living} and the lists below are where they go, and the stand-in swaps go
- * away. A fourth combo hit needs no other change: the rules read the combo by position
+ * hits arrive (per character: four combo hits, a sprint attack, an air attack), the lists below
+ * are where they go, and the stand-in swaps go away. A fourth combo hit needs no other change: the rules read the combo by position
  * ({@code fist/FightingStyleRules.finisherIndex}). New ground hits have to keep the speed rule,
  * {@code fist/FightingStyleRules.followsAttackSpeed}.
  * <p>
@@ -99,36 +99,49 @@ public final class SorceryFightingStyles {
                          AnimationAccessor<? extends StaticAnimation> run) {}
 
     /**
-     * Each character style has its own stance, walk and run (the author's word of 2026-12-21:
-     * a viewer should name the style from the movement alone, and the old stance and run are
-     * not wanted). The three styles are three separate entries on purpose, so one style's clips
-     * can be replaced without touching the others.
+     * Each style has its own stance, walk and run (the author's word of 2026-12-21: a viewer
+     * should name the style from the movement alone, and the old stance and run are not wanted).
+     * One entry per style, so one style's clips can be replaced without touching the others.
      * <p>
-     * STAND-INS, all nine: until the animation side delivers a style's own clips, every slot
-     * holds the clip the Divergent Fist moveset uses today, so the three styles still move
-     * alike. Replace an entry here when its clip arrives; nothing else has to change.
-     * <p>
-     * The default style is not here. Its stance, walk and run are in
-     * {@code SorceryMovesets.DIVERGENT_FIST}, which belongs to the animation side, and are a
-     * fourth set of their own.
+     * The default style's three clips are also written in {@code SorceryMovesets.DIVERGENT_FIST},
+     * the moveset they are played from. It is listed here too, so that one method answers for
+     * all four styles.
      */
     public static Living living(FightingStyle style) {
         return switch (style) {
+            case DIVERGENT -> new Living(
+                SorceryAnimations.DIVERGENT_FIST_B_IDLE,
+                SorceryAnimations.DIVERGENT_FIST_B_WALK,
+                SorceryAnimations.DIVERGENT_FIST_B_RUN);
             case STEP_IN -> new Living(
-                SorceryAnimations.DIVERGENT_FIST_IDLE,  // stand-in for the Step-in stance
-                Animations.BIPED_WALK,                  // stand-in for the Step-in walk
-                SorceryAnimations.DIVERGENT_FIST_RUN);  // stand-in for the Step-in run
+                SorceryAnimations.COMPACT_B_IDLE,
+                SorceryAnimations.COMPACT_B_WALK,
+                SorceryAnimations.COMPACT_B_RUN);
             case BRACED -> new Living(
-                SorceryAnimations.DIVERGENT_FIST_IDLE,  // stand-in for the Braced stance
-                Animations.BIPED_WALK,                  // stand-in for the Braced walk
-                SorceryAnimations.DIVERGENT_FIST_RUN);  // stand-in for the Braced run
+                SorceryAnimations.PLANTED_B_IDLE,
+                SorceryAnimations.PLANTED_B_WALK,
+                SorceryAnimations.PLANTED_B_RUN);
             case FOLDING -> new Living(
-                SorceryAnimations.DIVERGENT_FIST_IDLE,  // stand-in for the Folding stance
-                Animations.BIPED_WALK,                  // stand-in for the Folding walk
-                SorceryAnimations.DIVERGENT_FIST_RUN);  // stand-in for the Folding run
-            case DIVERGENT -> throw new IllegalArgumentException(
-                "the default style's stance, walk and run are in SorceryMovesets.DIVERGENT_FIST");
+                SorceryAnimations.LOOSE_B_IDLE,
+                SorceryAnimations.LOOSE_B_WALK,
+                SorceryAnimations.LOOSE_B_RUN);
         };
+    }
+
+    /**
+     * Whether a standing clip is the stance of one of the four styles. A client asks this about
+     * the clip Epic Fight would play for a player who stands still: yes means the player fights
+     * with bare hands in a style, and no message from the server is needed to know it.
+     *
+     * @param idle the clip registered for standing still, or null when there is none
+     */
+    public static boolean isStyleStance(AssetAccessor<? extends StaticAnimation> idle) {
+        for (FightingStyle style : FightingStyle.values()) {
+            if (living(style).idle().equals(idle)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

@@ -11,8 +11,9 @@ import java.util.Optional;
  * <ol>
  *   <li><b>Moves.</b> Each character style swaps one hit of the three-hit ground combo for the
  *       one clip the animation side has delivered for that character so far
- *       ({@link #swappedComboHit}). The other hits, the dash attack and the stance stay the
- *       Divergent Fist clips until the full movesets arrive.</li>
+ *       ({@link #swappedComboHit}). The other hits and the dash attack stay the Divergent
+ *       Fist clips until the full movesets arrive. Stance, walk and run are the style's own
+ *       ({@code SorceryFightingStyles.living}).</li>
  *   <li><b>Numbers.</b> Three multipliers from the config section {@code style}
  *       ({@link Modifiers}): how fast the fists swing, how hard a fist hit is, and how hard the
  *       technique's second impact is. They are what makes a style good at one thing and worse

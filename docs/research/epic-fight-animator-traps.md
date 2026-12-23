@@ -34,7 +34,7 @@ The author asked for this file on Dec 20, after the guard work in pull request #
 | 5 | Even a Sorcerer cannot block until a skill command is typed | Guard is a learned skill. With an empty guard slot there is nothing to cast | The mod puts Epic Fight's Guard into the empty guard slot of every Sorcerer | `cemoves/SorcererGuardSkill` |
 | 6 | The guard pose is not a cross: one arm, then arms apart, then hands only meeting | No guard clip Epic Fight ships has crossed forearms. All seven were measured from their clip files | A temporary cross computed from numbers, until the animation owner's clips | `tools/cross-guard/make_cross_guard.py`, `biped/skill/cross_guard_temp*` |
 | 7 | While guarding, the character looks to the right | The first cross moved the torso, head and arms but not the hips. Epic Fight's idle turns the hips 31 degrees to the right and turns the head back (trap 3.3) | The pose uses the mask `root_upper_joints`, as Epic Fight's own guards do, and its hips face straight ahead | `biped/skill/data/cross_guard_temp.json` |
-| 8 | Wanted: a fighting stance while battle mode is being activated | The Divergent Fist moveset, with its stance, is not on a Sorcerer's hands until roadmap step 3.1; the wind-up of the stance runs on the server only | The existing stance clip is played while the wind-up lasts; the server tells the clients who is in it | `client/SorcererStance`, `stance/StanceSync` |
+| 8 | Wanted: a fighting stance while battle mode is being activated | The Divergent Fist moveset, with its stance, is not on a Sorcerer's hands until roadmap step 3.1; the wind-up of the stance runs on the server only | The existing stance clip is played while the wind-up lasts; the server tells the clients who is in it. Since Dec 23 only with a weapon in the main hand: bare hands show the stance and walk of their own fighting style | `client/SorcererStance`, `stance/StanceSync` |
 | 9 | Dec 22: after a long block the character cannot get out of it | Not a fault in the mod's guard code: Epic Fight with a sword does the same. Each blocked hit plays a recoil that locks walking and turning; the temporary recoil was registered without a lock time, so it locked for its whole 0.5 s, and a mob in touch lands a blocked hit every 0.5 s (trap 3.13). CE Guard lets a block last longer than stamina alone would, so the chain is met more often | The recoil lets go after 0.2 s, as Epic Fight's parry clips do. Proven from code; what the author felt in game is partly a guess (pull request #45) | `registry/SorceryAnimations` (one line), `cemoves/DashRules` |
 | 10 | Dec 22: wanted, a dash for a Sorcerer, also as the way out of a block | Dodge is a learned skill, like Guard. With no movement key held Epic Fight's dodge goes forward, which out of a block is into the mob (trap 3.14) | Epic Fight's Step is put into a Sorcerer's empty dodge slot; out of a block with no key held it goes backward | `cemoves/SorcererDodgeSkill`, `client/DashOutOfGuard`, `cemoves/DashRules` |
 
@@ -68,7 +68,11 @@ The author's screenshot of the cross shows rows 1, 5 and 6 at work: a Sorcerer h
 | Epic Fight run | 0 | 0.553 |
 | Epic Fight greatsword guard | 19.3 | 0.725 |
 | Epic Fight sword guard | 22.7 | 0.716 |
-| Divergent Fist idle | 0 (the torso is turned 44 degrees left instead) | 0.571 |
+| Divergent Fist idle (old, by command only since Dec 23) | 0 (the torso is turned 44 degrees left instead) | 0.571 |
+| `divergent_fist_b_idle`, the plain style's stance | 33 | 0.702 |
+| `compact_b_idle`, Step-in | 24 | 0.630 |
+| `planted_b_idle`, Braced | 32 | 0.640 |
+| `loose_b_idle`, Folding | 30 | 0.735 |
 | Divergent Fist run | 0 | 0.764 |
 | Standing at rest (no clip) | 0 | 0.764 |
 
@@ -103,7 +107,7 @@ The author's screenshot of the cross shows rows 1, 5 and 6 at work: a Sorcerer h
 
 - **What happens:** a client decides every tick what each player is doing, then posts two events that may change the answer: one for the whole-body motion, one for the upper-body layer. A motion with no registered clip falls back to the idle clip.
 - **Read in:** `AbstractClientPlayerPatch.updateMotion`, `EpicFightClientEventHooks.Entity.MODIFY_PLAYER_LIVING_MOTION_BASE` and `..._COMPOSITE`, `ClientAnimator.getLivingMotion`.
-- **Used for:** the stance. Its clip is registered for the motion "confront", which Epic Fight defines and uses for no player (no use found in its source), and "idle", "walk" and "run" are changed to "confront" while the player winds the battle-mode stance up.
+- **Used for:** the stance. Its clip is registered for the motion "confront", which Epic Fight defines and uses for no player (no use found in its source), and "idle", "walk" and "run" are changed to "confront" while the player winds the battle-mode stance up. Since Dec 23 not for a player whose idle clip is already the stance of a fighting style: the clip registered for "idle" tells every client that, with no message of our own.
 - **Avoid:** do not add a motion of our own for this. Motions are an extensible list shared by all mods; an existing unused one costs nothing.
 - **Detail:** "idle" and "in an action" count as the same motion for Epic Fight, so the idle clip is not restarted after an attack. Any other motion, "confront" included, is started again when the attack ends.
 

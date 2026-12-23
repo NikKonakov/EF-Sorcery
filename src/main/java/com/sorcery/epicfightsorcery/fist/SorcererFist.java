@@ -14,6 +14,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.slf4j.Logger;
 import yesman.epicfight.api.ex_cap.managers.ItemPresetManager;
@@ -90,6 +91,7 @@ public final class SorcererFist {
     public static void init() {
         NeoForge.EVENT_BUS.addListener(SorcererFist::onDataLoaded);
         NeoForge.EVENT_BUS.addListener(SorcererFist::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(SorcererFist::onClone);
     }
 
     /**
@@ -166,6 +168,26 @@ public final class SorcererFist {
     private static void onDataLoaded(TagsUpdatedEvent event) {
         BUILT.clear();
         noBuildBefore = 0L;
+    }
+
+    /**
+     * The game makes a new player object after a death and on the way back from the End, and the
+     * client's copy of it starts with Epic Fight's own clips.
+     */
+    private static void onClone(PlayerEvent.Clone event) {
+        if (event.getOriginal() instanceof ServerPlayer old) {
+            forgetSentClips(old);
+        }
+    }
+
+    /**
+     * Has the next tick send the stance, walk and run again. Without it a respawned player keeps
+     * Epic Fight's own until the held item changes: the new player gets the id of the old one,
+     * two entities with the same id are equal, and so the map answers "already sent". Public for
+     * a GameTest.
+     */
+    public static void forgetSentClips(ServerPlayer player) {
+        CLIPS_SENT_FOR.remove(player);
     }
 
     /**
