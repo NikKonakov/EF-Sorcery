@@ -78,6 +78,8 @@ class RoundPicturesTest {
         assertEquals(3, parts.whole());
         assertEquals(1.0F, parts.line(4), 0.0001F);
         assertEquals(4, new EnergyParts(100.0F / 30.0F, 100.0F / 30.0F).whole());
+        // One part only, because a charge costs more than the pool holds: its height is that of the pool.
+        assertEquals(12, RoundPictures.fireTop(new EnergyParts(0.625F, 0.3125F), 24 / 0.625F));
     }
 
     @Test

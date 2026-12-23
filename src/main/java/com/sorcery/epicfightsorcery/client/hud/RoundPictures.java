@@ -12,7 +12,9 @@ import java.util.List;
  * <ul>
  *   <li>Violet is cursed energy, cut into full Focus charges ({@link EnergyParts}).</li>
  *   <li>Blue is the Focus, cut into the punches it pays for. A dark notch is where a punch fires.</li>
- *   <li>Bright is whole and can be used, dim is still filling, ice blue is a full Focus.</li>
+ *   <li>Bright is a whole part: a full charge of energy, or a punch of the Focus. Dim is a part that
+ *       is still filling; dim energy can be spent too, it only does not pay for a full charge.
+ *       Ice blue is a full Focus.</li>
  *   <li>A lit diamond, or the lit fist: a punch is ready.</li>
  *   <li>The golden line beside the Focus is what the strongest blow takes, as on the gates.</li>
  *   <li>A white piece is what the last blow took.</li>
@@ -21,7 +23,7 @@ import java.util.List;
 final class RoundPictures {
     private RoundPictures() {}
 
-    /** A ring's picture is 44 x 44; the ring is 38 wide and the glow of a full Focus lies round it. */
+    /** A ring's picture is 44 x 44. The ring in it is about 40 wide; round the fire ring lies the glow of a full Focus. */
     static final int RING_SIZE = 44;
     /** The arcs' picture. The crosshair is in its middle. */
     static final int ARCS_WIDTH = 92;
@@ -227,7 +229,7 @@ final class RoundPictures {
                 } else if (distance > 14.1F) {
                     Lane lane = distance > 16.5F ? Lane.OUTER : distance < 14.9F ? Lane.INNER : Lane.MIDDLE;
                     color = nearest(lines, spot) < 0.95F ? GateArt.DARK
-                        : !parts.isEmpty() && !parts.isFull() && spot.beside(energyUpTo) < 0.6F && clear(energyUpTo, lines, 15.85F) ? GateArt.ENERGY_BRIGHT
+                        : !parts.isEmpty() && !parts.isFull() && spot.beside(energyUpTo) < 0.6F && clear(energyUpTo, lines, 15.85F) ? GateArt.ENERGY_LIGHT
                         : energyColor(parts, spot.turn(), energyUpTo, lane);
                 } else if (distance > 13.2F) {
                     color = covers(status.blows().strongest(), spot.turn()) ? GateArt.GOLD : IRON_OUTLINE;
@@ -278,7 +280,7 @@ final class RoundPictures {
         float energyUpTo = parts.upTo(ARC_LENGTH);
         float[] energyLines = lines(parts);
         arc(grid, true, null, energyLines, (share, lane) ->
-            !parts.isEmpty() && isLevel(share, energyUpTo, parts.isFull(), energyLines) ? GateArt.ENERGY_BRIGHT
+            !parts.isEmpty() && isLevel(share, energyUpTo, parts.isFull(), energyLines) ? GateArt.ENERGY_LIGHT
                 : lane == Lane.OUTER && share >= energyUpTo ? ENERGY_EMPTY_RIM : energyColor(parts, share, energyUpTo, lane));
         float[] notches = notches(status.blows());
         float focus = Math.min(1.0F, status.focus());

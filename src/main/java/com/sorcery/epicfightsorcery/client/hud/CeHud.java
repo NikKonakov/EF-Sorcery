@@ -67,17 +67,15 @@ public final class CeHud {
                 screen -> GateLooks.sizeFor(room(screen), GateLooks.WIDE_SMALLEST, GateLooks.WIDE_LARGEST), GateLooks::drawWide)
             .look("gate_low", "ui.epicfight_sorcery.bars.look.gate_low",
                 screen -> GateLooks.lowSizeFor(room(screen)), GateLooks::drawLow)
-            .look("ring_fire", "ui.epicfight_sorcery.bars.look.ring_fire", screen -> RoundLooks.RING, CeHud::ringPlace, RoundLooks::drawFire)
+            .look("ring_fire", "ui.epicfight_sorcery.bars.look.ring_fire", screen -> RoundLooks.RING, RoundLooks::drawFire)
             .look("ring_fire_number", "ui.epicfight_sorcery.bars.look.ring_fire_number",
-                screen -> RoundLooks.RING, CeHud::ringPlace, RoundLooks::drawFireWithNumber)
-            .look("ring_fist", "ui.epicfight_sorcery.bars.look.ring_fist", screen -> RoundLooks.RING, CeHud::ringPlace, RoundLooks::drawFist)
-            // This one stands round the crosshair.
+                screen -> RoundLooks.RING, RoundLooks::drawFireWithNumber)
+            .look("ring_fist", "ui.epicfight_sorcery.bars.look.ring_fist", screen -> RoundLooks.RING, RoundLooks::drawFist)
+            // The only one that stands somewhere else: round the crosshair.
             .look("arcs", "ui.epicfight_sorcery.bars.look.arcs", screen -> RoundLooks.ARCS, UiPlace.middle(0.5F), RoundLooks::drawArcs)
             .look("plain", "ui.epicfight_sorcery.bars.look.plain", CeHud::plainSize, CeHud::drawPlain)
             // Every look keeps its right and bottom edges next to the hotbar, whatever its size.
-            .place((screen, element) -> new UiPlace.Corner(
-                CeHudLayout.rightEdge(screen.width(), offhandSlotOnLeft()) - element.width(),
-                CeHudLayout.bottomEdge(screen.height()) - element.height()))
+            .place((screen, element) -> CeHudLayout.place(screen, element, offhandSlotOnLeft()))
             .shownWhen(CeHud::isShown)
             .above(VanillaGuiLayers.HOTBAR)
             .register();
@@ -87,10 +85,6 @@ public final class CeHud {
         LocalPlayer player = Minecraft.getInstance().player;
         // A spectator has no hotbar to stand next to.
         return !player.isSpectator() && SorceryPlayers.view(player).isSorcerer();
-    }
-
-    private static UiPlace.Corner ringPlace(UiSize screen, UiSize ring) {
-        return RoundLooks.ringPlace(screen, ring, offhandSlotOnLeft());
     }
 
     /**

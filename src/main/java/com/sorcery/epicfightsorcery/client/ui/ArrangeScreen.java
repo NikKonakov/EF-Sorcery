@@ -56,6 +56,9 @@ public final class ArrangeScreen extends Screen {
         }
     }
 
+    private record ListPlace(boolean folded, Integer x, Integer y) {
+    }
+
     private List<Row> rows = List.of();
     /**
      * The strip whose arrow was pressed last, and its element's id, while the mouse has not left
@@ -75,6 +78,8 @@ public final class ArrangeScreen extends Screen {
     /** Where the player dragged the list, or null while it stands in the middle. */
     private Integer listX;
     private Integer listY;
+    /** How the list was before it stepped aside by itself, or null while it stands where the player has it. */
+    private ListPlace before;
     private int resetTicksLeft;
     /** Counts down after the list folded or opened; until 0 the screen takes no clicks. */
     private int calmTicksLeft;
@@ -123,12 +128,8 @@ public final class ArrangeScreen extends Screen {
             () -> this.resetTicksLeft <= RESET_TICKS - CALM_TICKS || this.resetTicksLeft == 0, this::pressResetAll));
         this.done = this.addRenderableWidget(UiButton.text(DONE_WIDTH, () -> Component.translatable("gui.done"), () -> true, this::onClose));
         this.placeButtons();
-        // The arrows are the only way to another look, so the list does not open on them.
-        for (Row row : this.rows) {
-            if (row.element().hasLooks() && !HudPositions.isHidden(row.element().id())) {
-                this.stepAsideFor(row.element());
-            }
-        }
+        this.comeBack();
+        this.calmTicksLeft = 0;
     }
 
     private Row row(UiElement element) {
@@ -223,6 +224,12 @@ public final class ArrangeScreen extends Screen {
     }
 
     private void setFolded(boolean nowFolded) {
+        if (this.before != null) {
+            // The player's own word: the list opens where it was before it stepped aside.
+            this.listX = this.before.x();
+            this.listY = this.before.y();
+            this.before = null;
+        }
         this.folded = nowFolded;
         this.calmTicksLeft = CALM_TICKS;
     }
@@ -357,6 +364,9 @@ public final class ArrangeScreen extends Screen {
         if (this.heldStrip != null && !this.heldStrip.arrows().contains(mouseX, mouseY)) {
             this.heldStrip = null;
             this.heldStripOf = null;
+            // Not earlier: the list must not come back under a mouse that clicks through the looks.
+            this.placeButtons();
+            this.comeBack();
         }
         this.placeButtons();
         UiElement active = null;
@@ -524,6 +534,7 @@ public final class ArrangeScreen extends Screen {
                 this.picked = row.element().id().equals(this.picked) ? null : row.element().id();
             } else if (this.layout.onHeader(mouseX, mouseY)) {
                 this.draggingList = true;
+                this.before = null;
                 this.grabX = mouseX - this.layout.x();
                 this.grabY = mouseY - this.layout.y();
             }
@@ -603,18 +614,53 @@ public final class ArrangeScreen extends Screen {
     }
 
     /**
-     * The list comes back after a drag, or an element has another look now. Where the list would
-     * cover the element or its arrows, it folds up beside them.
+     * Moves the list out of the way when it lies on the element or on its arrows: above them where
+     * the open list has room, otherwise it folds up beside them.
      */
     private void stepAsideFor(UiElement element) {
-        if (this.covers(element)) {
-            // Without the calm time: the mouse is on the element, which the player may take again at once.
+        if (!this.covers(element)) {
+            return;
+        }
+        if (this.before == null) {
+            this.before = new ListPlace(this.folded, this.listX, this.listY);
+        }
+        HudBox taken = this.withArrows(element);
+        int above = taken.y() - ArrangeLayout.PAD - this.layout.height();
+        // Without the calm time: the mouse is on the element or on its arrows, and the next press belongs to them.
+        this.listX = this.layout.x();
+        if (above >= 0) {
+            this.listY = above;
+        } else {
             this.folded = true;
             this.placeButtons();
             if (this.covers(element)) {
-                this.listX = this.layout.x();
-                this.listY = ArrangeLayout.titleBeside(this.withArrows(element), this.height);
+                this.listY = ArrangeLayout.titleBeside(taken, this.height);
             }
+        }
+        this.placeButtons();
+    }
+
+    /**
+     * Puts the list back where the player had it, if it stepped aside, and has it step aside
+     * again only if the arrows of a look still need it: they are the only way to another look.
+     */
+    private void comeBack() {
+        int oldY = this.layout.y();
+        boolean wasFolded = this.folded;
+        if (this.before != null) {
+            this.folded = this.before.folded();
+            this.listX = this.before.x();
+            this.listY = this.before.y();
+            this.before = null;
+            this.placeButtons();
+        }
+        for (Row row : this.rows) {
+            if (row.element().hasLooks() && !HudPositions.isHidden(row.element().id())) {
+                this.stepAsideFor(row.element());
+            }
+        }
+        if (this.layout.y() != oldY || this.folded != wasFolded) {
+            this.calmTicksLeft = CALM_TICKS;
         }
     }
 

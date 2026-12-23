@@ -1,6 +1,5 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
-import com.sorcery.epicfightsorcery.client.ui.UiPlace;
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -11,7 +10,7 @@ import net.minecraft.client.gui.GuiGraphics;
  * everything by itself, without the old values on a plate beside it): the fire in its ring, with
  * or without a number, the two rings with the fist, and the two arcs by the crosshair.
  * <p>
- * This class gives them their size and place and puts them on the screen; what they look like is
+ * This class gives them their size and puts them on the screen; what they look like is
  * in {@link RoundPictures}.
  */
 final class RoundLooks {
@@ -19,25 +18,6 @@ final class RoundLooks {
 
     static final UiSize RING = new UiSize(RoundPictures.RING_SIZE, RoundPictures.RING_SIZE);
     static final UiSize ARCS = new UiSize(RoundPictures.ARCS_WIDTH, RoundPictures.ARCS_HEIGHT);
-
-    /** The outer pixels of a ring's picture are only light, so they may lie in the gap beside the hotbar. */
-    private static final int LIGHT = 2;
-    /** Vanilla's offhand slot is this high, its frame included. */
-    private static final int OFFHAND_SLOT_HEIGHT = 24;
-
-    /**
-     * Left of the hotbar or of the offhand slot. On a screen too narrow for a ring beside the
-     * offhand slot it stands on top of the slot instead.
-     */
-    static UiPlace.Corner ringPlace(UiSize screen, UiSize ring, boolean offhandSlotOnLeft) {
-        int left = CeHudLayout.rightEdge(screen.width(), offhandSlotOnLeft) + LIGHT - ring.width();
-        int bottom = CeHudLayout.bottomEdge(screen.height());
-        if (offhandSlotOnLeft && left < CeHudLayout.SCREEN_MARGIN) {
-            left = CeHudLayout.rightEdge(screen.width(), false) + LIGHT - ring.width();
-            bottom = screen.height() - OFFHAND_SLOT_HEIGHT;
-        }
-        return new UiPlace.Corner(left, bottom - ring.height());
-    }
 
     static void drawFire(GuiGraphics graphics, UiSize size) {
         show(graphics, RoundPictures.fire(EnergyStatus.now()));

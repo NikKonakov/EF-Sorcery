@@ -12,9 +12,9 @@ class RoundLooksTest {
 
     @Test
     void theRingStandsBesideTheHotbar() {
-        UiPlace.Corner place = RoundLooks.ringPlace(new UiSize(480, 270), RoundLooks.RING, false);
-        // The hotbar begins at 149. Two pixels of the ring's light may lie in the gap of three.
-        assertEquals(148, place.left() + RoundLooks.RING.width());
+        UiPlace.Corner place = CeHudLayout.place(new UiSize(480, 270), RoundLooks.RING, false);
+        // The hotbar begins at 149.
+        assertEquals(149 - CeHudLayout.GAP, place.left() + RoundLooks.RING.width());
         assertEquals(269, place.top() + RoundLooks.RING.height());
     }
 
@@ -22,7 +22,7 @@ class RoundLooksTest {
     void theRingNeverLiesOnTheHotbarOrTheOffhandSlot() {
         for (int width = 320; width <= 1000; width++) {
             for (boolean offhand : new boolean[] {false, true}) {
-                UiPlace.Corner place = RoundLooks.ringPlace(new UiSize(width, 240), RoundLooks.RING, offhand);
+                UiPlace.Corner place = CeHudLayout.place(new UiSize(width, 240), RoundLooks.RING, offhand);
                 int right = place.left() + RoundLooks.RING.width();
                 int bottom = place.top() + RoundLooks.RING.height();
                 int hotbar = width / 2 - CeHudLayout.HOTBAR_HALF_WIDTH;

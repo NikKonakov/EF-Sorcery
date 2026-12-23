@@ -47,7 +47,8 @@ record EnergyParts(float charges, float level) {
 
     /** How much of the part that is filling is there, 0 to 1; 0 while no part is only partly full. */
     float begun() {
-        return this.isFull() ? 0.0F : Math.max(0.0F, this.level - this.whole());
+        // The last part is smaller than a charge when the charges are not a whole number.
+        return this.isFull() ? 0.0F : Math.max(0.0F, this.level - this.whole()) / Math.min(1.0F, this.charges - this.whole());
     }
 
     /** Where the line after so many charges stands, as a share of the pool. */
