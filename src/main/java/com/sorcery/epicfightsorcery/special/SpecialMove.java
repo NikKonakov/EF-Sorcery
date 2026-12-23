@@ -11,7 +11,7 @@ package com.sorcery.epicfightsorcery.special;
 public enum SpecialMove {
     /** Plain style, standing: a short block, then the answer in one breath. */
     RETURN_BLOW("return_blow", 0.15F, 0.50F),
-    /** Plain style, running: covered by both forearms he rams the enemy and follows with a straight. */
+    /** Plain style, running: covered by both forearms he runs the enemy over: one collision, no punch. */
     GUARD_CRASH("guard_crash", 0.08F, 0.60F),
     /** Step-in, standing: long wind-up, one lunge, one straight. */
     FINAL_BLOW("final_blow", 0.0F, 0.0F),

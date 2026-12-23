@@ -106,6 +106,7 @@ From Epic Fight 21.17.3:
 - The two pitch numbers of Epic Fight's `playSound(sound, min, max)` only set how far the pitch strays at random. For a higher or lower sound use the level's `playSound` with a pitch.
 - Epic Fight closes the weapon skill slot for an empty hand every time the held item changes, on both sides. A skill for bare hands has to be put back and opened after that, on the server and with a packet on the client: `special/SpecialSlot`.
 - Epic Fight's knockdown clip takes every push away, in each tick. A blow that shall throw somebody plays `SorcerySpecials.THROWN`, the same file with that rule off (`Stuns.knockDown`).
+- On the server a player with no clip plays Epic Fight's empty one, and its `registryName()` is null. Compare names from your own clip's side: `MY_CLIP.registryName().equals(...)`.
 - Epic Fight's list of who was hit (`getCurrentlyActuallyHitEntities`) is emptied only when the first strike of the next clip begins. Whoever asks it earlier hears the targets of the last punch: call `removeHurtEntities()` when the move starts.
 - The full table of gaps is section 10 of `docs/research/epic-fight-guide.md`. Read it before a step that uses an Epic Fight API new to this repo.
 

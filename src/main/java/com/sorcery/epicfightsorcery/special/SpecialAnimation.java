@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import java.util.List;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -80,9 +81,15 @@ public class SpecialAnimation extends AttackAnimation {
         return hits.get(hits.size() - 1);
     }
 
-    /** True for a blow that only leads into the real one: the hit-stop treats it like a combo hit. */
-    public boolean onlyLeadsIn() {
-        return hits.size() == 1 && hits.get(0) == SpecialHit.SLIDE_TOUCH;
+    /** How long the picture is held when it hits: which kind of the hit-stop's list it is. */
+    public HitKind hitStopKind() {
+        return switch (hits.get(0)) {
+            // Only leads into the kick.
+            case SLIDE_TOUCH -> HitKind.COMBO;
+            // The enemy rides on the forearms right after the hit; a long hold would hide that.
+            case CRASH_RAM -> HitKind.SPRINT;
+            default -> HitKind.SPECIAL;
+        };
     }
 
     @Override

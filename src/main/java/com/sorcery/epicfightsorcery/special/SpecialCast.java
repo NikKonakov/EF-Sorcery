@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * One special move of one player on the server, from the key press to its end: which part is
@@ -43,6 +44,8 @@ public final class SpecialCast {
     /** The blow against the floor has happened. */
     boolean slammed;
     boolean focusSpent;
+    /** Where the player stood a tick ago. */
+    @Nullable Vec3 lastPlace;
     /** The highest point of a jump or fall during the move. */
     double highest;
 

@@ -196,8 +196,8 @@ public final class HitStop {
                 return HitStopRules.kindOf(index, combo.size());
             }
         }
-        if (clip.get() instanceof SpecialAnimation special && special.onlyLeadsIn()) {
-            return HitKind.COMBO;
+        if (clip.get() instanceof SpecialAnimation special) {
+            return special.hitStopKind();
         }
         // In no list. A weapon's style can change in the middle of a swing, and the list with it;
         // Epic Fight still knows the clip as a hit of a combo. Anything else is a special move.

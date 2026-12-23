@@ -106,7 +106,8 @@ public final class SpecialMoveGameTests {
     }
 
     private static boolean plays(LivingEntityPatch<?> patch, AnimationAccessor<? extends StaticAnimation> clip) {
-        return patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName().equals(clip.registryName());
+        // The server's "no clip" has no name.
+        return clip.registryName().equals(patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName());
     }
 
     /** Begins a move and plays it to its end; {@code eachTick} hears the time in the clip that is playing. */

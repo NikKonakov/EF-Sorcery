@@ -143,7 +143,7 @@ public final class SorcerySpecials {
                 phase(0.0F, 0.0F, 0.400F, 0.490F, 0.950F, Float.MAX_VALUE, foot(body().legR), foot(body().legL)))
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, null)
-                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.400F, 2.5)));
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
 
         // --- Braced (Todo) ---
         GRAB = builder.nextAccessor("biped/skill/planted_b_grab", clip ->
@@ -192,6 +192,7 @@ public final class SorcerySpecials {
         };
         slide.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.shortenedUpTo(opens, 0.95F));
         slide.addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.shortenedUpTo(opens, 0.95F));
+        slide.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         // The player's own client decides whether he sprints, and Epic Fight stops a sprint in every tick
         // in which he may not walk, so it comes back only when the clip is over. If he no longer holds
         // "forward", the game stops it again by itself.

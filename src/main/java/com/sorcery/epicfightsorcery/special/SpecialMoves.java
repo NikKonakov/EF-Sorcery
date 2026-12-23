@@ -165,7 +165,7 @@ public final class SpecialMoves {
         cast.highest = Math.max(cast.highest, player.getY());
         float time = timeIn(patch, clipOf(cast));
         if (time < 0.0F) {
-            // The clip is over, or a blow or another skill has ended it.
+            // The clip is over, or a blow or another skill has ended it. Whoever was carried only staggers on.
             if (cast.part == SpecialCast.Part.LIFT && !cast.slammed) {
                 Lifting.letGo(cast);
             }
@@ -195,6 +195,7 @@ public final class SpecialMoves {
             patch.playAnimationInstantly(SorcerySpecials.GUARD_CRASH_MISS);
             FightLog.note(player, "Guard Crash met nobody.");
         }
+        cast.lastPlace = player.position();
     }
 
     private static AnimationAccessor<? extends StaticAnimation> clipOf(SpecialCast cast) {
@@ -210,7 +211,8 @@ public final class SpecialMoves {
     static float timeIn(LivingEntityPatch<?> patch, AnimationAccessor<? extends StaticAnimation> clip) {
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
         // By name: Epic Fight may hand out more than one accessor object for one clip.
-        if (playing.isEnd() || !playing.getRealAnimation().registryName().equals(clip.registryName())) {
+        // The server's "no clip" after the end of one has no name at all, so ours is asked.
+        if (playing.isEnd() || !clip.registryName().equals(playing.getRealAnimation().registryName())) {
             return -1.0F;
         }
         return playing.getAnimation().get().isLinkAnimation() ? 0.0F : playing.getElapsedTime();

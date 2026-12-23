@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.special;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.phys.Vec3;
@@ -22,16 +23,24 @@ final class Ramming {
 
     /** Blocks from the player's middle to the enemy's: the forearms reach 0.99, and half a body is behind that. */
     private static final double AHEAD = 1.2;
+    /**
+     * The player's own screen is ahead of the server and shows a moved mob a little late, so the
+     * enemy is kept this many of the player's last steps further ahead. Worked out, not measured.
+     */
+    private static final double LEAD_TICKS = 2.0;
+    private static final double MOST_LEAD = 1.2;
 
     /** One tick of the way together. */
     static void carry(ServerPlayerPatch patch, SpecialCast cast) {
         Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
+        Vec3 step = cast.lastPlace == null ? Vec3.ZERO : patch.getOriginal().position().subtract(cast.lastPlace);
+        double lead = Mth.clamp((step.x * ahead.x + step.z * ahead.z) * LEAD_TICKS, 0.0, MOST_LEAD);
         for (LivingEntity enemy : cast.carried) {
             if (!enemy.isAlive() || enemy.level() != patch.getOriginal().level()) {
                 continue;
             }
             Vec3 to = enemy.position().subtract(patch.getOriginal().position());
-            double missing = AHEAD - (to.x * ahead.x + to.z * ahead.z);
+            double missing = AHEAD + lead - (to.x * ahead.x + to.z * ahead.z);
             if (missing > 0.0) {
                 enemy.move(MoverType.SELF, ahead.scale(missing));
                 // Tells the players around in this tick; the game would wait up to three.
