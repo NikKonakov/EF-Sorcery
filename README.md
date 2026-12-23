@@ -119,8 +119,8 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── client/                      # client-only code: book screen, mob renderers, HUD (hud/), test panel and
 │                                #   fight log (testui/), the held picture of the hit-stop (hitstop/), the
 │                                #   settings screen of /sorcery config
-│   ├── book/                    # the book's screen and pages; the moving backgrounds and the black crack (backdrop/);
-│   │                            #   the window's frame and its living edges (window/)
+│   ├── book/                    # the book's screen and pages; the moving backgrounds (backdrop/); the
+│   │                            #   window's frame, its living edges and the black lightning (window/)
 │   ├── dig/                     # the test switch /sorcery debug blocks: break blocks in battle mode
 │   └── ui/                      # the interface: UiBuilder, its colors and buttons, the F7 screen,
 │                                #   windows with a title bar and the F8 screen for them
