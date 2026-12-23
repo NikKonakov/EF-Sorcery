@@ -118,7 +118,8 @@ src/main/java/com/sorcery/epicfightsorcery/
 │                                #   fight log (testui/), the settings screen of /sorcery config
 │   ├── book/                    # the book's screen and pages; the moving backgrounds (backdrop/);
 │   │                            #   the window's frame and its living edges (window/)
-│   └── ui/                      # the interface: UiBuilder, its colors and buttons, the F7 screen
+│   └── ui/                      # the interface: UiBuilder, its colors and buttons, the F7 screen,
+│                                #   windows with a title bar and the F8 screen for them
 ├── gametest/                    # tests that run inside a dedicated server (./gradlew runGameTestServer)
 └── registry/                    # animations, movesets, item presets, attachments, items, entities, tags
 src/test/java/                   # unit tests, run by ./gradlew build
@@ -178,6 +179,15 @@ Colors, frames and the look of buttons are in `UiTheme`, the signs on buttons in
 | Covers the whole screen, can only be hidden | `.wholeScreen()` instead of a size and a place |
 | Narrower size limits than 30% to 150% | `.sizeLimits(0.8F, 1.2F)` |
 | Steps aside for the F3 screen | `.stepsAsideForF3()` |
+| A panel for testing, there only in debug mode | `.testPart(TestPanelHud::isOn)` |
+| A window with a title bar: shorten, minimize, hide | `.window()`, and `.hasShortView()` when it can be shorter |
+| A rule of its own for how large it is drawn | `.fit(...)` instead of a size |
+
+### Windows
+
+`.window()` is all a test panel needs to be used like a window of Windows. The title bar shows the element's name and its buttons; `draw` draws only the content under it, and the ground comes from the window. In play the mouse turns the camera, so **F8** frees it (the development run only): click a button, drag the title bar, turn the wheel over the window for its size. A strip above the hotbar has a button for every window, and that brings back one that was hidden completely. F8 or Esc goes back to the game.
+
+The F7 list has the same buttons for a window and shows the same state. Both save to `config/epicfight_sorcery-hud-places.txt`.
 
 ## History
 

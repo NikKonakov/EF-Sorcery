@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 
-/** The key of the arranging screen. Players can rebind it under Options > Controls. */
+/** The keys of the interface. Players can rebind them under Options > Controls. */
 public final class UiKeys {
     /**
      * Opens the screen on which every element of the mod's interface can be moved, sized and
@@ -20,6 +20,21 @@ public final class UiKeys {
             KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM,
             InputConstants.KEY_F7,
+            "key.categories.epicfight_sorcery"
+    );
+
+    /**
+     * Frees the mouse for the buttons on the windows of the test UI, and takes it back
+     * ({@link WindowsScreen}).
+     * <p>
+     * Default: F8, next to F7, and unused like it (docs/checks.md, section 2). It is registered
+     * only in the development run, the only place where there are such windows.
+     */
+    public static final KeyMapping WINDOWS = new KeyMapping(
+            "key.epicfight_sorcery.windows",
+            KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM,
+            InputConstants.KEY_F8,
             "key.categories.epicfight_sorcery"
     );
 

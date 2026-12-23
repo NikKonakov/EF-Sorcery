@@ -62,6 +62,8 @@ C and X are not offered: vanilla binds them (save and load hotbar), so the Contr
 
 A third key is **F7**, "Arrange the interface" (it came on Dec 21 as "Move the test UI", for debug mode only). Since Dec 22 it opens the arranging screen for every player: a list of every element of the mod's interface with buttons for its size, for hiding it and for putting it back, while the element itself is dragged with the mouse. The test panel and the fight log are in the list in debug mode only. No row of the table has F7: vanilla uses F1, F2, F3, F4, F5 and F11, and Epic Fight uses no function key. Some light level mods default to F7 (from memory, not checked); a player who has one rebinds either key.
 
+A fourth key is **F8**, "Mouse for the test windows" (since Dec 23, the author's request of Dec 22: a test panel has to be hidden, minimized and opened on the panel itself, as in Windows). It frees the mouse for the buttons on the test panel and the fight log while the game goes on, and is registered only in the development run. No row of the table has F8, and it is next to F7, which does the same from a list. The other way looked at was Minecraft's chat, where the mouse is free already: it needs no key, but its text field covers the lower left and every letter typed goes into it.
+
 The vanilla row lists only keys that can be rebound. Vanilla also has fixed shortcuts that the Controls screen does not show: Esc, F1, F3 and its combinations, and Ctrl+B, which switches the narrator.
 
 **Book** is pressed once, outside a fight, so reach matters less.
@@ -144,7 +146,7 @@ To get the jar (not tried: my session cannot build NeoForge projects):
 
 **Three checks, one `runClient` session. Tick each when done.**
 
-- [ ] **Keys:** open Options > Controls > Key Binds and look for the lines "Charge Cursed Energy (hold)", "Open Sorcery Book" and "Arrange the interface" (on F7, not marked red). Expected: Charge is on "Button 4" (the Charge key of step 2.6; on Z if your options file is from before Dec 20, see the note in section 2), and on H only "Open Sorcery Book" (the book key of M7; on B if your options file is from before the change, see the note in section 2), neither marked red.
+- [ ] **Keys:** open Options > Controls > Key Binds and look for the lines "Charge Cursed Energy (hold)", "Open Sorcery Book" "Arrange the interface" (on F7, not marked red) and, in the development run, "Mouse for the test windows" (on F8, not marked red). Expected: Charge is on "Button 4" (the Charge key of step 2.6; on Z if your options file is from before Dec 20, see the note in section 2), and on H only "Open Sorcery Book" (the book key of M7; on B if your options file is from before the change, see the note in section 2), neither marked red.
 - [ ] **Advancements:** in a world with cheats, run `/advancement grant @s only minecraft:nether/obtain_blaze_rod`, then `/advancement grant @s only minecraft:end/root`. Expected: each answers that the advancement was granted.
 - [ ] **Great Swordsman:** with its jar in `run/mods/`, the game reaches the title screen, a world opens, R switches to Epic Fight mode and a punch lands. Then remove the jar.
 

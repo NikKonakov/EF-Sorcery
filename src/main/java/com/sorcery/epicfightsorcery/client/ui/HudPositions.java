@@ -38,9 +38,10 @@ public final class HudPositions {
     private static Map<String, HudSpots.Spot> moved;
     /** The sizes of the parts that were given one. Read from the file together with the places. */
     private static Map<String, Float> sized;
-    /** The parts the player hid, and the parts set to their short view. Read with the places too. */
+    /** The parts the player hid, those set to their short view, and the minimized windows. Read with the places too. */
     private static Set<String> hidden;
     private static Set<String> shortView;
+    private static Set<String> minimized;
 
     /**
      * The left edge of a part.
@@ -112,7 +113,7 @@ public final class HudPositions {
         }
     }
 
-    /** True when the player set this part to its short view. Only the test panel has one. */
+    /** True when the player set this part to its short view. Only a part with {@link UiBuilder#hasShortView} has one. */
     public static boolean isShort(String id) {
         spots();
         return shortView.contains(id);
@@ -128,9 +129,26 @@ public final class HudPositions {
         }
     }
 
-    /** True when the player changed anything about this part: its place, its size, hidden, or the short view. */
+    /** True when only the title bar of this window is shown. It keeps its place, its size and its view for later. */
+    public static boolean isMinimized(String id) {
+        spots();
+        return minimized.contains(id);
+    }
+
+    /** Leaves only a window's title bar, or opens it again. Not written to the file yet. */
+    public static void setMinimized(String id, boolean nowMinimized) {
+        spots();
+        if (nowMinimized) {
+            minimized.add(id);
+        } else {
+            minimized.remove(id);
+        }
+    }
+
+    /** True when the player changed anything about this part: its place, its size, hidden, short or minimized. */
     public static boolean isChanged(String id) {
-        return spots().containsKey(id) || sized.containsKey(id) || hidden.contains(id) || shortView.contains(id);
+        return spots().containsKey(id) || sized.containsKey(id) || hidden.contains(id) || shortView.contains(id)
+            || minimized.contains(id);
     }
 
     /** One part goes back to how it is when nobody changed it. Not written to the file yet. */
@@ -139,6 +157,7 @@ public final class HudPositions {
         sized.remove(id);
         hidden.remove(id);
         shortView.remove(id);
+        minimized.remove(id);
     }
 
     /**
@@ -150,6 +169,7 @@ public final class HudPositions {
         sized.clear();
         hidden.clear();
         shortView.clear();
+        minimized.clear();
     }
 
     /** Writes places, sizes and the rest to the file. A failure is logged and everything stays as it is for this session. */
@@ -158,7 +178,7 @@ public final class HudPositions {
             spots();
             Path file = file();
             Files.createDirectories(file.getParent());
-            Files.writeString(file, HudSpots.write(moved, sized, hidden, shortView), StandardCharsets.UTF_8);
+            Files.writeString(file, HudSpots.write(moved, sized, hidden, shortView, minimized), StandardCharsets.UTF_8);
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("Could not write the HUD places to {}", FILE_NAME, e);
         }
@@ -177,6 +197,7 @@ public final class HudPositions {
         sized = new LinkedHashMap<>();
         hidden = new LinkedHashSet<>();
         shortView = new LinkedHashSet<>();
+        minimized = new LinkedHashSet<>();
         try {
             Path file = file();
             if (Files.isRegularFile(file)) {
@@ -187,6 +208,7 @@ public final class HudPositions {
                 sized = HudSpots.parseSizes(text);
                 hidden = HudSpots.parseHidden(text);
                 shortView = HudSpots.parseShort(text);
+                minimized = HudSpots.parseMinimized(text);
             }
         } catch (IOException | RuntimeException e) {
             // A file that cannot be read must never stop the HUD: every part is at its usual place.

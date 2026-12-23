@@ -41,10 +41,11 @@ public final class ArrangeScreen extends Screen {
     static final int DONE_WIDTH = 80;
 
     /** An element with its buttons. A button the element has no use for is null. */
-    private record Row(UiElement element, UiButton smaller, UiButton larger, UiButton eye, UiButton view, UiButton reset) {
+    private record Row(UiElement element, UiButton smaller, UiButton larger, UiButton eye, UiButton minimize, UiButton view,
+                       UiButton reset) {
         List<UiButton> buttons() {
             List<UiButton> all = new ArrayList<>();
-            for (UiButton button : new UiButton[] {smaller, larger, eye, view, reset}) {
+            for (UiButton button : new UiButton[] {smaller, larger, eye, minimize, view, reset}) {
                 if (button != null) {
                     all.add(button);
                 }
@@ -80,9 +81,8 @@ public final class ArrangeScreen extends Screen {
     private double pressX;
     private double pressY;
     private boolean moving;
-    /** Wheel movement not yet turned into a step, and what the wheel was turned over: an element's id, or "" for the list. */
-    private double wheelRest;
-    private String wheelOver;
+    /** What the wheel is turned over is an element's id, or "" for the list. */
+    private final WheelSteps wheel = new WheelSteps();
     /** Enter or Space while it is held down. */
     private int heldKey = NO_KEY;
 
@@ -117,14 +117,13 @@ public final class ArrangeScreen extends Screen {
         String id = element.id();
         UiButton smaller = null;
         UiButton larger = null;
-        UiButton view = null;
         if (element.hasPlace()) {
             smaller = this.addRenderableWidget(UiButton.icon(() -> UiIcon.SMALLER,
                 () -> Component.translatable("ui.epicfight_sorcery.arrange.smaller"),
-                () -> element.canStep(this.screen(), false), () -> this.changeSize(element, false)));
+                () -> element.canStep(this.screen(), false), () -> element.changeSize(this.screen(), false)));
             larger = this.addRenderableWidget(UiButton.icon(() -> UiIcon.LARGER,
                 () -> Component.translatable("ui.epicfight_sorcery.arrange.larger"),
-                () -> element.canStep(this.screen(), true), () -> this.changeSize(element, true)));
+                () -> element.canStep(this.screen(), true), () -> element.changeSize(this.screen(), true)));
         }
         UiButton eye = this.addRenderableWidget(UiButton.icon(
             () -> HudPositions.isHidden(id) ? UiIcon.HIDDEN : UiIcon.SHOWN,
@@ -134,23 +133,21 @@ public final class ArrangeScreen extends Screen {
                 HudPositions.setHidden(id, !HudPositions.isHidden(id));
                 HudPositions.save();
             }));
-        if (element.hasShortView()) {
-            view = this.addRenderableWidget(UiButton.icon(
-                () -> HudPositions.isShort(id) ? UiIcon.SHORT_VIEW : UiIcon.FULL_VIEW,
-                () -> Component.translatable(HudPositions.isShort(id)
-                    ? "ui.epicfight_sorcery.arrange.full_view" : "ui.epicfight_sorcery.arrange.short_view"),
-                () -> true, () -> {
-                    HudPositions.setShort(id, !HudPositions.isShort(id));
-                    HudPositions.save();
-                }));
-        }
+        // The same buttons as on the window's own title bar.
+        UiButton minimize = element.isWindow() ? this.windowButton(WindowButton.MINIMIZE, id) : null;
+        UiButton view = element.hasShortView() ? this.windowButton(WindowButton.VIEW, id) : null;
         UiButton reset = this.addRenderableWidget(UiButton.icon(() -> UiIcon.RESET,
             () -> Component.translatable("ui.epicfight_sorcery.arrange.reset"),
             () -> HudPositions.isChanged(id), () -> {
                 HudPositions.reset(id);
                 HudPositions.save();
             }));
-        return new Row(element, smaller, larger, eye, view, reset);
+        return new Row(element, smaller, larger, eye, minimize, view, reset);
+    }
+
+    private UiButton windowButton(WindowButton button, String id) {
+        return this.addRenderableWidget(UiButton.icon(() -> button.icon(id), () -> button.hint(id),
+            () -> button.enabled(id), () -> button.press(id)));
     }
 
     private void setFolded(boolean nowFolded) {
@@ -175,16 +172,6 @@ public final class ArrangeScreen extends Screen {
         HudPositions.save();
     }
 
-    /** One step smaller or larger, counted from the size the element is drawn at. */
-    private void changeSize(UiElement element, boolean larger) {
-        // Nothing is written at a limit: an element the player never sized must not count as sized because they tried.
-        if (element.canStep(this.screen(), larger)) {
-            HudPositions.setSize(element.id(), element.step(element.size(this.screen()), larger));
-            // Written at once: a game window closed with this screen open must not lose it.
-            HudPositions.save();
-        }
-    }
-
     /**
      * Works out where the list is and puts every button at its place. Buttons of rows that are
      * scrolled away, of the folded list, and all of them while an element is dragged, are made
@@ -207,6 +194,9 @@ public final class ArrangeScreen extends Screen {
                 row.larger().setX(this.layout.largerX());
             }
             row.eye().setX(this.layout.eyeX());
+            if (row.minimize() != null) {
+                row.minimize().setX(this.layout.minimizeX());
+            }
             if (row.view() != null) {
                 row.view().setX(this.layout.viewX());
             }
@@ -363,7 +353,7 @@ public final class ArrangeScreen extends Screen {
         if (element.id().equals(this.picked)) {
             graphics.fill(list.x() + 4, top + 1, list.x() + 6, top + ArrangeLayout.ROW - 1, UiTheme.GOLD);
         }
-        int textWidth = list.textWidth(element.hasShortView());
+        int textWidth = list.textWidth(element.isWindow(), element.hasShortView());
         Component name = element.name();
         // A hidden element says so in words too, not only with its sign.
         Component about = hidden ? Component.translatable("ui.epicfight_sorcery.arrange.is_hidden") : element.about();
@@ -424,7 +414,7 @@ public final class ArrangeScreen extends Screen {
         if (this.layout.contains(mouseX, mouseY)) {
             // A click on the list never goes through to an element under it.
             Row row = this.rowAt(mouseX, mouseY);
-            if (row != null && mouseX < this.layout.textX() + this.layout.textWidth(row.view() != null)) {
+            if (row != null && mouseX < this.layout.textX() + this.layout.textWidth(row.minimize() != null, row.view() != null)) {
                 this.picked = row.element().id().equals(this.picked) ? null : row.element().id();
             } else if (this.layout.onHeader(mouseX, mouseY)) {
                 this.draggingList = true;
@@ -515,9 +505,6 @@ public final class ArrangeScreen extends Screen {
     /**
      * The mouse wheel over the list moves through its rows; over an element it changes the
      * element's size: away from the player for larger, toward them for smaller.
-     * <p>
-     * A wheel notch is 1. A touchpad or a free-spinning wheel sends many small numbers; they
-     * are added up and each whole 1 is a step, so one swipe is not ten steps.
      */
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
@@ -528,22 +515,15 @@ public final class ArrangeScreen extends Screen {
         boolean overList = this.layout.contains(mouseX, mouseY);
         UiElement element = overList ? null : this.elementAt(mouseX, mouseY);
         if (!overList && element == null) {
-            this.wheelOver = null;
+            this.wheel.forget();
             return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
         }
-        String over = overList ? "" : element.id();
-        if (!over.equals(this.wheelOver)) {
-            this.wheelOver = over;
-            this.wheelRest = 0.0;
-        }
-        this.wheelRest += scrollY;
-        int steps = (int) this.wheelRest;
-        this.wheelRest -= steps;
+        int steps = this.wheel.add(overList ? "" : element.id(), scrollY);
         if (overList) {
             this.firstRow = ArrangeLayout.firstRow(this.firstRow - steps, this.rows.size(), this.layout.rows());
         } else {
             for (int i = 0; i < Math.abs(steps); i++) {
-                this.changeSize(element, steps > 0);
+                element.changeSize(this.screen(), steps > 0);
             }
         }
         return true;
@@ -567,6 +547,11 @@ public final class ArrangeScreen extends Screen {
                 return true;
             }
             this.heldKey = keyCode;
+        }
+        // From here straight to the free mouse for the windows of the test UI.
+        if (UiKeys.WINDOWS.matches(keyCode, scanCode) && !WindowsScreen.windows().isEmpty()) {
+            this.minecraft.setScreen(new WindowsScreen());
+            return true;
         }
         // The key that opens this screen also closes it. Escape is handled by Screen itself.
         if (UiKeys.ARRANGE.matches(keyCode, scanCode)) {

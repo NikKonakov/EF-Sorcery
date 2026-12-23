@@ -26,15 +26,19 @@ class ArrangeLayoutTest {
         }
     }
 
-    /** Every button and text of the open list, with a short view button in every second row. */
+    /** Every button and text of the open list, with a window in every second row and a short view in every fourth. */
     private static List<Area> everythingOn(ArrangeLayout list) {
         List<Area> all = new ArrayList<>();
         int size = UiButton.SIZE;
         all.add(new Area("fold", list.foldX(), list.foldY(), size, size));
         for (int row = 0; row < list.rows(); row++) {
             int y = list.rowButtonY(row);
-            boolean shortView = row % 2 == 0;
-            all.add(new Area("text " + row, list.textX(), list.rowY(row), list.textWidth(shortView), ArrangeLayout.ROW));
+            boolean window = row % 2 == 0;
+            boolean shortView = row % 4 == 0;
+            all.add(new Area("text " + row, list.textX(), list.rowY(row), list.textWidth(window, shortView), ArrangeLayout.ROW));
+            if (window) {
+                all.add(new Area("minimize " + row, list.minimizeX(), y, size, size));
+            }
             if (shortView) {
                 all.add(new Area("view " + row, list.viewX(), y, size, size));
             }
@@ -73,8 +77,10 @@ class ArrangeLayoutTest {
     void aTextHasRoomForAShortDescriptionOnTheSmallestScreen() {
         ArrangeLayout list = ArrangeLayout.of(320, 240, null, null, 6, false);
         // Minecraft's letters are at most 6 wide with their gap.
-        assertTrue(list.textWidth(false) >= 24 * 6, "room " + list.textWidth(false));
-        assertTrue(list.textWidth(true) >= 20 * 6, "room " + list.textWidth(true));
+        assertTrue(list.textWidth(false, false) >= 24 * 6, "room " + list.textWidth(false, false));
+        assertTrue(list.textWidth(false, true) >= 20 * 6, "room " + list.textWidth(false, true));
+        // A window has two buttons more. A longer text is cut and shown whole under the mouse.
+        assertTrue(list.textWidth(true, true) >= 18 * 6, "room " + list.textWidth(true, true));
     }
 
     @Test
