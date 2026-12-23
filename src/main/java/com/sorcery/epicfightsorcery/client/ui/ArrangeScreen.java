@@ -18,6 +18,10 @@ import net.minecraft.network.chat.Component;
  * its size. An element that is not shown in the game right now is drawn as a sample, so the
  * player sees what they move.
  * <p>
+ * The one exception stands beside its element because the author asked for it there (2026-12-23):
+ * an element with several looks has two arrows at its top left, {@link LookStrip}, that go through
+ * them. Where the list lies over the arrows, the list wins.
+ * <p>
  * The list can be dragged by its title and folded up to it. It steps out of the way while an
  * element is dragged, and folds up when the element is dropped where the list was. Every change
  * is written at once to a file on this computer ({@link HudPositions}).
@@ -39,7 +43,8 @@ public final class ArrangeScreen extends Screen {
 
     /** An element with its buttons. A button the element has no use for is null. */
     private record Row(UiElement element, UiButton smaller, UiButton larger, UiButton eye, UiButton minimize, UiButton view,
-                       UiButton reset) {
+                       UiButton reset, UiButton previousLook, UiButton nextLook) {
+        /** The buttons in the list. The arrows for the looks are not among them: they stand beside the element. */
         List<UiButton> buttons() {
             List<UiButton> all = new ArrayList<>();
             for (UiButton button : new UiButton[] {smaller, larger, eye, minimize, view, reset}) {
@@ -52,6 +57,14 @@ public final class ArrangeScreen extends Screen {
     }
 
     private List<Row> rows = List.of();
+    /**
+     * The strip whose arrow was pressed last, and its element's id, while the mouse has not left
+     * the arrows. The looks differ in width, so the element's corner moves with every press; the
+     * strip waits with following it, or the second press of a player who clicks through all
+     * looks would miss.
+     */
+    private LookStrip heldStrip;
+    private String heldStripOf;
     private UiButton fold;
     private UiButton resetAll;
     private UiButton done;
@@ -92,6 +105,9 @@ public final class ArrangeScreen extends Screen {
 
     @Override
     protected void init() {
+        // The window may have another size now.
+        this.heldStrip = null;
+        this.heldStripOf = null;
         List<Row> made = new ArrayList<>();
         for (UiElement element : UiElements.listed()) {
             made.add(this.row(element));
@@ -138,7 +154,53 @@ public final class ArrangeScreen extends Screen {
                 HudPositions.reset(id);
                 HudPositions.save();
             }));
-        return new Row(element, smaller, larger, eye, minimize, view, reset);
+        return new Row(element, smaller, larger, eye, minimize, view, reset,
+            this.lookButton(element, false), this.lookButton(element, true));
+    }
+
+    /** One of the two arrows, or null for an element with one look only. */
+    private UiButton lookButton(UiElement element, boolean toTheRight) {
+        if (!element.hasLooks()) {
+            return null;
+        }
+        return this.addRenderableWidget(UiButton.iconBesideText(() -> toTheRight ? UiIcon.NEXT : UiIcon.PREVIOUS,
+            () -> Component.translatable(toTheRight
+                ? "ui.epicfight_sorcery.arrange.next_look" : "ui.epicfight_sorcery.arrange.previous_look"),
+            () -> {
+                this.heldStrip = this.lookStrip(element);
+                this.heldStripOf = element.id();
+                element.changeLook(toTheRight);
+            }));
+    }
+
+    /**
+     * Where an element's arrows are, or null when there are none to press: it has one look only,
+     * nothing is drawn of it, something is being dragged, or the list lies there.
+     */
+    private LookStrip lookStrip(UiElement element) {
+        if (!element.hasLooks() || this.dragging != null || this.draggingList || HudPositions.isHidden(element.id())) {
+            return null;
+        }
+        if (element.id().equals(this.heldStripOf)) {
+            return this.heldStrip;
+        }
+        HudBox box = element.box(this.screen());
+        if (box == null) {
+            return null;
+        }
+        // Room for the longest of the names, so the strip is as wide with every look.
+        int textWidth = this.font.width(element.name());
+        for (int look = 0; look < element.lookCount(); look++) {
+            textWidth = Math.max(textWidth, this.font.width(this.lookText(element, look)));
+        }
+        LookStrip strip = LookStrip.of(box, textWidth, this.screen());
+        return this.layout.covers(strip.arrows()) ? null : strip;
+    }
+
+    /** The look's name and its place in the row, "Round window 1/4". */
+    private Component lookText(UiElement element, int look) {
+        return Component.translatable("ui.epicfight_sorcery.arrange.look",
+            element.lookName(look), look + 1, element.lookCount());
     }
 
     private UiButton windowButton(WindowButton button, UiElement element) {
@@ -198,6 +260,17 @@ public final class ArrangeScreen extends Screen {
                 row.view().setX(this.layout.viewX());
             }
             row.reset().setX(this.layout.resetX());
+            if (row.previousLook() != null) {
+                LookStrip strip = this.lookStrip(row.element());
+                row.previousLook().visible = strip != null;
+                row.nextLook().visible = strip != null;
+                if (strip != null) {
+                    row.previousLook().setX(strip.previousX());
+                    row.previousLook().setY(strip.y());
+                    row.nextLook().setX(strip.nextX());
+                    row.nextLook().setY(strip.y());
+                }
+            }
         }
         this.fold.visible = listThere;
         this.fold.setX(this.layout.foldX());
@@ -268,6 +341,10 @@ public final class ArrangeScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (this.heldStrip != null && !this.heldStrip.arrows().contains(mouseX, mouseY)) {
+            this.heldStrip = null;
+            this.heldStripOf = null;
+        }
         this.placeButtons();
         UiElement active = null;
         if (this.dragging == null) {
@@ -300,10 +377,18 @@ public final class ArrangeScreen extends Screen {
                 UiTheme.frame(graphics, box, hidden ? UiTheme.Frame.HIDDEN : UiTheme.Frame.PLAIN);
             }
         }
+        // Over every frame, and under the name of the active element.
+        for (Row row : this.rows) {
+            this.drawLookNames(graphics, row.element(), row.element() == active);
+        }
         // The active one last, so its frame and its name lie over the others.
         HudBox box = active == null || !active.hasPlace() ? null : active.box(this.screen());
         if (box != null) {
             UiTheme.frame(graphics, box, UiTheme.Frame.ACTIVE);
+            if (this.lookStrip(active) != null) {
+                // Its name stands beside the arrows already.
+                return;
+            }
             Component name = active.name();
             int width = this.font.width(name) + 6;
             int x = HudSpots.onScreen(box.x() - 2, this.width, width);
@@ -312,6 +397,17 @@ public final class ArrangeScreen extends Screen {
             graphics.fill(x, y, x + width, y + 12, UiTheme.WINDOW);
             graphics.drawString(this.font, name, x + 3, y + 2, UiTheme.GOLD, false);
         }
+    }
+
+    /** The text beside the arrows. The arrows themselves are drawn with the other buttons. */
+    private void drawLookNames(GuiGraphics graphics, UiElement element, boolean active) {
+        LookStrip strip = this.lookStrip(element);
+        if (strip == null) {
+            return;
+        }
+        graphics.fill(strip.x(), strip.y(), strip.x() + strip.width(), strip.y() + LookStrip.HEIGHT, UiTheme.WINDOW);
+        graphics.drawString(this.font, element.name(), strip.textX(), strip.y() + 1, active ? UiTheme.GOLD : UiTheme.TEXT, false);
+        graphics.drawString(this.font, this.lookText(element, element.lookIndex()), strip.textX(), strip.y() + 11, UiTheme.TEXT_DIM, false);
     }
 
     private void drawList(GuiGraphics graphics, UiElement active, int mouseX, int mouseY) {

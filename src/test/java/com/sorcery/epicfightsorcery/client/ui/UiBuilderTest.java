@@ -120,6 +120,63 @@ class UiBuilderTest {
         assertEquals(1.0F, element.size(new UiSize(100, 100)), TINY);
     }
 
+    /** Two looks in the bottom right corner: "wide", 100 x 20, and "low", 60 x 30. */
+    private static UiBuilder withLooks() {
+        return UiBuilder.element(ID).name("a").about("b").place(UiPlace.bottomRight(4, 4))
+            .look("wide", "c", 100, 20, (graphics, size) -> { })
+            .look("low", "d", 60, 30, (graphics, size) -> { });
+    }
+
+    @Test
+    void anElementWithLooksStartsWithTheFirstAndTakesTheChosenOnesSize() {
+        UiElement element = withLooks().build();
+        assertTrue(element.hasLooks());
+        assertEquals(0, element.lookIndex());
+        assertEquals(new HudBox(536, 336, 100, 20), element.box(SCREEN));
+
+        HudPositions.setLook(ID, "low");
+        assertEquals(1, element.lookIndex());
+        assertEquals(new HudBox(576, 326, 60, 30), element.box(SCREEN));
+        assertTrue(HudPositions.isChanged(ID));
+
+        // Place and size belong to the element, not to the look.
+        HudPositions.setSize(ID, 1.5F);
+        assertEquals(new HudBox(546, 311, 90, 45), element.box(SCREEN));
+        HudPositions.setLook(ID, null);
+        assertEquals(new HudBox(486, 326, 150, 30), element.box(SCREEN));
+
+        HudPositions.setLook(ID, "low");
+        HudPositions.reset(ID);
+        assertEquals(0, element.lookIndex());
+        assertFalse(HudPositions.isChanged(ID));
+    }
+
+    @Test
+    void aLookTheModNoLongerHasFallsBackToTheFirst() {
+        UiElement element = withLooks().build();
+        HudPositions.setLook(ID, "taken_out");
+        assertEquals(0, element.lookIndex());
+        assertEquals(new HudBox(536, 336, 100, 20), element.box(SCREEN));
+    }
+
+    @Test
+    void anElementWithOneDrawingHasNoLooksToChoose() {
+        assertFalse(simple().build().hasLooks());
+        assertFalse(UiBuilder.element(ID).name("a").about("b").place(UiPlace.topLeft(0, 0))
+            .look("only", "c", 10, 10, (graphics, size) -> { }).build().hasLooks());
+    }
+
+    @Test
+    void aMistakeInALookIsNamed() {
+        assertThrows(IllegalArgumentException.class, () -> withLooks().look("Two words", "e", 1, 1, (graphics, size) -> { }));
+        assertThrows(IllegalStateException.class, () -> withLooks().look("low", "e", 1, 1, (graphics, size) -> { }).build(), "the same id twice");
+        assertThrows(IllegalStateException.class, () -> withLooks().size(1, 1).build(), "looks and a size");
+        assertThrows(IllegalStateException.class, () -> withLooks().draw((graphics, size) -> { }).build(), "looks and a drawing");
+        assertThrows(IllegalStateException.class, () -> withLooks().wholeScreen().build());
+        String message = assertThrows(IllegalStateException.class, () -> withLooks().look("bare", null, 1, 1, null).build()).getMessage();
+        assertTrue(message.contains("bare"), message);
+    }
+
     @Test
     void aWholeScreenElementHasNoPlaceAndNoSizeToChange() {
         UiElement frame = UiBuilder.element(ID).name("a").about("b").wholeScreen().draw((graphics, size) -> { }).build();

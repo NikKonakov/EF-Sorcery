@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.client.ui;
 
 import java.util.List;
+import java.util.function.Function;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -38,6 +39,50 @@ public final class UiElement {
 
     public boolean hasShortView() {
         return this.made.shortView;
+    }
+
+    /** True when the player can choose between looks, see {@link UiBuilder#look}. */
+    public boolean hasLooks() {
+        return this.made.looks.size() > 1;
+    }
+
+    /** Which look it has, counted from 0: the player's choice, or the first when they made none or the mod no longer has it. */
+    int lookIndex() {
+        String chosen = HudPositions.look(this.id());
+        for (int i = 0; i < this.made.looks.size(); i++) {
+            if (this.made.looks.get(i).id().equals(chosen)) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    int lookCount() {
+        return this.made.looks.size();
+    }
+
+    /** The name of one of its looks, counted from 0. */
+    Component lookName(int look) {
+        return this.made.looks.get(look).name();
+    }
+
+    /** One look further to the right or to the left, and saved. After the last one comes the first. */
+    void changeLook(boolean toTheRight) {
+        if (!this.hasLooks()) {
+            return;
+        }
+        int next = Math.floorMod(this.lookIndex() + (toTheRight ? 1 : -1), this.lookCount());
+        // Nothing is kept for the first look: it is what the element has when nobody chose.
+        HudPositions.setLook(this.id(), next == 0 ? null : this.made.looks.get(next).id());
+        HudPositions.save();
+    }
+
+    private Function<UiSize, UiSize> designedSize() {
+        return this.made.looks.isEmpty() ? this.made.designedSize : this.made.looks.get(this.lookIndex()).designedSize();
+    }
+
+    private UiBuilder.Painter painter() {
+        return this.made.looks.isEmpty() ? this.made.painter : this.made.looks.get(this.lookIndex()).painter();
     }
 
     /** True when it has a title bar with buttons, see {@link UiBuilder#window}. */
@@ -87,7 +132,7 @@ public final class UiElement {
     }
 
     private UiFit fitted(float wanted, UiSize room) {
-        UiSize designed = this.made.designedSize.apply(room);
+        UiSize designed = this.designedSize().apply(room);
         return new UiFit(designed, HudSpots.fitSize(wanted, designed.width(), designed.height(), room.width(), room.height()));
     }
 
@@ -239,7 +284,7 @@ public final class UiElement {
         graphics.pose().pushPose();
         graphics.pose().translate((float) box.x(), (float) top, 0.0F);
         graphics.pose().scale(fit.size(), fit.size(), 1.0F);
-        this.made.painter.draw(graphics, fit.designed());
+        this.painter().draw(graphics, fit.designed());
         graphics.pose().popPose();
     }
 }
