@@ -131,8 +131,8 @@ public final class StyleHitGameTests {
 
     /**
      * Each of the 24 is really played, tick by tick, as Epic Fight's server plays it. A zombie 1.2
-     * blocks in front loses health exactly once, while the window is open; one 2.3 blocks in front
-     * loses none. The player stays where he stands, because his own client moves him and a stand-in
+     * blocks in front (0.8 for the two shortest) loses health exactly once, while the window is
+     * open; one 2.3 blocks in front loses none. The player stays where he stands, because his own client moves him and a stand-in
      * player has none, so the steps in the clips are not part of this. A kick with the box on the
      * knee instead of the foot would miss at 1.2.
      * <p>
@@ -160,9 +160,10 @@ public final class StyleHitGameTests {
             data.setFightingStyle(style);
             for (AnimationAccessor<? extends AttackAnimation> hit : hitsOf(patch)) {
                 AttackAnimation.Phase strike = hit.get().phases[0];
-                List<Float> near = playAndCount(helper, player, patch, hit, 1.2);
+                double close = needsHimClose(style, hit) ? 0.8 : 1.2;
+                List<Float> near = playAndCount(helper, player, patch, hit, close);
                 if (near.size() != 1) {
-                    wrong.add(hit.registryName().getPath() + " hurt a zombie 1.2 blocks away " + near.size() + " times: " + near);
+                    wrong.add(hit.registryName().getPath() + " hurt a zombie " + close + " blocks away " + near.size() + " times: " + near);
                 } else if (near.get(0) < strike.preDelay || near.get(0) > strike.contact + TICK) {
                     wrong.add(hit.registryName().getPath() + " hit at " + near.get(0) + " s, the window is " + strike.preDelay + " to " + strike.contact + " s");
                 }
@@ -177,6 +178,12 @@ public final class StyleHitGameTests {
 
         data.reset();
         helper.succeed();
+    }
+
+    /** Mahito's knee and his kick in the air: they reach an enemy at 1.2 blocks only with the way he runs or flies. */
+    private static boolean needsHimClose(FightingStyle style, AnimationAccessor<? extends AttackAnimation> hit) {
+        SorceryStyleHits.Hits own = SorceryStyleHits.of(style);
+        return style == FightingStyle.FOLDING && (hit == own.sprint() || hit == own.air());
     }
 
     /** Plays a hit from start to end at a fresh zombie. Returns the clip time of every loss of health. */
