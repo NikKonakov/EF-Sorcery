@@ -639,7 +639,7 @@ public final class SorceryCommand {
     private static int debugVoice(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         boolean always = LastWords.toggleAlways(target);
         say(context, (always
-            ? "Every Cursed mob " + name(target) + " kills now says a line above the hotbar, half a second after it dies. Type it again to make it rare again."
+            ? "Every Cursed mob " + name(target) + " kills now says a line above the hotbar, a second or two after it dies. Type it again to make it rare again; a death or a relog does that too."
             : "Cursed mobs speak rarely to " + name(target) + " again.")
             + (SorceryConfig.HINTS_ENABLED.get() ? "" : " Hints are off in the config (hints.enabled), so nothing is said."));
         return 1;

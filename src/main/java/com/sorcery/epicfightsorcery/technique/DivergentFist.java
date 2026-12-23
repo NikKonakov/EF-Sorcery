@@ -416,7 +416,7 @@ public final class DivergentFist {
         return due.size();
     }
 
-    /** How many second impacts of this player are on their way. For tests. */
+    /** How many second impacts of this player are on their way. For tests, and for {@code hint/LastWords}, which waits for them. */
     public static int waiting(ServerPlayer player) {
         DelayedQueue<Pending> queue = WAITING.get(player);
         return queue == null ? 0 : queue.size();

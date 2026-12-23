@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.hint.LastWords;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
 import java.nio.charset.StandardCharsets;
@@ -218,22 +219,29 @@ public final class SorceryGameTests {
     @GameTest(template = "empty")
     public static void onlyACursedMobHasLastWords(GameTestHelper helper) {
         ServerPlayer player = standInPlayer(helper, "last_words");
+        // The game keeps one stand-in per name, so a second run in the same world would find the first one's switch.
+        player.removeData(SorceryAttachments.LAST_WORDS);
         helper.assertTrue(LastWords.toggleAlways(player), "the tester's switch did not go on");
 
         kill(helper, EntityType.HUSK, player);
-        helper.assertTrue(LastWords.quietKills(player) == 0, "a plain husk spoke");
+        helper.assertFalse(LastWords.aboutToSpeak(player), "a plain husk spoke");
 
         // Set for this one kill only. Tests share the server's one thread, so no other test sees it.
+        boolean before = SorceryConfig.HINTS_ENABLED.get();
         SorceryConfig.HINTS_ENABLED.set(false);
         try {
             kill(helper, SorceryEntities.CURSED_HUSK.get(), player);
         } finally {
             SorceryConfig.HINTS_ENABLED.set(true);
         }
-        helper.assertTrue(LastWords.quietKills(player) == 0, "a Cursed husk spoke although hints are off");
+        helper.assertFalse(LastWords.aboutToSpeak(player), "a Cursed husk spoke although hints are off");
 
-        kill(helper, SorceryEntities.CURSED_HUSK.get(), player);
-        helper.assertTrue(LastWords.quietKills(player) > 0, "a Cursed husk killed by a player did not speak");
+        try {
+            kill(helper, SorceryEntities.CURSED_HUSK.get(), player);
+        } finally {
+            SorceryConfig.HINTS_ENABLED.set(before);
+        }
+        helper.assertTrue(LastWords.aboutToSpeak(player), "a Cursed husk killed by a player did not speak");
         helper.succeed();
     }
 

@@ -12,9 +12,9 @@ import org.junit.jupiter.api.Test;
 class BlackCrackTest {
 
     private static final int GREY = 0x404040;
-    /** Where the "???" step stands on the Style page, about. */
-    private static final int X = 71;
-    private static final int Y = 148;
+    /** Where {@code SpiralTree} puts the "???" step on the Style page. */
+    private static final int X = 91;
+    private static final int Y = 149;
 
     private static int[] paint(BlackCrack crack, long since) {
         int[] page = new int[Backdrop.WIDTH * Backdrop.HEIGHT];
@@ -79,13 +79,12 @@ class BlackCrackTest {
     }
 
     @Test
-    void itFadesWithoutAJumpAndIsGone() {
+    void itFadesEvenlyAndIsGone() {
         BlackCrack crack = new BlackCrack(4, X, Y);
-        double before = difference(paint(crack, BlackCrack.FADES));
-        for (long since = BlackCrack.FADES + 20; since < BlackCrack.LASTS; since += 20) {
-            double now = difference(paint(crack, since));
-            assertTrue(now <= before, "it grows again at " + since);
-            before = now;
+        double full = difference(paint(crack, BlackCrack.FADES));
+        for (long since = BlackCrack.FADES; since < BlackCrack.LASTS; since += 20) {
+            double left = 1.0 - (since - BlackCrack.FADES) / (double) (BlackCrack.LASTS - BlackCrack.FADES);
+            assertEquals(left, difference(paint(crack, since)) / full, 0.04, "how much of it is left at " + since);
         }
         for (long since : new long[] {-1, BlackCrack.LASTS, Long.MAX_VALUE}) {
             assertEquals(0, count(paint(crack, since), rgb -> rgb != GREY), "something is painted at " + since);

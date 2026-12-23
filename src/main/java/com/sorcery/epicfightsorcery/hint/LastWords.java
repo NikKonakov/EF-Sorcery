@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.hint;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import net.minecraft.network.chat.Component;
@@ -50,7 +51,7 @@ public final class LastWords {
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            int line = state(player).tick();
+            int line = state(player).tick(DivergentFist.waiting(player) > 0);
             if (line > 0) {
                 // "true" puts the line above the hotbar instead of into the chat.
                 player.displayClientMessage(Component.translatable(key(line)).withStyle(VOICE), true);
@@ -70,9 +71,9 @@ public final class LastWords {
         return state.always();
     }
 
-    /** What the game test looks at: how many kills are silent for certain now. More than 0 right after a mob has decided to speak. */
-    public static int quietKills(ServerPlayer player) {
-        return state(player).quietKills();
+    /** For the game test: true from the death of a mob that speaks until its line is said. */
+    public static boolean aboutToSpeak(ServerPlayer player) {
+        return state(player).aboutToSpeak();
     }
 
     private static void panelRows(ServerPlayer player, TestPanel.Builder panel) {
@@ -82,8 +83,8 @@ public final class LastWords {
             next = "never: hints are off in the config";
         } else if (state.always()) {
             next = "every time (debug voice)";
-        } else if (state.quietKills() > 0) {
-            next = "silent for " + state.quietKills() + (state.quietKills() == 1 ? " more kill" : " more kills");
+        } else if (state.restLeft() > 0) {
+            next = "not for " + (state.restLeft() + 19) / 20 + " s";
         } else {
             next = "chance " + TestPanel.percent(SorceryConfig.HINTS_LAST_WORDS_CHANCE.get().floatValue());
         }

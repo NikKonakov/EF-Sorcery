@@ -4,32 +4,37 @@ package com.sorcery.epicfightsorcery.hint;
  * When a dying Cursed mob speaks to one player, and which line it says. The rules exist so that the
  * hint stays rare: the author's word of 2026-12-23 is that it must not annoy.
  * <ul>
- *   <li>After a mob has spoken, the next {@link #QUIET_KILLS} kills are silent, whatever the dice say.</li>
+ *   <li>After a mob has spoken, none speaks for {@link #REST_TICKS}. The rest is counted in time and
+ *       not in kills: Cursed mobs are very rare in the open world and common at a spawner.</li>
  *   <li>The same line never comes twice in a row.</li>
- *   <li>The line comes {@link #SILENCE_TICKS} ticks after the death, not with the blow.</li>
+ *   <li>The line comes {@link #SILENCE_TICKS} after the death, and waits for a second impact of the
+ *       player that is still on its way: that one writes about the fight in the same place, above the
+ *       hotbar, and a decoration must not wipe it away.</li>
  * </ul>
  * Plain Java with no Minecraft import, so {@code LastWordsStateTest} can play it without a game. One
- * per player, not saved: after a relog or a death it starts fresh.
+ * per player and not saved: it starts fresh after a relog, a death or the way back from the End.
  */
 public final class LastWordsState {
 
     /** The texts are {@code hint.epicfight_sorcery.last_words.1} up to this number. */
     static final int LINES = 3;
-    /** Tunes how many kills are silent after a mob has spoken. */
-    static final int QUIET_KILLS = 3;
-    /**
-     * Tunes the silence between the death and the line, in ticks. The blow that kills often writes a
-     * line of its own above the hotbar ({@code DivergentFist}) and would cover one that came at once.
-     */
-    static final int SILENCE_TICKS = 12;
+    /** Tunes how long no mob speaks after one has spoken: ten minutes, at 20 ticks a second. */
+    static final int REST_TICKS = 10 * 60 * 20;
+    /** Tunes the silence before the line, after the death and after the last second impact: a second and a half. */
+    static final int SILENCE_TICKS = 30;
+    /** A line that could not be said within this time after the death is dropped: nobody would know whose it is. */
+    static final int TOO_LATE_TICKS = 160;
 
     private static final int NONE = 0;
 
     private boolean always;
-    private int quietKills;
     /** The number of the line said last, or {@link #NONE}. */
     private int lastLine = NONE;
-    private int ticksLeft;
+    private int restLeft;
+    /** The line a mob is about to say, or {@link #NONE}. */
+    private int nextLine = NONE;
+    private int silenceLeft;
+    private int sinceDeath;
 
     /** The tester's switch: every kill speaks, but still never the same line twice in a row. */
     void setAlways(boolean always) {
@@ -40,52 +45,61 @@ public final class LastWordsState {
         return this.always;
     }
 
-    /** How many more kills are silent for certain. */
-    int quietKills() {
-        return this.quietKills;
+    /** True from the death of a mob that speaks until its line is said. */
+    boolean aboutToSpeak() {
+        return this.nextLine != NONE;
+    }
+
+    /** For how many more ticks no mob speaks. */
+    int restLeft() {
+        return this.restLeft;
     }
 
     /**
      * The player killed a Cursed mob.
      *
-     * @param chance how likely a line is, 0 to 1
+     * @param chance how likely a line is when the rest is over, 0 to 1
      * @param roll   a random number from 0 up to, not including, 1
      * @param pick   any random whole number from 0 up; it chooses the line
-     * @return true when the mob will speak
      */
-    boolean killed(double chance, double roll, int pick) {
-        if (this.ticksLeft > 0) {
-            // Another one died a moment ago and is about to speak. They do not talk over each other.
-            return false;
+    void killed(double chance, double roll, int pick) {
+        // Another one that died a moment ago and is about to speak is not talked over.
+        if (this.aboutToSpeak() || !this.always && (this.restLeft > 0 || roll >= chance)) {
+            return;
         }
-        if (!this.always) {
-            if (this.quietKills > 0) {
-                this.quietKills--;
-                return false;
-            }
-            if (roll >= chance) {
-                return false;
-            }
-        }
-        this.lastLine = nextLine(this.lastLine, pick);
-        this.quietKills = QUIET_KILLS;
-        this.ticksLeft = SILENCE_TICKS;
-        return true;
+        // Any line but the last one, each as likely as the others.
+        this.nextLine = this.lastLine == NONE ? 1 + pick % LINES : 1 + (this.lastLine + pick % (LINES - 1)) % LINES;
+        this.silenceLeft = SILENCE_TICKS;
+        this.sinceDeath = 0;
     }
 
-    /** Any line but the last one, each as likely as the others. */
-    private static int nextLine(int last, int pick) {
-        if (last == NONE) {
-            return 1 + pick % LINES;
+    /**
+     * Once per tick.
+     *
+     * @param impactOnItsWay true while a second impact of the player has not landed yet
+     * @return the number of the line to say now, from 1, or 0 for silence
+     */
+    int tick(boolean impactOnItsWay) {
+        if (this.restLeft > 0) {
+            this.restLeft--;
         }
-        return 1 + (last + pick % (LINES - 1)) % LINES;
-    }
-
-    /** Once per tick. @return the number of the line to say now, from 1, or 0 for silence */
-    int tick() {
-        if (this.ticksLeft == 0 || --this.ticksLeft > 0) {
+        if (!this.aboutToSpeak()) {
             return NONE;
         }
+        if (++this.sinceDeath > TOO_LATE_TICKS) {
+            this.nextLine = NONE;
+            return NONE;
+        }
+        if (impactOnItsWay) {
+            this.silenceLeft = SILENCE_TICKS;
+            return NONE;
+        }
+        if (--this.silenceLeft > 0) {
+            return NONE;
+        }
+        this.lastLine = this.nextLine;
+        this.nextLine = NONE;
+        this.restLeft = REST_TICKS;
         return this.lastLine;
     }
 }

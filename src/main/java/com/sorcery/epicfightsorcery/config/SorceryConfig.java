@@ -639,13 +639,14 @@ public final class SorceryConfig {
             .defineInRange("buffAmplifier", 0, 0, 255));
         builder.pop();
 
-        builder.comment("Hints at what may come in a later version: a line a dying Cursed mob says, and a black crack on the book's Style page.",
+        // The player reads these texts, so they do not say what the two are for: that would give the hint away.
+        builder.comment("Small mysteries: a line a dying Cursed mob says, and a black crack on the book's Style page.",
             "They change nothing in the game.").push("hints");
-        HINTS_ENABLED = track(builder.comment("Both hints on or off.").define("enabled", true));
+        HINTS_ENABLED = track(builder.comment("Both on or off.").define("enabled", true));
         HINTS_LAST_WORDS_CHANCE = track(builder
-            .comment("Chance (0 to 1) that a Cursed mob you kill says a line. 0.1 = one in ten. After one has spoken the next three are always silent.",
+            .comment("Chance (0 to 1) that a Cursed mob you kill says a line. 0.5 = every second one. After one has spoken none does for ten minutes.",
                 "Playtest value: first guess.")
-            .defineInRange("lastWordsChance", 0.1, 0.0, 1.0));
+            .defineInRange("lastWordsChance", 0.5, 0.0, 1.0));
         builder.pop();
 
         builder.comment("Awakening: how a Human becomes a Sorcerer.").push("awakening");

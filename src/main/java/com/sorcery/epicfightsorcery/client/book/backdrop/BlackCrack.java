@@ -8,8 +8,8 @@ import java.util.Random;
  * A black crack with a red edge that splits the Style page for a second, starting at the "???" step:
  * a hint at what may stand there one day, and nothing more. It lies behind the steps and the texts.
  * <p>
- * It opens fast and fades slowly, and it keeps one shape, so it is a crack and not a flicker. The
- * lines are laid out once, when it is made. No Minecraft classes. {@code client/book/CrackClock}
+ * It opens fast and fades evenly, and it keeps one shape, so it is a crack and not a flicker. Its
+ * pixels are laid out once, when it is made. No Minecraft classes. {@code client/book/CrackClock}
  * says when it comes.
  */
 public final class BlackCrack {
@@ -19,12 +19,9 @@ public final class BlackCrack {
     static final int FADES = 420;
     public static final int LASTS = 1100;
 
-    private static final int CORE = 0x000000;
-    private static final int EDGE = 0xD81E3A;
-    private static final int GLOW = 0x8A0C22;
-    /** How strong the glow, the edge and the core are. */
-    private static final double[] STRENGTHS = {0.16, 0.80, 1.0};
-    private static final int[] COLORS = {GLOW, EDGE, CORE};
+    /** From the outside in: a glow, the red edge, and the black. Each is one pixel further in than the one before. */
+    private static final int[] COLORS = {0x8A0C22, 0xD81E3A, 0x000000};
+    private static final double[] STRENGTHS = {0.35, 0.90, 1.0};
 
     private static final int LONGEST = 250;
     /** The longest way from the start to the tip of a side branch: two branches of at most 39 pixels, one on the other. */
@@ -33,15 +30,18 @@ public final class BlackCrack {
     private static final int TAPERS = 170;
 
     /**
-     * One pixel of a line.
+     * One pixel of the page that belongs to the crack.
      *
+     * @param layer its place in {@link #COLORS}
      * @param step  how many pixels lie between it and the start, along the crack. They open in this order
-     * @param width how wide the black is here
      */
-    private record Spot(int x, int y, int step, int width) {
+    private record Pixel(int x, int y, int layer, int step) {
     }
 
-    private final List<Spot> spots = new ArrayList<>();
+    private final List<Pixel> pixels = new ArrayList<>();
+    /** Only while the crack is laid out: for each pixel of the page 0, or its layer plus 1, and its step. */
+    private int[] layers = new int[Backdrop.WIDTH * Backdrop.HEIGHT];
+    private int[] steps = new int[Backdrop.WIDTH * Backdrop.HEIGHT];
 
     /**
      * @param x where it begins, from the page's upper left corner
@@ -53,6 +53,13 @@ public final class BlackCrack {
         this.line(x, y, -0.62, 0, LONGEST, 2, random);
         this.line(x, y, 2.70, 0, 60, 1, random);
         this.line(x, y, 0.25, 0, 120, 1, random);
+        for (int at = 0; at < this.layers.length; at++) {
+            if (this.layers[at] > 0) {
+                this.pixels.add(new Pixel(at % Backdrop.WIDTH, at / Backdrop.WIDTH, this.layers[at] - 1, this.steps[at]));
+            }
+        }
+        this.layers = null;
+        this.steps = null;
     }
 
     /**
@@ -76,7 +83,30 @@ public final class BlackCrack {
             x += Math.cos(angle);
             y += Math.sin(angle);
             int width = rank == 2 && step < TAPERS ? 3 : rank == 0 ? 1 : 2;
-            this.spots.add(new Spot((int) Math.floor(x), (int) Math.floor(y), before + step, width));
+            for (int layer = 0; layer < COLORS.length; layer++) {
+                int around = COLORS.length - 1 - layer;
+                this.square((int) Math.floor(x) - width / 2 - around, (int) Math.floor(y) - width / 2 - around,
+                        width + 2 * around, layer, before + step);
+            }
+        }
+    }
+
+    /**
+     * Gives the pixels of a square to a layer. A pixel belongs to the innermost layer that touches it
+     * and to no other. Were it painted once for each square that covers it, the see-through colours
+     * would add up, and the crack would stay dark to the end and then snap off instead of fading.
+     */
+    private void square(int left, int top, int size, int layer, int step) {
+        for (int y = Math.max(0, top); y < Math.min(Backdrop.HEIGHT, top + size); y++) {
+            for (int x = Math.max(0, left); x < Math.min(Backdrop.WIDTH, left + size); x++) {
+                int at = y * Backdrop.WIDTH + x;
+                if (layer + 1 > this.layers[at]) {
+                    this.layers[at] = layer + 1;
+                    this.steps[at] = step;
+                } else if (layer + 1 == this.layers[at]) {
+                    this.steps[at] = Math.min(this.steps[at], step);
+                }
+            }
         }
     }
 
@@ -87,27 +117,11 @@ public final class BlackCrack {
         }
         double open = since * FARTHEST / (double) OPEN;
         double strength = since < FADES ? 1.0 : 1.0 - (since - FADES) / (double) (LASTS - FADES);
-        // The glow of the whole crack first, then its edge, then the black: where lines cross, no edge lies on the black.
-        for (int layer = 0; layer < COLORS.length; layer++) {
-            int color = (int) Math.round(STRENGTHS[layer] * strength * 255.0) << 24 | COLORS[layer];
-            int around = COLORS.length - 1 - layer;
-            for (Spot spot : this.spots) {
-                if (spot.step() <= open) {
-                    square(canvas, spot.x() - spot.width() / 2 - around, spot.y() - spot.width() / 2 - around,
-                            spot.width() + 2 * around, color);
-                }
+        for (Pixel pixel : this.pixels) {
+            if (pixel.step() <= open) {
+                int alpha = (int) Math.round(STRENGTHS[pixel.layer()] * strength * 255.0);
+                canvas.fill(pixel.x(), pixel.y(), pixel.x() + 1, pixel.y() + 1, alpha << 24 | COLORS[pixel.layer()]);
             }
-        }
-    }
-
-    /** Cut at the edges of the page. */
-    private static void square(Canvas canvas, int x, int y, int size, int color) {
-        int x0 = Math.max(0, x);
-        int y0 = Math.max(0, y);
-        int x1 = Math.min(Backdrop.WIDTH, x + size);
-        int y1 = Math.min(Backdrop.HEIGHT, y + size);
-        if (x0 < x1 && y0 < y1) {
-            canvas.fill(x0, y0, x1, y1, color);
         }
     }
 }
