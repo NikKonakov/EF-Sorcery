@@ -68,7 +68,9 @@ public final class SorcerySpecials {
     /** In {@link #GRAB}: the hands close. From here the clip crawls until the next one arrives. */
     public static final float GRIP = 0.28F;
     /** In {@link #GUARD_CRASH}: with nobody hit by now, {@link #GUARD_CRASH_MISS} goes on from this picture. */
-    public static final float CRASH_MISSED = 0.683F;
+    public static final float CRASH_MISSED = 0.533F;
+    /** In {@link #GUARD_CRASH}: the forearms open and whoever they carried flies ahead. */
+    public static final float CRASH_THROWS = 0.620F;
     /** In {@link #ELBOW_DROP}: what is left out when the key is pressed in the air, the crouch before a jump. */
     public static final float ELBOW_SKIPS = 0.12F;
 
@@ -113,13 +115,19 @@ public final class SorcerySpecials {
             new SpecialAnimation(BLEND, clip, List.of(SpecialHit.RETURN_FIRST, SpecialHit.RETURN_SECOND), null,
                 phase(0.0F, 0.60F, 0.785F, 0.900F, 0.950F, 0.950F, fist(body().toolR)),
                 phase(0.950F, 0.950F, 1.000F, 1.100F, 1.470F, Float.MAX_VALUE, fist(body().toolR))));
-        // Runs behind both forearms (0.10 to 0.42), rams, and a straight goes through the gap.
-        GUARD_CRASH = builder.nextAccessor("biped/skill/divergent_fist_b_guard_crash", clip ->
-            new SpecialAnimation(RUNNING_BLEND, clip, List.of(SpecialHit.CRASH_RAM, SpecialHit.CRASH_STRAIGHT), null,
-                phase(0.0F, 0.10F, 0.330F, 0.420F, 0.500F, 0.500F, fist(body().handR), fist(body().handL)),
-                phase(0.500F, 0.500F, 0.585F, 0.683F, 0.880F, Float.MAX_VALUE, fist(body().toolR))));
-        GUARD_CRASH_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_guard_crash_miss", clip ->
-            new ActionAnimation(0.0F, 0.50F, clip, Armatures.BIPED));
+        // Runs behind both forearms (shut from 0.08 to the end) and meets everybody in the way once. The
+        // drawing meets a far enemy at 0.455; the window opens as soon as the arms are shut, or he would
+        // run through one who stands near. His way is never shortened: whoever is hit goes along.
+        GUARD_CRASH = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram", clip ->
+            new SpecialAnimation(RUNNING_BLEND, clip, List.of(SpecialHit.CRASH_RAM), null,
+                phase(0.0F, 0.10F, 0.100F, CRASH_MISSED, 0.800F, Float.MAX_VALUE, fist(body().handR), fist(body().handL))
+                    .addProperty(AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.setter(3.0F)))
+                .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
+                .addProperty(ActionAnimationProperty.COORD_SET_TICK, null)
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
+        GUARD_CRASH_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_miss", clip ->
+            new ActionAnimation(0.0F, 0.60F, clip, Armatures.BIPED)
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
 
         // --- Step-in (Itadori) ---
         // Turns with the player until the lunge begins: the open front hand aims.
@@ -152,7 +160,9 @@ public final class SorcerySpecials {
             new KnockdownAnimation(0.0F, clip, Armatures.BIPED)
                 .addEvents(AnimationEvent.InTimeEvent.create(TARGET_LIES_UNTIL,
                     (AnimationEvent.E0) (patch, self, params) -> patch.playAnimationSynchronized(STANDS_UP, -STANDS_UP_FROM), AnimationEvent.Side.SERVER)));
-        DROPKICK = builder.nextAccessor("biped/skill/planted_b_dropkick", clip -> dropkick(clip));
+        // The version in which the body follows the kick. The one before it, planted_b_dropkick, has the same
+        // times and is kept until the author has picked: to go back, take "_follow" off this name.
+        DROPKICK = builder.nextAccessor("biped/skill/planted_b_dropkick_follow", clip -> dropkick(clip));
         ELBOW_DROP = builder.nextAccessor("biped/skill/planted_b_elbow_drop", clip -> elbowDrop(clip));
 
         // --- Whoever is hit ---

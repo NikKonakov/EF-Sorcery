@@ -123,7 +123,7 @@ class SpecialRulesTest {
     void aSpecialIsNotAWayToDealMuchMoreDamageThanPunching() {
         double plain = 4.0 / (0.367 + 0.400 + 0.383 + 0.383);
         assertAtMost(plain, 1.47, SpecialHit.RETURN_FIRST, SpecialHit.RETURN_SECOND);
-        assertAtMost(plain, 0.88, SpecialHit.CRASH_RAM, SpecialHit.CRASH_STRAIGHT);
+        assertAtMost(plain, 0.80, SpecialHit.CRASH_RAM);
         double stepIn = 4.0 / (0.317 + 0.300 + 0.317 + 0.350) * 1.15;
         assertAtMost(stepIn, 1.76, SpecialHit.FINAL_BLOW);
         assertAtMost(stepIn, 0.25 + 0.90, SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);

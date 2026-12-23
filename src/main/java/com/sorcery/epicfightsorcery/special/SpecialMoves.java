@@ -183,8 +183,14 @@ public final class SpecialMoves {
             cast.next(SpecialCast.Part.KICK);
             patch.playAnimationInstantly(SorcerySpecials.SLIDE_KICK);
             FightLog.note(player, "The slide touched " + cast.target.getName().getString() + ": the kick follows.");
+        } else if (cast.part == SpecialCast.Part.MOVE && !cast.carried.isEmpty()) {
+            if (time < SorcerySpecials.CRASH_THROWS) {
+                Ramming.carry(patch, cast);
+            } else {
+                Ramming.throwAhead(patch, cast);
+            }
         } else if (cast.part == SpecialCast.Part.MOVE && cast.move == SpecialMove.GUARD_CRASH && !cast.touched
-                && time >= SorcerySpecials.CRASH_MISSED) {
+                && time >= SorcerySpecials.CRASH_MISSED - 0.001F) {
             cast.part = SpecialCast.Part.OVER;
             patch.playAnimationInstantly(SorcerySpecials.GUARD_CRASH_MISS);
             FightLog.note(player, "Guard Crash met nobody.");
@@ -282,7 +288,7 @@ public final class SpecialMoves {
         cast.hits++;
         cast.damage += damage;
         if (event.getTarget().isAlive()) {
-            effect(event.getTarget(), now.hit(), now.from() != null ? now.from() : now.player().position());
+            effect(cast, event.getTarget(), now.hit(), now.from() != null ? now.from() : now.player().position());
         }
     }
 
@@ -290,7 +296,7 @@ public final class SpecialMoves {
      * What a blow does to its target. The stun comes first, because it stops the target where it
      * stands. Someone who cannot be stunned is only pushed, and someone who lies already stays down.
      */
-    private static void effect(LivingEntity target, SpecialHit hit, Vec3 from) {
+    private static void effect(SpecialCast cast, LivingEntity target, SpecialHit hit, Vec3 from) {
         HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
         if (patch == null) {
             return; // Epic Fight does not animate this kind of entity.
@@ -298,8 +304,9 @@ public final class SpecialMoves {
         if (!Stuns.isKnockedDown(target) && patch.getStunShield() <= 0.0F) {
             if (hit.knocksDown()) {
                 Stuns.knockDown(target);
-            } else {
-                Stuns.apply(target, hit.stunSeconds());
+            } else if (Stuns.apply(target, hit.stunSeconds()) && hit == SpecialHit.CRASH_RAM) {
+                cast.carried.add(target);
+                return; // He goes along on the forearms first; the push comes when they open.
             }
         }
         float strength = FightingStyleRules.pushStrength(SorceryConfig.specialPush(hit), patch.getWeight());

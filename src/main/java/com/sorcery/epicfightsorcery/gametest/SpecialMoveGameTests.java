@@ -284,16 +284,23 @@ public final class SpecialMoveGameTests {
         return event.isCanceled();
     }
 
+    /** One collision; the enemy goes along on the forearms, then flies. With nobody there he stumbles. */
     @GameTest(template = "empty")
-    public static void guardCrashGoesOnIntoTheStraightOrStumbles(GameTestHelper helper) {
+    public static void guardCrashCarriesAndThrowsOrStumbles(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_guard_crash", FightingStyle.DIVERGENT);
         ServerPlayerPatch patch = patchOf(helper, player);
         Mob zombie = put(helper, EntityType.ZOMBIE, 0.9);
         boolean[] stumbled = {false, false};
+        double[] carriedTo = {0.0};
+        double[] push = {0.0};
         List<Float> losses = new ArrayList<>();
         float[] health = {zombie.getHealth()};
         play(patch, SpecialMove.GUARD_CRASH, time -> {
             stumbled[0] |= plays(patch, SorcerySpecials.GUARD_CRASH_MISS);
+            if (time < SorcerySpecials.CRASH_THROWS && losses.size() == 1) {
+                carriedTo[0] = Math.max(carriedTo[0], zombie.getZ() - player.getZ());
+            }
+            push[0] = Math.max(push[0], zombie.getDeltaMovement().z);
             if (zombie.getHealth() < health[0]) {
                 losses.add(health[0] - zombie.getHealth());
                 health[0] = zombie.getHealth();
@@ -302,7 +309,9 @@ public final class SpecialMoveGameTests {
         zombie.discard();
         play(patch, SpecialMove.GUARD_CRASH, time -> stumbled[1] |= plays(patch, SorcerySpecials.GUARD_CRASH_MISS));
         SorceryPlayers.get(player).reset();
-        helper.assertTrue(losses.size() == 2 && !stumbled[0], "with a zombie there: hits " + losses + ", stumbled: " + stumbled[0]);
+        helper.assertTrue(losses.size() == 1 && !stumbled[0], "with a zombie there: hits " + losses + ", stumbled: " + stumbled[0]);
+        helper.assertTrue(Math.abs(carriedTo[0] - 1.2) < 0.02, "it was carried " + carriedTo[0] + " blocks ahead");
+        helper.assertTrue(push[0] > 1.0, "it was not thrown, push " + push[0]);
         helper.assertTrue(stumbled[1], "with nobody there he does not stumble");
         helper.succeed();
     }

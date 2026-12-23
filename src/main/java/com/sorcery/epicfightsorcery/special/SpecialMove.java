@@ -12,7 +12,7 @@ public enum SpecialMove {
     /** Plain style, standing: a short block, then the answer in one breath. */
     RETURN_BLOW("return_blow", 0.15F, 0.50F),
     /** Plain style, running: covered by both forearms he rams the enemy and follows with a straight. */
-    GUARD_CRASH("guard_crash", 0.10F, 0.42F),
+    GUARD_CRASH("guard_crash", 0.08F, 0.60F),
     /** Step-in, standing: long wind-up, one lunge, one straight. */
     FINAL_BLOW("final_blow", 0.0F, 0.0F),
     /** Step-in, running: a slide. Whoever the sole touches gets a kick with both feet. */

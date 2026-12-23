@@ -17,9 +17,11 @@ public enum SpecialHit {
     /** Return Blow, the punch right out of the block. The target is held for the second one. */
     RETURN_FIRST("returnFirst", 1.5, 0.0, 0.5F),
     RETURN_SECOND("returnSecond", 1.0, 1.5, 0.8F),
-    /** Guard Crash, the forearms. The target is held for the straight. */
-    CRASH_RAM("crashRam", 0.8, 0.0, 0.5F),
-    CRASH_STRAIGHT("crashStraight", 1.2, 1.5, 0.8F),
+    /**
+     * Guard Crash, the crossed forearms: one collision. The target is carried in front of them for a
+     * few steps; the push is how far he then flies ({@link Ramming}).
+     */
+    CRASH_RAM("crashRam", 2.0, 3.5, 1.2F),
     FINAL_BLOW("finalBlow", 3.0, 3.0, 1.0F),
     /** The slide's sole at the shin: hardly any damage, the target bends forward over the feet. */
     SLIDE_TOUCH("slideTouch", 0.4, 0.4, 0.8F),

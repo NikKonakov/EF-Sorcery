@@ -1,0 +1,60 @@
+package com.sorcery.epicfightsorcery.special;
+
+import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.phys.Vec3;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * Guard Crash: whoever the crossed forearms meet is run over. He is kept in front of them for a
+ * few steps and then thrown ahead. Server only.
+ * <p>
+ * He is moved, not teleported, so a wall stops him, and only away from the player, never back
+ * towards him. Somebody who cannot be stunned is not carried; he is pushed once, like by any blow.
+ */
+final class Ramming {
+    private Ramming() {}
+
+    /** Blocks from the player's middle to the enemy's: the forearms reach 0.99, and half a body is behind that. */
+    private static final double AHEAD = 1.2;
+
+    /** One tick of the way together. */
+    static void carry(ServerPlayerPatch patch, SpecialCast cast) {
+        Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
+        for (LivingEntity enemy : cast.carried) {
+            if (!enemy.isAlive() || enemy.level() != patch.getOriginal().level()) {
+                continue;
+            }
+            Vec3 to = enemy.position().subtract(patch.getOriginal().position());
+            double missing = AHEAD - (to.x * ahead.x + to.z * ahead.z);
+            if (missing > 0.0) {
+                enemy.move(MoverType.SELF, ahead.scale(missing));
+                // Tells the players around in this tick; the game would wait up to three.
+                enemy.hasImpulse = true;
+            }
+        }
+    }
+
+    /** The forearms open: everybody who was carried flies ahead, further than the player still runs. */
+    static void throwAhead(ServerPlayerPatch patch, SpecialCast cast) {
+        // From behind the player, so that they fly nearly straight ahead and not to the sides.
+        Vec3 from = patch.getOriginal().position().subtract(SpecialPaths.ahead(patch.getYRot()).scale(2.0));
+        for (LivingEntity enemy : cast.carried) {
+            HurtableEntityPatch<?> enemyPatch = EpicFightCapabilities.getEntityPatch(enemy, HurtableEntityPatch.class);
+            if (enemyPatch == null || !enemy.isAlive() || enemy.level() != patch.getOriginal().level()) {
+                continue;
+            }
+            Stuns.apply(enemy, SpecialHit.CRASH_RAM.stunSeconds());
+            float strength = FightingStyleRules.pushStrength(SorceryConfig.specialPush(SpecialHit.CRASH_RAM), enemyPatch.getWeight());
+            if (strength > 0.0F) {
+                enemyPatch.knockBackEntity(from, strength);
+            }
+        }
+        cast.carried.clear();
+    }
+}

@@ -678,7 +678,7 @@ public final class SorceryConfig {
         builder.pop();
 
         // The player reads these texts, so they do not say what the two are for: that would give the hint away.
-        builder.comment("Small mysteries: a line a dying Cursed mob says, and a black crack on the book's Style page.",
+        builder.comment("Small mysteries: a line a dying Cursed mob says, and a black lightning on the book's Style page.",
             "They change nothing in the game.").push("hints");
         HINTS_ENABLED = track(builder.comment("Both on or off.").define("enabled", true));
         HINTS_LAST_WORDS_CHANCE = track(builder

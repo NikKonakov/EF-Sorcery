@@ -1,5 +1,7 @@
 package com.sorcery.epicfightsorcery.special;
 
+import java.util.ArrayList;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -36,6 +38,8 @@ public final class SpecialCast {
     boolean touched;
     /** The one enemy this move is about: whom the slide touched, or who is held. */
     @Nullable LivingEntity target;
+    /** Guard Crash: who is in front of the forearms and goes along. */
+    final List<LivingEntity> carried = new ArrayList<>();
     /** The blow against the floor has happened. */
     boolean slammed;
     boolean focusSpent;

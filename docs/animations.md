@@ -116,8 +116,8 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
 | Clip | What it is | Length | Hits | Next move from |
 |---|---|---:|---|---:|
 | `divergent_fist_b_return_blow` | Plain, standing. Forearms up, then two punches | 1.70 s | block 0.15 to 0.50; 0.785 to 0.900 and 1.000 to 1.100 s, right fist | 1.470 |
-| `divergent_fist_b_guard_crash` | Plain, running. Rams in a block, a straight follows | 0.98 s | block 0.10 to 0.42; forearms 0.330 to 0.420, right fist 0.585 to 0.683 s | 0.880 |
-| `divergent_fist_b_guard_crash_miss` | The same with nobody there: he stumbles | 0.62 s | none; follows at 0.683 s | 0.500 |
+| `divergent_fist_b_guard_ram` | Plain, running (Guard Crash). One long drive behind shut forearms, one collision; the enemy is carried along and thrown | 0.93 s | block 0.08 to 0.60; both forearms 0.100 to 0.533 s, drawn for 0.455 | 0.800 |
+| `divergent_fist_b_guard_ram_miss` | The same with nobody there: he stumbles on | 0.75 s | none; follows at 0.533 s | 0.600 |
 | `compact_b_final_blow` | Step-in, standing. Aims with the open hand, one lunge, one straight | 2.02 s | 1.040 to 1.100 s, right fist | 1.760 |
 | `compact_b_slide` | Step-in, running. Slides on the hip. Nobody touched: he runs on | 0.83 s | touch 0.250 to 0.450 s, right sole | 0.600 |
 | `compact_b_slide_kick_follow` | Follows the touch at once: both feet into the chest, the body flies after them | 1.20 s | 0.400 to 0.490 s, both feet | 0.950 |
@@ -125,11 +125,12 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
 | `planted_b_lift_slam` | Somebody was there: up over the head and down | 1.37 s | floor at 0.660 s | at its end |
 | `planted_b_lift_slam_target` | What the lifted enemy plays, begun in the same tick | 1.37 s | none | he gets up after it |
 | `planted_b_smash` | Nobody to lift: both fists on the floor | 1.37 s | floor at 0.660 s | at its end |
-| `planted_b_dropkick` | Braced, running. Both feet, then a slide on the hip | 1.70 s | 0.480 to 0.560 s, both feet | 1.200 |
+| `planted_b_dropkick_follow` | Braced, running. Both feet, the body in one line behind them, then a slide on the hip | 1.70 s | 0.480 to 0.560 s, both feet | 1.200 |
 | `planted_b_elbow_drop` | Braced, in the air. Waits with the elbow raised at 0.45 s until the floor is near | 1.55 s | floor at 0.630 s, left elbow | 0.900 |
 
 - **Only the dropkick may lift the player.** Its file has a track of its own for the way (`Coord`). All others have `MOVE_VERTICAL` off.
-- **An enemy in the way shortens the way up to the hit** (`special/SpecialPaths`), so that the foot arrives at him and not behind him. The slide's kick is the exception: the player flies through the place where the enemy stood.
+- **An enemy in the way shortens the way up to the hit** (`special/SpecialPaths`), so that the foot arrives at him and not behind him. The slide's kick and Guard Crash are the exceptions: the player goes through the place where the enemy stood, and the enemy is thrown or carried ahead of him.
+- **`planted_b_dropkick` is in the files and unused:** the version before `_follow`, with the same times. The author has not picked between the two yet; `_follow` is the default for his test. When he has, the other file goes.
 - **To swap a clip**, replace the file and check the row in `SorcerySpecials` against it. The two clips of the lift have to stay equally long.
 
 ### Previews
