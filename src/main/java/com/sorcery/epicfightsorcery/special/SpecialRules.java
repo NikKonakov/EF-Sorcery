@@ -72,8 +72,14 @@ public final class SpecialRules {
 
     /**
      * May a special follow the clip the player is in? From Rhythm on it flows out of a punch, as
-     * soon as the next punch could start. Before that the punch has to be played out: the pause
-     * the build plan asks for (block 3).
+     * soon as the punch's hit window has closed: Epic Fight lets a skill in from that moment, a
+     * little before the next punch could start. Before Rhythm the punch has to be played out:
+     * the pause the build plan asks for (block 3).
+     * <p>
+     * Known gap, Dec 23: the short recoil of a block or a parry is an action clip too, and it
+     * plays longer than it locks punches. So before Rhythm a special cannot follow a parry until
+     * the whole recoil is over (a punch can, sooner), and from Rhythm on it can start inside the
+     * recoil's lock (a punch cannot). Roadmap question 125, plan row 3.5.
      *
      * @param inAction the player's clip is a punch, a dodge or another action that still plays
      */

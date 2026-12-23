@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.feat.Feats;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -101,10 +102,17 @@ public final class CeGuard {
      * above has already happened, so the block that earns the feat is never paid by the Focus.
      * A parry comes here too, with nothing paid: it is a block of its first moment, so a parried
      * hit that is big enough earns the feat as well.
+     * <p>
+     * The raised forearms of two special moves stop a blow as well and set the same result
+     * ({@code special/SpecialMoves}, roadmap question 120). That is no block of a guard: it earns
+     * nothing here, and the special writes its own line into the fight log.
      */
     private static void onDamageIncome(TakeDamageEvent.Income event, EventContext context) {
         if (event.getResult() != AttackResult.ResultType.BLOCKED
                 || !(event.getEntityPatch().getOriginal() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (event.getEntityPatch() instanceof ServerPlayerPatch playerPatch && SpecialMoves.shortBlockUp(playerPatch)) {
             return;
         }
         SorceryData data = SorceryPlayers.get(player);

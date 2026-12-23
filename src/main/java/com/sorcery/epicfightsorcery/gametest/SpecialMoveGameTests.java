@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -262,7 +263,8 @@ public final class SpecialMoveGameTests {
         boolean[] stopped = {false, true, true};
         play(patch, SpecialMove.RETURN_BLOW, time -> {
             if (time > 0.25 && time < 0.35) {
-                stopped[0] = isStopped(patch, front);
+                // The second blow is as heavy as the whole health bar: big enough for the CE Guard feat, had a guard stopped it.
+                stopped[0] = isStopped(patch, front) && isStopped(patch, front, player.getMaxHealth());
                 stopped[1] = isStopped(patch, back);
             } else if (time > 0.60 && time < 0.70) {
                 stopped[2] = isStopped(patch, front);
@@ -270,7 +272,9 @@ public final class SpecialMoveGameTests {
         });
         front.discard();
         back.discard();
+        boolean openedCeGuard = SorceryPlayers.get(player).hasCeStep(CeStep.CE_GUARD);
         SorceryPlayers.get(player).reset();
+        helper.assertTrue(!openedCeGuard, "a blow stopped by a special's forearms opened CE Guard, which only a guard's block may");
         helper.assertTrue(stopped[0], "a blow from the front came through the raised forearms");
         helper.assertTrue(!stopped[1], "a blow from behind was stopped");
         helper.assertTrue(!stopped[2], "a blow was stopped with the arms down");
@@ -279,8 +283,12 @@ public final class SpecialMoveGameTests {
 
     /** Asks Epic Fight's "damage is coming" hook, the place where a guard says no. */
     private static boolean isStopped(ServerPlayerPatch patch, Mob attacker) {
+        return isStopped(patch, attacker, 3.0F);
+    }
+
+    private static boolean isStopped(ServerPlayerPatch patch, Mob attacker, float damage) {
         var event = new yesman.epicfight.api.event.types.entity.TakeDamageEvent.Income(patch,
-            attacker.damageSources().mobAttack(attacker), 3.0F);
+            attacker.damageSources().mobAttack(attacker), damage);
         yesman.epicfight.api.event.EpicFightEventHooks.Entity.TAKE_DAMAGE_INCOME.postWithListener(event, patch.getEventListener());
         return event.isCanceled();
     }

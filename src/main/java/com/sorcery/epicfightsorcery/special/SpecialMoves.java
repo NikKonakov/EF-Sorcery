@@ -332,7 +332,7 @@ public final class SpecialMoves {
         }
         ServerPlayer player = patch.getOriginal();
         SpecialCast cast = castOf(player);
-        if (cast.part != SpecialCast.Part.MOVE || !cast.move.blocksAt(timeIn(patch, SorcerySpecials.of(cast.move)))) {
+        if (!shortBlockUp(patch)) {
             return;
         }
         DamageSource source = event.getDamageSource();
@@ -352,6 +352,17 @@ public final class SpecialMoves {
         }
         FightLog.add(player, cast.move.words() + " blocked " + attacker.getName().getString(),
             "Stopped with the raised forearms, at no cost.");
+    }
+
+    /**
+     * Server. True while a special of this player holds the forearms up. A blow from the front
+     * that is stopped in that moment was stopped by the special and not by a guard:
+     * {@code cemoves/CeGuard} asks this, so that such a blow earns no CE Guard feat and gets one
+     * line in the fight log, the special's.
+     */
+    public static boolean shortBlockUp(ServerPlayerPatch patch) {
+        SpecialCast cast = castOf(patch.getOriginal());
+        return cast.part == SpecialCast.Part.MOVE && cast.move.blocksAt(timeIn(patch, SorcerySpecials.of(cast.move)));
     }
 
     /** The same list as Epic Fight's plain guard. */

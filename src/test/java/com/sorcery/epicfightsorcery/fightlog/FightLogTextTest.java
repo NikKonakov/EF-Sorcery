@@ -27,6 +27,9 @@ class FightLogTextTest {
         assertEquals("Dash attack", FightLogText.moveName("divergent_fist_b_dash_follow"));
         // Not an air attack: "air" is only part of a word here.
         assertEquals("Dropkick", FightLogText.moveName("planted_b_dropkick"));
+        // The names the mod registers today: the second drawings of two specials.
+        assertEquals("Dropkick", FightLogText.moveName("planted_b_dropkick_follow"));
+        assertEquals("Slide kick", FightLogText.moveName("compact_b_slide_kick_follow"));
         assertEquals("Guard ram", FightLogText.moveName("divergent_fist_b_guard_ram"));
         assertEquals("Final blow", FightLogText.moveName("compact_b_final_blow"));
         assertEquals("Repair swing", FightLogText.moveName("repair_swing"));
