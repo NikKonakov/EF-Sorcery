@@ -51,7 +51,7 @@ Epic Fight can do part of this without the switch. In the Mods list open Epic Fi
 Gate 1, `mixin/client/LocalPlayerPatchMixin`:
 
 ```java
-@Inject(method = "canPlayAttackAnimation", at = @At("RETURN"), cancellable = true)
+@Inject(method = "canPlayAttackAnimation", at = @At("RETURN"), cancellable = true, require = 0)
 private void sorcery$digTheBlockUnderTheCrosshair(CallbackInfoReturnable<Boolean> callback) {
     if (callback.getReturnValue() && BattleDig.digsNow((LocalPlayerPatch) (Object) this)) {
         callback.setReturnValue(false);   // false = dig
@@ -80,27 +80,30 @@ Looked at and not taken:
 |---|---|
 | A mob stands in front of the block | Hits: the crosshair is on the mob |
 | A tap on a block | One stroke of digging, as in the plain game. No punch |
-| During a combo, a dodge or a stagger | Epic Fight's: the next hit, also when the crosshair slid onto the ground |
-| While guarding or holding a skill | Epic Fight's |
+| During a combo, a dodge or a stagger | Epic Fight's own answer: a weapon hits, also when the crosshair slid onto the ground |
+| While guarding or holding a skill | Epic Fight's own answer: a weapon hits |
 | Locked on a mob | Hits |
-| Focus is charging | Follows the crosshair, as without the switch |
+| Focus is charging | Follows the crosshair like any other click |
 | Third-person camera of Epic Fight | The block under the crosshair, when the character can reach it |
 | Creative mode | Breaks at once. A sword breaks nothing in creative, so it hits |
-| The weapon's special move (hold the left button) | Needs the crosshair off blocks |
+| The weapon's special move (hold the left button) | Needs the crosshair off blocks, unless locked on or in the middle of a combo |
 
-The first click of a fight is the one to watch: with the crosshair on the ground next to a mob it digs.
+Two things to know when testing:
+
+- **The first click of a fight:** with the crosshair on the ground next to a mob it digs.
+- **Bare hands and tools:** Epic Fight's own answer for them is "dig" on every block, also in the middle of a combo. A fist combo whose crosshair slides onto the ground digs with the switch on or off. The switch only turns hits into digging, never the other way.
 
 ## 5. What nobody has seen yet
 
 **No agent can start a game client. The checks prove the rule, the method's name and the server's half, not the click.**
 
-If the game stops while starting with `LocalPlayerPatchMixin` in the message, the mixin did not fit; delete its line in `epicfight_sorcery.mixins.json` to play on.
+The mixin has `require = 0`: if a later Epic Fight renames the method, the game still starts and only the switch stops working. `LocalPlayerPatchMixinTest` turns red when that happens to the version the mod builds with.
 
 One thing is Epic Fight's own and stays: in 21.17.3 gate 2 also works outside battle mode, so a sword does not break stone in mining mode either. Epic Fight fixed that on Dec 21 for its next version (its issue 2062).
 
 ## 6. Sources
 
-Read in Epic Fight's source, branch `1.21.1`, on Dec 23, 2026; the methods named here did not change between 21.17.3 and that day, apart from the fix named in section 5.
+Read in Epic Fight's source, branch `1.21.1`, on Dec 23, 2026; what is said here about them is the same in 21.17.3 and on that day, apart from the fix named in section 5.
 
 - [LocalPlayerPatch.java](https://github.com/Epic-Fight/epicfight/blob/1.21.1/src/main/java/yesman/epicfight/client/world/capabilites/entitypatch/player/LocalPlayerPatch.java): `canPlayAttackAnimation`
 - [ControlEngine.java](https://github.com/Epic-Fight/epicfight/blob/1.21.1/src/main/java/yesman/epicfight/client/events/engine/ControlEngine.java): `maybeAttack`, `shouldDisableVanillaAttack`, `epicfight$interactionKeyMappingTriggered`

@@ -15,7 +15,8 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
 
 /**
  * The mixin class of the mod's rules. (The only other one, {@code client/LocalPlayerPatchMixin},
- * belongs to a test switch.) It changes two answers of Epic Fight's {@code LivingEntityPatch}, the object Epic Fight keeps next to every living entity it animates.
+ * belongs to a test switch.) It changes two answers of Epic Fight's {@code LivingEntityPatch},
+ * the object Epic Fight keeps next to every living entity it animates.
  * <p>
  * A mixin is code that is woven into another mod's class when the game loads that class. It is
  * the last resort, used only where Epic Fight has no hook.

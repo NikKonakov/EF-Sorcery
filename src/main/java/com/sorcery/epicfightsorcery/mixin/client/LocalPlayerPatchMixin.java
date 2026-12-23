@@ -21,11 +21,13 @@ import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerP
  * The class it is woven into exists only on a game client, so {@code epicfight_sorcery.mixins.json}
  * lists it under {@code client}: a dedicated server never loads it. {@code remap = false}: the
  * target is a class of Epic Fight, not of Minecraft, so its names are never translated.
+ * {@code require = 0}: players have this mixin too, but not the switch. If an Epic Fight update
+ * renames the method, their game must start all the same.
  */
 @Mixin(value = LocalPlayerPatch.class, remap = false)
 public abstract class LocalPlayerPatchMixin {
 
-    @Inject(method = "canPlayAttackAnimation", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "canPlayAttackAnimation", at = @At("RETURN"), cancellable = true, require = 0)
     private void sorcery$digTheBlockUnderTheCrosshair(CallbackInfoReturnable<Boolean> callback) {
         // "this" is the Epic Fight patch the method was called on; the double cast is how a mixin says so.
         if (callback.getReturnValue() && BattleDig.digsNow((LocalPlayerPatch) (Object) this)) {

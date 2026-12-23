@@ -18,8 +18,9 @@ public final class BattleDigRules {
      *       under the crosshair is only in the way of it.</li>
      *   <li><b>Busy.</b> A punch, a dodge or a stagger is playing, or a guard or another held
      *       skill is up. During a combo the crosshair often slides off the mob onto the ground;
-     *       the next click must be the next hit, not a dig.</li>
+     *       with a weapon the next click must be the next hit, not a dig.</li>
      * </ul>
+     * "No" means "leave it to Epic Fight", which by itself digs with bare hands and tools.
      *
      * @param battleMode            the player is in Epic Fight's battle mode
      * @param lockedOn              the camera is locked on a target
