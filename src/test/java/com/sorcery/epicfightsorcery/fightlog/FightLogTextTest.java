@@ -22,6 +22,9 @@ class FightLogTextTest {
         assertEquals("Dash attack", FightLogText.moveName("compact_b_dash"));
         assertEquals("Air attack", FightLogText.moveName("planted_b_air"));
         assertEquals("Air attack", FightLogText.moveName("loose_b_airslash"));
+        // The second drawing of a hit.
+        assertEquals("Punch 4", FightLogText.moveName("divergent_fist_b_auto_4_follow"));
+        assertEquals("Dash attack", FightLogText.moveName("divergent_fist_b_dash_follow"));
         // Not an air attack: "air" is only part of a word here.
         assertEquals("Repair swing", FightLogText.moveName("repair_swing"));
         // A vanilla punch outside battle mode has no clip.

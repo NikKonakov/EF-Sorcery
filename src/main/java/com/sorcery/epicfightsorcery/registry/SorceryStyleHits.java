@@ -46,6 +46,10 @@ import yesman.epicfight.world.damagesource.StunType;
  * </ul>
  * Where each number comes from, and how far each hit reaches, is in {@code docs/animations.md}.
  * <p>
+ * A name that ends in {@code _follow} is a hit drawn a second time, so that the body goes with the
+ * blow (the author's request of 2026-12-23). The first version of Braced's third hit is still in the
+ * clip folder; to go back to it, take {@code _follow} out of its line.
+ * <p>
  * No clip lifts the player. Epic Fight switches that off for combo and sprint hits by itself;
  * for air hits it has to be done here (see {@link #air}).
  * <p>
@@ -133,10 +137,10 @@ public final class SorceryStyleHits {
             // Lead straight, rear straight to the body, lead hook, full step with a rear straight.
             builder.nextAccessor("biped/combat/divergent_fist_b_auto_1", clip -> combo(clip, 0.170F, 0.260F, 0.367F, LEFT_FIST)),
             builder.nextAccessor("biped/combat/divergent_fist_b_auto_2", clip -> combo(clip, 0.150F, 0.255F, 0.400F, RIGHT_FIST)),
-            builder.nextAccessor("biped/combat/divergent_fist_b_auto_3", clip -> combo(clip, 0.135F, 0.240F, 0.383F, LEFT_FIST)),
-            builder.nextAccessor("biped/combat/divergent_fist_b_auto_4", clip -> combo(clip, 0.200F, 0.330F, 0.383F, RIGHT_FIST))),
+            builder.nextAccessor("biped/combat/divergent_fist_b_auto_3_follow", clip -> combo(clip, 0.135F, 0.240F, 0.383F, LEFT_FIST)),
+            builder.nextAccessor("biped/combat/divergent_fist_b_auto_4_follow", clip -> combo(clip, 0.200F, 0.330F, 0.383F, RIGHT_FIST))),
             // The front leg brakes, the running mass goes into a lead straight.
-            builder.nextAccessor("biped/combat/divergent_fist_b_dash", clip -> sprint(clip, 0.270F, 0.390F, 0.560F, LEFT_FIST)),
+            builder.nextAccessor("biped/combat/divergent_fist_b_dash_follow", clip -> sprint(clip, 0.270F, 0.450F, 0.560F, LEFT_FIST)),
             // Arches back, then a straight downward.
             builder.nextAccessor("biped/combat/divergent_fist_b_air", clip -> air(clip, 0.275F, 0.370F, 0.600F, RIGHT_FIST))));
 
@@ -157,14 +161,15 @@ public final class SorceryStyleHits {
             // Body hook, wide sweep across the chest, rising forearm to the chin, a hop that falls into the fist.
             builder.nextAccessor("biped/combat/planted_b_auto_1", clip -> combo(clip, 0.350F, 0.440F, 0.583F, LEFT_FIST)),
             builder.nextAccessor("biped/combat/planted_b_auto_2", clip -> combo(clip, 0.267F, 0.357F, 0.500F, RIGHT_FIST)),
-            builder.nextAccessor("biped/combat/planted_b_auto_3", clip -> combo(clip, 0.300F, 0.400F, 0.517F, LEFT_FIST)),
+            builder.nextAccessor("biped/combat/planted_b_auto_3_follow", clip -> combo(clip, 0.300F, 0.400F, 0.517F, LEFT_FIST)),
             builder.nextAccessor("biped/combat/planted_b_auto_4", clip -> combo(clip, 0.415F, 0.500F, 0.750F, RIGHT_FIST))),
             // A ram with shoulder and elbow.
             builder.nextAccessor("biped/combat/planted_b_dash", clip -> sprint(clip, 0.280F, 0.400F, 0.600F, LEFT_ELBOW)),
             // A hammer with both fists side by side.
             builder.nextAccessor("biped/combat/planted_b_air", clip -> air(clip, 0.360F, 0.450F, 0.650F, BOTH_FISTS))));
 
-        // Folding, the files' "loose": hits once from an odd angle and is gone.
+        // Folding, the files' "loose": hits once from an odd angle and is gone. Stand-ins since 2026-12-23:
+        // the author wants this style's moves made new from scratch.
         HITS.put(FightingStyle.FOLDING, new Hits(List.of(
             // Whipped left hand, backhand out of a turn, a sole that pushes him a block away, a long low lunge.
             builder.nextAccessor("biped/combat/loose_b_auto_1", clip -> combo(clip, 0.230F, 0.310F, 0.417F, LEFT_FIST)),
