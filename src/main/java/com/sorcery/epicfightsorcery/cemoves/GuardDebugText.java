@@ -134,7 +134,7 @@ public final class GuardDebugText {
         return "Guard key pressed, but you cannot guard right now (in the air, stunned or busy).";
     }
 
-    /** A guard that was up longer than this before the hit was held on purpose, not raised for a parry. */
+    /** A hit that comes this long after the window closed met a guard held on purpose, not one raised for a parry. */
     private static final int NEAR_MISS_TICKS = 20;
 
     /**
