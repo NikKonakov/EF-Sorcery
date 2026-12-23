@@ -183,7 +183,7 @@ public final class SorceryStyleHits {
 
         // The first drawing of Braced's third hit, in no moveset. It plays by command, to compare. To go
         // back to it, let this name and the "_follow" one above change places.
-        builder.nextAccessor("biped/combat/planted_b_auto_3", clip -> combo(clip, 0.300F, 0.400F, 0.517F, LEFT_FIST));
+        builder.<ComboAttackAnimation>nextAccessor("biped/combat/planted_b_auto_3", clip -> combo(clip, 0.300F, 0.400F, 0.517F, LEFT_FIST));
     }
 
     /**
