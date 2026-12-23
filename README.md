@@ -197,7 +197,7 @@ An element can be drawn in several ways, and the player picks one. Call `look` o
 .look("plain", "ui.epicfight_sorcery.zone_timer.look.plain", 80, 12, PlainTimer::draw)
 ```
 
-On F7 the element then has two arrows at its top left, with the look's name and its place in the row beside them. The first look is the one a player sees who never chose. The choice is saved with the place and the size, which all looks of an element share. The first word is the look's id: it is what is saved, so it never changes; a look that is taken out of the mod falls back to the first one. The size can depend on the screen here too: `screen -> new UiSize(...)`.
+On F7 the element then has two arrows at its top left, with the look's name and its place in the row beside them. The first look is the one a player sees who never chose. Every look keeps the place the player drags it to, and the size in percent is one for all. A look that belongs somewhere else on the screen than the others names its own usual place: `.look(id, name, size, UiPlace.middle(0.5F), painter)`. The first word is the look's id: it is what is saved, so it never changes; a look that is taken out of the mod falls back to the first one. The size can depend on the screen here too: `screen -> new UiSize(...)`.
 
 ### Windows
 

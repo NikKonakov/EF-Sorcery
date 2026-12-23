@@ -105,6 +105,19 @@ class ArrangeLayoutTest {
     }
 
     @Test
+    void theArrowsOverTheEnergyDisplayAreFreeWhereTheScreenIsHighEnough() {
+        // 1920x1080 at the interface size the game picks there, and at the next smaller one.
+        for (int[] screen : new int[][] {{480, 270}, {640, 360}}) {
+            ArrangeLayout list = ArrangeLayout.of(screen[0], screen[1], null, null, 4, false);
+            HudBox display = new HudBox(20, screen[1] - 44, 124, 43);
+            LookStrip strip = LookStrip.of(display, 90, new UiSize(screen[0], screen[1]));
+            assertFalse(list.covers(new HudBox(strip.x(), strip.y(), strip.width(), LookStrip.HEIGHT)), "at " + screen[0]);
+        }
+        // With more rows than fit above the display the window starts at the top.
+        assertEquals(0, ArrangeLayout.of(480, 270, null, null, 20, false).y());
+    }
+
+    @Test
     void aSmallScreenShowsFewerRowsAndTheWheelReachesTheRest() {
         ArrangeLayout small = ArrangeLayout.of(320, 240, null, null, 20, false);
         assertTrue(small.rows() >= 4 && small.rows() < 20, "rows " + small.rows());

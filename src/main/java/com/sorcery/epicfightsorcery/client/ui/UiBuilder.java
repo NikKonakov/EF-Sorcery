@@ -166,10 +166,18 @@ public final class UiBuilder {
      * @param how      how it is drawn
      */
     public UiBuilder look(String lookId, String nameKey, Function<UiSize, UiSize> onScreen, Painter how) {
+        return this.look(lookId, nameKey, onScreen, null, how);
+    }
+
+    /**
+     * The same for a look with a usual place of its own, for one that belongs somewhere else on
+     * the screen than the others. {@link #place} is still needed: it is where the others stand.
+     */
+    public UiBuilder look(String lookId, String nameKey, Function<UiSize, UiSize> onScreen, UiPlace usually, Painter how) {
         if (lookId == null || !ID.matcher(lookId).matches()) {
             throw new IllegalArgumentException("the id of a look is small letters, digits and _, not \"" + lookId + "\"");
         }
-        this.looks.add(new UiLook(lookId, nameKey, onScreen, how));
+        this.looks.add(new UiLook(lookId, nameKey, onScreen, usually, how));
         return this;
     }
 

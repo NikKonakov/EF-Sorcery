@@ -25,7 +25,8 @@ import org.slf4j.Logger;
  * move a part another mod lies on). They are kept in the file
  * {@code config/epicfight_sorcery-hud-places.txt} on the player's own computer, so they are the
  * same in every world and on every server, and still there when the game is started again.
- * {@link HudSpots} has the arithmetic and the file's format.
+ * {@link HudSpots} has the arithmetic and the file's format. A part with several looks has a place
+ * for each of them, kept under {@link HudSpots#placeId}; {@link UiElement} asks for the right one.
  * <p>
  * Client only, and only ever used from the thread that draws.
  */
@@ -184,13 +185,13 @@ public final class HudPositions {
 
     /** True when the player changed anything about this part: its place, its size, its look, hidden, short or minimized. */
     public static boolean isChanged(String id) {
-        return spots().containsKey(id) || sized.containsKey(id) || hidden.contains(id) || shortView.contains(id)
+        return spots().keySet().stream().anyMatch(place -> HudSpots.isPlaceOf(place, id)) || sized.containsKey(id) || hidden.contains(id) || shortView.contains(id)
             || minimized.contains(id) || looks.containsKey(id);
     }
 
-    /** One part goes back to how it is when nobody changed it. Not written to the file yet. */
+    /** One part goes back to how it is when nobody changed it, with all its looks. Not written to the file yet. */
     public static void reset(String id) {
-        spots().remove(id);
+        spots().keySet().removeIf(place -> HudSpots.isPlaceOf(place, id));
         sized.remove(id);
         hidden.remove(id);
         shortView.remove(id);

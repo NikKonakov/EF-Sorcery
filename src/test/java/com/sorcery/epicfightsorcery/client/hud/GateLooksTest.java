@@ -1,0 +1,197 @@
+package com.sorcery.epicfightsorcery.client.hud;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.sorcery.epicfightsorcery.client.ui.UiSize;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.Test;
+
+/** The gates: their sizes, their picture, and what is painted over it, without a game window. */
+class GateLooksTest {
+
+    private static final FocusBlows.Share HALF = new FocusBlows.Share(0.0F, 0.5F);
+    /** Echo with 80%: one of two blows is ready. */
+    private static final FocusBlows ONE_OF_TWO = new FocusBlows(2, 0.5F, 1, HALF, HALF, 4.5F);
+
+    private static EnergyStatus status(float focus, FocusBlows blows, EnergyMotion.Now motion, boolean calm) {
+        return new EnergyStatus(57.0F, 100.0F, 30.0F, focus, blows, motion, 1234L, calm);
+    }
+
+    private static EnergyStatus still(float focus, FocusBlows blows) {
+        return status(focus, blows, new EnergyMotion.Now(false, false, focus, 1.0F), false);
+    }
+
+    // ---------------------------------------------------------------
+    // Sizes
+    // ---------------------------------------------------------------
+
+    @Test
+    void aGateIsNeverWiderThanTheRoomBesideTheHotbar() {
+        for (int gui = 200; gui <= 1000; gui++) {
+            for (boolean offhand : new boolean[] {false, true}) {
+                int room = CeHudLayout.room(gui, offhand);
+                for (UiSize size : List.of(GateLooks.lowSizeFor(room),
+                        GateLooks.sizeFor(room, GateLooks.ROUND_WIDTH, GateLooks.ROUND_WIDTH),
+                        GateLooks.sizeFor(room, GateLooks.WIDE_SMALLEST, GateLooks.WIDE_LARGEST))) {
+                    assertTrue(size.width() == 0 || size.width() <= room, size + " in " + room);
+                }
+            }
+        }
+    }
+
+    @Test
+    void theUsualScreensShowTheShapeThePlayerChose() {
+        // 1920x1080 at the interface size the game picks (4), and the small window the game starts in.
+        for (int gui : new int[] {480, 427}) {
+            int room = CeHudLayout.room(gui, false);
+            assertEquals(new UiSize(GateLooks.ROUND_WIDTH, GateLooks.GATE_HEIGHT),
+                GateLooks.sizeFor(room, GateLooks.ROUND_WIDTH, GateLooks.ROUND_WIDTH));
+            assertEquals(GateLooks.GATE_HEIGHT, GateLooks.sizeFor(room, GateLooks.WIDE_SMALLEST, GateLooks.WIDE_LARGEST).height());
+        }
+        // The narrowest screen of the game: the low gate stands in, and beside the offhand slot its two numbers.
+        assertEquals(GateLooks.LOW_HEIGHT, GateLooks.sizeFor(CeHudLayout.room(320, false), 106, 106).height());
+        assertTrue(GateLooks.lowSizeFor(CeHudLayout.room(320, false)).width() >= GateLooks.LOW_SMALLEST);
+        assertTrue(GateLooks.lowSizeFor(CeHudLayout.room(320, true)).width() > 0);
+        assertEquals(0, GateLooks.lowSizeFor(10).width());
+    }
+
+    // ---------------------------------------------------------------
+    // The picture
+    // ---------------------------------------------------------------
+
+    @Test
+    void everyPartLiesInThePictureAndHasADrawing() throws IOException {
+        BufferedImage picture;
+        try (InputStream in = GateLooksTest.class.getResourceAsStream("/assets/epicfight_sorcery/textures/gui/hud/gates.png")) {
+            assertNotNull(in, "gates.png is missing");
+            picture = ImageIO.read(in);
+        }
+        assertEquals(GateArt.PICTURE_WIDTH, picture.getWidth());
+        assertEquals(GateArt.PICTURE_HEIGHT, picture.getHeight());
+
+        everyDrawing(picture, 1, GateArt.WIDE, GateArt.WIDE_ARCH_LIT, GateArt.ROUND, GateArt.ROUND_WINDOW_LIT,
+            GateArt.LOW_LEFT, GateArt.LOW_RIGHT, GateArt.LOW_MIDDLE, GateArt.CHARM, GateArt.CHARM_SMALL, GateArt.ENERGY,
+            GateArt.FOCUS_HIGH, GateArt.FOCUS_LOW);
+        everyDrawing(picture, GateArt.EYE_FLASH + 1, GateArt.EYE);
+        everyDrawing(picture, GateArt.KEYSTONE_FLASH + 1, GateArt.KEYSTONE);
+        everyDrawing(picture, 2, GateArt.SPARK);
+        everyDrawing(picture, GateArt.SLASH + 1, GateArt.DIGIT);
+        // The three states of the Focus stand below each other.
+        for (GateArt fill : List.of(GateArt.FOCUS_HIGH, GateArt.FOCUS_LOW)) {
+            for (int state = 0; state <= GateArt.FOCUS_NEXT; state++) {
+                assertTrue(drawn(picture, fill.u(), fill.v() + state * fill.height(), fill.width(), fill.height()) == fill.width() * fill.height());
+            }
+        }
+        // A fill has to be as long as the longest bar it is cut from: the low gate's.
+        assertTrue(GateArt.FOCUS_LOW.width() >= GateLooks.LOW_LARGEST - 13);
+    }
+
+    private static void everyDrawing(BufferedImage picture, int count, GateArt... parts) {
+        for (GateArt part : parts) {
+            for (int number = 0; number < count; number++) {
+                assertTrue(drawn(picture, part.u() + number * part.width(), part.v(), part.width(), part.height()) > 0,
+                    part + ", drawing " + number + " is empty");
+            }
+        }
+    }
+
+    private static int drawn(BufferedImage picture, int left, int top, int width, int height) {
+        int count = 0;
+        for (int y = top; y < top + height; y++) {
+            for (int x = left; x < left + width; x++) {
+                count += picture.getRGB(x, y) >>> 24 == 0 ? 0 : 1;
+            }
+        }
+        return count;
+    }
+
+    // ---------------------------------------------------------------
+    // The ring
+    // ---------------------------------------------------------------
+
+    /** The ring's color halfway through its band, at a turn of 0 to 1 clockwise from the top. */
+    private static int at(int[] pixels, double turn, double distance) {
+        int x = (int) Math.floor(FocusRing.SIZE / 2.0 + Math.sin(turn * 2 * Math.PI) * distance);
+        int y = (int) Math.floor(FocusRing.SIZE / 2.0 - Math.cos(turn * 2 * Math.PI) * distance);
+        return pixels[y * FocusRing.SIZE + x];
+    }
+
+    @Test
+    void theRingShowsWhatIsReadyAndWhatIsNot() {
+        int[] pixels = FocusRing.pixels(still(0.8F, ONE_OF_TWO));
+        int next = at(pixels, 0.25, 12.7);
+        int notYet = at(pixels, 0.65, 12.7);
+        assertEquals(0xFF51DBF8, next);
+        assertTrue(notYet == 0xFF0C295E || notYet == 0xFF174798, Integer.toHexString(notYet));
+        assertEquals(0, at(pixels, 0.9, 12.7), "the empty part shows the track of the picture");
+        // The golden line runs along the ready half only.
+        assertEquals(GateArt.GOLD, at(pixels, 0.25, 16.5));
+        assertEquals(0, at(pixels, 0.75, 16.5));
+        // Cords at the top and halfway.
+        assertEquals(GateArt.CORD_LIGHT, at(pixels, 0.5, 12.7));
+    }
+
+    @Test
+    void anEmptyRingPaintsOnlyItsMark() {
+        for (int color : FocusRing.pixels(still(0.0F, new FocusBlows(1, 0.9F, 0, null, null, 0.0F)))) {
+            assertTrue(color == 0 || color == GateArt.CORD_LIGHT || color == GateArt.CORD_DARK, Integer.toHexString(color));
+        }
+    }
+
+    @Test
+    void nothingTurnsWhiteForAPlayerWhoWantsNoFlashes() {
+        EnergyMotion.Now blow = new EnergyMotion.Now(false, true, 1.0F, 0.0F);
+        assertTrue(contains(FocusRing.pixels(status(0.5F, ONE_OF_TWO, blow, false)), GateArt.WHITE));
+        assertTrue(!contains(FocusRing.pixels(status(0.5F, ONE_OF_TWO, blow, true)), GateArt.WHITE));
+    }
+
+    private static boolean contains(int[] pixels, int color) {
+        for (int pixel : pixels) {
+            if (pixel == color) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // ---------------------------------------------------------------
+    // The bars
+    // ---------------------------------------------------------------
+
+    @Test
+    void whatLiesOverTheFocusBarStaysWithItsRows() {
+        for (int width = 42; width <= 85; width++) {
+            for (float focus : new float[] {0.0F, 0.01F, 0.5F, 0.99F, 1.0F}) {
+                int bar = width;
+                GateBars.overFocus((x0, y0, x1, y1, color) -> assertTrue(
+                    x0 >= 9 && x1 <= 10 + bar && y0 >= 19 && y1 <= 33 && x0 < x1 && y0 < y1,
+                    x0 + "," + y0 + " to " + x1 + "," + y1 + " on a bar of " + bar), 10, 20, bar, 10, still(focus, ONE_OF_TWO));
+            }
+        }
+    }
+
+    @Test
+    void lagHasItsMarkAtNinetyPercent() {
+        assertEquals(63, GateBars.markColumns(new FocusBlows(1, 0.9F, 0, null, null, 0.0F), 70)[0]);
+        assertEquals(0, GateBars.markColumns(FocusBlows.NONE, 70).length);
+    }
+
+    @Test
+    void theFireStandsOnTheFillAndNeverTallerThanItsRoom() {
+        assertEquals(0, GateBars.flameHeights(0, 1.0F, true).length);
+        int highest = 0;
+        for (int step = 0; step < 400; step++) {
+            for (int height : GateBars.flameHeights(40, step * 0.05F, step % 2 == 0)) {
+                assertTrue(height >= 0 && height <= GateBars.TALLEST_FLAME, "height " + height);
+                highest = Math.max(highest, height);
+            }
+        }
+        assertTrue(highest >= 4, "the fire is too low to be seen: " + highest);
+    }
+}

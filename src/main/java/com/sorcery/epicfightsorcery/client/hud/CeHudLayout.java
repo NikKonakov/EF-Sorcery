@@ -49,11 +49,16 @@ public final class CeHudLayout {
      *                          a right-handed player with an item in the offhand
      */
     public static int width(int guiWidth, boolean offhandSlotOnLeft) {
-        int available = rightEdge(guiWidth, offhandSlotOnLeft) - SCREEN_MARGIN;
+        int available = room(guiWidth, offhandSlotOnLeft);
         if (available < MIN_WIDTH) {
             return 0;
         }
         return Math.min(MAX_WIDTH, available);
+    }
+
+    /** How wide a look of the energy display can be at most between the edge of the screen and the hotbar; may be negative. */
+    static int room(int guiWidth, boolean offhandSlotOnLeft) {
+        return rightEdge(guiWidth, offhandSlotOnLeft) - SCREEN_MARGIN;
     }
 
     /** The left edge of both bars. */
@@ -62,18 +67,13 @@ public final class CeHudLayout {
     }
 
     /** Where the bars end on the right: a gap away from the hotbar, or from the offhand slot. */
-    private static int rightEdge(int guiWidth, boolean offhandSlotOnLeft) {
+    static int rightEdge(int guiWidth, boolean offhandSlotOnLeft) {
         return guiWidth / 2 - HOTBAR_HALF_WIDTH - GAP - (offhandSlotOnLeft ? OFFHAND_SLOT_WIDTH : 0);
     }
 
-    /** The top edge of the upper bar, the cursed energy. */
-    public static int cursedEnergyY(int guiHeight) {
-        return focusY(guiHeight) - BAR_HEIGHT;
-    }
-
-    /** The top edge of the lower bar, the Focus. Its bottom stands one pixel above the bottom of the screen. */
-    public static int focusY(int guiHeight) {
-        return guiHeight - 1 - BAR_HEIGHT;
+    /** Where every look ends at the bottom: one pixel above the bottom of the screen. */
+    static int bottomEdge(int guiHeight) {
+        return guiHeight - 1;
     }
 
     /**

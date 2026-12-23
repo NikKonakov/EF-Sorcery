@@ -314,6 +314,19 @@ class HudSpotsTest {
     }
 
     @Test
+    void thePlaceOfALookIsALineOfItsOwn() {
+        Map<String, HudSpots.Spot> places = new LinkedHashMap<>();
+        places.put(HudSpots.BARS, new HudSpots.Spot(0.25F, 0.5F, false, true));
+        places.put(HudSpots.placeId(HudSpots.BARS, "plain"), new HudSpots.Spot(0.5F, 0.0F, true, false));
+        String text = HudSpots.write(places);
+        assertTrue(text.contains("bars@plain = right"), text);
+        assertEquals(places, HudSpots.parse(text));
+        assertTrue(HudSpots.isPlaceOf("bars@plain", "bars"));
+        assertTrue(HudSpots.isPlaceOf("bars", "bars"));
+        assertFalse(HudSpots.isPlaceOf("bars_2@plain", "bars"));
+    }
+
+    @Test
     void aLineOfALookThatCannotBeReadIsSkipped() {
         assertTrue(HudSpots.parseLooks(null).isEmpty());
         assertTrue(HudSpots.parseLooks("").isEmpty());

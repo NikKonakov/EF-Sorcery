@@ -1,0 +1,107 @@
+package com.sorcery.epicfightsorcery.client.hud;
+
+import com.sorcery.epicfightsorcery.ce.CeModel;
+import com.sorcery.epicfightsorcery.ce.CeTuning;
+import com.sorcery.epicfightsorcery.ce.WeaponTuning;
+import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
+import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
+
+/**
+ * What the blows of a Sorcerer would do with the Focus as it is now, for the energy display. It
+ * asks the same rules the server uses for a real hit, so the display cannot promise something else.
+ *
+ * @param parts      the equal parts of a full Focus; a bare fist spends one of them per punch
+ * @param firesFrom  how full the Focus has to be for the first blow, 0 to 1. It is below 1 at Lag,
+ *                   although the punch then takes everything
+ * @param ready      how many blows the Focus pays for right now
+ * @param next       what the next blow takes, or null while none is ready
+ * @param strongest  what the strongest blow the player has takes, or null while none is ready
+ * @param damage     the energy damage of that strongest blow, before the target's armor; 0 without one
+ */
+public record FocusBlows(int parts, float firesFrom, int ready, Share next, Share strongest, float damage) {
+
+    /** A piece of the Focus, from the empty end: 0 to 1. */
+    public record Share(float from, float to) {}
+
+    /** Nothing is known, or nothing can be done with the Focus. */
+    public static final FocusBlows NONE = new FocusBlows(1, 1.0F, 0, null, null, 0.0F);
+
+    /**
+     * Two amounts this close count as equal, as in {@code DivergentFistRules}: a third taken from
+     * a full Focus leaves a hair less than two thirds.
+     */
+    private static final float ROUNDING = 0.0005F;
+
+    /**
+     * Bare hands: Divergent Fist at a step of the style ladder.
+     * <p>
+     * The strongest blow is the punch itself for now. The charged specials of the build plan
+     * (block 3) will spend the whole Focus; when they are in the game, {@code strongest} and
+     * {@code damage} become theirs from Rhythm on.
+     *
+     * @param focus     the Focus now, 0 to 1
+     * @param strength  {@code CeModel.armorStrength} of the player
+     * @param modifiers the numbers of the fighting style in use
+     */
+    public static FocusBlows ofFists(StyleStep step, float focus, float strength, FightingStyleRules.Modifiers modifiers,
+                                     DivergentFistRules.Tuning tuning) {
+        int parts = StyleLadderRules.impacts(step, tuning.ladder());
+        float firesFrom = DivergentFistRules.focusNeeded(step, tuning);
+        DivergentFistRules.Plan punch = DivergentFistRules.planHit(step, focus, true, true, false, tuning);
+        if (!punch.fires()) {
+            return new FocusBlows(parts, firesFrom, 0, null, null, 0.0F);
+        }
+        int ready = Math.max(1, Math.min(parts, (int) ((focus + ROUNDING) * parts)));
+        // Marked as a whole part, although a punch takes its price from the top of the fill: what
+        // the player counts are parts, and after the punch exactly this one is no longer ready.
+        Share next = parts == 1 ? new Share(0.0F, Math.min(1.0F, focus)) : new Share((ready - 1.0F) / parts, (float) ready / parts);
+        float damage = FightingStyleRules.impactDamage(
+            DivergentFistRules.impactDamage(step, punch.focusSpent(), strength, tuning), modifiers);
+        return new FocusBlows(parts, firesFrom, ready, next, next, damage);
+    }
+
+    /**
+     * A weapon: the next hit takes everything that is in the Focus, however little, and hits
+     * harder for it.
+     *
+     * @param carrier what {@code FocusCharge.carrierOf} says about the weapon
+     */
+    public static FocusBlows ofWeapon(float focus, float cursedEnergy, float strength, CeModel.Carrier carrier,
+                                      CeTuning tuning, WeaponTuning weapon) {
+        if (!(focus > 0.0F)) {
+            return new FocusBlows(1, 0.0F, 0, null, null, 0.0F);
+        }
+        Share all = new Share(0.0F, Math.min(1.0F, focus));
+        float damage = CeModel.chargedHit(focus, cursedEnergy, strength, carrier, tuning, weapon).extraDamage();
+        return new FocusBlows(1, 0.0F, 1, all, all, damage);
+    }
+
+    /**
+     * Where the marks on the Focus belong, 0 to 1, from the empty end: between the parts, and for
+     * an undivided Focus at the point the punch fires from.
+     */
+    public float[] marks() {
+        if (this.parts == 1) {
+            return this.firesFrom > 0.0F && this.firesFrom < 1.0F ? new float[] {this.firesFrom} : new float[0];
+        }
+        float[] marks = new float[this.parts - 1];
+        for (int mark = 1; mark < this.parts; mark++) {
+            marks[mark - 1] = (float) mark / this.parts;
+        }
+        return marks;
+    }
+
+    /** The damage as the display writes it: "6", "4.5", and from 10 on whole numbers only; "-" while no blow is ready. */
+    public String damageText() {
+        if (this.strongest == null) {
+            return "-";
+        }
+        int tenths = Math.round(this.damage * 10.0F);
+        if (tenths >= 100 || tenths % 10 == 0) {
+            return Integer.toString(Math.round(this.damage));
+        }
+        return tenths / 10 + "." + tenths % 10;
+    }
+}

@@ -77,12 +77,24 @@ public final class UiElement {
         HudPositions.save();
     }
 
+    /** The look it has now, or null for an element with one drawing only. */
+    private UiLook look() {
+        return this.made.looks.isEmpty() ? null : this.made.looks.get(this.lookIndex());
+    }
+
     private Function<UiSize, UiSize> designedSize() {
-        return this.made.looks.isEmpty() ? this.made.designedSize : this.made.looks.get(this.lookIndex()).designedSize();
+        UiLook look = this.look();
+        return look == null ? this.made.designedSize : look.designedSize();
     }
 
     private UiBuilder.Painter painter() {
-        return this.made.looks.isEmpty() ? this.made.painter : this.made.looks.get(this.lookIndex()).painter();
+        UiLook look = this.look();
+        return look == null ? this.made.painter : look.painter();
+    }
+
+    private UiPlace usualPlace() {
+        UiLook look = this.look();
+        return look == null || look.usualPlace() == null ? this.made.usualPlace : look.usualPlace();
     }
 
     /** True when it has a title bar with buttons, see {@link UiBuilder#window}. */
@@ -156,6 +168,36 @@ public final class UiElement {
             : new WindowFrame(box, barScale(), this.isMinimized(), this.windowButtons());
     }
 
+    /** What a place the player gives it is saved under. Each look has its own. */
+    private String placeId() {
+        UiLook look = this.look();
+        return look == null ? this.id() : HudSpots.placeId(this.id(), look.id());
+    }
+
+    /**
+     * What its place is read from. That is the look's own, once the player moved this look; until
+     * then a place from before the element had looks still counts, but not for a look that
+     * belongs somewhere else.
+     */
+    private String readPlaceId() {
+        UiLook look = this.look();
+        String own = this.placeId();
+        return look == null || look.usualPlace() != null || HudPositions.isMoved(own) ? own : this.id();
+    }
+
+    /** True when the player moved it, in the look it has now. */
+    boolean isMoved() {
+        return HudPositions.isMoved(this.readPlaceId());
+    }
+
+    /** Puts its top left corner at these pixels, pulled back onto the screen if needed. Not written to the file yet. */
+    void moveTo(int left, int top, UiSize screen) {
+        HudBox box = this.box(screen);
+        if (box != null) {
+            HudPositions.moveTo(this.placeId(), left, top, screen.width(), screen.height(), box.width(), box.height());
+        }
+    }
+
     /** Where it is and how large, or null while it has nothing to draw on this screen. */
     public HudBox box(UiSize screen) {
         if (this.made.wholeScreen) {
@@ -170,11 +212,12 @@ public final class UiElement {
             drawn = WindowFrame.outer(drawn, barScale(), Minecraft.getInstance().font.width(this.name()),
                 this.windowButtons().size(), this.isMinimized());
         }
-        UiPlace.Corner usual = this.made.usualPlace.on(screen, drawn);
+        UiPlace.Corner usual = this.usualPlace().on(screen, drawn);
         // The player's place wins over the usual one, and neither is ever off the screen.
+        String place = this.readPlaceId();
         return new HudBox(
-            HudPositions.x(this.id(), usual.left(), screen.width(), drawn.width()),
-            HudPositions.y(this.id(), usual.top(), screen.height(), drawn.height()),
+            HudPositions.x(place, usual.left(), screen.width(), drawn.width()),
+            HudPositions.y(place, usual.top(), screen.height(), drawn.height()),
             drawn.width(), drawn.height());
     }
 
@@ -218,7 +261,7 @@ public final class UiElement {
         button.change(this.id());
         HudBox after = this.box(screen);
         if (before != null && after != null) {
-            HudPositions.keepTopRight(this.id(), before, after, screen);
+            HudPositions.keepTopRight(this.placeId(), before, after, screen);
         }
         HudPositions.save();
     }
@@ -246,7 +289,7 @@ public final class UiElement {
         if (minecraft.player == null || minecraft.options.hideGui || HudPositions.isHidden(this.id())) {
             return false;
         }
-        if (this.made.asideForF3 && minecraft.gui.getDebugOverlay().showDebugScreen() && !HudPositions.isMoved(this.id())) {
+        if (this.made.asideForF3 && minecraft.gui.getDebugOverlay().showDebugScreen() && !this.isMoved()) {
             return false;
         }
         return this.isListed() && this.made.shown.getAsBoolean();

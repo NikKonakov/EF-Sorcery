@@ -36,7 +36,9 @@ import java.util.regex.Pattern;
  * same day). Both are kept in the same file as {@code panel.hidden = true} and
  * {@code panel.short = true}; a part with no such line is shown, in its full view. A window
  * minimized to its title bar has {@code panel.minimized = true}. A part that can look in several
- * ways has {@code bars.look = } and the id of the look the player chose.
+ * ways has {@code bars.look = } and the id of the look the player chose, and a place for each
+ * look the player moved, {@code bars@plain = left 0.0125 top 0.2500}. A line {@code bars = } from
+ * before looks existed counts for every look that has no line of its own.
  */
 public final class HudSpots {
     private HudSpots() {}
@@ -73,6 +75,8 @@ public final class HudSpots {
     private static final String MINIMIZED_SUFFIX = ".minimized";
     /** The ending of a line that says which of its looks a part has: {@code bars.look = plain}. */
     private static final String LOOK_SUFFIX = ".look";
+    /** Between the id of a part and that of its look, in the line with the look's place. No id has this sign. */
+    private static final String AT_LOOK = "@";
     /** An id in the file: small letters, digits and "_". */
     private static final Pattern WORD = Pattern.compile("[a-z0-9_]+");
     private static final String TRUE = "true";
@@ -221,6 +225,16 @@ public final class HudSpots {
     // =====================================================================
     // The file
     // =====================================================================
+
+    /** What a look's place is kept under: {@code bars@plain}. */
+    static String placeId(String id, String lookId) {
+        return id + AT_LOOK + lookId;
+    }
+
+    /** True when a place is kept for this part, whichever of its looks it is for. */
+    static boolean isPlaceOf(String placeId, String id) {
+        return placeId.equals(id) || placeId.startsWith(id + AT_LOOK);
+    }
 
     /** The text of the file for these places and no sizes. */
     public static String write(Map<String, Spot> spots) {

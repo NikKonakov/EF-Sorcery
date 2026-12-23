@@ -139,7 +139,7 @@ class UiBuilderTest {
         assertEquals(new HudBox(576, 326, 60, 30), element.box(SCREEN));
         assertTrue(HudPositions.isChanged(ID));
 
-        // Place and size belong to the element, not to the look.
+        // The size belongs to the element, not to the look.
         HudPositions.setSize(ID, 1.5F);
         assertEquals(new HudBox(546, 311, 90, 45), element.box(SCREEN));
         HudPositions.setLook(ID, null);
@@ -149,6 +149,50 @@ class UiBuilderTest {
         HudPositions.reset(ID);
         assertEquals(0, element.lookIndex());
         assertFalse(HudPositions.isChanged(ID));
+    }
+
+    @Test
+    void eachLookHasAPlaceOfItsOwn() {
+        UiElement element = withLooks()
+            .look("ring", "e", screen -> new UiSize(80, 80), UiPlace.middle(0.5F), (graphics, size) -> { }).build();
+        // Dragged in one look, the others stay.
+        element.moveTo(10, 20, SCREEN);
+        assertEquals(new HudBox(10, 20, 100, 20), element.box(SCREEN));
+        assertTrue(element.isMoved());
+        HudPositions.setLook(ID, "low");
+        assertEquals(new HudBox(576, 326, 60, 30), element.box(SCREEN));
+        assertFalse(element.isMoved());
+        // A look can belong somewhere else.
+        HudPositions.setLook(ID, "ring");
+        assertEquals(new HudBox(280, 140, 80, 80), element.box(SCREEN));
+
+        // The button puts the whole element back, not only the look it has now.
+        element.moveTo(0, 0, SCREEN);
+        HudPositions.reset(ID);
+        assertFalse(HudPositions.isChanged(ID));
+        assertEquals(new HudBox(536, 336, 100, 20), element.box(SCREEN));
+    }
+
+    @Test
+    void aPlaceFromBeforeLooksExistedStillCounts() {
+        UiElement element = withLooks()
+            .look("ring", "e", screen -> new UiSize(80, 80), UiPlace.middle(0.5F), (graphics, size) -> { }).build();
+        HudPositions.moveTo(ID, 0, 100, 640, 360, 100, 20);
+        assertEquals(new HudBox(0, 100, 100, 20), element.box(SCREEN));
+        assertTrue(element.isMoved());
+        HudPositions.setLook(ID, "low");
+        assertEquals(0, element.box(SCREEN).x());
+        // The place of the bars says nothing about a ring round the crosshair.
+        HudPositions.setLook(ID, "ring");
+        assertEquals(new HudBox(280, 140, 80, 80), element.box(SCREEN));
+
+        // Moving one look leaves the old place to the others.
+        HudPositions.setLook(ID, "low");
+        element.moveTo(300, 200, SCREEN);
+        HudPositions.setLook(ID, null);
+        assertEquals(new HudBox(0, 100, 100, 20), element.box(SCREEN));
+        HudPositions.reset(ID);
+        assertFalse(element.isMoved());
     }
 
     @Test

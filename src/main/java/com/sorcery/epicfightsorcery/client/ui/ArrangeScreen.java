@@ -559,9 +559,8 @@ public final class ArrangeScreen extends Screen {
                 return true;
             }
             for (Row row : this.rows) {
-                HudBox box = row.element().id().equals(this.dragging) ? row.element().box(this.screen()) : null;
-                if (box != null) {
-                    HudPositions.moveTo(this.dragging, left, top, this.width, this.height, box.width(), box.height());
+                if (row.element().id().equals(this.dragging)) {
+                    row.element().moveTo(left, top, this.screen());
                 }
             }
             return true;

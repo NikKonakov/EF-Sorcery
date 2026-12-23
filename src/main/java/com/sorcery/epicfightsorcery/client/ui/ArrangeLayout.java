@@ -38,6 +38,12 @@ public record ArrangeLayout(int x, int y, int width, int rows, boolean folded) {
      * the player drags the window away.
      */
     static final int FREE_STRIP = 24;
+    /**
+     * Tunes how far above the bottom of the screen the open window tries to end while nobody
+     * dragged it: the energy display stands there, with the arrows for its looks over it. On a
+     * screen that is not high enough the window stands at the top.
+     */
+    static final int FREE_BOTTOM = 70;
 
     /**
      * Lays the list out.
@@ -53,7 +59,7 @@ public record ArrangeLayout(int x, int y, int width, int rows, boolean folded) {
         int rows = Math.max(1, Math.min(elements, room));
         int openHeight = HEADER + rows * ROW + FOOTER;
         int x = wantedX == null ? (screenWidth - width) / 2 : wantedX;
-        int y = wantedY == null ? (screenHeight - openHeight) / 2 : wantedY;
+        int y = wantedY == null ? Math.min((screenHeight - openHeight) / 2, screenHeight - FREE_BOTTOM - openHeight) : wantedY;
         int height = folded ? HEADER : openHeight;
         // Wholly on the screen: the same rule as for an element.
         return new ArrangeLayout(HudSpots.onScreen(x, screenWidth, width), HudSpots.onScreen(y, screenHeight, height),

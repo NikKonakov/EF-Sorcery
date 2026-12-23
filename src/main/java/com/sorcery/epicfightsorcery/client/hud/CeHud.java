@@ -16,16 +16,13 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 /**
- * The mod's part of the HUD: two labelled bars left of the hotbar (design doc section 11,
- * roadmap step 2.5, reworked after the author's review of milestone M2).
+ * The energy display left of the hotbar: the cursed energy a Sorcerer holds, and the Focus, the
+ * part already charged for the next hit (design doc section 11, roadmap step 2.5). Holding the
+ * Charge key moves cursed energy into the Focus, and a hit spends it. A Human has no display.
  * <p>
- * The upper bar is the cursed energy a Sorcerer holds, "CE 57/100". The lower bar is the Focus,
- * the part already charged for the next hit, "Focus 85%". Holding the Charge key moves cursed
- * energy from the upper bar into the lower one, and a hit empties the lower one. A small light
- * mark on the upper bar shows the reserve the pool creeps back to out of combat.
- * <p>
- * Both are drawn with plain rectangles and the game's own font, so the mod ships no texture for
- * them. A Human has neither bar.
+ * It is one element of the interface with several looks, and the player switches them on the F7
+ * screen. This class declares them and draws the plain one: two labelled bars, "CE 57/100" and
+ * "Focus 85%", made of rectangles and the game's own letters. The gates are in {@link GateLooks}.
  * <p>
  * The client only draws. The two amounts arrive in the player data's packet
  * ({@code SorceryPlayers.view}). The capacity and the reserve are server config values, which
@@ -52,23 +49,30 @@ public final class CeHud {
     private static final int TEXT_COLOR = 0xFFFFFFFF;
 
     /**
-     * Puts the bars into the interface as one block. {@link UiBuilder} makes it movable; its usual
-     * place is left of the hotbar ({@link CeHudLayout}). "Above the hotbar layer" means: drawn
-     * right after the hotbar, so the bars are part of the same picture and other mods can place
-     * theirs around them.
+     * Puts the display into the interface. {@link UiBuilder} makes it movable; its usual place is
+     * left of the hotbar ({@link CeHudLayout}). "Above the hotbar layer" means: drawn right after
+     * the hotbar, so it is part of the same picture and other mods can place theirs around it.
+     * <p>
+     * The looks stand here in the order the arrows go through them. A new one is one more line;
+     * it reads what it shows from {@link EnergyStatus}.
      */
     static void register() {
         UiBuilder.element("bars")
             .name("ui.epicfight_sorcery.bars")
             .about("ui.epicfight_sorcery.bars.about")
-            .size(CeHud::designedSize)
-            // The block keeps its right and bottom edges next to the hotbar whatever its size.
+            .look("gate_round", "ui.epicfight_sorcery.bars.look.gate_round",
+                screen -> GateLooks.sizeFor(room(screen), GateLooks.ROUND_WIDTH, GateLooks.ROUND_WIDTH), GateLooks::drawRound)
+            .look("gate_wide", "ui.epicfight_sorcery.bars.look.gate_wide",
+                screen -> GateLooks.sizeFor(room(screen), GateLooks.WIDE_SMALLEST, GateLooks.WIDE_LARGEST), GateLooks::drawWide)
+            .look("gate_low", "ui.epicfight_sorcery.bars.look.gate_low",
+                screen -> GateLooks.lowSizeFor(room(screen)), GateLooks::drawLow)
+            .look("plain", "ui.epicfight_sorcery.bars.look.plain", CeHud::plainSize, CeHud::drawPlain)
+            // Every look keeps its right and bottom edges next to the hotbar, whatever its size.
             .place((screen, element) -> new UiPlace.Corner(
-                CeHudLayout.x(screen.width(), offhandSlotOnLeft()) + designedSize(screen).width() - element.width(),
-                CeHudLayout.cursedEnergyY(screen.height()) + designedSize(screen).height() - element.height()))
+                CeHudLayout.rightEdge(screen.width(), offhandSlotOnLeft()) - element.width(),
+                CeHudLayout.bottomEdge(screen.height()) - element.height()))
             .shownWhen(CeHud::isShown)
             .above(VanillaGuiLayers.HOTBAR)
-            .draw(CeHud::draw)
             .register();
     }
 
@@ -78,8 +82,13 @@ public final class CeHud {
         return !player.isSpectator() && SorceryPlayers.view(player).isSorcerer();
     }
 
+    /** How wide a look can be on this screen without touching the hotbar or the offhand slot. */
+    private static int room(UiSize screen) {
+        return CeHudLayout.room(screen.width(), offhandSlotOnLeft());
+    }
+
     /** The width is 0, which means "not drawn", on a screen too narrow for the bars. */
-    private static UiSize designedSize(UiSize screen) {
+    private static UiSize plainSize(UiSize screen) {
         return new UiSize(CeHudLayout.width(screen.width(), offhandSlotOnLeft()), 2 * CeHudLayout.BAR_HEIGHT);
     }
 
@@ -92,8 +101,8 @@ public final class CeHud {
         return player != null && player.getMainArm() == HumanoidArm.RIGHT && !player.getOffhandItem().isEmpty();
     }
 
-    /** Draws the two bars from the block's own top left corner. */
-    private static void draw(GuiGraphics graphics, UiSize size) {
+    /** Draws the two plain bars from their own top left corner. */
+    private static void drawPlain(GuiGraphics graphics, UiSize size) {
         Minecraft minecraft = Minecraft.getInstance();
         SorceryView view = SorceryPlayers.view(minecraft.player);
         int width = size.width();
