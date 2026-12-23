@@ -1,0 +1,151 @@
+package com.sorcery.epicfightsorcery.special;
+
+import java.util.List;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import yesman.epicfight.api.animation.Keyframe;
+import yesman.epicfight.api.animation.TransformSheet;
+import yesman.epicfight.api.animation.property.AnimationProperty.PlaybackSpeedModifier;
+import yesman.epicfight.api.animation.property.MoveCoordFunctions;
+import yesman.epicfight.api.animation.property.MoveCoordFunctions.MoveCoordGetter;
+import yesman.epicfight.api.animation.property.MoveCoordFunctions.MoveCoordSetter;
+import yesman.epicfight.api.animation.types.ActionAnimation;
+import yesman.epicfight.api.utils.math.Vec3f;
+
+/**
+ * How the player travels through a special move. The player's own client moves the player, so
+ * most of this runs there; nothing here names a client class.
+ */
+public final class SpecialPaths {
+    private SpecialPaths() {}
+
+    /** Seconds of one game tick. */
+    private static final float TICK = 0.05F;
+
+    /** Someone this far to the side of the line is not in the way. */
+    private static final double CORRIDOR = 0.8;
+
+    /**
+     * Walks less of the way up to the hit when an enemy is nearer than the clip expects, so that
+     * the foot arrives at him and not behind him. What comes after the hit stays as drawn.
+     * <p>
+     * Epic Fight's own rule ({@code TRACE_TARGET_DISTANCE}) shortens the whole clip, the way after
+     * the hit included, and only for the enemy in the crosshair. For a slide that is wrong twice: it
+     * would stop short of an enemy it was going to reach, and slide through one nobody aimed at.
+     *
+     * @param hitTime  seconds in the clip when the limb arrives
+     * @param standOff blocks between the player and the enemy's middle at that moment
+     */
+    public static MoveCoordSetter shortenedUpTo(float hitTime, float standOff) {
+        return (self, patch, sheet) -> {
+            TransformSheet path = self.getCoord().copyAll();
+            if (!self.isLinkAnimation()) {
+                // In a loaded clip "forward" is minus z.
+                float way = -path.getInterpolatedTranslation(hitTime).z;
+                Vec3 start = patch.getAnimator().getVariables()
+                    .getOrDefault(ActionAnimation.BEGINNING_LOCATION, self.getRealAnimation());
+                double distance = distanceToFirst(patch.getOriginal(), start == null ? patch.getOriginal().position() : start,
+                    patch.getOriginal().getYRot(), way + standOff);
+                float share = SpecialRules.shareOfTheWay((float) distance, way, standOff);
+                if (share < 1.0F) {
+                    for (Keyframe key : path.getKeyframes()) {
+                        Vec3f at = key.transform().translation();
+                        at.z = key.time() <= hitTime ? at.z * share : at.z + way * (1.0F - share);
+                    }
+                }
+            }
+            sheet.readFrom(path);
+        };
+    }
+
+    /** Blocks along the line to the nearest living thing on it; infinite when nobody is there. */
+    private static double distanceToFirst(LivingEntity mover, Vec3 start, float yaw, double reach) {
+        Vec3 ahead = ahead(yaw);
+        AABB corridor = new AABB(start, start.add(ahead.scale(reach))).inflate(CORRIDOR, 0.0, CORRIDOR).expandTowards(0.0, 1.5, 0.0);
+        List<LivingEntity> there = mover.level().getEntitiesOfClass(LivingEntity.class, corridor,
+            other -> other != mover && other.isAlive() && other.isPickable());
+        double nearest = Double.POSITIVE_INFINITY;
+        for (LivingEntity other : there) {
+            Vec3 to = other.position().subtract(start);
+            double along = to.x * ahead.x + to.z * ahead.z;
+            double aside = Math.abs(to.x * ahead.z - to.z * ahead.x);
+            if (along > 0.0 && aside < CORRIDOR && along < nearest) {
+                nearest = along;
+            }
+        }
+        return nearest;
+    }
+
+    /** The horizontal direction of a yaw. */
+    static Vec3 ahead(float yaw) {
+        float radians = yaw * Mth.DEG_TO_RAD;
+        return new Vec3(-Mth.sin(radians), 0.0, Mth.cos(radians));
+    }
+
+    /**
+     * The way of the clip, but from {@code fromTime} on nobody slides over an edge: with no floor
+     * within {@code depth} blocks under the next step, the player stays where he is.
+     */
+    public static MoveCoordGetter stopsAtEdges(float fromTime, double depth) {
+        return (self, patch, sheet, prevElapsedTime, elapsedTime) -> {
+            Vec3f move = MoveCoordFunctions.MODEL_COORD.get(self, patch, sheet, prevElapsedTime, elapsedTime);
+            LivingEntity mover = patch.getOriginal();
+            if (elapsedTime >= fromTime && !self.isLinkAnimation()) {
+                AABB below = mover.getBoundingBox().move(move.x, 0.0, move.z).expandTowards(0.0, -depth, 0.0);
+                if (mover.level().noCollision(mover, below)) {
+                    move.x = 0.0F;
+                    move.z = 0.0F;
+                }
+            }
+            return move;
+        };
+    }
+
+    /**
+     * Holds the clip at one picture until the floor is near, then lets it go on, so that the elbow
+     * meets the floor at the clip's own moment, after a hop and after a fall of twenty blocks.
+     * The server and every client work it out for themselves from the same fall.
+     *
+     * @param holdAt  seconds in the clip where the pose waits
+     * @param landing seconds in the clip where the floor is met
+     */
+    public static PlaybackSpeedModifier waitsForTheFloor(float holdAt, float landing) {
+        return (self, patch, speed, prevElapsedTime, elapsedTime) -> {
+            // While Epic Fight works out the blend into the clip it calls this with time 0 and
+            // must not hear "stand still". Past the waiting picture the clip just plays.
+            if (self.isLinkAnimation() || prevElapsedTime + TICK <= holdAt || prevElapsedTime > holdAt + 0.001F) {
+                return 1.0F;
+            }
+            if (floorIsNear(patch.getOriginal(), landing - holdAt)) {
+                return 1.0F;
+            }
+            // The rest of the way to the waiting picture, and nothing once it is reached.
+            return Math.max(0.0F, (holdAt - prevElapsedTime) / TICK);
+        };
+    }
+
+    private static boolean floorIsNear(LivingEntity faller, float seconds) {
+        if (faller.onGround() || faller.isInWater() || faller.isInLava() || faller.onClimbable() || faller.isFallFlying()
+                || faller instanceof Player player && player.getAbilities().flying) {
+            return true;
+        }
+        // The game counts the fall on the server and on the player's own client. A client that
+        // watches somebody else only sees that he moves.
+        float speed = Math.max(SpecialRules.fallSpeed(faller.fallDistance), (float) (faller.yo - faller.getY()));
+        return SpecialRules.ticksToFloor((float) heightAboveFloor(faller, 16.0), speed) <= seconds / TICK;
+    }
+
+    /** Blocks between the feet and the floor or water below, at most {@code most}. */
+    static double heightAboveFloor(LivingEntity entity, double most) {
+        Vec3 feet = entity.position();
+        BlockHitResult floor = entity.level().clip(new ClipContext(feet.add(0.0, 0.1, 0.0), feet.subtract(0.0, most, 0.0),
+            ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, entity));
+        return floor.getType() == HitResult.Type.MISS ? most : Math.max(0.0, feet.y - floor.getLocation().y);
+    }
+}

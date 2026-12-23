@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -133,6 +134,15 @@ class SorceryConfigTest {
         keys.put("style.itadori.hitStopStrength", null);
         keys.put("style.todo.hitStopStrength", null);
         keys.put("style.mahito.hitStopStrength", null);
+        // The special moves of the fighting styles (build plan block 3). Not in the design doc; first
+        // guesses for the playtest. SpecialRulesTest holds the rule the damage numbers follow.
+        for (SpecialHit hit : SpecialHit.values()) {
+            keys.put("special." + hit.key() + ".damage", hit.defaultDamage());
+            keys.put("special." + hit.key() + ".pushBlocks", hit.defaultPush());
+        }
+        keys.put("special.waveRadius", null);
+        keys.put("special.elbowDamagePerBlock", null);
+        keys.put("special.elbowMostDamage", null);
         keys.put("ladder.control.sparkKills", 5);
         keys.put("ladder.control.combatMinutes", 60);
         keys.put("ladder.mastery.advancements", List.of("minecraft:nether/obtain_blaze_rod"));

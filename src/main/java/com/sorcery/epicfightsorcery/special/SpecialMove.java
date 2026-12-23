@@ -1,0 +1,56 @@
+package com.sorcery.epicfightsorcery.special;
+
+/**
+ * The special moves of the bare-hand fighting styles (build plan
+ * {@code docs/plans/divergent-fist-v0.1.md}, block 3; the author picked them on Dec 23). One key,
+ * Epic Fight's own key for a weapon's skill, starts all of them; which one comes depends on the
+ * style and on what the player is doing ({@link SpecialRules#pick}).
+ * <p>
+ * Plain Java without a Minecraft import, so the rules can be tested without the game.
+ */
+public enum SpecialMove {
+    /** Plain style, standing: a short block, then the answer in one breath. */
+    RETURN_BLOW("return_blow", 0.15F, 0.50F),
+    /** Plain style, running: covered by both forearms he rams the enemy and follows with a straight. */
+    GUARD_CRASH("guard_crash", 0.10F, 0.42F),
+    /** Step-in, standing: long wind-up, one lunge, one straight. */
+    FINAL_BLOW("final_blow", 0.0F, 0.0F),
+    /** Step-in, running: a slide. Whoever the sole touches gets a kick with both feet. */
+    SLIDE("slide", 0.0F, 0.0F),
+    /** Braced, standing: grabs, lifts and slams. With nobody to lift, both fists hit the floor instead. */
+    LIFT_SLAM("lift_slam", 0.0F, 0.0F),
+    /** Braced, running: both soles first. */
+    DROPKICK("dropkick", 0.0F, 0.0F),
+    /** Braced, in the air: falls on the enemy with the elbow. */
+    ELBOW_DROP("elbow_drop", 0.0F, 0.0F);
+
+    private final String id;
+    private final float blockFrom;
+    private final float blockUntil;
+
+    SpecialMove(String id, float blockFrom, float blockUntil) {
+        this.id = id;
+        this.blockFrom = blockFrom;
+        this.blockUntil = blockUntil;
+    }
+
+    /** The name in the fight log's file. */
+    public String id() {
+        return id;
+    }
+
+    /** The name a tester reads, for example "Return blow". */
+    public String words() {
+        String words = id.replace('_', ' ');
+        return Character.toUpperCase(words.charAt(0)) + words.substring(1);
+    }
+
+    /**
+     * True while the forearms are up in this move: a blow from the front is stopped then.
+     *
+     * @param clipSeconds how far the move's first clip has played
+     */
+    public boolean blocksAt(float clipSeconds) {
+        return clipSeconds >= blockFrom && clipSeconds < blockUntil;
+    }
+}

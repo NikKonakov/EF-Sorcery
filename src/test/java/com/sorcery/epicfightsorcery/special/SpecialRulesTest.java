@@ -1,0 +1,159 @@
+package com.sorcery.epicfightsorcery.special;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+/** The rules of the special moves, one rule per test. Plain arithmetic, no Minecraft needed. */
+class SpecialRulesTest {
+
+    private static final float CLOSE = 0.0001F;
+
+    @Test
+    void whatTheKeyGivesDependsOnStyleAndSituation() {
+        assertEquals(Optional.of(SpecialMove.RETURN_BLOW), SpecialRules.pick(FightingStyle.DIVERGENT, Situation.STANDING));
+        assertEquals(Optional.of(SpecialMove.GUARD_CRASH), SpecialRules.pick(FightingStyle.DIVERGENT, Situation.RUNNING));
+        assertEquals(Optional.empty(), SpecialRules.pick(FightingStyle.DIVERGENT, Situation.AIR));
+        assertEquals(Optional.of(SpecialMove.FINAL_BLOW), SpecialRules.pick(FightingStyle.STEP_IN, Situation.STANDING));
+        assertEquals(Optional.of(SpecialMove.SLIDE), SpecialRules.pick(FightingStyle.STEP_IN, Situation.RUNNING));
+        assertEquals(Optional.empty(), SpecialRules.pick(FightingStyle.STEP_IN, Situation.AIR));
+        assertEquals(Optional.of(SpecialMove.LIFT_SLAM), SpecialRules.pick(FightingStyle.BRACED, Situation.STANDING));
+        assertEquals(Optional.of(SpecialMove.DROPKICK), SpecialRules.pick(FightingStyle.BRACED, Situation.RUNNING));
+        assertEquals(Optional.of(SpecialMove.ELBOW_DROP), SpecialRules.pick(FightingStyle.BRACED, Situation.AIR));
+    }
+
+    @Test
+    void everyMoveBelongsToOneStyleAndMahitoHasNoneYet() {
+        Set<SpecialMove> given = EnumSet.noneOf(SpecialMove.class);
+        for (FightingStyle style : FightingStyle.values()) {
+            for (Situation situation : Situation.values()) {
+                SpecialRules.pick(style, situation).ifPresent(move -> assertTrue(given.add(move), move + " is given twice"));
+            }
+            assertEquals(Optional.empty(), SpecialRules.pick(style, Situation.NONE));
+        }
+        assertEquals(EnumSet.allOf(SpecialMove.class), given);
+        assertFalse(SpecialRules.hasSpecials(FightingStyle.FOLDING));
+        assertTrue(SpecialRules.hasSpecials(FightingStyle.DIVERGENT));
+    }
+
+    @Test
+    void aShortDoubleTapIsNotARun() {
+        assertEquals(Situation.STANDING, SpecialRules.situation(true, true, 0));
+        assertEquals(Situation.STANDING, SpecialRules.situation(true, true, SpecialRules.SPRINT_TICKS - 1));
+        assertEquals(Situation.RUNNING, SpecialRules.situation(true, true, SpecialRules.SPRINT_TICKS));
+        // Out of a sprinting jump it is the move for the air.
+        assertEquals(Situation.AIR, SpecialRules.situation(true, false, 40));
+        assertEquals(Situation.NONE, SpecialRules.situation(false, true, 40));
+    }
+
+    @Test
+    void onlyFromRhythmOnASpecialFlowsOutOfAPunch() {
+        assertFalse(SpecialRules.mayFollow(StyleStep.LAG, true));
+        assertFalse(SpecialRules.mayFollow(StyleStep.ECHO, true));
+        assertTrue(SpecialRules.mayFollow(StyleStep.RHYTHM, true));
+        assertTrue(SpecialRules.mayFollow(StyleStep.MASTERY, true));
+        // With no punch before it, every step may.
+        assertTrue(SpecialRules.mayFollow(StyleStep.LAG, false));
+    }
+
+    @Test
+    void theForearmsAreUpOnlyInTheTwoMovesOfThePlainStyle() {
+        assertFalse(SpecialMove.RETURN_BLOW.blocksAt(0.10F));
+        assertTrue(SpecialMove.RETURN_BLOW.blocksAt(0.15F));
+        assertTrue(SpecialMove.RETURN_BLOW.blocksAt(0.45F));
+        assertFalse(SpecialMove.RETURN_BLOW.blocksAt(0.50F));
+        assertTrue(SpecialMove.GUARD_CRASH.blocksAt(0.30F));
+        for (SpecialMove move : SpecialMove.values()) {
+            // -1 is the answer for "another clip plays".
+            assertFalse(move.blocksAt(-1.0F), move.id());
+            if (move != SpecialMove.RETURN_BLOW && move != SpecialMove.GUARD_CRASH) {
+                for (float time = 0.0F; time < 2.0F; time += 0.05F) {
+                    assertFalse(move.blocksAt(time), move.id());
+                }
+            }
+        }
+    }
+
+    @Test
+    void theElbowHitsHarderTheFurtherHeFellUpToALimit() {
+        assertEquals(2.0F, SpecialRules.elbowDamage(2.0F, 0.0F, 0.25F, 4.0F), CLOSE);
+        assertEquals(2.5F, SpecialRules.elbowDamage(2.0F, 2.0F, 0.25F, 4.0F), CLOSE);
+        assertEquals(4.0F, SpecialRules.elbowDamage(2.0F, 50.0F, 0.25F, 4.0F), CLOSE);
+        // A limit set below the start does not make it weaker than a plain drop.
+        assertEquals(2.0F, SpecialRules.elbowDamage(2.0F, 5.0F, 0.25F, 1.0F), CLOSE);
+    }
+
+    @Test
+    void theTimeToTheFloorIsThatOfAFall() {
+        assertEquals(0.0F, SpecialRules.ticksToFloor(0.0F, 0.5F), CLOSE);
+        // From rest, 1 block at 0.08 blocks per tick and tick: 5 ticks.
+        assertEquals(5.0F, SpecialRules.ticksToFloor(1.0F, 0.0F), CLOSE);
+        // The faster he falls already, the sooner.
+        assertTrue(SpecialRules.ticksToFloor(3.0F, 1.0F) < SpecialRules.ticksToFloor(3.0F, 0.2F));
+        // Somebody who has fallen 1 block falls at 0.4 blocks per tick.
+        assertEquals(0.4F, SpecialRules.fallSpeed(1.0F), CLOSE);
+        assertEquals(0.0F, SpecialRules.fallSpeed(-1.0F), CLOSE);
+    }
+
+    @Test
+    void aMoveStopsInFrontOfANearEnemy() {
+        // The clip travels 2.4 blocks and the soles reach 1 block further.
+        assertEquals(1.0F, SpecialRules.shareOfTheWay(3.4F, 2.4F, 1.0F), CLOSE);
+        assertEquals(1.0F, SpecialRules.shareOfTheWay(Float.POSITIVE_INFINITY, 2.4F, 1.0F), CLOSE);
+        assertEquals(0.5F, SpecialRules.shareOfTheWay(2.2F, 2.4F, 1.0F), CLOSE);
+        assertEquals(0.0F, SpecialRules.shareOfTheWay(0.5F, 2.4F, 1.0F), CLOSE);
+        assertEquals(1.0F, SpecialRules.shareOfTheWay(0.5F, 0.0F, 1.0F), CLOSE);
+    }
+
+    /**
+     * Damage per second against one enemy, from the key press to the next punch, compared with the
+     * ground combo of the same style: four hits in the time their "next" moments add up to
+     * ({@code registry/SorceryStyleHits}) at the style's attack speed.
+     */
+    @Test
+    void aSpecialIsNotAWayToDealMuchMoreDamageThanPunching() {
+        double plain = 4.0 / (0.367 + 0.400 + 0.383 + 0.383);
+        assertAtMost(plain, 1.47, SpecialHit.RETURN_FIRST, SpecialHit.RETURN_SECOND);
+        assertAtMost(plain, 0.88, SpecialHit.CRASH_RAM, SpecialHit.CRASH_STRAIGHT);
+        double stepIn = 4.0 / (0.317 + 0.300 + 0.317 + 0.350) * 1.15;
+        assertAtMost(stepIn, 1.76, SpecialHit.FINAL_BLOW);
+        assertAtMost(stepIn, 0.25 + 0.90, SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
+        // Todo punches slowly, and his specials take the longest: up to 1.6 times his punching.
+        double braced = 4.0 / (0.583 + 0.500 + 0.517 + 0.750) * 0.85 * 1.6;
+        assertAtMost(braced, 1.70, SpecialHit.LIFT_SLAM);
+        assertAtMost(braced, 1.70, SpecialHit.SMASH);
+        assertAtMost(braced, 1.20, SpecialHit.DROPKICK);
+        assertAtMost(braced, 0.90, SpecialHit.ELBOW_DROP);
+    }
+
+    private static void assertAtMost(double punchesPerSecond, double seconds, SpecialHit... hits) {
+        double damage = 0.0;
+        for (SpecialHit hit : hits) {
+            damage += hit.defaultDamage();
+        }
+        assertTrue(damage / seconds <= punchesPerSecond, hits[0] + ": " + damage / seconds + " against " + punchesPerSecond);
+    }
+
+    @Test
+    void everyBlowHasItsOwnPlaceInTheConfig() {
+        Set<String> keys = new HashSet<>();
+        for (SpecialHit hit : SpecialHit.values()) {
+            assertTrue(keys.add(hit.key()), hit.key());
+            assertTrue(hit.defaultDamage() > 0.0, hit.key());
+            assertTrue(hit.stunSeconds() >= 0.0F, hit.key());
+        }
+        assertFalse(SpecialHit.SLAM_WAVE.carriesFocus());
+        assertTrue(SpecialHit.LIFT_SLAM.carriesFocus());
+        assertTrue(SpecialHit.DROPKICK.knocksDown());
+        assertFalse(SpecialHit.FINAL_BLOW.knocksDown());
+    }
+}

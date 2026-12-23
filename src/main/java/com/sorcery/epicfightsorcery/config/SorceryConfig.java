@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import java.util.ArrayList;
@@ -23,7 +24,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * The Cursed mob strength, awakening and Reinforcement keys were added by milestone M5, and the
  * cursed energy capacity, reserve, charge cost and out-of-combat charge speed by step 2.1, and
  * the two combat keys by step 2.2 and the charged hit's bonus by step 2.6, and
- * {@code guard.staminaPerFullFocus} by step 6.1, and {@code guard.parry} on Dec 23. None of those is in the design doc's list
+ * {@code guard.staminaPerFullFocus} by step 6.1, and {@code guard.parry} and the section {@code special} on Dec 23. None of those is in the design doc's list
  * yet; {@code SorceryConfigTest} names them.
  * <p>
  * This is a NeoForge <b>server</b> config: the file is {@code config/epicfight_sorcery-server.toml},
@@ -174,6 +175,14 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FINISHER_KNOCKBACK;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_HIT_STOP;
+
+    // ---- special moves of the fighting styles (build plan block 3; not in the design doc) ----
+    /** Damage and push of every blow. Read them through {@link #specialDamage} and {@link #specialPush}. */
+    private static final Map<SpecialHit, ModConfigSpec.DoubleValue> SPECIAL_DAMAGE = new EnumMap<>(SpecialHit.class);
+    private static final Map<SpecialHit, ModConfigSpec.DoubleValue> SPECIAL_PUSH = new EnumMap<>(SpecialHit.class);
+    public static final ModConfigSpec.DoubleValue SPECIAL_WAVE_RADIUS;
+    public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_PER_BLOCK;
+    public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_MOST;
 
     // ---- technique ladder gates ----
     public static final ModConfigSpec.IntValue LADDER_CONTROL_SPARK_KILLS;
@@ -575,6 +584,29 @@ public final class SorceryConfig {
         hitStopSeconds(builder, HitKind.BLACK_FLASH, "blackFlashSeconds", 0.5, "Black Flash. Not used yet: Black Flash is not built.");
         builder.pop();
 
+        builder.comment("The special moves of the bare-hand fighting styles, one part for each blow.",
+            "damage: multiplier of the player's plain punch (3.75 with the default Reinforcement); the style's fistDamage",
+            "is applied on top. pushBlocks: how far a zombie-weight target slides over flat ground.",
+            "All of these are calculated first guesses; nobody has measured them in game.").push("special");
+        for (SpecialHit hit : SpecialHit.values()) {
+            builder.push(hit.key());
+            SPECIAL_DAMAGE.put(hit, track(builder.comment("Damage of this blow, as a multiplier of a plain punch.")
+                .defineInRange("damage", hit.defaultDamage(), 0.0, 100.0)));
+            SPECIAL_PUSH.put(hit, track(builder.comment("Blocks this blow pushes its target. 0 = no push.")
+                .defineInRange("pushBlocks", hit.defaultPush(), 0.0, 20.0)));
+            builder.pop();
+        }
+        SPECIAL_WAVE_RADIUS = track(builder
+            .comment("Blocks from the middle of a slam within which the shock wave reaches enemies (lift and slam, smash, elbow drop).")
+            .defineInRange("waveRadius", 3.0, 0.0, 16.0));
+        SPECIAL_ELBOW_PER_BLOCK = track(builder
+            .comment("What each block of fall adds to elbowDrop.damage.")
+            .defineInRange("elbowDamagePerBlock", 0.25, 0.0, 100.0));
+        SPECIAL_ELBOW_MOST = track(builder
+            .comment("The damage of the elbow drop never grows above this, however far the fall was.")
+            .defineInRange("elbowMostDamage", 4.0, 0.0, 100.0));
+        builder.pop();
+
         builder.comment("Gates of the technique ladder (Spark, Control, Mastery, Maximum). Not read in v0.1: the bare hands use the",
             "style ladder, section steps. The keys are kept for the innate techniques of later releases.").push("ladder");
         builder.push("control");
@@ -836,6 +868,16 @@ public final class SorceryConfig {
             case BRACED -> STYLE_TODO_HIT_STOP.get().floatValue();
             case FOLDING -> STYLE_MAHITO_HIT_STOP.get().floatValue();
         };
+    }
+
+    /** The damage of a special move's blow, as a multiplier of a plain punch. */
+    public static float specialDamage(SpecialHit hit) {
+        return SPECIAL_DAMAGE.get(hit).get().floatValue();
+    }
+
+    /** The blocks a special move's blow pushes a zombie-weight target. */
+    public static float specialPush(SpecialHit hit) {
+        return SPECIAL_PUSH.get(hit).get().floatValue();
     }
 
     /** Defines the hold of one kind of hit; only the static block above calls it. */

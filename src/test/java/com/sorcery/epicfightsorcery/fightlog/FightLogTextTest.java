@@ -23,6 +23,9 @@ class FightLogTextTest {
         assertEquals("Air attack", FightLogText.moveName("planted_b_air"));
         assertEquals("Air attack", FightLogText.moveName("loose_b_airslash"));
         // Not an air attack: "air" is only part of a word here.
+        assertEquals("Dropkick", FightLogText.moveName("planted_b_dropkick"));
+        assertEquals("Guard crash", FightLogText.moveName("divergent_fist_b_guard_crash"));
+        assertEquals("Final blow", FightLogText.moveName("compact_b_final_blow"));
         assertEquals("Repair swing", FightLogText.moveName("repair_swing"));
         // A vanilla punch outside battle mode has no clip.
         assertEquals("Hit", FightLogText.moveName(""));

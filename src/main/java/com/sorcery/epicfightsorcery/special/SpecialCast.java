@@ -1,0 +1,64 @@
+package com.sorcery.epicfightsorcery.special;
+
+import javax.annotation.Nullable;
+import net.minecraft.world.entity.LivingEntity;
+
+/**
+ * One special move of one player on the server, from the key press to its end: which part is
+ * playing, whom it has touched or lifted, and whether its Focus is spent. Only
+ * {@link SpecialMoves} changes it. It stays after the end, so that the test panel can say what
+ * the last special came to.
+ * <p>
+ * Kept in {@code SorceryAttachments.SPECIAL_CAST}: unsaved and gone after a death or a relog.
+ */
+public final class SpecialCast {
+
+    /** Which clip of the move is playing. */
+    enum Part {
+        /** The move's own clip. */
+        MOVE,
+        /** The slide touched somebody: the kick. */
+        KICK,
+        /** The hands go out; nobody is held yet. */
+        GRAB,
+        /** Somebody is in the air. */
+        LIFT,
+        /** Nobody was there to lift. */
+        SMASH,
+        /** Over, or never begun. */
+        OVER
+    }
+
+    /** Null only before a player's first special. */
+    @Nullable final SpecialMove move;
+    Part part;
+    /** Somebody was hit in this part, blocked hits count. */
+    boolean touched;
+    /** The one enemy this move is about: whom the slide touched, or who is held. */
+    @Nullable LivingEntity target;
+    /** The blow against the floor has happened. */
+    boolean slammed;
+    boolean focusSpent;
+    /** The highest point of a jump or fall during the move. */
+    double highest;
+
+    // For the test panel only.
+    int hits;
+    float damage;
+
+    SpecialCast(@Nullable SpecialMove move, Part part, double height) {
+        this.move = move;
+        this.part = part;
+        this.highest = height;
+    }
+
+    /** The value of a player who has not used a special yet. */
+    public static SpecialCast none() {
+        return new SpecialCast(null, Part.OVER, 0.0);
+    }
+
+    void next(Part next) {
+        part = next;
+        touched = false;
+    }
+}

@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.fist.CleanSeries;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.hint.LastWordsState;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
+import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import java.util.Optional;
@@ -171,6 +172,13 @@ public final class SorceryAttachments {
     /** {@code epicfight_sorcery:last_hit_stop}: the last hit-stop of a player, for the test panel too. Unsaved. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<HitStop.LastHitStop>>> LAST_HIT_STOP =
         REGISTRY.register("last_hit_stop", () -> AttachmentType.builder(() -> Optional.<HitStop.LastHitStop>empty()).build());
+
+    /**
+     * {@code epicfight_sorcery:special_cast}: on the server, the special move a player is in, or
+     * the last one ({@code special/SpecialMoves}). Unsaved and not copied on death.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<SpecialCast>> SPECIAL_CAST =
+        REGISTRY.register("special_cast", () -> AttachmentType.builder(() -> SpecialCast.none()).build());
 
     /**
      * {@code epicfight_sorcery:debug_mode}: on the server, whether debug mode is on for this
