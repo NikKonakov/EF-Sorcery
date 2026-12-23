@@ -153,6 +153,9 @@ class SorceryConfigTest {
         keys.put("cursedMob.speedMultiplier", null);
         keys.put("cursedMob.buffEffect", null);
         keys.put("cursedMob.buffAmplifier", null);
+        // The hints at the future (the author's request of Dec 23). Not in the design doc.
+        keys.put("hints.enabled", true);
+        keys.put("hints.lastWordsChance", null);
         keys.put("awakening.hpFraction", null);
         // Added after the author's play-test of milestone M2: a Sorcerer's plain fist hits harder.
         keys.put("reinforcement.fistDamageBonus", null);

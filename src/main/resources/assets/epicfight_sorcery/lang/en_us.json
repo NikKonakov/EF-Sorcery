@@ -176,6 +176,10 @@
   "entity.epicfight_sorcery.cursed_skeleton": "Cursed Skeleton",
   "entity.epicfight_sorcery.cursed_spider": "Cursed Spider",
 
+  "hint.epicfight_sorcery.last_words.1": "...not this one. Not the one we wait for...",
+  "hint.epicfight_sorcery.last_words.2": "...it closed the circle... there was no way out...",
+  "hint.epicfight_sorcery.last_words.3": "...the stitched one laughed...",
+
   "title.epicfight_sorcery.awakening": "Awakened",
   "subtitle.epicfight_sorcery.awakening": "Cursed energy answers your fists.",
   "epicfight_sorcery.configuration.title": "Epic Fight: Sorcery settings",
@@ -287,6 +291,8 @@
   "epicfight_sorcery.configuration.chargedExtraSeconds": "Charged hit adds (seconds)",
   "epicfight_sorcery.configuration.comboSeconds": "Combo hit (seconds)",
   "epicfight_sorcery.configuration.enabled": "Switched on",
+  "epicfight_sorcery.configuration.hints": "Hints at the future",
+  "epicfight_sorcery.configuration.lastWordsChance": "Chance of last words",
   "epicfight_sorcery.configuration.hitStop": "Hit-stop",
   "epicfight_sorcery.configuration.hitStopStrength": "Hit-stop strength",
   "epicfight_sorcery.configuration.lastHitSeconds": "Last combo hit (seconds)",

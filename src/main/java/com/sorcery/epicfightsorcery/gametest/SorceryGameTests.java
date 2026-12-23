@@ -6,18 +6,21 @@ import com.sorcery.epicfightsorcery.cemoves.DashRules;
 import com.sorcery.epicfightsorcery.cemoves.SorcererDodgeSkill;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.hint.LastWords;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
 import java.nio.charset.StandardCharsets;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Husk;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -204,6 +207,40 @@ public final class SorceryGameTests {
         helper.assertFalse(recoil.getState(EntityState.TURNING_LOCKED, patch, late), "the recoil still locks turning after its lock time");
         helper.assertTrue(recoil.getState(EntityState.SKILL_EXECUTABLE, patch, late), "no skill may start after the lock time, so a dash could not");
         helper.succeed();
+    }
+
+    /**
+     * A Cursed mob killed by a player reaches the rule of its last words ({@code hint/LastWords});
+     * a plain mob does not, and neither does a Cursed one while hints are off in the config.
+     * <p>
+     * The line itself is not seen here: a stand-in player has no screen and gets no player ticks.
+     */
+    @GameTest(template = "empty")
+    public static void onlyACursedMobHasLastWords(GameTestHelper helper) {
+        ServerPlayer player = standInPlayer(helper, "last_words");
+        helper.assertTrue(LastWords.toggleAlways(player), "the tester's switch did not go on");
+
+        kill(helper, EntityType.HUSK, player);
+        helper.assertTrue(LastWords.quietKills(player) == 0, "a plain husk spoke");
+
+        // Set for this one kill only. Tests share the server's one thread, so no other test sees it.
+        SorceryConfig.HINTS_ENABLED.set(false);
+        try {
+            kill(helper, SorceryEntities.CURSED_HUSK.get(), player);
+        } finally {
+            SorceryConfig.HINTS_ENABLED.set(true);
+        }
+        helper.assertTrue(LastWords.quietKills(player) == 0, "a Cursed husk spoke although hints are off");
+
+        kill(helper, SorceryEntities.CURSED_HUSK.get(), player);
+        helper.assertTrue(LastWords.quietKills(player) > 0, "a Cursed husk killed by a player did not speak");
+        helper.succeed();
+    }
+
+    private static void kill(GameTestHelper helper, EntityType<? extends Husk> type, ServerPlayer player) {
+        Husk husk = helper.spawn(type, new BlockPos(1, 1, 1));
+        husk.hurt(helper.getLevel().damageSources().playerAttack(player), 10_000.0F);
+        helper.assertFalse(husk.isAlive(), "the " + EntityType.getKey(type) + " survived");
     }
 
     /** A stand-in player with fresh Sorcery data, as in {@link FightRulesGameTests}. */

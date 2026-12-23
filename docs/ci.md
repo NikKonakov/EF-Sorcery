@@ -121,7 +121,7 @@ Three things change once the ruleset is active:
 
 **A GameTest is a method that runs inside a real server. Use one when the question is "did the game accept this", which a unit test cannot answer.**
 
-The tests live in `src/main/java/com/sorcery/epicfightsorcery/gametest/SorceryGameTests.java`. Six exist:
+The tests live in `src/main/java/com/sorcery/epicfightsorcery/gametest/SorceryGameTests.java`. Seven exist:
 
 | Test | Passes when |
 |---|---|
@@ -131,6 +131,7 @@ The tests live in `src/main/java/com/sorcery/epicfightsorcery/gametest/SorceryGa
 | `guardAcceptsBareHands` | Epic Fight's guard skill lists the fist and pickaxe categories and still no dagger or bow, so the guard stand-in for bare hands and plain items (`cemoves/BareHandGuard`) was applied while the skill was built |
 | `aSorcererIsGivenTheDash` | A Sorcerer with an empty dodge slot is given Epic Fight's Step, a Human is not, and a player who has Roll keeps Roll (`cemoves/SorcererDodgeSkill`) |
 | `theGuardRecoilLetsGoBeforeTheNextBlockedHit` | The registered recoil clip of the temporary cross guard locks walking and turning before `DashRules.GUARD_RECOIL_LOCK_SECONDS` and no longer after it, and leaves skills usable at both sampled moments, so a dodge can start |
+| `onlyACursedMobHasLastWords` | A Cursed husk killed by a player reaches the rule of the last words (`hint/LastWords`); a plain husk does not, and a Cursed one does not while `hints.enabled` is off |
 
 A new test is one more method in that class:
 

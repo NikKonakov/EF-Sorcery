@@ -28,6 +28,7 @@ import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.feat.Feat;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
+import com.sorcery.epicfightsorcery.hint.LastWords;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import com.sorcery.epicfightsorcery.testui.TestUi;
@@ -79,6 +80,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery debug dummy remove [player]              removes the training dummies within 64 blocks of the player
  * /sorcery debug dummy mortal|cursed [player]       a dummy that can die and comes back; kills on it count for the steps
  * /sorcery debug steps [player]                     the book shows the goal of every step of the style ladder; again to hide them
+ * /sorcery debug voice [player]                     every Cursed mob the player kills says a line; again to make it rare again
+ * /sorcery debug crack                              the black crack comes at every opening of the book's Style page; again to make
+ *                                                   it rare again. A command of the game client, registered in client/book/CrackCommand
  * /sorcery debug blocks                             the left button breaks blocks in battle mode; again to switch it off.
  *                                                   A command of the game client, registered in client/dig/BattleDig
  * </pre>
@@ -221,7 +225,8 @@ public final class SorceryCommand {
                     .then(targeted(Commands.literal("mortal"), SorceryCommand::debugDummyMortal))
                     .then(targeted(Commands.literal("cursed"), SorceryCommand::debugDummyCursed))
                     .then(targeted(Commands.literal("remove"), SorceryCommand::debugDummyRemove)))
-                .then(targeted(Commands.literal("steps"), SorceryCommand::debugSteps)));
+                .then(targeted(Commands.literal("steps"), SorceryCommand::debugSteps))
+                .then(targeted(Commands.literal("voice"), SorceryCommand::debugVoice)));
         }
         dispatcher.register(root);
     }
@@ -266,7 +271,7 @@ public final class SorceryCommand {
         lines.add("/sorcery path <human|sorcerer> [player]: the path");
         lines.add("/sorcery config: every number of the mod; config profile <balanced|canon> switches the balance profile");
         if (debugIsRegistered()) {
-            lines.add("Development run only: /sorcery debug on|off|guard|dummy|dummy mortal|dummy cursed|dummy remove|steps|blocks");
+            lines.add("Development run only: /sorcery debug on|off|guard|dummy|dummy mortal|dummy cursed|dummy remove|steps|voice|crack|blocks");
         }
         tell(context, String.join("\n", lines));
         return 1;
@@ -628,6 +633,15 @@ public final class SorceryCommand {
         say(context, showAll
             ? "The book of " + name(target) + " now shows the goal of every step of the style ladder. Type it again to hide them."
             : "The book of " + name(target) + " shows only the goal of the next step again.");
+        return 1;
+    }
+
+    private static int debugVoice(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        boolean always = LastWords.toggleAlways(target);
+        say(context, (always
+            ? "Every Cursed mob " + name(target) + " kills now says a line above the hotbar, half a second after it dies. Type it again to make it rare again."
+            : "Cursed mobs speak rarely to " + name(target) + " again.")
+            + (SorceryConfig.HINTS_ENABLED.get() ? "" : " Hints are off in the config (hints.enabled), so nothing is said."));
         return 1;
     }
 
