@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.client.book;
 
 import java.util.List;
+import java.util.Random;
 
 import com.sorcery.epicfightsorcery.book.BookFeat;
 import com.sorcery.epicfightsorcery.book.BookRules;
@@ -12,12 +13,14 @@ import com.sorcery.epicfightsorcery.book.StylePage;
 import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.book.network.ChoosePathPayload;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
+import com.sorcery.epicfightsorcery.client.book.backdrop.BlackCrack;
 import com.sorcery.epicfightsorcery.client.book.backdrop.EnergyFlame;
 import com.sorcery.epicfightsorcery.client.book.backdrop.PathAura;
 import com.sorcery.epicfightsorcery.client.book.backdrop.PathBackdrop;
 import com.sorcery.epicfightsorcery.client.book.backdrop.StyleBackdrop;
 import com.sorcery.epicfightsorcery.client.hud.CeHudLayout;
 import com.sorcery.epicfightsorcery.client.ui.UiButton;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -79,6 +82,8 @@ public class SorceryBookScreen extends Screen {
 
     /** The tab that was open last time, so the book reopens where the player left it. */
     private static BookTab lastTab = BookTab.PATH;
+    /** When the Style page cracks. Shared by all openings of the book, because it remembers the last crack. */
+    private static final CrackClock CRACK_CLOCK = new CrackClock();
 
     private BookTab tab = lastTab;
     /** The snapshot the widgets were built from. A newer one triggers a rebuild. */
@@ -95,6 +100,10 @@ public class SorceryBookScreen extends Screen {
     private StepDiagramView diagram;
     /** The tab the widgets and the diagram were made for. A click changes the tab at once and these at the next tick. */
     private BookTab widgetsTab;
+    /** True while the Style page with its diagram is on the screen, so that a new visit is noticed. */
+    private boolean stylePageOpen;
+    /** The crack of this visit, made when it begins. */
+    private BlackCrack crack;
 
     private int left;
     private int top;
@@ -335,8 +344,34 @@ public class SorceryBookScreen extends Screen {
             if (this.pathIsLit()) {
                 PathBackdrop.lightRoad(graphics::fill, this.shown.path().ordinal(), Util.getMillis());
             }
+            this.drawCrack(graphics);
         });
         graphics.pose().popPose();
+    }
+
+    /** Now and then a black crack splits the Style page, from the step without a name. A hint, nothing else. */
+    private void drawCrack(GuiGraphics graphics) {
+        boolean open = this.tab == BookTab.STYLE && this.widgetsTab == BookTab.STYLE && this.diagram != null;
+        long now = Util.getMillis();
+        if (open && !this.stylePageOpen) {
+            CRACK_CLOCK.pageOpened(now, new Random(), CrackCommand.always());
+            this.crack = null;
+        }
+        this.stylePageOpen = open;
+        // Read with every frame: the switch and Minecraft's "Hide Lightning Flashes" may change while the book is open.
+        // A server config has no values before the server has sent them.
+        if (!open || GhostTab.calm() || !SorceryConfig.SPEC.isLoaded() || !SorceryConfig.HINTS_ENABLED.get()) {
+            return;
+        }
+        long since = CRACK_CLOCK.since(now);
+        int nameless = this.diagram.firstNameless();
+        if (since < 0 || since >= BlackCrack.LASTS || nameless < 0) {
+            return;
+        }
+        if (this.crack == null) {
+            this.crack = new BlackCrack(CRACK_CLOCK.seed(), this.diagram.xOf(nameless) - this.left, this.diagram.yOf(nameless) - this.top);
+        }
+        this.crack.draw(graphics::fill, since);
     }
 
     private Component tabTitle() {

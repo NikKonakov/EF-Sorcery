@@ -198,6 +198,10 @@ public final class SorceryConfig {
     /** Level of that effect, counted from 0: 0 = level I, 1 = level II. */
     public static final ModConfigSpec.IntValue CURSED_MOB_BUFF_AMPLIFIER;
 
+    // ---- hints at the future (the author's request of Dec 23; not in the design doc) ----
+    public static final ModConfigSpec.BooleanValue HINTS_ENABLED;
+    public static final ModConfigSpec.DoubleValue HINTS_LAST_WORDS_CHANCE;
+
     // ---- awakening and Reinforcement (milestone M5; not in the design doc's key list yet) ----
     public static final ModConfigSpec.DoubleValue AWAKENING_HP_FRACTION;
     public static final ModConfigSpec.DoubleValue REINFORCEMENT_FIST_DAMAGE_BONUS;
@@ -633,6 +637,16 @@ public final class SorceryConfig {
         CURSED_MOB_BUFF_AMPLIFIER = track(builder
             .comment("Level of that effect, counted from 0: 0 = level I, 1 = level II.")
             .defineInRange("buffAmplifier", 0, 0, 255));
+        builder.pop();
+
+        // The player reads these texts, so they do not say what the two are for: that would give the hint away.
+        builder.comment("Small mysteries: a line a dying Cursed mob says, and a black crack on the book's Style page.",
+            "They change nothing in the game.").push("hints");
+        HINTS_ENABLED = track(builder.comment("Both on or off.").define("enabled", true));
+        HINTS_LAST_WORDS_CHANCE = track(builder
+            .comment("Chance (0 to 1) that a Cursed mob you kill says a line. 0.5 = every second one. After one has spoken none does for ten minutes.",
+                "Playtest value: first guess.")
+            .defineInRange("lastWordsChance", 0.5, 0.0, 1.0));
         builder.pop();
 
         builder.comment("Awakening: how a Human becomes a Sorcerer.").push("awakening");

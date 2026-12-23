@@ -78,6 +78,24 @@ final class StepDiagramView {
         }
     }
 
+    /** The place among the nodes of the first step without a name, or -1. */
+    int firstNameless() {
+        for (int i = 0; i < this.nodes.size(); i++) {
+            if (this.nodes.get(i).nameHidden()) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    int xOf(int node) {
+        return this.diagram.x()[node];
+    }
+
+    int yOf(int node) {
+        return this.diagram.y()[node];
+    }
+
     void draw(GuiGraphics graphics, int mouseX, int mouseY) {
         long now = Util.getMillis();
         int hovered = this.nodeAt(mouseX, mouseY);

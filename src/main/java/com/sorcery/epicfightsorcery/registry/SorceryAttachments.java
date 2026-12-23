@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.fist.CleanSeries;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
+import com.sorcery.epicfightsorcery.hint.LastWordsState;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
@@ -78,6 +79,13 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<CleanSeries>> CLEAN_SERIES =
         REGISTRY.register("clean_series", () -> AttachmentType.builder(() -> new CleanSeries()).build());
+
+    /**
+     * {@code epicfight_sorcery:last_words}: on the server, when a dying Cursed mob last spoke to
+     * this player ({@code hint/LastWords}). Unsaved and not copied on death.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<LastWordsState>> LAST_WORDS =
+        REGISTRY.register("last_words", () -> AttachmentType.builder(() -> new LastWordsState()).build());
 
     /**
      * {@code epicfight_sorcery:show_all_style_goals}: on the server, whether this player's book
