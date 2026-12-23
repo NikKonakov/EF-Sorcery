@@ -1,0 +1,140 @@
+package com.sorcery.epicfightsorcery.special;
+
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.StyleStep;
+import java.util.Optional;
+
+/**
+ * The rules of the special moves as plain arithmetic, like {@code fist/FightingStyleRules}: which
+ * move comes, when it may start, how a fall adds to the elbow drop. No Minecraft import, so
+ * {@code SpecialRulesTest} proves them without the game; {@link SpecialMoves} connects them to it.
+ */
+public final class SpecialRules {
+    private SpecialRules() {}
+
+    /** What the player is doing when the key is pressed. */
+    public enum Situation {
+        STANDING,
+        /** Sprinting, long enough for the run to be more than a double tap. */
+        RUNNING,
+        AIR,
+        /** Swimming, riding, gliding, flying: no special. */
+        NONE
+    }
+
+    /**
+     * Ticks of sprinting before the running special comes. Epic Fight asks for the same before a
+     * sprint attack ({@code ComboAttacks}).
+     */
+    public static final int SPRINT_TICKS = 8;
+
+    /** A floor this close under the feet still counts as standing: a step down is not a jump. */
+    public static final float AIR_FROM_BLOCKS = 0.3F;
+
+    /** The move of a style in a situation, or empty when it has none. Folding gets its own specials later. */
+    public static Optional<SpecialMove> pick(FightingStyle style, Situation situation) {
+        SpecialMove move = switch (style) {
+            case DIVERGENT -> switch (situation) {
+                case STANDING -> SpecialMove.RETURN_BLOW;
+                case RUNNING -> SpecialMove.GUARD_CRASH;
+                default -> null;
+            };
+            case STEP_IN -> switch (situation) {
+                case STANDING -> SpecialMove.FINAL_BLOW;
+                case RUNNING -> SpecialMove.SLIDE;
+                default -> null;
+            };
+            case BRACED -> switch (situation) {
+                case STANDING -> SpecialMove.LIFT_SLAM;
+                case RUNNING -> SpecialMove.DROPKICK;
+                case AIR -> SpecialMove.ELBOW_DROP;
+                default -> null;
+            };
+            case FOLDING -> null;
+        };
+        return Optional.ofNullable(move);
+    }
+
+    /** True for a style that has specials at all. */
+    public static boolean hasSpecials(FightingStyle style) {
+        return pick(style, Situation.STANDING).isPresent();
+    }
+
+    public static Situation situation(boolean canAct, boolean floorNear, int sprintTicks) {
+        if (!canAct) {
+            return Situation.NONE;
+        }
+        if (!floorNear) {
+            return Situation.AIR;
+        }
+        return sprintTicks >= SPRINT_TICKS ? Situation.RUNNING : Situation.STANDING;
+    }
+
+    /**
+     * May a special follow the clip the player is in? From Rhythm on it flows out of a punch, as
+     * soon as the punch's hit window has closed: Epic Fight lets a skill in from that moment, a
+     * little before the next punch could start. Before Rhythm the punch has to be played out:
+     * the pause the build plan asks for (block 3).
+     * <p>
+     * Known gap, Dec 23: the short recoil of a block or a parry is an action clip too, and it
+     * plays longer than it locks punches. So before Rhythm a special cannot follow a parry until
+     * the whole recoil is over (a punch can, sooner), and from Rhythm on it can start inside the
+     * recoil's lock (a punch cannot). Roadmap question 125, plan row 3.5.
+     *
+     * @param inAction the player's clip is a punch, a dodge or another action that still plays
+     */
+    public static boolean mayFollow(StyleStep step, boolean inAction) {
+        return !inAction || step.isAtLeast(StyleStep.RHYTHM);
+    }
+
+    /**
+     * The damage of the elbow drop, as a multiplier of a punch.
+     *
+     * @param base     the damage of a drop from a plain jump
+     * @param fallen   blocks between the highest point and the floor
+     * @param perBlock what each block adds
+     * @param most     the damage never gets above this
+     */
+    public static float elbowDamage(float base, float fallen, float perBlock, float most) {
+        float grown = base + Math.max(0.0F, fallen) * Math.max(0.0F, perBlock);
+        return Math.max(base, Math.min(grown, most));
+    }
+
+    /**
+     * Ticks until a falling player reaches the floor.
+     *
+     * @param height    blocks between the feet and the floor
+     * @param fallSpeed blocks per tick downward now; 0 or less while he still rises
+     */
+    public static float ticksToFloor(float height, float fallSpeed) {
+        if (!(height > 0.0F)) {
+            return 0.0F;
+        }
+        // height = speed * t + gravity / 2 * t * t, with vanilla's 0.08 blocks per tick and tick.
+        float gravity = 0.08F;
+        return (float) ((-fallSpeed + Math.sqrt((double) fallSpeed * fallSpeed + 2.0 * gravity * height)) / gravity);
+    }
+
+    /**
+     * How fast someone falls who has fallen this far, in blocks per tick. Without the air's drag,
+     * which only matters on a long fall.
+     */
+    public static float fallSpeed(float fallenBlocks) {
+        return (float) Math.sqrt(2.0 * 0.08 * Math.max(0.0F, fallenBlocks));
+    }
+
+    /**
+     * How much of the way to the hit is really walked, 0 to 1, so that a move made for a far enemy
+     * stops in front of a near one.
+     *
+     * @param distance blocks from where the move began to the enemy, straight ahead
+     * @param way      blocks the clip travels up to its hit
+     * @param standOff blocks between the player and the enemy's middle when the limb reaches him
+     */
+    public static float shareOfTheWay(float distance, float way, float standOff) {
+        if (!(way > 0.0F)) {
+            return 1.0F;
+        }
+        return Math.max(0.0F, Math.min(1.0F, (distance - standOff) / way));
+    }
+}

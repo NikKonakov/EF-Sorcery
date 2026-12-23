@@ -1,6 +1,10 @@
 package com.sorcery.epicfightsorcery.combat;
 
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import net.minecraft.world.entity.LivingEntity;
+import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.api.asset.AssetAccessor;
+import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
@@ -13,8 +17,8 @@ import yesman.epicfight.registry.entries.EpicFightMobEffects;
  * Epic Fight keeps a "patch" object next to every entity it animates. A stun is the patch
  * playing the target's flinch animation, during which the target can do nothing. Normally Epic
  * Fight works the length out from the weight of the hit; the technique's second impact and the
- * last hit of a fighting style's combo set the length themselves, from the config, and both ask
- * here.
+ * last hit of a fighting style's combo set the length themselves, from the config, and the special
+ * moves set theirs; all of them ask here.
  */
 public final class Stuns {
     private Stuns() {}
@@ -36,6 +40,28 @@ public final class Stuns {
         HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
         // SHORT is the stun type whose length the caller sets. False when the mob has no flinch animation.
         return patch != null && patch.applyStun(StunType.SHORT, seconds);
+    }
+
+    /**
+     * Throws the target on its back; it lies for a moment and gets up again. A push given after
+     * this call still moves it, which Epic Fight's own knockdown does not allow: that one stops
+     * the target in every tick. False when nothing happened, for the same reasons as {@link #apply}.
+     */
+    public static boolean knockDown(LivingEntity target) {
+        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+        // The short flinch first: it does all of Epic Fight's own bookkeeping of a stun, asks the
+        // other mods, and cancels vanilla's knockback of the same hit. The next clip replaces it.
+        if (patch == null || !apply(target, 0.1F)) {
+            return false;
+        }
+        AssetAccessor<? extends StaticAnimation> own = patch.getHitAnimation(StunType.KNOCKDOWN);
+        if (own == null) {
+            return true;
+        }
+        boolean human = own.registryName().equals(Animations.BIPED_KNOCKDOWN.registryName());
+        // A spider or a ravager has a knockdown clip for its own body, or none.
+        patch.playAnimationSynchronized(human ? SorcerySpecials.THROWN : own, 0.0F);
+        return true;
     }
 
     /**

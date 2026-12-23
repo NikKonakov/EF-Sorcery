@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.List;
@@ -194,6 +195,9 @@ public final class HitStop {
             if (combo.get(index).registryName().equals(clip.registryName())) {
                 return HitStopRules.kindOf(index, combo.size());
             }
+        }
+        if (clip.get() instanceof SpecialAnimation special) {
+            return special.hitStopKind();
         }
         // In no list. A weapon's style can change in the middle of a swing, and the list with it;
         // Epic Fight still knows the clip as a hit of a combo. Anything else is a special move.

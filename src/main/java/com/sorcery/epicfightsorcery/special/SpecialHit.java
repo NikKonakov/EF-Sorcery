@@ -1,0 +1,81 @@
+package com.sorcery.epicfightsorcery.special;
+
+/**
+ * Every blow a special move can land, with what it does. Damage and push are config values
+ * (section {@code special}, one part for each blow here, {@code config/SorceryConfig}); the
+ * numbers below are their defaults, all of them calculated first guesses.
+ * <p>
+ * Damage is a multiplier of the player's plain punch, so Reinforcement, the fighting style and
+ * strength effects count in a special too. The defaults keep one rule: against one
+ * enemy a special is no way to deal much more damage than punching for the same time (less in the
+ * plain style and in Step-in, up to 1.6 times as much in slow Braced; a high fall adds to the
+ * elbow drop). What it gives is reach, a push, a knockdown or a block.
+ * <p>
+ * Plain Java without a Minecraft import.
+ */
+public enum SpecialHit {
+    /** Return Blow, the punch right out of the block. The target is held for the second one. */
+    RETURN_FIRST("returnFirst", 1.5, 0.0, 0.5F),
+    RETURN_SECOND("returnSecond", 1.0, 1.5, 0.8F),
+    /**
+     * Guard Crash, the crossed forearms: one collision. The target is carried in front of them for a
+     * few steps; the push is how far he then flies ({@link Ramming}).
+     */
+    CRASH_RAM("crashRam", 2.0, 3.5, 1.2F),
+    FINAL_BLOW("finalBlow", 3.0, 3.0, 1.0F),
+    /** The slide's sole at the shin: hardly any damage, the target bends forward over the feet. */
+    SLIDE_TOUCH("slideTouch", 0.4, 0.4, 0.8F),
+    SLIDE_KICK("slideKick", 1.8, 4.5, SpecialHit.KNOCKDOWN),
+    /** The lifted enemy meets the floor. He is down already: his own clip lays him there. */
+    LIFT_SLAM("liftSlam", 3.0, 0.0, 0.0F),
+    /** Both fists on the floor, when nobody could be lifted. */
+    SMASH("smash", 2.5, 0.0, SpecialHit.KNOCKDOWN),
+    /** The shock wave of the slam and of the smash. */
+    SLAM_WAVE("slamWave", 1.0, 1.5, 0.5F),
+    DROPKICK("dropkick", 2.0, 6.0, SpecialHit.KNOCKDOWN),
+    /** Grows with the fall, see {@link SpecialRules#elbowDamage}. */
+    ELBOW_DROP("elbowDrop", 2.0, 0.0, SpecialHit.KNOCKDOWN),
+    ELBOW_WAVE("elbowWave", 0.75, 1.5, 0.5F);
+
+    /** In place of a stun time: the target is thrown on its back and gets up again. */
+    private static final float KNOCKDOWN = -1.0F;
+
+    private final String key;
+    private final double defaultDamage;
+    private final double defaultPush;
+    private final float stunSeconds;
+
+    SpecialHit(String key, double defaultDamage, double defaultPush, float stunSeconds) {
+        this.key = key;
+        this.defaultDamage = defaultDamage;
+        this.defaultPush = defaultPush;
+        this.stunSeconds = stunSeconds;
+    }
+
+    /** The name of its part of the config: {@code special.<key>.damage} and {@code special.<key>.pushBlocks}. */
+    public String key() {
+        return key;
+    }
+
+    public double defaultDamage() {
+        return defaultDamage;
+    }
+
+    public double defaultPush() {
+        return defaultPush;
+    }
+
+    /** Seconds the target can do nothing; 0 for a blow with no stun of its own. Not asked for a knockdown. */
+    public float stunSeconds() {
+        return Math.max(0.0F, stunSeconds);
+    }
+
+    public boolean knocksDown() {
+        return stunSeconds < 0.0F;
+    }
+
+    /** False for a shock wave: the Focus goes into the enemy the move was meant for. */
+    public boolean carriesFocus() {
+        return this != SLAM_WAVE && this != ELBOW_WAVE;
+    }
+}

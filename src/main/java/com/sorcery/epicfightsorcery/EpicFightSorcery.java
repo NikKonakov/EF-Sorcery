@@ -10,6 +10,8 @@ import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.stance.StanceSync;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
@@ -68,6 +70,10 @@ public class EpicFightSorcery {
         SorceryFightingStyles.MOVESETS.register(modEventBus);
         SorceryFightingStyles.PRESETS.register(modEventBus);
         FightingStyleEffects.init();
+        // The special moves of the plain style, Itadori's and Todo's (build plan block 3): one skill in
+        // Epic Fight's slot for a weapon's skill, so on Epic Fight's own key.
+        SpecialMoves.init();
+        SpecialSlot.init();
         // Hit-stop (the author's request of Dec 23): a hit holds the picture of both fighters for a
         // moment, longer for a heavier hit. It changes only what is seen, no rule of a fight.
         HitStop.init(modEventBus);

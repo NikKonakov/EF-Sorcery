@@ -1,0 +1,399 @@
+package com.sorcery.epicfightsorcery.special;
+
+import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.fist.SorcererFist;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.testui.TestPanel;
+import com.sorcery.epicfightsorcery.testui.TestPanelSources;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import javax.annotation.Nullable;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.AnimationPlayer;
+import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.api.event.EpicFightEventHooks;
+import yesman.epicfight.api.event.types.entity.DealDamageEvent;
+import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
+import yesman.epicfight.api.utils.AttackResult;
+import yesman.epicfight.particle.HitParticleType;
+import yesman.epicfight.registry.entries.EpicFightParticles;
+import yesman.epicfight.registry.entries.EpicFightSounds;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.damagesource.EpicFightDamageTypeTags;
+
+/**
+ * The special moves in the running game (build plan, block 3). {@link SpecialRules} decides,
+ * {@code registry/SorcerySpecials} holds the clips and their moments, {@link StyleSpecialSkill}
+ * brings the key press, and this class runs the move on the server:
+ * <ol>
+ *   <li>{@link #start}: the first clip begins.</li>
+ *   <li>{@link #tick}: some moves have a second clip that depends on what happened: the slide's
+ *       kick, the slam after the grab, the stumble after a ram that met nobody.</li>
+ *   <li>{@link #during} and {@link #afterHitDealt}: a blow lands and does to the enemy what its
+ *       {@link SpecialHit} says.</li>
+ *   <li>{@link #beforeDamageTaken}: the two moves with raised forearms stop a blow from the front.</li>
+ * </ol>
+ * The energy of the Focus is not dealt here: {@code technique/DivergentFist} asks
+ * {@link #isStriking} and gives a special one impact, about a second after the blow.
+ */
+public final class SpecialMoves {
+    private SpecialMoves() {}
+
+    /** The blow that is landing right now. */
+    private record Blow(ServerPlayer player, SpecialHit hit, float damage, @Nullable Vec3 from) {}
+
+    /** Epic Fight deals a hit's damage inside one call, so one slot is enough. Server thread only. */
+    @Nullable
+    private static Blow blow;
+
+    /** Called once from the mod constructor. */
+    public static void init() {
+        NeoForge.EVENT_BUS.addListener(SpecialMoves::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(SpecialMoves::onFall);
+        EpicFightEventHooks.Entity.TAKE_DAMAGE_INCOME.registerEvent(SpecialMoves::beforeDamageTaken);
+        EpicFightEventHooks.Entity.DELIVER_DAMAGE_POST.registerEvent(SpecialMoves::afterHitDealt);
+        TestPanelSources.register(SpecialMoves::panelRows);
+    }
+
+    // =====================================================================
+    // Which move, and may it start? Both sides ask.
+    // =====================================================================
+
+    /** The style of the bare hands that swing right now; empty for a Human and for a weapon in either hand. */
+    public static Optional<FightingStyle> styleInHand(PlayerPatch<?> patch) {
+        return patch.isMirrorMode() ? Optional.empty()
+            : SorcererFist.styleOf(patch.getHoldingItemCapability(InteractionHand.MAIN_HAND));
+    }
+
+    /** The special the key would give now, whether or not the player is free to start it. */
+    public static Optional<SpecialMove> moveNow(PlayerPatch<?> patch) {
+        return styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation(patch)));
+    }
+
+    /** True when the punch, dodge or other clip the player is in lets a special follow. */
+    public static boolean mayFollow(PlayerPatch<?> patch) {
+        return SpecialRules.mayFollow(SorceryPlayers.view(patch.getOriginal()).styleStep(), patch.getEntityState().inaction());
+    }
+
+    private static SpecialRules.Situation situation(PlayerPatch<?> patch) {
+        Player player = patch.getOriginal();
+        boolean canAct = player.isAlive() && !player.isSpectator() && !player.isPassenger() && !player.isFallFlying()
+            && !player.getAbilities().flying && !player.isSwimming() && !player.isInLava() && !player.onClimbable()
+            && (player.onGround() || !player.isInWater());
+        boolean floorNear = player.onGround()
+            || !player.level().noCollision(player, player.getBoundingBox().move(0.0, -SpecialRules.AIR_FROM_BLOCKS, 0.0));
+        return SpecialRules.situation(canAct, floorNear, player.isSprinting() ? patch.getSprintTickCount() : 0);
+    }
+
+    // =====================================================================
+    // The move runs
+    // =====================================================================
+
+    private static SpecialCast castOf(ServerPlayer player) {
+        return player.getData(SorceryAttachments.SPECIAL_CAST);
+    }
+
+    /** Server. Begins the move that fits. False when there is none. */
+    public static boolean start(ServerPlayerPatch patch) {
+        SpecialMove move = moveNow(patch).orElse(null);
+        if (move == null) {
+            return false;
+        }
+        start(patch, move);
+        return true;
+    }
+
+    /** Server. Begins this move, whatever the player is doing. Public for the GameTests. */
+    public static void start(ServerPlayerPatch patch, SpecialMove move) {
+        ServerPlayer player = patch.getOriginal();
+        SpecialCast cast = new SpecialCast(move, move == SpecialMove.LIFT_SLAM ? SpecialCast.Part.GRAB : SpecialCast.Part.MOVE,
+            player.getY());
+        player.setData(SorceryAttachments.SPECIAL_CAST, cast);
+        // A negative time lets a clip begin later on its own timeline: in the air he has left the floor already.
+        patch.playAnimationSynchronized(SorcerySpecials.of(move), move == SpecialMove.ELBOW_DROP ? -SorcerySpecials.ELBOW_SKIPS : 0.0F);
+        if (move != SpecialMove.SLIDE) {
+            // As after Epic Fight's own sprint attack. A slide goes on as a run when it meets nobody.
+            player.setSprinting(false);
+        }
+        patch.resetSprintTickCount();
+        // The list still holds whom the last punch hit until this clip's own first strike begins.
+        patch.removeHurtEntities();
+        FightLog.note(player, "Special move: " + move.id() + ".");
+    }
+
+    private static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player && castOf(player).part != SpecialCast.Part.OVER) {
+            ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+            if (patch != null) {
+                tick(patch);
+            }
+        }
+    }
+
+    /**
+     * Server, once a tick after Epic Fight has played the clip on and dealt its hits. Public for
+     * the GameTests, whose stand-in players have no ticks of their own.
+     */
+    public static void tick(ServerPlayerPatch patch) {
+        ServerPlayer player = patch.getOriginal();
+        SpecialCast cast = castOf(player);
+        if (cast.part == SpecialCast.Part.OVER) {
+            return;
+        }
+        cast.highest = Math.max(cast.highest, player.getY());
+        float time = timeIn(patch, clipOf(cast));
+        if (time < 0.0F) {
+            // The clip is over, or a blow or another skill has ended it. Whoever was carried only staggers on.
+            if (cast.part == SpecialCast.Part.LIFT && !cast.slammed) {
+                Lifting.letGo(cast);
+            }
+            cast.part = SpecialCast.Part.OVER;
+            return;
+        }
+        // Epic Fight empties this list when the next strike of the clip begins, so it is read every tick.
+        List<LivingEntity> hit = patch.getCurrentlyActuallyHitEntities();
+        cast.touched |= !hit.isEmpty();
+
+        if (cast.part == SpecialCast.Part.GRAB && time >= SorcerySpecials.GRIP - 0.001F) {
+            Lifting.grip(patch, cast);
+        } else if (cast.part == SpecialCast.Part.MOVE && cast.move == SpecialMove.SLIDE && !hit.isEmpty()) {
+            cast.target = hit.get(0);
+            cast.next(SpecialCast.Part.KICK);
+            patch.playAnimationInstantly(SorcerySpecials.SLIDE_KICK);
+            FightLog.note(player, "The slide touched " + cast.target.getName().getString() + ": the kick follows.");
+        } else if (cast.part == SpecialCast.Part.MOVE && !cast.carried.isEmpty()) {
+            if (time < SorcerySpecials.CRASH_THROWS) {
+                Ramming.carry(patch, cast);
+            } else {
+                Ramming.throwAhead(patch, cast);
+            }
+        } else if (cast.part == SpecialCast.Part.MOVE && cast.move == SpecialMove.GUARD_CRASH && !cast.touched
+                && time >= SorcerySpecials.CRASH_MISSED - 0.001F) {
+            cast.part = SpecialCast.Part.OVER;
+            patch.playAnimationInstantly(SorcerySpecials.GUARD_CRASH_MISS);
+            FightLog.note(player, "Guard Crash met nobody.");
+        }
+        cast.lastPlace = player.position();
+    }
+
+    private static AnimationAccessor<? extends StaticAnimation> clipOf(SpecialCast cast) {
+        return switch (cast.part) {
+            case KICK -> SorcerySpecials.SLIDE_KICK;
+            case LIFT -> SorcerySpecials.LIFT_SLAM;
+            case SMASH -> SorcerySpecials.SMASH;
+            default -> SorcerySpecials.of(cast.move);
+        };
+    }
+
+    /** Seconds this clip has played for the entity; 0 while Epic Fight still blends into it, -1 when another clip plays. */
+    static float timeIn(LivingEntityPatch<?> patch, AnimationAccessor<? extends StaticAnimation> clip) {
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        // By name: Epic Fight may hand out more than one accessor object for one clip.
+        // The server's "no clip" after the end of one has no name at all, so ours is asked.
+        if (playing.isEnd() || !clip.registryName().equals(playing.getRealAnimation().registryName())) {
+            return -1.0F;
+        }
+        return playing.getAnimation().get().isLinkAnimation() ? 0.0F : playing.getElapsedTime();
+    }
+
+    /** Whoever falls on his elbow has landed as he wanted to; from very high it still hurts. */
+    private static void onFall(LivingFallEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && castOf(player).move == SpecialMove.ELBOW_DROP
+                && castOf(player).part != SpecialCast.Part.OVER) {
+            event.setDistance(Math.max(0.0F, event.getDistance() - SorceryConfig.SPECIAL_ELBOW_SAFE_FALL.get().floatValue()));
+        }
+    }
+
+    // =====================================================================
+    // A blow lands
+    // =====================================================================
+
+    /** Runs {@code strike} as this blow, with the damage of the config. */
+    static void during(ServerPlayerPatch patch, SpecialHit hit, Runnable strike) {
+        during(patch, hit, SorceryConfig.specialDamage(hit), null, strike);
+    }
+
+    /**
+     * Runs {@code strike} as this blow: every hit Epic Fight deals inside it has this damage and
+     * these effects.
+     *
+     * @param damage multiplier of a plain punch
+     * @param from   where a push comes from; null = the player
+     */
+    static void during(ServerPlayerPatch patch, SpecialHit hit, float damage, @Nullable Vec3 from, Runnable strike) {
+        blow = new Blow(patch.getOriginal(), hit, damage, from);
+        try {
+            strike.run();
+        } finally {
+            blow = null;
+        }
+    }
+
+    /** The multiplier of the blow that is landing; 1 when none is. */
+    static float damageOfBlow() {
+        return blow == null ? 1.0F : blow.damage();
+    }
+
+    /** True while this player's hit that is being worked out belongs to a special move. {@code DivergentFist} asks. */
+    public static boolean isStriking(ServerPlayer player) {
+        return blow != null && blow.player() == player;
+    }
+
+    /** False once this special has spent its Focus, and for a shock wave. Asked only while {@link #isStriking}. */
+    public static boolean mayCarryFocus(ServerPlayer player) {
+        return blow != null && blow.hit().carriesFocus() && !castOf(player).focusSpent;
+    }
+
+    /** {@code DivergentFist} has put the energy of this special into the hit. */
+    public static void focusSpent(ServerPlayer player) {
+        castOf(player).focusSpent = true;
+    }
+
+    /** That blow took nothing or killed at once, and the Focus went back: the next one may carry it. */
+    public static void focusGivenBack(ServerPlayer player) {
+        castOf(player).focusSpent = false;
+    }
+
+    /** Server. The damage is known: stun or knock down, then push. A blow that took nothing does neither. */
+    private static void afterHitDealt(DealDamageEvent.Post event) {
+        Blow now = blow;
+        if (now == null || event.getEntityPatch().getOriginal() != now.player()) {
+            return;
+        }
+        float damage = event.getModifiedDamage();
+        if (!(damage > 0.0F)) {
+            return;
+        }
+        SpecialCast cast = castOf(now.player());
+        cast.hits++;
+        cast.damage += damage;
+        if (event.getTarget().isAlive()) {
+            effect(cast, event.getTarget(), now.hit(), now.from() != null ? now.from() : now.player().position());
+        }
+    }
+
+    /**
+     * What a blow does to its target. The stun comes first, because it stops the target where it
+     * stands. Someone who cannot be stunned is only pushed, and someone who lies already stays down.
+     */
+    private static void effect(SpecialCast cast, LivingEntity target, SpecialHit hit, Vec3 from) {
+        HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
+        if (patch == null) {
+            return; // Epic Fight does not animate this kind of entity.
+        }
+        if (!Stuns.isKnockedDown(target) && patch.getStunShield() <= 0.0F) {
+            if (hit.knocksDown()) {
+                Stuns.knockDown(target);
+            } else if (Stuns.apply(target, hit.stunSeconds()) && hit == SpecialHit.CRASH_RAM) {
+                cast.carried.add(target);
+                return; // He goes along on the forearms first; the push comes when they open.
+            }
+        }
+        float strength = FightingStyleRules.pushStrength(SorceryConfig.specialPush(hit), patch.getWeight());
+        if (strength > 0.0F) {
+            patch.knockBackEntity(from, strength);
+        }
+    }
+
+    // =====================================================================
+    // The short block of Return Blow and Guard Crash
+    // =====================================================================
+
+    /**
+     * Server. A blow is about to reach a player. While the forearms are up it is stopped, if it
+     * comes from the front and Epic Fight's guard could stop it too. It costs nothing: the
+     * player has given up moving and dodging for it.
+     */
+    private static void beforeDamageTaken(TakeDamageEvent.Income event) {
+        if (!(event.getEntityPatch() instanceof ServerPlayerPatch patch)) {
+            return;
+        }
+        ServerPlayer player = patch.getOriginal();
+        SpecialCast cast = castOf(player);
+        if (!shortBlockUp(patch)) {
+            return;
+        }
+        DamageSource source = event.getDamageSource();
+        if (!(source.getDirectEntity() instanceof LivingEntity attacker) || !canBeBlocked(source) || !isInFront(patch, attacker)) {
+            return;
+        }
+        event.cancel();
+        event.setResult(AttackResult.ResultType.BLOCKED);
+        patch.playSound(EpicFightSounds.CLASH.get(), -0.05F, 0.1F);
+        EpicFightParticles.HIT_BLUNT.get().spawnParticleWithArgument(player.serverLevel(), HitParticleType.FRONT_OF_EYES,
+            HitParticleType.ZERO, player, attacker);
+        // A few mobs have a reaction of their own to a blocked attack (the Vex, the Ravager).
+        LivingEntityPatch<?> attackerPatch = EpicFightCapabilities.getEntityPatch(attacker, LivingEntityPatch.class);
+        if (attackerPatch != null) {
+            attackerPatch.setLastAttackEntity(player);
+            attackerPatch.onAttackBlocked(source, patch);
+        }
+        FightLog.add(player, cast.move.words() + " blocked " + attacker.getName().getString(),
+            "Stopped with the raised forearms, at no cost.");
+    }
+
+    /**
+     * Server. True while a special of this player holds the forearms up. A blow from the front
+     * that is stopped in that moment was stopped by the special and not by a guard:
+     * {@code cemoves/CeGuard} asks this, so that such a blow earns no CE Guard feat and gets one
+     * line in the fight log, the special's.
+     */
+    public static boolean shortBlockUp(ServerPlayerPatch patch) {
+        SpecialCast cast = castOf(patch.getOriginal());
+        return cast.part == SpecialCast.Part.MOVE && cast.move.blocksAt(timeIn(patch, SorcerySpecials.of(cast.move)));
+    }
+
+    /** The same list as Epic Fight's plain guard. */
+    private static boolean canBeBlocked(DamageSource source) {
+        return !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !source.is(EpicFightDamageTypeTags.UNBLOCKALBE)
+            && !source.is(EpicFightDamageTypeTags.GUARD_PUNCTURE) && !source.is(DamageTypeTags.BYPASSES_ARMOR)
+            && !source.is(DamageTypeTags.IS_PROJECTILE) && !source.is(DamageTypeTags.IS_EXPLOSION)
+            && !source.is(DamageTypes.MAGIC) && !source.is(DamageTypeTags.IS_FIRE);
+    }
+
+    private static boolean isInFront(ServerPlayerPatch patch, LivingEntity other) {
+        Vec3 to = other.position().subtract(patch.getOriginal().position());
+        Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
+        return to.x * ahead.x + to.z * ahead.z > 0.0;
+    }
+
+    // =====================================================================
+    // The test panel
+    // =====================================================================
+
+    private static void panelRows(ServerPlayer player, TestPanel.Builder panel) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        if (patch == null || SorceryPlayers.fightingStyleInUse(player).isEmpty()) {
+            return;
+        }
+        SpecialCast cast = castOf(player);
+        panel.section("Special moves")
+            .row("The key gives now", moveNow(patch).map(SpecialMove::words).orElse("nothing"))
+            .row("Last special", cast.move == null ? "none yet" : cast.move.words()
+                + (cast.part == SpecialCast.Part.OVER ? "" : ", " + cast.part.name().toLowerCase(Locale.ROOT)))
+            .row("Its hits", cast.move == null ? "none yet"
+                : String.format(Locale.ROOT, "%d, %.1f damage%s", cast.hits, cast.damage, cast.focusSpent ? ", with Focus" : ""));
+    }
+}

@@ -60,9 +60,9 @@ import yesman.epicfight.world.capabilities.item.WeaponCapabilityPresets;
  * path and the style can change with nothing in the hand (the book, the awakening, a command),
  * so the player tick watches for that and asks Epic Fight to send the clips again.
  * <p>
- * Not done here: an innate skill for the fists. The Divergent Fist moveset has none yet; when it
- * gets one, Epic Fight's hook {@code CHANGE_INNATE_SKILL} has to register it, because the code
- * that switches innate skills reads the held item directly and sees an empty hand.
+ * The skill in the slot of the held weapon is not the capability's business here: the code of
+ * Epic Fight that switches it reads the held item directly, sees an empty hand and closes the
+ * slot. {@code special/SpecialSlot} opens it again with the special moves of the style.
  */
 public final class SorcererFist {
     private SorcererFist() {}

@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.fist.StyleLadder;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.List;
@@ -228,8 +229,15 @@ public final class DivergentFist {
 
         // Every Sorcerer has the first step, so every charged punch on a mob carries energy.
         StyleStep step = data.getStyleStep();
-        DivergentFistRules.Plan plan = DivergentFistRules.planHit(step, focus, fist, hasTarget, firedThisTick, tuning);
+        // A special move takes its Focus once, whatever it hits, and from Rhythm on all of it.
+        boolean special = fist && SpecialMoves.isStriking(player);
+        DivergentFistRules.Plan plan = special
+            ? DivergentFistRules.planSpecial(step, focus, hasTarget, SpecialMoves.mayCarryFocus(player), tuning)
+            : DivergentFistRules.planHit(step, focus, fist, hasTarget, firedThisTick, tuning);
         if (plan.fires()) {
+            if (special) {
+                SpecialMoves.focusSpent(player);
+            }
             ARMED.put(player, new Armed(target, now, step, plan.focusSpent(), plan.focusLeft()));
             FIRED_AT.put(player, now);
         } else {
@@ -300,6 +308,9 @@ public final class DivergentFist {
             // reason as for a punch that does not fire; roadmap question 83).
             boolean punchKilled = damage > 0.0F;
             float back = giveFocusBack(player, armed.focusSpent());
+            if (SpecialMoves.isStriking(player)) {
+                SpecialMoves.focusGivenBack(player);
+            }
             // "true" puts the line above the hotbar instead of into the chat.
             player.displayClientMessage(Component.translatable("message.epicfight_sorcery.charged_fist_kept",
                 DivergentFistText.oneDecimal(damage)), true);
