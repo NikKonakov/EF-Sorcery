@@ -68,15 +68,19 @@ In the previews the right side of the body is red and the left side is blue. The
 
 **24 clips, six per style: four combo hits, the attack out of a sprint, the attack in the air. In the movesets since Dec 23 (`registry/SorceryStyleHits`). Nobody has seen them in game yet.** All are in `biped/combat/`; the file name is the style's prefix plus the ending in the table.
 
+Four of them are second versions, `_follow` in the name: hips and chest now go into the enemy with the fist. The author picked the three of Plain on Dec 23. Braced's third hit is in for him to judge in game; its first version, `planted_b_auto_3`, is still in the folder.
+
+**Folding's six are stand-ins.** On Dec 23 the author asked for that style to be made new from scratch.
+
 ![the 24 hits at contact](animations/styles_b_hits.png)
 
 | Clip | What it is | Length | Hit window | Next hit from | Hits with | Reach |
 |---|---|---:|---|---:|---|---:|
 | `divergent_fist_b_auto_1` | Plain 1: lead straight | 0.70 s | 0.170 to 0.260 s | 0.367 | Left fist | 1.9 |
 | `divergent_fist_b_auto_2` | Plain 2: rear straight to the body | 0.72 s | 0.150 to 0.255 s | 0.400 | Right fist | 2.0 |
-| `divergent_fist_b_auto_3` | Plain 3: lead hook | 0.68 s | 0.135 to 0.240 s | 0.383 | Left fist | 1.5 |
-| `divergent_fist_b_auto_4` | Plain 4: full step, rear straight | 0.82 s | 0.200 to 0.330 s | 0.383 | Right fist | 2.6 |
-| `divergent_fist_b_dash` | Plain sprint: brakes into a lead straight | 0.90 s | 0.270 to 0.390 s | 0.560 | Left fist | 4.0 |
+| `divergent_fist_b_auto_3_follow` | Plain 3: short step, lead hook | 0.68 s | 0.135 to 0.240 s | 0.383 | Left fist | 1.9 |
+| `divergent_fist_b_auto_4_follow` | Plain 4: full step, rear straight | 0.82 s | 0.200 to 0.330 s | 0.383 | Right fist | 2.9 |
+| `divergent_fist_b_dash_follow` | Plain sprint: brakes into a lead straight | 0.90 s | 0.270 to 0.450 s | 0.560 | Left fist | 4.3 |
 | `divergent_fist_b_air` | Plain air: a straight downward | 0.83 s | 0.275 to 0.370 s | 0.600 | Right fist | 2.2 |
 | `compact_b_auto_1` | Step-in 1: lunging straight | 0.60 s | 0.133 to 0.230 s | 0.317 | Left fist | 2.3 |
 | `compact_b_auto_2` | Step-in 2: cross | 0.63 s | 0.107 to 0.203 s | 0.300 | Right fist | 2.2 |
@@ -86,7 +90,7 @@ In the previews the right side of the body is red and the left side is blue. The
 | `compact_b_air` | Step-in air: a cross at the ground in front | 0.93 s | 0.275 to 0.370* s | 0.600* | Right fist | 2.0 |
 | `planted_b_auto_1` | Braced 1: body hook | 0.98 s | 0.350 to 0.440 s | 0.583 | Left fist | 2.0 |
 | `planted_b_auto_2` | Braced 2: wide sweep across the chest | 1.03 s | 0.267 to 0.357 s | 0.500 | Right fist | 2.0 |
-| `planted_b_auto_3` | Braced 3: rising forearm | 0.98 s | 0.300 to 0.400 s | 0.517 | Left fist | 1.9 |
+| `planted_b_auto_3_follow` | Braced 3: steps in, rising forearm | 0.98 s | 0.300 to 0.400 s | 0.517 | Left fist | 2.3 |
 | `planted_b_auto_4` | Braced 4: a hop that falls into the fist | 1.28 s | 0.415 to 0.500 s | 0.750 | Right fist | 2.2 |
 | `planted_b_dash` | Braced sprint: a ram with the elbow | 0.92 s | 0.280 to 0.400* s | 0.600* | Left elbow | 3.1 |
 | `planted_b_air` | Braced air: a hammer with both fists | 0.93 s | 0.360 to 0.450* s | 0.650* | Both fists | 1.7 |
