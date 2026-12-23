@@ -47,7 +47,7 @@ class HitStopRulesTest {
 
     @Test
     void thePlaceInTheComboListSaysWhatKindOfHitItIs() {
-        // Three ground hits, the sprint attack, the air attack: the bare hands today.
+        // Three ground hits, the sprint attack, the air attack: the bare hands until Dec 23.
         assertEquals(List.of(HitKind.COMBO, HitKind.COMBO, HitKind.LAST, HitKind.SPRINT, HitKind.AIR),
             List.of(HitStopRules.kindOf(0, 5), HitStopRules.kindOf(1, 5), HitStopRules.kindOf(2, 5),
                 HitStopRules.kindOf(3, 5), HitStopRules.kindOf(4, 5)));

@@ -242,7 +242,7 @@ public final class SorceryAnimations {
         TEMP_CROSS_GUARD_HIT = builder.nextAccessor("biped/skill/cross_guard_temp_hit", (accessor) ->
             new GuardAnimation(0.05F, DashRules.GUARD_RECOIL_LOCK_SECONDS, accessor, Armatures.BIPED));
 
-        // Stance, walk and run of the four fighting styles, registered last so no other id moves.
+        // Stance, walk and run of the four fighting styles, registered after the older clips so none of their ids moves.
         // The walk and run clips are made for the speed Epic Fight plays them at: MovementAnimation
         // scales a clip by how fast the player moves, about 1.0 at a walk and 1.16 at a sprint, and at
         // those speeds the planted foot stays where it is on the ground. So they get no speed modifier.
@@ -273,7 +273,8 @@ public final class SorceryAnimations {
         LOOSE_B_RUN = builder.nextAccessor("biped/living/loose_b_run", (accessor) ->
             new MovementAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
 
-        // The 24 ordinary hits of the four styles, last again so no other id moves.
+        // The 24 ordinary hits of the four styles, after those. (The crouch, jump, fall and landing clips
+        // come after the hits: registerAnimations above.)
         SorceryStyleHits.build(builder);
     }
 }

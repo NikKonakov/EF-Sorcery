@@ -24,7 +24,7 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class TestUiClient {
 
     public TestUiClient() {
-        // The left side has the combat label at the top and the bars at the bottom; the top
+        // The left side had the combat label at the top (an icon in the middle since #51) and the bars at the bottom; the top
         // right has only the icons of potion effects.
         UiBuilder.element(HudSpots.PANEL)
                 .name("ui.epicfight_sorcery.panel")
@@ -37,7 +37,7 @@ public final class TestUiClient {
                 .stepsAsideForF3()
                 .draw(TestPanelHud::draw)
                 .register();
-        // At the left edge under the combat label. The chat is lower on the same side.
+        // At the left edge, where the combat label was. The chat is lower on the same side.
         UiBuilder.element(HudSpots.LOG)
                 .name("ui.epicfight_sorcery.log")
                 .about("ui.epicfight_sorcery.log.about")

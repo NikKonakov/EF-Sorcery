@@ -62,7 +62,7 @@ In the previews the right side of the body is red and the left side is blue. The
 - **Speed:** a walk clip fits 4.32 blocks per second, a run clip 5.61, the normal walk and sprint of the game. Epic Fight plays a clip faster or slower with the player, so the planted foot should stay put. Measured on the clip files against a floor that moves at those speeds, it slides by 0.03 to 0.22 blocks per second on average.
 - **Other speeds:** slower than normal, Epic Fight slows the clip in the same proportion. Faster than a normal sprint, for example with a speed effect, the clip gets no faster and the feet will slide. Walking backward plays the walk in reverse, walking sideways has no clip of its own.
 - **Size:** 20 to 60 keys per second, 53 to 143 KB a clip.
-- **Not in the clips:** sneaking, jumping, falling and swimming stay Epic Fight's.
+- **Not in these twelve:** crouch, crouched step, jump, fall and landing have clips of their own (further down in this section, since #55); swimming stays Epic Fight's.
 
 ### The ordinary hits of the four fighting styles
 

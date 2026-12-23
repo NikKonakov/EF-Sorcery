@@ -126,7 +126,7 @@ public final class SorceryStyleHits {
         return pairs;
     }
 
-    /** Called once, from the mod's one animation builder, after every other clip, so no other id moves. */
+    /** Called once, from the mod's one animation builder, after the older clips and the stances, so none of their ids moves. */
     static void build(AnimationBuilder builder) {
         // Plain style: every defence loads the next hit.
         HITS.put(FightingStyle.DIVERGENT, new Hits(List.of(

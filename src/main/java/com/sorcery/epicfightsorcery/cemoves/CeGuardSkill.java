@@ -119,7 +119,9 @@ public final class CeGuardSkill extends ParryingSkill {
      * clip starts when the hit lands. Two versions, one for each arm, played in turn. About 0.5 s
      * long, back in the crossed guard at the end, feet in place, facing straight ahead. A
      * {@code GuardAnimation} with a lock time of {@link DashRules#GUARD_RECOIL_LOCK_SECONDS}, so
-     * that the player can punch while the attacker still staggers.
+     * that the player can punch while the attacker still staggers. With the hits of Dec 23 that
+     * punch lands 0.5 to 0.65 s after the parry in three styles and 0.75 to 0.85 s after it in
+     * Braced, against a stagger of 0.8 s ({@code guard.parry.stunSeconds}): in Braced it is tight.
      */
     private static List<AnimationAccessor<? extends StaticAnimation>> bareHandParry(PlayerPatch<?> patch) {
         return SorceryPlayers.isSorcerer(patch.getOriginal())
