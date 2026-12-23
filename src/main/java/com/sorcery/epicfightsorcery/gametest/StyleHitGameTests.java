@@ -127,9 +127,13 @@ public final class StyleHitGameTests {
 
     /**
      * Each of the 24 is really played, tick by tick, as Epic Fight's server plays it. A zombie 1.2
-     * blocks in front loses health exactly once, while the window is open; one 4 blocks in front
+     * blocks in front loses health exactly once, while the window is open; one 2.3 blocks in front
      * loses none. The player stays where he stands, because his own client moves him and a stand-in
-     * player has none. So the test shows the reach of fist, elbow and foot, not that of the steps.
+     * player has none, so the steps in the clips are not part of this. A kick with the box on the
+     * knee instead of the foot would miss at 1.2.
+     * <p>
+     * It cannot tell whether the window fits the drawing: it compares Epic Fight with the numbers
+     * {@link SorceryStyleHits} gave it. That is measured on the clips and seen in game.
      */
     @GameTest(template = "empty")
     public static void everyHitLandsOnceAndOnlyOnWhoIsInReach(GameTestHelper helper) {
@@ -138,27 +142,60 @@ public final class StyleHitGameTests {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
 
+        // All 24 are tried before the test fails, so that one run names every hit that is wrong.
+        List<String> wrong = new ArrayList<>();
         for (FightingStyle style : FightingStyle.values()) {
             data.setFightingStyle(style);
             for (AnimationAccessor<? extends AttackAnimation> hit : hitsOf(patch)) {
-                List<Float> near = playAndCount(helper, player, patch, hit, 1.2);
-                helper.assertTrue(near.size() == 1, hit.registryName() + " hurt a zombie 1.2 blocks away " + near.size() + " times: " + near);
                 AttackAnimation.Phase strike = hit.get().phases[0];
-                helper.assertTrue(near.get(0) >= strike.preDelay && near.get(0) <= strike.contact + TICK,
-                    hit.registryName() + " hit at " + near.get(0) + " s, the window is " + strike.preDelay + " to " + strike.contact + " s");
-                List<Float> far = playAndCount(helper, player, patch, hit, 4.0);
-                helper.assertTrue(far.isEmpty(), hit.registryName() + " hurt a zombie 4 blocks away at " + far);
+                List<Float> near = playAndCount(helper, player, patch, hit, 1, 1.2);
+                if (near.size() != 1) {
+                    wrong.add(hit.registryName().getPath() + " hurt a zombie 1.2 blocks away " + near.size() + " times: " + near + diag(helper, player, patch, hit));
+                } else if (near.get(0) < strike.preDelay || near.get(0) > strike.contact + TICK) {
+                    wrong.add(hit.registryName().getPath() + " hit at " + near.get(0) + " s, the window is " + strike.preDelay + " to " + strike.contact + " s");
+                }
+                List<Float> far = playAndCount(helper, player, patch, hit, 2, 2.3);
+                if (!far.isEmpty()) {
+                    wrong.add(hit.registryName().getPath() + " hurt a zombie 2.3 blocks away at " + far);
+                }
             }
         }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
 
         data.reset();
         helper.succeed();
     }
 
-    /** Plays a hit from start to end at a fresh zombie. Returns the clip time of every loss of health. */
+    // DIAG-BEGIN
+    private static String diag(GameTestHelper helper, ServerPlayer player, ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit) {
+        StringBuilder out = new StringBuilder(" {");
+        for (double d : new double[] {0.7, 0.8, 0.9, 1.0, 1.1}) {
+            out.append(d).append(':').append(playAndCount(helper, player, patch, hit, 1, d)).append(' ');
+        }
+        var strike = hit.get().phases[0];
+        for (var pair : strike.getColliders()) {
+            for (float t : new float[] {strike.preDelay, 0.15F, 0.2F, strike.contact}) {
+                var m = patch.getArmature().getBoundTransformFor(hit.get().getPoseByTime(patch, t, 1.0F), pair.getFirst());
+                out.append(pair.getFirst().getName()).append('@').append(t).append(String.format(java.util.Locale.ROOT,
+                    " pos %.2f %.2f %.2f yaxis %.2f %.2f %.2f; ", m.m30, m.m31, m.m32, m.m10, m.m11, m.m12));
+            }
+            out.append(pair.getSecond());
+        }
+        var model = patch.getModelMatrix(1.0F);
+        return out.append(String.format(java.util.Locale.ROOT, " model x %.2f %.2f %.2f z %.2f %.2f %.2f}", model.m00, model.m01, model.m02, model.m20, model.m21, model.m22)).toString();
+    }
+    // DIAG-END
+
+    /**
+     * Plays a hit from start to end at a fresh zombie. Returns the clip time of every loss of health.
+     * Player and zombie both have to stand inside the 3 blocks of the test room: its walls would stop
+     * a hit, and a test of "too far" would then pass for the wrong reason.
+     *
+     * @param row the zombie's place in the room along the player's look, 0 to 2
+     */
     private static List<Float> playAndCount(GameTestHelper helper, ServerPlayer player, ServerPlayerPatch patch,
-                                            AnimationAccessor<? extends AttackAnimation> hit, double distance) {
-        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+                                            AnimationAccessor<? extends AttackAnimation> hit, int row, double distance) {
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, row));
         // Yaw 0 looks along +z.
         Vec3 stand = zombie.position().add(0.0, 0.0, -distance);
         player.moveTo(stand.x, stand.y, stand.z, 0.0F, 0.0F);

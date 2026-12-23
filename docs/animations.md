@@ -14,14 +14,14 @@ Related: [ROADMAP.md](../ROADMAP.md), the v0.1 roadmap doc (milestone M3, Diverg
 
 ## 1. Start here
 
-**The 10 Divergent Fist clips from the April 2025 version are back, cleaned, and registered through the Epic Fight 21.17 API. Nothing here has been compiled with Gradle or run in game yet.**
+**Every fighting style moves and strikes with clips of its own since Dec 23. The 10 clips of the April 2025 version are still registered and play by command. Nobody has seen the new clips in game yet.**
 
 Default next step: build, then play each clip with the command in section 4.
 
 - [ ] `./gradlew build` passes
 - [ ] Each clip plays with `/epicfight animator play` (section 4, check 1)
-- [ ] The combo works with the test datapack (section 4, check 2)
-- [ ] Note any clip whose hit lands too early or too late, then adjust its numbers in `SorceryAnimations.java`
+- [ ] The four combos work with bare hands (section 4, check 2)
+- [ ] Note any clip whose hit lands too early or too late, then adjust its line in `SorceryStyleHits.java`
 
 ## 2. The clips
 

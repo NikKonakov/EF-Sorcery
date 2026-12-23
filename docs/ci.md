@@ -156,7 +156,7 @@ The 24 ordinary hits of the styles have `gametest/StyleHitGameTests.java`:
 
 - `everyStyleFightsWithItsOwnSixHits`: Epic Fight, asked what an empty hand can do, answers for each style with that style's four combo hits, sprint attack and air attack, in this order, and no hit is used twice.
 - `everyHitFitsIntoItsClipAndLiftsNobody`: every clip was loaded, its hit window opens and closes in order and before the next hit may start, all inside the clip, and none may move the player up.
-- `everyHitLandsOnceAndOnlyOnWhoIsInReach`: each clip is played tick by tick on the server. A zombie 1.2 blocks away loses health exactly once, inside the window; one 4 blocks away loses none. The stand-in player does not travel, because a player's own client moves him, so the full reach in `docs/animations.md` is calculated and not tested. How a hit looks and feels is the author's check in game.
+- `everyHitLandsOnceAndOnlyOnWhoIsInReach`: each clip is played tick by tick on the server. A zombie 1.2 blocks away loses health exactly once, inside the window; one 2.3 blocks away loses none. It cannot tell whether a window fits the drawing. The stand-in player does not travel, because a player's own client moves him, so the full reach in `docs/animations.md` is calculated and not tested. How a hit looks and feels is the author's check in game.
 
 Milestone M2 keeps its GameTests in a class of its own, `gametest/FightRulesGameTests.java`, so that two pull requests which both add a test do not edit the same lines. Its tests:
 
