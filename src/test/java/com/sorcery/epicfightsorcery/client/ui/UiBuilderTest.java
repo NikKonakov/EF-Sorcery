@@ -56,6 +56,17 @@ class UiBuilderTest {
     }
 
     @Test
+    void anElementInTheMiddleStaysCenteredAtEverySize() {
+        UiElement element = UiBuilder.element(ID).name("a").about("b").size(100, 20)
+            .place(UiPlace.middle(0.25F)).draw((graphics, size) -> { }).build();
+        assertEquals(new HudBox(270, 80, 100, 20), element.box(SCREEN));
+        HudPositions.setSize(ID, 1.5F);
+        assertEquals(new HudBox(245, 75, 150, 30), element.box(SCREEN));
+        HudPositions.setSize(ID, 0.5F);
+        assertEquals(new HudBox(295, 85, 50, 10), element.box(SCREEN));
+    }
+
+    @Test
     void resettingOneElementLeavesTheOthers() {
         HudPositions.setSize(ID, 0.5F);
         HudPositions.setHidden("other", true);

@@ -184,6 +184,7 @@ Colors, frames and the look of buttons are in `UiTheme`, the signs on buttons in
 | A panel for testing, there only in debug mode | `.testPart(TestPanelHud::isOn)` |
 | A window with a title bar: shorten, minimize, hide | `.window()`, and `.hasShortView()` when it can be shorter |
 | A rule of its own for how large it is drawn | `.fit(...)` instead of a size |
+| In the middle of the width, its middle at 27% of the height | `.place(UiPlace.middle(0.27F))` |
 
 ### Windows
 

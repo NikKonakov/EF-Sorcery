@@ -250,10 +250,10 @@ class HudSpotsTest {
     @Test
     void aDamagedSizeLineIsSkippedAndAWildSizeIsPulledInside() {
         Map<String, Float> sizes = HudSpots.parseSizes(
-            "panel.size = big\nbars.size = 7\ncombat.size = 0.01\n.size = 0.8\nother.size = NaN\nlabel.size 0.9\n");
+            "panel.size = big\nbars.size = 7\ncombat_icon.size = 0.01\n.size = 0.8\nother.size = NaN\nlabel.size 0.9\n");
         assertFalse(sizes.containsKey(HudSpots.PANEL));
         assertEquals(1.5F, sizes.get(HudSpots.BARS), TINY);
-        assertEquals(0.3F, sizes.get(HudSpots.COMBAT), TINY);
+        assertEquals(0.3F, sizes.get(HudSpots.COMBAT_ICON), TINY);
         assertEquals(2, sizes.size());
     }
 
@@ -267,12 +267,12 @@ class HudSpotsTest {
         spots.put(HudSpots.BARS, new Spot(0.1F, 0.1F, false, true));
         Map<String, Float> sizes = new LinkedHashMap<>();
         sizes.put(HudSpots.PANEL, 0.4F);
-        String text = HudSpots.write(spots, sizes, Set.of(HudSpots.COMBAT), Set.of(HudSpots.PANEL), Set.of(HudSpots.LOG));
-        assertTrue(text.contains("combat.hidden = true"), text);
+        String text = HudSpots.write(spots, sizes, Set.of(HudSpots.COMBAT_ICON), Set.of(HudSpots.PANEL), Set.of(HudSpots.LOG));
+        assertTrue(text.contains("combat_icon.hidden = true"), text);
         assertTrue(text.contains("log.minimized = true"), text);
         assertTrue(text.contains("panel.short = true"), text);
 
-        assertEquals(Set.of(HudSpots.COMBAT), HudSpots.parseHidden(text));
+        assertEquals(Set.of(HudSpots.COMBAT_ICON), HudSpots.parseHidden(text));
         assertEquals(Set.of(HudSpots.PANEL), HudSpots.parseShort(text));
         assertEquals(Set.of(HudSpots.LOG), HudSpots.parseMinimized(text));
         // Places and sizes read back as before; none of the new lines is taken for one of them.

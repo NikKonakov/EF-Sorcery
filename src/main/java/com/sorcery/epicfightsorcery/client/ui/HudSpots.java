@@ -43,8 +43,8 @@ public final class HudSpots {
     public static final String PANEL = "panel";
     /** The cursed energy bar and the Focus bar, which move as one block. */
     public static final String BARS = "bars";
-    /** The "IN COMBAT" label. */
-    public static final String COMBAT = "combat";
+    /** The combat icon. "combat" was the label it replaced on 2026-12-22: a place saved for that one is no longer used. */
+    public static final String COMBAT_ICON = "combat_icon";
     /** The fight log: the last lines about hits, impacts, stuns and blocks ({@code client/testui/FightLogHud}). */
     public static final String LOG = "log";
 

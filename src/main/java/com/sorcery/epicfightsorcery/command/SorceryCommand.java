@@ -550,7 +550,7 @@ public final class SorceryCommand {
         TestUi.setOn(target, true);
         say(context, "Debug mode is on for " + name(target) + ": the test panel shows the mod's values and the fight log shows every hit. "
             + "The key \"Mouse for the test windows\" (F8 unless changed) frees the mouse for the buttons on both windows. "
-            + "The \"Arrange the interface\" key (F7 unless changed) arranges them, the bars and the combat label. "
+            + "The \"Arrange the interface\" key (F7 unless changed) arranges them, the bars and the combat icon. "
             + "/sorcery debug off hides the panel and the log.");
         return 1;
     }

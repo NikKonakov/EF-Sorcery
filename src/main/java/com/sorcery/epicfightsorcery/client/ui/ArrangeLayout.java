@@ -33,8 +33,9 @@ public record ArrangeLayout(int x, int y, int width, int rows, boolean folded) {
     /** Tunes the bar at the right edge that shows how far down the list is. */
     static final int SCROLL = 3;
     /**
-     * Tunes the strip the window leaves free at the top and the bottom of the screen: the combat
-     * sign and the bars have their usual places there.
+     * Tunes the strip the open window leaves free at the top and the bottom of the screen: the
+     * bars have their usual place there. The combat icon stands lower, behind the window, until
+     * the player drags the window away.
      */
     static final int FREE_STRIP = 24;
 
