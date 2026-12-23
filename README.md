@@ -178,6 +178,7 @@ Colors, frames and the look of buttons are in `UiTheme`, the signs on buttons in
 | Covers the whole screen, can only be hidden | `.wholeScreen()` instead of a size and a place |
 | Narrower size limits than 30% to 150% | `.sizeLimits(0.8F, 1.2F)` |
 | Steps aside for the F3 screen | `.stepsAsideForF3()` |
+| In the middle of the width, its middle at 27% of the height | `.place(UiPlace.middle(0.27F))` |
 
 ## History
 

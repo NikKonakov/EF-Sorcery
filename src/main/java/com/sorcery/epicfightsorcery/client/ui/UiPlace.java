@@ -36,4 +36,13 @@ public interface UiPlace {
         return (screen, element) -> new Corner(
             screen.width() - element.width() - fromRight, screen.height() - element.height() - fromBottom);
     }
+
+    /**
+     * In the middle of the screen's width. Its own middle is at this share of the screen's height:
+     * 0 is the top edge, 0.5 the crosshair, 1 the bottom edge.
+     */
+    static UiPlace middle(float heightShare) {
+        return (screen, element) -> new Corner((screen.width() - element.width()) / 2,
+            Math.round(screen.height() * heightShare - element.height() / 2.0F));
+    }
 }
