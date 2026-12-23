@@ -47,8 +47,8 @@ import yesman.epicfight.world.damagesource.StunType;
  * Where each number comes from, and how far each hit reaches, is in {@code docs/animations.md}.
  * <p>
  * A name that ends in {@code _follow} is a hit drawn a second time, so that the body goes with the
- * blow (the author's request of 2026-12-23). The first version of Braced's third hit is still in the
- * clip folder; to go back to it, take {@code _follow} out of its line.
+ * blow (the author's request of 2026-12-23). The first version of Braced's third hit is still
+ * registered, at the end of {@link #build}.
  * <p>
  * No clip lifts the player. Epic Fight switches that off for combo and sprint hits by itself;
  * for air hits it has to be done here (see {@link #air}).
@@ -88,7 +88,7 @@ public final class SorceryStyleHits {
     /**
      * Seconds the body takes to blend into a combo hit, the number of the old punches. Hits 2 to 4
      * begin in the pose the hit before them has at its "next" time, so there is little to blend;
-     * the time is for the first hit and for a late click, which start from the stance.
+     * the time is for the first hit and for a late click, which start from another pose.
      */
     private static final float COMBO_BLEND = 0.08F;
     /** The same for the other two. The numbers are those of Epic Fight's own fist sprint and air attack. */
@@ -180,6 +180,10 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/loose_b_dash", clip -> sprintPast(clip, 0.230F, 0.345F, 0.500F, LEFT_FIST)),
             // The heel comes over the top and pushes him off again.
             builder.nextAccessor("biped/combat/loose_b_airslash", clip -> air(clip, 0.250F, 0.360F, 0.550F, RIGHT_FOOT))));
+
+        // The first drawing of Braced's third hit, in no moveset. It plays by command, to compare. To go
+        // back to it, let this name and the "_follow" one above change places.
+        builder.nextAccessor("biped/combat/planted_b_auto_3", clip -> combo(clip, 0.300F, 0.400F, 0.517F, LEFT_FIST));
     }
 
     /**

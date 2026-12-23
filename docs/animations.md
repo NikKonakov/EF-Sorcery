@@ -68,7 +68,7 @@ In the previews the right side of the body is red and the left side is blue. The
 
 **24 clips, six per style: four combo hits, the attack out of a sprint, the attack in the air. In the movesets since Dec 23 (`registry/SorceryStyleHits`). Nobody has seen them in game yet.** All are in `biped/combat/`; the file name is the style's prefix plus the ending in the table.
 
-Four of them are second versions, `_follow` in the name: hips and chest now go into the enemy with the fist. The author picked the three of Plain on Dec 23. Braced's third hit is in for him to judge in game; its first version, `planted_b_auto_3`, is still in the folder.
+Four of them are second versions, `_follow` in the name: hips and chest now go into the enemy with the fist. The author picked the three of Plain on Dec 23. Braced's third hit is in for him to judge in game; its first version, `planted_b_auto_3`, is in no moveset and plays by command, to compare.
 
 **Folding's six are stand-ins.** On Dec 23 the author asked for that style to be made new from scratch.
 
@@ -103,7 +103,7 @@ Four of them are second versions, `_follow` in the name: hips and chest now go i
 
 - **Times** are seconds on the clip's own timeline. They come from whoever drew the clip and were checked against the frame in which the fist or foot arrives. The seven with a star had no number; they were read off the path of the arm when the clips went in.
 - **Reach** is the farthest distance in blocks, from the player to a zombie standing straight in front, at which the hit still lands. The step in the clip is included. It is calculated from the clip, the box on the limb and the player's size, not measured in game. A hit also lands at every distance closer than that. For comparison, the old hits: 1.4, 1.4 and 1.9, the old dash 5.0.
-- **Next hit from** is also the pose the following clip begins with. A click that comes later starts from a pose further on, so the body has a little to blend.
+- **Next hit from** is also the pose the following clip begins with (the first hit after a fourth one is the exception: there the body blends). A click that comes later starts from a pose further on, so the body has a little to blend.
 - **Speed:** the ground hits follow attack speed, the air hits by half, the sprint hits not at all.
 - **Pace:** with each style's own attack speed, one ground hit takes about 0.49 s for Plain (0.38 with the old clips), 0.36 for Step-in (0.40), 0.81 for Braced (0.65) and 0.61 for Folding (0.57).
 - **Up and down:** no clip moves the player up. Epic Fight switches that off for ground and sprint hits; for air hits `SorceryStyleHits.air` does.
