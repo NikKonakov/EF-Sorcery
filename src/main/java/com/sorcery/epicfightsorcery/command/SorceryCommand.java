@@ -79,6 +79,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery debug dummy remove [player]              removes the training dummies within 64 blocks of the player
  * /sorcery debug dummy mortal|cursed [player]       a dummy that can die and comes back; kills on it count for the steps
  * /sorcery debug steps [player]                     the book shows the goal of every step of the style ladder; again to hide them
+ * /sorcery debug blocks                             the left button breaks blocks in battle mode; again to switch it off.
+ *                                                   A command of the game client, registered in client/dig/BattleDig
  * </pre>
  * Every subcommand needs permission level 2, the level of a singleplayer world with cheats on
  * or a server operator. The check sits on the root word and again on every first word after it,
@@ -264,7 +266,7 @@ public final class SorceryCommand {
         lines.add("/sorcery path <human|sorcerer> [player]: the path");
         lines.add("/sorcery config: every number of the mod; config profile <balanced|canon> switches the balance profile");
         if (debugIsRegistered()) {
-            lines.add("Development run only: /sorcery debug on|off|guard|dummy|dummy mortal|dummy cursed|dummy remove|steps");
+            lines.add("Development run only: /sorcery debug on|off|guard|dummy|dummy mortal|dummy cursed|dummy remove|steps|blocks");
         }
         tell(context, String.join("\n", lines));
         return 1;

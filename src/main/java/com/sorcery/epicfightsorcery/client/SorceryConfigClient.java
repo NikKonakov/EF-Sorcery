@@ -25,8 +25,9 @@ import net.neoforged.neoforge.common.NeoForge;
  * <ul>
  *   <li>{@code /sorcery config}, typed in the game. This is a client command: NeoForge tries a
  *       typed command on the client first and sends it to the server only when the client does
- *       not know it. The client knows exactly this one form; every other {@code /sorcery}
- *       command, {@code /sorcery config profile} too, goes to the server as before.</li>
+ *       not know it. The client knows this one form and the test switch {@code /sorcery debug
+ *       blocks} ({@code client/dig/BattleDig}); every other {@code /sorcery} command, {@code
+ *       /sorcery config profile} too, goes to the server as before.</li>
  *   <li>The Mods list: Epic Fight: Sorcery, Config.</li>
  * </ul>
  * The mod's config is a server config. NeoForge's screen lets it be edited only inside a

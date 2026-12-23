@@ -7,7 +7,8 @@
     "LivingEntityPatchMixin"
   ],
   "client": [
-    "client.ClientAnimatorMixin"
+    "client.ClientAnimatorMixin",
+    "client.LocalPlayerPatchMixin"
   ],
   "injectors": {
     "defaultRequire": 1
