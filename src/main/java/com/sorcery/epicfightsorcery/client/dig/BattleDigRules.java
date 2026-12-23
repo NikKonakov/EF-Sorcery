@@ -10,7 +10,8 @@ public final class BattleDigRules {
     /**
      * Tunes how long after the last action a click still belongs to the combo, in ticks (20 a
      * second). 16 is Epic Fight's own number: it starts the combo anew after a longer break
-     * ({@code ComboAttacks.updateContainer}), but counts that on the server only.
+     * ({@code ComboAttacks.updateContainer}). It counts on the server and from the moment the next
+     * hit is allowed; this counts from the end of the clip, so it is a little longer, never shorter.
      */
     static final int COMBO_TICKS = 16;
 
@@ -29,8 +30,9 @@ public final class BattleDigRules {
      *   <li><b>Locked on.</b> The player chose a target and the camera follows it, so a block
      *       under the crosshair is only in the way of it.</li>
      *   <li><b>Busy.</b> A punch, a dodge or a stagger is playing or ended a moment ago
-     *       ({@link #comboCanGoOn}), or a guard or another held skill is up. During a combo the crosshair often slides off the mob onto the ground;
-     *       with a weapon the next click must be the next hit, not a dig.</li>
+     *       ({@link #comboCanGoOn}), or a guard or another held skill is up. During a combo the
+     *       crosshair often slides off the mob onto the ground; with a weapon the next click must
+     *       be the next hit, not a dig.</li>
      * </ul>
      * "No" means "leave it to Epic Fight", which by itself digs with bare hands and tools.
      *

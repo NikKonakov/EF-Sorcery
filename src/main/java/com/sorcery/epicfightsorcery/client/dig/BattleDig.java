@@ -51,7 +51,10 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 @Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
 public final class BattleDig {
 
-    /** The switch. It belongs to this game client, not to a world or a player. */
+    /**
+     * The switch. It belongs to this game client, not to a world or a player: it stays on in the
+     * next world too, and in a world without cheats the command cannot switch it off again.
+     */
     private static boolean on;
     /** Client ticks since the player last did something of the fight. Counted only while the switch is on. */
     private static int restTicks;
@@ -127,9 +130,11 @@ public final class BattleDig {
     }
 
     /**
-     * Counts the rest since the last action, and ends a dig when the button is let go. The plain game does this itself, but Epic Fight
-     * switches that code off while the answer is "hit": a button let go with a mob in front of the
-     * block would leave the cracks on it, and the right button dead, until the next look at a block.
+     * Counts the rest since the last action, and ends a dig when the button is let go.
+     * <p>
+     * The plain game ends a dig itself, but Epic Fight switches that code off while the answer is
+     * "hit": a button let go with a mob in front of the block would leave the cracks on it, and
+     * the right button dead, until the next look at a block.
      */
     private static void onClientTick(ClientTickEvent.Post event) {
         LocalPlayerPatch patch = on ? EpicFightCapabilities.getCachedLocalPlayerPatch() : null;
@@ -159,6 +164,8 @@ public final class BattleDig {
 
     private static int toggle(CommandSourceStack source) {
         on = !on;
+        // Nothing of a fight before the switch counts: the very next click may dig.
+        restTicks = BattleDigRules.COMBO_TICKS + 1;
         source.sendSuccess(() -> Component.literal(on
             ? "Breaking blocks in battle mode is on: with the crosshair on a block the left button digs, on a mob or in the air it hits. "
                 + "Locked on, during a combo and while guarding Epic Fight decides. Type it again to switch it off."
