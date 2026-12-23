@@ -68,7 +68,7 @@ public final class CombatTracker {
     /**
      * True while the player is in combat: a mob that attacked them is still near, a mob they
      * were fighting died a moment ago, or a mob that is after them is still close by after the
-     * last fight. The combat label, regeneration and the charge speed ask this.
+     * last fight. The combat icon, regeneration and the charge speed ask this.
      */
     public static boolean isInCombat(ServerPlayer player) {
         return state(player).inCombat();

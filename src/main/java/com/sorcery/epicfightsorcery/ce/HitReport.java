@@ -168,7 +168,7 @@ public final class HitReport {
                 : "Not charged: the Focus was empty. ");
         }
         line.append("Cursed energy ").append(oneDecimal(ceBefore)).append(" -> ").append(oneDecimal(ceAfter)).append(". ");
-        // The combat label and the regeneration rule follow this answer.
+        // The combat icon and the regeneration rule follow this answer.
         return line.append(CombatTracker.isInCombat(player)
             ? "Real fight: yes."
             : "Real fight: no (it starts when a mob attacks you; never in creative mode).").toString();

@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.client.ui.UiSize;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 /**
  * The combat icon: three cow skulls, one looking at the player and one to each side, with cursed
@@ -60,6 +61,8 @@ final class CombatIcon {
             .size(WIDTH, HEIGHT)
             .place(UiPlace.middle(HEIGHT_SHARE))
             .shownWhen(CombatIcon::isShown)
+            // Not over everything: the list of players and the large title lie over the icon.
+            .above(VanillaGuiLayers.CROSSHAIR)
             // On a small screen the lines of the F3 screen reach the middle.
             .stepsAsideForF3()
             .draw(CombatIcon::draw)
@@ -73,8 +76,7 @@ final class CombatIcon {
     }
 
     private static void draw(GuiGraphics graphics, UiSize size) {
-        // isShown() is not asked while the player has the icon hidden, but the arranging screen draws it then too.
-        CombatIconMotion.Look look = isShown() ? MOTION.look() : CombatIconMotion.FULL;
+        CombatIconMotion.Look look = MOTION.lookAt(CombatIndicator.isFighting(), Util.getMillis());
         // The picture is drawn at once and not collected, so the blend mode and the opacity set
         // here are the ones it uses.
         RenderSystem.enableBlend();
