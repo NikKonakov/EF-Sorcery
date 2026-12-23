@@ -86,6 +86,25 @@ Run, `divergent_fist_run`
 
 ![run](animations/divergent_fist_run.png)
 
+### Crouch, jump, fall and landing of the four fighting styles
+
+**Twenty clips, five per style, made by a Claude agent on the author's word of Dec 23. Nobody has seen them in game yet.** All are in `biped/living/`; the file name is the style's prefix (`divergent_fist_b`, `compact_b`, `planted_b`, `loose_b`) plus the ending below. They are registered in `registry/SorceryStandardMotions.java`.
+
+| Ending | Motion | Length | What it is |
+|---|---|---:|---|
+| `_kneel` | Crouching on the spot | 2.40 to 3.00 s loop | The style's stance, lower: same feet, same guard |
+| `_sneak` | Crouched step | 0.80 to 1.07 s loop | Made for 1.30 blocks per second, the normal sneaking speed. A play speed modifier keeps the planted foot on its spot at any speed |
+| `_jump` | Jump | 0.50 s | Pose only: the game lifts the player. Ends in the stance as the feet come down |
+| `_fall` | Falling fast | 1.00 to 1.60 s loop | Starts below a drop of more than a block, never in a plain jump |
+| `_landing` | Landing after a fall that hurts | 0.833 s | Exactly as long as Epic Fight's own, because it locks the player. Ends in the stance |
+
+![crouch, jump, fall and landing](animations/styles_b_standard.png)
+
+- **Made for the new stances.** They start and end in `*_b_idle`. Next to the old stance `divergent_fist_idle` they would jump.
+- **What stays Epic Fight's:** swimming, floating, climbing, riding, sitting, flying, sleeping, dying, digging, eating, drinking. Looked at next to the four stances, nothing breaks.
+- **Measured on the files:** no joint leaves human limits, nothing passes through the body or the floor, also in the blends to and from stance, walk and run. The planted foot of the crouched step drifts by 0.05 blocks per second or less.
+- **Size:** 31 to 65 keys, 1.6 MB for all twenty.
+
 ## 3. What was fixed
 
 **The poses are yours and were not changed. Four technical problems were fixed.**

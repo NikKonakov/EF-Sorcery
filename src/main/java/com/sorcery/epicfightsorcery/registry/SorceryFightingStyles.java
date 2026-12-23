@@ -139,11 +139,18 @@ public final class SorceryFightingStyles {
      */
     private static Moveset.Builder base(FightingStyle style) {
         Living living = living(style);
+        SorceryStandardMotions.Motions motions = SorceryStandardMotions.of(style);
         return Moveset.builder()
             .addLivingMotionModifier(LivingMotions.IDLE, living.idle())
             .addLivingMotionModifier(LivingMotions.WALK, living.walk())
             .addLivingMotionModifier(LivingMotions.CHASE, living.walk())
-            .addLivingMotionModifier(LivingMotions.RUN, living.run());
+            .addLivingMotionModifier(LivingMotions.RUN, living.run())
+            // Crouch, crouched step, jump, fall and landing of the style.
+            .addLivingMotionModifier(LivingMotions.KNEEL, motions.kneel())
+            .addLivingMotionModifier(LivingMotions.SNEAK, motions.sneak())
+            .addLivingMotionModifier(LivingMotions.JUMP, motions.jump())
+            .addLivingMotionModifier(LivingMotions.FALL, motions.fall())
+            .addLivingMotionModifier(LivingMotions.LANDING_RECOVERY, motions.landing());
     }
 
     /** Built like {@code SorceryItemPresets.DIVERGENT_FIST}, with the style's moveset. */

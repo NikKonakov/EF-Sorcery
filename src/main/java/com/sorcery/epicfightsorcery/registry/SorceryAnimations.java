@@ -88,7 +88,11 @@ public final class SorceryAnimations {
 
     /** Mod bus listener. Epic Fight fires this event once while mods are being constructed. */
     public static void registerAnimations(AnimationRegistryEvent event) {
-        event.newBuilder(EpicFightSorcery.MOD_ID, SorceryAnimations::build);
+        event.newBuilder(EpicFightSorcery.MOD_ID, (builder) -> {
+            build(builder);
+            // Crouch, crouched step, jump, fall and landing of the four styles. Last, so no other id moves.
+            SorceryStandardMotions.build(builder);
+        });
     }
 
     private static void build(AnimationBuilder builder) {
