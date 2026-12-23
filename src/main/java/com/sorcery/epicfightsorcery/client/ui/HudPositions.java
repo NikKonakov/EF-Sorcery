@@ -13,8 +13,8 @@ import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
 /**
- * Where the player has put the movable parts of the HUD, how large they made them and which
- * they hid, kept between sessions.
+ * Where the player has put the movable parts of the HUD, how large they made them, which look
+ * they chose and which parts they hid, kept between sessions.
  * <p>
  * A part asks here for its place and names the place it has when nobody moved it, and likewise
  * for its size; it also asks whether it is hidden. {@link UiElement} does all of that for every
@@ -25,7 +25,8 @@ import org.slf4j.Logger;
  * move a part another mod lies on). They are kept in the file
  * {@code config/epicfight_sorcery-hud-places.txt} on the player's own computer, so they are the
  * same in every world and on every server, and still there when the game is started again.
- * {@link HudSpots} has the arithmetic and the file's format.
+ * {@link HudSpots} has the arithmetic and the file's format. A part with several looks has a place
+ * for each of them, kept under {@link HudSpots#placeId}; {@link UiElement} asks for the right one.
  * <p>
  * Client only, and only ever used from the thread that draws.
  */
@@ -44,6 +45,8 @@ public final class HudPositions {
     private static Set<String> hidden;
     private static Set<String> shortView;
     private static Set<String> minimized;
+    /** The look the player chose for a part that has several, by its id. Read with the places too. */
+    private static Map<String, String> looks;
 
     /**
      * The left edge of a part.
@@ -164,19 +167,36 @@ public final class HudPositions {
         }
     }
 
-    /** True when the player changed anything about this part: its place, its size, hidden, short or minimized. */
-    public static boolean isChanged(String id) {
-        return spots().containsKey(id) || sized.containsKey(id) || hidden.contains(id) || shortView.contains(id)
-            || minimized.contains(id);
+    /** The id of the look the player chose for this part, or null while they chose none. See {@link UiBuilder#look}. */
+    public static String look(String id) {
+        spots();
+        return looks.get(id);
     }
 
-    /** One part goes back to how it is when nobody changed it. Not written to the file yet. */
+    /** Gives a part this look, or with null the one it has when nobody chose. Not written to the file yet. */
+    public static void setLook(String id, String lookId) {
+        spots();
+        if (lookId == null) {
+            looks.remove(id);
+        } else {
+            looks.put(id, lookId);
+        }
+    }
+
+    /** True when the player changed anything about this part: its place, its size, its look, hidden, short or minimized. */
+    public static boolean isChanged(String id) {
+        return spots().keySet().stream().anyMatch(place -> HudSpots.isPlaceOf(place, id)) || sized.containsKey(id) || hidden.contains(id) || shortView.contains(id)
+            || minimized.contains(id) || looks.containsKey(id);
+    }
+
+    /** One part goes back to how it is when nobody changed it, with all its looks. Not written to the file yet. */
     public static void reset(String id) {
-        spots().remove(id);
+        spots().keySet().removeIf(place -> HudSpots.isPlaceOf(place, id));
         sized.remove(id);
         hidden.remove(id);
         shortView.remove(id);
         minimized.remove(id);
+        looks.remove(id);
     }
 
     /**
@@ -189,6 +209,7 @@ public final class HudPositions {
         hidden.clear();
         shortView.clear();
         minimized.clear();
+        looks.clear();
     }
 
     /** Writes places, sizes and the rest to the file. A failure is logged and everything stays as it is for this session. */
@@ -197,7 +218,7 @@ public final class HudPositions {
             spots();
             Path file = file();
             Files.createDirectories(file.getParent());
-            Files.writeString(file, HudSpots.write(moved, sized, hidden, shortView, minimized), StandardCharsets.UTF_8);
+            Files.writeString(file, HudSpots.write(moved, sized, hidden, shortView, minimized, looks), StandardCharsets.UTF_8);
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("Could not write the HUD places to {}", FILE_NAME, e);
         }
@@ -217,6 +238,7 @@ public final class HudPositions {
         hidden = new LinkedHashSet<>();
         shortView = new LinkedHashSet<>();
         minimized = new LinkedHashSet<>();
+        looks = new LinkedHashMap<>();
         try {
             Path file = file();
             if (Files.isRegularFile(file)) {
@@ -228,6 +250,7 @@ public final class HudPositions {
                 hidden = HudSpots.parseHidden(text);
                 shortView = HudSpots.parseShort(text);
                 minimized = HudSpots.parseMinimized(text);
+                looks = HudSpots.parseLooks(text);
             }
         } catch (IOException | RuntimeException e) {
             // A file that cannot be read must never stop the HUD: every part is at its usual place.

@@ -267,7 +267,8 @@ class HudSpotsTest {
         spots.put(HudSpots.BARS, new Spot(0.1F, 0.1F, false, true));
         Map<String, Float> sizes = new LinkedHashMap<>();
         sizes.put(HudSpots.PANEL, 0.4F);
-        String text = HudSpots.write(spots, sizes, Set.of(HudSpots.COMBAT_ICON), Set.of(HudSpots.PANEL), Set.of(HudSpots.LOG));
+        String text = HudSpots.write(spots, sizes, Set.of(HudSpots.COMBAT_ICON), Set.of(HudSpots.PANEL), Set.of(HudSpots.LOG),
+            Map.of(HudSpots.BARS, "plain"));
         assertTrue(text.contains("combat_icon.hidden = true"), text);
         assertTrue(text.contains("log.minimized = true"), text);
         assertTrue(text.contains("panel.short = true"), text);
@@ -292,5 +293,46 @@ class HudSpotsTest {
         // Only the word "true" hides a part; a damaged line hides nothing.
         Set<String> hidden = HudSpots.parseHidden("panel.hidden = false\nbars.hidden = yes\ncombat.hidden\n.hidden = true\nlabel.hidden = true\n");
         assertEquals(Set.of("label"), hidden);
+    }
+
+    // =====================================================================
+    // Looks (the author's request of 2026-12-23)
+    // =====================================================================
+
+    @Test
+    void theFileKeepsTheChosenLook() {
+        Map<String, String> looks = new LinkedHashMap<>();
+        looks.put(HudSpots.BARS, "plain");
+        looks.put("zone_timer", "ring_2");
+        String text = HudSpots.write(Map.of(), Map.of(), Set.of(), Set.of(), Set.of(), looks);
+        assertTrue(text.contains("bars.look = plain"), text);
+        assertEquals(looks, HudSpots.parseLooks(text));
+        // A look is neither a place nor a size nor a switch.
+        assertTrue(HudSpots.parse(text).isEmpty());
+        assertTrue(HudSpots.parseSizes(text).isEmpty());
+        assertTrue(HudSpots.parseHidden(text).isEmpty());
+    }
+
+    @Test
+    void thePlaceOfALookIsALineOfItsOwn() {
+        Map<String, HudSpots.Spot> places = new LinkedHashMap<>();
+        places.put(HudSpots.BARS, new HudSpots.Spot(0.25F, 0.5F, false, true));
+        places.put(HudSpots.placeId(HudSpots.BARS, "plain"), new HudSpots.Spot(0.5F, 0.0F, true, false));
+        String text = HudSpots.write(places);
+        assertTrue(text.contains("bars@plain = right"), text);
+        assertEquals(places, HudSpots.parse(text));
+        assertTrue(HudSpots.isPlaceOf("bars@plain", "bars"));
+        assertTrue(HudSpots.isPlaceOf("bars", "bars"));
+        assertFalse(HudSpots.isPlaceOf("bars_2@plain", "bars"));
+    }
+
+    @Test
+    void aLineOfALookThatCannotBeReadIsSkipped() {
+        assertTrue(HudSpots.parseLooks(null).isEmpty());
+        assertTrue(HudSpots.parseLooks("").isEmpty());
+        // From before looks existed.
+        assertTrue(HudSpots.parseLooks("panel = left 0.5 top 0.5\nbars.size = 0.70\nbars.hidden = true\n").isEmpty());
+        assertEquals(Map.of("panel", "small"), HudSpots.parseLooks(
+            "bars.look =\nbars.look = Two Words\n.look = plain\nbars.look\n# bars.look = plain\npanel.look = small\r\n"));
     }
 }

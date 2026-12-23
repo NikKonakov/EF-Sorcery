@@ -1,5 +1,8 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
+import com.sorcery.epicfightsorcery.client.ui.UiPlace;
+import com.sorcery.epicfightsorcery.client.ui.UiSize;
+
 /**
  * Where the two cursed energy bars sit and how much of each is filled, as plain arithmetic.
  * {@link CeHud} draws what this class works out; {@code CeHudLayoutTest} checks it without a
@@ -33,9 +36,10 @@ public final class CeHudLayout {
     /** The bars keep this far from the left edge of the screen. */
     static final int SCREEN_MARGIN = 1;
 
-    /** Vanilla's hotbar is 182 wide and centered; its offhand slot sprite is 29 wide. */
+    /** Vanilla's hotbar is 182 wide and centered; its offhand slot sprite is 29 wide and 24 high. */
     static final int HOTBAR_HALF_WIDTH = 91;
     static final int OFFHAND_SLOT_WIDTH = 29;
+    static final int OFFHAND_SLOT_HEIGHT = 24;
 
     /** Free pixels a label keeps on each side inside the frame. */
     static final int TEXT_PADDING = 2;
@@ -49,11 +53,16 @@ public final class CeHudLayout {
      *                          a right-handed player with an item in the offhand
      */
     public static int width(int guiWidth, boolean offhandSlotOnLeft) {
-        int available = rightEdge(guiWidth, offhandSlotOnLeft) - SCREEN_MARGIN;
+        int available = room(guiWidth, offhandSlotOnLeft);
         if (available < MIN_WIDTH) {
             return 0;
         }
         return Math.min(MAX_WIDTH, available);
+    }
+
+    /** How wide a look of the energy display can be at most between the edge of the screen and the hotbar; may be negative. */
+    static int room(int guiWidth, boolean offhandSlotOnLeft) {
+        return rightEdge(guiWidth, offhandSlotOnLeft) - SCREEN_MARGIN;
     }
 
     /** The left edge of both bars. */
@@ -62,18 +71,28 @@ public final class CeHudLayout {
     }
 
     /** Where the bars end on the right: a gap away from the hotbar, or from the offhand slot. */
-    private static int rightEdge(int guiWidth, boolean offhandSlotOnLeft) {
+    static int rightEdge(int guiWidth, boolean offhandSlotOnLeft) {
         return guiWidth / 2 - HOTBAR_HALF_WIDTH - GAP - (offhandSlotOnLeft ? OFFHAND_SLOT_WIDTH : 0);
     }
 
-    /** The top edge of the upper bar, the cursed energy. */
-    public static int cursedEnergyY(int guiHeight) {
-        return focusY(guiHeight) - BAR_HEIGHT;
+    /** Where every look ends at the bottom: one pixel above the bottom of the screen. */
+    static int bottomEdge(int guiHeight) {
+        return guiHeight - 1;
     }
 
-    /** The top edge of the lower bar, the Focus. Its bottom stands one pixel above the bottom of the screen. */
-    public static int focusY(int guiHeight) {
-        return guiHeight - 1 - BAR_HEIGHT;
+    /**
+     * The usual place of a look: its right and bottom edges are next to the hotbar or the offhand
+     * slot. A look of one fixed width may be too wide for a narrow screen with the offhand slot;
+     * then it stands on top of the slot.
+     */
+    static UiPlace.Corner place(UiSize screen, UiSize look, boolean offhandSlotOnLeft) {
+        int left = rightEdge(screen.width(), offhandSlotOnLeft) - look.width();
+        int bottom = bottomEdge(screen.height());
+        if (offhandSlotOnLeft && left < SCREEN_MARGIN) {
+            left = rightEdge(screen.width(), false) - look.width();
+            bottom = screen.height() - OFFHAND_SLOT_HEIGHT;
+        }
+        return new UiPlace.Corner(left, bottom - look.height());
     }
 
     /**

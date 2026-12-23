@@ -5,6 +5,7 @@ import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Where the movable parts of the HUD sit, as plain arithmetic and plain text, so
@@ -34,7 +35,10 @@ import java.util.Set;
  * A part can be hidden, and the test panel can be set to its short view (his requests of the
  * same day). Both are kept in the same file as {@code panel.hidden = true} and
  * {@code panel.short = true}; a part with no such line is shown, in its full view. A window
- * minimized to its title bar has {@code panel.minimized = true}.
+ * minimized to its title bar has {@code panel.minimized = true}. A part that can look in several
+ * ways has {@code bars.look = } and the id of the look the player chose, and a place for each
+ * look the player moved, {@code bars@plain = left 0.0125 top 0.2500}. A line {@code bars = } from
+ * before looks existed counts for every look that has no line of its own.
  */
 public final class HudSpots {
     private HudSpots() {}
@@ -69,6 +73,12 @@ public final class HudSpots {
     private static final String SHORT_SUFFIX = ".short";
     /** The ending of a line that says only a window's title bar is shown: {@code panel.minimized = true}. */
     private static final String MINIMIZED_SUFFIX = ".minimized";
+    /** The ending of a line that says which of its looks a part has: {@code bars.look = plain}. */
+    private static final String LOOK_SUFFIX = ".look";
+    /** Between the id of a part and that of its look, in the line with the look's place. No id has this sign. */
+    private static final String AT_LOOK = "@";
+    /** An id in the file: small letters, digits and "_". */
+    private static final Pattern WORD = Pattern.compile("[a-z0-9_]+");
     private static final String TRUE = "true";
     private static final String LEFT = "left";
     private static final String RIGHT = "right";
@@ -216,6 +226,16 @@ public final class HudSpots {
     // The file
     // =====================================================================
 
+    /** What a look's place is kept under: {@code bars@plain}. */
+    static String placeId(String id, String lookId) {
+        return id + AT_LOOK + lookId;
+    }
+
+    /** True when a place is kept for this part, whichever of its looks it is for. */
+    static boolean isPlaceOf(String placeId, String id) {
+        return placeId.equals(id) || placeId.startsWith(id + AT_LOOK);
+    }
+
     /** The text of the file for these places and no sizes. */
     public static String write(Map<String, Spot> spots) {
         return write(spots, Map.of());
@@ -226,18 +246,19 @@ public final class HudSpots {
      * A version of the mod from before sizes existed skips the size lines when it reads the file.
      */
     public static String write(Map<String, Spot> spots, Map<String, Float> sizes) {
-        return write(spots, sizes, Set.of(), Set.of(), Set.of());
+        return write(spots, sizes, Set.of(), Set.of(), Set.of(), Map.of());
     }
 
     /**
-     * The whole file: places, sizes, which parts are hidden, in their short view, or minimized.
+     * The whole file: places, sizes, which parts are hidden, in their short view, or minimized, and the chosen looks.
      *
      * @param hidden    the ids of the hidden parts
      * @param shortView the ids of the parts in their short view
      * @param minimized the ids of the windows of which only the title bar is shown
+     * @param looks     the id of the chosen look by the id of its part
      */
     public static String write(Map<String, Spot> spots, Map<String, Float> sizes, Set<String> hidden, Set<String> shortView,
-                               Set<String> minimized) {
+                               Set<String> minimized, Map<String, String> looks) {
         StringBuilder text = new StringBuilder("# EF Sorcery: where the movable HUD parts sit and how large they are. Written by the game; delete the file to reset.\n");
         for (Map.Entry<String, Spot> entry : spots.entrySet()) {
             // Locale.ROOT keeps the decimal point a point on every computer.
@@ -257,6 +278,9 @@ public final class HudSpots {
         for (String id : minimized) {
             text.append(String.format(Locale.ROOT, "%s%s = %s%n", id, MINIMIZED_SUFFIX, TRUE));
         }
+        for (Map.Entry<String, String> entry : looks.entrySet()) {
+            text.append(String.format(Locale.ROOT, "%s%s = %s%n", entry.getKey(), LOOK_SUFFIX, entry.getValue()));
+        }
         return text.toString();
     }
 
@@ -273,6 +297,30 @@ public final class HudSpots {
     /** The ids of the windows the file says are minimized: the lines like {@code panel.minimized = true}. */
     public static Set<String> parseMinimized(String text) {
         return parseFlags(text, MINIMIZED_SUFFIX);
+    }
+
+    /**
+     * The looks the player chose: the lines like {@code bars.look = plain}. Whether the mod still
+     * has a look of that name is not known here; {@link UiElement} falls back to the first one.
+     */
+    public static Map<String, String> parseLooks(String text) {
+        Map<String, String> looks = new LinkedHashMap<>();
+        if (text == null) {
+            return looks;
+        }
+        for (String line : text.split("\\R")) {
+            String trimmed = line.trim();
+            int equals = trimmed.indexOf('=');
+            if (trimmed.startsWith("#") || equals <= 0) {
+                continue;
+            }
+            String key = trimmed.substring(0, equals).trim();
+            String look = trimmed.substring(equals + 1).trim();
+            if (key.endsWith(LOOK_SUFFIX) && key.length() > LOOK_SUFFIX.length() && WORD.matcher(look).matches()) {
+                looks.put(key.substring(0, key.length() - LOOK_SUFFIX.length()), look);
+            }
+        }
+        return looks;
     }
 
     /** The ids with a line "id + suffix = true". Any other value, and any line that cannot be read, counts as no. */

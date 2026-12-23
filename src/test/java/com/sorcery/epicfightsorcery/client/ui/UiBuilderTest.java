@@ -120,6 +120,119 @@ class UiBuilderTest {
         assertEquals(1.0F, element.size(new UiSize(100, 100)), TINY);
     }
 
+    /** Two looks in the bottom right corner: "wide", 100 x 20, and "low", 60 x 30. */
+    private static UiBuilder withLooks() {
+        return UiBuilder.element(ID).name("a").about("b").place(UiPlace.bottomRight(4, 4))
+            .look("wide", "c", 100, 20, (graphics, size) -> { })
+            .look("low", "d", 60, 30, (graphics, size) -> { });
+    }
+
+    @Test
+    void anElementWithLooksStartsWithTheFirstAndTakesTheChosenOnesSize() {
+        UiElement element = withLooks().build();
+        assertTrue(element.hasLooks());
+        assertEquals(0, element.lookIndex());
+        assertEquals(new HudBox(536, 336, 100, 20), element.box(SCREEN));
+
+        HudPositions.setLook(ID, "low");
+        assertEquals(1, element.lookIndex());
+        assertEquals(new HudBox(576, 326, 60, 30), element.box(SCREEN));
+        assertTrue(HudPositions.isChanged(ID));
+
+        // The size belongs to the element, not to the look.
+        HudPositions.setSize(ID, 1.5F);
+        assertEquals(new HudBox(546, 311, 90, 45), element.box(SCREEN));
+        HudPositions.setLook(ID, null);
+        assertEquals(new HudBox(486, 326, 150, 30), element.box(SCREEN));
+
+        HudPositions.setLook(ID, "low");
+        HudPositions.reset(ID);
+        assertEquals(0, element.lookIndex());
+        assertFalse(HudPositions.isChanged(ID));
+    }
+
+    @Test
+    void eachLookHasAPlaceOfItsOwn() {
+        UiElement element = withLooks()
+            .look("ring", "e", screen -> new UiSize(80, 80), UiPlace.middle(0.5F), (graphics, size) -> { }).build();
+        // Dragged in one look, the others stay.
+        element.moveTo(10, 20, SCREEN);
+        assertEquals(new HudBox(10, 20, 100, 20), element.box(SCREEN));
+        assertTrue(element.isMoved());
+        HudPositions.setLook(ID, "low");
+        assertEquals(new HudBox(576, 326, 60, 30), element.box(SCREEN));
+        assertFalse(element.isMoved());
+        // A look can belong somewhere else.
+        HudPositions.setLook(ID, "ring");
+        assertEquals(new HudBox(280, 140, 80, 80), element.box(SCREEN));
+
+        // The button puts the whole element back, not only the look it has now.
+        element.moveTo(0, 0, SCREEN);
+        HudPositions.reset(ID);
+        assertFalse(HudPositions.isChanged(ID));
+        assertEquals(new HudBox(536, 336, 100, 20), element.box(SCREEN));
+    }
+
+    @Test
+    void theArrowsStandAboveTheHighestLookOfTheSameCorner() {
+        UiElement element = withLooks()
+            .look("ring", "e", screen -> new UiSize(80, 80), UiPlace.middle(0.5F), (graphics, size) -> { }).build();
+        // "wide" begins at 336, "low" in the same corner at 326; the ring stands somewhere else.
+        assertEquals(326, element.topOfLooks(SCREEN, element.box(SCREEN)));
+        HudPositions.setLook(ID, "low");
+        assertEquals(326, element.topOfLooks(SCREEN, element.box(SCREEN)));
+        HudPositions.setLook(ID, "ring");
+        assertEquals(140, element.topOfLooks(SCREEN, element.box(SCREEN)));
+    }
+
+    @Test
+    void aPlaceFromBeforeLooksExistedStillCounts() {
+        UiElement element = withLooks()
+            .look("ring", "e", screen -> new UiSize(80, 80), UiPlace.middle(0.5F), (graphics, size) -> { }).build();
+        HudPositions.moveTo(ID, 0, 100, 640, 360, 100, 20);
+        assertEquals(new HudBox(0, 100, 100, 20), element.box(SCREEN));
+        assertTrue(element.isMoved());
+        HudPositions.setLook(ID, "low");
+        assertEquals(0, element.box(SCREEN).x());
+        // The place of the bars says nothing about a ring round the crosshair.
+        HudPositions.setLook(ID, "ring");
+        assertEquals(new HudBox(280, 140, 80, 80), element.box(SCREEN));
+
+        // Moving one look leaves the old place to the others.
+        HudPositions.setLook(ID, "low");
+        element.moveTo(300, 200, SCREEN);
+        HudPositions.setLook(ID, null);
+        assertEquals(new HudBox(0, 100, 100, 20), element.box(SCREEN));
+        HudPositions.reset(ID);
+        assertFalse(element.isMoved());
+    }
+
+    @Test
+    void aLookTheModNoLongerHasFallsBackToTheFirst() {
+        UiElement element = withLooks().build();
+        HudPositions.setLook(ID, "taken_out");
+        assertEquals(0, element.lookIndex());
+        assertEquals(new HudBox(536, 336, 100, 20), element.box(SCREEN));
+    }
+
+    @Test
+    void anElementWithOneDrawingHasNoLooksToChoose() {
+        assertFalse(simple().build().hasLooks());
+        assertFalse(UiBuilder.element(ID).name("a").about("b").place(UiPlace.topLeft(0, 0))
+            .look("only", "c", 10, 10, (graphics, size) -> { }).build().hasLooks());
+    }
+
+    @Test
+    void aMistakeInALookIsNamed() {
+        assertThrows(IllegalArgumentException.class, () -> withLooks().look("Two words", "e", 1, 1, (graphics, size) -> { }));
+        assertThrows(IllegalStateException.class, () -> withLooks().look("low", "e", 1, 1, (graphics, size) -> { }).build(), "the same id twice");
+        assertThrows(IllegalStateException.class, () -> withLooks().size(1, 1).build(), "looks and a size");
+        assertThrows(IllegalStateException.class, () -> withLooks().draw((graphics, size) -> { }).build(), "looks and a drawing");
+        assertThrows(IllegalStateException.class, () -> withLooks().wholeScreen().build());
+        String message = assertThrows(IllegalStateException.class, () -> withLooks().look("bare", null, 1, 1, null).build()).getMessage();
+        assertTrue(message.contains("bare"), message);
+    }
+
     @Test
     void aWholeScreenElementHasNoPlaceAndNoSizeToChange() {
         UiElement frame = UiBuilder.element(ID).name("a").about("b").wholeScreen().draw((graphics, size) -> { }).build();

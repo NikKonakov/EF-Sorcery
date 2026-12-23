@@ -100,7 +100,20 @@ class ArrangeLayoutTest {
     void theListLeavesTheUsualPlaceOfTheBarsFree() {
         for (int[] screen : SCREENS) {
             ArrangeLayout list = ArrangeLayout.of(screen[0], screen[1], null, null, 20, false);
-            assertTrue(list.y() + list.height() <= screen[1] - ArrangeLayout.FREE_STRIP, "at " + screen[0] + "x" + screen[1]);
+            assertTrue(list.y() + list.height() <= screen[1] - ArrangeLayout.FREE_BOTTOM, "at " + screen[0] + "x" + screen[1]);
+        }
+    }
+
+    @Test
+    void theArrowsOverTheEnergyDisplayAreFree() {
+        // The small window the game starts in, 1920x1080 at the interface size the game picks there, and at the next smaller one.
+        for (int[] screen : new int[][] {{427, 240}, {480, 270}, {640, 360}}) {
+            // Also with the elements of the test UI, and more of them than there are.
+            ArrangeLayout list = ArrangeLayout.of(screen[0], screen[1], null, null, 12, false);
+            HudBox display = new HudBox(screen[0] / 2 - 94 - 98, screen[1] - 40, 98, 39);
+            // The low gate: the narrowest, so its arrows stand furthest to the right.
+            LookStrip strip = LookStrip.of(display, display.y(), 90, new UiSize(screen[0], screen[1]));
+            assertFalse(list.covers(new HudBox(strip.x(), strip.y(), strip.width(), LookStrip.HEIGHT)), "at " + screen[0]);
         }
     }
 
@@ -154,5 +167,21 @@ class ArrangeLayoutTest {
         double below = folded.rowY(1);
         assertFalse(folded.contains(folded.x() + 20.0, below));
         assertEquals(-1, folded.rowAt(folded.x() + 20.0, below));
+    }
+
+    @Test
+    void theFoldedListLeavesALookInTheMiddleAndItsArrowsFree() {
+        // The arcs of the energy display stand round the crosshair, where the list has its usual place.
+        for (int[] size : new int[][] {{320, 240}, {427, 240}, {480, 270}, {640, 360}, {960, 540}}) {
+            UiSize screen = new UiSize(size[0], size[1]);
+            HudBox arcs = new HudBox(screen.width() / 2 - 46, screen.height() / 2 - 22, 92, 44);
+            HudBox arrows = LookStrip.of(arcs, arcs.y(), 90, screen).arrows();
+            HudBox taken = arcs.around(arrows);
+            assertTrue(taken.y() == arrows.y() && taken.y() + taken.height() == arcs.y() + arcs.height());
+            int top = ArrangeLayout.titleBeside(taken, screen.height());
+            ArrangeLayout list = ArrangeLayout.of(screen.width(), screen.height(), null, top, 4, true);
+            assertFalse(list.covers(arcs), "the look at " + screen);
+            assertFalse(list.covers(arrows), "its arrows at " + screen);
+        }
     }
 }

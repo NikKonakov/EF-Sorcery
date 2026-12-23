@@ -26,6 +26,7 @@ public final class UiButton extends AbstractButton {
     private final Supplier<Component> words;
     private final BooleanSupplier enabled;
     private final Runnable action;
+    private boolean hintShown = true;
     private String hintText = "";
 
     private UiButton(int width, Supplier<UiIcon> icon, Supplier<Component> words, BooleanSupplier enabled, Runnable action) {
@@ -46,6 +47,17 @@ public final class UiButton extends AbstractButton {
         return new UiButton(SIZE, icon, hint, enabled, action);
     }
 
+    /**
+     * The same without the hint on the cursor, which only the narrator reads: for a sign whose
+     * effect is written right beside it, where the hint would cover those words.
+     */
+    public static UiButton iconBesideText(Supplier<UiIcon> icon, Supplier<Component> hint, Runnable action) {
+        UiButton button = icon(icon, hint, () -> true, action);
+        button.hintShown = false;
+        button.setTooltip(null);
+        return button;
+    }
+
     /** A button with a text on it. */
     public static UiButton text(int width, Supplier<Component> text, BooleanSupplier enabled, Runnable action) {
         return new UiButton(width, null, text, enabled, action);
@@ -57,7 +69,7 @@ public final class UiButton extends AbstractButton {
         Component now = this.words.get();
         this.setMessage(now);
         // A new hint only when the words changed, not one every frame.
-        if (this.icon != null && !now.getString().equals(this.hintText)) {
+        if (this.icon != null && this.hintShown && !now.getString().equals(this.hintText)) {
             this.hintText = now.getString();
             this.setTooltip(Tooltip.create(now));
         }
