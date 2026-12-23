@@ -38,7 +38,7 @@ public enum SpecialHit {
     ELBOW_WAVE("elbowWave", 0.75, 1.5, 0.5F),
     /**
      * The three kicks of Mahito's chase. Each one is weak: three of them do about as much as one slam
-     * and take three times as long. The enemy stumbles but keeps his feet, so that the next one can
+     * and take a little longer. The enemy stumbles but keeps his feet, so that the next one can
      * land; only the last of a chase lays him down ({@link ChaseRules#laysDown}).
      */
     CHASE_FORWARD("chaseForward", 1.0, 2.0, SpecialHit.STAGGER_SECONDS),

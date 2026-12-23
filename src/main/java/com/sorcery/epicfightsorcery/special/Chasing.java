@@ -112,7 +112,7 @@ public final class Chasing {
     static boolean leapBegins(ServerPlayer player, SpecialMove leap) {
         ChaseRules.Limits limits = SorceryConfig.chaseLimits();
         ChaseState chase = of(player);
-        int number = chase.leapBegins(leap, now(player), limits);
+        int number = chase.leapBegins(leap, SorceryPlayers.get(player).getFocus(), now(player), limits);
         tellClient(player, chase);
         FightLog.note(player, number == 0 ? "This leap belongs to no chase: the last one ended a moment ago."
             : "Chase: leap " + number + " of " + limits.leaps() + (chase.isCharged() ? ", Focus charged." : "."));
@@ -122,7 +122,7 @@ public final class Chasing {
     /** Server. The leap that is running has hit somebody. */
     static void leapLanded(ServerPlayer player, SpecialMove leap) {
         ChaseState chase = of(player);
-        chase.leapLanded(DivergentFist.sentEnergyNow(player), SorceryPlayers.get(player).getFocus(), now(player), SorceryConfig.chaseLimits());
+        chase.leapLanded(now(player), SorceryConfig.chaseLimits());
         chase.openInClip = SorcerySpecials.of(leap).registryName().toString();
         tellClient(player, chase);
     }
@@ -133,9 +133,10 @@ public final class Chasing {
     }
 
     private static void afterDamageTaken(TakeDamageEvent.Post event) {
-        // Somebody's blow or shot. Hunger, fire and a fall do not stop him.
+        // Somebody's blow or shot. Hunger, fire and a fall do not stop him, and neither do thorns: they
+        // answer his own hit in the same tick, so no leap could ever follow one.
         if (event.getEntityPatch() instanceof ServerPlayerPatch patch && event.getDamage() > 0.0F
-                && event.getDamageSource().getEntity() != null) {
+                && event.getDamageSource().getEntity() != null && !event.getDamageSource().is(DamageTypes.THORNS)) {
             end(patch.getOriginal(), "The chase is over: " + event.getDamageSource().getEntity().getName().getString() + " hit you.");
         }
     }
@@ -173,7 +174,9 @@ public final class Chasing {
     /** For the test panel: "leap 2 of 3, Focus charged, the key gives: chase down". */
     static String words(ServerPlayer player) {
         ChaseState chase = of(player);
-        chase.settle(now(player), SorceryConfig.chaseLimits());
+        if (chase.isForgotten(now(player), SorceryConfig.chaseLimits())) {
+            return "none";
+        }
         String leaps = "leap " + chase.leaps() + " of " + SorceryConfig.chaseLimits().leaps() + (chase.isCharged() ? ", Focus charged" : "");
         return chase.isOver() ? leaps + ", over" : chase.next() != null ? leaps + ", now: " + chase.next().words() : leaps;
     }

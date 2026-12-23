@@ -243,9 +243,12 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
+    /** Too little is as good as nothing: the scrap goes into the one leap and opens no second one. */
     @GameTest(template = "empty")
-    public static void withoutFocusOnlyOneLeapFollows(GameTestHelper helper) {
+    public static void withTooLittleFocusOnlyOneLeapFollows(GameTestHelper helper) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_one");
+        SorceryData data = SorceryPlayers.get(patch.getOriginal());
+        data.setFocus(0.2F);
         Mob zombie = toughZombie(helper);
         LivingEntityPatch<?> hurt = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
         AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
@@ -261,9 +264,11 @@ public final class ChaseGameTests {
             lies |= plays(hurt, SorcerySpecials.THROWN);
         }
         boolean landed = zombie.getHealth() < before;
+        float left = data.getFocus();
         zombie.discard();
         leave(patch);
         helper.assertTrue(leapt && landed, "leapt: " + leapt + ", landed: " + landed);
+        helper.assertTrue(left == 0.0F, "the Focus left is " + left);
         helper.assertTrue(!second && !lies, "a second leap: " + second + ", the zombie lies: " + lies);
         helper.succeed();
     }
@@ -290,7 +295,7 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
-    /** Somebody's blow ends the chase; a fall does not. */
+    /** Somebody's blow ends the chase; a fall and thorns do not. */
     @GameTest(template = "empty")
     public static void aBlowTakenEndsTheChase(GameTestHelper helper) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_hurt");
@@ -304,18 +309,19 @@ public final class ChaseGameTests {
         }
         SpecialMove before = chase.next();
         taken(patch, player.damageSources().fall());
+        taken(patch, zombie.damageSources().thorns(zombie));
         SpecialMove afterFall = chase.next();
         taken(patch, zombie.damageSources().mobAttack(zombie));
         SpecialMove afterBlow = chase.next();
         boolean over = chase.isOver();
         zombie.discard();
         leave(patch);
-        helper.assertTrue(before == SpecialMove.CHASE_UP && afterFall == SpecialMove.CHASE_UP, "before: " + before + ", after a fall: " + afterFall);
+        helper.assertTrue(before == SpecialMove.CHASE_UP && afterFall == SpecialMove.CHASE_UP, "before: " + before + ", after a fall and thorns: " + afterFall);
         helper.assertTrue(afterBlow == null && over, "after a blow: " + afterBlow + ", over: " + over);
         helper.succeed();
     }
 
-    /** Tells Epic Fight's hook "damage was taken", as it does itself after a hit. */
+    /** Tells Epic Fight's hook "damage was taken", as it does itself after a hit. A stand-in player cannot be hurt for real. */
     private static void taken(ServerPlayerPatch patch, DamageSource source) {
         EpicFightEventHooks.Entity.TAKE_DAMAGE_POST.postWithListener(new TakeDamageEvent.Post(patch, source, 1.0F), patch.getEventListener());
     }
@@ -343,7 +349,7 @@ public final class ChaseGameTests {
                 if (waiting != 1 || Math.abs(data.getFocus() - expected) > 0.002F) {
                     wrong.add(step.id() + ", " + leap + ": " + waiting + " impacts on their way, Focus left " + data.getFocus());
                 }
-                // One impact per swing, told apart by the tick: without this the next leap would count as the same swing.
+                // So that the next leap's impact is counted alone.
                 DivergentFist.forgetAfterDeath(player);
             }
             zombie.discard();

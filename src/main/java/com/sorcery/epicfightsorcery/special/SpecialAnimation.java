@@ -33,7 +33,8 @@ import yesman.epicfight.world.damagesource.StunType;
  *   <li>It plays at one speed whatever the attack speed is, because the enemy's clip and the
  *       moments of the drawing belong together.</li>
  *   <li>No other skill starts before the next punch may: a dodge out of the middle of a dropkick
- *       would leave the player in the air.</li>
+ *       would leave the player in the air. The exception is a leap of Mahito's chase that has landed:
+ *       from its own moment on the next leap, or any other skill, may follow.</li>
  *   <li>It also hurts an enemy who lies on the ground. Epic Fight's tag for that is "finisher".</li>
  * </ul>
  */

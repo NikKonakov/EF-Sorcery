@@ -51,8 +51,9 @@ public final class SpecialCast {
     /** The highest point of a jump or fall during the move. */
     double highest;
 
-    // For the test panel only.
+    /** How often it took health. A leap of the chase with none has missed; the test panel shows it too. */
     int hits;
+    /** For the test panel only. */
     float damage;
 
     SpecialCast(@Nullable SpecialMove move, Part part, double height) {

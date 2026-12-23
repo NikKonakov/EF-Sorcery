@@ -624,7 +624,7 @@ public final class SorceryConfig {
             .comment("Leaps in one chase with a charged Focus. The last of them lays the enemy down, the others leave him standing.")
             .defineInRange("leaps", 3, 1, 10));
         SPECIAL_CHASE_LEAPS_UNCHARGED = track(builder
-            .comment("Leaps in one chase when the Focus holds less than focusShare. They carry no energy.")
+            .comment("Leaps in one chase when the Focus holds less than focusShare. What is left of it goes into them.")
             .defineInRange("leapsUncharged", 1, 0, 10));
         SPECIAL_CHASE_FOCUS_SHARE = track(builder
             .comment("The part of a full Focus a leap that lands takes, at every step of the style ladder. With less left it takes the rest.")

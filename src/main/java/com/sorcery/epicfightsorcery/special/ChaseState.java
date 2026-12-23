@@ -42,26 +42,29 @@ public final class ChaseState {
     /**
      * A leap begins. Returns its number in the chase, or 0 for the slow leap when it belongs to
      * none, because the last chase ended a moment ago.
+     *
+     * @param focus the Focus now, before this leap takes its part of it
      */
-    int leapBegins(SpecialMove leap, long now, ChaseRules.Limits limits) {
+    int leapBegins(SpecialMove leap, float focus, long now, ChaseRules.Limits limits) {
         settle(now, limits);
         next = null;
         if (over) {
             return 0;
         }
         leaps++;
+        charged |= ChaseRules.isCharged(false, focus, limits);
         last = leap;
         lastLeapAt = now;
         return leaps;
     }
 
     /** The leap has hit somebody. Asked for each target of it; the second one changes nothing. */
-    void leapLanded(boolean sentEnergy, float focusLeft, long now, ChaseRules.Limits limits) {
+    void leapLanded(long now, ChaseRules.Limits limits) {
         if (over || last == null) {
             return;
         }
         lastHitAt = now;
-        charged |= ChaseRules.isCharged(sentEnergy, focusLeft, limits);
+        // Not "charged" by the energy it sent: a leap takes also the last scrap of the Focus.
         if (ChaseRules.goesOn(leaps, charged, limits)) {
             next = ChaseRules.after(last);
         } else {
@@ -87,10 +90,14 @@ public final class ChaseState {
 
     /** Time passes: an old chase is forgotten. */
     void settle(long now, ChaseRules.Limits limits) {
-        long since = now - (over ? lastLeapAt : Math.max(lastHitAt, lastLeapAt));
-        if (since > limits.pauseTicks()) {
+        if (isForgotten(now, limits)) {
             clear();
         }
+    }
+
+    /** Has nothing happened for so long that the next hit begins a new chase? Changes nothing. */
+    boolean isForgotten(long now, ChaseRules.Limits limits) {
+        return now - (over ? lastLeapAt : Math.max(lastHitAt, lastLeapAt)) > limits.pauseTicks();
     }
 
     private void clear() {

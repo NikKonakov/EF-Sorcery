@@ -175,7 +175,7 @@ The special moves have `gametest/SpecialMoveGameTests.java`. It plays each move 
 Folding's chase has `gametest/ChaseGameTests.java`, which presses the key through Epic Fight's own request:
 
 - `aHitThatLandedOpensTheLeapThatFits`: each of the six hits, at Lag. `aHitThatMissedOpensNothing`, `tooLateGivesTheSlowLeap`.
-- `threeLeapsWithFocusAndTheLastOneThrows`: a whole chase out of one combo hit; the enemy staggers twice, then lies. `withoutFocusOnlyOneLeapFollows`, `aLeapAtNobodyEndsTheChase`, `aBlowTakenEndsTheChase`.
+- `threeLeapsWithFocusAndTheLastOneThrows`: a whole chase out of one combo hit; the enemy staggers twice, then lies. `withTooLittleFocusOnlyOneLeapFollows`, `aLeapAtNobodyEndsTheChase`, `aBlowTakenEndsTheChase`.
 - `everyLeapTakesAThirdOfTheFocus`, at every step of the ladder. `theStaggerIsEpicFightsOwnClip`.
 
 The world's clock stands still inside a test, so the pause between two chases is proved by the unit test `ChaseRulesTest`.

@@ -46,19 +46,19 @@ class ChaseRulesTest {
     void aChargedChaseHasThreeLeapsForwardUpAndDown() {
         ChaseState chase = hitAt1000(1.0F);
         assertEquals(SpecialMove.CHASE_FORWARD, chase.next());
-        assertEquals(1, chase.leapBegins(chase.next(), 1005L, LIMITS));
+        assertEquals(1, chase.leapBegins(chase.next(), 1.0F, 1005L, LIMITS));
         assertNull(chase.next(), "nothing follows before the leap has landed");
-        chase.leapLanded(true, 0.67F, 1013L, LIMITS);
+        chase.leapLanded(1013L, LIMITS);
         assertEquals(SpecialMove.CHASE_UP, chase.next());
-        assertEquals(2, chase.leapBegins(chase.next(), 1018L, LIMITS));
-        chase.leapLanded(true, 0.33F, 1024L, LIMITS);
+        assertEquals(2, chase.leapBegins(chase.next(), 0.67F, 1018L, LIMITS));
+        chase.leapLanded(1024L, LIMITS);
         assertEquals(SpecialMove.CHASE_DOWN, chase.next());
-        assertEquals(3, chase.leapBegins(chase.next(), 1030L, LIMITS));
-        chase.leapLanded(true, 0.0F, 1036L, LIMITS);
+        assertEquals(3, chase.leapBegins(chase.next(), 0.33F, 1030L, LIMITS));
+        chase.leapLanded(1036L, LIMITS);
         assertNull(chase.next());
         assertTrue(chase.isOver());
         // A second enemy touched by the same kick changes nothing.
-        chase.leapLanded(true, 0.0F, 1036L, LIMITS);
+        chase.leapLanded(1036L, LIMITS);
         assertNull(chase.next());
     }
 
@@ -72,11 +72,11 @@ class ChaseRulesTest {
     }
 
     @Test
-    void withoutFocusOneLeapFollows() {
+    void withTooLittleFocusOneLeapFollowsThoughItTakesTheRest() {
         ChaseState chase = hitAt1000(0.2F);
         assertFalse(chase.isCharged());
-        assertEquals(1, chase.leapBegins(chase.next(), 1005L, LIMITS));
-        chase.leapLanded(false, 0.2F, 1013L, LIMITS);
+        assertEquals(1, chase.leapBegins(chase.next(), 0.2F, 1005L, LIMITS));
+        chase.leapLanded(1013L, LIMITS);
         assertNull(chase.next());
         assertTrue(chase.isOver());
     }
@@ -87,33 +87,33 @@ class ChaseRulesTest {
         ChaseState chase = new ChaseState();
         chase.hitLanded(Opening.COMBO, true, 0.0F, 1000L, LIMITS);
         assertTrue(chase.isCharged());
-        chase.leapBegins(chase.next(), 1005L, LIMITS);
-        chase.leapLanded(false, 0.0F, 1013L, LIMITS);
+        chase.leapBegins(chase.next(), 0.0F, 1005L, LIMITS);
+        chase.leapLanded(1013L, LIMITS);
         assertEquals(SpecialMove.CHASE_UP, chase.next());
     }
 
     @Test
     void ordinaryHitsInBetweenDoNotCount() {
         ChaseState chase = hitAt1000(1.0F);
-        chase.leapBegins(chase.next(), 1005L, LIMITS);
-        chase.leapLanded(true, 0.67F, 1013L, LIMITS);
+        chase.leapBegins(chase.next(), 1.0F, 1005L, LIMITS);
+        chase.leapLanded(1013L, LIMITS);
         chase.tooLate();
         assertNull(chase.next());
         chase.hitLanded(Opening.COMBO, false, 0.67F, 1040L, LIMITS);
         // Not forward again.
         assertEquals(SpecialMove.CHASE_UP, chase.next());
-        assertEquals(2, chase.leapBegins(chase.next(), 1045L, LIMITS));
+        assertEquals(2, chase.leapBegins(chase.next(), 0.67F, 1045L, LIMITS));
     }
 
     @Test
     void afterTheEndANewChaseHasToWait() {
         ChaseState chase = hitAt1000(1.0F);
-        chase.leapBegins(chase.next(), 1005L, LIMITS);
+        chase.leapBegins(chase.next(), 1.0F, 1005L, LIMITS);
         chase.end();
         chase.hitLanded(Opening.COMBO, false, 1.0F, 1040L, LIMITS);
         assertNull(chase.next(), "35 ticks after the last leap");
-        assertEquals(0, chase.leapBegins(SpecialMove.CHASE_START, 1044L, LIMITS), "a slow leap now belongs to no chase");
-        chase.leapLanded(true, 0.67F, 1046L, LIMITS);
+        assertEquals(0, chase.leapBegins(SpecialMove.CHASE_START, 1.0F, 1044L, LIMITS), "a slow leap now belongs to no chase");
+        chase.leapLanded(1046L, LIMITS);
         assertNull(chase.next());
         chase.hitLanded(Opening.COMBO, false, 1.0F, 1046L, LIMITS);
         assertEquals(SpecialMove.CHASE_FORWARD, chase.next(), "41 ticks after it");
@@ -132,8 +132,8 @@ class ChaseRulesTest {
     @Test
     void anOldChaseIsForgotten() {
         ChaseState chase = hitAt1000(1.0F);
-        chase.leapBegins(chase.next(), 1005L, LIMITS);
-        chase.leapLanded(true, 0.67F, 1013L, LIMITS);
+        chase.leapBegins(chase.next(), 1.0F, 1005L, LIMITS);
+        chase.leapLanded(1013L, LIMITS);
         chase.settle(1053L, LIMITS);
         assertEquals(1, chase.leaps());
         chase.settle(1054L, LIMITS);
@@ -144,9 +144,14 @@ class ChaseRulesTest {
     @Test
     void theSlowLeapBeginsAChaseWhenItLands() {
         ChaseState chase = new ChaseState();
-        assertEquals(1, chase.leapBegins(SpecialMove.CHASE_START, 1000L, LIMITS));
-        chase.leapLanded(true, 0.67F, 1016L, LIMITS);
+        assertEquals(1, chase.leapBegins(SpecialMove.CHASE_START, 1.0F, 1000L, LIMITS));
+        chase.leapLanded(1016L, LIMITS);
         assertEquals(SpecialMove.CHASE_UP, chase.next());
+        // Enough for one leap when it began, less now: it was charged all the same.
+        ChaseState half = new ChaseState();
+        half.leapBegins(SpecialMove.CHASE_START, 0.5F, 1000L, LIMITS);
+        half.leapLanded(1016L, LIMITS);
+        assertEquals(SpecialMove.CHASE_UP, half.next());
     }
 
     @Test

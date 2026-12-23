@@ -304,8 +304,9 @@ public final class SorcerySpecials {
         leap.addProperty(ActionAnimationProperty.MOVE_VERTICAL, true);
         leap.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
         leap.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
-        // Nobody leaps after an enemy over the edge he was kicked off.
-        leap.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        // Nobody leaps after an enemy over the edge he was kicked off. The leap down begins in the air,
+        // about a jump above the floor, so for it the edge is that much deeper.
+        leap.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, hit == SpecialHit.CHASE_DOWN ? 4.0 : 2.5));
         // A leap out of a fall: Epic Fight stops the pull of the ground while a clip rises, but not the
         // speed he already falls with. Again in the first pictures, because gravity works during the blend.
         AnimationEvent.E0 stopFalling = (patch, self, params) -> {

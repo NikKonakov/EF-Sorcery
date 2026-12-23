@@ -1,9 +1,11 @@
 package com.sorcery.epicfightsorcery.special;
 
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -18,6 +20,7 @@ import yesman.epicfight.api.animation.property.MoveCoordFunctions.MoveCoordGette
 import yesman.epicfight.api.animation.property.MoveCoordFunctions.MoveCoordSetter;
 import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.utils.math.Vec3f;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
  * How the player travels through a special move. The player's own client moves the player, so
@@ -53,7 +56,7 @@ public final class SpecialPaths {
     /**
      * The same, but an enemy who is further away than the clip travels is reached too, up to
      * {@code most} blocks more: the leaps of Mahito's chase go after somebody who has just been
-     * pushed away.
+     * pushed away. For a villager or a pet nobody goes further than drawn.
      *
      * @param most asked while the move plays, because it is a config value
      */
@@ -66,10 +69,11 @@ public final class SpecialPaths {
                 Vec3 start = patch.getAnimator().getVariables()
                     .getOrDefault(ActionAnimation.BEGINNING_LOCATION, self.getRealAnimation());
                 float further = most.get();
-                float distance = (float) distanceToFirst(patch.getOriginal(), start == null ? patch.getOriginal().position() : start,
-                    patch.getYRot(), way + standOff + further);
-                float share = SpecialRules.shareOfTheWay(distance, way, standOff);
-                float extra = SpecialRules.extraWay(distance, way, standOff, further);
+                Vec3 from = start == null ? patch.getOriginal().position() : start;
+                float share = SpecialRules.shareOfTheWay((float) distanceToFirst(patch.getOriginal(), from, patch.getYRot(),
+                    way + standOff, other -> true), way, standOff);
+                float extra = share < 1.0F || !(further > 0.0F) ? 0.0F : SpecialRules.extraWay((float) distanceToFirst(patch.getOriginal(), from,
+                    patch.getYRot(), way + standOff + further, other -> isWorthAChase(patch, other)), way, standOff, further);
                 if (share < 1.0F || extra > 0.0F) {
                     for (Keyframe key : path.getKeyframes()) {
                         Vec3f at = key.transform().translation();
@@ -83,12 +87,20 @@ public final class SpecialPaths {
         };
     }
 
-    /** Blocks along the line to the nearest living thing on it; infinite when nobody is there. */
-    private static double distanceToFirst(LivingEntity mover, Vec3 start, float yaw, double reach) {
+    /**
+     * Is this somebody to leap after? A monster, a player, or whoever the player aims at. It runs on
+     * the player's own client, which does not know whom a mob is angry at.
+     */
+    private static boolean isWorthAChase(LivingEntityPatch<?> patch, LivingEntity other) {
+        return other instanceof Enemy || other instanceof Player || other == patch.getTarget();
+    }
+
+    /** Blocks along the line to the nearest living thing on it that counts; infinite when nobody is there. */
+    private static double distanceToFirst(LivingEntity mover, Vec3 start, float yaw, double reach, Predicate<LivingEntity> counts) {
         Vec3 ahead = ahead(yaw);
         AABB corridor = new AABB(start, start.add(ahead.scale(reach))).inflate(CORRIDOR, 0.0, CORRIDOR).expandTowards(0.0, 1.5, 0.0);
         List<LivingEntity> there = mover.level().getEntitiesOfClass(LivingEntity.class, corridor,
-            other -> other != mover && other.isAlive() && other.isPickable());
+            other -> other != mover && other.isAlive() && other.isPickable() && counts.test(other));
         double nearest = Double.POSITIVE_INFINITY;
         for (LivingEntity other : there) {
             Vec3 to = other.position().subtract(start);
@@ -112,14 +124,18 @@ public final class SpecialPaths {
 
     /**
      * The way of the clip, but from {@code fromTime} on nobody slides over an edge: with no floor
-     * within {@code depth} blocks under the next step, the player stays where he is.
+     * within {@code depth} blocks under the next step, the player stays where he is. What the clip
+     * has lifted him since it began does not count as depth.
      */
     public static MoveCoordGetter stopsAtEdges(float fromTime, double depth) {
         return (self, patch, sheet, prevElapsedTime, elapsedTime) -> {
             Vec3f move = MoveCoordFunctions.MODEL_COORD.get(self, patch, sheet, prevElapsedTime, elapsedTime);
             LivingEntity mover = patch.getOriginal();
             if (elapsedTime >= fromTime && !self.isLinkAnimation()) {
-                AABB below = mover.getBoundingBox().move(move.x, 0.0, move.z).expandTowards(0.0, -depth, 0.0);
+                Vec3 start = patch.getAnimator().getVariables()
+                    .getOrDefault(ActionAnimation.BEGINNING_LOCATION, self.getRealAnimation());
+                double lifted = start == null ? 0.0 : Math.max(0.0, mover.getY() - start.y);
+                AABB below = mover.getBoundingBox().move(move.x, 0.0, move.z).expandTowards(0.0, -depth - lifted, 0.0);
                 if (mover.level().noCollision(mover, below)) {
                     move.x = 0.0F;
                     move.z = 0.0F;
