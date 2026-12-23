@@ -321,7 +321,7 @@ public class SorceryBookScreen extends Screen {
         // Behind every text and every step, and in front of the dark ground of the title.
         boolean stylePage = this.tab == BookTab.STYLE && this.widgetsTab == BookTab.STYLE;
         this.cracks.update(stylePage ? this.diagram : null, window, this.left, this.top);
-        this.cracks.drawOnPage(graphics, this.left, this.top);
+        this.cracks.drawBehindTexts(graphics, this.left, this.top);
 
         graphics.drawString(this.font, this.tabTitle(), this.left + MARGIN, this.top + TITLE_Y, BookColors.GOLD, false);
         BookIcon.draw(graphics, this.left + BOOK_ICON_X, this.top + BOOK_ICON_Y);
@@ -337,7 +337,7 @@ public class SorceryBookScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick); // the background with the page, then the buttons
-        this.cracks.drawOnFrame(graphics, this.left, this.top);
+        this.cracks.drawOverTabs(graphics, this.left, this.top);
         if (this.pathIsLit() && this.sincePathLit() < PathAura.BURST_LASTS) {
             SorceryPath path = this.shown.path();
             graphics.drawManaged(() -> PathAura.drawBurst(graphics::fill, this.cardX(path), this.top + BODY_Y, CARD_WIDTH,

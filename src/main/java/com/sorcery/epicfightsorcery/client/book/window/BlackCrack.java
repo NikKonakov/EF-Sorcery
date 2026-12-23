@@ -19,12 +19,22 @@ import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
  */
 public final class BlackCrack {
 
-    /**
-     * A part of the book that is struck.
-     *
-     * @param step true for a step of the diagram: its tile is drawn over the lightning, so the splinters must reach out from behind it
-     */
-    public record End(int x, int y, boolean step) {
+    /** What a struck part is. */
+    public enum Kind {
+        /** A step of the diagram: its tile is drawn over the lightning, so the splinters must reach out from behind it. */
+        STEP,
+        /** The frame around the page: it keeps a {@link FrameWound}. */
+        FRAME,
+        /** A tab, the eye, the book in the title. */
+        OTHER
+    }
+
+    /** A part of the book that is struck. */
+    public record End(int x, int y, Kind kind) {
+    }
+
+    /** @param after how many milliseconds after its beginning the lightning gets there */
+    public record Hit(End end, int after) {
     }
 
     /**
@@ -68,6 +78,7 @@ public final class BlackCrack {
     private final FrameShape frame;
     private final List<Pixel> onPage = new ArrayList<>();
     private final List<Pixel> onFrame = new ArrayList<>();
+    private final List<Hit> hits = new ArrayList<>();
     private final int farthest;
     private final int opens;
     private final int fades;
@@ -94,11 +105,12 @@ public final class BlackCrack {
         List<Point> way = this.bend(start, first);
         int length = this.lightning(way, 0, 3);
         this.hit(strike.first(), length);
+        int secondLength = 0;
         if (strike.second() != null) {
             Point second = new Point(strike.second().x(), strike.second().y());
             int from = strike.onwards() ? length : length / 4 + this.random.nextInt(length / 3 + 1);
-            int end = this.lightning(this.bend(strike.onwards() ? first : at(way, from), second), from, 2);
-            this.hit(strike.second(), end);
+            secondLength = this.lightning(this.bend(strike.onwards() ? first : at(way, from), second), from, 2);
+            this.hit(strike.second(), secondLength);
         }
 
         int last = 1;
@@ -106,7 +118,7 @@ public final class BlackCrack {
             if (this.layers[at] > 0) {
                 int x = at % WindowArea.WIDTH;
                 int y = at / WindowArea.WIDTH;
-                (inPage(x, y) ? this.onPage : this.onFrame).add(new Pixel(x, y, this.layers[at] - 1, this.steps[at]));
+                (WindowArea.inPage(x, y) ? this.onPage : this.onFrame).add(new Pixel(x, y, this.layers[at] - 1, this.steps[at]));
                 last = Math.max(last, this.steps[at]);
             }
         }
@@ -114,6 +126,10 @@ public final class BlackCrack {
         this.steps = null;
         this.farthest = last;
         this.opens = 90 + this.random.nextInt(90) + (strike.onwards() ? 90 : 0);
+        this.hits.add(new Hit(strike.first(), length * this.opens / last));
+        if (strike.second() != null) {
+            this.hits.add(new Hit(strike.second(), secondLength * this.opens / last));
+        }
         this.fades = this.opens + 220 + this.random.nextInt(200);
         this.lasts = Math.min(LONGEST, this.fades + 500 + this.random.nextInt(280));
     }
@@ -207,7 +223,7 @@ public final class BlackCrack {
         double turned = this.random.nextDouble();
         for (int i = 0; i < rays; i++) {
             double heading = (i + turned + 0.6 * this.random.nextDouble()) / rays * 2.0 * Math.PI;
-            this.splinter(end.x(), end.y(), heading, before, (end.step() ? 18 : 7) + this.random.nextInt(9), 0);
+            this.splinter(end.x(), end.y(), heading, before, (end.kind() == Kind.STEP ? 18 : 7) + this.random.nextInt(9), 0);
         }
     }
 
@@ -250,7 +266,7 @@ public final class BlackCrack {
     private void square(int left, int top, int size, int layer, int step) {
         for (int y = top; y < top + size; y++) {
             for (int x = left; x < left + size; x++) {
-                if (!inPage(x, y) && !this.frame.has(x, y)) {
+                if (!WindowArea.inPage(x, y) && !this.frame.has(x, y)) {
                     continue; // in the air beside the window, or outside its picture
                 }
                 int at = y * WindowArea.WIDTH + x;
@@ -264,8 +280,9 @@ public final class BlackCrack {
         }
     }
 
-    private static boolean inPage(int x, int y) {
-        return x >= WindowArea.PAGE_X && x < WindowArea.PAGE_RIGHT && y >= WindowArea.PAGE_Y && y < WindowArea.PAGE_BOTTOM;
+    /** The struck parts, one or two. */
+    public List<Hit> hits() {
+        return List.copyOf(this.hits);
     }
 
     /** How many milliseconds it is on the screen. */

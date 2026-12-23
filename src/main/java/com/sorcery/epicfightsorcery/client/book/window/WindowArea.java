@@ -58,6 +58,17 @@ public final class WindowArea {
         return Math.min(way, AROUND - way);
     }
 
+    /** Whether a pixel lies on the page. The frame is around it. */
+    static boolean inPage(int x, int y) {
+        return x >= PAGE_X && x < PAGE_RIGHT && y >= PAGE_Y && y < PAGE_BOTTOM;
+    }
+
+    /** Whether a pixel at one of the two sides lies on the rope around the beam. The upper one ends in a fringe. */
+    static boolean onRope(int x, int y) {
+        boolean side = x < PAGE_X + 5 || x >= PAGE_RIGHT - 5;
+        return side && (y >= 57 && y <= 73 || y >= 213 && y <= 225);
+    }
+
     private WindowArea() {
     }
 }

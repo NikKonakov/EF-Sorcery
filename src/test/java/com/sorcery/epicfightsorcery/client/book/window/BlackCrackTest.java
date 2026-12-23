@@ -11,6 +11,8 @@ import java.util.Deque;
 import org.junit.jupiter.api.Test;
 
 import com.sorcery.epicfightsorcery.client.book.window.BlackCrack.End;
+import com.sorcery.epicfightsorcery.client.book.window.BlackCrack.Hit;
+import com.sorcery.epicfightsorcery.client.book.window.BlackCrack.Kind;
 import com.sorcery.epicfightsorcery.client.book.window.BlackCrack.Strike;
 
 /** Paints lightnings on a grey window and looks at the pixels: they arrive where they should, black in a red edge, and are gone soon. */
@@ -26,11 +28,11 @@ class BlackCrackTest {
     /** ... to here, and fades later. */
     private static final int STILL_OPEN = 305;
 
-    private static final End TAB = new End(162, 40, false);
-    private static final End EYE = new End(251, 29, false);
-    private static final End CORNER = new End(324, 244, false);
-    private static final End BEAM = new End(16, 90, false);
-    private static final End STEP = new End(190, 110, true);
+    private static final End TAB = new End(162, 40, Kind.OTHER);
+    private static final End EYE = new End(251, 29, Kind.OTHER);
+    private static final End CORNER = new End(324, 244, Kind.FRAME);
+    private static final End BEAM = new End(16, 90, Kind.FRAME);
+    private static final End STEP = new End(190, 110, Kind.STEP);
     private static final End[] ENDS = {TAB, EYE, CORNER, BEAM, STEP};
 
     /** A frame around the page and nothing else, about ten pixels wide, with a block above for the arch. */
@@ -125,6 +127,20 @@ class BlackCrackTest {
             assertTrue(black(window) > 200, "seed " + seed + ": only " + black(window) + " black pixels");
             assertTrue(red > 200, "seed " + seed + ": only " + red + " red pixels");
             assertTrue(Arrays.stream(window).filter(rgb -> rgb != GREY).count() < window.length / 8, "seed " + seed + " covers too much");
+        }
+    }
+
+    /** The frame must not crack before the lightning is there, and not long after. */
+    @Test
+    void itTellsWhenItHits() {
+        for (long seed = 0; seed < 60; seed++) {
+            BlackCrack crack = crack(seed);
+            assertEquals(seed % 3 == 0 ? 1 : 2, crack.hits().size());
+            for (Hit hit : crack.hits()) {
+                int at = hit.end().y() * WIDTH + hit.end().x();
+                assertTrue(paint(crack, hit.after() + 5)[at] == 0, "seed " + seed + " is not at " + hit);
+                assertTrue(paint(crack, hit.after() - 30)[at] == GREY, "seed " + seed + " is there long before " + hit);
+            }
         }
     }
 
