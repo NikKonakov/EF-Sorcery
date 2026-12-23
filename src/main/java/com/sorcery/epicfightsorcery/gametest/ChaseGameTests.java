@@ -215,11 +215,13 @@ public final class ChaseGameTests {
         Mob zombie = toughZombie(helper);
         LivingEntityPatch<?> hurt = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
         List<String> seen = new ArrayList<>();
+        List<String> pushes = new ArrayList<>();
         AnimationAccessor<? extends StaticAnimation> clip = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
         boolean landed = hitLands(patch, SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0), zombie);
         for (SpecialMove leap : List.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN)) {
             float before = zombie.getHealth();
             zombie.setDeltaMovement(0.0, 0.0, 0.0);
+            zombie.setOnGround(true);
             if (!landed || !pressUntilItLeaps(patch, clip) || !plays(patch, SorcerySpecials.of(leap))) {
                 seen.add(leap + " did not follow");
                 break;
@@ -228,6 +230,7 @@ public final class ChaseGameTests {
             for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, clip) && zombie.getHealth() == before; tick++) {
                 tick(patch);
             }
+            pushes.add(zombie.getDeltaMovement() + (zombie.onGround() ? "" : " in the air"));
             seen.add(leap.id() + (zombie.getHealth() < before ? "" : " missed")
                 + (plays(hurt, SorcerySpecials.STAGGERED) ? " staggers" : plays(hurt, SorcerySpecials.THROWN) ? " throws" : " does nothing")
                 + (zombie.getDeltaMovement().z > 0.05 ? "" : " without a push") + (zombie.getDeltaMovement().y > 0.1 ? " upward" : ""));
@@ -238,7 +241,7 @@ public final class ChaseGameTests {
         leave(patch);
         List<String> expected = List.of(SpecialMove.CHASE_FORWARD.id() + " staggers", SpecialMove.CHASE_UP.id() + " staggers upward",
             SpecialMove.CHASE_DOWN.id() + " throws");
-        helper.assertTrue(seen.equals(expected), "landed " + landed + ", seen: " + seen);
+        helper.assertTrue(seen.equals(expected), "landed " + landed + ", seen: " + seen + ", pushes " + pushes + ", weight " + hurt.getWeight());
         helper.assertTrue(over, "the chase goes on after its last leap");
         helper.succeed();
     }
