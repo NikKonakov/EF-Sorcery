@@ -83,8 +83,11 @@ final class CombatIcon {
         RenderSystem.defaultBlendFunc();
         graphics.setColor(1.0F, 1.0F, 1.0F, look.opacity());
         int inside = Math.round((1.0F - look.spread()) * HIDDEN_BEHIND);
-        layer(graphics, LEFT, inside);
-        layer(graphics, RIGHT, -inside);
+        if (look.spread() > 0.0F) {
+            // Before that they are behind the middle skull and would show through it while the icon fades in.
+            layer(graphics, LEFT, inside);
+            layer(graphics, RIGHT, -inside);
+        }
         layer(graphics, MIDDLE, 0);
         graphics.setColor(1.0F, 1.0F, 1.0F, look.opacity() * look.light());
         layer(graphics, LIGHT, 0);

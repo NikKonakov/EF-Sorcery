@@ -107,7 +107,10 @@ class CombatIconMotionTest {
                 CombatIconMotion.Look look = this.motion.look();
                 String when = "part " + part + ", " + time + " ms";
                 assertEquals(before.opacity(), look.opacity(), 0.15F, when);
-                assertEquals(before.spread(), look.spread(), 0.1F, when);
+                // Once the icon is gone the skulls go back behind the middle one, unseen.
+                if (this.motion.isShown()) {
+                    assertEquals(before.spread(), look.spread(), 0.1F, when);
+                }
                 assertEquals(before.light(), look.light(), 0.15F, when);
                 before = look;
             }

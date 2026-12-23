@@ -1,8 +1,8 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
 /**
- * How the combat icon comes, rests and goes. It fades in with the outer skulls behind the middle
- * one, they slide out, and their eyes light up. After a moment the icon turns a little
+ * How the combat icon comes, rests and goes. The middle skull fades in, the outer ones slide out
+ * from behind it, and the eyes light up. After a moment the icon turns a little
  * see-through, so that it does not lie on the enemy for the whole fight. At the end the eyes go
  * out and it fades.
  * <p>
