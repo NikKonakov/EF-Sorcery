@@ -77,6 +77,16 @@ class FocusBlowsTest {
     }
 
     @Test
+    void anOddConfigIsCountedByTheRulesToo() {
+        // Two impacts at Lag, and it fires from 30%: at 85% the second punch still has 35% to fire with.
+        DivergentFistRules.Tuning odd = new DivergentFistRules.Tuning(BalanceProfile.BALANCED.defaults(), 1.0F, 0.8F,
+            new StyleLadderRules.Tuning(2, 2, 3, 4, 0.3F, 20, 3, 1.5F, 10, 30));
+        assertEquals(2, FocusBlows.ofFists(StyleStep.LAG, 0.85F, 1.0F, PLAIN, odd).ready());
+        // The marked piece never reaches past what is in the Focus.
+        assertEquals(0.35F, FocusBlows.ofFists(StyleStep.LAG, 0.35F, 1.0F, PLAIN, odd).next().to(), 0.001F);
+    }
+
+    @Test
     void styleAndArmorAreInTheDamage() {
         FightingStyleRules.Modifiers strong = new FightingStyleRules.Modifiers(1.0F, 0.8F, 1.5F);
         assertEquals("9", FocusBlows.ofFists(StyleStep.LAG, 1.0F, 1.0F, strong, TUNING).damageText());

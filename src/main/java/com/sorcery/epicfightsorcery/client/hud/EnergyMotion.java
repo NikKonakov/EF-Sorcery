@@ -15,7 +15,7 @@ public final class EnergyMotion {
     /** Tunes how long the spent piece stands white, and how long it takes in all to melt away. */
     static final long WHITE_MILLIS = 120L;
     static final long BLOW_MILLIS = 500L;
-    /** After such a gap (the display was hidden, or another world was joined) the old number says nothing. */
+    /** After such a gap (the display was hidden, for example) the old number says nothing. */
     static final long FORGET_MILLIS = 1000L;
 
     private float focus;
@@ -27,12 +27,18 @@ public final class EnergyMotion {
     /**
      * What the display shows of it.
      *
-     * @param charging  the Focus is growing right now
+     * @param charging  the Focus is growing right now. Usually that is the Charge key; a stance taken
+     *                  or a blow given back also looks like it for a moment
      * @param flash     a blow landed a moment ago: the spent piece is still white
      * @param spentUpTo the spent piece reaches from the Focus up to here, 0 to 1; not above the Focus when there is none
      * @param fading    how far the spent piece has faded, 0 to 1
      */
     public record Now(boolean charging, boolean flash, float spentUpTo, float fading) {
+    }
+
+    /** The Focus belongs to another player object now, as after a respawn: the next number starts fresh. */
+    public void forget() {
+        this.seenAt = Long.MIN_VALUE;
     }
 
     /** Tells it the Focus of this frame. Asked every frame; the same number twice changes nothing. */

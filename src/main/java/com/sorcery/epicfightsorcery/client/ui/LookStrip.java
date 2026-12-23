@@ -24,11 +24,13 @@ record LookStrip(int x, int y, int width) {
      * The strip of an element: above its top left corner, or below it where there is no room
      * above, and always on the screen.
      *
+     * @param freeAbove the top edge of the highest look at this place, {@link UiElement#topOfLooks}:
+     *                  the strip stands above that, so the next look does not grow under it
      * @param textWidth the width of the longer of the two lines
      */
-    static LookStrip of(HudBox element, int textWidth, UiSize screen) {
+    static LookStrip of(HudBox element, int freeAbove, int textWidth, UiSize screen) {
         int width = ARROWS + 2 * TEXT_PAD + textWidth;
-        int above = element.y() - GAP - HEIGHT;
+        int above = freeAbove - GAP - HEIGHT;
         int top = above >= 0 ? above : element.y() + element.height() + GAP;
         return new LookStrip(HudSpots.onScreen(element.x() - BETWEEN, screen.width(), width),
             HudSpots.onScreen(top, screen.height(), HEIGHT), width);

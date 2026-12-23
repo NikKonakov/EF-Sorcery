@@ -128,7 +128,7 @@ class GateLooksTest {
         int next = at(pixels, 0.25, 12.7);
         int notYet = at(pixels, 0.65, 12.7);
         assertEquals(0xFF51DBF8, next);
-        assertTrue(notYet == 0xFF0C295E || notYet == 0xFF174798, Integer.toHexString(notYet));
+        assertTrue(notYet == 0xFF0C295E || notYet == 0xFF1E55AE, Integer.toHexString(notYet));
         assertEquals(0, at(pixels, 0.9, 12.7), "the empty part shows the track of the picture");
         // The golden line runs along the ready half only.
         assertEquals(GateArt.GOLD, at(pixels, 0.25, 16.5));
@@ -145,10 +145,12 @@ class GateLooksTest {
     }
 
     @Test
-    void nothingTurnsWhiteForAPlayerWhoWantsNoFlashes() {
+    void aBlowDoesNotFlashWhiteForAPlayerWhoWantsNoFlashes() {
         EnergyMotion.Now blow = new EnergyMotion.Now(false, true, 1.0F, 0.0F);
         assertTrue(contains(FocusRing.pixels(status(0.5F, ONE_OF_TWO, blow, false)), GateArt.WHITE));
         assertTrue(!contains(FocusRing.pixels(status(0.5F, ONE_OF_TWO, blow, true)), GateArt.WHITE));
+        // Nor does the glint on a full ring, which is never as white as a blow.
+        assertTrue(!contains(FocusRing.pixels(still(1.0F, ONE_OF_TWO)), GateArt.WHITE));
     }
 
     private static boolean contains(int[] pixels, int color) {

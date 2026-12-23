@@ -738,20 +738,6 @@ public final class SorceryConfig {
     }
 
     /**
-     * How many second impacts one full Focus holds at a step, at least 1. For code that needs
-     * only this number, such as the HUD, which asks every frame.
-     */
-    public static int impactsOf(StyleStep step) {
-        ModConfigSpec.IntValue value = switch (step) {
-            case LAG -> STEPS_IMPACTS_LAG;
-            case ECHO -> STEPS_IMPACTS_ECHO;
-            case RHYTHM -> STEPS_IMPACTS_RHYTHM;
-            case MASTERY -> STEPS_IMPACTS_MASTERY;
-        };
-        return Math.max(1, value.get());
-    }
-
-    /**
      * The numbers of the style ladder as plain values, for
      * {@link com.sorcery.epicfightsorcery.fist.StyleLadderRules}. Like {@link #ceTuning()}, call
      * it only while a world is running.

@@ -82,8 +82,7 @@ public final class UiElement {
         return this.made.looks.isEmpty() ? null : this.made.looks.get(this.lookIndex());
     }
 
-    private Function<UiSize, UiSize> designedSize() {
-        UiLook look = this.look();
+    private Function<UiSize, UiSize> designedSize(UiLook look) {
         return look == null ? this.made.designedSize : look.designedSize();
     }
 
@@ -92,8 +91,7 @@ public final class UiElement {
         return look == null ? this.made.painter : look.painter();
     }
 
-    private UiPlace usualPlace() {
-        UiLook look = this.look();
+    private UiPlace usualPlace(UiLook look) {
         return look == null || look.usualPlace() == null ? this.made.usualPlace : look.usualPlace();
     }
 
@@ -130,21 +128,21 @@ public final class UiElement {
         if (this.made.wholeScreen) {
             return 1.0F;
         }
-        UiFit fit = this.fit(screen);
+        UiFit fit = this.fit(screen, this.look());
         return fit == null ? 1.0F : fit.size();
     }
 
     /** How large its content is on this screen, or null while there is nothing to draw. Not for an element that covers the screen. */
-    private UiFit fit(UiSize screen) {
+    private UiFit fit(UiSize screen, UiLook look) {
         UiSize room = this.room(screen);
         if (this.made.fitter != null) {
             return this.made.fitter.fit(room, HudPositions.size(this.id()));
         }
-        return this.fitted(this.inLimits(HudPositions.sizeOr(this.id(), 1.0F)), room);
+        return this.fitted(this.inLimits(HudPositions.sizeOr(this.id(), 1.0F)), room, look);
     }
 
-    private UiFit fitted(float wanted, UiSize room) {
-        UiSize designed = this.designedSize().apply(room);
+    private UiFit fitted(float wanted, UiSize room, UiLook look) {
+        UiSize designed = this.designedSize(look).apply(room);
         return new UiFit(designed, HudSpots.fitSize(wanted, designed.width(), designed.height(), room.width(), room.height()));
     }
 
@@ -169,8 +167,7 @@ public final class UiElement {
     }
 
     /** What a place the player gives it is saved under. Each look has its own. */
-    private String placeId() {
-        UiLook look = this.look();
+    private String placeId(UiLook look) {
         return look == null ? this.id() : HudSpots.placeId(this.id(), look.id());
     }
 
@@ -179,31 +176,52 @@ public final class UiElement {
      * then a place from before the element had looks still counts, but not for a look that
      * belongs somewhere else.
      */
-    private String readPlaceId() {
-        UiLook look = this.look();
-        String own = this.placeId();
+    private String readPlaceId(UiLook look) {
+        String own = this.placeId(look);
         return look == null || look.usualPlace() != null || HudPositions.isMoved(own) ? own : this.id();
     }
 
     /** True when the player moved it, in the look it has now. */
-    boolean isMoved() {
-        return HudPositions.isMoved(this.readPlaceId());
+    public boolean isMoved() {
+        return HudPositions.isMoved(this.readPlaceId(this.look()));
     }
 
     /** Puts its top left corner at these pixels, pulled back onto the screen if needed. Not written to the file yet. */
     void moveTo(int left, int top, UiSize screen) {
         HudBox box = this.box(screen);
         if (box != null) {
-            HudPositions.moveTo(this.placeId(), left, top, screen.width(), screen.height(), box.width(), box.height());
+            HudPositions.moveTo(this.placeId(this.look()), left, top, screen.width(), screen.height(), box.width(), box.height());
         }
     }
 
     /** Where it is and how large, or null while it has nothing to draw on this screen. */
     public HudBox box(UiSize screen) {
+        return this.box(screen, this.look());
+    }
+
+    /**
+     * The top edge that is free above it in every look: that of the highest look standing in the
+     * same corner of the screen. The arrows go above it, so they stay where they are while the
+     * player clicks through the looks, and never lie on one of them.
+     *
+     * @param now where it is in the look it has
+     */
+    int topOfLooks(UiSize screen, HudBox now) {
+        int top = now.y();
+        for (UiLook look : this.made.looks) {
+            HudBox box = this.box(screen, look);
+            if (box != null && box.overlaps(now)) {
+                top = Math.min(top, box.y());
+            }
+        }
+        return top;
+    }
+
+    private HudBox box(UiSize screen, UiLook look) {
         if (this.made.wholeScreen) {
             return new HudBox(0, 0, screen.width(), screen.height());
         }
-        UiFit fit = this.fit(screen);
+        UiFit fit = this.fit(screen, look);
         if (fit == null || fit.designed().width() <= 0 || fit.designed().height() <= 0) {
             return null;
         }
@@ -212,9 +230,9 @@ public final class UiElement {
             drawn = WindowFrame.outer(drawn, barScale(), Minecraft.getInstance().font.width(this.name()),
                 this.windowButtons().size(), this.isMinimized());
         }
-        UiPlace.Corner usual = this.usualPlace().on(screen, drawn);
+        UiPlace.Corner usual = this.usualPlace(look).on(screen, drawn);
         // The player's place wins over the usual one, and neither is ever off the screen.
-        String place = this.readPlaceId();
+        String place = this.readPlaceId(look);
         return new HudBox(
             HudPositions.x(place, usual.left(), screen.width(), drawn.width()),
             HudPositions.y(place, usual.top(), screen.height(), drawn.height()),
@@ -235,7 +253,7 @@ public final class UiElement {
         float next = this.step(current, larger);
         if (this.made.fitter == null) {
             // On a small screen the element may have no room to get larger.
-            next = this.fitted(next, this.room(screen)).size();
+            next = this.fitted(next, this.room(screen), this.look()).size();
         }
         int now = HudSpots.sizePercent(current);
         int then = HudSpots.sizePercent(next);
@@ -261,7 +279,7 @@ public final class UiElement {
         button.change(this.id());
         HudBox after = this.box(screen);
         if (before != null && after != null) {
-            HudPositions.keepTopRight(this.placeId(), before, after, screen);
+            HudPositions.keepTopRight(this.placeId(this.look()), before, after, screen);
         }
         HudPositions.save();
     }
@@ -321,7 +339,7 @@ public final class UiElement {
             }
             top += window.bar().height();
         }
-        UiFit fit = this.made.wholeScreen ? new UiFit(screen, 1.0F) : this.fit(screen);
+        UiFit fit = this.made.wholeScreen ? new UiFit(screen, 1.0F) : this.fit(screen, this.look());
         // The painter draws from 0, 0 at the designed size; these lines put that at the
         // element's place and make it the size the player chose.
         graphics.pose().pushPose();

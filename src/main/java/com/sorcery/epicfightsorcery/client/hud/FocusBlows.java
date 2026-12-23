@@ -10,7 +10,7 @@ import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 
 /**
  * What the blows of a Sorcerer would do with the Focus as it is now, for the energy display. It
- * asks the same rules the server uses for a real hit, so the display cannot promise something else.
+ * asks the same rules the server uses for a real hit.
  *
  * @param parts      the equal parts of a full Focus; a bare fist spends one of them per punch
  * @param firesFrom  how full the Focus has to be for the first blow, 0 to 1. It is below 1 at Lag,
@@ -18,7 +18,9 @@ import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
  * @param ready      how many blows the Focus pays for right now
  * @param next       what the next blow takes, or null while none is ready
  * @param strongest  what the strongest blow the player has takes, or null while none is ready
- * @param damage     the energy damage of that strongest blow, before the target's armor; 0 without one
+ * @param damage     what the Focus adds to that strongest blow. For a fist it is the damage of the
+ *                   second impact, before the target's armor. For a weapon it is the added base
+ *                   damage: Epic Fight still multiplies it by the strength of the move. 0 without a blow
  */
 public record FocusBlows(int parts, float firesFrom, int ready, Share next, Share strongest, float damage) {
 
@@ -53,10 +55,16 @@ public record FocusBlows(int parts, float firesFrom, int ready, Share next, Shar
         if (!punch.fires()) {
             return new FocusBlows(parts, firesFrom, 0, null, null, 0.0F);
         }
-        int ready = Math.max(1, Math.min(parts, (int) ((focus + ROUNDING) * parts)));
+        // Counted by hitting until the rules say no: that is right for every config, also for one
+        // that lets Lag fire more than once.
+        int ready = 0;
+        for (DivergentFistRules.Plan hit = punch; hit.fires() && ready < parts;
+                hit = DivergentFistRules.planHit(step, hit.focusLeft(), true, true, false, tuning)) {
+            ready++;
+        }
         // Marked as a whole part, although a punch takes its price from the top of the fill: what
         // the player counts are parts, and after the punch exactly this one is no longer ready.
-        Share next = parts == 1 ? new Share(0.0F, Math.min(1.0F, focus)) : new Share((ready - 1.0F) / parts, (float) ready / parts);
+        Share next = parts == 1 ? new Share(0.0F, Math.min(1.0F, focus)) : new Share((ready - 1.0F) / parts, Math.min((float) ready / parts, Math.min(1.0F, focus + ROUNDING)));
         float damage = FightingStyleRules.impactDamage(
             DivergentFistRules.impactDamage(step, punch.focusSpent(), strength, tuning), modifiers);
         return new FocusBlows(parts, firesFrom, ready, next, next, damage);

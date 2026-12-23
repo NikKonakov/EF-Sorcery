@@ -174,6 +174,18 @@ class UiBuilderTest {
     }
 
     @Test
+    void theArrowsStandAboveTheHighestLookOfTheSameCorner() {
+        UiElement element = withLooks()
+            .look("ring", "e", screen -> new UiSize(80, 80), UiPlace.middle(0.5F), (graphics, size) -> { }).build();
+        // "wide" begins at 336, "low" in the same corner at 326; the ring stands somewhere else.
+        assertEquals(326, element.topOfLooks(SCREEN, element.box(SCREEN)));
+        HudPositions.setLook(ID, "low");
+        assertEquals(326, element.topOfLooks(SCREEN, element.box(SCREEN)));
+        HudPositions.setLook(ID, "ring");
+        assertEquals(140, element.topOfLooks(SCREEN, element.box(SCREEN)));
+    }
+
+    @Test
     void aPlaceFromBeforeLooksExistedStillCounts() {
         UiElement element = withLooks()
             .look("ring", "e", screen -> new UiSize(80, 80), UiPlace.middle(0.5F), (graphics, size) -> { }).build();

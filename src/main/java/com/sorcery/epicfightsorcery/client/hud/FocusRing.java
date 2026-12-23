@@ -85,20 +85,25 @@ final class FocusRing {
             }
             return motion.flash() && !status.calm() ? GateArt.WHITE : GateBars.spentColor(motion.fading(), status.calm());
         }
-        if (status.isFull()) {
-            float behind = Math.abs(part(turn - status.seconds() * GLINT_SPEED) - 0.5F);
-            if (behind < GLINT_HALF && !status.calm()) {
-                return GateArt.WHITE;
-            }
-        } else if (turn > status.focus() - 1.15F / (FULL_TURN * distance)) {
+        if (!status.isFull() && turn > status.focus() - 1.15F / (FULL_TURN * distance)) {
             // The edge of the fill, about a pixel wide.
-            return status.motion().charging() ? GateArt.WHITE : GateArt.FOCUS_LIGHT;
+            return GateBars.edgeColor(status);
         }
-        FocusBlows blows = status.blows();
+        int color = fillColor(status.blows(), column, row, turn, distance);
+        if (status.isFull() && !status.calm()
+                && Math.abs(part(turn - status.seconds() * GLINT_SPEED) - 0.5F) < GLINT_HALF) {
+            // Lighter, not white: white is the piece a blow has just taken.
+            return GateBars.mix(color, GateArt.WHITE, 0.5F);
+        }
+        return color;
+    }
+
+    /** The color of the filled band by what its part is good for. */
+    private static int fillColor(FocusBlows blows, int column, int row, float turn, float distance) {
         int part = Math.min(blows.parts() - 1, (int) (turn * blows.parts()));
         boolean rim = distance > 13.6F;
         if (part >= blows.ready()) {
-            return rim ? 0xFF2F7BEA : (column + row) % 4 < 2 ? 0xFF0C295E : 0xFF174798;
+            return rim ? 0xFF2F7BEA : (column + row) % 4 < 2 ? 0xFF0C295E : 0xFF1E55AE;
         }
         if (part == blows.ready() - 1) {
             return rim ? GateArt.ICE : distance > 12.2F ? 0xFF51DBF8 : distance > 11.2F ? 0xFF2FD0F5 : 0xFF1089B4;

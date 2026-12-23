@@ -33,17 +33,13 @@ public record ArrangeLayout(int x, int y, int width, int rows, boolean folded) {
     /** Tunes the bar at the right edge that shows how far down the list is. */
     static final int SCROLL = 3;
     /**
-     * Tunes the strip the open window leaves free at the top and the bottom of the screen: the
-     * bars have their usual place there. The combat icon stands lower, behind the window, until
-     * the player drags the window away.
+     * Tunes how far above the bottom of the screen the open window ends while nobody dragged it:
+     * the energy display has its usual place there, with the arrows for its looks over it. The
+     * combat icon stands behind the window until the player drags the window away.
      */
-    static final int FREE_STRIP = 24;
-    /**
-     * Tunes how far above the bottom of the screen the open window tries to end while nobody
-     * dragged it: the energy display stands there, with the arrows for its looks over it. On a
-     * screen that is not high enough the window stands at the top.
-     */
-    static final int FREE_BOTTOM = 70;
+    static final int FREE_BOTTOM = 72;
+    /** The least free space over the open window. */
+    static final int FREE_TOP = 4;
 
     /**
      * Lays the list out.
@@ -55,7 +51,7 @@ public record ArrangeLayout(int x, int y, int width, int rows, boolean folded) {
     static ArrangeLayout of(int screenWidth, int screenHeight, Integer wantedX, Integer wantedY, int elements,
                             boolean folded) {
         int width = Math.min(MAX_WIDTH, screenWidth - 2 * PAD);
-        int room = (screenHeight - 2 * FREE_STRIP - HEADER - FOOTER) / ROW;
+        int room = (screenHeight - FREE_TOP - FREE_BOTTOM - HEADER - FOOTER) / ROW;
         int rows = Math.max(1, Math.min(elements, room));
         int openHeight = HEADER + rows * ROW + FOOTER;
         int x = wantedX == null ? (screenWidth - width) / 2 : wantedX;

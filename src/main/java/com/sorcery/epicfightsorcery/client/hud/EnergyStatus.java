@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.SorceryView;
+import java.lang.ref.WeakReference;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -20,12 +21,14 @@ import net.minecraft.client.player.LocalPlayer;
  * @param blows    what the next blow and the strongest blow take from the Focus
  * @param motion   whether the Focus is being charged or was just spent
  * @param millis   the time, for everything that moves
- * @param calm     the player turned lightning flashes off: nothing flashes or shines
+ * @param calm     the player turned lightning flashes off: no white flash of a blow and no glint on a full Focus
  */
 public record EnergyStatus(float energy, float capacity, float reserve, float focus, FocusBlows blows,
                            EnergyMotion.Now motion, long millis, boolean calm) {
 
     private static final EnergyMotion MOTION = new EnergyMotion();
+    /** Whose Focus {@link #MOTION} has seen. After a respawn or in another world it is a new object. */
+    private static WeakReference<LocalPlayer> seen = new WeakReference<>(null);
 
     /** The state of the player at this computer. */
     public static EnergyStatus now() {
@@ -35,6 +38,11 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
         // A server config has no values for a moment while a world is joined.
         boolean configReady = SorceryConfig.SPEC.isLoaded();
         long millis = Util.getMillis();
+        if (seen.get() != player) {
+            seen = new WeakReference<>(player);
+            // The dead player's full Focus and the new one's empty one are not a blow.
+            MOTION.forget();
+        }
         return new EnergyStatus(
             view.cursedEnergy(),
             configReady ? SorceryConfig.CE_CAPACITY.get().floatValue() : 0.0F,

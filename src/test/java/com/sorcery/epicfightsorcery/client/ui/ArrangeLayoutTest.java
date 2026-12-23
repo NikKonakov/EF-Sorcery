@@ -100,21 +100,21 @@ class ArrangeLayoutTest {
     void theListLeavesTheUsualPlaceOfTheBarsFree() {
         for (int[] screen : SCREENS) {
             ArrangeLayout list = ArrangeLayout.of(screen[0], screen[1], null, null, 20, false);
-            assertTrue(list.y() + list.height() <= screen[1] - ArrangeLayout.FREE_STRIP, "at " + screen[0] + "x" + screen[1]);
+            assertTrue(list.y() + list.height() <= screen[1] - ArrangeLayout.FREE_BOTTOM, "at " + screen[0] + "x" + screen[1]);
         }
     }
 
     @Test
-    void theArrowsOverTheEnergyDisplayAreFreeWhereTheScreenIsHighEnough() {
-        // 1920x1080 at the interface size the game picks there, and at the next smaller one.
-        for (int[] screen : new int[][] {{480, 270}, {640, 360}}) {
-            ArrangeLayout list = ArrangeLayout.of(screen[0], screen[1], null, null, 4, false);
-            HudBox display = new HudBox(20, screen[1] - 44, 124, 43);
-            LookStrip strip = LookStrip.of(display, 90, new UiSize(screen[0], screen[1]));
+    void theArrowsOverTheEnergyDisplayAreFree() {
+        // The small window the game starts in, 1920x1080 at the interface size the game picks there, and at the next smaller one.
+        for (int[] screen : new int[][] {{427, 240}, {480, 270}, {640, 360}}) {
+            // Also with the elements of the test UI, and more of them than there are.
+            ArrangeLayout list = ArrangeLayout.of(screen[0], screen[1], null, null, 12, false);
+            HudBox display = new HudBox(screen[0] / 2 - 94 - 98, screen[1] - 40, 98, 39);
+            // The low gate: the narrowest, so its arrows stand furthest to the right.
+            LookStrip strip = LookStrip.of(display, display.y(), 90, new UiSize(screen[0], screen[1]));
             assertFalse(list.covers(new HudBox(strip.x(), strip.y(), strip.width(), LookStrip.HEIGHT)), "at " + screen[0]);
         }
-        // With more rows than fit above the display the window starts at the top.
-        assertEquals(0, ArrangeLayout.of(480, 270, null, null, 20, false).y());
     }
 
     @Test

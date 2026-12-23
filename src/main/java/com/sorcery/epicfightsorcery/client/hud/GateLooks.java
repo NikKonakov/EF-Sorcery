@@ -38,6 +38,9 @@ final class GateLooks {
     /** The least free space between two numbers in the low gate's line. */
     private static final int NUMBER_GAP = 2;
 
+    /** The width of the plate under the wide gate's arch, for the damage. */
+    private static final int PLATE = 23;
+
     /** The left edge of the piece of the wide gate that is repeated to make its bars longer. */
     private static final int WIDE_SEAM = 20;
 
@@ -124,7 +127,8 @@ final class GateLooks {
         energyNumber(graphics, font, numbersRight, ROOF + 6, status);
         focusNumber(graphics, font, numbersRight, ROOF + 19, status);
         eye(graphics, archLeft + 5, ROOF + 8, status);
-        blow(graphics, font, archLeft + 14 - blowWidth(font, status) / 2, ROOF + 21, status);
+        // In the middle of the plate under the arch. The spark's picture has a dark edge one pixel wide on its left.
+        blow(graphics, font, archLeft + 1 + (PLATE - blowWidth(font, status) + 1) / 2, ROOF + 21, status);
     }
 
     // =====================================================================
@@ -156,7 +160,7 @@ final class GateLooks {
             }
             lowNumbers(graphics, font, left, width, status);
         }
-        int keystone = status.motion().flash() && !status.calm() && status.isReady() ? GateArt.KEYSTONE_FLASH
+        int keystone = status.motion().flash() && !status.calm() ? GateArt.KEYSTONE_FLASH
             : status.isFull() ? GateArt.KEYSTONE_FULL
             : status.isReady() ? GateArt.KEYSTONE_OPEN
             : status.focus() > 0.0F ? 1 : 0;
@@ -274,12 +278,13 @@ final class GateLooks {
         }
     }
 
-    /** Closed on an empty Focus, open when a blow is ready, in between as far as the Focus is full. */
+    /** Closed on an empty Focus, open when a blow is ready, in between as far as the Focus is full. A blow lights it up, also the last one. */
     private static void eye(GuiGraphics graphics, int x, int y, EnergyStatus status) {
         int number;
-        if (status.isReady()) {
-            number = status.motion().flash() && !status.calm() ? GateArt.EYE_FLASH
-                : status.isFull() ? GateArt.EYE_FULL : GateArt.EYE_OPEN;
+        if (status.motion().flash() && !status.calm()) {
+            number = GateArt.EYE_FLASH;
+        } else if (status.isReady()) {
+            number = status.isFull() ? GateArt.EYE_FULL : GateArt.EYE_OPEN;
         } else {
             number = !(status.focus() > 0.0F) ? 0 : status.focus() < 0.35F ? 1 : 2;
         }
@@ -332,7 +337,8 @@ final class GateLooks {
     }
 
     private static void text(GuiGraphics graphics, Font font, String text, int x, int y, int color) {
-        graphics.drawString(font, text, x, y, color, true);
+        // Without a shadow: the gates are dark enough behind the letters, and a shadow makes them thick.
+        graphics.drawString(font, text, x, y, color, false);
     }
 
     /** The width of the letters themselves: the font counts one free pixel behind the last one. */

@@ -56,8 +56,16 @@ class EnergyMotionTest {
     @Test
     void afterAGapTheOldNumberSaysNothing() {
         this.motion.update(1.0F, 0L);
-        // The display was hidden, or the player respawned with an empty Focus.
         assertFalse(this.motion.update(0.0F, EnergyMotion.FORGET_MILLIS + 1L).flash());
+    }
+
+    @Test
+    void theEmptyFocusAfterARespawnIsNoBlow() {
+        this.motion.update(1.0F, 0L);
+        this.motion.forget();
+        EnergyMotion.Now now = this.motion.update(0.0F, 16L);
+        assertFalse(now.flash());
+        assertEquals(0.0F, now.spentUpTo());
     }
 
     @Test

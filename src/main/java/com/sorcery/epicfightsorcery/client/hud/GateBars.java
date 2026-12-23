@@ -32,7 +32,7 @@ final class GateBars {
                 glint(canvas, x, y, width, height, status.seconds());
             }
         } else if (filled > 0) {
-            canvas.fill(x + filled - 1, y, x + filled, y + height, motion.charging() ? GateArt.WHITE : GateArt.FOCUS_LIGHT);
+            canvas.fill(x + filled - 1, y, x + filled, y + height, edgeColor(status));
         }
         int spent = CeHudLayout.filledPixels(motion.spentUpTo(), width);
         if (spent > filled) {
@@ -61,6 +61,11 @@ final class GateBars {
                 canvas.fill(to - 1, y + height, to, y + height + 3, GateArt.GOLD_LIGHT);
             }
         }
+    }
+
+    /** The last pixel of the fill: white while charging, light where a blow is ready, else only blue so that it is no mark. */
+    static int edgeColor(EnergyStatus status) {
+        return status.motion().charging() ? GateArt.WHITE : status.isReady() ? GateArt.FOCUS_LIGHT : GateArt.FOCUS_BLUE;
     }
 
     /** The columns of the cords, from the bar's left edge. None where the parts would be too narrow to see. */
@@ -97,14 +102,14 @@ final class GateBars {
         return alpha << 24 | mix(GateArt.ICE, GateArt.FOCUS_BLUE, fading) & 0xFFFFFF;
     }
 
-    private static int mix(int from, int to, float share) {
+    static int mix(int from, int to, float share) {
         int color = 0;
         for (int shift = 0; shift <= 16; shift += 8) {
             int a = from >> shift & 0xFF;
             int b = to >> shift & 0xFF;
             color |= Math.round(a + (b - a) * share) << shift;
         }
-        return color;
+        return 0xFF000000 | color;
     }
 
     // =====================================================================
@@ -144,7 +149,7 @@ final class GateBars {
             float top = Math.min(TALLEST_FLAME, (noise(flame * 1.7F, seconds * 2.6F) * 1.3F + 0.15F) * (charging ? 1.3F : 1.0F) * room);
             for (int column = Math.max(0, (int) middle - 5); column < Math.min(filled, (int) middle + 6); column++) {
                 float height = Math.min(top - Math.abs(column - middle) * 1.7F,
-                    Math.min((column + 1) * 1.5F, (filled - column) * 3.0F));
+                    Math.min((column + 1) * 1.5F, (filled - column) * 1.5F));
                 heights[column] = Math.max(heights[column], Math.round(height));
             }
         }

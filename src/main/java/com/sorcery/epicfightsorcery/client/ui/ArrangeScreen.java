@@ -193,7 +193,7 @@ public final class ArrangeScreen extends Screen {
         for (int look = 0; look < element.lookCount(); look++) {
             textWidth = Math.max(textWidth, this.font.width(this.lookText(element, look)));
         }
-        LookStrip strip = LookStrip.of(box, textWidth, this.screen());
+        LookStrip strip = LookStrip.of(box, element.topOfLooks(this.screen(), box), textWidth, this.screen());
         return this.layout.covers(strip.arrows()) ? null : strip;
     }
 
