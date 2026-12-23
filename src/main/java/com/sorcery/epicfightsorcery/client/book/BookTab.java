@@ -37,6 +37,9 @@ public enum BookTab {
     FEATS("feats", new FeatsBackdrop(), UiAccent.DEEDS, "textures/gui/book/window_feats.png",
             shape -> new EmberEdge(UiAccent.DEEDS));
 
+    /** How many there are, for whoever needs only the number and not the tabs' pictures. A new tab counts here too. */
+    static final int COUNT = 4;
+
     private final String id;
     private final ResourceLocation sprite;
     private final Backdrop backdrop;

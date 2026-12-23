@@ -14,9 +14,9 @@ import org.junit.jupiter.api.Test;
 class FightingStyleTextTest {
 
     @Test
-    void theLineNamesTheStyleItsHitAndItsNumbers() {
+    void theLineNamesTheStyleItsHitsAndItsNumbers() {
         assertEquals(
-            "Step-in (itadori). The second hit of the bare-hand combo is the short straight with a step forward. "
+            "Step-in (itadori). Four hits, each a step forward: straight, cross, hook to the ribs, leaping uppercut. "
                 + "Attack speed x1.15, fist damage x0.90, second impact x1.00. "
                 + "Last hit of the combo: stuns 0.5 s, pushes 0.2 blocks.",
             FightingStyleText.describe(FightingStyle.STEP_IN, new Modifiers(1.15F, 0.9F, 1.0F), new Finisher(0.5F, 0.2F)));
@@ -25,7 +25,7 @@ class FightingStyleTextTest {
     @Test
     void theDefaultStyleSaysThatItChangesNothing() {
         assertEquals(
-            "Divergent Fist (divergent). The plain Divergent Fist combo: jab, straight, finisher. It changes no numbers. "
+            "Divergent Fist (divergent). Four hits: lead straight, low rear straight, hook, a full step with a rear straight. It changes no numbers. "
                 + "Last hit of the combo: stuns 0.6 s, pushes 1.0 blocks.",
             FightingStyleText.describe(FightingStyle.DIVERGENT, Modifiers.PLAIN, new Finisher(0.6F, 1.0F)));
     }
@@ -37,18 +37,6 @@ class FightingStyleTextTest {
             assertTrue(FightingStyleText.name(style).endsWith("(" + style.id() + ")"),
                 "the name of " + style + " does not end with the id the command takes");
             assertTrue(moves.add(FightingStyleText.moves(style)), "two styles describe their moves with the same words");
-        }
-    }
-
-    @Test
-    void theWordsMatchTheHitEachStyleSwaps() {
-        String[] ordinal = {"first", "second", "third"};
-        for (FightingStyle style : FightingStyle.values()) {
-            int slot = FightingStyleRules.swappedComboHit(style);
-            if (slot >= 0) {
-                assertTrue(FightingStyleText.moves(style).contains("The " + ordinal[slot] + " hit"),
-                    "the words for " + style + " name another hit than the rule swaps");
-            }
         }
     }
 

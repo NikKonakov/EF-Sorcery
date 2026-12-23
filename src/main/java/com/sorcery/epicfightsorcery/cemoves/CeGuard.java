@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.feat.Feats;
+import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import yesman.epicfight.api.event.EpicFightEventHooks;
@@ -98,6 +99,8 @@ public final class CeGuard {
      * Epic Fight fires this for every hit that is about to reach a living entity. A guard that
      * blocks the hit cancels the event and sets its result to BLOCKED; by then the Focus payment
      * above has already happened, so the block that earns the feat is never paid by the Focus.
+     * A parry comes here too, with nothing paid: it is a block of its first moment, so a parried
+     * hit that is big enough earns the feat as well.
      */
     private static void onDamageIncome(TakeDamageEvent.Income event, EventContext context) {
         if (event.getResult() != AttackResult.ResultType.BLOCKED
@@ -115,8 +118,13 @@ public final class CeGuard {
             Entity attacker = event.getDamageSource().getEntity();
             String attackerName = attacker == null ? "something" : attacker.getName().getString();
             float featThreshold = player.getMaxHealth() * SorceryConfig.GUARD_FEAT_HP_FRACTION.get().floatValue();
-            FightLog.add(player, FightLogText.blocked(attackerName, event.getDamage()),
-                GuardDebugText.blocked(attackerName, event.getDamage(), data.isSorcerer(), hadCeGuard, earnedNow, featThreshold));
+            Optional<ParryTimer.Result> parryCheck = GuardDebug.parryCheckOfThisHit(player);
+            String shown = event.isParried()
+                ? FightLogText.parried(attackerName, event.getDamage(), parryCheck.map(ParryTimer.Result::ticksHeld).orElse(-1))
+                : FightLogText.blocked(attackerName, event.getDamage(), parryCheck.map(GuardDebugText::noParry).orElse(""));
+            FightLog.add(player, shown,
+                GuardDebugText.blocked(attackerName, event.getDamage(), data.isSorcerer(), hadCeGuard, earnedNow, featThreshold)
+                    + parryCheck.map(check -> " Parry: " + GuardDebugText.parryCheck(check) + ".").orElse(""));
         }
     }
 

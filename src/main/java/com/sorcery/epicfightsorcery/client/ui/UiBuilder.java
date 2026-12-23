@@ -1,5 +1,7 @@
 package com.sorcery.epicfightsorcery.client.ui;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.regex.Pattern;
@@ -28,8 +30,12 @@ import net.minecraft.resources.ResourceLocation;
  * {@code client/hud/SorceryHudClient} does: Minecraft asks for the layers of the HUD soon after
  * that, and an element registered later is not drawn.
  * <p>
- * The parts of the test UI draw and place themselves; they were there first. They are
- * registered with {@link #placesItself} and only show up on the arranging screen.
+ * An element that can look in several ways says {@link #look} once for each in place of a size and
+ * a drawing, and the player switches between them on the arranging screen.
+ * <p>
+ * A panel for testing says {@link #testPart} and {@link #window} too: then it is there only in
+ * debug mode, and has a title bar with buttons to shorten, minimize and hide it, as a window of
+ * Windows has (the author's request of 2026-12-22).
  */
 public final class UiBuilder {
 
@@ -40,13 +46,15 @@ public final class UiBuilder {
         void draw(GuiGraphics graphics, UiSize size);
     }
 
-    /** For an element with code of its own for where it is and how large: only the test UI. */
-    public interface OwnPlacement {
-        /** Where it is right now, or null while there is nothing to draw. */
-        HudBox box(UiSize screen);
-
-        /** The size it is drawn at, 1 = as designed. */
-        float size(UiSize screen);
+    /** Works out how large an element is drawn, for one with a rule of its own for that. */
+    @FunctionalInterface
+    public interface Fitter {
+        /**
+         * @param room   the room there is: the screen, without the title bar of a window
+         * @param chosen the size the player gave the element, or null while they gave it none
+         * @return the designed size and the size to draw it at, or null while there is nothing to draw
+         */
+        UiFit fit(UiSize room, Float chosen);
     }
 
     /** An id is a word of the places file, where a dot has a meaning and a space separates. */
@@ -62,7 +70,10 @@ public final class UiBuilder {
     BooleanSupplier shown = () -> true;
     BooleanSupplier listed = () -> true;
     Painter painter;
-    OwnPlacement ownPlacement;
+    Fitter fitter;
+    boolean window;
+    /** The looks in the order the arrows go through them; empty for an element with one drawing only. */
+    final List<UiLook> looks = new ArrayList<>();
     ResourceLocation above;
     boolean wholeScreen;
     boolean asideForF3;
@@ -141,6 +152,41 @@ public final class UiBuilder {
         return this;
     }
 
+    /**
+     * One of several looks, in place of {@link #size} and {@link #draw}. Call it once for each
+     * look, in the order the arrows on the arranging screen go through them. The first one is
+     * what a player sees who never chose; it is also what remains of a choice whose look was
+     * removed from the mod.
+     *
+     * @param lookId   small letters, digits and "_". The player's choice is saved as this word, so
+     *                 it never changes once players have it.
+     * @param nameKey  the key of the look's name in en_us.json: two or three words
+     * @param onScreen its designed size, which may depend on the screen; a width of 0 means: no
+     *                 room, draw nothing
+     * @param how      how it is drawn
+     */
+    public UiBuilder look(String lookId, String nameKey, Function<UiSize, UiSize> onScreen, Painter how) {
+        return this.look(lookId, nameKey, onScreen, null, how);
+    }
+
+    /**
+     * The same for a look with a usual place of its own, for one that belongs somewhere else on
+     * the screen than the others. {@link #place} is still needed: it is where the others stand.
+     */
+    public UiBuilder look(String lookId, String nameKey, Function<UiSize, UiSize> onScreen, UiPlace usually, Painter how) {
+        if (lookId == null || !ID.matcher(lookId).matches()) {
+            throw new IllegalArgumentException("the id of a look is small letters, digits and _, not \"" + lookId + "\"");
+        }
+        this.looks.add(new UiLook(lookId, nameKey, onScreen, usually, how));
+        return this;
+    }
+
+    /** The same for a look of one fixed size, in GUI pixels. */
+    public UiBuilder look(String lookId, String nameKey, int width, int height, Painter how) {
+        UiSize size = new UiSize(width, height);
+        return this.look(lookId, nameKey, screen -> size, how);
+    }
+
     /** Draws it right above this layer of the HUD, see {@code VanillaGuiLayers}. Not called: over everything. */
     public UiBuilder above(ResourceLocation layer) {
         this.above = layer;
@@ -159,16 +205,30 @@ public final class UiBuilder {
         return this;
     }
 
-    /** A part of the test UI: it is on the arranging screen only while this says yes. */
+    /** A part of the test UI: it is drawn, and is on the arranging screen, only while this says yes. */
     public UiBuilder testPart(BooleanSupplier debugMode) {
         this.testPart = true;
         this.listed = debugMode;
         return this;
     }
 
-    /** It has code of its own that draws, places and sizes it with {@link HudPositions}. */
-    public UiBuilder placesItself(OwnPlacement placement) {
-        this.ownPlacement = placement;
+    /**
+     * In place of {@link #size}: the element has a rule of its own for how large it is drawn, for
+     * example because it starts smaller than designed.
+     */
+    public UiBuilder fit(Fitter rule) {
+        this.fitter = rule;
+        return this;
+    }
+
+    /**
+     * It stands in a window: a title bar with its name and with buttons that shorten it (with
+     * {@link #hasShortView}), leave only the title bar, and hide it. {@link WindowsScreen} frees
+     * the mouse for them. The window also draws the ground; {@link #draw} draws only the content,
+     * under the title bar.
+     */
+    public UiBuilder window() {
+        this.window = true;
         return this;
     }
 
@@ -190,14 +250,27 @@ public final class UiBuilder {
         this.require(this.nameKey != null, "a name");
         this.require(this.aboutKey != null, "a short description, about(...)");
         this.require(this.smallest <= this.largest, "a smallest size that is not above its largest");
-        if (this.ownPlacement == null) {
-            this.require(this.painter != null, "draw(...)");
-            this.require(this.wholeScreen || this.designedSize != null, "a size");
-            this.require(this.wholeScreen || this.usualPlace != null, "a usual place, place(...)");
-        } else {
-            this.require(this.painter == null, "either draw(...) or placesItself(...), not both");
+        if (!this.looks.isEmpty()) {
+            this.checkLooks();
+            // From here on an element with looks is like any other; UiElement asks which look it is.
+            this.designedSize = this.looks.getFirst().designedSize();
+            this.painter = this.looks.getFirst().painter();
         }
+        this.require(this.painter != null, "draw(...) or look(...)");
+        this.require(this.wholeScreen || (this.designedSize == null) != (this.fitter == null), "either a size or fit(...)");
+        this.require(this.wholeScreen || this.usualPlace != null, "a usual place, place(...)");
+        this.require(!this.wholeScreen || !this.window, "either wholeScreen() or window(), not both");
         return new UiElement(this);
+    }
+
+    private void checkLooks() {
+        this.require(this.painter == null && this.designedSize == null && this.fitter == null && !this.wholeScreen,
+            "either looks or a size and draw(...) of its own, not both");
+        this.require(this.looks.stream().map(UiLook::id).distinct().count() == this.looks.size(), "a different id for each look");
+        for (UiLook look : this.looks) {
+            this.require(look.nameKey() != null && look.designedSize() != null && look.painter() != null,
+                "a name, a size and a drawing for its look \"" + look.id() + "\"");
+        }
     }
 
     private void require(boolean there, String what) {

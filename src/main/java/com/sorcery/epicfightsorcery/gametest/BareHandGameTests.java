@@ -12,7 +12,9 @@ import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -21,6 +23,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -30,7 +33,9 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -98,15 +103,12 @@ public final class BareHandGameTests {
         helper.assertTrue(held.getWeaponCategory() == CapabilityItem.WeaponCategories.FIST,
             "the bare-hand capability is not in the fist category, so the charged hit and the guard would not know it");
 
-        // The combo Epic Fight would play: three hits, the dash attack, the air attack.
+        // The hits Epic Fight would play. StyleHitGameTests looks at them one by one, for every style.
         List<AnimationAccessor<? extends AttackAnimation>> combo = held.getAutoAttackMotion(patch);
-        helper.assertTrue(combo != null && combo.size() == 5, "the bare-hand combo does not have five entries");
-        helper.assertTrue(combo.get(0).equals(SorceryAnimations.DIVERGENT_FIST_AUTO_1),
-            "the first hit of the bare-hand combo is not the Divergent Fist jab");
-        helper.assertTrue(combo.get(3).equals(SorceryAnimations.DIVERGENT_FIST_DASH),
-            "the dash attack of the bare-hand combo is not the Divergent Fist dash");
+        helper.assertTrue(combo != null && combo.equals(List.of(SorceryStyleHits.of(FightingStyle.DIVERGENT).inEpicFightsOrder())),
+            "the bare-hand combo is not the plain style's");
         // The standing clip Epic Fight sends to the clients.
-        helper.assertTrue(SorceryAnimations.DIVERGENT_FIST_IDLE.equals(
+        helper.assertTrue(SorceryAnimations.DIVERGENT_FIST_B_IDLE.equals(
                 held.getLivingMotionModifier(patch, InteractionHand.MAIN_HAND).get(LivingMotions.IDLE)),
             "the bare-hand capability does not bring the Divergent Fist stance");
 
@@ -133,24 +135,17 @@ public final class BareHandGameTests {
     }
 
     /**
-     * Each fighting style gives the empty hand its own capability, whose ground combo differs
-     * from the Divergent Fist one in exactly the hit the rule names, with the delivered study
-     * clip in that place; the style's numbers come from the loaded config.
+     * Each fighting style gives the empty hand its own capability in the fist category, and the
+     * style's numbers come from the loaded config. Its hits are the matter of
+     * {@link StyleHitGameTests}.
      */
     @GameTest(template = "empty")
-    public static void everyFightingStyleSwapsItsOneHitOfTheCombo(GameTestHelper helper) {
+    public static void everyFightingStyleIsAFistWithItsOwnNumbers(GameTestHelper helper) {
         ServerPlayer player = testPlayer(helper, "sorcery_test_styles");
         SorceryData data = SorceryPlayers.get(player);
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
         data.awaken();
-
-        List<AnimationAccessor<? extends AttackAnimation>> plain =
-            SorcererFist.capability(FightingStyle.DIVERGENT).getAutoAttackMotion(patch);
-        Map<FightingStyle, AnimationAccessor<? extends AttackAnimation>> ownClip = Map.of(
-            FightingStyle.STEP_IN, SorceryAnimations.LAB_STEP_IN_CROSS,
-            FightingStyle.BRACED, SorceryAnimations.LAB_BRACED_SWEEP,
-            FightingStyle.FOLDING, SorceryAnimations.LAB_FOLDING_REACH);
 
         for (FightingStyle style : FightingStyle.values()) {
             data.setFightingStyle(style);
@@ -161,20 +156,6 @@ public final class BareHandGameTests {
                 "the capability of the style " + style.id() + " is not recognised as that style's");
             helper.assertTrue(held.getWeaponCategory() == CapabilityItem.WeaponCategories.FIST,
                 "the style " + style.id() + " is not in the fist category");
-
-            List<AnimationAccessor<? extends AttackAnimation>> combo = held.getAutoAttackMotion(patch);
-            helper.assertTrue(combo != null && combo.size() == plain.size(),
-                "the combo of the style " + style.id() + " has another length than the Divergent Fist combo");
-            int swapped = FightingStyleRules.swappedComboHit(style);
-            for (int hit = 0; hit < combo.size(); hit++) {
-                if (hit == swapped) {
-                    helper.assertTrue(combo.get(hit).equals(ownClip.get(style)),
-                        "hit " + (hit + 1) + " of the style " + style.id() + " is not its own clip");
-                } else {
-                    helper.assertTrue(combo.get(hit).equals(plain.get(hit)),
-                        "hit " + (hit + 1) + " of the style " + style.id() + " differs from the Divergent Fist combo");
-                }
-            }
 
             FightingStyleRules.Modifiers modifiers = SorceryConfig.styleModifiers(style);
             helper.assertTrue(Math.abs(FightingStyleEffects.impactDamage(player, 4.0F) - 4.0F * modifiers.impactDamage()) < 0.0001F,
@@ -197,10 +178,45 @@ public final class BareHandGameTests {
     }
 
     /**
-     * Each character style has stance, walk and run slots of its own, and Epic Fight gets the
-     * clips of the style a Sorcerer fights in (the author's word of 2026-12-21). Today the slots
-     * hold stand-ins; this test does not care which clip is in a slot, only that the slot's clip
-     * is the one that reaches Epic Fight.
+     * The stance reaches the player's clips by the tick, and again after a respawn. A respawned
+     * player is a new object with the old one's id and Epic Fight's own clips; here the clips are
+     * taken away by hand to stand for that, because the stand-in player cannot die.
+     */
+    @GameTest(template = "empty")
+    public static void theStanceComesBackAfterARespawn(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery_test_respawn");
+        SorceryData data = SorceryPlayers.get(player);
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        SorcererFist.forgetSentClips(player);
+        data.awaken();
+        data.setFightingStyle(FightingStyle.BRACED);
+
+        NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+        helper.assertTrue(SorceryFightingStyles.living(FightingStyle.BRACED).idle().equals(
+                patch.getAnimator().getLivingAnimation(LivingMotions.IDLE, null)),
+            "the tick did not give the player the stance of the style");
+
+        patch.getAnimator().resetLivingAnimations();
+        NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+        helper.assertTrue(patch.getAnimator().getLivingAnimation(LivingMotions.IDLE, null) == null,
+            "the clips are sent again without a respawn, so this test proves nothing");
+
+        SorcererFist.forgetSentClips(player);
+        NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+        helper.assertTrue(SorceryFightingStyles.isStyleStance(
+                patch.getAnimator().getLivingAnimation(LivingMotions.IDLE, null)),
+            "after a respawn the player does not get the stance of the style back");
+
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * Each fighting style has stance, walk and run slots of its own, and Epic Fight gets the
+     * clips of the style a Sorcerer fights in (the author's word of 2026-12-21). The test does not
+     * care which clip is in a slot. It checks that the slot's clip is the one that reaches Epic
+     * Fight, and that no two styles share a stance, a walk or a run.
      */
     @GameTest(template = "empty")
     public static void everyStyleBringsItsOwnStanceWalkAndRun(GameTestHelper helper) {
@@ -210,6 +226,7 @@ public final class BareHandGameTests {
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
         data.awaken();
 
+        Set<ResourceLocation> seen = new HashSet<>();
         for (FightingStyle style : FightingStyle.values()) {
             data.setFightingStyle(style);
             CapabilityItem held = patch.getHoldingItemCapability(InteractionHand.MAIN_HAND);
@@ -220,10 +237,6 @@ public final class BareHandGameTests {
             for (LivingMotion motion : List.of(LivingMotions.IDLE, LivingMotions.WALK, LivingMotions.CHASE, LivingMotions.RUN)) {
                 helper.assertTrue(motions.get(motion) != null, "the style " + style.id() + " has no clip for " + motion);
             }
-            if (style == FightingStyle.DIVERGENT) {
-                // Its clips are in SorceryMovesets.DIVERGENT_FIST, a set of their own.
-                continue;
-            }
             SorceryFightingStyles.Living living = SorceryFightingStyles.living(style);
             helper.assertTrue(living.idle().equals(motions.get(LivingMotions.IDLE)),
                 "the stance slot of the style " + style.id() + " does not reach Epic Fight");
@@ -231,6 +244,12 @@ public final class BareHandGameTests {
                 "the walk slot of the style " + style.id() + " does not reach Epic Fight");
             helper.assertTrue(living.run().equals(motions.get(LivingMotions.RUN)),
                 "the run slot of the style " + style.id() + " does not reach Epic Fight");
+            for (AnimationAccessor<? extends StaticAnimation> clip : List.of(living.idle(), living.walk(), living.run())) {
+                helper.assertTrue(seen.add(clip.registryName()),
+                    "the style " + style.id() + " shares the clip " + clip.registryName() + " with another style or slot");
+            }
+            helper.assertTrue(SorceryFightingStyles.isStyleStance(motions.get(LivingMotions.IDLE)),
+                "the stance of the style " + style.id() + " is not recognised as a style's stance");
         }
 
         data.reset();
@@ -239,19 +258,16 @@ public final class BareHandGameTests {
 
     /**
      * The one speed rule ({@code FightingStyleRules.followsAttackSpeed}): every hit of every
-     * style's ground combo follows attack speed. The three study clips are known not to yet;
-     * they are stand-ins that go away with the new clips. Any other clip that breaks the rule,
-     * for example a newly delivered one, fails this test by name.
+     * style's ground combo follows attack speed. A clip that breaks the rule, for example a newly
+     * delivered one, fails this test by name.
      */
     @GameTest(template = "empty")
-    public static void everyGroundHitFollowsAttackSpeedExceptTheKnownStandIns(GameTestHelper helper) {
+    public static void everyGroundHitFollowsAttackSpeed(GameTestHelper helper) {
         ServerPlayer player = testPlayer(helper, "sorcery_test_speed_rule");
         SorceryData data = SorceryPlayers.get(player);
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
         data.awaken();
-        Set<AnimationAccessor<? extends AttackAnimation>> knownStandIns = Set.of(
-            SorceryAnimations.LAB_STEP_IN_CROSS, SorceryAnimations.LAB_BRACED_SWEEP, SorceryAnimations.LAB_FOLDING_REACH);
 
         for (FightingStyle style : FightingStyle.values()) {
             data.setFightingStyle(style);
@@ -265,7 +281,7 @@ public final class BareHandGameTests {
                 boolean basis = clip.get().getProperty(AttackAnimationProperty.BASIS_ATTACK_SPEED).isPresent();
                 boolean ownSpeed = clip.get().getProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER).isPresent();
                 boolean keeps = FightingStyleRules.keepsSpeedRule(FightingStyleRules.slotOf(hit, combo.size()), basis, ownSpeed);
-                helper.assertTrue(keeps || knownStandIns.contains(clip),
+                helper.assertTrue(keeps,
                     "hit " + (hit + 1) + " of the style " + style.id() + " (" + clip.registryName()
                         + ") does not follow attack speed: a ground hit needs BASIS_ATTACK_SPEED and no PLAY_SPEED_MODIFIER");
             }

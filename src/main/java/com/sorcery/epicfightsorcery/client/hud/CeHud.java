@@ -1,12 +1,11 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
 import com.sorcery.epicfightsorcery.client.ui.UiBuilder;
+import com.sorcery.epicfightsorcery.client.ui.UiElement;
 import com.sorcery.epicfightsorcery.client.ui.UiPlace;
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
 import com.sorcery.epicfightsorcery.client.ui.UiTheme;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.SorceryView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -16,20 +15,16 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 /**
- * The mod's part of the HUD: two labelled bars left of the hotbar (design doc section 11,
- * roadmap step 2.5, reworked after the author's review of milestone M2).
+ * The energy display left of the hotbar: the cursed energy a Sorcerer holds, and the Focus, the
+ * part already charged for the next hit (design doc section 11, roadmap step 2.5). Holding the
+ * Charge key moves cursed energy into the Focus, and a hit spends it. A Human has no display.
  * <p>
- * The upper bar is the cursed energy a Sorcerer holds, "CE 57/100". The lower bar is the Focus,
- * the part already charged for the next hit, "Focus 85%". Holding the Charge key moves cursed
- * energy from the upper bar into the lower one, and a hit empties the lower one. A small light
- * mark on the upper bar shows the reserve the pool creeps back to out of combat.
+ * It is one element of the interface with several looks, and the player switches them on the F7
+ * screen. This class declares them and draws the plain one: two labelled bars, "CE 57/100" and
+ * "Focus 85%", made of rectangles and the game's own letters. The gates are in {@link GateLooks},
+ * the round looks in {@link RoundLooks}.
  * <p>
- * Both are drawn with plain rectangles and the game's own font, so the mod ships no texture for
- * them. A Human has neither bar.
- * <p>
- * The client only draws. The two amounts arrive in the player data's packet
- * ({@code SorceryPlayers.view}). The capacity and the reserve are server config values, which
- * NeoForge sends to every client that joins.
+ * The client only draws. What a look shows comes from {@link EnergyStatus}.
  */
 public final class CeHud {
     private CeHud() {}
@@ -51,24 +46,38 @@ public final class CeHud {
     /** Tunes the labels: white, drawn with the font's usual dark shadow. */
     private static final int TEXT_COLOR = 0xFFFFFFFF;
 
+    /** The display itself, once it is declared. */
+    private static UiElement display;
+
     /**
-     * Puts the bars into the interface as one block. {@link UiBuilder} makes it movable; its usual
-     * place is left of the hotbar ({@link CeHudLayout}). "Above the hotbar layer" means: drawn
-     * right after the hotbar, so the bars are part of the same picture and other mods can place
-     * theirs around them.
+     * Puts the display into the interface. {@link UiBuilder} makes it movable; its usual place is
+     * left of the hotbar ({@link CeHudLayout}). "Above the hotbar layer" means: drawn right after
+     * the hotbar, so it is part of the same picture and other mods can place theirs around it.
+     * <p>
+     * The looks stand here in the order the arrows go through them. A new one is one more line;
+     * it reads what it shows from {@link EnergyStatus}.
      */
     static void register() {
-        UiBuilder.element("bars")
+        display = UiBuilder.element("bars")
             .name("ui.epicfight_sorcery.bars")
             .about("ui.epicfight_sorcery.bars.about")
-            .size(CeHud::designedSize)
-            // The block keeps its right and bottom edges next to the hotbar whatever its size.
-            .place((screen, element) -> new UiPlace.Corner(
-                CeHudLayout.x(screen.width(), offhandSlotOnLeft()) + designedSize(screen).width() - element.width(),
-                CeHudLayout.cursedEnergyY(screen.height()) + designedSize(screen).height() - element.height()))
+            .look("gate_round", "ui.epicfight_sorcery.bars.look.gate_round",
+                screen -> GateLooks.sizeFor(room(screen), GateLooks.ROUND_WIDTH, GateLooks.ROUND_WIDTH), GateLooks::drawRound)
+            .look("gate_wide", "ui.epicfight_sorcery.bars.look.gate_wide",
+                screen -> GateLooks.sizeFor(room(screen), GateLooks.WIDE_SMALLEST, GateLooks.WIDE_LARGEST), GateLooks::drawWide)
+            .look("gate_low", "ui.epicfight_sorcery.bars.look.gate_low",
+                screen -> GateLooks.lowSizeFor(room(screen)), GateLooks::drawLow)
+            .look("ring_fire", "ui.epicfight_sorcery.bars.look.ring_fire", screen -> RoundLooks.RING, RoundLooks::drawFire)
+            .look("ring_fire_number", "ui.epicfight_sorcery.bars.look.ring_fire_number",
+                screen -> RoundLooks.RING, RoundLooks::drawFireWithNumber)
+            .look("ring_fist", "ui.epicfight_sorcery.bars.look.ring_fist", screen -> RoundLooks.RING, RoundLooks::drawFist)
+            // The only one that stands somewhere else: round the crosshair.
+            .look("arcs", "ui.epicfight_sorcery.bars.look.arcs", screen -> RoundLooks.ARCS, UiPlace.middle(0.5F), RoundLooks::drawArcs)
+            .look("plain", "ui.epicfight_sorcery.bars.look.plain", CeHud::plainSize, CeHud::drawPlain)
+            // Every look keeps its right and bottom edges next to the hotbar, whatever its size.
+            .place((screen, element) -> CeHudLayout.place(screen, element, offhandSlotOnLeft()))
             .shownWhen(CeHud::isShown)
             .above(VanillaGuiLayers.HOTBAR)
-            .draw(CeHud::draw)
             .register();
     }
 
@@ -78,9 +87,18 @@ public final class CeHud {
         return !player.isSpectator() && SorceryPlayers.view(player).isSorcerer();
     }
 
+    /**
+     * How wide a look can be on this screen: up to the hotbar or the offhand slot, or the whole
+     * screen once the player has moved the display away from there.
+     */
+    private static int room(UiSize screen) {
+        return display.isMoved() ? screen.width() : CeHudLayout.room(screen.width(), offhandSlotOnLeft());
+    }
+
     /** The width is 0, which means "not drawn", on a screen too narrow for the bars. */
-    private static UiSize designedSize(UiSize screen) {
-        return new UiSize(CeHudLayout.width(screen.width(), offhandSlotOnLeft()), 2 * CeHudLayout.BAR_HEIGHT);
+    private static UiSize plainSize(UiSize screen) {
+        int width = display.isMoved() ? CeHudLayout.MAX_WIDTH : CeHudLayout.width(screen.width(), offhandSlotOnLeft());
+        return new UiSize(width, 2 * CeHudLayout.BAR_HEIGHT);
     }
 
     /**
@@ -92,28 +110,22 @@ public final class CeHud {
         return player != null && player.getMainArm() == HumanoidArm.RIGHT && !player.getOffhandItem().isEmpty();
     }
 
-    /** Draws the two bars from the block's own top left corner. */
-    private static void draw(GuiGraphics graphics, UiSize size) {
-        Minecraft minecraft = Minecraft.getInstance();
-        SorceryView view = SorceryPlayers.view(minecraft.player);
+    /** Draws the two plain bars from their own top left corner. */
+    private static void drawPlain(GuiGraphics graphics, UiSize size) {
+        EnergyStatus status = EnergyStatus.now();
+        Font font = Minecraft.getInstance().font;
         int width = size.width();
         int x = 0;
         int innerWidth = width - 2;
 
-        // A server config has no values for a moment while a world is joined. Then the cursed
-        // energy bar is drawn empty and without a mark; the number is still shown.
-        boolean configReady = SorceryConfig.SPEC.isLoaded();
-        float capacity = configReady ? SorceryConfig.CE_CAPACITY.get().floatValue() : 0.0F;
-        float reserve = configReady ? SorceryConfig.CE_RESERVE.get().floatValue() : 0.0F;
-
         // ---- The cursed energy bar ----
         int ceY = 0;
-        int ceFilled = CeHudLayout.filledPixels(CeHudLayout.fraction(view.cursedEnergy(), capacity), innerWidth);
+        int ceFilled = CeHudLayout.filledPixels(status.energyShare(), innerWidth);
         drawBar(graphics, x, ceY, width, ceFilled, CE_COLOR);
 
         // The reserve mark: one light pixel in the top and one in the bottom of the frame, so
         // neither the fill nor the label hides it.
-        int reserveColumn = CeHudLayout.reserveMarkColumn(reserve, capacity, innerWidth);
+        int reserveColumn = CeHudLayout.reserveMarkColumn(status.reserve(), status.capacity(), innerWidth);
         if (reserveColumn > 0) {
             int markX = x + 1 + reserveColumn;
             graphics.fill(markX, ceY, markX + 1, ceY + 1, RESERVE_MARK_COLOR);
@@ -122,23 +134,23 @@ public final class CeHud {
 
         // Translatable, so a language file can rename the labels. The texts are in lang/en_us.json.
         Component ceLabel = Component.translatable("hud.epicfight_sorcery.cursed_energy",
-            CeHudLayout.wholeNumber(view.cursedEnergy()), CeHudLayout.wholeNumber(capacity));
-        drawLabel(graphics, minecraft.font, ceLabel, x, ceY, width);
+            CeHudLayout.wholeNumber(status.energy()), CeHudLayout.wholeNumber(status.capacity()));
+        drawLabel(graphics, font, ceLabel, x, ceY, width);
 
         // ---- The Focus bar ----
         int focusY = CeHudLayout.BAR_HEIGHT;
-        int focusFilled = CeHudLayout.filledPixels(view.focus(), innerWidth);
+        int focusFilled = CeHudLayout.filledPixels(status.focus(), innerWidth);
         drawBar(graphics, x, focusY, width, focusFilled, focusFilled == innerWidth ? FOCUS_FULL_COLOR : FOCUS_COLOR);
         // One part for each second impact a full Focus holds at the player's step of the style
-        // ladder: the marks show how much one punch takes. Drawn over the fill, under the label.
-        int focusParts = configReady ? SorceryConfig.impactsOf(view.styleStep()) : 1;
-        for (int markColumn : CeHudLayout.focusPartMarks(focusParts, innerWidth)) {
+        // ladder: the marks show how much one punch takes. A weapon takes everything, so there are
+        // none with one in hand. Drawn over the fill, under the label.
+        for (int markColumn : CeHudLayout.focusPartMarks(status.blows().parts(), innerWidth)) {
             int markX = x + 1 + markColumn;
             graphics.fill(markX, focusY + 1, markX + 1, focusY + CeHudLayout.BAR_HEIGHT - 1, FRAME_COLOR);
         }
 
-        Component focusLabel = Component.translatable("hud.epicfight_sorcery.focus", CeHudLayout.percent(view.focus()));
-        drawLabel(graphics, minecraft.font, focusLabel, x, focusY, width);
+        Component focusLabel = Component.translatable("hud.epicfight_sorcery.focus", CeHudLayout.percent(status.focus()));
+        drawLabel(graphics, font, focusLabel, x, focusY, width);
     }
 
     /** One bar: a black frame, a dark inside, and the fill growing from the left. */

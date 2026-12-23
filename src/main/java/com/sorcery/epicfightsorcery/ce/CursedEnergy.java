@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerPlayer;
@@ -102,7 +103,12 @@ public final class CursedEnergy {
         // best guess. It is exact unless the hit killed.
         float ceBefore = SorceryPlayers.get(player).getCursedEnergy();
         hitDealt(player, target, damage, healthBefore != null ? healthBefore : target.getHealth() + damage);
-        HitReport.landed(player, target, damage, ceBefore, SorceryPlayers.get(player).getCursedEnergy());
+        boolean charged = HitReport.landed(player, target, damage, ceBefore, SorceryPlayers.get(player).getCursedEnergy());
+        // What everyone sees of the hit: both fighters stand still for a moment. Only when the
+        // player touched the target: an arrow shot earlier can land in the middle of a punch.
+        if (event.getDamageSource().getDirectEntity() == player) {
+            HitStop.playerHitLanded(player, target, damage, charged);
+        }
     }
 
     /**

@@ -63,12 +63,9 @@ class CeHudLayoutTest {
     }
 
     @Test
-    void theTwoBarsTogetherAreAsTallAsTheHotbarAndDoNotOverlap() {
-        int ceTop = CeHudLayout.cursedEnergyY(GUI_HEIGHT);
-        int focusTop = CeHudLayout.focusY(GUI_HEIGHT);
-        assertEquals(ceTop + CeHudLayout.BAR_HEIGHT, focusTop);
-        assertEquals(GUI_HEIGHT - 1, focusTop + CeHudLayout.BAR_HEIGHT);
-        assertEquals(22, focusTop + CeHudLayout.BAR_HEIGHT - ceTop);
+    void theTwoPlainBarsAreAsTallAsTheHotbarAndEndJustAboveTheScreensEdge() {
+        assertEquals(22, 2 * CeHudLayout.BAR_HEIGHT);
+        assertEquals(GUI_HEIGHT - 1, CeHudLayout.bottomEdge(GUI_HEIGHT));
     }
 
     // ---------------------------------------------------------------

@@ -1,0 +1,236 @@
+package com.sorcery.epicfightsorcery.hitstop;
+
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fist.SorcererFist;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.testui.TestPanel;
+import com.sorcery.epicfightsorcery.testui.TestPanelSources;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.function.Consumer;
+import javax.annotation.Nullable;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.AnimationPlayer;
+import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.api.asset.AssetAccessor;
+import yesman.epicfight.api.event.EpicFightEventHooks;
+import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.capabilities.item.CapabilityItem;
+
+/**
+ * Hit-stop: when a hit lands, the picture of both fighters stands still for a moment, and the
+ * heavier the hit, the longer it stands (the author's request of 2026-12-23). This class is the
+ * server's half: it sees the hit, asks {@link HitStopRules} how long, and tells the clients.
+ * <p>
+ * <b>Only the picture stops.</b> The game itself runs on: the clips' own clocks, damage, stuns,
+ * knockback, the second impact's delay and the moment the next punch can be pressed are what
+ * they are without hit-stop. The client shows the held pose and then catches up
+ * ({@code client/hitstop/HitStopClient}). So nobody can stay frozen, and a hold can never cost a
+ * player a hit. Why it is not done with Epic Fight's own pause is in
+ * {@code docs/research/hit-stop.md}.
+ * <p>
+ * A later feature needs one call: {@code HitStop.play(player, target, HitKind.BLACK_FLASH, false)}.
+ */
+public final class HitStop {
+    private HitStop() {}
+
+    /** A set of packets of its own, so its version can change without touching the others. */
+    private static final String PROTOCOL_VERSION = "1";
+
+    /** What a client does with a hold. Set by the client-only code; on a dedicated server nobody sets it. */
+    private static volatile Consumer<HitStopPayload> clientSide = payload -> {};
+
+    /**
+     * The last hit-stop of a player, for the test panel. Nothing in the rules reads it. Kept in
+     * {@code SorceryAttachments.LAST_HIT_STOP}.
+     *
+     * @param kind         what kind of hit it was
+     * @param charged      the hit spent Focus
+     * @param attackerHeld the attacker was held as well as the target
+     * @param seconds      how long, 0 when the config switched it off
+     * @param gameTime     the level's game time of the hit
+     */
+    public record LastHitStop(HitKind kind, boolean charged, boolean attackerHeld, float seconds, long gameTime) {}
+
+    /** Called once from the mod constructor with the mod's event bus. */
+    public static void init(IEventBus modEventBus) {
+        modEventBus.addListener(HitStop::registerPayloads);
+        // The other direction: a mob's blow reached a player. A player's own hits come in through playerHitLanded.
+        EpicFightEventHooks.Entity.TAKE_DAMAGE_POST.registerEvent(HitStop::afterDamageTaken);
+        // The hit-stop's own group on the test panel. The panel only reads; nothing here depends on it.
+        TestPanelSources.register(HitStop::panelRows);
+    }
+
+    private static void registerPayloads(RegisterPayloadHandlersEvent event) {
+        // playToClient: this packet only ever travels from the server to a client.
+        event.registrar(PROTOCOL_VERSION).playToClient(HitStopPayload.TYPE, HitStopPayload.STREAM_CODEC, HitStop::onPayload);
+    }
+
+    /** Runs on the client. It names no client-only class, so a dedicated server can load it. */
+    private static void onPayload(HitStopPayload payload, IPayloadContext context) {
+        clientSide.accept(payload);
+    }
+
+    /** Called once by the client-only code: what to do when the server asks for a hold. */
+    public static void onClient(Consumer<HitStopPayload> handler) {
+        clientSide = handler;
+    }
+
+    // =====================================================================
+    // Which hits
+    // =====================================================================
+
+    /**
+     * Called by {@code ce/CursedEnergy} when a hit the player made in battle mode, by hand or with
+     * the weapon in hand, has dealt its damage. A
+     * blocked hit deals none and never gets here, so a block holds nothing: it has its own recoil.
+     * <p>
+     * Only Epic Fight's battle mode has a pose to hold. A vanilla punch never gets here.
+     *
+     * @param charged the hit spent Focus
+     */
+    public static void playerHitLanded(ServerPlayer player, LivingEntity target, float damage, boolean charged) {
+        if (!(damage > 0.0F)) {
+            return;
+        }
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        if (patch == null || !patch.isEpicFightMode()) {
+            return;
+        }
+        // "Real animation": while Epic Fight blends into a clip, this is the clip it blends into.
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        AssetAccessor<? extends StaticAnimation> clip = playing.getRealAnimation();
+        if (!(clip.get() instanceof AttackAnimation attack)) {
+            return;
+        }
+        CapabilityItem weapon = patch.getHoldingItemCapability(patch.getPrimaryHand());
+        HitKind kind = player.isPassenger() ? HitKind.COMBO : kindOf(clip, weapon.getAutoAttackMotion(patch));
+        // One clip can hold several strikes; Epic Fight calls each a "phase". Time 0 while it still blends into the clip.
+        float clipTime = playing.getAnimation().get().isLinkAnimation() ? 0.0F : playing.getElapsedTime();
+        kind = HitStopRules.ofStrike(kind, attack.getPhaseOrderByTime(clipTime), attack.phases.length);
+        // Epic Fight adds a target to this list after its hit is done, also one that blocked. Empty
+        // means: this is the first target of the swing. The attacker is held at most once per swing,
+        // or a swing that reaches three mobs one after the other would stutter. A swing that a
+        // guarding mob stops first does not hold the attacker at all.
+        boolean firstOfSwing = patch.getCurrentlyActuallyHitEntities().isEmpty();
+        play(player, player, target, kind, charged, firstOfSwing, styleStrength(SorcererFist.styleOf(weapon)));
+    }
+
+    /** Called by {@code technique/DivergentFist} when a second impact has landed. */
+    public static void secondImpactLanded(ServerPlayer player, LivingEntity target) {
+        // The impact comes about a second after its punch. By then the player is in another punch
+        // or walking, and holding them would look like a hitch, not like a blow.
+        play(player, player, target, HitKind.SECOND_IMPACT, false, false,
+            styleStrength(SorceryPlayers.fightingStyleInUse(player)));
+    }
+
+    /**
+     * Holds both fighters for a hit of this kind. For features that know what their hit is: a
+     * timed hit, a special move, later Black Flash.
+     */
+    public static void play(ServerPlayer player, LivingEntity target, HitKind kind, boolean charged) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        // Asked of the hand that swings: a style belongs to the bare hands, a sword has none.
+        Optional<FightingStyle> style = patch == null ? Optional.empty()
+            : SorcererFist.styleOf(patch.getHoldingItemCapability(patch.getPrimaryHand()));
+        play(player, player, target, kind, charged, true, styleStrength(style));
+    }
+
+    /** Server. A player in battle mode was hurt: if a mob's own blow did it, both are held for a moment. */
+    private static void afterDamageTaken(TakeDamageEvent.Post event) {
+        if (!(event.getEntityPatch() instanceof ServerPlayerPatch patch) || !patch.isEpicFightMode()
+            || !(event.getDamage() > 0.0F)) {
+            return;
+        }
+        DamageSource source = event.getDamageSource();
+        // A blow: the mob itself touched the player. An arrow, a spell, thorns and an explosion are not.
+        boolean blow = source.is(DamageTypes.MOB_ATTACK) || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO);
+        if (blow && source.getDirectEntity() instanceof LivingEntity mob && source.getEntity() == mob) {
+            play(patch.getOriginal(), mob, patch.getOriginal(), HitKind.TAKEN, false, true, 1.0F);
+        }
+    }
+
+    // =====================================================================
+    // How long, and telling the clients
+    // =====================================================================
+
+    /** @param reportTo the player whose test panel and fight log show this hit */
+    private static void play(ServerPlayer reportTo, LivingEntity attacker, LivingEntity target, HitKind kind, boolean charged,
+                             boolean holdAttacker, float styleStrength) {
+        float seconds = HitStopRules.seconds(kind, charged, styleStrength, SorceryConfig.hitStopTuning());
+        reportTo.setData(SorceryAttachments.LAST_HIT_STOP, Optional.of(
+            new LastHitStop(kind, charged, holdAttacker, seconds, reportTo.level().getGameTime())));
+        if (!(seconds > 0.0F)) {
+            return;
+        }
+        // "Tracking" = the players whose client was told about the target, normally everyone who
+        // can see it. "AndSelf" adds the target when the target is a player.
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(target, new HitStopPayload(
+            holdAttacker ? attacker.getId() : HitStopPayload.NOBODY, target.getId(), Math.round(seconds * 1000.0F)));
+        FightLog.note(reportTo, "Hit-stop " + twoDecimals(seconds) + " s: " + kind.words() + (charged ? ", charged" : "")
+            + (holdAttacker ? "." : ", only the target is held."));
+    }
+
+    /** Which kind of hit this clip is, by its place in the combo list of the weapon that swings. */
+    static HitKind kindOf(AssetAccessor<? extends StaticAnimation> clip,
+                          @Nullable List<AnimationAccessor<? extends AttackAnimation>> combo) {
+        for (int index = 0; combo != null && index < combo.size(); index++) {
+            // By name: Epic Fight may hand out more than one accessor object for one clip.
+            if (combo.get(index).registryName().equals(clip.registryName())) {
+                return HitStopRules.kindOf(index, combo.size());
+            }
+        }
+        // In no list. A weapon's style can change in the middle of a swing, and the list with it;
+        // Epic Fight still knows the clip as a hit of a combo. Anything else is a special move.
+        return clip.get().isComboAttackAnimation() ? HitKind.COMBO : HitKind.SPECIAL;
+    }
+
+    /** The style's multiplier on every hold; 1 when no style swings (a weapon, a Human). */
+    private static float styleStrength(Optional<FightingStyle> style) {
+        return style.map(SorceryConfig::styleHitStopStrength).orElse(1.0F);
+    }
+
+    // =====================================================================
+    // The test panel
+    // =====================================================================
+
+    private static void panelRows(ServerPlayer player, TestPanel.Builder panel) {
+        HitStopRules.Tuning tuning = SorceryConfig.hitStopTuning();
+        String last = "none yet";
+        LastHitStop done = player.getData(SorceryAttachments.LAST_HIT_STOP).orElse(null);
+        if (done != null) {
+            last = twoDecimals(done.seconds()) + " s, " + done.kind().words() + (done.charged() ? ", charged" : "");
+        }
+        panel.section("Hit-stop")
+            .row("Strength", tuning.enabled() ? "x" + twoDecimals(tuning.strength()) : "off")
+            .row("Combo / last hit", scale(tuning, HitKind.COMBO) + " / " + scale(tuning, HitKind.LAST))
+            .row("Sprint / air", scale(tuning, HitKind.SPRINT) + " / " + scale(tuning, HitKind.AIR))
+            .row("Charged adds", twoDecimals(tuning.chargedExtra()) + " s")
+            .row("2nd impact / special", scale(tuning, HitKind.SECOND_IMPACT) + " / " + scale(tuning, HitKind.SPECIAL))
+            .row("Last hit-stop", last);
+    }
+
+    private static String scale(HitStopRules.Tuning tuning, HitKind kind) {
+        return twoDecimals(tuning.seconds().getOrDefault(kind, 0.0F)) + " s";
+    }
+
+    private static String twoDecimals(float value) {
+        // Locale.ROOT keeps the decimal point a point on every computer.
+        return String.format(Locale.ROOT, "%.2f", value);
+    }
+}

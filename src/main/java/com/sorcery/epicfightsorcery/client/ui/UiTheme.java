@@ -39,6 +39,15 @@ public final class UiTheme {
     public static final int BUTTON_OFF = 0xFF110D1C;
     public static final int BUTTON_OFF_EDGE = 0xFF2A2340;
 
+    /**
+     * Tunes a window that stays on the screen while playing, such as a test panel: its ground,
+     * see-through enough to watch the fight behind it, and its title bar.
+     */
+    public static final int PANE = 0xA00C0914;
+    public static final int PANE_BAR = 0xD0221838;
+    /** Tunes the button that hides a window while the mouse is on it: red, as in Windows. */
+    public static final int CLOSE_HOVER = 0xFFB02A3C;
+
     /** Tunes the texts: what matters, what explains, and what is off. */
     public static final int TEXT = 0xFFE6E0F0;
     public static final int TEXT_DIM = 0xFFA098B4;
@@ -64,6 +73,19 @@ public final class UiTheme {
         stud(graphics, x + width - 1, y);
         stud(graphics, x, y + height - 1);
         stud(graphics, x + width - 1, y + height - 1);
+    }
+
+    /**
+     * The ground of a window that stays on the screen while playing, with its top left corner at
+     * 0, 0. A bar as high as the window means there is nothing under it.
+     *
+     * @param live true while its buttons can be clicked: a solid bar and a bright line
+     */
+    public static void pane(GuiGraphics graphics, int width, int height, int bar, boolean live) {
+        graphics.fill(0, bar, width, height, PANE);
+        graphics.fill(0, 0, width, bar, live ? SOLID | PANE_BAR : PANE_BAR);
+        graphics.fill(0, bar - 1, width, bar, live ? WINDOW_EDGE : RULE);
+        graphics.renderOutline(0, 0, width, height, live ? WINDOW_EDGE : RULE);
     }
 
     /**

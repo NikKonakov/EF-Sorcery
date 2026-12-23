@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.fist.MountedLanding;
 import com.sorcery.epicfightsorcery.fist.StyleLadder;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import net.neoforged.neoforge.common.NeoForge;
@@ -28,6 +29,8 @@ final class SorceryFightSetup {
         // Build plan block 2: the style ladder. It counts what a Sorcerer does in a fight toward
         // the next step (Lag, Echo, Rhythm, Mastery) and opens it.
         StyleLadder.register(NeoForge.EVENT_BUS);
+        // The styles' landing clip is for a player on foot; a rider keeps Epic Fight's reaction.
+        MountedLanding.register(NeoForge.EVENT_BUS);
         // A testing tool, not a game feature: the training dummy of /sorcery debug dummy reports
         // the hits, second impacts and stuns it takes.
         TrainingDummy.register(NeoForge.EVENT_BUS);

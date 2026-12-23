@@ -5,6 +5,8 @@ import com.sorcery.epicfightsorcery.ce.WeaponTuning;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
+import com.sorcery.epicfightsorcery.hitstop.HitKind;
+import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import java.util.ArrayList;
@@ -21,7 +23,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * The Cursed mob strength, awakening and Reinforcement keys were added by milestone M5, and the
  * cursed energy capacity, reserve, charge cost and out-of-combat charge speed by step 2.1, and
  * the two combat keys by step 2.2 and the charged hit's bonus by step 2.6, and
- * {@code guard.staminaPerFullFocus} by step 6.1. None of those is in the design doc's list
+ * {@code guard.staminaPerFullFocus} by step 6.1, and {@code guard.parry} on Dec 23. None of those is in the design doc's list
  * yet; {@code SorceryConfigTest} names them.
  * <p>
  * This is a NeoForge <b>server</b> config: the file is {@code config/epicfight_sorcery-server.toml},
@@ -93,6 +95,11 @@ public final class SorceryConfig {
 
     // ---- CE Guard (step 6.1; not in the design doc's key list yet) ----
     public static final ModConfigSpec.DoubleValue GUARD_STAMINA_PER_FULL_FOCUS;
+    // The parry in the first moment of the block (the author's request of Dec 23).
+    public static final ModConfigSpec.DoubleValue GUARD_PARRY_WINDOW_SECONDS;
+    public static final ModConfigSpec.DoubleValue GUARD_PARRY_REST_SECONDS;
+    public static final ModConfigSpec.DoubleValue GUARD_PARRY_STUN_SECONDS;
+    public static final ModConfigSpec.DoubleValue GUARD_PARRY_PUSH_BLOCKS;
 
     // ---- CE track feats ----
     public static final ModConfigSpec.DoubleValue GUARD_FEAT_HP_FRACTION;
@@ -132,9 +139,18 @@ public final class SorceryConfig {
     public static final ModConfigSpec.IntValue STEPS_MASTERY_CLEAN_KILLS;
     public static final ModConfigSpec.IntValue STEPS_COMBAT_MINUTES;
 
+    // ---- hit-stop (the author's request of Dec 23; not in the design doc) ----
+    public static final ModConfigSpec.BooleanValue HIT_STOP_ENABLED;
+    public static final ModConfigSpec.DoubleValue HIT_STOP_STRENGTH;
+    public static final ModConfigSpec.DoubleValue HIT_STOP_CHARGED_EXTRA;
+    /** The hold of every kind of hit, in seconds. Read them through {@link #hitStopTuning}. */
+    private static final Map<HitKind, ModConfigSpec.DoubleValue> HIT_STOP_SECONDS = new EnumMap<>(HitKind.class);
+
     // ---- bare-hand fighting styles (the author's request of Dec 20; not in the design doc) ----
     private static final String FINISHER_STUN_COMMENT =
         "Seconds the target can do nothing after the last hit of this style's ground combo. 0 = the clip's own Epic Fight stun stays.";
+    private static final String HIT_STOP_STYLE_COMMENT =
+        "Multiplier on every hit-stop of this style's bare hands (section hitStop). Above 1 = heavier, below 1 = sharper.";
     private static final String FINISHER_KNOCKBACK_COMMENT =
         "Blocks the last hit of this style's ground combo pushes a zombie-weight target over flat ground. 0 = no push.";
 
@@ -145,16 +161,19 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_IMPACT_DAMAGE;
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_FINISHER_KNOCKBACK;
+    public static final ModConfigSpec.DoubleValue STYLE_ITADORI_HIT_STOP;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_ATTACK_SPEED;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_FIST_DAMAGE;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_IMPACT_DAMAGE;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_FINISHER_KNOCKBACK;
+    public static final ModConfigSpec.DoubleValue STYLE_TODO_HIT_STOP;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_ATTACK_SPEED;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FIST_DAMAGE;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_IMPACT_DAMAGE;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FINISHER_KNOCKBACK;
+    public static final ModConfigSpec.DoubleValue STYLE_MAHITO_HIT_STOP;
 
     // ---- technique ladder gates ----
     public static final ModConfigSpec.IntValue LADDER_CONTROL_SPARK_KILLS;
@@ -178,6 +197,10 @@ public final class SorceryConfig {
     public static final ModConfigSpec.ConfigValue<String> CURSED_MOB_BUFF_EFFECT;
     /** Level of that effect, counted from 0: 0 = level I, 1 = level II. */
     public static final ModConfigSpec.IntValue CURSED_MOB_BUFF_AMPLIFIER;
+
+    // ---- hints at the future (the author's request of Dec 23; not in the design doc) ----
+    public static final ModConfigSpec.BooleanValue HINTS_ENABLED;
+    public static final ModConfigSpec.DoubleValue HINTS_LAST_WORDS_CHANCE;
 
     // ---- awakening and Reinforcement (milestone M5; not in the design doc's key list yet) ----
     public static final ModConfigSpec.DoubleValue AWAKENING_HP_FRACTION;
@@ -359,6 +382,25 @@ public final class SorceryConfig {
             .comment("Stamina a full Focus can pay for. A player has 15 stamina by default, so 3.0 is a fifth of the bar.",
                 "0 switches CE Guard's payment off. Playtest value: first guess.")
             .defineInRange("staminaPerFullFocus", 3.0, 0.0, 1000.0));
+        builder.comment("A hit in the first moment of a Sorcerer's block is parried: it costs nothing and the attacker staggers.").push("parry");
+        GUARD_PARRY_WINDOW_SECONDS = track(builder
+            .comment("Seconds after the guard goes up in which a hit is parried. 0.4 is the window of Epic Fight's Parrying skill.",
+                "0 switches the parry off. Playtest value.")
+            .defineInRange("windowSeconds", 0.4, 0.0, 5.0));
+        GUARD_PARRY_REST_SECONDS = track(builder
+            .comment("Seconds that must pass since the guard button was last pressed before pressing it parries again.",
+                "A parry ends the wait. This is what stops tapping the button over and over. Playtest value.")
+            .defineInRange("restSeconds", 0.8, 0.0, 60.0));
+        GUARD_PARRY_STUN_SECONDS = track(builder
+            .comment("Seconds a parried melee attacker staggers. 0 = no stagger. Playtest value: first guess.",
+                "With the hits of Dec 23 a first punch after a parry lands about 0.45 to 0.65 s after it in three styles,",
+                "and 0.75 to 0.85 s after it in Braced: there only a well-timed punch still finds the attacker staggering.")
+            .defineInRange("stunSeconds", 0.8, 0.0, 60.0));
+        GUARD_PARRY_PUSH_BLOCKS = track(builder
+            .comment("Blocks a parried melee attacker is pushed back, a heavier one than a zombie less far. 0 = no push.",
+                "Keep it short, or the punch after the parry does not reach. Playtest value: first guess.")
+            .defineInRange("pushBlocks", 0.5, 0.0, 20.0));
+        builder.pop();
         builder.push("feat");
         GUARD_FEAT_HP_FRACTION = track(builder
             .comment("CE Guard feat: survive, while blocking, a hit worth more than this share of your max health.")
@@ -491,6 +533,7 @@ public final class SorceryConfig {
         STYLE_ITADORI_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.0, 0.1, 10.0));
         STYLE_ITADORI_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.5, 0.0, 5.0));
         STYLE_ITADORI_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 0.2, 0.0, 10.0));
+        STYLE_ITADORI_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 0.8, 0.0, 5.0));
         builder.pop();
         builder.comment("Braced: heavy hits. Slower, each one stronger. The last hit stuns longest and sends the target flying.").push("todo");
         STYLE_TODO_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 0.85, 0.1, 10.0));
@@ -498,6 +541,7 @@ public final class SorceryConfig {
         STYLE_TODO_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.0, 0.1, 10.0));
         STYLE_TODO_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 1.0, 0.0, 5.0));
         STYLE_TODO_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 3.0, 0.0, 10.0));
+        STYLE_TODO_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 1.3, 0.0, 5.0));
         builder.pop();
         builder.comment("Folding: the second impact first. Weaker fists, a stronger second impact. The last hit stuns briefly and opens a little distance.").push("mahito");
         STYLE_MAHITO_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 1.0, 0.1, 10.0));
@@ -505,7 +549,30 @@ public final class SorceryConfig {
         STYLE_MAHITO_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.5, 0.1, 10.0));
         STYLE_MAHITO_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.4, 0.0, 5.0));
         STYLE_MAHITO_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 0.5, 0.0, 10.0));
+        STYLE_MAHITO_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 1.0, 0.0, 5.0));
         builder.pop();
+        builder.pop();
+
+        builder.comment("Hit-stop: when a hit lands, the picture of both fighters stands still for a moment and then catches up.",
+            "The heavier the hit, the longer it stands. Only the picture stops: damage, stuns, the second impact's delay",
+            "and the moment the next punch can start stay as they are. 0 seconds switches one kind of hit off.",
+            "One picture at 60 pictures a second is 0.017 seconds. All numbers are first guesses for the playtest.").push("hitStop");
+        HIT_STOP_ENABLED = track(builder.comment("Hit-stop on or off.").define("enabled", true));
+        HIT_STOP_STRENGTH = track(builder
+            .comment("Multiplier on every hit-stop at once: 0.5 = half as long, 2.0 = twice as long. No hold is longer than 1 second.")
+            .defineInRange("strength", 1.0, 0.0, 5.0));
+        hitStopSeconds(builder, HitKind.TAKEN, "takenSeconds", 0.05, "A mob's blow reaches the player.");
+        hitStopSeconds(builder, HitKind.COMBO, "comboSeconds", 0.05, "A hit of the ground combo before its last one: a tick you hardly notice.");
+        hitStopSeconds(builder, HitKind.SPRINT, "sprintSeconds", 0.08, "The attack out of a sprint.");
+        hitStopSeconds(builder, HitKind.AIR, "airSeconds", 0.08, "The attack in the air.");
+        hitStopSeconds(builder, HitKind.LAST, "lastHitSeconds", 0.09, "The last hit of the ground combo.");
+        HIT_STOP_CHARGED_EXTRA = track(builder
+            .comment("Seconds added to a hit that spends Focus: a punch that sends a second impact, or a charged weapon hit.")
+            .defineInRange("chargedExtraSeconds", 0.04, 0.0, 1.0));
+        hitStopSeconds(builder, HitKind.SECOND_IMPACT, "secondImpactSeconds", 0.15, "The second impact of Divergent Fist. Only the target is held.");
+        hitStopSeconds(builder, HitKind.TIMED, "timedSeconds", 0.18, "A hit with the right timing. Not used yet: the mod has no timed hits.");
+        hitStopSeconds(builder, HitKind.SPECIAL, "specialSeconds", 0.22, "A special move, or the skill of an Epic Fight weapon.");
+        hitStopSeconds(builder, HitKind.BLACK_FLASH, "blackFlashSeconds", 0.5, "Black Flash. Not used yet: Black Flash is not built.");
         builder.pop();
 
         builder.comment("Gates of the technique ladder (Spark, Control, Mastery, Maximum). Not read in v0.1: the bare hands use the",
@@ -572,6 +639,16 @@ public final class SorceryConfig {
         CURSED_MOB_BUFF_AMPLIFIER = track(builder
             .comment("Level of that effect, counted from 0: 0 = level I, 1 = level II.")
             .defineInRange("buffAmplifier", 0, 0, 255));
+        builder.pop();
+
+        // The player reads these texts, so they do not say what the two are for: that would give the hint away.
+        builder.comment("Small mysteries: a line a dying Cursed mob says, and a black lightning on the book's Style page.",
+            "They change nothing in the game.").push("hints");
+        HINTS_ENABLED = track(builder.comment("Both on or off.").define("enabled", true));
+        HINTS_LAST_WORDS_CHANCE = track(builder
+            .comment("Chance (0 to 1) that a Cursed mob you kill says a line. 0.5 = every second one. After one has spoken none does for ten minutes.",
+                "Playtest value: first guess.")
+            .defineInRange("lastWordsChance", 0.5, 0.0, 1.0));
         builder.pop();
 
         builder.comment("Awakening: how a Human becomes a Sorcerer.").push("awakening");
@@ -677,20 +754,6 @@ public final class SorceryConfig {
     }
 
     /**
-     * How many second impacts one full Focus holds at a step, at least 1. For code that needs
-     * only this number, such as the HUD, which asks every frame.
-     */
-    public static int impactsOf(StyleStep step) {
-        ModConfigSpec.IntValue value = switch (step) {
-            case LAG -> STEPS_IMPACTS_LAG;
-            case ECHO -> STEPS_IMPACTS_ECHO;
-            case RHYTHM -> STEPS_IMPACTS_RHYTHM;
-            case MASTERY -> STEPS_IMPACTS_MASTERY;
-        };
-        return Math.max(1, value.get());
-    }
-
-    /**
      * The numbers of the style ladder as plain values, for
      * {@link com.sorcery.epicfightsorcery.fist.StyleLadderRules}. Like {@link #ceTuning()}, call
      * it only while a world is running.
@@ -752,6 +815,32 @@ public final class SorceryConfig {
                 STYLE_MAHITO_FINISHER_STUN.get().floatValue(),
                 STYLE_MAHITO_FINISHER_KNOCKBACK.get().floatValue());
         };
+    }
+
+    /**
+     * The hit-stop numbers as plain values, for {@link HitStopRules}. Like {@link #ceTuning()},
+     * call it only while a world is running.
+     */
+    public static HitStopRules.Tuning hitStopTuning() {
+        Map<HitKind, Float> seconds = new EnumMap<>(HitKind.class);
+        HIT_STOP_SECONDS.forEach((kind, value) -> seconds.put(kind, value.get().floatValue()));
+        return new HitStopRules.Tuning(HIT_STOP_ENABLED.get(), HIT_STOP_STRENGTH.get().floatValue(), seconds,
+            HIT_STOP_CHARGED_EXTRA.get().floatValue());
+    }
+
+    /** A style's multiplier on every hit-stop of its bare hands. The default style has none: 1. */
+    public static float styleHitStopStrength(FightingStyle style) {
+        return switch (style) {
+            case DIVERGENT -> 1.0F;
+            case STEP_IN -> STYLE_ITADORI_HIT_STOP.get().floatValue();
+            case BRACED -> STYLE_TODO_HIT_STOP.get().floatValue();
+            case FOLDING -> STYLE_MAHITO_HIT_STOP.get().floatValue();
+        };
+    }
+
+    /** Defines the hold of one kind of hit; only the static block above calls it. */
+    private static void hitStopSeconds(ModConfigSpec.Builder builder, HitKind kind, String key, double seconds, String comment) {
+        HIT_STOP_SECONDS.put(kind, track(builder.comment(comment).defineInRange(key, seconds, 0.0, 1.0)));
     }
 
     /** Every config value, in file order. */

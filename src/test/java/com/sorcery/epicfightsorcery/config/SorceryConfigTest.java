@@ -125,6 +125,14 @@ class SorceryConfigTest {
         keys.put("style.todo.finisherKnockbackBlocks", 3.0);
         keys.put("style.mahito.finisherStunSeconds", 0.4);
         keys.put("style.mahito.finisherKnockbackBlocks", 0.5);
+        // Hit-stop (the author's request of Dec 23). Not in the design doc; first guesses for the playtest.
+        for (String key : List.of("enabled", "strength", "takenSeconds", "comboSeconds", "sprintSeconds", "airSeconds",
+            "lastHitSeconds", "chargedExtraSeconds", "secondImpactSeconds", "timedSeconds", "specialSeconds", "blackFlashSeconds")) {
+            keys.put("hitStop." + key, null);
+        }
+        keys.put("style.itadori.hitStopStrength", null);
+        keys.put("style.todo.hitStopStrength", null);
+        keys.put("style.mahito.hitStopStrength", null);
         keys.put("ladder.control.sparkKills", 5);
         keys.put("ladder.control.combatMinutes", 60);
         keys.put("ladder.mastery.advancements", List.of("minecraft:nether/obtain_blaze_rod"));
@@ -145,12 +153,20 @@ class SorceryConfigTest {
         keys.put("cursedMob.speedMultiplier", null);
         keys.put("cursedMob.buffEffect", null);
         keys.put("cursedMob.buffAmplifier", null);
+        // The hints at the future (the author's request of Dec 23). Not in the design doc.
+        keys.put("hints.enabled", true);
+        keys.put("hints.lastWordsChance", null);
         keys.put("awakening.hpFraction", null);
         // Added after the author's play-test of milestone M2: a Sorcerer's plain fist hits harder.
         keys.put("reinforcement.fistDamageBonus", null);
         keys.put("reinforcement.fistDamageMultiplier", null);
         // Added by step 6.1 (CE Guard). Not in the design doc's section 12 yet; a first guess.
         keys.put("guard.staminaPerFullFocus", null);
+        // Added with the parry of CE Guard (the author's request of Dec 23); first guesses.
+        keys.put("guard.parry.windowSeconds", null);
+        keys.put("guard.parry.restSeconds", null);
+        keys.put("guard.parry.stunSeconds", null);
+        keys.put("guard.parry.pushBlocks", null);
         return keys;
     }
 

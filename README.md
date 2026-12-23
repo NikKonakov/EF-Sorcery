@@ -15,7 +15,7 @@ v0.1 is a player-versus-environment (PvE) release with two paths, Sorcerer and H
 
 | Feature | What it does |
 |---|---|
-| **Cursed energy (CE)** | Earned in real fights, not by standing still. Charge it into the Focus while you move, then spend it all on one hit, a guard or a rush |
+| **Cursed energy (CE)** | Earned in real fights, not by standing still. Charge it into the Focus while you move, then spend it all on one hit, a guard or a rush. A guard raised at the right moment parries |
 | **Divergent Fist** | A Sorcerer's bare hands get their own moveset. A hit lands twice: the punch, then a delayed cursed-energy impact. It grows through the four steps of the style ladder: Lag, Echo, Rhythm and Mastery, one more impact per charge at each |
 | **Black Flash and the Zone** | Keep a clean rhythm of hits to fill Flow, and the next Divergent Fist hit becomes a Black Flash. It opens the Zone, where hits on a timing ring chain more Black Flashes |
 | **Cursed mobs and relics** | Rare cursed variants of hostile mobs, each dropping one Cursed Relic |
@@ -103,24 +103,30 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── feat/                        # feats: the registry and how one is earned
 ├── technique/                   # Divergent Fist: when a punch fires it, what it takes from the Focus, its second impact
 ├── fist/                        # a Sorcerer's bare hands: the fighting styles and the style ladder (Lag, Echo, Rhythm, Mastery)
-├── cemoves/                     # CE Guard, the bare-hand guard and the dash out of a block
+├── cemoves/                     # CE Guard with its parry and the locked guard slot, the bare-hand guard, the dash out of a block
 ├── stance/                      # the battle-mode stance
 ├── dummy/                       # the training dummies of the development run: the endless one and the two that can die
 ├── testui/                      # debug mode and the test panel's rows (server side)
 ├── fightlog/                    # the fight log: what a fight did, on the HUD and in a file, debug mode only
-├── mixin/                       # the few changes made inside Epic Fight's own classes
+├── hitstop/                     # hit-stop: which hit holds the picture, and for how long
+├── mixin/                       # the few changes made inside Epic Fight's own classes (client/: only on a game client)
 ├── book/                        # the Sorcery book: path choice rule, what the tabs show
 ├── item/                        # the Cursed Relic
 ├── entity/                      # the Cursed mobs
 ├── world/                       # natural spawning of Cursed mobs, set-up of milestone M5
 ├── awakening/                   # the awakening kill and Reinforcement
+├── hint/                        # hints at a later version: the line a dying Cursed mob sometimes says
 ├── client/                      # client-only code: book screen, mob renderers, HUD (hud/), test panel and
-│                                #   fight log (testui/), the settings screen of /sorcery config
-│   ├── book/                    # the book's screen and pages; the moving backgrounds (backdrop/);
-│   │                            #   the window's frame and its living edges (window/)
-│   └── ui/                      # the interface: UiBuilder, its colors and buttons, the F7 screen
+│                                #   fight log (testui/), the held picture of the hit-stop (hitstop/), the
+│                                #   settings screen of /sorcery config
+│   ├── book/                    # the book's screen and pages; the moving backgrounds (backdrop/); the
+│   │                            #   window's frame, its living edges, the black lightning and its
+│   │                            #   cracks in the frame (window/)
+│   ├── dig/                     # the test switch /sorcery debug blocks: break blocks in battle mode
+│   └── ui/                      # the interface: UiBuilder, its colors and buttons, the F7 screen,
+│                                #   windows with a title bar and the F8 screen for them
 ├── gametest/                    # tests that run inside a dedicated server (./gradlew runGameTestServer)
-└── registry/                    # animations, movesets, item presets, attachments, items, entities, tags
+└── registry/                    # animations, movesets, item presets, skills, attachments, items, entities, tags
 src/test/java/                   # unit tests, run by ./gradlew build
 src/main/resources/
 ├── META-INF/neoforge.mods.toml  # mod metadata and dependencies
@@ -178,6 +184,28 @@ Colors, frames and the look of buttons are in `UiTheme`, the signs on buttons in
 | Covers the whole screen, can only be hidden | `.wholeScreen()` instead of a size and a place |
 | Narrower size limits than 30% to 150% | `.sizeLimits(0.8F, 1.2F)` |
 | Steps aside for the F3 screen | `.stepsAsideForF3()` |
+| A panel for testing, there only in debug mode | `.testPart(TestPanelHud::isOn)` |
+| A window with a title bar: shorten, minimize, hide | `.window()`, and `.hasShortView()` when it can be shorter |
+| A rule of its own for how large it is drawn | `.fit(...)` instead of a size |
+| In the middle of the width, its middle at 27% of the height | `.place(UiPlace.middle(0.27F))` |
+| Several looks the player can choose from | `.look(...)` once for each, instead of a size and `draw` |
+
+### Looks
+
+An element can be drawn in several ways, and the player picks one. Call `look` once for each, in place of `size` and `draw`:
+
+```java
+.look("round", "ui.epicfight_sorcery.zone_timer.look.round", 40, 40, RoundTimer::draw)
+.look("plain", "ui.epicfight_sorcery.zone_timer.look.plain", 80, 12, PlainTimer::draw)
+```
+
+On F7 the element then has two arrows at its top left, with the look's name and its place in the row beside them. The first look is the one a player sees who never chose. Every look keeps the place the player drags it to, and the size in percent is one for all. A look that belongs somewhere else on the screen than the others names its own usual place: `.look(id, name, size, UiPlace.middle(0.5F), painter)`. The first word is the look's id: it is what is saved, so it never changes; a look that is taken out of the mod falls back to the first one. The size can depend on the screen here too: `screen -> new UiSize(...)`.
+
+### Windows
+
+`.window()` is all a test panel needs to be used like a window of Windows. The title bar shows the element's name and its buttons; `draw` draws only the content under it, and the ground comes from the window. In play the mouse turns the camera, so **F8** frees it (the development run only): click a button, drag the title bar, turn the wheel over the window for its size. A strip above the hotbar has a button for every window, and that brings back one that was hidden completely. F8 or Esc goes back to the game.
+
+The F7 list has the same buttons for a window and shows the same state. Both save to `config/epicfight_sorcery-hud-places.txt`.
 
 ## History
 

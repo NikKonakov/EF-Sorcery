@@ -14,7 +14,10 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.item.CapabilityItem;
 
 /**
- * The one mixin class of this mod. It changes two answers of Epic Fight's {@code LivingEntityPatch},
+ * The mod's first mixin, for both sides. (The others: {@code SkillContainerMixin},
+ * {@code SkillReloadListenerMixin} and two classes in {@code mixin/client/} keep CE Guard in a
+ * Sorcerer's guard slot; {@code mixin/client/ClientAnimatorMixin} is the hit-stop's and
+ * {@code mixin/client/LocalPlayerPatchMixin} a test switch's.) It changes two answers of Epic Fight's {@code LivingEntityPatch},
  * the object Epic Fight keeps next to every living entity it animates.
  * <p>
  * A mixin is code that is woven into another mod's class when the game loads that class. It is

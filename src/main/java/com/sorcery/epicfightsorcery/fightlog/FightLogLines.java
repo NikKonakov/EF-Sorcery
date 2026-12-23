@@ -17,6 +17,8 @@ public final class FightLogLines {
 
     /** Tunes how many lines the screen keeps. */
     public static final int KEPT = 8;
+    /** Tunes how many of them the short view shows. */
+    public static final int KEPT_SHORT = 3;
     /** The longest line the server sends, in letters. The screen cuts what does not fit its width anyway. */
     public static final int LONGEST = 120;
     /** Tunes how long a line stays at full brightness, in milliseconds. */
@@ -57,6 +59,12 @@ public final class FightLogLines {
     /** The lines, oldest first. A copy: it does not change when a line arrives. */
     public synchronized List<Line> lines() {
         return List.copyOf(lines);
+    }
+
+    /** The newest lines, oldest first, no more than this many. */
+    public List<Line> lines(int most) {
+        List<Line> all = lines();
+        return all.subList(Math.max(0, all.size() - most), all.size());
     }
 
     /** Forgets every line: the player left the world. */

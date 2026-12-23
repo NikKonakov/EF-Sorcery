@@ -1,0 +1,100 @@
+package com.sorcery.epicfightsorcery.client.hud;
+
+import com.sorcery.epicfightsorcery.ce.CeModel;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.client.ui.ArrangeScreen;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.SorceryView;
+import java.lang.ref.WeakReference;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
+
+/**
+ * Everything a look of the energy display can show, read once for a frame. A look draws from
+ * this and asks the game nothing itself, so all looks tell the same story.
+ *
+ * @param energy   the cursed energy the player holds
+ * @param capacity how much fits; 0 for the moment in which a world is joined and its config is not there yet
+ * @param reserve  the level cursed energy creeps back to out of combat
+ * @param focus    the Focus, 0 to 1
+ * @param blows    what the next blow and the strongest blow take from the Focus
+ * @param motion   whether the Focus is being charged or was just spent
+ * @param millis   the time, for everything that moves
+ * @param calm     the player turned lightning flashes off: no white flash of a blow and no glint on a full Focus
+ * @param chargePrice the cursed energy that charges an empty Focus to full; 0 while the config is not there yet
+ * @param awake    the player is in Epic Fight's battle mode, or is arranging the interface: a look that
+ *                 rests outside a fight shows itself now
+ */
+public record EnergyStatus(float energy, float capacity, float reserve, float focus, FocusBlows blows,
+                           EnergyMotion.Now motion, long millis, boolean calm, float chargePrice, boolean awake) {
+
+    private static final EnergyMotion MOTION = new EnergyMotion();
+    /** Whose Focus {@link #MOTION} has seen. After a respawn or in another world it is a new object. */
+    private static WeakReference<LocalPlayer> seen = new WeakReference<>(null);
+
+    /** The state of the player at this computer. */
+    public static EnergyStatus now() {
+        Minecraft minecraft = Minecraft.getInstance();
+        LocalPlayer player = minecraft.player;
+        SorceryView view = SorceryPlayers.view(player);
+        // A server config has no values for a moment while a world is joined.
+        boolean configReady = SorceryConfig.SPEC.isLoaded();
+        long millis = Util.getMillis();
+        if (seen.get() != player) {
+            seen = new WeakReference<>(player);
+            // The dead player's full Focus and the new one's empty one are not a blow.
+            MOTION.forget();
+        }
+        return new EnergyStatus(
+            view.cursedEnergy(),
+            configReady ? SorceryConfig.CE_CAPACITY.get().floatValue() : 0.0F,
+            configReady ? SorceryConfig.CE_RESERVE.get().floatValue() : 0.0F,
+            view.focus(),
+            configReady ? blows(player, view) : FocusBlows.NONE,
+            MOTION.update(view.focus(), millis),
+            millis,
+            minecraft.options.hideLightningFlash().get(),
+            configReady ? SorceryConfig.FOCUS_CE_COST_FULL.get().floatValue() : 0.0F,
+            minecraft.screen instanceof ArrangeScreen || inBattleMode(player));
+    }
+
+    private static boolean inBattleMode(LocalPlayer player) {
+        PlayerPatch<?> patch = EpicFightCapabilities.getEntityPatch(player, PlayerPatch.class);
+        return patch != null && patch.isEpicFightMode();
+    }
+
+    private static FocusBlows blows(LocalPlayer player, SorceryView view) {
+        float strength = CeModel.armorStrength(player.getArmorValue(), SorceryConfig.ceTuning());
+        CeModel.Carrier carrier = FocusCharge.carrierOf(player.getMainHandItem());
+        if (carrier != CeModel.Carrier.FIST) {
+            return FocusBlows.ofWeapon(view.focus(), view.cursedEnergy(), strength, carrier,
+                SorceryConfig.ceTuning(), SorceryConfig.weaponTuning());
+        }
+        return FocusBlows.ofFists(view.styleStep(), view.focus(), strength,
+            SorceryConfig.styleModifiers(view.fightingStyle()), SorceryConfig.divergentTuning());
+    }
+
+    /** The Focus is completely full. */
+    public boolean isFull() {
+        return this.focus >= 1.0F;
+    }
+
+    /** A blow is ready. */
+    public boolean isReady() {
+        return this.blows.ready() > 0;
+    }
+
+    /** How full the pool is, 0 to 1. */
+    public float energyShare() {
+        return CeHudLayout.fraction(this.energy, this.capacity);
+    }
+
+    /** Seconds, starting again every hour so that a float stays exact enough to move smoothly. */
+    public float seconds() {
+        return this.millis % 3_600_000L / 1000.0F;
+    }
+}

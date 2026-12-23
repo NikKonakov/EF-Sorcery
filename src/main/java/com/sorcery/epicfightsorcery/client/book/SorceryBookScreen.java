@@ -48,6 +48,9 @@ public class SorceryBookScreen extends Screen {
     private static final int MARGIN = 10;
     private static final int CONTENT_WIDTH = PANEL_WIDTH - 2 * MARGIN;
     private static final int TITLE_Y = 8;
+    /** The small book at the right end of the title. */
+    static final int BOOK_ICON_X = PANEL_WIDTH - MARGIN - BookIcon.SIZE;
+    static final int BOOK_ICON_Y = 3;
     /** Where a tab's own content starts, below the title and its rule. */
     private static final int BODY_Y = 26;
 
@@ -95,6 +98,8 @@ public class SorceryBookScreen extends Screen {
     private StepDiagramView diagram;
     /** The tab the widgets and the diagram were made for. A click changes the tab at once and these at the next tick. */
     private BookTab widgetsTab;
+    /** The black lightning of the Style page. */
+    private CrackView cracks = new CrackView(false);
 
     private int left;
     private int top;
@@ -116,6 +121,18 @@ public class SorceryBookScreen extends Screen {
         }
         PacketDistributor.sendToServer(new BookOpenedPayload());
         minecraft.setScreen(screen);
+    }
+
+    /** Opens the Style page with one black lightning after the other, for {@code /sorcery debug crack}. */
+    static void openToSeeCracks() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null) {
+            return;
+        }
+        lastTab = BookTab.STYLE;
+        SorceryBookScreen screen = new SorceryBookScreen();
+        screen.cracks = new CrackView(true);
+        minecraft.setScreen(screen); // the server is not told: what is new in the book stays new for the player
     }
 
     /** Opens the Path page and shows there how the path changes from Human to Sorcerer. */
@@ -301,9 +318,13 @@ public class SorceryBookScreen extends Screen {
         window.drawFrame(graphics, this.left, this.top);
         GhostTab.draw(graphics, this.left + GhostTab.left(),
                 this.top - BookTabButton.HEIGHT, Util.getMillis(), GhostTab.calm());
+        // Behind every text and every step, and in front of the dark ground of the title.
+        boolean stylePage = this.tab == BookTab.STYLE && this.widgetsTab == BookTab.STYLE;
+        this.cracks.update(stylePage ? this.diagram : null, window, this.left, this.top);
+        this.cracks.drawBehindTexts(graphics, this.left, this.top);
 
         graphics.drawString(this.font, this.tabTitle(), this.left + MARGIN, this.top + TITLE_Y, BookColors.GOLD, false);
-        BookIcon.draw(graphics, this.left + PANEL_WIDTH - MARGIN - BookIcon.SIZE, this.top + 3);
+        BookIcon.draw(graphics, this.left + BOOK_ICON_X, this.top + BOOK_ICON_Y);
 
         switch (this.tab) {
             case PATH -> this.drawPathTab(graphics);
@@ -316,6 +337,7 @@ public class SorceryBookScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick); // the background with the page, then the buttons
+        this.cracks.drawOverTabs(graphics, this.left, this.top);
         if (this.pathIsLit() && this.sincePathLit() < PathAura.BURST_LASTS) {
             SorceryPath path = this.shown.path();
             graphics.drawManaged(() -> PathAura.drawBurst(graphics::fill, this.cardX(path), this.top + BODY_Y, CARD_WIDTH,

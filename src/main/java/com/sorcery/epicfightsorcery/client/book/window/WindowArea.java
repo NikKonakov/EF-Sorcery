@@ -23,10 +23,10 @@ public final class WindowArea {
     static final int PAGE_BOTTOM = PAGE_Y + Backdrop.HEIGHT;
 
     /** The line in the middle of the frame's four beams. */
-    static final int LEFT = 16;
+    public static final int LEFT = 16;
     static final int TOP = 40;
-    static final int RIGHT = 324;
-    static final int BOTTOM = 244;
+    public static final int RIGHT = 324;
+    public static final int BOTTOM = 244;
 
     /** The way around the frame along that line. */
     static final int AROUND = 2 * (RIGHT - LEFT) + 2 * (BOTTOM - TOP);
@@ -56,6 +56,17 @@ public final class WindowArea {
     static double between(double a, double b) {
         double way = Math.abs(a - b) % AROUND;
         return Math.min(way, AROUND - way);
+    }
+
+    /** Whether a pixel lies on the page. The frame is around it. */
+    static boolean inPage(int x, int y) {
+        return x >= PAGE_X && x < PAGE_RIGHT && y >= PAGE_Y && y < PAGE_BOTTOM;
+    }
+
+    /** Whether a pixel at one of the two sides lies on the rope around the beam. The upper one ends in a fringe. */
+    static boolean onRope(int x, int y) {
+        boolean side = x < PAGE_X + 5 || x >= PAGE_RIGHT - 5;
+        return side && (y >= 57 && y <= 73 || y >= 213 && y <= 225);
     }
 
     private WindowArea() {

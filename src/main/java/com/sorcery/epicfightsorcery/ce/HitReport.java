@@ -107,8 +107,9 @@ public final class HitReport {
      * @param damage   the final damage of the hit
      * @param ceBefore the player's cursed energy before the hit's gain
      * @param ceAfter  and after it
+     * @return true when the hit spent a charge
      */
-    static void landed(ServerPlayer player, LivingEntity target, float damage, float ceBefore, float ceAfter) {
+    static boolean landed(ServerPlayer player, LivingEntity target, float damage, float ceBefore, float ceAfter) {
         Charged charged = PENDING.remove(player);
         // A charge whose hit never landed (it dealt no damage) must not be pinned on a later hit.
         if (charged != null && charged.gameTime() != player.level().getGameTime()) {
@@ -140,6 +141,7 @@ public final class HitReport {
                     charged != null ? charged.extraDamage() : 0.0F, charged != null ? charged.focusSpent() : 0.0F),
                 "clip=" + (clip.isEmpty() ? "none" : clip) + " " + detail(player, charged, ceBefore, ceAfter));
         }
+        return charged != null;
     }
 
     /** What the fight log's file says about a hit beyond its short line: why the damage is what it is. */
@@ -168,7 +170,7 @@ public final class HitReport {
                 : "Not charged: the Focus was empty. ");
         }
         line.append("Cursed energy ").append(oneDecimal(ceBefore)).append(" -> ").append(oneDecimal(ceAfter)).append(". ");
-        // The combat label and the regeneration rule follow this answer.
+        // The combat icon and the regeneration rule follow this answer.
         return line.append(CombatTracker.isInCombat(player)
             ? "Real fight: yes."
             : "Real fight: no (it starts when a mob attacks you; never in creative mode).").toString();

@@ -206,14 +206,6 @@ class CeGuardRulesTest {
         assertFalse(CeGuardRules.guardWinsOverItemUse(true, true, true, false, false), "guard on another key");
     }
 
-    @Test
-    void onlyASorcererWithAnEmptyGuardSlotIsGivenTheGuardSkill() {
-        assertTrue(CeGuardRules.shouldGiveGuardSkill(true, true));
-        assertFalse(CeGuardRules.shouldGiveGuardSkill(true, false), "a skill already there is left alone");
-        assertFalse(CeGuardRules.shouldGiveGuardSkill(false, true), "a Human learns it the Epic Fight way");
-        assertFalse(CeGuardRules.shouldGiveGuardSkill(false, false));
-    }
-
     private static SorceryData sorcererWithCeGuard() {
         SorceryData data = new SorceryData();
         data.awaken();

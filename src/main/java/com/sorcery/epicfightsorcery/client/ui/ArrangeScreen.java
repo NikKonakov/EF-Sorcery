@@ -3,7 +3,6 @@ package com.sorcery.epicfightsorcery.client.ui;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.navigation.CommonInputs;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -19,9 +18,13 @@ import net.minecraft.network.chat.Component;
  * its size. An element that is not shown in the game right now is drawn as a sample, so the
  * player sees what they move.
  * <p>
+ * The one exception stands beside its element because the author asked for it there (2026-12-23):
+ * an element with several looks has two arrows at its top left, {@link LookStrip}, that go through
+ * them. Where the list lies over the arrows, the list wins.
+ * <p>
  * The list can be dragged by its title and folded up to it. It steps out of the way while an
- * element is dragged, and folds up when the element is dropped where the list was. Every change is written at once to a file on this computer
- * ({@link HudPositions}).
+ * element is dragged, and folds up when the element is dropped where the list was. Every change
+ * is written at once to a file on this computer ({@link HudPositions}).
  */
 public final class ArrangeScreen extends Screen {
 
@@ -35,16 +38,16 @@ public final class ArrangeScreen extends Screen {
     /** Tunes how far the mouse has to move with the button held before a press counts as dragging, in GUI pixels. */
     private static final double DRAG_START = 2.0;
 
-    private static final int NO_KEY = -1;
-
     static final int RESET_ALL_WIDTH = 120;
     static final int DONE_WIDTH = 80;
 
     /** An element with its buttons. A button the element has no use for is null. */
-    private record Row(UiElement element, UiButton smaller, UiButton larger, UiButton eye, UiButton view, UiButton reset) {
+    private record Row(UiElement element, UiButton smaller, UiButton larger, UiButton eye, UiButton minimize, UiButton view,
+                       UiButton reset, UiButton previousLook, UiButton nextLook) {
+        /** The buttons in the list. The arrows for the looks are not among them: they stand beside the element. */
         List<UiButton> buttons() {
             List<UiButton> all = new ArrayList<>();
-            for (UiButton button : new UiButton[] {smaller, larger, eye, view, reset}) {
+            for (UiButton button : new UiButton[] {smaller, larger, eye, minimize, view, reset}) {
                 if (button != null) {
                     all.add(button);
                 }
@@ -53,7 +56,18 @@ public final class ArrangeScreen extends Screen {
         }
     }
 
+    private record ListPlace(boolean folded, Integer x, Integer y) {
+    }
+
     private List<Row> rows = List.of();
+    /**
+     * The strip whose arrow was pressed last, and its element's id, while the mouse has not left
+     * the arrows. The looks differ in width, so the element's corner moves with every press; the
+     * strip waits with following it, or the second press of a player who clicks through all
+     * looks would miss.
+     */
+    private LookStrip heldStrip;
+    private String heldStripOf;
     private UiButton fold;
     private UiButton resetAll;
     private UiButton done;
@@ -64,6 +78,8 @@ public final class ArrangeScreen extends Screen {
     /** Where the player dragged the list, or null while it stands in the middle. */
     private Integer listX;
     private Integer listY;
+    /** How the list was before it stepped aside by itself, or null while it stands where the player has it. */
+    private ListPlace before;
     private int resetTicksLeft;
     /** Counts down after the list folded or opened; until 0 the screen takes no clicks. */
     private int calmTicksLeft;
@@ -80,11 +96,9 @@ public final class ArrangeScreen extends Screen {
     private double pressX;
     private double pressY;
     private boolean moving;
-    /** Wheel movement not yet turned into a step, and what the wheel was turned over: an element's id, or "" for the list. */
-    private double wheelRest;
-    private String wheelOver;
-    /** Enter or Space while it is held down. */
-    private int heldKey = NO_KEY;
+    /** What the wheel is turned over is an element's id, or "" for the list. */
+    private final WheelSteps wheel = new WheelSteps();
+    private final HeldKey heldKey = new HeldKey();
 
     public ArrangeScreen() {
         super(Component.translatable("ui.epicfight_sorcery.arrange.title"));
@@ -96,6 +110,9 @@ public final class ArrangeScreen extends Screen {
 
     @Override
     protected void init() {
+        // The window may have another size now.
+        this.heldStrip = null;
+        this.heldStripOf = null;
         List<Row> made = new ArrayList<>();
         for (UiElement element : UiElements.listed()) {
             made.add(this.row(element));
@@ -111,20 +128,21 @@ public final class ArrangeScreen extends Screen {
             () -> this.resetTicksLeft <= RESET_TICKS - CALM_TICKS || this.resetTicksLeft == 0, this::pressResetAll));
         this.done = this.addRenderableWidget(UiButton.text(DONE_WIDTH, () -> Component.translatable("gui.done"), () -> true, this::onClose));
         this.placeButtons();
+        this.comeBack();
+        this.calmTicksLeft = 0;
     }
 
     private Row row(UiElement element) {
         String id = element.id();
         UiButton smaller = null;
         UiButton larger = null;
-        UiButton view = null;
         if (element.hasPlace()) {
             smaller = this.addRenderableWidget(UiButton.icon(() -> UiIcon.SMALLER,
                 () -> Component.translatable("ui.epicfight_sorcery.arrange.smaller"),
-                () -> element.canStep(this.screen(), false), () -> this.changeSize(element, false)));
+                () -> element.canStep(this.screen(), false), () -> element.changeSize(this.screen(), false)));
             larger = this.addRenderableWidget(UiButton.icon(() -> UiIcon.LARGER,
                 () -> Component.translatable("ui.epicfight_sorcery.arrange.larger"),
-                () -> element.canStep(this.screen(), true), () -> this.changeSize(element, true)));
+                () -> element.canStep(this.screen(), true), () -> element.changeSize(this.screen(), true)));
         }
         UiButton eye = this.addRenderableWidget(UiButton.icon(
             () -> HudPositions.isHidden(id) ? UiIcon.HIDDEN : UiIcon.SHOWN,
@@ -134,26 +152,84 @@ public final class ArrangeScreen extends Screen {
                 HudPositions.setHidden(id, !HudPositions.isHidden(id));
                 HudPositions.save();
             }));
-        if (element.hasShortView()) {
-            view = this.addRenderableWidget(UiButton.icon(
-                () -> HudPositions.isShort(id) ? UiIcon.SHORT_VIEW : UiIcon.FULL_VIEW,
-                () -> Component.translatable(HudPositions.isShort(id)
-                    ? "ui.epicfight_sorcery.arrange.full_view" : "ui.epicfight_sorcery.arrange.short_view"),
-                () -> true, () -> {
-                    HudPositions.setShort(id, !HudPositions.isShort(id));
-                    HudPositions.save();
-                }));
-        }
+        // The same buttons as on the window's own title bar.
+        UiButton minimize = element.isWindow() ? this.windowButton(WindowButton.MINIMIZE, element) : null;
+        UiButton view = element.hasShortView() ? this.windowButton(WindowButton.VIEW, element) : null;
         UiButton reset = this.addRenderableWidget(UiButton.icon(() -> UiIcon.RESET,
             () -> Component.translatable("ui.epicfight_sorcery.arrange.reset"),
             () -> HudPositions.isChanged(id), () -> {
                 HudPositions.reset(id);
                 HudPositions.save();
             }));
-        return new Row(element, smaller, larger, eye, view, reset);
+        return new Row(element, smaller, larger, eye, minimize, view, reset,
+            this.lookButton(element, false), this.lookButton(element, true));
+    }
+
+    /** One of the two arrows, or null for an element with one look only. */
+    private UiButton lookButton(UiElement element, boolean toTheRight) {
+        if (!element.hasLooks()) {
+            return null;
+        }
+        return this.addRenderableWidget(UiButton.iconBesideText(() -> toTheRight ? UiIcon.NEXT : UiIcon.PREVIOUS,
+            () -> Component.translatable(toTheRight
+                ? "ui.epicfight_sorcery.arrange.next_look" : "ui.epicfight_sorcery.arrange.previous_look"),
+            () -> {
+                this.heldStrip = this.lookStrip(element);
+                this.heldStripOf = element.id();
+                element.changeLook(toTheRight);
+                // A look may stand in the middle of the screen, where the list is.
+                this.stepAsideFor(element);
+            }));
+    }
+
+    /**
+     * Where an element's arrows are, or null when there are none to press: it has one look only,
+     * nothing is drawn of it, something is being dragged, or the player opened the list over them.
+     */
+    private LookStrip lookStrip(UiElement element) {
+        if (!element.hasLooks() || this.dragging != null || this.draggingList || HudPositions.isHidden(element.id())) {
+            return null;
+        }
+        if (element.id().equals(this.heldStripOf)) {
+            return this.heldStrip;
+        }
+        LookStrip strip = this.stripBeside(element);
+        return strip == null || this.layout.covers(strip.arrows()) ? null : strip;
+    }
+
+    /** Where the arrows of an element with looks belong, whatever lies there. Null when nothing is drawn of it. */
+    private LookStrip stripBeside(UiElement element) {
+        HudBox box = element.box(this.screen());
+        if (box == null) {
+            return null;
+        }
+        // Room for the longest of the names, so the strip is as wide with every look.
+        int textWidth = this.font.width(element.name());
+        for (int look = 0; look < element.lookCount(); look++) {
+            textWidth = Math.max(textWidth, this.font.width(this.lookText(element, look)));
+        }
+        return LookStrip.of(box, element.topOfLooks(this.screen(), box), textWidth, this.screen());
+    }
+
+    /** The look's name and its place in the row, "Round window 1/4". */
+    private Component lookText(UiElement element, int look) {
+        return Component.translatable("ui.epicfight_sorcery.arrange.look",
+            element.lookName(look), look + 1, element.lookCount());
+    }
+
+    private UiButton windowButton(WindowButton button, UiElement element) {
+        String id = element.id();
+        return this.addRenderableWidget(UiButton.icon(() -> button.icon(id), () -> button.hint(id),
+            () -> button.enabled(id), () -> element.press(button, this.screen())));
     }
 
     private void setFolded(boolean nowFolded) {
+        if (this.before != null) {
+            // The player's own word: the list opens where it was before it stepped aside.
+            this.listX = this.before.x();
+            this.listY = this.before.y();
+            this.before = null;
+        }
         this.folded = nowFolded;
         this.calmTicksLeft = CALM_TICKS;
     }
@@ -173,16 +249,6 @@ public final class ArrangeScreen extends Screen {
             HudPositions.reset(row.element().id());
         }
         HudPositions.save();
-    }
-
-    /** One step smaller or larger, counted from the size the element is drawn at. */
-    private void changeSize(UiElement element, boolean larger) {
-        // Nothing is written at a limit: an element the player never sized must not count as sized because they tried.
-        if (element.canStep(this.screen(), larger)) {
-            HudPositions.setSize(element.id(), element.step(element.size(this.screen()), larger));
-            // Written at once: a game window closed with this screen open must not lose it.
-            HudPositions.save();
-        }
     }
 
     /**
@@ -207,10 +273,24 @@ public final class ArrangeScreen extends Screen {
                 row.larger().setX(this.layout.largerX());
             }
             row.eye().setX(this.layout.eyeX());
+            if (row.minimize() != null) {
+                row.minimize().setX(this.layout.minimizeX());
+            }
             if (row.view() != null) {
                 row.view().setX(this.layout.viewX());
             }
             row.reset().setX(this.layout.resetX());
+            if (row.previousLook() != null) {
+                LookStrip strip = this.lookStrip(row.element());
+                row.previousLook().visible = strip != null;
+                row.nextLook().visible = strip != null;
+                if (strip != null) {
+                    row.previousLook().setX(strip.previousX());
+                    row.previousLook().setY(strip.y());
+                    row.nextLook().setX(strip.nextX());
+                    row.nextLook().setY(strip.y());
+                }
+            }
         }
         this.fold.visible = listThere;
         this.fold.setX(this.layout.foldX());
@@ -281,6 +361,13 @@ public final class ArrangeScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (this.heldStrip != null && !this.heldStrip.arrows().contains(mouseX, mouseY)) {
+            this.heldStrip = null;
+            this.heldStripOf = null;
+            // Not earlier: the list must not come back under a mouse that clicks through the looks.
+            this.placeButtons();
+            this.comeBack();
+        }
         this.placeButtons();
         UiElement active = null;
         if (this.dragging == null) {
@@ -313,10 +400,18 @@ public final class ArrangeScreen extends Screen {
                 UiTheme.frame(graphics, box, hidden ? UiTheme.Frame.HIDDEN : UiTheme.Frame.PLAIN);
             }
         }
+        // Over every frame, and under the name of the active element.
+        for (Row row : this.rows) {
+            this.drawLookNames(graphics, row.element(), row.element() == active);
+        }
         // The active one last, so its frame and its name lie over the others.
         HudBox box = active == null || !active.hasPlace() ? null : active.box(this.screen());
         if (box != null) {
             UiTheme.frame(graphics, box, UiTheme.Frame.ACTIVE);
+            if (this.lookStrip(active) != null) {
+                // Its name stands beside the arrows already.
+                return;
+            }
             Component name = active.name();
             int width = this.font.width(name) + 6;
             int x = HudSpots.onScreen(box.x() - 2, this.width, width);
@@ -325,6 +420,17 @@ public final class ArrangeScreen extends Screen {
             graphics.fill(x, y, x + width, y + 12, UiTheme.WINDOW);
             graphics.drawString(this.font, name, x + 3, y + 2, UiTheme.GOLD, false);
         }
+    }
+
+    /** The text beside the arrows. The arrows themselves are drawn with the other buttons. */
+    private void drawLookNames(GuiGraphics graphics, UiElement element, boolean active) {
+        LookStrip strip = this.lookStrip(element);
+        if (strip == null) {
+            return;
+        }
+        graphics.fill(strip.x(), strip.y(), strip.x() + strip.width(), strip.y() + LookStrip.HEIGHT, UiTheme.WINDOW);
+        graphics.drawString(this.font, element.name(), strip.textX(), strip.y() + 1, active ? UiTheme.GOLD : UiTheme.TEXT, false);
+        graphics.drawString(this.font, this.lookText(element, element.lookIndex()), strip.textX(), strip.y() + 11, UiTheme.TEXT_DIM, false);
     }
 
     private void drawList(GuiGraphics graphics, UiElement active, int mouseX, int mouseY) {
@@ -363,7 +469,7 @@ public final class ArrangeScreen extends Screen {
         if (element.id().equals(this.picked)) {
             graphics.fill(list.x() + 4, top + 1, list.x() + 6, top + ArrangeLayout.ROW - 1, UiTheme.GOLD);
         }
-        int textWidth = list.textWidth(element.hasShortView());
+        int textWidth = list.textWidth(element.isWindow(), element.hasShortView());
         Component name = element.name();
         // A hidden element says so in words too, not only with its sign.
         Component about = hidden ? Component.translatable("ui.epicfight_sorcery.arrange.is_hidden") : element.about();
@@ -424,10 +530,11 @@ public final class ArrangeScreen extends Screen {
         if (this.layout.contains(mouseX, mouseY)) {
             // A click on the list never goes through to an element under it.
             Row row = this.rowAt(mouseX, mouseY);
-            if (row != null && mouseX < this.layout.textX() + this.layout.textWidth(row.view() != null)) {
+            if (row != null && mouseX < this.layout.textX() + this.layout.textWidth(row.minimize() != null, row.view() != null)) {
                 this.picked = row.element().id().equals(this.picked) ? null : row.element().id();
             } else if (this.layout.onHeader(mouseX, mouseY)) {
                 this.draggingList = true;
+                this.before = null;
                 this.grabX = mouseX - this.layout.x();
                 this.grabY = mouseY - this.layout.y();
             }
@@ -437,6 +544,13 @@ public final class ArrangeScreen extends Screen {
         if (element == null) {
             this.picked = null;
             return false;
+        }
+        // The mouse is free here too, so the buttons on a window's title bar work as on F8.
+        WindowFrame window = HudPositions.isHidden(element.id()) ? null : element.window(this.screen());
+        WindowButton pressed = window == null ? null : window.buttonAt(mouseX, mouseY);
+        if (pressed != null) {
+            element.press(pressed, this.screen());
+            return true;
         }
         HudBox box = element.box(this.screen());
         this.dragging = element.id();
@@ -469,9 +583,8 @@ public final class ArrangeScreen extends Screen {
                 return true;
             }
             for (Row row : this.rows) {
-                HudBox box = row.element().id().equals(this.dragging) ? row.element().box(this.screen()) : null;
-                if (box != null) {
-                    HudPositions.moveTo(this.dragging, left, top, this.width, this.height, box.width(), box.height());
+                if (row.element().id().equals(this.dragging)) {
+                    row.element().moveTo(left, top, this.screen());
                 }
             }
             return true;
@@ -485,7 +598,11 @@ public final class ArrangeScreen extends Screen {
             this.draggingList = false;
             if (this.dragging != null) {
                 if (this.moving) {
-                    this.stepAsideFor(this.dragging);
+                    for (Row row : this.rows) {
+                        if (row.element().id().equals(this.dragging)) {
+                            this.stepAsideFor(row.element());
+                        }
+                    }
                 }
                 this.dragging = null;
                 // Written at once, not only when the screen closes: a game window closed with
@@ -496,28 +613,71 @@ public final class ArrangeScreen extends Screen {
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
-    /** The list comes back after a drag. Where it would cover the element that was just dropped, it folds up beside it. */
-    private void stepAsideFor(String id) {
-        for (Row row : this.rows) {
-            HudBox box = row.element().id().equals(id) ? row.element().box(this.screen()) : null;
-            if (box != null && this.layout.covers(box)) {
-                // Without the calm time: the mouse is on the element, which the player may take again at once.
-                this.folded = true;
-                this.placeButtons();
-                if (this.layout.covers(box)) {
-                    this.listX = this.layout.x();
-                    this.listY = ArrangeLayout.titleBeside(box, this.height);
-                }
+    /**
+     * Moves the list out of the way when it lies on the element or on its arrows: above them where
+     * the open list has room, otherwise it folds up beside them.
+     */
+    private void stepAsideFor(UiElement element) {
+        if (!this.covers(element)) {
+            return;
+        }
+        if (this.before == null) {
+            this.before = new ListPlace(this.folded, this.listX, this.listY);
+        }
+        HudBox taken = this.withArrows(element);
+        int above = taken.y() - ArrangeLayout.PAD - this.layout.height();
+        // Without the calm time: the mouse is on the element or on its arrows, and the next press belongs to them.
+        this.listX = this.layout.x();
+        if (above >= 0) {
+            this.listY = above;
+        } else {
+            this.folded = true;
+            this.placeButtons();
+            if (this.covers(element)) {
+                this.listY = ArrangeLayout.titleBeside(taken, this.height);
             }
         }
+        this.placeButtons();
+    }
+
+    /**
+     * Puts the list back where the player had it, if it stepped aside, and has it step aside
+     * again only if the arrows of a look still need it: they are the only way to another look.
+     */
+    private void comeBack() {
+        int oldY = this.layout.y();
+        boolean wasFolded = this.folded;
+        if (this.before != null) {
+            this.folded = this.before.folded();
+            this.listX = this.before.x();
+            this.listY = this.before.y();
+            this.before = null;
+            this.placeButtons();
+        }
+        for (Row row : this.rows) {
+            if (row.element().hasLooks() && !HudPositions.isHidden(row.element().id())) {
+                this.stepAsideFor(row.element());
+            }
+        }
+        if (this.layout.y() != oldY || this.folded != wasFolded) {
+            this.calmTicksLeft = CALM_TICKS;
+        }
+    }
+
+    private boolean covers(UiElement element) {
+        HudBox taken = this.withArrows(element);
+        return taken != null && this.layout.covers(taken);
+    }
+
+    /** What an element takes of the screen: itself, and its two arrows when it has looks. Null when nothing is drawn of it. */
+    private HudBox withArrows(UiElement element) {
+        HudBox box = element.box(this.screen());
+        return box == null || !element.hasLooks() ? box : box.around(this.stripBeside(element).arrows());
     }
 
     /**
      * The mouse wheel over the list moves through its rows; over an element it changes the
      * element's size: away from the player for larger, toward them for smaller.
-     * <p>
-     * A wheel notch is 1. A touchpad or a free-spinning wheel sends many small numbers; they
-     * are added up and each whole 1 is a step, so one swipe is not ten steps.
      */
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
@@ -528,22 +688,15 @@ public final class ArrangeScreen extends Screen {
         boolean overList = this.layout.contains(mouseX, mouseY);
         UiElement element = overList ? null : this.elementAt(mouseX, mouseY);
         if (!overList && element == null) {
-            this.wheelOver = null;
+            this.wheel.forget();
             return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
         }
-        String over = overList ? "" : element.id();
-        if (!over.equals(this.wheelOver)) {
-            this.wheelOver = over;
-            this.wheelRest = 0.0;
-        }
-        this.wheelRest += scrollY;
-        int steps = (int) this.wheelRest;
-        this.wheelRest -= steps;
+        int steps = this.wheel.add(overList ? "" : element.id(), scrollY);
         if (overList) {
             this.firstRow = ArrangeLayout.firstRow(this.firstRow - steps, this.rows.size(), this.layout.rows());
-        } else {
+        } else if (!element.isMinimized()) {
             for (int i = 0; i < Math.abs(steps); i++) {
-                this.changeSize(element, steps > 0);
+                element.changeSize(this.screen(), steps > 0);
             }
         }
         return true;
@@ -560,13 +713,14 @@ public final class ArrangeScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        // A key held down arrives again and again. Enter and Space count once until they are
-        // let go, or holding one on "Reset all" would confirm it too.
-        if (CommonInputs.selected(keyCode)) {
-            if (this.heldKey == keyCode) {
-                return true;
-            }
-            this.heldKey = keyCode;
+        // Or holding Enter on "Reset all" would confirm it too.
+        if (this.heldKey.repeats(keyCode)) {
+            return true;
+        }
+        // From here straight to the free mouse for the windows of the test UI.
+        if (UiKeys.WINDOWS.matches(keyCode, scanCode) && !WindowsScreen.windows().isEmpty()) {
+            this.minecraft.setScreen(new WindowsScreen());
+            return true;
         }
         // The key that opens this screen also closes it. Escape is handled by Screen itself.
         if (UiKeys.ARRANGE.matches(keyCode, scanCode)) {
@@ -578,9 +732,7 @@ public final class ArrangeScreen extends Screen {
 
     @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == this.heldKey) {
-            this.heldKey = NO_KEY;
-        }
+        this.heldKey.released(keyCode);
         return super.keyReleased(keyCode, scanCode, modifiers);
     }
 

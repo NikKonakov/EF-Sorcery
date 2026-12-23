@@ -28,6 +28,8 @@ public final class SorceryBookClient {
         // Game bus: things that happen while playing.
         NeoForge.EVENT_BUS.addListener(SorceryBookClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(InventoryBookButton::onScreenInit);
+        NeoForge.EVENT_BUS.addListener(CrackCommand::register);
+        NeoForge.EVENT_BUS.addListener(CrackCommand::onClientTick);
     }
 
     private static void registerKeys(RegisterKeyMappingsEvent event) {

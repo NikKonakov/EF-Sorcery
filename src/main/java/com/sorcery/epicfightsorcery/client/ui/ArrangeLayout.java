@@ -33,10 +33,13 @@ public record ArrangeLayout(int x, int y, int width, int rows, boolean folded) {
     /** Tunes the bar at the right edge that shows how far down the list is. */
     static final int SCROLL = 3;
     /**
-     * Tunes the strip the window leaves free at the top and the bottom of the screen: the combat
-     * sign and the bars have their usual places there.
+     * Tunes how far above the bottom of the screen the open window ends while nobody dragged it:
+     * the energy display has its usual place there, with the arrows for its looks over it. The
+     * combat icon stands behind the window until the player drags the window away.
      */
-    static final int FREE_STRIP = 24;
+    static final int FREE_BOTTOM = 72;
+    /** The least free space over the open window. */
+    static final int FREE_TOP = 4;
 
     /**
      * Lays the list out.
@@ -48,11 +51,11 @@ public record ArrangeLayout(int x, int y, int width, int rows, boolean folded) {
     static ArrangeLayout of(int screenWidth, int screenHeight, Integer wantedX, Integer wantedY, int elements,
                             boolean folded) {
         int width = Math.min(MAX_WIDTH, screenWidth - 2 * PAD);
-        int room = (screenHeight - 2 * FREE_STRIP - HEADER - FOOTER) / ROW;
+        int room = (screenHeight - FREE_TOP - FREE_BOTTOM - HEADER - FOOTER) / ROW;
         int rows = Math.max(1, Math.min(elements, room));
         int openHeight = HEADER + rows * ROW + FOOTER;
         int x = wantedX == null ? (screenWidth - width) / 2 : wantedX;
-        int y = wantedY == null ? (screenHeight - openHeight) / 2 : wantedY;
+        int y = wantedY == null ? Math.min((screenHeight - openHeight) / 2, screenHeight - FREE_BOTTOM - openHeight) : wantedY;
         int height = folded ? HEADER : openHeight;
         // Wholly on the screen: the same rule as for an element.
         return new ArrangeLayout(HudSpots.onScreen(x, screenWidth, width), HudSpots.onScreen(y, screenHeight, height),
@@ -69,7 +72,7 @@ public record ArrangeLayout(int x, int y, int width, int rows, boolean folded) {
 
     /** True when the window lies on any part of this rectangle. */
     boolean covers(HudBox box) {
-        return box.x() < x + width && x < box.x() + box.width() && box.y() < y + height() && y < box.y() + box.height();
+        return new HudBox(x, y, width, height()).overlaps(box);
     }
 
     /** Where the folded window's top edge goes so that it does not lie on this rectangle: below it, or above it near the bottom. */
@@ -133,13 +136,18 @@ public record ArrangeLayout(int x, int y, int width, int rows, boolean folded) {
         return smallerX() - GROUP_GAP - UiButton.SIZE;
     }
 
+    /** The button that leaves only a window's title bar: before the one for the short view, also on a window without one. */
+    int minimizeX() {
+        return viewX() - GAP - UiButton.SIZE;
+    }
+
     int textX() {
         return x + PAD + 2;
     }
 
-    /** The room for the name and the description in a row with or without a button for the short view. */
-    int textWidth(boolean shortView) {
-        return (shortView ? viewX() : smallerX()) - PAD - textX();
+    /** The room for the name and the description in a row with or without the buttons of a window and for the short view. */
+    int textWidth(boolean window, boolean shortView) {
+        return (window ? minimizeX() : shortView ? viewX() : smallerX()) - PAD - textX();
     }
 
     int foldX() {

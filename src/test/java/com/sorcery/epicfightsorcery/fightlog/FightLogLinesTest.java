@@ -23,6 +23,21 @@ class FightLogLinesTest {
     }
 
     @Test
+    void theShortViewHasTheNewestLines() {
+        FightLogLines log = new FightLogLines();
+        log.add("line 1", 1L);
+        assertEquals(1, log.lines(FightLogLines.KEPT_SHORT).size());
+        for (int i = 2; i <= 6; i++) {
+            log.add("line " + i, i);
+        }
+        List<FightLogLines.Line> lines = log.lines(FightLogLines.KEPT_SHORT);
+        assertEquals(FightLogLines.KEPT_SHORT, lines.size());
+        assertEquals("line 4", lines.get(0).text());
+        assertEquals("line 6", lines.get(2).text());
+        assertEquals(6, log.lines(FightLogLines.KEPT).size());
+    }
+
+    @Test
     void anEmptyLineIsNotALine() {
         FightLogLines log = new FightLogLines();
         log.add("", 1L);

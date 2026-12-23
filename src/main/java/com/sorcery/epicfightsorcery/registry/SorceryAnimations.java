@@ -27,7 +27,8 @@ import yesman.epicfight.registry.entries.EpicFightSounds;
 import yesman.epicfight.world.damagesource.StunType;
 
 /**
- * Divergent Fist animations.
+ * Divergent Fist animations. The ordinary hits of the four fighting styles, the plain one
+ * included, are in {@link SorceryStyleHits}.
  * <p>
  * The clips live in {@code assets/epicfight_sorcery/animmodels/animations/biped/...}. The id passed to
  * {@code nextAccessor} is the path of the clip below that folder, without ".json".
@@ -45,18 +46,22 @@ public final class SorceryAnimations {
      * Bare hands swing at attack speed 4.0. With this basis the combo clips play exactly as authored
      * when the player has no attack speed bonus, and scale with attack speed otherwise.
      */
-    private static final float BARE_HAND_ATTACK_SPEED = 4.0F;
+    static final float BARE_HAND_ATTACK_SPEED = 4.0F;
 
-    /** Impact multiplier of the three combo hits. Carried over from the 2025 version; tune in M3. */
-    private static final float COMBO_IMPACT_MULTIPLIER = 2.7F;
+    /** Impact multiplier of every combo hit. Carried over from the 2025 version; tune in M3. */
+    static final float COMBO_IMPACT_MULTIPLIER = 2.7F;
 
     /** The idle clip is 0.67 s long. Slowed down it reads as breathing instead of bouncing. */
     private static final PlaybackSpeedModifier IDLE_SPEED = (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 0.35F;
 
+    /** Seconds the body takes to blend into a stance, walk or run of a fighting style. Epic Fight's own default. */
+    private static final float LIVING_BLEND = 0.15F;
+
     /** Big box around the fist for the dash, so a fast body does not pass through a target between ticks. */
     public static final Collider DIVERGENT_FIST_DASH_COLLIDER = new OBBCollider(1.0D, 1.0D, 1.0D, 0.0D, -1.0D, -0.1D);
 
-    // Combo chain (moveset order: auto 1, auto 2, auto 3, dash)
+    // The old combo chain and dash. Since Dec 23 every style has its own hits (SorceryStyleHits) and no
+    // moveset uses these four; they still play by command, to compare.
     public static AnimationAccessor<ComboAttackAnimation> DIVERGENT_FIST_AUTO_1;
     public static AnimationAccessor<ComboAttackAnimation> DIVERGENT_FIST_AUTO_2;
     public static AnimationAccessor<ComboAttackAnimation> DIVERGENT_FIST_AUTO_3;
@@ -86,9 +91,28 @@ public final class SorceryAnimations {
     public static AnimationAccessor<StaticAnimation> TEMP_CROSS_GUARD;
     public static AnimationAccessor<GuardAnimation> TEMP_CROSS_GUARD_HIT;
 
+    // Stance, walk and run of the four fighting styles (Dec 23). The prefixes are the clip files' names:
+    // compact is the style Step-in, planted is Braced, loose is Folding.
+    public static AnimationAccessor<StaticAnimation> DIVERGENT_FIST_B_IDLE;
+    public static AnimationAccessor<MovementAnimation> DIVERGENT_FIST_B_WALK;
+    public static AnimationAccessor<MovementAnimation> DIVERGENT_FIST_B_RUN;
+    public static AnimationAccessor<StaticAnimation> COMPACT_B_IDLE;
+    public static AnimationAccessor<MovementAnimation> COMPACT_B_WALK;
+    public static AnimationAccessor<MovementAnimation> COMPACT_B_RUN;
+    public static AnimationAccessor<StaticAnimation> PLANTED_B_IDLE;
+    public static AnimationAccessor<MovementAnimation> PLANTED_B_WALK;
+    public static AnimationAccessor<MovementAnimation> PLANTED_B_RUN;
+    public static AnimationAccessor<StaticAnimation> LOOSE_B_IDLE;
+    public static AnimationAccessor<MovementAnimation> LOOSE_B_WALK;
+    public static AnimationAccessor<MovementAnimation> LOOSE_B_RUN;
+
     /** Mod bus listener. Epic Fight fires this event once while mods are being constructed. */
     public static void registerAnimations(AnimationRegistryEvent event) {
-        event.newBuilder(EpicFightSorcery.MOD_ID, SorceryAnimations::build);
+        event.newBuilder(EpicFightSorcery.MOD_ID, (builder) -> {
+            build(builder);
+            // Crouch, crouched step, jump, fall and landing of the four styles. Last, so no other id moves.
+            SorceryStandardMotions.build(builder);
+        });
     }
 
     private static void build(AnimationBuilder builder) {
@@ -217,5 +241,40 @@ public final class SorceryAnimations {
         // locks them, and the recoils of a mob in touch ran into each other (DashRules has the story).
         TEMP_CROSS_GUARD_HIT = builder.nextAccessor("biped/skill/cross_guard_temp_hit", (accessor) ->
             new GuardAnimation(0.05F, DashRules.GUARD_RECOIL_LOCK_SECONDS, accessor, Armatures.BIPED));
+
+        // Stance, walk and run of the four fighting styles, registered after the older clips so none of their ids moves.
+        // The walk and run clips are made for the speed Epic Fight plays them at: MovementAnimation
+        // scales a clip by how fast the player moves, about 1.0 at a walk and 1.16 at a sprint, and at
+        // those speeds the planted foot stays where it is on the ground. So they get no speed modifier.
+        // The stances are slow by themselves and play at normal speed, unlike DIVERGENT_FIST_IDLE.
+        // None of the twelve has a layer file under data/: they move the whole body.
+        DIVERGENT_FIST_B_IDLE = builder.nextAccessor("biped/living/divergent_fist_b_idle", (accessor) ->
+            new StaticAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        DIVERGENT_FIST_B_WALK = builder.nextAccessor("biped/living/divergent_fist_b_walk", (accessor) ->
+            new MovementAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        DIVERGENT_FIST_B_RUN = builder.nextAccessor("biped/living/divergent_fist_b_run", (accessor) ->
+            new MovementAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        COMPACT_B_IDLE = builder.nextAccessor("biped/living/compact_b_idle", (accessor) ->
+            new StaticAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        COMPACT_B_WALK = builder.nextAccessor("biped/living/compact_b_walk", (accessor) ->
+            new MovementAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        COMPACT_B_RUN = builder.nextAccessor("biped/living/compact_b_run", (accessor) ->
+            new MovementAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        PLANTED_B_IDLE = builder.nextAccessor("biped/living/planted_b_idle", (accessor) ->
+            new StaticAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        PLANTED_B_WALK = builder.nextAccessor("biped/living/planted_b_walk", (accessor) ->
+            new MovementAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        PLANTED_B_RUN = builder.nextAccessor("biped/living/planted_b_run", (accessor) ->
+            new MovementAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        LOOSE_B_IDLE = builder.nextAccessor("biped/living/loose_b_idle", (accessor) ->
+            new StaticAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        LOOSE_B_WALK = builder.nextAccessor("biped/living/loose_b_walk", (accessor) ->
+            new MovementAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+        LOOSE_B_RUN = builder.nextAccessor("biped/living/loose_b_run", (accessor) ->
+            new MovementAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+
+        // The 24 ordinary hits of the four styles, after those. (The crouch, jump, fall and landing clips
+        // come after the hits: registerAnimations above.)
+        SorceryStyleHits.build(builder);
     }
 }

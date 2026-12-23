@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.world;
 
 import com.sorcery.epicfightsorcery.awakening.Awakening;
 import com.sorcery.epicfightsorcery.awakening.Reinforcement;
+import com.sorcery.epicfightsorcery.hint.LastWords;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorceryItems;
 import net.neoforged.bus.api.EventPriority;
@@ -39,5 +40,7 @@ public final class SorceryWorld {
         // death that another mod cancels (a revive), has then already been settled.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CursedSpawns::onFinalizeSpawn);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Awakening::onLivingDeath);
+        // A hint at the future: now and then a dying Cursed mob says a line.
+        LastWords.register(NeoForge.EVENT_BUS);
     }
 }

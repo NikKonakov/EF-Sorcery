@@ -23,7 +23,7 @@ public final class FightLogText {
     /** "auto_2" or "auto2" in a clip's name: the number of the hit in the combo. */
     private static final Pattern COMBO_HIT = Pattern.compile("auto_?(\\d+)");
     private static final Pattern DASH = Pattern.compile("(^|_)dash(_|$)");
-    private static final Pattern AIR = Pattern.compile("(^|_)air(_|$)");
+    private static final Pattern AIR = Pattern.compile("(^|_)air(_?slash)?(_|$)");
 
     /**
      * A name for an attack that a reader does not have to decode: "Punch 2" for
@@ -186,9 +186,24 @@ public final class FightLogText {
             : start + "stamina paid all";
     }
 
-    /** The guard stopped a hit. */
-    public static String blocked(String attacker, float damage) {
-        return "Blocked " + attacker + ": " + oneDecimal(damage);
+    /**
+     * The guard stopped a hit.
+     *
+     * @param noParry why it was a block and not a parry, in a few words; empty when there is nothing to say
+     */
+    public static String blocked(String attacker, float damage, String noParry) {
+        String line = "Blocked " + attacker + ": " + oneDecimal(damage);
+        return noParry.isEmpty() ? line : line + ", no parry: " + noParry;
+    }
+
+    /**
+     * The guard parried a hit.
+     *
+     * @param ticksHeld how long the guard had been up; negative when not known
+     */
+    public static String parried(String attacker, float damage, int ticksHeld) {
+        String line = "PARRIED " + attacker + ": " + oneDecimal(damage);
+        return ticksHeld < 0 ? line : line + ", " + seconds(ticksHeld) + " s into the block";
     }
 
     /** A stun of the training dummy is over. */

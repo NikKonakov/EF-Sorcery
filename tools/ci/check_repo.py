@@ -53,6 +53,12 @@ ALLOWED_CLIENT_USES = {
     #     "net.minecraft.client.gui.GuiGraphics",
     #     "yesman.epicfight.client.gui.BattleModeGui",
     # },
+    # Overrides HoldableSkill.gatherHoldArguments(SkillContainer, ControlEngine, CompoundTag), which
+    # runs only on a client; its body asks client/GuardPress and nothing else.
+    "com/sorcery/epicfightsorcery/cemoves/CeGuardSkill.java": {
+        "yesman.epicfight.client.events.engine.ControlEngine",
+        "com.sorcery.epicfightsorcery.client.GuardPress",
+    },
 }
 
 

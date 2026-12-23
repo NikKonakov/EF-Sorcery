@@ -5,11 +5,14 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.HitReport;
 import com.sorcery.epicfightsorcery.ce.StanceWindup;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
+import com.sorcery.epicfightsorcery.cemoves.ParryTimer;
 import com.sorcery.epicfightsorcery.combat.CombatState;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.fist.CleanSeries;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
+import com.sorcery.epicfightsorcery.hint.LastWordsState;
+import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import java.util.Optional;
@@ -78,6 +81,13 @@ public final class SorceryAttachments {
         REGISTRY.register("clean_series", () -> AttachmentType.builder(() -> new CleanSeries()).build());
 
     /**
+     * {@code epicfight_sorcery:last_words}: on the server, when a dying Cursed mob last spoke to
+     * this player ({@code hint/LastWords}). Unsaved and not copied on death.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<LastWordsState>> LAST_WORDS =
+        REGISTRY.register("last_words", () -> AttachmentType.builder(() -> new LastWordsState()).build());
+
+    /**
      * {@code epicfight_sorcery:show_all_style_goals}: on the server, whether this player's book
      * is told to show the goal of every step of the style ladder ({@code /sorcery debug steps},
      * a test tool). Unsaved and not copied on death: it is off again after a relog or a respawn.
@@ -138,6 +148,18 @@ public final class SorceryAttachments {
         REGISTRY.register("last_block", () -> AttachmentType.builder(() -> Optional.<GuardDebug.LastBlock>empty()).build());
 
     /**
+     * {@code epicfight_sorcery:parry_timer}: on the server, when this player last raised the
+     * guard and whether that opened a parry window. A rule reads it ({@code cemoves/CeGuardSkill}).
+     * Unsaved, so a relog or a death starts fresh.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<ParryTimer>> PARRY_TIMER =
+        REGISTRY.register("parry_timer", () -> AttachmentType.builder(() -> new ParryTimer()).build());
+
+    /** {@code epicfight_sorcery:last_parry_check}: how the last hit on the guard was judged, for the test panel and the fight log. Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<GuardDebug.LastParryCheck>>> LAST_PARRY_CHECK =
+        REGISTRY.register("last_parry_check", () -> AttachmentType.builder(() -> Optional.<GuardDebug.LastParryCheck>empty()).build());
+
+    /**
      * {@code epicfight_sorcery:last_impact} and {@code last_finisher}: on the server, what the
      * last second impact of Divergent Fist came to and what the last hit of a ground combo did,
      * remembered for the test panel like the three above. No rule reads them. Unsaved.
@@ -146,6 +168,9 @@ public final class SorceryAttachments {
         REGISTRY.register("last_impact", () -> AttachmentType.builder(() -> Optional.<DivergentFist.LastImpact>empty()).build());
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<FightingStyleEffects.LastFinisher>>> LAST_FINISHER =
         REGISTRY.register("last_finisher", () -> AttachmentType.builder(() -> Optional.<FightingStyleEffects.LastFinisher>empty()).build());
+    /** {@code epicfight_sorcery:last_hit_stop}: the last hit-stop of a player, for the test panel too. Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<HitStop.LastHitStop>>> LAST_HIT_STOP =
+        REGISTRY.register("last_hit_stop", () -> AttachmentType.builder(() -> Optional.<HitStop.LastHitStop>empty()).build());
 
     /**
      * {@code epicfight_sorcery:debug_mode}: on the server, whether debug mode is on for this
