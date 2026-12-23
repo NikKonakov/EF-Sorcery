@@ -60,7 +60,7 @@ class WindowFrameTest {
         assertEquals(7, open.bar().height());
         assertEquals(47, open.box().height());
         assertEquals(open.bar(), minimized.box());
-        assertEquals(middle(open, 1), middle(minimized, 1), 0.001, "the button to open it again is where the one to minimize was");
+        assertEquals(open.buttonLeft(1), minimized.buttonLeft(1), "the button to open it again is where the one to minimize was");
     }
 
     @Test

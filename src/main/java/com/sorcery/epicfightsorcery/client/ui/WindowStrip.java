@@ -20,10 +20,12 @@ record WindowStrip(HudBox box, List<HudBox> buttons) {
     static final int HELP = 12;
     /** Tunes the room left free under the strip: the hotbar, the hearts and the armor are there. */
     static final int ABOVE_HOTBAR = 52;
+    /** How far from the edge of the screen it stands at a side or at the top. */
+    private static final int EDGE = 4;
 
     /**
      * Lays the strip out in the middle above the hotbar. Where it would lie on a title bar, it
-     * goes to the top of the screen, so a window dropped there can still be reached.
+     * goes to a side or to the top of the screen, so a window dropped there can still be reached.
      *
      * @param helpWidth the width of the line of help
      * @param widths    the width of each button; they go on in a second row when the screen is too narrow
@@ -46,10 +48,17 @@ record WindowStrip(HudBox box, List<HudBox> buttons) {
         }
         int width = widest + 2 * PAD;
         int height = 2 * PAD + HELP + top + UiButton.SIZE;
-        int x = HudSpots.onScreen((screen.width() - width) / 2, screen.width(), width);
-        HudBox low = new HudBox(x, HudSpots.onScreen(screen.height() - ABOVE_HOTBAR - height, screen.height(), height), width, height);
-        HudBox high = new HudBox(x, 2, width, height);
-        HudBox box = !coversAny(low, bars) || coversAny(high, bars) ? low : high;
+        HudBox box = null;
+        for (int wantedY : new int[] {screen.height() - ABOVE_HOTBAR - height, EDGE}) {
+            for (int wantedX : new int[] {(screen.width() - width) / 2, EDGE, screen.width() - EDGE - width}) {
+                HudBox place = new HudBox(HudSpots.onScreen(wantedX, screen.width(), width),
+                    HudSpots.onScreen(wantedY, screen.height(), height), width, height);
+                // The usual place, unless another one is free of title bars and it is not.
+                if (box == null || coversAny(box, bars) && !coversAny(place, bars)) {
+                    box = place;
+                }
+            }
+        }
         List<HudBox> buttons = new ArrayList<>();
         for (int i = 0; i < corners.size(); i++) {
             buttons.add(new HudBox(box.x() + PAD + corners.get(i)[0], box.y() + PAD + HELP + corners.get(i)[1],

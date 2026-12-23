@@ -30,6 +30,7 @@ public final class WindowsScreen extends Screen {
     private List<Entry> entries = List.of();
     private WindowStrip strip;
     private final WheelSteps wheel = new WheelSteps();
+    private final HeldKey heldKey = new HeldKey();
 
     /** The window being dragged, where on it the mouse took hold, and whether it has moved far enough yet. */
     private UiElement dragged;
@@ -175,7 +176,7 @@ public final class WindowsScreen extends Screen {
         WindowFrame window = this.shown(element);
         WindowButton pressed = window.buttonAt(mouseX, mouseY);
         if (pressed != null) {
-            pressed.press(element.id());
+            element.press(pressed, this.screen());
         } else if (window.bar().contains(mouseX, mouseY)) {
             this.dragged = element;
             this.moving = false;
@@ -215,8 +216,7 @@ public final class WindowsScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         UiElement element = this.dragged == null ? this.windowAt(mouseX, mouseY) : null;
-        // A title bar keeps its size, so on a minimized window the wheel would change something unseen.
-        if (element == null || HudPositions.isMinimized(element.id())) {
+        if (element == null || element.isMinimized()) {
             this.wheel.forget();
             return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
         }
@@ -234,6 +234,9 @@ public final class WindowsScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (this.heldKey.repeats(keyCode)) {
+            return true;
+        }
         // The key that opens this screen also closes it. Escape is handled by Screen itself.
         if (UiKeys.WINDOWS.matches(keyCode, scanCode)) {
             this.onClose();
@@ -244,6 +247,12 @@ public final class WindowsScreen extends Screen {
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+        this.heldKey.released(keyCode);
+        return super.keyReleased(keyCode, scanCode, modifiers);
     }
 
     /** Runs every game tick. The windows come and go with debug mode. */

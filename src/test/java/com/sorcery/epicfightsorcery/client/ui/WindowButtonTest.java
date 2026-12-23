@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-/** What the buttons of a window change, in memory only: {@code press} would also write the file. */
+/** What the buttons of a window change, in memory only: {@code UiElement.press} would also write the file. */
 class WindowButtonTest {
 
     private static final String ID = "window_test";
@@ -30,6 +30,37 @@ class WindowButtonTest {
         assertTrue(HudPositions.isShort(ID), "it opens again as it was");
         assertTrue(WindowButton.VIEW.enabled(ID));
         assertEquals(UiIcon.UNFOLD, WindowButton.VIEW.icon(ID));
+    }
+
+    @Test
+    void theTitleBarOfAMovedWindowStaysWhereItIsWhenTheWindowIsMinimizedAndOpened() {
+        UiSize screen = new UiSize(640, 360);
+        UiSize open = new UiSize(200, 218);
+        UiSize bar = new UiSize(200, 10);
+        // Every height, also the ones where the window's middle is in the lower half.
+        for (int top = 0; top <= 360 - open.height(); top += 7) {
+            HudPositions.moveTo(ID, 30, top, 640, 360, open.width(), open.height());
+            HudBox start = at(screen, open);
+            HudPositions.keepTop(ID, start, at(screen, bar), screen);
+            assertEquals(top, at(screen, bar).y(), "minimized");
+            HudPositions.keepTop(ID, at(screen, bar), at(screen, open), screen);
+            assertEquals(start, at(screen, open), "opened again");
+        }
+        // A bar left at the very bottom opens as far down as the whole window fits.
+        HudPositions.moveTo(ID, 30, 350, 640, 360, bar.width(), bar.height());
+        HudPositions.keepTop(ID, at(screen, bar), at(screen, open), screen);
+        assertEquals(360 - open.height(), at(screen, open).y());
+    }
+
+    @Test
+    void aWindowAtItsUsualPlaceDoesNotCountAsMoved() {
+        HudPositions.keepTop(ID, new HudBox(0, 300, 50, 50), new HudBox(0, 340, 50, 10), new UiSize(640, 360));
+        assertFalse(HudPositions.isMoved(ID));
+    }
+
+    private static HudBox at(UiSize screen, UiSize size) {
+        return new HudBox(HudPositions.x(ID, 0, screen.width(), size.width()), HudPositions.y(ID, 0, screen.height(), size.height()),
+            size.width(), size.height());
     }
 
     @Test

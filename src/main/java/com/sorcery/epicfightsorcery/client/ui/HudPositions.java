@@ -18,8 +18,8 @@ import org.slf4j.Logger;
  * <p>
  * A part asks here for its place and names the place it has when nobody moved it, and likewise
  * for its size; it also asks whether it is hidden. An element made with {@link UiBuilder} never
- * calls this class: {@link UiElement} does it for all of them. {@link ArrangeScreen} writes all of
- * these, for every player and not only in debug mode (the author's request of 2026-12-22: a
+ * calls this class: {@link UiElement} does it for all of them. {@link ArrangeScreen} and, for the
+ * windows of the test UI, {@link WindowsScreen} write all of these, the first for every player and not only in debug mode (the author's request of 2026-12-22: a
  * player has to be able to move a part another mod lies on). They are kept in the file
  * {@code config/epicfight_sorcery-hud-places.txt} on the player's own computer, so they are the
  * same in every world and on every server, and still there when the game is started again.
@@ -74,6 +74,21 @@ public final class HudPositions {
     /** Puts a part's top left corner at these pixels, pulled back onto the screen if needed. Not written to the file yet. */
     public static void moveTo(String id, int left, int top, int screenWidth, int screenHeight, int partWidth, int partHeight) {
         spots().put(id, HudSpots.fromPixels(left, top, screenWidth, screenHeight, partWidth, partHeight));
+    }
+
+    /**
+     * Keeps the top edge of a moved part where it was after its height changed, so a window's
+     * title bar stays under the mouse. Without this a part near the bottom of the screen would
+     * keep its lower edge, and minimizing it would throw the title bar down there. A part at its
+     * usual place needs nothing. Not written to the file yet.
+     *
+     * @param before where the part was
+     * @param after  where it is now
+     */
+    static void keepTop(String id, HudBox before, HudBox after, UiSize screen) {
+        if (isMoved(id) && before.y() != after.y()) {
+            moveTo(id, after.x(), before.y(), screen.width(), screen.height(), after.width(), after.height());
+        }
     }
 
     /**

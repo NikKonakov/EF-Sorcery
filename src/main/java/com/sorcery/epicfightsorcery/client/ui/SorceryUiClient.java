@@ -58,7 +58,8 @@ public final class SorceryUiClient {
                 minecraft.setScreen(new ArrangeScreen());
             }
         }
-        while (UiKeys.WINDOWS.consumeClick()) {
+        // A key that is not registered still counts its presses, so the released mod must not look at it.
+        while (!FMLEnvironment.production && UiKeys.WINDOWS.consumeClick()) {
             if (minecraft.screen != null || minecraft.player == null) {
                 continue;
             }

@@ -27,8 +27,8 @@ public final class UiKeys {
      * Frees the mouse for the buttons on the windows of the test UI, and takes it back
      * ({@link WindowsScreen}).
      * <p>
-     * Default: F8, next to F7, and unused like it (docs/checks.md, section 2). It is registered
-     * only in the development run, the only place where there are such windows.
+     * Default: F8, next to F7, and unused like it (docs/checks.md, section 2). It is registered,
+     * and asked, only in the development run, the only place where there are such windows.
      */
     public static final KeyMapping WINDOWS = new KeyMapping(
             "key.epicfight_sorcery.windows",

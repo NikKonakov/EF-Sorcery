@@ -45,6 +45,11 @@ public final class UiElement {
         return this.made.window;
     }
 
+    /** True while only its title bar is seen. A title bar keeps its size, so the wheel over it would change something unseen. */
+    boolean isMinimized() {
+        return this.made.window && HudPositions.isMinimized(this.id());
+    }
+
     public boolean isTestPart() {
         return this.made.testPart;
     }
@@ -103,7 +108,7 @@ public final class UiElement {
     WindowFrame window(UiSize screen) {
         HudBox box = this.made.window ? this.box(screen) : null;
         return box == null ? null
-            : new WindowFrame(box, barScale(), HudPositions.isMinimized(this.id()), this.windowButtons());
+            : new WindowFrame(box, barScale(), this.isMinimized(), this.windowButtons());
     }
 
     /** Where it is and how large, or null while it has nothing to draw on this screen. */
@@ -118,7 +123,7 @@ public final class UiElement {
         UiSize drawn = fit.drawn();
         if (this.made.window) {
             drawn = WindowFrame.outer(drawn, barScale(), Minecraft.getInstance().font.width(this.name()),
-                this.windowButtons().size(), HudPositions.isMinimized(this.id()));
+                this.windowButtons().size(), this.isMinimized());
         }
         UiPlace.Corner usual = this.made.usualPlace.on(screen, drawn);
         // The player's place wins over the usual one, and neither is ever off the screen.
@@ -157,6 +162,20 @@ public final class UiElement {
             // Written at once: a game window closed with a screen open must not lose it.
             HudPositions.save();
         }
+    }
+
+    /** Presses a button of its window, and saves what it changed: a game closed right after must not lose it. */
+    void press(WindowButton button, UiSize screen) {
+        if (!button.enabled(this.id())) {
+            return;
+        }
+        HudBox before = this.box(screen);
+        button.change(this.id());
+        HudBox after = this.box(screen);
+        if (before != null && after != null) {
+            HudPositions.keepTop(this.id(), before, after, screen);
+        }
+        HudPositions.save();
     }
 
     private float inLimits(float size) {

@@ -33,8 +33,9 @@ record WindowFrame(HudBox box, float scale, boolean minimized, List<WindowButton
     static final List<WindowButton> WITHOUT_VIEW = List.of(WindowButton.MINIMIZE, WindowButton.HIDE);
 
     /**
-     * The size the bar is drawn at: about half of Minecraft's own letters, and always a whole
-     * number of screen pixels, which keeps the letters even.
+     * The size the bar is drawn at: about half of Minecraft's own letters where the "GUI
+     * Scale" is 4 or more, and larger below that. Always a whole number of screen pixels, which
+     * keeps the letters even.
      *
      * @param guiScale the "GUI Scale" in use: screen pixels per GUI pixel
      */

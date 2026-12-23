@@ -3,7 +3,6 @@ package com.sorcery.epicfightsorcery.client.ui;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.navigation.CommonInputs;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -34,8 +33,6 @@ public final class ArrangeScreen extends Screen {
     private static final int CALM_TICKS = 10;
     /** Tunes how far the mouse has to move with the button held before a press counts as dragging, in GUI pixels. */
     private static final double DRAG_START = 2.0;
-
-    private static final int NO_KEY = -1;
 
     static final int RESET_ALL_WIDTH = 120;
     static final int DONE_WIDTH = 80;
@@ -83,8 +80,7 @@ public final class ArrangeScreen extends Screen {
     private boolean moving;
     /** What the wheel is turned over is an element's id, or "" for the list. */
     private final WheelSteps wheel = new WheelSteps();
-    /** Enter or Space while it is held down. */
-    private int heldKey = NO_KEY;
+    private final HeldKey heldKey = new HeldKey();
 
     public ArrangeScreen() {
         super(Component.translatable("ui.epicfight_sorcery.arrange.title"));
@@ -134,8 +130,8 @@ public final class ArrangeScreen extends Screen {
                 HudPositions.save();
             }));
         // The same buttons as on the window's own title bar.
-        UiButton minimize = element.isWindow() ? this.windowButton(WindowButton.MINIMIZE, id) : null;
-        UiButton view = element.hasShortView() ? this.windowButton(WindowButton.VIEW, id) : null;
+        UiButton minimize = element.isWindow() ? this.windowButton(WindowButton.MINIMIZE, element) : null;
+        UiButton view = element.hasShortView() ? this.windowButton(WindowButton.VIEW, element) : null;
         UiButton reset = this.addRenderableWidget(UiButton.icon(() -> UiIcon.RESET,
             () -> Component.translatable("ui.epicfight_sorcery.arrange.reset"),
             () -> HudPositions.isChanged(id), () -> {
@@ -145,9 +141,10 @@ public final class ArrangeScreen extends Screen {
         return new Row(element, smaller, larger, eye, minimize, view, reset);
     }
 
-    private UiButton windowButton(WindowButton button, String id) {
+    private UiButton windowButton(WindowButton button, UiElement element) {
+        String id = element.id();
         return this.addRenderableWidget(UiButton.icon(() -> button.icon(id), () -> button.hint(id),
-            () -> button.enabled(id), () -> button.press(id)));
+            () -> button.enabled(id), () -> element.press(button, this.screen())));
     }
 
     private void setFolded(boolean nowFolded) {
@@ -521,7 +518,7 @@ public final class ArrangeScreen extends Screen {
         int steps = this.wheel.add(overList ? "" : element.id(), scrollY);
         if (overList) {
             this.firstRow = ArrangeLayout.firstRow(this.firstRow - steps, this.rows.size(), this.layout.rows());
-        } else {
+        } else if (!element.isMinimized()) {
             for (int i = 0; i < Math.abs(steps); i++) {
                 element.changeSize(this.screen(), steps > 0);
             }
@@ -540,13 +537,9 @@ public final class ArrangeScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        // A key held down arrives again and again. Enter and Space count once until they are
-        // let go, or holding one on "Reset all" would confirm it too.
-        if (CommonInputs.selected(keyCode)) {
-            if (this.heldKey == keyCode) {
-                return true;
-            }
-            this.heldKey = keyCode;
+        // Or holding Enter on "Reset all" would confirm it too.
+        if (this.heldKey.repeats(keyCode)) {
+            return true;
         }
         // From here straight to the free mouse for the windows of the test UI.
         if (UiKeys.WINDOWS.matches(keyCode, scanCode) && !WindowsScreen.windows().isEmpty()) {
@@ -563,9 +556,7 @@ public final class ArrangeScreen extends Screen {
 
     @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == this.heldKey) {
-            this.heldKey = NO_KEY;
-        }
+        this.heldKey.released(keyCode);
         return super.keyReleased(keyCode, scanCode, modifiers);
     }
 

@@ -46,8 +46,22 @@ class WindowStripTest {
         HudBox bar = new HudBox(usual.box().x() - 20, usual.box().y() + 5, 60, 7);
         WindowStrip aside = WindowStrip.of(screen, HELP, List.of(80, 80), List.of(bar));
         assertFalse(aside.box().overlaps(bar));
-        assertEquals(usual.box().x(), aside.box().x());
-        // A bar at the top too: then it stays where it usually is.
-        assertEquals(usual, WindowStrip.of(screen, HELP, List.of(80, 80), List.of(bar, new HudBox(300, 4, 60, 7))));
+        assertEquals(usual.box().y(), aside.box().y(), "a side is nearer than the top");
+        // A bar at the side too, and one at the top: there is still a place that covers none of them.
+        List<HudBox> three = List.of(bar, new HudBox(4, 280, 90, 7), new HudBox(300, 4, 60, 7));
+        for (HudBox any : three) {
+            assertFalse(WindowStrip.of(screen, HELP, List.of(80, 80), three).box().overlaps(any));
+        }
+        // Bars in every place: it stays where it usually is.
+        assertEquals(usual, WindowStrip.of(screen, HELP, List.of(80, 80), List.of(new HudBox(0, 280, 640, 7), new HudBox(0, 4, 640, 7))));
+    }
+
+    /** The case a critic found in the 854x480 window of the development run: panel at its place, log dropped in the middle. */
+    @Test
+    void inTheSmallWindowTheStripLeavesTheLogsTitleFree() {
+        HudBox log = new HudBox(101, 161, 163, 14);
+        HudBox panel = new HudBox(284, 4, 139, 14);
+        HudBox strip = WindowStrip.of(new UiSize(427, 240), HELP, List.of(100, 110), List.of(log, panel)).box();
+        assertFalse(strip.overlaps(log) || strip.overlaps(panel));
     }
 }

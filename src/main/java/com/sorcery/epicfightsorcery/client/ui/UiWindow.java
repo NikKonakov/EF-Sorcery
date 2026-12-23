@@ -25,7 +25,8 @@ final class UiWindow {
         // Everything below is drawn from the window's own top left corner, in bar pixels.
         graphics.pose().translate((float) frame.box().x(), (float) frame.box().y(), 0.0F);
         graphics.pose().scale(frame.scale(), frame.scale(), 1.0F);
-        UiTheme.pane(graphics, width, frame.heightInBar(), WindowFrame.BAR, live);
+        // Rounding can make a minimized window a pixel higher than the bar: then the bar fills it.
+        UiTheme.pane(graphics, width, frame.heightInBar(), frame.minimized() ? frame.heightInBar() : WindowFrame.BAR, live);
         int textTop = (WindowFrame.BAR - 8) / 2 + 1;
         graphics.drawString(font, title, WindowFrame.PAD, textTop, live ? UiTheme.GOLD : UiTheme.TEXT, false);
         for (int i = 0; i < frame.buttons().size(); i++) {

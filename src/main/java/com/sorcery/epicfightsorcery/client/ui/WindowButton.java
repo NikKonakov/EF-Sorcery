@@ -6,7 +6,7 @@ import net.minecraft.network.chat.Component;
  * The buttons on a window's title bar, as on a window of Windows (the author's request of
  * 2026-12-22). What each does is written here once: the title bar and the list on F7
  * ({@link ArrangeScreen}) press the same button, so both always show the same state. The state
- * itself is in {@link HudPositions} and is saved with every press.
+ * itself is in {@link HudPositions}; {@link UiElement#press} presses a button and saves it.
  * <p>
  * A button's sign and words say what pressing it does, not how the window is now.
  */
@@ -83,13 +83,5 @@ enum WindowButton {
 
     Component hint(String id) {
         return Component.translatable("ui.epicfight_sorcery.window." + this.words(id));
-    }
-
-    /** Does it and saves it: a game closed right after must not lose it. */
-    void press(String id) {
-        if (this.enabled(id)) {
-            this.change(id);
-            HudPositions.save();
-        }
     }
 }
