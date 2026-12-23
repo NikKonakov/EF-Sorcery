@@ -168,4 +168,20 @@ class ArrangeLayoutTest {
         assertFalse(folded.contains(folded.x() + 20.0, below));
         assertEquals(-1, folded.rowAt(folded.x() + 20.0, below));
     }
+
+    @Test
+    void theFoldedListLeavesALookInTheMiddleAndItsArrowsFree() {
+        // The arcs of the energy display stand round the crosshair, where the list has its usual place.
+        for (int[] size : new int[][] {{320, 240}, {427, 240}, {480, 270}, {640, 360}, {960, 540}}) {
+            UiSize screen = new UiSize(size[0], size[1]);
+            HudBox arcs = new HudBox(screen.width() / 2 - 46, screen.height() / 2 - 22, 92, 44);
+            HudBox arrows = LookStrip.of(arcs, arcs.y(), 90, screen).arrows();
+            HudBox taken = arcs.around(arrows);
+            assertTrue(taken.y() == arrows.y() && taken.y() + taken.height() == arcs.y() + arcs.height());
+            int top = ArrangeLayout.titleBeside(taken, screen.height());
+            ArrangeLayout list = ArrangeLayout.of(screen.width(), screen.height(), null, top, 4, true);
+            assertFalse(list.covers(arcs), "the look at " + screen);
+            assertFalse(list.covers(arrows), "its arrows at " + screen);
+        }
+    }
 }

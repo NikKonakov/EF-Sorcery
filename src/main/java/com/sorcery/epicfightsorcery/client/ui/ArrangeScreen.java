@@ -123,6 +123,12 @@ public final class ArrangeScreen extends Screen {
             () -> this.resetTicksLeft <= RESET_TICKS - CALM_TICKS || this.resetTicksLeft == 0, this::pressResetAll));
         this.done = this.addRenderableWidget(UiButton.text(DONE_WIDTH, () -> Component.translatable("gui.done"), () -> true, this::onClose));
         this.placeButtons();
+        // The arrows are the only way to another look, so the list does not open on them.
+        for (Row row : this.rows) {
+            if (row.element().hasLooks() && !HudPositions.isHidden(row.element().id())) {
+                this.stepAsideFor(row.element());
+            }
+        }
     }
 
     private Row row(UiElement element) {
@@ -170,12 +176,14 @@ public final class ArrangeScreen extends Screen {
                 this.heldStrip = this.lookStrip(element);
                 this.heldStripOf = element.id();
                 element.changeLook(toTheRight);
+                // A look may stand in the middle of the screen, where the list is.
+                this.stepAsideFor(element);
             }));
     }
 
     /**
      * Where an element's arrows are, or null when there are none to press: it has one look only,
-     * nothing is drawn of it, something is being dragged, or the list lies there.
+     * nothing is drawn of it, something is being dragged, or the player opened the list over them.
      */
     private LookStrip lookStrip(UiElement element) {
         if (!element.hasLooks() || this.dragging != null || this.draggingList || HudPositions.isHidden(element.id())) {
@@ -184,6 +192,12 @@ public final class ArrangeScreen extends Screen {
         if (element.id().equals(this.heldStripOf)) {
             return this.heldStrip;
         }
+        LookStrip strip = this.stripBeside(element);
+        return strip == null || this.layout.covers(strip.arrows()) ? null : strip;
+    }
+
+    /** Where the arrows of an element with looks belong, whatever lies there. Null when nothing is drawn of it. */
+    private LookStrip stripBeside(UiElement element) {
         HudBox box = element.box(this.screen());
         if (box == null) {
             return null;
@@ -193,8 +207,7 @@ public final class ArrangeScreen extends Screen {
         for (int look = 0; look < element.lookCount(); look++) {
             textWidth = Math.max(textWidth, this.font.width(this.lookText(element, look)));
         }
-        LookStrip strip = LookStrip.of(box, element.topOfLooks(this.screen(), box), textWidth, this.screen());
-        return this.layout.covers(strip.arrows()) ? null : strip;
+        return LookStrip.of(box, element.topOfLooks(this.screen(), box), textWidth, this.screen());
     }
 
     /** The look's name and its place in the row, "Round window 1/4". */
@@ -574,7 +587,11 @@ public final class ArrangeScreen extends Screen {
             this.draggingList = false;
             if (this.dragging != null) {
                 if (this.moving) {
-                    this.stepAsideFor(this.dragging);
+                    for (Row row : this.rows) {
+                        if (row.element().id().equals(this.dragging)) {
+                            this.stepAsideFor(row.element());
+                        }
+                    }
                 }
                 this.dragging = null;
                 // Written at once, not only when the screen closes: a game window closed with
@@ -585,20 +602,31 @@ public final class ArrangeScreen extends Screen {
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
-    /** The list comes back after a drag. Where it would cover the element that was just dropped, it folds up beside it. */
-    private void stepAsideFor(String id) {
-        for (Row row : this.rows) {
-            HudBox box = row.element().id().equals(id) ? row.element().box(this.screen()) : null;
-            if (box != null && this.layout.covers(box)) {
-                // Without the calm time: the mouse is on the element, which the player may take again at once.
-                this.folded = true;
-                this.placeButtons();
-                if (this.layout.covers(box)) {
-                    this.listX = this.layout.x();
-                    this.listY = ArrangeLayout.titleBeside(box, this.height);
-                }
+    /**
+     * The list comes back after a drag, or an element has another look now. Where the list would
+     * cover the element or its arrows, it folds up beside them.
+     */
+    private void stepAsideFor(UiElement element) {
+        if (this.covers(element)) {
+            // Without the calm time: the mouse is on the element, which the player may take again at once.
+            this.folded = true;
+            this.placeButtons();
+            if (this.covers(element)) {
+                this.listX = this.layout.x();
+                this.listY = ArrangeLayout.titleBeside(this.withArrows(element), this.height);
             }
         }
+    }
+
+    private boolean covers(UiElement element) {
+        HudBox taken = this.withArrows(element);
+        return taken != null && this.layout.covers(taken);
+    }
+
+    /** What an element takes of the screen: itself, and its two arrows when it has looks. Null when nothing is drawn of it. */
+    private HudBox withArrows(UiElement element) {
+        HudBox box = element.box(this.screen());
+        return box == null || !element.hasLooks() ? box : box.around(this.stripBeside(element).arrows());
     }
 
     /**

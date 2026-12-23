@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.client.hud;
 
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.client.ui.ArrangeScreen;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.SorceryView;
@@ -9,6 +10,8 @@ import java.lang.ref.WeakReference;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 /**
  * Everything a look of the energy display can show, read once for a frame. A look draws from
@@ -22,9 +25,12 @@ import net.minecraft.client.player.LocalPlayer;
  * @param motion   whether the Focus is being charged or was just spent
  * @param millis   the time, for everything that moves
  * @param calm     the player turned lightning flashes off: no white flash of a blow and no glint on a full Focus
+ * @param chargePrice the cursed energy that charges an empty Focus to full; 0 while the config is not there yet
+ * @param awake    the player is in Epic Fight's battle mode, or is arranging the interface: a look that
+ *                 rests outside a fight shows itself now
  */
 public record EnergyStatus(float energy, float capacity, float reserve, float focus, FocusBlows blows,
-                           EnergyMotion.Now motion, long millis, boolean calm) {
+                           EnergyMotion.Now motion, long millis, boolean calm, float chargePrice, boolean awake) {
 
     private static final EnergyMotion MOTION = new EnergyMotion();
     /** Whose Focus {@link #MOTION} has seen. After a respawn or in another world it is a new object. */
@@ -51,7 +57,14 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
             configReady ? blows(player, view) : FocusBlows.NONE,
             MOTION.update(view.focus(), millis),
             millis,
-            minecraft.options.hideLightningFlash().get());
+            minecraft.options.hideLightningFlash().get(),
+            configReady ? SorceryConfig.FOCUS_CE_COST_FULL.get().floatValue() : 0.0F,
+            minecraft.screen instanceof ArrangeScreen || inBattleMode(player));
+    }
+
+    private static boolean inBattleMode(LocalPlayer player) {
+        PlayerPatch<?> patch = EpicFightCapabilities.getEntityPatch(player, PlayerPatch.class);
+        return patch != null && patch.isEpicFightMode();
     }
 
     private static FocusBlows blows(LocalPlayer player, SorceryView view) {

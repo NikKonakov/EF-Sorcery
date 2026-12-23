@@ -21,7 +21,8 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
  * <p>
  * It is one element of the interface with several looks, and the player switches them on the F7
  * screen. This class declares them and draws the plain one: two labelled bars, "CE 57/100" and
- * "Focus 85%", made of rectangles and the game's own letters. The gates are in {@link GateLooks}.
+ * "Focus 85%", made of rectangles and the game's own letters. The gates are in {@link GateLooks},
+ * the round looks in {@link RoundLooks}.
  * <p>
  * The client only draws. What a look shows comes from {@link EnergyStatus}.
  */
@@ -66,6 +67,12 @@ public final class CeHud {
                 screen -> GateLooks.sizeFor(room(screen), GateLooks.WIDE_SMALLEST, GateLooks.WIDE_LARGEST), GateLooks::drawWide)
             .look("gate_low", "ui.epicfight_sorcery.bars.look.gate_low",
                 screen -> GateLooks.lowSizeFor(room(screen)), GateLooks::drawLow)
+            .look("ring_fire", "ui.epicfight_sorcery.bars.look.ring_fire", screen -> RoundLooks.RING, CeHud::ringPlace, RoundLooks::drawFire)
+            .look("ring_fire_number", "ui.epicfight_sorcery.bars.look.ring_fire_number",
+                screen -> RoundLooks.RING, CeHud::ringPlace, RoundLooks::drawFireWithNumber)
+            .look("ring_fist", "ui.epicfight_sorcery.bars.look.ring_fist", screen -> RoundLooks.RING, CeHud::ringPlace, RoundLooks::drawFist)
+            // This one stands round the crosshair.
+            .look("arcs", "ui.epicfight_sorcery.bars.look.arcs", screen -> RoundLooks.ARCS, UiPlace.middle(0.5F), RoundLooks::drawArcs)
             .look("plain", "ui.epicfight_sorcery.bars.look.plain", CeHud::plainSize, CeHud::drawPlain)
             // Every look keeps its right and bottom edges next to the hotbar, whatever its size.
             .place((screen, element) -> new UiPlace.Corner(
@@ -80,6 +87,10 @@ public final class CeHud {
         LocalPlayer player = Minecraft.getInstance().player;
         // A spectator has no hotbar to stand next to.
         return !player.isSpectator() && SorceryPlayers.view(player).isSorcerer();
+    }
+
+    private static UiPlace.Corner ringPlace(UiSize screen, UiSize ring) {
+        return RoundLooks.ringPlace(screen, ring, offhandSlotOnLeft());
     }
 
     /**
