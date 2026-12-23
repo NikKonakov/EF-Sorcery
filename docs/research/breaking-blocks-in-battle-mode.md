@@ -80,7 +80,7 @@ Looked at and not taken:
 |---|---|
 | A mob stands in front of the block | Hits: the crosshair is on the mob |
 | A tap on a block | One stroke of digging, as in the plain game. No punch |
-| During a combo, a dodge or a stagger | Epic Fight's own answer: a weapon hits, also when the crosshair slid onto the ground |
+| During a combo, a dodge or a stagger, and 0.8 seconds after it | Epic Fight's own answer: a weapon hits, also when the crosshair slid onto the ground |
 | While guarding or holding a skill | Epic Fight's own answer: a weapon hits |
 | Locked on a mob | Hits |
 | Focus is charging | Follows the crosshair like any other click |
@@ -88,9 +88,10 @@ Looked at and not taken:
 | Creative mode | Breaks at once. A sword breaks nothing in creative, so it hits |
 | The weapon's special move (hold the left button) | Needs the crosshair off blocks, unless locked on or in the middle of a combo |
 
-Two things to know when testing:
+Three things to know when testing:
 
 - **The first click of a fight:** with the crosshair on the ground next to a mob it digs.
+- **After the last hit:** wait a second, then dig. The 0.8 seconds (16 ticks) are how long Epic Fight itself lets a combo go on.
 - **Bare hands and tools:** Epic Fight's own answer for them is "dig" on every block, also in the middle of a combo. A fist combo whose crosshair slides onto the ground digs with the switch on or off. The switch only turns hits into digging, never the other way.
 
 ## 5. What nobody has seen yet

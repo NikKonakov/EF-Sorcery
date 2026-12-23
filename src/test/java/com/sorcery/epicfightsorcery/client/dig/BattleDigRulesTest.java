@@ -29,6 +29,13 @@ class BattleDigRulesTest {
     }
 
     @Test
+    void aComboGoesOnForAsLongAsEpicFightWouldContinueIt() {
+        assertTrue(BattleDigRules.comboCanGoOn(0));
+        assertTrue(BattleDigRules.comboCanGoOn(16));
+        assertFalse(BattleDigRules.comboCanGoOn(17));
+    }
+
+    @Test
     void outsideBattleModeTheSwitchDoesNothing() {
         assertFalse(BattleDigRules.digs(false, false, false, true));
     }

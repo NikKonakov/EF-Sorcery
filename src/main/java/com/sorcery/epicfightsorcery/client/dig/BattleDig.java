@@ -53,8 +53,14 @@ public final class BattleDig {
 
     /** The switch. It belongs to this game client, not to a world or a player. */
     private static boolean on;
+    /** Client ticks since the player last did something of the fight. Counted only while the switch is on. */
+    private static int restTicks;
 
     public BattleDig() {
+        if (!SorceryCommand.debugIsRegistered()) {
+            // A built jar: no command, and nothing that listens for a switch nobody can turn on.
+            return;
+        }
         NeoForge.EVENT_BUS.addListener(BattleDig::registerCommand);
         // LOWEST and "true": after Epic Fight's own listener, and also when that one cancelled the click.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true,
@@ -73,9 +79,13 @@ public final class BattleDig {
         return BattleDigRules.digs(
             patch.isEpicFightMode(),
             EpicFightCameraAPI.getInstance().isLockingOnTarget(),
-            // "Inaction" is Epic Fight's word for "an action clip has the body": hits, dodges, staggers.
-            patch.getEntityState().inaction() || patch.isHoldingAny(),
+            isActing(patch) || BattleDigRules.comboCanGoOn(restTicks),
             isOnABreakableBlock(patch.getOriginal()));
+    }
+
+    private static boolean isActing(LocalPlayerPatch patch) {
+        // "Inaction" is Epic Fight's word for "an action clip has the body": hits, dodges, staggers.
+        return patch.getEntityState().inaction() || patch.isHoldingAny();
     }
 
     /**
@@ -102,7 +112,8 @@ public final class BattleDig {
 
     /**
      * The game asks before every click and while the button is held on a block. Epic Fight says
-     * "no" for a sword on stone; when the switch says "dig", that "no" is taken back.
+     * "no" for a sword on stone; when the switch says "dig", that "no" is taken back. The event does
+     * not say who cancelled it, so another client mod's "no" would be taken back too.
      */
     private static void letTheDigThrough(InputEvent.InteractionKeyMappingTriggered event) {
         if (!on || !event.isAttack() || !event.isCanceled()) {
@@ -116,13 +127,18 @@ public final class BattleDig {
     }
 
     /**
-     * Letting the button go always ends the dig. The plain game does this itself, but Epic Fight
+     * Counts the rest since the last action, and ends a dig when the button is let go. The plain game does this itself, but Epic Fight
      * switches that code off while the answer is "hit": a button let go with a mob in front of the
      * block would leave the cracks on it, and the right button dead, until the next look at a block.
      */
     private static void onClientTick(ClientTickEvent.Post event) {
+        LocalPlayerPatch patch = on ? EpicFightCapabilities.getCachedLocalPlayerPatch() : null;
+        if (patch == null) {
+            return;
+        }
+        restTicks = isActing(patch) ? 0 : restTicks + 1;
         Minecraft minecraft = Minecraft.getInstance();
-        if (on && minecraft.player != null && minecraft.gameMode != null && minecraft.gameMode.isDestroying()
+        if (minecraft.gameMode != null && minecraft.gameMode.isDestroying()
                 && !InputManager.isActionActive(MinecraftInputAction.ATTACK_DESTROY)) {
             minecraft.gameMode.stopDestroyBlock();
         }
@@ -134,9 +150,6 @@ public final class BattleDig {
      * {@code /sorcery debug} word still reaches the server (as in {@code client/SorceryConfigClient}).
      */
     private static void registerCommand(RegisterClientCommandsEvent event) {
-        if (!SorceryCommand.debugIsRegistered()) {
-            return;
-        }
         event.getDispatcher().register(Commands.literal("sorcery")
             .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
             .then(Commands.literal("debug")
@@ -148,7 +161,7 @@ public final class BattleDig {
         on = !on;
         source.sendSuccess(() -> Component.literal(on
             ? "Breaking blocks in battle mode is on: with the crosshair on a block the left button digs, on a mob or in the air it hits. "
-                + "Locked on, during a hit and while guarding it always stays Epic Fight's. Type it again to switch it off."
+                + "Locked on, during a combo and while guarding Epic Fight decides. Type it again to switch it off."
             : "Breaking blocks in battle mode is off: Epic Fight decides again whether a click hits or digs."), false);
         return 1;
     }
