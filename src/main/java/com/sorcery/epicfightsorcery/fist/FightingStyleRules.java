@@ -9,11 +9,9 @@ import java.util.Optional;
  * <p>
  * A style is four things:
  * <ol>
- *   <li><b>Moves.</b> Each character style swaps one hit of the three-hit ground combo for the
- *       one clip the animation side has delivered for that character so far
- *       ({@link #swappedComboHit}). The other hits and the dash attack stay the Divergent
- *       Fist clips until the full movesets arrive. Stance, walk and run are the style's own
- *       ({@code SorceryFightingStyles.living}).</li>
+ *   <li><b>Moves.</b> Each style has its own four hits on the ground, its own attack out of a
+ *       sprint and its own attack in the air ({@code registry/SorceryStyleHits}), and its own
+ *       stance, walk and run ({@code SorceryFightingStyles.living}).</li>
  *   <li><b>Numbers.</b> Three multipliers from the config section {@code style}
  *       ({@link Modifiers}): how fast the fists swing, how hard a fist hit is, and how hard the
  *       technique's second impact is. They are what makes a style good at one thing and worse
@@ -30,15 +28,18 @@ import java.util.Optional;
 public final class FightingStyleRules {
     private FightingStyleRules() {}
 
-    /** Epic Fight's combo list starts with the ground hits; the Divergent Fist moveset has three. */
-    public static final int GROUND_COMBO_HITS = 3;
+    /**
+     * The ground combo of every style has four hits. No rule needs the number: they read a combo by
+     * position ({@link #finisherIndex}). The tests hold the styles to it.
+     */
+    public static final int GROUND_COMBO_HITS = 4;
 
     /**
      * The three multipliers of one style. 1 changes nothing. A value that is not a positive,
      * finite number (a broken config) counts as 1.
      *
      * @param attackSpeed  on the attack speed of the bare hands. Only clips that follow attack
-     *                     speed change; today those are the three Divergent Fist combo hits
+     *                     speed change: the hits of the ground combo, and the air attack by half
      * @param fistDamage   on the whole damage of a bare-fist hit: the fist, Reinforcement's bonus
      *                     and what a charged Focus adds
      * @param impactDamage on the damage of the technique's second impact
@@ -156,8 +157,8 @@ public final class FightingStyleRules {
      * The place of the last ground hit in a weapon's combo list, counted from 0, or -1 when the
      * list has no ground hit. Epic Fight reads the list by position: the last entry is the air
      * attack, the one before it the dash attack, everything earlier the ground combo. So this is
-     * the third entry from the end, whether a style has three ground hits (today) or four (the
-     * clips asked of the animation side on 2026-12-21).
+     * the third entry from the end, however long the ground combo is (three hits until
+     * 2026-12-23, four since).
      */
     public static int finisherIndex(int comboListSize) {
         return comboListSize >= 3 ? comboListSize - 3 : -1;
@@ -217,18 +218,18 @@ public final class FightingStyleRules {
     }
 
     /**
-     * The one speed rule (settled 2026-12-21, before the new clips of the styles arrive):
+     * The one speed rule (settled 2026-12-21, before the styles had clips of their own):
      * <b>every hit of the ground combo follows the attack speed of the bare hands.</b>
      * <p>
      * Why: a style has an attack-speed number. If one hit of its combo ignored it, a fast style
      * would stumble on that hit and a slow style would rush it, and the combo would lose the one
      * rhythm the author asked for. The dash attack and the air attack are single committed moves
-     * and are left as Epic Fight has them: its fist dash plays at a fixed speed, its fist air
-     * attack follows attack speed by half.
+     * and are treated as Epic Fight treats its own: its fist dash plays at a fixed speed, its fist
+     * air attack follows attack speed by half.
      * <p>
      * In Epic Fight's terms a ground hit is registered with {@code BASIS_ATTACK_SPEED} (the bare
      * hands' 4.0) and without a {@code PLAY_SPEED_MODIFIER} of its own. A GameTest holds every
-     * style's ground hits to this and names the stand-in clips that do not keep it yet.
+     * style's ground hits to this.
      */
     public static boolean followsAttackSpeed(HitSlot slot) {
         return slot == HitSlot.GROUND;
@@ -247,24 +248,5 @@ public final class FightingStyleRules {
             return true;
         }
         return hasBasisAttackSpeed && !hasOwnPlaySpeed;
-    }
-
-    /**
-     * Which hit of the ground combo a style replaces with its own clip, counted from 0, or -1
-     * for the default style, which replaces none. Each style takes a different hit, so the three
-     * can be told apart by watching one combo:
-     * <ul>
-     *   <li>Folding: the first hit, a long reach that opens the combo.</li>
-     *   <li>Step-in: the second hit, a short straight with a step forward.</li>
-     *   <li>Braced: the third hit, a wide swing that ends the combo.</li>
-     * </ul>
-     */
-    public static int swappedComboHit(FightingStyle style) {
-        return switch (style) {
-            case DIVERGENT -> -1;
-            case FOLDING -> 0;
-            case STEP_IN -> 1;
-            case BRACED -> 2;
-        };
     }
 }

@@ -23,7 +23,7 @@ public final class FightLogText {
     /** "auto_2" or "auto2" in a clip's name: the number of the hit in the combo. */
     private static final Pattern COMBO_HIT = Pattern.compile("auto_?(\\d+)");
     private static final Pattern DASH = Pattern.compile("(^|_)dash(_|$)");
-    private static final Pattern AIR = Pattern.compile("(^|_)air(_|$)");
+    private static final Pattern AIR = Pattern.compile("(^|_)air(_?slash)?(_|$)");
 
     /**
      * A name for an attack that a reader does not have to decode: "Punch 2" for

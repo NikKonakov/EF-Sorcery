@@ -1,6 +1,6 @@
 # Divergent Fist animations
 
-As of: 2026-12-23 (stance, walk and run of the four styles added; the rest is of 2026-12-14)
+As of: 2026-12-23 (the hits, stance, walk and run of the four styles added; the rest is of 2026-12-14)
 
 1. [Start here](#1-start-here): what changed, what to test
 2. [The clips](#2-the-clips): what each one is, with timings
@@ -25,16 +25,16 @@ Default next step: build, then play each clip with the command in section 4.
 
 ## 2. The clips
 
-**Seven attacks, two old stance clips, one early sketch, and since Dec 23 stance, walk and run of the four fighting styles. Red frames in the previews are the hit window.**
+**The old set: seven attacks, two stance clips and one early sketch, none of them in a moveset any more. The new set, since Dec 23: stance, walk, run and the ordinary hits of the four fighting styles. Red frames in the previews are the hit window.**
 
 In the previews the right side of the body is red and the left side is blue. The top row is the side view (forward is to the right), the bottom row is the front view. "moved" is how far the body has travelled forward, in blocks.
 
 | Clip | What it is | Length | Hit window | Hits with | Used by |
 |---|---|---|---|---|---|
-| `biped/combat/divergent_fist_auto_1` | Left jab | 0.42 s | 0.03 to 0.13 s | Left hand | Combo, hit 1 |
-| `biped/combat/divergent_fist_auto_2` | Right straight | 0.33 s | 0.08 to 0.20 s | Right hand | Combo, hit 2 |
-| `biped/combat/divergent_fist_auto_3` | Left finisher with a wind-up | 0.33 s | 0.17 to 0.28 s | Left hand | Combo, hit 3 |
-| `biped/combat/divergent_fist_dash` | Dash punch, travels about 6 blocks | 0.42 s | 0.17 to 0.34 s | Right hand, large box | Dash attack (CE Rush) |
+| `biped/combat/divergent_fist_auto_1` | Left jab | 0.42 s | 0.03 to 0.13 s | Left hand | Nothing since Dec 23; still plays by command |
+| `biped/combat/divergent_fist_auto_2` | Right straight | 0.33 s | 0.08 to 0.20 s | Right hand | Nothing since Dec 23; still plays by command |
+| `biped/combat/divergent_fist_auto_3` | Left finisher with a wind-up | 0.33 s | 0.17 to 0.28 s | Left hand | Nothing since Dec 23; still plays by command |
+| `biped/combat/divergent_fist_dash` | Dash punch, travels about 6 blocks | 0.42 s | 0.17 to 0.34 s | Right hand, large box | Nothing since Dec 23; still plays by command |
 | `biped/combat/divergent_fist_strong_strike` | Crouched right punch | 0.33 s | 0.09 to 0.20 s | Right hand | Not used yet |
 | `biped/skill/divergent_fist_heavy_punch_skill` | Step in, pull back, right haymaker | 1.45 s | 1.08 to 1.30 s | Right hand | Not used yet |
 | `biped/skill/divergent_fist_triple_kick_skill` | Jumping triple kick | 4.0 s | 0.73 to 0.85, 0.93 to 1.05, 1.23 to 1.38 s | Left leg | Not used yet |
@@ -64,7 +64,48 @@ In the previews the right side of the body is red and the left side is blue. The
 - **Size:** 20 to 60 keys per second, 53 to 143 KB a clip.
 - **Not in the clips:** sneaking, jumping, falling and swimming stay Epic Fight's.
 
-The air attack uses Epic Fight's own fist air attack, because there is no Divergent Fist air clip yet.
+### The ordinary hits of the four fighting styles
+
+**24 clips, six per style: four combo hits, the attack out of a sprint, the attack in the air. In the movesets since Dec 23 (`registry/SorceryStyleHits`). Nobody has seen them in game yet.** All are in `biped/combat/`; the file name is the style's prefix plus the ending in the table.
+
+![the 24 hits at contact](animations/styles_b_hits.png)
+
+| Clip | What it is | Length | Hit window | Next hit from | Hits with | Reach |
+|---|---|---:|---|---:|---|---:|
+| `divergent_fist_b_auto_1` | Plain 1: lead straight | 0.70 s | 0.170 to 0.260 s | 0.367 | Left fist | 1.9 |
+| `divergent_fist_b_auto_2` | Plain 2: rear straight to the body | 0.72 s | 0.150 to 0.255 s | 0.400 | Right fist | 2.0 |
+| `divergent_fist_b_auto_3` | Plain 3: lead hook | 0.68 s | 0.135 to 0.240 s | 0.383 | Left fist | 1.5 |
+| `divergent_fist_b_auto_4` | Plain 4: full step, rear straight | 0.82 s | 0.200 to 0.330 s | 0.383 | Right fist | 2.6 |
+| `divergent_fist_b_dash` | Plain sprint: brakes into a lead straight | 0.90 s | 0.270 to 0.390 s | 0.560 | Left fist | 4.0 |
+| `divergent_fist_b_air` | Plain air: a straight downward | 0.83 s | 0.275 to 0.370 s | 0.600 | Right fist | 2.2 |
+| `compact_b_auto_1` | Step-in 1: lunging straight | 0.60 s | 0.133 to 0.230 s | 0.317 | Left fist | 2.3 |
+| `compact_b_auto_2` | Step-in 2: cross | 0.63 s | 0.107 to 0.203 s | 0.300 | Right fist | 2.2 |
+| `compact_b_auto_3` | Step-in 3: hook across the ribs | 0.67 s | 0.127 to 0.223 s | 0.317 | Left fist | 1.8 |
+| `compact_b_auto_4` | Step-in 4: leaping uppercut | 0.78 s | 0.158 to 0.272 s | 0.350 | Right fist | 1.8 |
+| `compact_b_dash` | Step-in sprint: a bound with a straight | 1.03 s | 0.240 to 0.360 s | 0.600* | Right fist | 4.0 |
+| `compact_b_air` | Step-in air: a cross at the ground in front | 0.93 s | 0.275 to 0.370* s | 0.600* | Right fist | 2.0 |
+| `planted_b_auto_1` | Braced 1: body hook | 0.98 s | 0.350 to 0.440 s | 0.583 | Left fist | 2.0 |
+| `planted_b_auto_2` | Braced 2: wide sweep across the chest | 1.03 s | 0.267 to 0.357 s | 0.500 | Right fist | 2.0 |
+| `planted_b_auto_3` | Braced 3: rising forearm | 0.98 s | 0.300 to 0.400 s | 0.517 | Left fist | 1.9 |
+| `planted_b_auto_4` | Braced 4: a hop that falls into the fist | 1.28 s | 0.415 to 0.500 s | 0.750 | Right fist | 2.2 |
+| `planted_b_dash` | Braced sprint: a ram with the elbow | 0.92 s | 0.280 to 0.400* s | 0.600* | Left elbow | 3.1 |
+| `planted_b_air` | Braced air: a hammer with both fists | 0.93 s | 0.360 to 0.450* s | 0.650* | Both fists | 1.7 |
+| `loose_b_auto_1` | Folding 1: whipped left hand | 0.83 s | 0.230 to 0.310 s | 0.417 | Left fist | 1.6 |
+| `loose_b_auto_2` | Folding 2: backhand out of a turn | 0.97 s | 0.303 to 0.383 s | 0.483 | Right fist | 1.9 |
+| `loose_b_auto_3` | Folding 3: a sole that pushes him away | 1.03 s | 0.130 to 0.210 s | 0.533 | Right foot | 1.4 |
+| `loose_b_auto_4` | Folding 4: a long low lunge | 1.05 s | 0.390 to 0.490 s | 0.600 | Right fist | 3.3 |
+| `loose_b_dash` | Folding sprint: slips past the enemy and hits in passing | 0.95 s | 0.230 to 0.345 s | 0.500 | Left fist | 2.4 |
+| `loose_b_airslash` | Folding air: the heel comes over the top | 0.87 s | 0.250 to 0.360 s | 0.550 | Right foot | 1.7 |
+
+- **Times** are seconds on the clip's own timeline. They come from whoever drew the clip and were checked against the frame in which the fist or foot arrives. The seven with a star had no number; they were read off the path of the arm when the clips went in.
+- **Reach** is the farthest distance in blocks, from the player to a zombie standing straight in front, at which the hit still lands. The step in the clip is included. It is calculated from the clip, the box on the limb and the player's size, not measured in game. A hit also lands at every distance closer than that. For comparison, the old hits: 1.4, 1.4 and 1.9, the old dash 5.0.
+- **Next hit from** is also the pose the following clip begins with. A click that comes later starts from a pose further on, so the body has a little to blend.
+- **Speed:** the ground hits follow attack speed, the air hits by half, the sprint hits not at all.
+- **Pace:** with each style's own attack speed, one ground hit takes about 0.49 s for Plain (0.38 with the old clips), 0.36 for Step-in (0.40), 0.81 for Braced (0.65) and 0.61 for Folding (0.57).
+- **Up and down:** no clip moves the player up. Epic Fight switches that off for ground and sprint hits; for air hits `SorceryStyleHits.air` does.
+- **Foot:** Epic Fight's leg joint is the knee, so a fist box on it falls 0.3 blocks short of the foot. The two kicks have a box of their own.
+- **Folding's sprint hit** keeps its full way. Epic Fight normally stops an attacker in front of the target, and this swing reaches him only on the way past.
+- **Size:** 60 to 136 KB a clip.
 
 ### Previews
 
@@ -142,17 +183,17 @@ One file was not restored: `living/test.json`, an unused copy of the idle with a
    /epicfight animator play @s epicfight_sorcery:biped/combat/divergent_fist_auto_1
    ```
    Replace the last part with any clip id from the table in section 2.
-3. Check 2, the combo (about 5 minutes). Bare hands cannot use the moveset yet, so a test datapack gives it to a stick.
-   1. Copy the folder `tools/test-datapack/divergent_fist_stick` into `run/saves/<your world>/datapacks/`.
-   2. In game run `/reload`.
-   3. Hold a stick in Epic Fight battle mode. Left click three times for the combo. Sprint and left click for the dash.
+3. Check 2, the combos (about 5 minutes). Become a Sorcerer (`/sorcery path sorcerer`), empty the main hand and switch battle mode on.
+   1. `/sorcery melee itadori` sets the style (`divergent` is Plain, `itadori` Step-in, `todo` Braced, `mahito` Folding), `/sorcery debug dummy` puts a target in front of you.
+   2. Left click four times for the combo. Sprint and left click for the sprint hit. Jump and left click for the air hit.
+   3. Do the same for each of the four styles.
 4. Check 3, what to look at (about 5 minutes).
 
 | Look at | Good | If not |
 |---|---|---|
-| Does the hit land when the fist or foot is out? | Hit sound and particle at full reach | Change that clip's numbers in `SorceryAnimations.java`; the order is antic, preDelay, contact, recovery |
-| Idle and run while holding the stick | Feet on the ground, body does not sink | The Root fix in `tools/clean_animations.py` needs another look |
-| Dash distance | About 6 blocks in the open | Shorten the root travel in Blender |
+| Does the hit land when the fist or foot is out? | Hit sound and particle at full reach | Change that clip's line in `SorceryStyleHits.java`: opens, closes, next. The old clips are in `SorceryAnimations.java` |
+| Stance and run with empty hands | Feet on the ground, body does not sink | The Root fix in `tools/clean_animations.py` needs another look |
+| Sprint hit | The feet do not slide, he stops at the enemy (Folding goes past him) | Tell the owner of the clip |
 | Triple kick | Three hits, you can move again about 1.8 s in | Move the third phase's recovery time |
 
 ## 5. After every Blender export
@@ -180,7 +221,6 @@ The script needs Python 3 and nothing else. `--hold-tail` adds time on every run
 | Add a small forward step on Root | Auto 1, 2, 3 | The three hits have no body travel, so the combo does not close distance on its own |
 | Add a short return pose after the hit | Auto 3, strong strike | Both end frozen at full reach |
 | Trim the stand-up | Triple kick | The clip runs to 4.0 s, but the action is over by about 1.8 s |
-| Draw an air attack | New clip | The moveset borrows Epic Fight's fist air attack |
 
 ## 7. Details
 
@@ -203,7 +243,6 @@ The hand and foot positions were computed for every clip at 120 samples per seco
 |---|---|
 | Not built with Gradle | The build needs downloads that the cloud workspace cannot reach. The Java was type-checked against hand-written copies of the Epic Fight signatures only |
 | Not run in game | Every timing is measured, none is felt |
-| Bare hands do not use the moveset | That needs the bare-hand hook from the v0.1 roadmap. The `epicfight_sorcery:divergent_fist` preset is ready for it |
 | No Black Flash, no second impact, no custom VFX | Later roadmap steps. Nothing in the VFX code was touched |
 | Epic Fight source was read at branch 1.21.1 | It may be slightly newer than the released 21.17.3.1 jar |
 

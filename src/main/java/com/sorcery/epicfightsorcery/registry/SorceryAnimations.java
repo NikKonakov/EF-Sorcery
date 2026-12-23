@@ -27,7 +27,8 @@ import yesman.epicfight.registry.entries.EpicFightSounds;
 import yesman.epicfight.world.damagesource.StunType;
 
 /**
- * Divergent Fist animations.
+ * Divergent Fist animations. The ordinary hits of the four fighting styles, the plain one
+ * included, are in {@link SorceryStyleHits}.
  * <p>
  * The clips live in {@code assets/epicfight_sorcery/animmodels/animations/biped/...}. The id passed to
  * {@code nextAccessor} is the path of the clip below that folder, without ".json".
@@ -45,10 +46,10 @@ public final class SorceryAnimations {
      * Bare hands swing at attack speed 4.0. With this basis the combo clips play exactly as authored
      * when the player has no attack speed bonus, and scale with attack speed otherwise.
      */
-    private static final float BARE_HAND_ATTACK_SPEED = 4.0F;
+    static final float BARE_HAND_ATTACK_SPEED = 4.0F;
 
-    /** Impact multiplier of the three combo hits. Carried over from the 2025 version; tune in M3. */
-    private static final float COMBO_IMPACT_MULTIPLIER = 2.7F;
+    /** Impact multiplier of every combo hit. Carried over from the 2025 version; tune in M3. */
+    static final float COMBO_IMPACT_MULTIPLIER = 2.7F;
 
     /** The idle clip is 0.67 s long. Slowed down it reads as breathing instead of bouncing. */
     private static final PlaybackSpeedModifier IDLE_SPEED = (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 0.35F;
@@ -59,7 +60,8 @@ public final class SorceryAnimations {
     /** Big box around the fist for the dash, so a fast body does not pass through a target between ticks. */
     public static final Collider DIVERGENT_FIST_DASH_COLLIDER = new OBBCollider(1.0D, 1.0D, 1.0D, 0.0D, -1.0D, -0.1D);
 
-    // Combo chain (moveset order: auto 1, auto 2, auto 3, dash)
+    // The old combo chain and dash. Since Dec 23 every style has its own hits (SorceryStyleHits) and no
+    // moveset uses these four; they still play by command, to compare.
     public static AnimationAccessor<ComboAttackAnimation> DIVERGENT_FIST_AUTO_1;
     public static AnimationAccessor<ComboAttackAnimation> DIVERGENT_FIST_AUTO_2;
     public static AnimationAccessor<ComboAttackAnimation> DIVERGENT_FIST_AUTO_3;
@@ -266,5 +268,8 @@ public final class SorceryAnimations {
             new MovementAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
         LOOSE_B_RUN = builder.nextAccessor("biped/living/loose_b_run", (accessor) ->
             new MovementAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+
+        // The 24 ordinary hits of the four styles, last again so no other id moves.
+        SorceryStyleHits.build(builder);
     }
 }
