@@ -308,6 +308,9 @@ public final class DivergentFist {
             // reason as for a punch that does not fire; roadmap question 83).
             boolean punchKilled = damage > 0.0F;
             float back = giveFocusBack(player, armed.focusSpent());
+            if (SpecialMoves.isStriking(player)) {
+                SpecialMoves.focusGivenBack(player);
+            }
             // "true" puts the line above the hotbar instead of into the chat.
             player.displayClientMessage(Component.translatable("message.epicfight_sorcery.charged_fist_kept",
                 DivergentFistText.oneDecimal(damage)), true);

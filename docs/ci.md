@@ -167,10 +167,10 @@ The 24 ordinary hits of the styles have `gametest/StyleHitGameTests.java`:
 
 The special moves have `gametest/SpecialMoveGameTests.java`. It plays each move tick by tick on the server, at real mobs, in the middle of the world for the same reason:
 
-- **The key:** `onlyBareHandsOfTheThreeStylesHaveTheSpecialInTheSlot`, `aPressBeginsTheMoveThatFits` (through Epic Fight's own request, so what refuses a real press refuses here too).
+- **The key:** `onlyBareHandsOfTheThreeStylesHaveTheSpecialInTheSlot`, `aPressBeginsTheMoveThatFits` (through Epic Fight's own request, so what refuses a real press refuses here too), `theSpecialIsSentAgainAfterARespawn`.
 - **The clips:** `everySpecialFitsIntoItsClip`: every clip was loaded, its hits are in order, and only the dropkick may lift the player.
-- **The moves:** one test for each: what it hits and how often, who is knocked down, who is left alone, and that the slide kicks only whom it touched. `theRaisedForearmsStopABlowFromTheFrontOnly` asks Epic Fight's damage hook at three moments. `theElbowWaitsForTheFloor` holds the player eight blocks up and puts him down.
-- **The Focus:** `aSpecialSendsOneImpactWithItsShare`: two blows, one second impact, with one share at Echo and all of it at Rhythm.
+- **The moves:** one test for each: what it hits and how often, who is knocked down, who is left alone, that a turned camera does not turn the blow, and that the slide kicks only whom it touched. `theRaisedForearmsStopABlowFromTheFrontOnly` asks Epic Fight's damage hook at three moments. `theElbowWaitsForTheFloor` holds the player eight blocks up and puts him down.
+- **The Focus:** `aSpecialSendsOneImpactWithItsShare`: two blows, one second impact, with one share at Echo and all of it at Rhythm. `aKillWithTheFirstBlowLeavesTheFocusToTheSecond`.
 
 They cannot see how far a move travels, because a player's own client moves him, nor the push up of the elbow drop and the return to a run after the slide, which run on that client too. How it looks is the author's check in game.
 

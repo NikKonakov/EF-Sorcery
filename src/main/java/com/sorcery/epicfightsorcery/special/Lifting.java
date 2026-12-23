@@ -16,6 +16,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -58,6 +59,8 @@ public final class Lifting {
     private static final double WAVE_HEIGHT = 1.5;
     /** The slide has just touched him; further away than this he is gone. */
     private static final double KICK_REACH = 2.6;
+    /** The held enemy stands within arm's length; when something has moved him away, the blow meets only the floor. */
+    private static final double HELD_REACH = 2.0;
     /** Seconds somebody staggers who is let go because the one who held him was hit. */
     private static final float LET_GO_STUN = 0.4F;
 
@@ -68,9 +71,9 @@ public final class Lifting {
     /** The hands close: the enemy goes up, or both fists swing at the floor. */
     static void grip(ServerPlayerPatch patch, SpecialCast cast) {
         ServerPlayer player = patch.getOriginal();
-        LivingEntity target = findTarget(player);
+        LivingEntity target = findTarget(player, patch.getYRot());
         LivingEntityPatch<?> targetPatch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
-        if (target == null || targetPatch == null || !setToTheGrip(player, target)) {
+        if (target == null || targetPatch == null || !setToTheGrip(player, patch.getYRot(), target)) {
             cast.next(SpecialCast.Part.SMASH);
             patch.playAnimationInstantly(SorcerySpecials.SMASH);
             FightLog.note(player, "Nobody to lift here: both fists hit the floor.");
@@ -84,8 +87,8 @@ public final class Lifting {
     }
 
     @Nullable
-    private static LivingEntity findTarget(ServerPlayer player) {
-        Vec3 ahead = SpecialPaths.ahead(player.getYRot());
+    private static LivingEntity findTarget(ServerPlayer player, float yaw) {
+        Vec3 ahead = SpecialPaths.ahead(yaw);
         return player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(GRAB_REACH, 0.5, GRAB_REACH),
                 other -> {
                     Vec3 to = other.position().subtract(player.position());
@@ -108,8 +111,7 @@ public final class Lifting {
     }
 
     /** Pulls the enemy to the spot of the grip, face to face. False when a wall is in the way. */
-    private static boolean setToTheGrip(ServerPlayer player, LivingEntity target) {
-        float yaw = player.getYRot();
+    private static boolean setToTheGrip(ServerPlayer player, float yaw, LivingEntity target) {
         Vec3 ahead = SpecialPaths.ahead(yaw);
         // Left of somebody who looks along "ahead".
         Vec3 left = new Vec3(ahead.z, 0.0, -ahead.x);
@@ -154,7 +156,8 @@ public final class Lifting {
     public static void strikeLifted(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         SpecialCast cast = patch.getOriginal().getData(SorceryAttachments.SPECIAL_CAST);
         LivingEntity held = cast.target;
-        boolean stillHeld = held != null && held.isAlive() && held.level() == patch.getOriginal().level();
+        boolean stillHeld = held != null && held.isAlive() && held.level() == patch.getOriginal().level()
+            && held.distanceTo(patch.getOriginal()) <= HELD_REACH;
         Vec3 middle = stillHeld ? held.position() : inFront(patch, 1.2);
         slam(patch, clip, phase, middle, stillHeld ? held : null, SorceryConfig.specialDamage(clip.hitOf(phase)), SpecialHit.SLAM_WAVE);
     }
@@ -174,8 +177,7 @@ public final class Lifting {
     }
 
     private static Vec3 inFront(ServerPlayerPatch patch, double blocks) {
-        ServerPlayer player = patch.getOriginal();
-        return player.position().add(SpecialPaths.ahead(player.getYRot()).scale(blocks));
+        return patch.getOriginal().position().add(SpecialPaths.ahead(patch.getYRot()).scale(blocks));
     }
 
     /**
@@ -216,9 +218,9 @@ public final class Lifting {
             false, false, false);
     }
 
-    /** The wave leaves villagers, pets and grazing animals alone. */
+    /** The wave leaves villagers, pets and grazing animals alone, and endermen and piglins who are not angry at the player. */
     private static boolean isEnemyOf(ServerPlayer player, LivingEntity other) {
-        return other instanceof Enemy || other instanceof Mob mob && mob.getTarget() == player;
+        return other instanceof Enemy && !(other instanceof NeutralMob) || other instanceof Mob mob && mob.getTarget() == player;
     }
 
     /** One hit on one target: the inner part of Epic Fight's {@code AttackAnimation.hurtCollidingEntities}. */

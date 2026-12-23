@@ -28,6 +28,9 @@ public final class SpecialPaths {
     /** Seconds of one game tick. */
     private static final float TICK = 0.05F;
 
+    /** A tenth of the normal speed: the last 0.05 seconds of a clip take half a second. */
+    private static final float CRAWL = 0.1F;
+
     /** Someone this far to the side of the line is not in the way. */
     private static final double CORRIDOR = 0.8;
 
@@ -51,7 +54,7 @@ public final class SpecialPaths {
                 Vec3 start = patch.getAnimator().getVariables()
                     .getOrDefault(ActionAnimation.BEGINNING_LOCATION, self.getRealAnimation());
                 double distance = distanceToFirst(patch.getOriginal(), start == null ? patch.getOriginal().position() : start,
-                    patch.getOriginal().getYRot(), way + standOff);
+                    patch.getYRot(), way + standOff);
                 float share = SpecialRules.shareOfTheWay((float) distance, way, standOff);
                 if (share < 1.0F) {
                     for (Keyframe key : path.getKeyframes()) {
@@ -82,7 +85,10 @@ public final class SpecialPaths {
         return nearest;
     }
 
-    /** The horizontal direction of a yaw. */
+    /**
+     * The horizontal direction of a yaw. For a player ask {@code patch.getYRot()}, the way the body
+     * faces: the camera can turn away from it while a move plays.
+     */
     static Vec3 ahead(float yaw) {
         float radians = yaw * Mth.DEG_TO_RAD;
         return new Vec3(-Mth.sin(radians), 0.0, Mth.cos(radians));
@@ -130,6 +136,20 @@ public final class SpecialPaths {
         };
     }
 
+    /**
+     * Crawls from {@code from} on. A clip whose next one is chosen by the server would otherwise be
+     * over on the player's screen before the answer has travelled there, and the stance would show
+     * for a moment. It crawls and does not stand still, so that it ends even without an answer.
+     */
+    public static PlaybackSpeedModifier crawlsFrom(float from) {
+        return (self, patch, speed, prevElapsedTime, elapsedTime) -> {
+            if (self.isLinkAnimation() || prevElapsedTime + TICK <= from) {
+                return 1.0F;
+            }
+            return Math.max(CRAWL, (from - prevElapsedTime) / TICK);
+        };
+    }
+
     private static boolean floorIsNear(LivingEntity faller, float seconds) {
         if (faller.onGround() || faller.isInWater() || faller.isInLava() || faller.onClimbable() || faller.isFallFlying()
                 || faller instanceof Player player && player.getAbilities().flying) {
@@ -142,7 +162,7 @@ public final class SpecialPaths {
     }
 
     /** Blocks between the feet and the floor or water below, at most {@code most}. */
-    static double heightAboveFloor(LivingEntity entity, double most) {
+    public static double heightAboveFloor(LivingEntity entity, double most) {
         Vec3 feet = entity.position();
         BlockHitResult floor = entity.level().clip(new ClipContext(feet.add(0.0, 0.1, 0.0), feet.subtract(0.0, most, 0.0),
             ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, entity));

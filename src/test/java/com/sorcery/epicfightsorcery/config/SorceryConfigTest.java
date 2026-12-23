@@ -143,6 +143,7 @@ class SorceryConfigTest {
         keys.put("special.waveRadius", null);
         keys.put("special.elbowDamagePerBlock", null);
         keys.put("special.elbowMostDamage", null);
+        keys.put("special.elbowSafeFall", null);
         keys.put("ladder.control.sparkKills", 5);
         keys.put("ladder.control.combatMinutes", 60);
         keys.put("ladder.mastery.advancements", List.of("minecraft:nether/obtain_blaze_rod"));

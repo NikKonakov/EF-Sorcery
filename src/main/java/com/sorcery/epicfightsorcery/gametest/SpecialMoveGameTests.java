@@ -164,6 +164,18 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
+    /** After a death the client's slot is empty, whatever the server's says: it has to be sent again. */
+    @GameTest(template = "empty")
+    public static void theSpecialIsSentAgainAfterARespawn(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_special_respawn", FightingStyle.DIVERGENT);
+        SpecialSlot.settle(player);
+        helper.assertTrue(!SpecialSlot.settle(player), "the slot is not settled");
+        SpecialSlot.sendAgain(player);
+        helper.assertTrue(SpecialSlot.settle(player), "nothing is sent after a respawn");
+        SorceryPlayers.get(player).reset();
+        helper.succeed();
+    }
+
     /** The press goes the way of a real one: Epic Fight asks the skill, and the right clip begins. */
     @GameTest(template = "empty")
     public static void aPressBeginsTheMoveThatFits(GameTestHelper helper) {
@@ -371,6 +383,29 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
+    /** The camera may turn while the arms are busy; the blow stays where the body faces. */
+    @GameTest(template = "empty")
+    public static void theSlamStaysInFrontOfTheBody(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_turned_camera", FightingStyle.BRACED);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        Mob ahead = put(helper, EntityType.SPIDER, 1.6);
+        Mob behind = put(helper, EntityType.SPIDER, -1.6);
+        float aheadBefore = ahead.getHealth();
+        float behindBefore = behind.getHealth();
+        play(patch, SpecialMove.LIFT_SLAM, time -> {
+            if (plays(patch, SorcerySpecials.SMASH) && time > 0.2) {
+                player.setYRot(180.0F);
+            }
+        });
+        float aheadLost = aheadBefore - ahead.getHealth();
+        float behindLost = behindBefore - behind.getHealth();
+        ahead.discard();
+        behind.discard();
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(aheadLost > behindLost * 1.5F, "ahead lost " + aheadLost + ", behind lost " + behindLost);
+        helper.succeed();
+    }
+
     /** A spider has no body to lift: both fists hit the floor, and the spider under them. */
     @GameTest(template = "empty")
     public static void whoCannotBeLiftedGetsBothFists(GameTestHelper helper) {
@@ -437,6 +472,36 @@ public final class SpecialMoveGameTests {
     // =====================================================================
     // The Focus
     // =====================================================================
+
+    /** The first blow kills, so no impact can follow it: the Focus goes back, and the second blow carries it. */
+    @GameTest(template = "empty")
+    public static void aKillWithTheFirstBlowLeavesTheFocusToTheSecond(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_special_focus_back", FightingStyle.DIVERGENT);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        SorceryData data = SorceryPlayers.get(player);
+        data.setStyleStep(StyleStep.RHYTHM);
+        data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
+        data.setFocus(1.0F);
+        Mob weak = put(helper, EntityType.ZOMBIE, 1.2);
+        weak.setHealth(1.0F);
+        Mob[] second = {null};
+        play(patch, SpecialMove.RETURN_BLOW, time -> {
+            if (second[0] == null && weak.isDeadOrDying()) {
+                weak.discard();
+                second[0] = put(helper, EntityType.HUSK, 1.2);
+            }
+        });
+        int waiting = DivergentFist.waiting(player);
+        DivergentFist.forgetAfterDeath(player);
+        boolean there = second[0] != null;
+        if (there) {
+            second[0].discard();
+        }
+        data.reset();
+        helper.assertTrue(there, "the first blow did not kill");
+        helper.assertTrue(waiting == 1, waiting + " impacts are on their way");
+        helper.succeed();
+    }
 
     /** Two blows, one impact: a special sends its energy once, from Rhythm on all of it. */
     @GameTest(template = "empty")

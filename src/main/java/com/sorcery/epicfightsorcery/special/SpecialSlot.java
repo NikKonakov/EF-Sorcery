@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.special;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import yesman.epicfight.network.EpicFightNetworkManager;
 import yesman.epicfight.skill.Skill;
@@ -27,6 +28,26 @@ public final class SpecialSlot {
     /** Called once from the mod constructor. */
     public static void init() {
         NeoForge.EVENT_BUS.addListener(SpecialSlot::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(SpecialSlot::onRespawn);
+    }
+
+    private static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            sendAgain(player);
+        }
+    }
+
+    /**
+     * Has the next tick fill the slot and tell the client. After a death Epic Fight copies the slot
+     * for the new player on the server only; the client begins with an empty one, so comparing on
+     * the server would find nothing wrong and the key would stay dead. Public for a GameTest.
+     */
+    public static void sendAgain(ServerPlayer player) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        SkillContainer slot = patch == null ? null : patch.getSkill(SkillSlots.WEAPON_INNATE);
+        if (slot != null && slot.getSkill() == SorcerySkills.STYLE_SPECIAL.get()) {
+            slot.setSkill(null);
+        }
     }
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {

@@ -65,7 +65,7 @@ public final class SorcerySpecials {
     /** The last part of Epic Fight's knockdown: a slammed enemy gets up again. */
     public static AnimationAccessor<KnockdownAnimation> STANDS_UP;
 
-    /** In {@link #GRAB}: the hands close. A tick before the clip ends, so that the next one follows without a gap. */
+    /** In {@link #GRAB}: the hands close. From here the clip crawls until the next one arrives. */
     public static final float GRIP = 0.28F;
     /** In {@link #GUARD_CRASH}: with nobody hit by now, {@link #GUARD_CRASH_MISS} goes on from this picture. */
     public static final float CRASH_MISSED = 0.683F;
@@ -142,7 +142,8 @@ public final class SorcerySpecials {
             // The clip counts from the enemy's place and so begins 1.1 blocks behind it; blending the
             // way as well would throw the player back that far.
             new ActionAnimation(BLEND, Float.MAX_VALUE, clip, Armatures.BIPED)
-                .addProperty(ActionAnimationProperty.MOVE_ON_LINK, false));
+                .addProperty(ActionAnimationProperty.MOVE_ON_LINK, false)
+                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, SpecialPaths.crawlsFrom(GRIP)));
         LIFT_SLAM = builder.nextAccessor("biped/skill/planted_b_lift_slam", clip ->
             slam(clip, SpecialHit.LIFT_SLAM, Lifting::strikeLifted));
         SMASH = builder.nextAccessor("biped/skill/planted_b_smash", clip ->
@@ -181,10 +182,16 @@ public final class SorcerySpecials {
         };
         slide.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.shortenedUpTo(opens, 0.95F));
         slide.addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.shortenedUpTo(opens, 0.95F));
-        // The player's own client decides whether he sprints. If he no longer holds "forward", the
-        // game stops the sprint again by itself in the next tick.
-        slide.addEvents(AnimationEvent.InTimeEvent.create(end - 0.03F,
-            (AnimationEvent.E0) (patch, self, params) -> patch.getOriginal().setSprinting(true), AnimationEvent.Side.LOCAL_CLIENT));
+        // The player's own client decides whether he sprints, and Epic Fight stops a sprint in every tick
+        // in which he may not walk, so it comes back only when the clip is over. If he no longer holds
+        // "forward", the game stops it again by itself.
+        slide.addEvents(StaticAnimationProperty.ON_END_EVENTS, AnimationEvent.SimpleEvent.create(
+            (AnimationEvent.E1<Boolean>) (patch, self, params) -> {
+                // False when a punch or the kick has cut the clip off.
+                if (params.first()) {
+                    patch.getOriginal().setSprinting(true);
+                }
+            }, AnimationEvent.Side.LOCAL_CLIENT));
         return slide;
     }
 

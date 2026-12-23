@@ -176,7 +176,7 @@ public final class SpecialMoves {
         List<LivingEntity> hit = patch.getCurrentlyActuallyHitEntities();
         cast.touched |= !hit.isEmpty();
 
-        if (cast.part == SpecialCast.Part.GRAB && time >= SorcerySpecials.GRIP) {
+        if (cast.part == SpecialCast.Part.GRAB && time >= SorcerySpecials.GRIP - 0.001F) {
             Lifting.grip(patch, cast);
         } else if (cast.part == SpecialCast.Part.MOVE && cast.move == SpecialMove.SLIDE && !hit.isEmpty()) {
             cast.target = hit.get(0);
@@ -210,11 +210,11 @@ public final class SpecialMoves {
         return playing.getAnimation().get().isLinkAnimation() ? 0.0F : playing.getElapsedTime();
     }
 
-    /** Whoever falls on his elbow has landed as he wanted to. */
+    /** Whoever falls on his elbow has landed as he wanted to; from very high it still hurts. */
     private static void onFall(LivingFallEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && castOf(player).move == SpecialMove.ELBOW_DROP
                 && castOf(player).part != SpecialCast.Part.OVER) {
-            event.setDamageMultiplier(0.0F);
+            event.setDistance(Math.max(0.0F, event.getDistance() - SorceryConfig.SPECIAL_ELBOW_SAFE_FALL.get().floatValue()));
         }
     }
 
@@ -261,6 +261,11 @@ public final class SpecialMoves {
     /** {@code DivergentFist} has put the energy of this special into the hit. */
     public static void focusSpent(ServerPlayer player) {
         castOf(player).focusSpent = true;
+    }
+
+    /** That blow took nothing or killed at once, and the Focus went back: the next one may carry it. */
+    public static void focusGivenBack(ServerPlayer player) {
+        castOf(player).focusSpent = false;
     }
 
     /** Server. The damage is known: stun or knock down, then push. A blow that took nothing does neither. */
@@ -322,7 +327,7 @@ public final class SpecialMoves {
             return;
         }
         DamageSource source = event.getDamageSource();
-        if (!(source.getDirectEntity() instanceof LivingEntity attacker) || !canBeBlocked(source) || !isInFront(player, attacker)) {
+        if (!(source.getDirectEntity() instanceof LivingEntity attacker) || !canBeBlocked(source) || !isInFront(patch, attacker)) {
             return;
         }
         event.cancel();
@@ -348,9 +353,9 @@ public final class SpecialMoves {
             && !source.is(DamageTypes.MAGIC) && !source.is(DamageTypeTags.IS_FIRE);
     }
 
-    private static boolean isInFront(ServerPlayer player, LivingEntity other) {
-        Vec3 to = other.position().subtract(player.position());
-        Vec3 ahead = SpecialPaths.ahead(player.getYRot());
+    private static boolean isInFront(ServerPlayerPatch patch, LivingEntity other) {
+        Vec3 to = other.position().subtract(patch.getOriginal().position());
+        Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
         return to.x * ahead.x + to.z * ahead.z > 0.0;
     }
 

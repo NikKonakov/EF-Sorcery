@@ -183,6 +183,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue SPECIAL_WAVE_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_PER_BLOCK;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_MOST;
+    public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_SAFE_FALL;
 
     // ---- technique ladder gates ----
     public static final ModConfigSpec.IntValue LADDER_CONTROL_SPARK_KILLS;
@@ -605,6 +606,9 @@ public final class SorceryConfig {
         SPECIAL_ELBOW_MOST = track(builder
             .comment("The damage of the elbow drop never grows above this, however far the fall was.")
             .defineInRange("elbowMostDamage", 4.0, 0.0, 100.0));
+        SPECIAL_ELBOW_SAFE_FALL = track(builder
+            .comment("Blocks of a fall that do not hurt whoever lands on his elbow. What is above that hurts as always.")
+            .defineInRange("elbowSafeFall", 12.0, 0.0, 1000.0));
         builder.pop();
 
         builder.comment("Gates of the technique ladder (Spark, Control, Mastery, Maximum). Not read in v0.1: the bare hands use the",
