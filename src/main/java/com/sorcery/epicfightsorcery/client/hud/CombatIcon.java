@@ -31,8 +31,8 @@ final class CombatIcon {
         ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "textures/gui/combat_icon.png");
 
     /** The size of the icon, and of one layer of the picture. */
-    static final int WIDTH = 55;
-    static final int HEIGHT = 31;
+    static final int WIDTH = 41;
+    static final int HEIGHT = 25;
     /** The layers, in their order in the picture. */
     static final int LEFT = 0;
     static final int RIGHT = 1;
@@ -47,7 +47,7 @@ final class CombatIcon {
      */
     static final float HEIGHT_SHARE = 0.27F;
     /** Tunes how far inside the outer skulls start when they slide out from behind the middle one. */
-    private static final int HIDDEN_BEHIND = 9;
+    private static final int HIDDEN_BEHIND = 7;
 
     private static final CombatIconMotion MOTION = new CombatIconMotion();
 
