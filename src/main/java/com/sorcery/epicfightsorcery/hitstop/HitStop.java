@@ -144,7 +144,11 @@ public final class HitStop {
      * timed hit, a special move, later Black Flash.
      */
     public static void play(ServerPlayer player, LivingEntity target, HitKind kind, boolean charged) {
-        play(player, player, target, kind, charged, true, styleStrength(SorceryPlayers.fightingStyleInUse(player)));
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        // Asked of the hand that swings: a style belongs to the bare hands, a sword has none.
+        Optional<FightingStyle> style = patch == null ? Optional.empty()
+            : SorcererFist.styleOf(patch.getHoldingItemCapability(patch.getPrimaryHand()));
+        play(player, player, target, kind, charged, true, styleStrength(style));
     }
 
     /** Server. A player in battle mode was hurt: if a mob's own blow did it, both are held for a moment. */

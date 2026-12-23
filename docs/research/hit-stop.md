@@ -54,9 +54,10 @@ None of its code is used here. The mod's code was written from scratch, and it w
 
 What follows from that:
 
-- Damage, stun length, knockback, the second impact's delay and the combo's input window are untouched. `HitStopGameTests` compares a hit with and without it.
+- Damage, stun length, knockback, the second impact's delay and the combo's input window are untouched. The server only reads the fight and sends a packet. `HitStopGameTests` checks that a hit takes the same health with and without it, and that Epic Fight's clip is neither paused nor moved.
 - Nobody can stay frozen. A hold ends by its own clock on the client that draws it: 1 second at most for one hit, and 0.15 to catch up.
 - Several targets: every one of them is held, the attacker once per swing. Light hits are never added up; a heavier hit during a hold gets its full length.
+- Outside battle mode a punch holds nobody, but a second impact it started still holds its target.
 - A blocked hit holds nobody; the block has its own recoil.
 - The hit that kills is held like any other, then the target falls.
 
@@ -66,7 +67,8 @@ Seconds, all in the config section `hitStop`. First guesses for the playtest.
 
 | Hit | Hold | With a charge |
 |---|---|---|
-| Combo hit; a mob's blow on the player | 0.05 | 0.09 |
+| Combo hit | 0.05 | 0.09 |
+| A mob's blow on the player | 0.05 | |
 | Sprint attack, air attack | 0.08 | 0.12 |
 | Last hit of the combo | 0.09 | 0.13 |
 | Second impact (only the target is held) | 0.15 | |
@@ -85,7 +87,7 @@ A weapon whose combo is a single hit (Epic Fight's one-handed spear) counts that
 - The player's own body is not held in place, because the camera moves with it. In third person it can glide a little in a still pose, most in the sprint attack, whose clip moves the player far. Others on a server see it stand still.
 - The direction a body faces is not held. Epic Fight turns a stunned target toward the attacker, so one that is hit from behind turns during the hold.
 - An entity that Epic Fight does not animate is held in place only; its legs keep moving.
-- In first person, clips with a camera of their own (some of Epic Fight's weapon skills) are drawn from another layer and are not held. The mod's clips have none.
+- In first person, clips with a separate first-person version (dodges, bow and crossbow, running with a greatsword, eating) are drawn from another layer and are not held. Attacks are held.
 - A weapon's weight is not read: a dagger and a greatsword have the same scale.
 - On a server with delay the hold starts that much later than the hit on the attacker's screen.
 

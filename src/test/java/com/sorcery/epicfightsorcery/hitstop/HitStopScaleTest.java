@@ -68,7 +68,8 @@ class HitStopScaleTest {
     @Test
     void aComboNeverStandsStillInARow() {
         // The heaviest style and a charged punch: the picture must be back with the game before
-        // the next punch lands. The bare hands swing 4 times a second at most.
+        // the next punch lands. The bare hands swing 4 times a second, this
+        // style slower. The fastest style (4.6 times) has shorter holds.
         double heaviest = defaultOf("style.todo.hitStopStrength");
         for (boolean charged : new boolean[] {false, true}) {
             float hold = HitStopRules.seconds(HitKind.COMBO, charged, (float) heaviest, defaults());
