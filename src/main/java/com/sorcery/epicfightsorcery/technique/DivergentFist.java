@@ -15,6 +15,7 @@ import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.StyleLadder;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
+import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
@@ -502,6 +503,7 @@ public final class DivergentFist {
         boolean stunned = DivergentFistRules.impactStuns(landed, killed, targetDown) && stun(target, tuning.stunSeconds());
         if (landed) {
             standInEffects(player, target);
+            HitStop.secondImpactLanded(player, target);
         }
 
         // "true" puts the line above the hotbar instead of into the chat.

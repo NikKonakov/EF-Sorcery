@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.cemoves.SorcererDodgeSkill;
 import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
+import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.stance.StanceSync;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
@@ -65,6 +66,9 @@ public class EpicFightSorcery {
         SorceryFightingStyles.MOVESETS.register(modEventBus);
         SorceryFightingStyles.PRESETS.register(modEventBus);
         FightingStyleEffects.init();
+        // Hit-stop (the author's request of Dec 23): a hit holds the picture of both fighters for a
+        // moment, longer for a heavier hit. It changes only what is seen, no rule of a fight.
+        HitStop.init(modEventBus);
 
         // Milestone M5: Cursed Relic, Cursed mobs and the awakening.
         SorceryWorld.init(modEventBus);

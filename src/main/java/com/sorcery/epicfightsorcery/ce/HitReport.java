@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.AttackClip;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
+import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.Locale;
 import java.util.Map;
@@ -119,6 +120,9 @@ public final class HitReport {
         player.setData(SorceryAttachments.LAST_HIT, Optional.of(new LastHit(target.getName().getString(), damage, charged != null,
             charged != null ? charged.focusSpent() : 0.0F, charged != null ? charged.extraDamage() : 0.0F,
             ceBefore, ceAfter, player.level().getGameTime())));
+
+        // What the players see of the hit: both fighters stand still for a moment.
+        HitStop.playerHitLanded(player, target, damage, charged != null);
 
         if (charged != null) {
             // Temporary stand-in for the hit effect the mod does not have yet.

@@ -14,7 +14,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.item.CapabilityItem;
 
 /**
- * The one mixin class of this mod. It changes two answers of Epic Fight's {@code LivingEntityPatch},
+ * The mod's mixin class for both sides ({@code mixin/client/ClientAnimatorMixin} is the client's). It changes two answers of Epic Fight's {@code LivingEntityPatch},
  * the object Epic Fight keeps next to every living entity it animates.
  * <p>
  * A mixin is code that is woven into another mod's class when the game loads that class. It is
