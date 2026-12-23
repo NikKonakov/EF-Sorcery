@@ -17,10 +17,12 @@ import org.slf4j.Logger;
  * they hid, kept between sessions.
  * <p>
  * A part asks here for its place and names the place it has when nobody moved it, and likewise
- * for its size; it also asks whether it is hidden. An element made with {@link UiBuilder} never
- * calls this class: {@link UiElement} does it for all of them. {@link ArrangeScreen} writes all of
- * these, for every player and not only in debug mode (the author's request of 2026-12-22: a
- * player has to be able to move a part another mod lies on). They are kept in the file
+ * for its size; it also asks whether it is hidden. {@link UiElement} does all of that for every
+ * element made with {@link UiBuilder}; the element itself asks only {@link #isShort}, when it has
+ * a short view. {@link ArrangeScreen} and, for the
+ * windows of the test UI, {@link WindowsScreen} write all of these, the first for every player
+ * and not only in debug mode (the author's request of 2026-12-22: a player has to be able to
+ * move a part another mod lies on). They are kept in the file
  * {@code config/epicfight_sorcery-hud-places.txt} on the player's own computer, so they are the
  * same in every world and on every server, and still there when the game is started again.
  * {@link HudSpots} has the arithmetic and the file's format.
@@ -38,9 +40,10 @@ public final class HudPositions {
     private static Map<String, HudSpots.Spot> moved;
     /** The sizes of the parts that were given one. Read from the file together with the places. */
     private static Map<String, Float> sized;
-    /** The parts the player hid, and the parts set to their short view. Read with the places too. */
+    /** The parts the player hid, those set to their short view, and the minimized windows. Read with the places too. */
     private static Set<String> hidden;
     private static Set<String> shortView;
+    private static Set<String> minimized;
 
     /**
      * The left edge of a part.
@@ -73,6 +76,23 @@ public final class HudPositions {
     /** Puts a part's top left corner at these pixels, pulled back onto the screen if needed. Not written to the file yet. */
     public static void moveTo(String id, int left, int top, int screenWidth, int screenHeight, int partWidth, int partHeight) {
         spots().put(id, HudSpots.fromPixels(left, top, screenWidth, screenHeight, partWidth, partHeight));
+    }
+
+    /**
+     * Keeps the top right corner of a moved part where it was after its size changed. That is
+     * where a window has its buttons, so the one that was pressed stays under the mouse. Without
+     * this a part keeps the corner nearest the screen's edge: minimizing a window near the bottom
+     * would throw its title bar down there. A part at its usual place needs nothing. Not written
+     * to the file yet.
+     *
+     * @param before where the part was
+     * @param after  where it is now
+     */
+    static void keepTopRight(String id, HudBox before, HudBox after, UiSize screen) {
+        int left = before.x() + before.width() - after.width();
+        if (isMoved(id) && (after.x() != left || after.y() != before.y())) {
+            moveTo(id, left, before.y(), screen.width(), screen.height(), after.width(), after.height());
+        }
     }
 
     /**
@@ -112,7 +132,7 @@ public final class HudPositions {
         }
     }
 
-    /** True when the player set this part to its short view. Only the test panel has one. */
+    /** True when the player set this part to its short view. Only a part with {@link UiBuilder#hasShortView} has one. */
     public static boolean isShort(String id) {
         spots();
         return shortView.contains(id);
@@ -128,9 +148,26 @@ public final class HudPositions {
         }
     }
 
-    /** True when the player changed anything about this part: its place, its size, hidden, or the short view. */
+    /** True when only the title bar of this window is shown. It keeps its place, its size and its view for later. */
+    public static boolean isMinimized(String id) {
+        spots();
+        return minimized.contains(id);
+    }
+
+    /** Leaves only a window's title bar, or opens it again. Not written to the file yet. */
+    public static void setMinimized(String id, boolean nowMinimized) {
+        spots();
+        if (nowMinimized) {
+            minimized.add(id);
+        } else {
+            minimized.remove(id);
+        }
+    }
+
+    /** True when the player changed anything about this part: its place, its size, hidden, short or minimized. */
     public static boolean isChanged(String id) {
-        return spots().containsKey(id) || sized.containsKey(id) || hidden.contains(id) || shortView.contains(id);
+        return spots().containsKey(id) || sized.containsKey(id) || hidden.contains(id) || shortView.contains(id)
+            || minimized.contains(id);
     }
 
     /** One part goes back to how it is when nobody changed it. Not written to the file yet. */
@@ -139,6 +176,7 @@ public final class HudPositions {
         sized.remove(id);
         hidden.remove(id);
         shortView.remove(id);
+        minimized.remove(id);
     }
 
     /**
@@ -150,6 +188,7 @@ public final class HudPositions {
         sized.clear();
         hidden.clear();
         shortView.clear();
+        minimized.clear();
     }
 
     /** Writes places, sizes and the rest to the file. A failure is logged and everything stays as it is for this session. */
@@ -158,7 +197,7 @@ public final class HudPositions {
             spots();
             Path file = file();
             Files.createDirectories(file.getParent());
-            Files.writeString(file, HudSpots.write(moved, sized, hidden, shortView), StandardCharsets.UTF_8);
+            Files.writeString(file, HudSpots.write(moved, sized, hidden, shortView, minimized), StandardCharsets.UTF_8);
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("Could not write the HUD places to {}", FILE_NAME, e);
         }
@@ -177,6 +216,7 @@ public final class HudPositions {
         sized = new LinkedHashMap<>();
         hidden = new LinkedHashSet<>();
         shortView = new LinkedHashSet<>();
+        minimized = new LinkedHashSet<>();
         try {
             Path file = file();
             if (Files.isRegularFile(file)) {
@@ -187,6 +227,7 @@ public final class HudPositions {
                 sized = HudSpots.parseSizes(text);
                 hidden = HudSpots.parseHidden(text);
                 shortView = HudSpots.parseShort(text);
+                minimized = HudSpots.parseMinimized(text);
             }
         } catch (IOException | RuntimeException e) {
             // A file that cannot be read must never stop the HUD: every part is at its usual place.

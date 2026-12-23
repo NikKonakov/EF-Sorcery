@@ -156,7 +156,10 @@ class TestPanelTest {
         }
     }
 
-    /** A panel of one group that is 260 wide: as high as its lines when the column has room, two columns otherwise. */
+    /**
+     * A panel of one group that is 260 wide: as high as its lines when the column has room, two columns otherwise.
+     * 28 more for its padding and title bar, about what they take on these screens.
+     */
     private static int[] panelOf(int linesHigh, int columnRoom) {
         int height = linesHigh * TestPanelLayout.LINE_HEIGHT;
         return height <= columnRoom ? new int[] {260, height + 28} : new int[] {530, height / 2 + 28};
@@ -283,7 +286,7 @@ class TestPanelTest {
 
     @Test
     void aSmallerPanelMayHaveHigherColumns() {
-        // 240 high, 4 free at top and bottom, 28 for padding and header.
+        // 240 high, 4 free at top and bottom, 28 for padding and title bar.
         assertEquals(204, TestPanelLayout.columnRoom(240, 1.0F, 4, 28));
         assertEquals(436, TestPanelLayout.columnRoom(240, 0.5F, 4, 28));
         assertTrue(TestPanelLayout.columnRoom(240, 0.75F, 4, 28) > TestPanelLayout.columnRoom(240, 1.0F, 4, 28));

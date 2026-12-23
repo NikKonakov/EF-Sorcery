@@ -10,4 +10,16 @@ public record HudBox(int x, int y, int width, int height) {
     public boolean contains(double pointX, double pointY) {
         return HudSpots.contains(x, y, width, height, pointX, pointY);
     }
+
+    /** True when the two rectangles have any part in common. */
+    boolean overlaps(HudBox other) {
+        return sharedArea(other) > 0;
+    }
+
+    /** How many pixels the two rectangles have in common. */
+    int sharedArea(HudBox other) {
+        int wide = Math.min(x + width, other.x() + other.width()) - Math.max(x, other.x());
+        int high = Math.min(y + height, other.y() + other.height()) - Math.max(y, other.y());
+        return Math.max(0, wide) * Math.max(0, high);
+    }
 }

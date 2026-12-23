@@ -96,6 +96,20 @@ class UiBuilderTest {
     }
 
     @Test
+    void anElementWithARuleForItsSizeIsDrawnAsTheRuleSays() {
+        // The rule starts at half size and has nothing to draw on a narrow screen.
+        UiElement element = UiBuilder.element(ID).name("a").about("b").place(UiPlace.topRight(4, 4))
+            .fit((room, chosen) -> room.width() < 200 ? null : new UiFit(new UiSize(101, 20), chosen == null ? 0.5F : chosen))
+            .draw((graphics, size) -> { }).build();
+        assertEquals(new HudBox(585, 4, 51, 10), element.box(SCREEN));
+        assertEquals(0.5F, element.size(SCREEN), TINY);
+        HudPositions.setSize(ID, 1.0F);
+        assertEquals(new HudBox(535, 4, 101, 20), element.box(SCREEN));
+        assertNull(element.box(new UiSize(100, 100)));
+        assertEquals(1.0F, element.size(new UiSize(100, 100)), TINY);
+    }
+
+    @Test
     void aWholeScreenElementHasNoPlaceAndNoSizeToChange() {
         UiElement frame = UiBuilder.element(ID).name("a").about("b").wholeScreen().draw((graphics, size) -> { }).build();
         assertFalse(frame.hasPlace());
@@ -123,25 +137,17 @@ class UiBuilderTest {
         assertTrue(message.contains(ID) && message.contains("place"), message);
         assertThrows(IllegalStateException.class, () -> UiBuilder.element(ID).about("b").build());
         assertThrows(IllegalStateException.class, () -> UiBuilder.element(ID).name("a").about("b").place(UiPlace.topLeft(0, 0)).size(1, 1).build());
+        assertThrows(IllegalStateException.class, () -> simple().fit((room, chosen) -> null).build(), "a size and a rule for it");
+        assertThrows(IllegalStateException.class,
+            () -> UiBuilder.element(ID).name("a").about("b").wholeScreen().window().draw((graphics, size) -> { }).build());
     }
 
     @Test
     void theRegisterRefusesASecondElementWithTheSameIdAndKeepsTestPartsLast() {
-        UiBuilder.OwnPlacement nowhere = new UiBuilder.OwnPlacement() {
-            @Override
-            public HudBox box(UiSize screen) {
-                return null;
-            }
-
-            @Override
-            public float size(UiSize screen) {
-                return 1.0F;
-            }
-        };
         boolean[] debugMode = {false};
-        UiElement test = UiBuilder.element("a_test_part").name("a").about("b").testPart(() -> debugMode[0]).placesItself(nowhere).register();
+        UiElement test = UiBuilder.element("a_test_part").name("a").about("b").testPart(() -> debugMode[0]).wholeScreen().draw((graphics, size) -> { }).register();
         UiElement player = UiBuilder.element("z_player_part").name("a").about("b").wholeScreen().draw((graphics, size) -> { }).register();
-        assertThrows(IllegalStateException.class, () -> UiBuilder.element("z_player_part").name("a").about("b").placesItself(nowhere).register());
+        assertThrows(IllegalStateException.class, () -> UiBuilder.element("z_player_part").name("a").about("b").wholeScreen().draw((graphics, size) -> { }).register());
 
         assertTrue(UiElements.all().indexOf(player) < UiElements.all().indexOf(test));
         assertFalse(UiElements.listed().contains(test), "a test part is not listed while debug mode is off");

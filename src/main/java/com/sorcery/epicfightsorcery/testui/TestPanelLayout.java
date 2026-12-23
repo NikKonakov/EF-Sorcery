@@ -182,7 +182,7 @@ public final class TestPanelLayout {
      * @param scales largest first, as {@link #scalesFor} gives them
      * @param sizer  measures the panel for a column height
      * @param margin the free space kept at each edge of the screen
-     * @param chrome the panel's own height apart from the groups: padding and header, unscaled
+     * @param chrome the panel's own height apart from the groups, such as its padding, unscaled
      */
     public static float pickScale(float[] scales, Sizer sizer, int screenWidth, int screenHeight, int margin, int chrome) {
         return pickScale(scales, sizer, screenWidth, screenHeight, margin, chrome, WIDTH_SHARE);
@@ -215,7 +215,7 @@ public final class TestPanelLayout {
      * @param screenHeight the screen's height in GUI pixels
      * @param scale        the size the panel is drawn at, 1 = full size
      * @param margin       the free space kept at the top and at the bottom of the screen
-     * @param chrome       the panel's own height apart from the groups: padding and header, unscaled
+     * @param chrome       the panel's own height apart from the groups, such as its padding, unscaled
      */
     public static int columnRoom(int screenHeight, float scale, int margin, int chrome) {
         return (int) Math.floor((screenHeight - 2 * margin) / scale) - chrome;

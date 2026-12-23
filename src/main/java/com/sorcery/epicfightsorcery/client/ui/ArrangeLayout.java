@@ -69,7 +69,7 @@ public record ArrangeLayout(int x, int y, int width, int rows, boolean folded) {
 
     /** True when the window lies on any part of this rectangle. */
     boolean covers(HudBox box) {
-        return box.x() < x + width && x < box.x() + box.width() && box.y() < y + height() && y < box.y() + box.height();
+        return new HudBox(x, y, width, height()).overlaps(box);
     }
 
     /** Where the folded window's top edge goes so that it does not lie on this rectangle: below it, or above it near the bottom. */
@@ -133,13 +133,18 @@ public record ArrangeLayout(int x, int y, int width, int rows, boolean folded) {
         return smallerX() - GROUP_GAP - UiButton.SIZE;
     }
 
+    /** The button that leaves only a window's title bar: before the one for the short view, also on a window without one. */
+    int minimizeX() {
+        return viewX() - GAP - UiButton.SIZE;
+    }
+
     int textX() {
         return x + PAD + 2;
     }
 
-    /** The room for the name and the description in a row with or without a button for the short view. */
-    int textWidth(boolean shortView) {
-        return (shortView ? viewX() : smallerX()) - PAD - textX();
+    /** The room for the name and the description in a row with or without the buttons of a window and for the short view. */
+    int textWidth(boolean window, boolean shortView) {
+        return (window ? minimizeX() : shortView ? viewX() : smallerX()) - PAD - textX();
     }
 
     int foldX() {

@@ -267,12 +267,14 @@ class HudSpotsTest {
         spots.put(HudSpots.BARS, new Spot(0.1F, 0.1F, false, true));
         Map<String, Float> sizes = new LinkedHashMap<>();
         sizes.put(HudSpots.PANEL, 0.4F);
-        String text = HudSpots.write(spots, sizes, Set.of(HudSpots.COMBAT), Set.of(HudSpots.PANEL));
+        String text = HudSpots.write(spots, sizes, Set.of(HudSpots.COMBAT), Set.of(HudSpots.PANEL), Set.of(HudSpots.LOG));
         assertTrue(text.contains("combat.hidden = true"), text);
+        assertTrue(text.contains("log.minimized = true"), text);
         assertTrue(text.contains("panel.short = true"), text);
 
         assertEquals(Set.of(HudSpots.COMBAT), HudSpots.parseHidden(text));
         assertEquals(Set.of(HudSpots.PANEL), HudSpots.parseShort(text));
+        assertEquals(Set.of(HudSpots.LOG), HudSpots.parseMinimized(text));
         // Places and sizes read back as before; none of the new lines is taken for one of them.
         assertEquals(Set.of(HudSpots.BARS), HudSpots.parse(text).keySet());
         assertEquals(Set.of(HudSpots.PANEL), HudSpots.parseSizes(text).keySet());
@@ -284,6 +286,7 @@ class HudSpotsTest {
         String old = "panel = right 0.0125 top 0.2500\npanel.size = 0.70\n";
         assertTrue(HudSpots.parseHidden(old).isEmpty());
         assertTrue(HudSpots.parseShort(old).isEmpty());
+        assertTrue(HudSpots.parseMinimized(old).isEmpty());
         assertTrue(HudSpots.parseHidden("").isEmpty());
         assertTrue(HudSpots.parseHidden(null).isEmpty());
         // Only the word "true" hides a part; a damaged line hides nothing.

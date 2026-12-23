@@ -28,8 +28,9 @@ import net.minecraft.resources.ResourceLocation;
  * {@code client/hud/SorceryHudClient} does: Minecraft asks for the layers of the HUD soon after
  * that, and an element registered later is not drawn.
  * <p>
- * The parts of the test UI draw and place themselves; they were there first. They are
- * registered with {@link #placesItself} and only show up on the arranging screen.
+ * A panel for testing says {@link #testPart} and {@link #window} too: then it is there only in
+ * debug mode, and has a title bar with buttons to shorten, minimize and hide it, as a window of
+ * Windows has (the author's request of 2026-12-22).
  */
 public final class UiBuilder {
 
@@ -40,13 +41,15 @@ public final class UiBuilder {
         void draw(GuiGraphics graphics, UiSize size);
     }
 
-    /** For an element with code of its own for where it is and how large: only the test UI. */
-    public interface OwnPlacement {
-        /** Where it is right now, or null while there is nothing to draw. */
-        HudBox box(UiSize screen);
-
-        /** The size it is drawn at, 1 = as designed. */
-        float size(UiSize screen);
+    /** Works out how large an element is drawn, for one with a rule of its own for that. */
+    @FunctionalInterface
+    public interface Fitter {
+        /**
+         * @param room   the room there is: the screen, without the title bar of a window
+         * @param chosen the size the player gave the element, or null while they gave it none
+         * @return the designed size and the size to draw it at, or null while there is nothing to draw
+         */
+        UiFit fit(UiSize room, Float chosen);
     }
 
     /** An id is a word of the places file, where a dot has a meaning and a space separates. */
@@ -62,7 +65,8 @@ public final class UiBuilder {
     BooleanSupplier shown = () -> true;
     BooleanSupplier listed = () -> true;
     Painter painter;
-    OwnPlacement ownPlacement;
+    Fitter fitter;
+    boolean window;
     ResourceLocation above;
     boolean wholeScreen;
     boolean asideForF3;
@@ -159,16 +163,30 @@ public final class UiBuilder {
         return this;
     }
 
-    /** A part of the test UI: it is on the arranging screen only while this says yes. */
+    /** A part of the test UI: it is drawn, and is on the arranging screen, only while this says yes. */
     public UiBuilder testPart(BooleanSupplier debugMode) {
         this.testPart = true;
         this.listed = debugMode;
         return this;
     }
 
-    /** It has code of its own that draws, places and sizes it with {@link HudPositions}. */
-    public UiBuilder placesItself(OwnPlacement placement) {
-        this.ownPlacement = placement;
+    /**
+     * In place of {@link #size}: the element has a rule of its own for how large it is drawn, for
+     * example because it starts smaller than designed.
+     */
+    public UiBuilder fit(Fitter rule) {
+        this.fitter = rule;
+        return this;
+    }
+
+    /**
+     * It stands in a window: a title bar with its name and with buttons that shorten it (with
+     * {@link #hasShortView}), leave only the title bar, and hide it. {@link WindowsScreen} frees
+     * the mouse for them. The window also draws the ground; {@link #draw} draws only the content,
+     * under the title bar.
+     */
+    public UiBuilder window() {
+        this.window = true;
         return this;
     }
 
@@ -190,13 +208,10 @@ public final class UiBuilder {
         this.require(this.nameKey != null, "a name");
         this.require(this.aboutKey != null, "a short description, about(...)");
         this.require(this.smallest <= this.largest, "a smallest size that is not above its largest");
-        if (this.ownPlacement == null) {
-            this.require(this.painter != null, "draw(...)");
-            this.require(this.wholeScreen || this.designedSize != null, "a size");
-            this.require(this.wholeScreen || this.usualPlace != null, "a usual place, place(...)");
-        } else {
-            this.require(this.painter == null, "either draw(...) or placesItself(...), not both");
-        }
+        this.require(this.painter != null, "draw(...)");
+        this.require(this.wholeScreen || (this.designedSize == null) != (this.fitter == null), "either a size or fit(...)");
+        this.require(this.wholeScreen || this.usualPlace != null, "a usual place, place(...)");
+        this.require(!this.wholeScreen || !this.window, "either wholeScreen() or window(), not both");
         return new UiElement(this);
     }
 

@@ -33,7 +33,8 @@ import java.util.Set;
  * <p>
  * A part can be hidden, and the test panel can be set to its short view (his requests of the
  * same day). Both are kept in the same file as {@code panel.hidden = true} and
- * {@code panel.short = true}; a part with no such line is shown, in its full view.
+ * {@code panel.short = true}; a part with no such line is shown, in its full view. A window
+ * minimized to its title bar has {@code panel.minimized = true}.
  */
 public final class HudSpots {
     private HudSpots() {}
@@ -66,6 +67,8 @@ public final class HudSpots {
     private static final String HIDDEN_SUFFIX = ".hidden";
     /** The ending of a line that says a part is in its short view: {@code panel.short = true}. */
     private static final String SHORT_SUFFIX = ".short";
+    /** The ending of a line that says only a window's title bar is shown: {@code panel.minimized = true}. */
+    private static final String MINIMIZED_SUFFIX = ".minimized";
     private static final String TRUE = "true";
     private static final String LEFT = "left";
     private static final String RIGHT = "right";
@@ -223,16 +226,18 @@ public final class HudSpots {
      * A version of the mod from before sizes existed skips the size lines when it reads the file.
      */
     public static String write(Map<String, Spot> spots, Map<String, Float> sizes) {
-        return write(spots, sizes, Set.of(), Set.of());
+        return write(spots, sizes, Set.of(), Set.of(), Set.of());
     }
 
     /**
-     * The whole file: places, sizes, which parts are hidden and which are in their short view.
+     * The whole file: places, sizes, which parts are hidden, in their short view, or minimized.
      *
      * @param hidden    the ids of the hidden parts
      * @param shortView the ids of the parts in their short view
+     * @param minimized the ids of the windows of which only the title bar is shown
      */
-    public static String write(Map<String, Spot> spots, Map<String, Float> sizes, Set<String> hidden, Set<String> shortView) {
+    public static String write(Map<String, Spot> spots, Map<String, Float> sizes, Set<String> hidden, Set<String> shortView,
+                               Set<String> minimized) {
         StringBuilder text = new StringBuilder("# EF Sorcery: where the movable HUD parts sit and how large they are. Written by the game; delete the file to reset.\n");
         for (Map.Entry<String, Spot> entry : spots.entrySet()) {
             // Locale.ROOT keeps the decimal point a point on every computer.
@@ -249,6 +254,9 @@ public final class HudSpots {
         for (String id : shortView) {
             text.append(String.format(Locale.ROOT, "%s%s = %s%n", id, SHORT_SUFFIX, TRUE));
         }
+        for (String id : minimized) {
+            text.append(String.format(Locale.ROOT, "%s%s = %s%n", id, MINIMIZED_SUFFIX, TRUE));
+        }
         return text.toString();
     }
 
@@ -260,6 +268,11 @@ public final class HudSpots {
     /** The ids of the parts the file says are in their short view: the lines like {@code panel.short = true}. */
     public static Set<String> parseShort(String text) {
         return parseFlags(text, SHORT_SUFFIX);
+    }
+
+    /** The ids of the windows the file says are minimized: the lines like {@code panel.minimized = true}. */
+    public static Set<String> parseMinimized(String text) {
+        return parseFlags(text, MINIMIZED_SUFFIX);
     }
 
     /** The ids with a line "id + suffix = true". Any other value, and any line that cannot be read, counts as no. */

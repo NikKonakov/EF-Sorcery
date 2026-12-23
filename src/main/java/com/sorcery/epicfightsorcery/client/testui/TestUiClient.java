@@ -1,87 +1,55 @@
 package com.sorcery.epicfightsorcery.client.testui;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.client.ui.HudBox;
 import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import com.sorcery.epicfightsorcery.client.ui.UiBuilder;
-import com.sorcery.epicfightsorcery.client.ui.UiSize;
+import com.sorcery.epicfightsorcery.client.ui.UiPlace;
 import com.sorcery.epicfightsorcery.fightlog.FightLogLines;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * Client-only entry point for the test UI: it registers the panel and the fight log as layers of
- * the HUD and as movable parts of the interface. {@code dist = Dist.CLIENT} makes NeoForge load this class
- * only on a game client, so a dedicated server never sees the drawing code.
+ * Client-only entry point for the test UI: it declares the test panel and the fight log as
+ * windows of the interface, which are there only in debug mode. {@code dist = Dist.CLIENT} makes
+ * NeoForge load this class only on a game client, so a dedicated server never sees the drawing
+ * code.
+ * <p>
+ * Both step aside for the F3 screen, which writes down both sides, until the player moved them
+ * somewhere else: then they stay, so both can be read together.
  */
 @Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
 public final class TestUiClient {
 
-    public TestUiClient(IEventBus modEventBus) {
-        registerMovableParts();
-        // Mod bus: one-time registration.
-        modEventBus.addListener(TestUiClient::registerGuiLayers);
-        // Game bus: things that happen while playing.
-        NeoForge.EVENT_BUS.addListener(TestUiClient::onClientTick);
-    }
-
-    private static void registerGuiLayers(RegisterGuiLayersEvent event) {
-        // "Above all" draws the panel over the rest of the HUD, so nothing hides a value.
-        event.registerAboveAll(
-                ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "test_panel"),
-                TestPanelHud::render);
-        // The fight log: the last lines about hits, impacts, stuns and blocks.
-        event.registerAboveAll(
-                ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "fight_log"),
-                FightLogHud::render);
-    }
-
-    /**
-     * The panel and the fight log draw and place themselves, as they did before there was
-     * {@link UiBuilder}. Registered here, they are on the arranging screen with the same buttons
-     * as every other element, but only in debug mode.
-     */
-    private static void registerMovableParts() {
+    public TestUiClient() {
+        // The left side has the combat label at the top and the bars at the bottom; the top
+        // right has only the icons of potion effects.
         UiBuilder.element(HudSpots.PANEL)
                 .name("ui.epicfight_sorcery.panel")
                 .about("ui.epicfight_sorcery.panel.about")
-                .testPart(() -> TestPanelHud.isOn(Minecraft.getInstance()))
+                .testPart(TestPanelHud::isOn)
+                .window()
                 .hasShortView()
-                .placesItself(new UiBuilder.OwnPlacement() {
-                    @Override
-                    public HudBox box(UiSize screen) {
-                        return TestPanelHud.box(Minecraft.getInstance(), screen.width(), screen.height());
-                    }
-
-                    @Override
-                    public float size(UiSize screen) {
-                        return TestPanelHud.size(Minecraft.getInstance(), screen.width(), screen.height());
-                    }
-                })
+                .fit(TestPanelHud::fit)
+                .place(UiPlace.topRight(4, 4))
+                .stepsAsideForF3()
+                .draw(TestPanelHud::draw)
                 .register();
-        // The fight log has a fixed shape, so it has a frame on the screen also while it has no lines.
+        // At the left edge under the combat label. The chat is lower on the same side.
         UiBuilder.element(HudSpots.LOG)
                 .name("ui.epicfight_sorcery.log")
                 .about("ui.epicfight_sorcery.log.about")
-                .testPart(() -> TestPanelHud.isOn(Minecraft.getInstance()))
-                .placesItself(new UiBuilder.OwnPlacement() {
-                    @Override
-                    public HudBox box(UiSize screen) {
-                        return FightLogHud.box(screen.width(), screen.height());
-                    }
-
-                    @Override
-                    public float size(UiSize screen) {
-                        return FightLogHud.size(screen.width(), screen.height());
-                    }
-                })
+                .testPart(TestPanelHud::isOn)
+                .window()
+                .hasShortView()
+                .fit(FightLogHud::fit)
+                .place(UiPlace.topLeft(4, 40))
+                .stepsAsideForF3()
+                .draw(FightLogHud::draw)
                 .register();
+        NeoForge.EVENT_BUS.addListener(TestUiClient::onClientTick);
     }
 
     private static void onClientTick(ClientTickEvent.Post event) {
