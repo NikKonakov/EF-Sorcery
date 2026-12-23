@@ -5,6 +5,8 @@ import com.sorcery.epicfightsorcery.ce.WeaponTuning;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
+import com.sorcery.epicfightsorcery.hitstop.HitKind;
+import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import java.util.ArrayList;
@@ -132,9 +134,18 @@ public final class SorceryConfig {
     public static final ModConfigSpec.IntValue STEPS_MASTERY_CLEAN_KILLS;
     public static final ModConfigSpec.IntValue STEPS_COMBAT_MINUTES;
 
+    // ---- hit-stop (the author's request of Dec 23; not in the design doc) ----
+    public static final ModConfigSpec.BooleanValue HIT_STOP_ENABLED;
+    public static final ModConfigSpec.DoubleValue HIT_STOP_STRENGTH;
+    public static final ModConfigSpec.DoubleValue HIT_STOP_CHARGED_EXTRA;
+    /** The hold of every kind of hit, in seconds. Read them through {@link #hitStopTuning}. */
+    private static final Map<HitKind, ModConfigSpec.DoubleValue> HIT_STOP_SECONDS = new EnumMap<>(HitKind.class);
+
     // ---- bare-hand fighting styles (the author's request of Dec 20; not in the design doc) ----
     private static final String FINISHER_STUN_COMMENT =
         "Seconds the target can do nothing after the last hit of this style's ground combo. 0 = the clip's own Epic Fight stun stays.";
+    private static final String HIT_STOP_STYLE_COMMENT =
+        "Multiplier on every hit-stop of this style's bare hands (section hitStop). Above 1 = heavier, below 1 = sharper.";
     private static final String FINISHER_KNOCKBACK_COMMENT =
         "Blocks the last hit of this style's ground combo pushes a zombie-weight target over flat ground. 0 = no push.";
 
@@ -145,16 +156,19 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_IMPACT_DAMAGE;
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_FINISHER_KNOCKBACK;
+    public static final ModConfigSpec.DoubleValue STYLE_ITADORI_HIT_STOP;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_ATTACK_SPEED;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_FIST_DAMAGE;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_IMPACT_DAMAGE;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_FINISHER_KNOCKBACK;
+    public static final ModConfigSpec.DoubleValue STYLE_TODO_HIT_STOP;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_ATTACK_SPEED;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FIST_DAMAGE;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_IMPACT_DAMAGE;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FINISHER_KNOCKBACK;
+    public static final ModConfigSpec.DoubleValue STYLE_MAHITO_HIT_STOP;
 
     // ---- technique ladder gates ----
     public static final ModConfigSpec.IntValue LADDER_CONTROL_SPARK_KILLS;
@@ -491,6 +505,7 @@ public final class SorceryConfig {
         STYLE_ITADORI_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.0, 0.1, 10.0));
         STYLE_ITADORI_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.5, 0.0, 5.0));
         STYLE_ITADORI_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 0.2, 0.0, 10.0));
+        STYLE_ITADORI_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 0.8, 0.0, 5.0));
         builder.pop();
         builder.comment("Braced: heavy hits. Slower, each one stronger. The last hit stuns longest and sends the target flying.").push("todo");
         STYLE_TODO_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 0.85, 0.1, 10.0));
@@ -498,6 +513,7 @@ public final class SorceryConfig {
         STYLE_TODO_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.0, 0.1, 10.0));
         STYLE_TODO_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 1.0, 0.0, 5.0));
         STYLE_TODO_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 3.0, 0.0, 10.0));
+        STYLE_TODO_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 1.3, 0.0, 5.0));
         builder.pop();
         builder.comment("Folding: the second impact first. Weaker fists, a stronger second impact. The last hit stuns briefly and opens a little distance.").push("mahito");
         STYLE_MAHITO_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 1.0, 0.1, 10.0));
@@ -505,7 +521,30 @@ public final class SorceryConfig {
         STYLE_MAHITO_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.5, 0.1, 10.0));
         STYLE_MAHITO_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.4, 0.0, 5.0));
         STYLE_MAHITO_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 0.5, 0.0, 10.0));
+        STYLE_MAHITO_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 1.0, 0.0, 5.0));
         builder.pop();
+        builder.pop();
+
+        builder.comment("Hit-stop: when a hit lands, the picture of both fighters stands still for a moment and then catches up.",
+            "The heavier the hit, the longer it stands. Only the picture stops: damage, stuns, the second impact's delay",
+            "and the moment the next punch can start stay as they are. 0 seconds switches one kind of hit off.",
+            "One picture at 60 pictures a second is 0.017 seconds. All numbers are first guesses for the playtest.").push("hitStop");
+        HIT_STOP_ENABLED = track(builder.comment("Hit-stop on or off.").define("enabled", true));
+        HIT_STOP_STRENGTH = track(builder
+            .comment("Multiplier on every hit-stop at once: 0.5 = half as long, 2.0 = twice as long. No hold is longer than 1 second.")
+            .defineInRange("strength", 1.0, 0.0, 5.0));
+        hitStopSeconds(builder, HitKind.TAKEN, "takenSeconds", 0.05, "A mob's blow reaches the player.");
+        hitStopSeconds(builder, HitKind.COMBO, "comboSeconds", 0.05, "A hit of the ground combo before its last one: a tick you hardly notice.");
+        hitStopSeconds(builder, HitKind.SPRINT, "sprintSeconds", 0.08, "The attack out of a sprint.");
+        hitStopSeconds(builder, HitKind.AIR, "airSeconds", 0.08, "The attack in the air.");
+        hitStopSeconds(builder, HitKind.LAST, "lastHitSeconds", 0.09, "The last hit of the ground combo.");
+        HIT_STOP_CHARGED_EXTRA = track(builder
+            .comment("Seconds added to a hit that spends Focus: a punch that sends a second impact, or a charged weapon hit.")
+            .defineInRange("chargedExtraSeconds", 0.04, 0.0, 1.0));
+        hitStopSeconds(builder, HitKind.SECOND_IMPACT, "secondImpactSeconds", 0.15, "The second impact of Divergent Fist. Only the target is held.");
+        hitStopSeconds(builder, HitKind.TIMED, "timedSeconds", 0.18, "A hit with the right timing. Not used yet: the mod has no timed hits.");
+        hitStopSeconds(builder, HitKind.SPECIAL, "specialSeconds", 0.22, "A special move, or the skill of an Epic Fight weapon.");
+        hitStopSeconds(builder, HitKind.BLACK_FLASH, "blackFlashSeconds", 0.5, "Black Flash. Not used yet: Black Flash is not built.");
         builder.pop();
 
         builder.comment("Gates of the technique ladder (Spark, Control, Mastery, Maximum). Not read in v0.1: the bare hands use the",
@@ -752,6 +791,32 @@ public final class SorceryConfig {
                 STYLE_MAHITO_FINISHER_STUN.get().floatValue(),
                 STYLE_MAHITO_FINISHER_KNOCKBACK.get().floatValue());
         };
+    }
+
+    /**
+     * The hit-stop numbers as plain values, for {@link HitStopRules}. Like {@link #ceTuning()},
+     * call it only while a world is running.
+     */
+    public static HitStopRules.Tuning hitStopTuning() {
+        Map<HitKind, Float> seconds = new EnumMap<>(HitKind.class);
+        HIT_STOP_SECONDS.forEach((kind, value) -> seconds.put(kind, value.get().floatValue()));
+        return new HitStopRules.Tuning(HIT_STOP_ENABLED.get(), HIT_STOP_STRENGTH.get().floatValue(), seconds,
+            HIT_STOP_CHARGED_EXTRA.get().floatValue());
+    }
+
+    /** A style's multiplier on every hit-stop of its bare hands. The default style has none: 1. */
+    public static float styleHitStopStrength(FightingStyle style) {
+        return switch (style) {
+            case DIVERGENT -> 1.0F;
+            case STEP_IN -> STYLE_ITADORI_HIT_STOP.get().floatValue();
+            case BRACED -> STYLE_TODO_HIT_STOP.get().floatValue();
+            case FOLDING -> STYLE_MAHITO_HIT_STOP.get().floatValue();
+        };
+    }
+
+    /** Defines the hold of one kind of hit; only the static block above calls it. */
+    private static void hitStopSeconds(ModConfigSpec.Builder builder, HitKind kind, String key, double seconds, String comment) {
+        HIT_STOP_SECONDS.put(kind, track(builder.comment(comment).defineInRange(key, seconds, 0.0, 1.0)));
     }
 
     /** Every config value, in file order. */

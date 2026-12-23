@@ -6,6 +6,9 @@
   "mixins": [
     "LivingEntityPatchMixin"
   ],
+  "client": [
+    "client.ClientAnimatorMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

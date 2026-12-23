@@ -125,6 +125,14 @@ class SorceryConfigTest {
         keys.put("style.todo.finisherKnockbackBlocks", 3.0);
         keys.put("style.mahito.finisherStunSeconds", 0.4);
         keys.put("style.mahito.finisherKnockbackBlocks", 0.5);
+        // Hit-stop (the author's request of Dec 23). Not in the design doc; first guesses for the playtest.
+        for (String key : List.of("enabled", "strength", "takenSeconds", "comboSeconds", "sprintSeconds", "airSeconds",
+            "lastHitSeconds", "chargedExtraSeconds", "secondImpactSeconds", "timedSeconds", "specialSeconds", "blackFlashSeconds")) {
+            keys.put("hitStop." + key, null);
+        }
+        keys.put("style.itadori.hitStopStrength", null);
+        keys.put("style.todo.hitStopStrength", null);
+        keys.put("style.mahito.hitStopStrength", null);
         keys.put("ladder.control.sparkKills", 5);
         keys.put("ladder.control.combatMinutes", 60);
         keys.put("ladder.mastery.advancements", List.of("minecraft:nether/obtain_blaze_rod"));

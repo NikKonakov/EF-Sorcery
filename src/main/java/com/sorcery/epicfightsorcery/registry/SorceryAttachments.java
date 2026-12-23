@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.fist.CleanSeries;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
+import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import java.util.Optional;
@@ -146,6 +147,9 @@ public final class SorceryAttachments {
         REGISTRY.register("last_impact", () -> AttachmentType.builder(() -> Optional.<DivergentFist.LastImpact>empty()).build());
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<FightingStyleEffects.LastFinisher>>> LAST_FINISHER =
         REGISTRY.register("last_finisher", () -> AttachmentType.builder(() -> Optional.<FightingStyleEffects.LastFinisher>empty()).build());
+    /** {@code epicfight_sorcery:last_hit_stop}: the last hit-stop of a player, for the test panel too. Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<HitStop.LastHitStop>>> LAST_HIT_STOP =
+        REGISTRY.register("last_hit_stop", () -> AttachmentType.builder(() -> Optional.<HitStop.LastHitStop>empty()).build());
 
     /**
      * {@code epicfight_sorcery:debug_mode}: on the server, whether debug mode is on for this

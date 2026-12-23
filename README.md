@@ -108,14 +108,16 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── dummy/                       # the training dummies of the development run: the endless one and the two that can die
 ├── testui/                      # debug mode and the test panel's rows (server side)
 ├── fightlog/                    # the fight log: what a fight did, on the HUD and in a file, debug mode only
-├── mixin/                       # the few changes made inside Epic Fight's own classes
+├── hitstop/                     # hit-stop: which hit holds the picture, and for how long
+├── mixin/                       # the few changes made inside Epic Fight's own classes (client/: only on a game client)
 ├── book/                        # the Sorcery book: path choice rule, what the tabs show
 ├── item/                        # the Cursed Relic
 ├── entity/                      # the Cursed mobs
 ├── world/                       # natural spawning of Cursed mobs, set-up of milestone M5
 ├── awakening/                   # the awakening kill and Reinforcement
 ├── client/                      # client-only code: book screen, mob renderers, HUD (hud/), test panel and
-│                                #   fight log (testui/), the settings screen of /sorcery config
+│                                #   fight log (testui/), the held picture of the hit-stop (hitstop/), the
+│                                #   settings screen of /sorcery config
 │   ├── book/                    # the book's screen and pages; the moving backgrounds (backdrop/);
 │   │                            #   the window's frame and its living edges (window/)
 │   └── ui/                      # the interface: UiBuilder, its colors and buttons, the F7 screen,
