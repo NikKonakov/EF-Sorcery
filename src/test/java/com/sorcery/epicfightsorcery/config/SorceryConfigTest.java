@@ -159,6 +159,11 @@ class SorceryConfigTest {
         keys.put("reinforcement.fistDamageMultiplier", null);
         // Added by step 6.1 (CE Guard). Not in the design doc's section 12 yet; a first guess.
         keys.put("guard.staminaPerFullFocus", null);
+        // Added with the parry of CE Guard (the author's request of Dec 23); first guesses.
+        keys.put("guard.parry.windowSeconds", null);
+        keys.put("guard.parry.restSeconds", null);
+        keys.put("guard.parry.stunSeconds", null);
+        keys.put("guard.parry.pushBlocks", null);
         return keys;
     }
 

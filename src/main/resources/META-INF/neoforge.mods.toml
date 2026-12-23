@@ -31,9 +31,10 @@ description = '''Adds a Sorcerer subclass to Epic Fight: Cursed Energy infusion,
     ordering = "AFTER"
     side = "BOTH"
 
-# The mixins of this mod, all into Epic Fight classes: the bare-hand moveset (roadmap step 3.1) and
-# the second impact on a knocked-down target (roadmap question 84), see mixin/LivingEntityPatchMixin.java,
-# and on a game client the held picture of the hit-stop, see mixin/client/ClientAnimatorMixin.java, and
-# the test switch "break blocks in battle mode", see mixin/client/LocalPlayerPatchMixin.java.
+# The mod's mixins, all into Epic Fight's classes. mixin/LivingEntityPatchMixin.java: the bare-hand moveset
+# (roadmap step 3.1) and the second impact on a knocked-down target (question 84). Four keep CE Guard in a
+# Sorcerer's guard slot (questions 106 and 109): mixin/SkillContainerMixin.java has the rule. On a game client
+# only: mixin/client/ClientAnimatorMixin.java, the held picture of the hit-stop, and
+# mixin/client/LocalPlayerPatchMixin.java, the test switch "break blocks in battle mode".
 [[mixins]]
 config = "epicfight_sorcery.mixins.json"

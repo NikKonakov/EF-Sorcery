@@ -87,7 +87,7 @@ public final class BareHandGuard {
      * A method and not a constant on purpose: a constant would load Epic Fight's category class
      * from this mod's constructor. Here it is first read while Epic Fight builds its skills.
      */
-    private static List<CapabilityItem.WeaponCategories> fallbackCategories() {
+    static List<CapabilityItem.WeaponCategories> fallbackCategories() {
         return List.of(
             CapabilityItem.WeaponCategories.FIST,
             CapabilityItem.WeaponCategories.NOT_WEAPON,

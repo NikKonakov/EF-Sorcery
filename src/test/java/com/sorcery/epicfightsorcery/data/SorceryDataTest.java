@@ -500,8 +500,39 @@ class SorceryDataTest {
 
         SorceryData fresh = new SorceryData();
         for (Field field : stateFields()) {
+            if (field.getName().equals("guardBeforeCeGuard")) {
+                continue; // Not Sorcery progress: the Epic Fight skill that is given back to a Human. See the next test.
+            }
             assertEquals(field.get(fresh), field.get(data), "reset() leaves the field '" + field.getName() + "' set");
         }
+    }
+
+    @Test
+    void theGuardSkillFromBeforeIsKeptUntilItIsGivenBack() {
+        SorceryData data = new SorceryData();
+        ResourceLocation parrying = ResourceLocation.fromNamespaceAndPath("epicfight", "parrying");
+        assertTrue(data.getGuardBeforeCeGuard().isEmpty());
+
+        data.setGuardBeforeCeGuard(java.util.Optional.of(parrying));
+        data.clearOnDeath();
+        data.reset();
+        assertEquals(parrying, saveAndLoad(data).getGuardBeforeCeGuard().orElseThrow(), "death, reset and a save keep it");
+
+        data.setGuardBeforeCeGuard(java.util.Optional.empty());
+        assertTrue(saveAndLoad(data).getGuardBeforeCeGuard().isEmpty());
+    }
+
+    @Test
+    void aSaveFromBeforeCeGuardWasASkillLoads() {
+        JsonObject oldSave = new JsonObject();
+        oldSave.addProperty("path", "sorcerer");
+        oldSave.addProperty("path_chosen", true);
+
+        SorceryData loaded = SorceryData.CODEC.parse(JsonOps.INSTANCE, oldSave).getOrThrow();
+
+        assertTrue(loaded.isSorcerer());
+        assertTrue(loaded.hasChosenPath());
+        assertTrue(loaded.getGuardBeforeCeGuard().isEmpty());
     }
 
     // ---------------------------------------------------------------

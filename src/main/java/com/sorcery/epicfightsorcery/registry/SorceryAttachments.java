@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.HitReport;
 import com.sorcery.epicfightsorcery.ce.StanceWindup;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
+import com.sorcery.epicfightsorcery.cemoves.ParryTimer;
 import com.sorcery.epicfightsorcery.combat.CombatState;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
@@ -137,6 +138,18 @@ public final class SorceryAttachments {
         REGISTRY.register("last_hit_taken", () -> AttachmentType.builder(() -> Optional.<HitReport.LastHitTaken>empty()).build());
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<GuardDebug.LastBlock>>> LAST_BLOCK =
         REGISTRY.register("last_block", () -> AttachmentType.builder(() -> Optional.<GuardDebug.LastBlock>empty()).build());
+
+    /**
+     * {@code epicfight_sorcery:parry_timer}: on the server, when this player last raised the
+     * guard and whether that opened a parry window. A rule reads it ({@code cemoves/CeGuardSkill}).
+     * Unsaved, so a relog or a death starts fresh.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<ParryTimer>> PARRY_TIMER =
+        REGISTRY.register("parry_timer", () -> AttachmentType.builder(() -> new ParryTimer()).build());
+
+    /** {@code epicfight_sorcery:last_parry_check}: how the last hit on the guard was judged, for the test panel and the fight log. Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<GuardDebug.LastParryCheck>>> LAST_PARRY_CHECK =
+        REGISTRY.register("last_parry_check", () -> AttachmentType.builder(() -> Optional.<GuardDebug.LastParryCheck>empty()).build());
 
     /**
      * {@code epicfight_sorcery:last_impact} and {@code last_finisher}: on the server, what the

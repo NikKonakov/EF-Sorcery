@@ -84,8 +84,17 @@ class FightLogTextTest {
     void aBlockSaysWhoPaid() {
         assertEquals("Block cost 2.0 stamina, Focus paid 20%", FightLogText.blockPaid(2.0F, 0.5F, 0.3F));
         assertEquals("Block cost 2.0 stamina, stamina paid all", FightLogText.blockPaid(2.0F, 0.0F, 0.0F));
-        assertEquals("Blocked Zombie: 3.0", FightLogText.blocked("Zombie", 3.0F));
+        assertEquals("Blocked Zombie: 3.0", FightLogText.blocked("Zombie", 3.0F, ""));
         assertEquals("Training dummy: stun ended after 0.9 s", FightLogText.stunEnded("Training dummy", 18));
+    }
+
+    @Test
+    void aParryAndANearMissSayHowTheTimingWas() {
+        assertEquals("PARRIED Zombie: 3.0, 0.2 s into the block", FightLogText.parried("Zombie", 3.0F, 3));
+        assertEquals("PARRIED Zombie: 3.0", FightLogText.parried("Zombie", 3.0F, -1));
+        String nearMiss = FightLogText.blocked("Zombie", 3.0F, "0.30 s too early");
+        assertEquals("Blocked Zombie: 3.0, no parry: 0.30 s too early", nearMiss);
+        assertEquals(nearMiss, FightLogLines.fit(nearMiss));
     }
 
     @Test

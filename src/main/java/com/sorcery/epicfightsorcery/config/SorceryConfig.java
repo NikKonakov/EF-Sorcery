@@ -23,7 +23,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * The Cursed mob strength, awakening and Reinforcement keys were added by milestone M5, and the
  * cursed energy capacity, reserve, charge cost and out-of-combat charge speed by step 2.1, and
  * the two combat keys by step 2.2 and the charged hit's bonus by step 2.6, and
- * {@code guard.staminaPerFullFocus} by step 6.1. None of those is in the design doc's list
+ * {@code guard.staminaPerFullFocus} by step 6.1, and {@code guard.parry} on Dec 23. None of those is in the design doc's list
  * yet; {@code SorceryConfigTest} names them.
  * <p>
  * This is a NeoForge <b>server</b> config: the file is {@code config/epicfight_sorcery-server.toml},
@@ -95,6 +95,11 @@ public final class SorceryConfig {
 
     // ---- CE Guard (step 6.1; not in the design doc's key list yet) ----
     public static final ModConfigSpec.DoubleValue GUARD_STAMINA_PER_FULL_FOCUS;
+    // The parry in the first moment of the block (the author's request of Dec 23).
+    public static final ModConfigSpec.DoubleValue GUARD_PARRY_WINDOW_SECONDS;
+    public static final ModConfigSpec.DoubleValue GUARD_PARRY_REST_SECONDS;
+    public static final ModConfigSpec.DoubleValue GUARD_PARRY_STUN_SECONDS;
+    public static final ModConfigSpec.DoubleValue GUARD_PARRY_PUSH_BLOCKS;
 
     // ---- CE track feats ----
     public static final ModConfigSpec.DoubleValue GUARD_FEAT_HP_FRACTION;
@@ -373,6 +378,23 @@ public final class SorceryConfig {
             .comment("Stamina a full Focus can pay for. A player has 15 stamina by default, so 3.0 is a fifth of the bar.",
                 "0 switches CE Guard's payment off. Playtest value: first guess.")
             .defineInRange("staminaPerFullFocus", 3.0, 0.0, 1000.0));
+        builder.comment("A hit in the first moment of a Sorcerer's block is parried: it costs nothing and the attacker staggers.").push("parry");
+        GUARD_PARRY_WINDOW_SECONDS = track(builder
+            .comment("Seconds after the guard goes up in which a hit is parried. 0.4 is the window of Epic Fight's Parrying skill.",
+                "0 switches the parry off. Playtest value.")
+            .defineInRange("windowSeconds", 0.4, 0.0, 5.0));
+        GUARD_PARRY_REST_SECONDS = track(builder
+            .comment("Seconds that must pass since the guard button was last pressed before pressing it parries again.",
+                "A parry ends the wait. This is what stops tapping the button over and over. Playtest value.")
+            .defineInRange("restSeconds", 0.8, 0.0, 60.0));
+        GUARD_PARRY_STUN_SECONDS = track(builder
+            .comment("Seconds a parried melee attacker staggers: enough for one punch. 0 = no stagger. Playtest value: first guess.")
+            .defineInRange("stunSeconds", 0.8, 0.0, 60.0));
+        GUARD_PARRY_PUSH_BLOCKS = track(builder
+            .comment("Blocks a parried melee attacker is pushed back, a heavier one than a zombie less far. 0 = no push.",
+                "Keep it short, or the punch after the parry does not reach. Playtest value: first guess.")
+            .defineInRange("pushBlocks", 0.5, 0.0, 20.0));
+        builder.pop();
         builder.push("feat");
         GUARD_FEAT_HP_FRACTION = track(builder
             .comment("CE Guard feat: survive, while blocking, a hit worth more than this share of your max health.")

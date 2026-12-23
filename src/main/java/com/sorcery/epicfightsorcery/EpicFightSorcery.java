@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery;
 import com.sorcery.epicfightsorcery.book.SorceryBook;
 import com.sorcery.epicfightsorcery.cemoves.BareHandGuard;
 import com.sorcery.epicfightsorcery.cemoves.CeGuard;
+import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.cemoves.SorcererDodgeSkill;
 import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
@@ -14,6 +15,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
 import com.sorcery.epicfightsorcery.registry.SorceryItemPresets;
 import com.sorcery.epicfightsorcery.registry.SorceryMovesets;
+import com.sorcery.epicfightsorcery.registry.SorcerySkills;
 import com.sorcery.epicfightsorcery.testui.TestUi;
 import com.sorcery.epicfightsorcery.world.SorceryWorld;
 import net.neoforged.bus.api.IEventBus;
@@ -81,7 +83,10 @@ public class EpicFightSorcery {
         // PLACEHOLDER until the Divergent Fist moveset has its own guard clips: a Sorcerer can
         // hold Epic Fight's guard with bare hands or a plain item, shown with Epic Fight's greatsword guard clips.
         BareHandGuard.init();
-        // A Sorcerer is given Epic Fight's Guard skill when the guard slot is empty.
+        // CE Guard as a skill of its own, with a parry in the first moment of the block. A Sorcerer
+        // always has it in Epic Fight's guard slot and cannot swap it; a Human never has it.
+        SorcerySkills.REGISTRY.register(modEventBus);
+        CeGuardSkill.init(modEventBus);
         SorcererGuardSkill.init();
         // A Sorcerer is given Epic Fight's Step skill, a short dash, when the dodge slot is empty: the way out of a block.
         SorcererDodgeSkill.init();
@@ -90,7 +95,7 @@ public class EpicFightSorcery {
         // Clients are told who is taking the battle-mode stance of M2, so they can draw the pose.
         StanceSync.init(modEventBus);
 
-        // TODO: register entity patches (EntityPatchRegistryEvent) and skills
+        // TODO: register entity patches (EntityPatchRegistryEvent)
         // on modEventBus as the addon grows. See
         // docs/universal_docs/Starting.en.md in the Epic Fight repository for
         // the exact event hooks.

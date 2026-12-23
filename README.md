@@ -15,7 +15,7 @@ v0.1 is a player-versus-environment (PvE) release with two paths, Sorcerer and H
 
 | Feature | What it does |
 |---|---|
-| **Cursed energy (CE)** | Earned in real fights, not by standing still. Charge it into the Focus while you move, then spend it all on one hit, a guard or a rush |
+| **Cursed energy (CE)** | Earned in real fights, not by standing still. Charge it into the Focus while you move, then spend it all on one hit, a guard or a rush. A guard raised at the right moment parries |
 | **Divergent Fist** | A Sorcerer's bare hands get their own moveset. A hit lands twice: the punch, then a delayed cursed-energy impact. It grows through the four steps of the style ladder: Lag, Echo, Rhythm and Mastery, one more impact per charge at each |
 | **Black Flash and the Zone** | Keep a clean rhythm of hits to fill Flow, and the next Divergent Fist hit becomes a Black Flash. It opens the Zone, where hits on a timing ring chain more Black Flashes |
 | **Cursed mobs and relics** | Rare cursed variants of hostile mobs, each dropping one Cursed Relic |
@@ -103,7 +103,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── feat/                        # feats: the registry and how one is earned
 ├── technique/                   # Divergent Fist: when a punch fires it, what it takes from the Focus, its second impact
 ├── fist/                        # a Sorcerer's bare hands: the fighting styles and the style ladder (Lag, Echo, Rhythm, Mastery)
-├── cemoves/                     # CE Guard, the bare-hand guard and the dash out of a block
+├── cemoves/                     # CE Guard with its parry and the locked guard slot, the bare-hand guard, the dash out of a block
 ├── stance/                      # the battle-mode stance
 ├── dummy/                       # the training dummies of the development run: the endless one and the two that can die
 ├── testui/                      # debug mode and the test panel's rows (server side)
@@ -124,7 +124,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 │   └── ui/                      # the interface: UiBuilder, its colors and buttons, the F7 screen,
 │                                #   windows with a title bar and the F8 screen for them
 ├── gametest/                    # tests that run inside a dedicated server (./gradlew runGameTestServer)
-└── registry/                    # animations, movesets, item presets, attachments, items, entities, tags
+└── registry/                    # animations, movesets, item presets, skills, attachments, items, entities, tags
 src/test/java/                   # unit tests, run by ./gradlew build
 src/main/resources/
 ├── META-INF/neoforge.mods.toml  # mod metadata and dependencies

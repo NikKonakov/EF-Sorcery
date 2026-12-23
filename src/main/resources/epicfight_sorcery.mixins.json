@@ -4,11 +4,15 @@
   "package": "com.sorcery.epicfightsorcery.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "LivingEntityPatchMixin"
+    "LivingEntityPatchMixin",
+    "SkillContainerMixin",
+    "SkillReloadListenerMixin"
   ],
   "client": [
     "client.ClientAnimatorMixin",
-    "client.LocalPlayerPatchMixin"
+    "client.LocalPlayerPatchMixin",
+    "client.SkillBookScreenAccessor",
+    "client.SkillSlotButtonMixin"
   ],
   "injectors": {
     "defaultRequire": 1

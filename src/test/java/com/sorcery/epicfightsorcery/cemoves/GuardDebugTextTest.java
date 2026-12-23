@@ -111,4 +111,39 @@ class GuardDebugTextTest {
         assertEquals("Guard key pressed, but you cannot guard right now (in the air, stunned or busy).",
             GuardDebugText.guardKey(true, false));
     }
+
+    @Test
+    void aBlockSaysWhyItWasNoParryOnlyWhenThatHelps() {
+        assertEquals("0.30 s too early", GuardDebugText.noParry(check(ParryTimer.Verdict.RAISED_TOO_EARLY, 13, 5)));
+        assertEquals("0.05 s too early", GuardDebugText.noParry(check(ParryTimer.Verdict.RAISED_TOO_EARLY, 8, 0)));
+        assertEquals("", GuardDebugText.noParry(check(ParryTimer.Verdict.RAISED_TOO_EARLY, 60, 52)), "a guard held on purpose");
+        assertEquals("raised again too soon", GuardDebugText.noParry(check(ParryTimer.Verdict.TAPPED, 2, 0)));
+        assertEquals("not pressed again", GuardDebugText.noParry(check(ParryTimer.Verdict.KEPT_HELD, 2, 0)));
+        assertEquals("one per block", GuardDebugText.noParry(check(ParryTimer.Verdict.ALREADY_PARRIED, 4, 0)));
+        assertEquals("", GuardDebugText.noParry(check(ParryTimer.Verdict.PARRIED, 2, 0)));
+        assertEquals("", GuardDebugText.noParry(check(ParryTimer.Verdict.NO_WINDOW, 0, 0)));
+    }
+
+    @Test
+    void thePanelSaysWhatTheParryWouldDoNow() {
+        assertEquals("OPEN, 0.25 s left", GuardDebugText.parryNow(check(ParryTimer.Verdict.PARRIED, 3, 0), true, 8, 13));
+        assertEquals("over, this is a block now", GuardDebugText.parryNow(check(ParryTimer.Verdict.RAISED_TOO_EARLY, 9, 1), true, 8, 7));
+        assertEquals("none: raised again too soon", GuardDebugText.parryNow(check(ParryTimer.Verdict.TAPPED, 1, 0), true, 8, 15));
+        assertEquals("wait 0.50 s", GuardDebugText.parryNow(check(ParryTimer.Verdict.PARRIED, 6, 0), false, 8, 10));
+        assertEquals("ready", GuardDebugText.parryNow(check(ParryTimer.Verdict.NO_WINDOW, 0, 0), false, 8, 0));
+        assertEquals("off in the config", GuardDebugText.parryNow(check(ParryTimer.Verdict.NO_WINDOW, 0, 0), true, 0, 0));
+    }
+
+    @Test
+    void theFileSaysHowEveryHitOnTheGuardWasJudged() {
+        assertEquals("parried, guard up for 0.15 s", GuardDebugText.parryCheck(check(ParryTimer.Verdict.PARRIED, 3, 0)));
+        for (ParryTimer.Verdict verdict : ParryTimer.Verdict.values()) {
+            assertEquals(verdict == ParryTimer.Verdict.PARRIED, !GuardDebugText.parryCheck(check(verdict, 3, 0)).startsWith("not parried"),
+                verdict.name());
+        }
+    }
+
+    private static ParryTimer.Result check(ParryTimer.Verdict verdict, int held, int late) {
+        return new ParryTimer.Result(verdict, held, late);
+    }
 }
