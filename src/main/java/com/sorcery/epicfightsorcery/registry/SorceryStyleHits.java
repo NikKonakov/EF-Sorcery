@@ -112,6 +112,16 @@ public final class SorceryStyleHits {
      */
     private static final Collider FOOT = new MultiOBBCollider(3, 0.4D, 0.4D, 0.4D, 0.0D, 0.3D, 0.0D);
 
+    /**
+     * Braced's fist: half as wide again as Epic Fight's in every direction, 1.2 blocks instead of 0.8, and
+     * a little further out over the knuckles (the author's wish of Dec 24: he is slow, so his hits have to
+     * reach). Standing in place such a hit reaches about 2.1 blocks ahead and well to both sides, and
+     * nobody behind his back. A wall still stops it: Epic Fight asks whether the player sees the target.
+     */
+    private static final Collider BRACED_FIST = new MultiOBBCollider(3, 0.6D, 0.6D, 0.6D, 0.0D, -0.1D, 0.0D);
+    /** How many more enemies one swing of Braced hurts than the one Epic Fight allows a bare hand. */
+    private static final float BRACED_EXTRA_TARGETS = 1.0F;
+
     private static final Map<FightingStyle, Hits> HITS = new EnumMap<>(FightingStyle.class);
 
     /** The six hits of a style. Filled while mods are constructed, long before a moveset is built. */
@@ -127,8 +137,10 @@ public final class SorceryStyleHits {
 
     private static final Limb LEFT_FIST = body -> strikers(JointColliderPair.of(body.toolL, ColliderPreset.FIST));
     private static final Limb RIGHT_FIST = body -> strikers(JointColliderPair.of(body.toolR, ColliderPreset.FIST));
-    private static final Limb BOTH_FISTS = body -> strikers(
-        JointColliderPair.of(body.toolR, ColliderPreset.FIST), JointColliderPair.of(body.toolL, ColliderPreset.FIST));
+    private static final Limb BRACED_LEFT = body -> strikers(JointColliderPair.of(body.toolL, BRACED_FIST));
+    private static final Limb BRACED_RIGHT = body -> strikers(JointColliderPair.of(body.toolR, BRACED_FIST));
+    private static final Limb BRACED_BOTH = body -> strikers(
+        JointColliderPair.of(body.toolR, BRACED_FIST), JointColliderPair.of(body.toolL, BRACED_FIST));
     private static final Limb LEFT_ELBOW = body -> strikers(JointColliderPair.of(body.elbowL, ColliderPreset.FIST));
     private static final Limb RIGHT_FOOT = body -> strikers(JointColliderPair.of(body.legR, FOOT));
     private static final Limb BOTH_FEET = body -> strikers(JointColliderPair.of(body.legR, FOOT), JointColliderPair.of(body.legL, FOOT));
@@ -165,17 +177,18 @@ public final class SorceryStyleHits {
             // Knees up, a cross aimed at the ground in front.
             builder.nextAccessor("biped/combat/compact_b_air", clip -> air(clip, 0.275F, 0.370F, 0.600F, RIGHT_FIST))));
 
-        // Braced, the files' "planted": wide and heavy, the whole body behind each hit.
+        // Braced, the files' "planted": wide and heavy, the whole body behind each hit. His fists have bigger
+        // boxes than anybody else's; the ram out of a sprint does not yet.
         HITS.put(FightingStyle.BRACED, new Hits(List.of(
             // Body hook, wide sweep across the chest, rising forearm to the chin, a hop that falls into the fist.
-            builder.nextAccessor("biped/combat/planted_b_auto_1", clip -> combo(clip, 0.350F, 0.440F, LEFT_FIST)),
-            builder.nextAccessor("biped/combat/planted_b_auto_2", clip -> combo(clip, 0.267F, 0.357F, RIGHT_FIST)),
-            builder.nextAccessor("biped/combat/planted_b_auto_3_follow", clip -> combo(clip, 0.300F, 0.400F, LEFT_FIST)),
-            builder.nextAccessor("biped/combat/planted_b_auto_4", clip -> combo(clip, 0.415F, 0.500F, 0.750F, RIGHT_FIST))),
+            builder.nextAccessor("biped/combat/planted_b_auto_1", clip -> wide(combo(clip, 0.350F, 0.440F, BRACED_LEFT))),
+            builder.nextAccessor("biped/combat/planted_b_auto_2", clip -> wide(combo(clip, 0.267F, 0.357F, BRACED_RIGHT))),
+            builder.nextAccessor("biped/combat/planted_b_auto_3_follow", clip -> wide(combo(clip, 0.300F, 0.400F, BRACED_LEFT))),
+            builder.nextAccessor("biped/combat/planted_b_auto_4", clip -> wide(combo(clip, 0.415F, 0.500F, 0.750F, BRACED_RIGHT)))),
             // A ram with shoulder and elbow.
             builder.nextAccessor("biped/combat/planted_b_dash", clip -> sprint(clip, 0.280F, 0.400F, 0.600F, LEFT_ELBOW)),
             // A hammer with both fists side by side.
-            builder.nextAccessor("biped/combat/planted_b_air", clip -> air(clip, 0.360F, 0.450F, 0.650F, BOTH_FISTS))));
+            builder.nextAccessor("biped/combat/planted_b_air", clip -> wide(air(clip, 0.360F, 0.450F, 0.650F, BRACED_BOTH)))));
 
         // Folding, the files' "chase" (the author's pick of 2026-12-23): one turn of the body runs through
         // all four hits, and every hit that lands leads into a leap (special/ChaseRules). So nobody falls:
@@ -193,7 +206,7 @@ public final class SorceryStyleHits {
 
         // The first drawing of Braced's third hit, in no moveset. It plays by command, to compare. To go
         // back to it, let this name and the "_follow" one above change places.
-        builder.<ComboAttackAnimation>nextAccessor("biped/combat/planted_b_auto_3", clip -> combo(clip, 0.300F, 0.400F, 0.517F, LEFT_FIST));
+        builder.<ComboAttackAnimation>nextAccessor("biped/combat/planted_b_auto_3", clip -> wide(combo(clip, 0.300F, 0.400F, 0.517F, BRACED_LEFT)));
 
         // Folding's six hits before the chase, the files' "loose", in no moveset. The author keeps them for
         // Mahito's cursed technique in a later release. They play by command.
@@ -232,6 +245,12 @@ public final class SorceryStyleHits {
             .addProperty(AttackPhaseProperty.IMPACT_MODIFIER, ValueModifier.multiplier(SorceryAnimations.COMBO_IMPACT_MULTIPLIER))
             .addProperty(AttackPhaseProperty.STUN_TYPE, StunType.HOLD));
         hit.addProperty(AttackAnimationProperty.BASIS_ATTACK_SPEED, SorceryAnimations.BARE_HAND_ATTACK_SPEED);
+        return hit;
+    }
+
+    /** A swing of Braced goes on through the first enemy into a second one beside him. */
+    private static <A extends AttackAnimation> A wide(A hit) {
+        hit.addProperty(AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.adder(BRACED_EXTRA_TARGETS));
         return hit;
     }
 

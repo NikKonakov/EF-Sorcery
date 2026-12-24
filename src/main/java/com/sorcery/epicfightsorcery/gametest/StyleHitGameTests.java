@@ -17,12 +17,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -206,6 +208,85 @@ public final class StyleHitGameTests {
 
         data.reset();
         helper.succeed();
+    }
+
+    /**
+     * Todo is slow, so his fists have the biggest boxes. Every ground hit of his and his air attack hurt two
+     * zombies who stand side by side in front of him; of the other styles' ground hits none hurts more than
+     * one. Nobody behind his back is hurt, and nobody behind a wall. The sprint attack is not part of this.
+     */
+    @GameTest(template = "empty")
+    public static void bracedHitsWideButNotBehindHimOrThroughAWall(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_braced_is_wide");
+        SorceryData data = SorceryPlayers.get(player);
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        ServerLevel level = helper.getLevel();
+        ChunkPos field = new ChunkPos(BlockPos.containing(FIELD));
+        level.setChunkForced(field.x, field.z, true);
+        level.getChunk(field.x, field.z);
+        // Five blocks wide and three high, half a block to one and a half blocks in front of him.
+        BlockPos stand = BlockPos.containing(FIELD);
+        List<BlockPos> wall = BlockPos.betweenClosedStream(stand.offset(-2, 0, 1), stand.offset(2, 2, 1)).map(BlockPos::immutable).toList();
+
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            data.setFightingStyle(style);
+            SorceryStyleHits.Hits own = SorceryStyleHits.of(style);
+            for (AnimationAccessor<? extends AttackAnimation> hit : hitsOf(patch)) {
+                if (hit == own.sprint() || style != FightingStyle.BRACED && hit == own.air()) {
+                    continue;
+                }
+                String name = hit.registryName().getPath();
+                int sideBySide = hurt(helper, player, patch, hit, new Vec3(-0.5, 0.0, 1.2), new Vec3(0.5, 0.0, 1.2));
+                if (sideBySide != (style == FightingStyle.BRACED ? 2 : 1)) {
+                    wrong.add(name + " hurt " + sideBySide + " of two zombies side by side");
+                }
+                if (style != FightingStyle.BRACED) {
+                    continue;
+                }
+                if (hurt(helper, player, patch, hit, new Vec3(0.0, 0.0, -1.0)) != 0) {
+                    wrong.add(name + " hurt a zombie behind his back");
+                }
+                Vec3 behindTheWall = new Vec3(0.0, 0.0, 1.8);
+                if (hurt(helper, player, patch, hit, behindTheWall) != 1) {
+                    wrong.add(name + " does not reach 1.8 blocks");
+                }
+                wall.forEach(block -> level.setBlockAndUpdate(block, Blocks.STONE.defaultBlockState()));
+                int through = hurt(helper, player, patch, hit, behindTheWall);
+                wall.forEach(block -> level.setBlockAndUpdate(block, Blocks.AIR.defaultBlockState()));
+                if (through != 0) {
+                    wrong.add(name + " hurt a zombie through a wall");
+                }
+            }
+        }
+        level.setChunkForced(field.x, field.z, false);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        data.reset();
+        helper.succeed();
+    }
+
+    /** Plays a hit from start to end with zombies at these places, seen from the player, who looks along +z. How many lost health? */
+    private static int hurt(GameTestHelper helper, ServerPlayer player, ServerPlayerPatch patch,
+                            AnimationAccessor<? extends AttackAnimation> hit, Vec3... places) {
+        List<Zombie> zombies = new ArrayList<>();
+        for (Vec3 place : places) {
+            Zombie zombie = EntityType.ZOMBIE.create(helper.getLevel());
+            helper.assertTrue(zombie != null, "no zombie could be made");
+            zombie.setPos(FIELD.add(place));
+            helper.assertTrue(helper.getLevel().addFreshEntity(zombie), "the zombie could not be put into the world");
+            zombies.add(zombie);
+        }
+        player.moveTo(FIELD.x, FIELD.y, FIELD.z, 0.0F, 0.0F);
+        patch.preTick();
+        AnimationPlayer playing = patch.getServerAnimator().animationPlayer;
+        patch.playAnimationInstantly(hit);
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && hit.registryName().equals(playing.getRealAnimation().registryName()); tick++) {
+            patch.preTick();
+        }
+        int hurt = (int) zombies.stream().filter(zombie -> zombie.getHealth() < zombie.getMaxHealth()).count();
+        zombies.forEach(Zombie::discard);
+        return hurt;
     }
 
     /** Mahito's knee and his kick in the air: they reach an enemy at 1.2 blocks only with the way he runs or flies. */

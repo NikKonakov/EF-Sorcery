@@ -41,8 +41,11 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * Divergent Fist in the running game (roadmap steps 3.2 and 3.3; build plan blocks 1 and 2):
@@ -225,7 +228,8 @@ public final class DivergentFist {
 
         long now = player.level().getGameTime();
         Long firedAt = FIRED_AT.get(player);
-        boolean firedThisTick = firedAt != null && firedAt == now;
+        // Once per swing: not again in the same tick, and not for the second enemy a swing meets a tick later.
+        boolean firedThisSwing = firedAt != null && firedAt == now || fist && isLaterTargetOfASwing(player);
 
         // Every Sorcerer has the first step, so every charged punch on a mob carries energy.
         StyleStep step = data.getStyleStep();
@@ -239,7 +243,7 @@ public final class DivergentFist {
         } else if (special) {
             plan = DivergentFistRules.planSpecial(step, focus, hasTarget, SpecialMoves.mayCarryFocus(player), tuning);
         } else {
-            plan = DivergentFistRules.planHit(step, focus, fist, hasTarget, firedThisTick, tuning);
+            plan = DivergentFistRules.planHit(step, focus, fist, hasTarget, firedThisSwing, tuning);
         }
         if (plan.fires()) {
             if (special) {
@@ -258,6 +262,15 @@ public final class DivergentFist {
             }
         }
         return plan;
+    }
+
+    /** Has the swing the player is in hurt somebody already? A swing of Braced meets up to two enemies. */
+    private static boolean isLaterTargetOfASwing(ServerPlayer player) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        // The list stays filled after the last swing, so it says something only while an attack plays.
+        return patch != null && patch.isEpicFightMode()
+            && patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof AttackAnimation
+            && !patch.getCurrentlyActuallyHitEntities().isEmpty();
     }
 
     // =====================================================================

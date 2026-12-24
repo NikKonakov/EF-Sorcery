@@ -162,8 +162,10 @@ The crouch, jump, fall and landing clips of the styles keep theirs in `gametest/
 The 24 ordinary hits of the styles have `gametest/StyleHitGameTests.java`:
 
 - `everyStyleFightsWithItsOwnSixHits`: Epic Fight, asked what an empty hand can do, answers for each style with that style's four combo hits, sprint attack and air attack, in this order, and no hit is used twice.
-- `everyHitFitsIntoItsClipAndLiftsNobody`: every clip was loaded, its hit window opens and closes in order and before the next hit may start, all inside the clip, and none may move the player up.
+- `everyHitFitsIntoItsClipAndLiftsNobody`: every clip was loaded, its hit window opens and closes in order and not after the next hit may start, all inside the clip, and none may move the player up.
 - `everyHitLandsOnceAndOnlyOnWhoIsInReach`: each clip is played tick by tick on the server. A zombie 1.2 blocks away (0.8 for the knee and the air hit of Folding) loses health exactly once, inside the window; one 2.3 blocks away loses none. It cannot tell whether a window fits the drawing. It is played in the middle of the world and not in the test room: the server puts the rooms up to 15 million blocks away, where Epic Fight's hit boxes, worked out in floats, are off by up to a block. Any new test that lets Epic Fight search for targets has to do the same. The stand-in player does not travel, because a player's own client moves him, so the full reach in `docs/animations.md` is calculated and not tested. How a hit looks and feels is the author's check in game.
+- `theNextHitMayStartAsSoonAsTheWindowCloses`: Epic Fight, asked just before and just after the hit window of each ground hit closes, refuses and then takes the next punch; only the last hit keeps the player longer. That a click made too early is kept (`KeptClickTest`, `ControlEngineMixinTest` for the names the client mixin uses) shows only in game.
+- `bracedHitsWideButNotBehindHimOrThroughAWall`: each ground hit and the air attack of Braced hurt two zombies side by side, one 1.8 blocks ahead, none behind his back and none behind a wall; a ground hit of any other style hurts one of the two.
 
 The special moves have `gametest/SpecialMoveGameTests.java`. It plays each move tick by tick on the server, at real mobs, in the middle of the world for the same reason:
 
