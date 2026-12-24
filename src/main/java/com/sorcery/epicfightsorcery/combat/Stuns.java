@@ -57,7 +57,11 @@ public final class Stuns {
                 event.setStunTime(StunLength.extraBlend(ticks, clip.getTransitionTime(), clip.getTotalTime()));
             }
         }
-        HoldStun.stunnedByOther(target, StunLength.ticks(event.getStunTime(), clip.getTransitionTime(), clip.getTotalTime()));
+        int lasts = StunLength.ticks(event.getStunTime(), clip.getTransitionTime(), clip.getTotalTime());
+        HoldStun.stunnedByOther(target, lasts);
+        if (event.getStunType() == StunType.KNOCKDOWN) {
+            HoldStun.thrown(target, lasts);
+        }
     }
 
     /**
@@ -115,8 +119,9 @@ public final class Stuns {
         }
         boolean human = own.registryName().equals(Animations.BIPED_KNOCKDOWN.registryName());
         // A spider or a ravager has a knockdown clip for its own body, or none.
-        patch.playAnimationSynchronized(human ? SorcerySpecials.THROWN : own, 0.0F);
-        HoldStun.thrown(target);
+        AssetAccessor<? extends StaticAnimation> fall = human ? SorcerySpecials.THROWN : own;
+        patch.playAnimationSynchronized(fall, 0.0F);
+        HoldStun.thrown(target, StunLength.ticks(0.0F, fall.get().getTransitionTime(), fall.get().getTotalTime()));
         return true;
     }
 

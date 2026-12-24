@@ -136,19 +136,26 @@ public final class HoldStun {
     /**
      * A punch is about to deal its damage. Epic Fight stuns for it by itself right after this. That stun gets
      * the length of the hold, see {@link #lengthOfPunch}; in the enemy's turn it is switched off, a stagger only in
-     * the turn after the limit.
+     * the turn after the limit. A hit that throws, the one out of a sprint, only staggers whom nobody may throw yet
+     * ({@link #mayBeThrown}).
      */
     private static void beforePunch(DealDamageEvent.Pre event) {
         punch = null;
         ServerPlayer player = MeleeHits.epicFightAttacker(event);
         LivingEntity target = event.getTarget();
         EpicFightDamageSource source = event.getDamageSource();
+        if (player == null || !MeleeHits.isBlowOf(source, player) || HitSplash.isStriking()
+                || FightingStyleEffects.fistStyleOf(event.getEntityPatch()).isEmpty() || holdable(target) == null) {
+            return;
+        }
+        if (source.getStunType() == StunType.KNOCKDOWN && !mayBeThrown(target)) {
+            source.setStunType(StunType.LONG);
+        }
         // The short flinch and the stagger. Whoever is thrown down lies longer than any pause.
         boolean flinch = source.getStunType() == StunType.HOLD || source.getStunType() == StunType.SHORT;
         boolean stagger = source.getStunType() == StunType.LONG;
         int ticks = ticks(SorceryConfig.HOLD_AFTER_HIT_SECONDS);
-        if (player == null || !flinch && !stagger || ticks <= 0 || !MeleeHits.isBlowOf(source, player) || HitSplash.isStriking()
-                || FightingStyleEffects.fistStyleOf(event.getEntityPatch()).isEmpty() || holdable(target) == null) {
+        if (!flinch && !stagger || ticks <= 0) {
             return;
         }
         if (rulesOf(target).mayBeHeld(now(target))) {
@@ -258,11 +265,10 @@ public final class HoldStun {
         }
     }
 
-    /** Told by {@link Stuns}: he was just thrown on his back. */
-    static void thrown(LivingEntity target) {
-        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
-        if (patch != null && !(target instanceof Player)) {
-            rulesOf(target).thrown(now(target), stunLeft(patch));
+    /** Told by {@link Stuns}: somebody is thrown on his back and gets up in so many ticks. */
+    static void thrown(LivingEntity target, int ticks) {
+        if (!(target instanceof Player)) {
+            rulesOf(target).thrown(now(target), ticks);
         }
     }
 

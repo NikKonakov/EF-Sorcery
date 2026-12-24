@@ -317,6 +317,32 @@ public final class HoldStunGameTests {
         });
     }
 
+    /** The hit out of a sprint throws. Repeated just as he gets up it only staggers him, and once he has stood for his turn it throws again. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aSprintHitDoesNotKeepHimOnTheFloor(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_hold_sprint_throw");
+        Mob zombie = still(helper, EntityType.ZOMBIE);
+        AttackAnimation sprint = SorceryStyleHits.of(FightingStyle.BRACED).sprint().get();
+        punch(player, zombie, sprint);
+        helper.assertTrue(Stuns.isKnockedDown(zombie), "the first hit did not throw him");
+        int again = ticks(SorceryConfig.HOLD_TURN_SECONDS) + 2 * SLACK;
+        int[] standsSince = {-1};
+        helper.onEachTick(() -> {
+            if (standsSince[0] < 0 && Stuns.isKnockedDown(zombie)) {
+                return;
+            }
+            standsSince[0]++;
+            if (standsSince[0] == 0) {
+                punch(player, zombie, sprint);
+                helper.assertTrue(!Stuns.isKnockedDown(zombie) && TrainingDummy.isStunned(zombie), "he was thrown again as soon as he was up");
+            } else if (standsSince[0] == again) {
+                punch(player, zombie, sprint);
+                helper.assertTrue(Stuns.isKnockedDown(zombie), "after his turn the hit did not throw him");
+                done(helper, player, zombie);
+            }
+        });
+    }
+
     /** A golem has no flinch and a player is never held: nothing happens to them, and nothing breaks. */
     @GameTest(template = "empty")
     public static void nobodyIsHeldWhoCannotOrShallNotBe(GameTestHelper helper) {
