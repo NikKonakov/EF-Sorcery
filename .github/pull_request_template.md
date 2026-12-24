@@ -20,10 +20,17 @@
 
 <!-- Unmet "Done when" items, open questions, ideas you parked. -->
 
+## Gate
+
+<!-- Filled in after an agent that did not write this has checked it, see docs/pr-gate.md. Until then the pull request stays a draft. -->
+
+Not gated yet. <!-- then: Passed at commit ..., or what was sent back -->
+
 ## Review checklist
 
 For the author, before merging:
 
+- [ ] It has passed the gate (`docs/pr-gate.md`) at its last commit
 - [ ] The Build check is green
 - [ ] It does the step and nothing more
 - [ ] I can say in two sentences what it changes and why
