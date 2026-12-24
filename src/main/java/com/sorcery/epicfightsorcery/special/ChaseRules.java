@@ -65,8 +65,9 @@ public final class ChaseRules {
      * @param focusShare     the part of a full Focus each leap that lands takes, 0 to 1
      * @param pauseTicks     without a landed hit for this long a chase is over; and from the start
      *                       of its last leap it takes this long until a new one can begin
+     * @param movementKeys   may a held movement key choose the leap after a combo hit?
      */
-    public record Limits(int leaps, int leapsUncharged, float focusShare, int pauseTicks) {}
+    public record Limits(int leaps, int leapsUncharged, float focusShare, int pauseTicks, boolean movementKeys) {}
 
     /** The leap that fits the hit that landed: after the enemy, under his chin, down on him. */
     public static SpecialMove after(Opening landed) {
@@ -102,7 +103,7 @@ public final class ChaseRules {
 
     /**
      * The leap the key gives after an ordinary hit when no movement key is held: the one that fits
-     * it, but never the same one twice in a row. {@link #steered} asks for the movement key.
+     * it, but never the same one twice in a row. {@link LeapChoice} asks for the movement key.
      *
      * @param last the leap before, or null when this chase has none yet
      */
@@ -111,17 +112,6 @@ public final class ChaseRules {
         // The slow leap from standing is the same kick as the one forward.
         boolean again = fits == last || fits == SpecialMove.CHASE_FORWARD && last == SpecialMove.CHASE_START;
         return again ? after(fits) : fits;
-    }
-
-    /**
-     * The leap the key gives after a combo hit with a movement key held: the one the key asks for,
-     * unless it was the last one too.
-     *
-     * @param fits what {@link #pick} gave
-     */
-    public static SpecialMove steered(SpecialMove fits, Held held, @Nullable SpecialMove last) {
-        SpecialMove wanted = towards(held);
-        return wanted == null || wanted == last ? fits : wanted;
     }
 
     /** May one more leap follow after {@code done} of them? */

@@ -59,10 +59,14 @@ ALLOWED_CLIENT_USES = {
         "yesman.epicfight.client.events.engine.ControlEngine",
         "com.sorcery.epicfightsorcery.client.GuardPress",
     },
-    # Overrides Skill.gatherArguments(SkillContainer, ControlEngine, CompoundTag), as Epic Fight's own
-    # dodge does. It runs only on a client; its body asks client/HeldKeys and nothing else.
+    # Overrides Skill.drawOnGui and Skill.gatherArguments(SkillContainer, ControlEngine, CompoundTag),
+    # which run only on a client. The one calls client/SpecialSlotIcon and nothing else; the other, as
+    # in Epic Fight's own dodge, asks client/HeldKeys and nothing else.
     "com/sorcery/epicfightsorcery/special/StyleSpecialSkill.java": {
+        "net.minecraft.client.gui.GuiGraphics",
+        "yesman.epicfight.client.gui.BattleModeGui",
         "yesman.epicfight.client.events.engine.ControlEngine",
+        "com.sorcery.epicfightsorcery.client.SpecialSlotIcon",
         "com.sorcery.epicfightsorcery.client.HeldKeys",
     },
 }

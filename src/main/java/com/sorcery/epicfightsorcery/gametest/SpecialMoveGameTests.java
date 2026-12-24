@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -174,6 +175,31 @@ public final class SpecialMoveGameTests {
         SpecialSlot.sendAgain(player);
         helper.assertTrue(SpecialSlot.settle(player), "nothing is sent after a respawn");
         SorceryPlayers.get(player).reset();
+        helper.succeed();
+    }
+
+    /** The slot shows the move a press would begin; in the air, where most styles have none, the one from standing. */
+    @GameTest(template = "empty")
+    public static void theSlotShowsTheMoveAPressWouldBegin(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_special_icon", FightingStyle.DIVERGENT);
+        SorceryData data = SorceryPlayers.get(player);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        for (FightingStyle style : FightingStyle.values()) {
+            data.setFightingStyle(style);
+            player.setOnGround(true);
+            SpecialMove standing = SpecialMoves.moveNow(patch).orElse(null);
+            helper.assertTrue(standing != null && SpecialMoves.moveShown(patch, ChaseRules.Held.NONE).orElse(null) == standing,
+                style.id() + " standing shows " + SpecialMoves.moveShown(patch, ChaseRules.Held.NONE) + ", a press gives " + standing);
+            player.setOnGround(false);
+            SpecialMove inTheAir = SpecialMoves.moveNow(patch).orElse(standing);
+            helper.assertTrue(SpecialMoves.moveShown(patch, ChaseRules.Held.NONE).orElse(null) == inTheAir,
+                style.id() + " in the air shows " + SpecialMoves.moveShown(patch, ChaseRules.Held.NONE) + " and not " + inTheAir);
+        }
+        player.setOnGround(true);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        helper.assertTrue(SpecialMoves.moveShown(patch, ChaseRules.Held.NONE).isEmpty(), "with a sword in hand the slot still shows a special of the bare hands");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        data.reset();
         helper.succeed();
     }
 

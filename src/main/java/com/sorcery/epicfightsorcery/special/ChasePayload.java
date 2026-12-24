@@ -8,13 +8,13 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Server to client: "your hit has landed, the key gives this leap now", or "no leap any more".
+ * Server to client: "your hit has landed, this is what the key gives now", or "no leap any more".
  * Epic Fight asks the skill on the player's own client before it sends a press, so the client has
  * to know. Sent to that player only, and only when the answer changes.
  *
- * @param next the leap, or empty for none
+ * @param next what the key gives, or empty for no leap
  */
-public record ChasePayload(Optional<SpecialMove> next) implements CustomPacketPayload {
+public record ChasePayload(Optional<LeapChoice> next) implements CustomPacketPayload {
 
     /** The packet's name on the wire: {@code epicfight_sorcery:chase}. */
     public static final Type<ChasePayload> TYPE =
@@ -24,11 +24,16 @@ public record ChasePayload(Optional<SpecialMove> next) implements CustomPacketPa
         CustomPacketPayload.codec(ChasePayload::write, ChasePayload::read);
 
     private void write(FriendlyByteBuf buffer) {
-        buffer.writeOptional(next, FriendlyByteBuf::writeEnum);
+        buffer.writeOptional(next, (out, choice) -> {
+            out.writeEnum(choice.fits());
+            out.writeBoolean(choice.byKey());
+            out.writeOptional(choice.notThis(), FriendlyByteBuf::writeEnum);
+        });
     }
 
     private static ChasePayload read(FriendlyByteBuf buffer) {
-        return new ChasePayload(buffer.readOptional(in -> in.readEnum(SpecialMove.class)));
+        return new ChasePayload(buffer.readOptional(in -> new LeapChoice(in.readEnum(SpecialMove.class), in.readBoolean(),
+            in.readOptional(last -> last.readEnum(SpecialMove.class)))));
     }
 
     @Override

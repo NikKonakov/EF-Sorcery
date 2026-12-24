@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -52,31 +53,30 @@ public final class Chasing {
         return player.getData(SorceryAttachments.CHASE);
     }
 
-    /**
-     * Both sides. The leap that may follow the hit that has just landed; empty when none may. The
-     * client knows only the one without a movement key: which leap comes is decided on the server.
-     */
+    /** Both sides. The leap that may follow the hit that has just landed, without a movement key; empty when none may. */
     static Optional<SpecialMove> next(PlayerPatch<?> patch) {
-        if (SpecialMoves.styleInHand(patch).filter(ChaseRules::chases).isEmpty()) {
-            return Optional.empty();
-        }
-        return patch.getOriginal() instanceof ServerPlayer player ? Optional.ofNullable(of(player).next())
-            : patch.getOriginal().getData(SorceryAttachments.CLIENT_CHASE_NEXT);
+        return choice(patch).map(LeapChoice::fits);
     }
 
     /**
-     * Server. The same with this movement key held. Where the way round the enemy is not free, or
+     * Both sides. The same with this movement key held. Where the way round the enemy is not free, or
      * the enemy is not the size it is drawn for, the leap without a key comes in its place.
      */
-    static Optional<SpecialMove> next(ServerPlayerPatch patch, ChaseRules.Held held) {
-        Optional<SpecialMove> fits = next(patch);
-        if (fits.isEmpty() || !SorceryConfig.chaseSteered()) {
-            return fits;
+    static Optional<SpecialMove> next(PlayerPatch<?> patch, ChaseRules.Held held) {
+        return choice(patch).map(choice -> {
+            SpecialMove wanted = choice.with(held);
+            boolean blocked = wanted == SpecialMove.CHASE_ROUND
+                && !SpecialPaths.mayGoRound(patch.getOriginal(), held == ChaseRules.Held.LEFT);
+            return blocked ? choice.fits() : wanted;
+        });
+    }
+
+    private static Optional<LeapChoice> choice(PlayerPatch<?> patch) {
+        if (SpecialMoves.styleInHand(patch).filter(ChaseRules::chases).isEmpty()) {
+            return Optional.empty();
         }
-        SpecialMove wanted = of(patch.getOriginal()).next(held);
-        boolean blocked = wanted == SpecialMove.CHASE_ROUND
-            && !SpecialPaths.mayGoRound(patch.getOriginal(), held == ChaseRules.Held.LEFT);
-        return blocked ? fits : Optional.ofNullable(wanted);
+        return patch.getOriginal() instanceof ServerPlayer player ? Optional.ofNullable(of(player).choice())
+            : patch.getOriginal().getData(SorceryAttachments.CLIENT_CHASE_NEXT);
     }
 
     // =====================================================================
@@ -177,9 +177,9 @@ public final class Chasing {
     }
 
     private static void tellClient(ServerPlayer player, ChaseState chase) {
-        if (chase.sentToClient != chase.next()) {
-            chase.sentToClient = chase.next();
-            PacketDistributor.sendToPlayer(player, new ChasePayload(Optional.ofNullable(chase.next())));
+        if (!Objects.equals(chase.sentToClient, chase.choice())) {
+            chase.sentToClient = chase.choice();
+            PacketDistributor.sendToPlayer(player, new ChasePayload(Optional.ofNullable(chase.choice())));
         }
     }
 

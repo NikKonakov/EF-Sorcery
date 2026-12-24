@@ -108,7 +108,8 @@ public final class SpecialPaths {
     /**
      * May Mahito go round the enemy in front of him? Somebody has to be there, about as big as the
      * drawing takes him for: a wide one would stand in the way, and the heel goes over a small one.
-     * And beside and behind him there has to be room, with a floor. Asked on the server at the press.
+     * And beside and behind him there has to be room, with a floor. Asked on the server at the press, and on the
+     * client for the icon in the slot.
      *
      * @param left on the enemy's side that is the player's left
      */

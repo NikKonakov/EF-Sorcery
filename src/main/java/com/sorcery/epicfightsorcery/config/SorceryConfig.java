@@ -188,7 +188,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_PER_BLOCK;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_MOST;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_SAFE_FALL;
-    // Mahito's chase. Read them through chaseLimits, chaseCatchUp and chaseSteered.
+    // Mahito's chase. Read them through chaseLimits and chaseCatchUp.
     private static final ModConfigSpec.IntValue SPECIAL_CHASE_LEAPS;
     private static final ModConfigSpec.IntValue SPECIAL_CHASE_LEAPS_UNCHARGED;
     private static final ModConfigSpec.DoubleValue SPECIAL_CHASE_FOCUS_SHARE;
@@ -927,17 +927,13 @@ public final class SorceryConfig {
     /** The numbers of Mahito's chase, for {@link ChaseRules}. */
     public static ChaseRules.Limits chaseLimits() {
         return new ChaseRules.Limits(SPECIAL_CHASE_LEAPS.get(), SPECIAL_CHASE_LEAPS_UNCHARGED.get(),
-            SPECIAL_CHASE_FOCUS_SHARE.get().floatValue(), (int) Math.round(SPECIAL_CHASE_PAUSE_SECONDS.get() * 20.0));
+            SPECIAL_CHASE_FOCUS_SHARE.get().floatValue(), (int) Math.round(SPECIAL_CHASE_PAUSE_SECONDS.get() * 20.0),
+            SPECIAL_CHASE_STEERED.get());
     }
 
     /** How many blocks further than drawn a leap of the chase goes after the enemy. Asked on the player's client too. */
     public static float chaseCatchUp() {
         return SPECIAL_CHASE_CATCH_UP.get().floatValue();
-    }
-
-    /** May a held movement key choose the leap after a combo hit? */
-    public static boolean chaseSteered() {
-        return SPECIAL_CHASE_STEERED.get();
     }
 
     /** Defines the hold of one kind of hit; only the static block above calls it. */

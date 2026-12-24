@@ -10,8 +10,10 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.special.ChasePayload;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.LeapChoice;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
@@ -19,14 +21,17 @@ import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -364,15 +369,21 @@ public final class ChaseGameTests {
         }
     }
 
-    /** Which clip the key gives after the first combo hit on this kind of enemy. */
+    /** Which clip the key gives after the first combo hit on this kind of enemy. The slot has to show that move just before. */
     private static String leapOf(GameTestHelper helper, EntityType<? extends Mob> type, ChaseRules.Held held) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_keys");
         AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
         Mob target = SpecialMoveGameTests.put(helper, type, NEAR);
         target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
         target.setHealth(200.0F);
-        String got = !hitLands(patch, hit, target) ? "the hit did not land" : !pressUntilItLeaps(patch, hit, held) ? "nothing"
+        boolean landed = hitLands(patch, hit, target);
+        SpecialMove shown = SpecialMoves.moveShown(patch, held).orElse(null);
+        String got = !landed ? "the hit did not land" : !pressUntilItLeaps(patch, hit, held) ? "nothing"
             : patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName().getPath();
+        boolean leftSide = shown == SpecialMove.CHASE_ROUND && held == ChaseRules.Held.LEFT;
+        if (landed && (shown == null || !(leftSide ? SorcerySpecials.CHASE_ROUND_LEFT : SorcerySpecials.of(shown)).registryName().getPath().equals(got))) {
+            got += ", but the slot shows " + shown;
+        }
         target.discard();
         leave(patch);
         return got;
@@ -394,6 +405,20 @@ public final class ChaseGameTests {
                 SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_OFF, SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_FORWARD)
             .map(clip -> clip.registryName().getPath()).toList();
         helper.assertTrue(got.equals(expected), "no floor, then the five keys, then a spider: " + got);
+        helper.succeed();
+    }
+
+    /** What the server knows of the next leaps reaches the player's client whole, or the slot would show another one. */
+    @GameTest(template = "empty")
+    public static void theClientLearnsWhatTheKeysGive(GameTestHelper helper) {
+        for (Optional<LeapChoice> next : List.of(Optional.<LeapChoice>empty(),
+                Optional.of(new LeapChoice(SpecialMove.CHASE_FORWARD, true, Optional.empty())),
+                Optional.of(new LeapChoice(SpecialMove.CHASE_UP, false, Optional.of(SpecialMove.CHASE_ROUND))))) {
+            FriendlyByteBuf wire = new FriendlyByteBuf(Unpooled.buffer());
+            ChasePayload.STREAM_CODEC.encode(wire, new ChasePayload(next));
+            ChasePayload arrived = ChasePayload.STREAM_CODEC.decode(wire);
+            helper.assertTrue(arrived.next().equals(next) && !wire.isReadable(), "sent " + next + ", arrived " + arrived.next());
+        }
         helper.succeed();
     }
 

@@ -1,8 +1,11 @@
 package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.client.HeldKeys;
+import com.sorcery.epicfightsorcery.client.SpecialSlotIcon;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.nbt.CompoundTag;
 import yesman.epicfight.client.events.engine.ControlEngine;
+import yesman.epicfight.client.gui.BattleModeGui;
 import yesman.epicfight.skill.SkillCategories;
 import yesman.epicfight.skill.SkillContainer;
 import yesman.epicfight.skill.weaponinnate.WeaponInnateSkill;
@@ -45,10 +48,16 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
         return checkExecuteCondition(container) && SpecialMoves.mayFollow(container.getExecutor());
     }
 
-    /** Also decides whether the icon is drawn bright: is there a move for what the player does now? */
+    /** Also decides whether the icon is drawn in color: is there a move for what the player does now? */
     @Override
     public boolean checkExecuteCondition(SkillContainer container) {
         return SpecialMoves.moveNow(container.getExecutor()).isPresent();
+    }
+
+    /** The slot on the screen. Only a client calls it; why Epic Fight's own drawing is not used is said there. */
+    @Override
+    public void drawOnGui(BattleModeGui gui, SkillContainer container, GuiGraphics guiGraphics, float x, float y, float partialTick) {
+        SpecialSlotIcon.draw(container, guiGraphics, (int) x, (int) y);
     }
 
     /** Epic Fight allows no skill in the air; the elbow drop and Mahito's leap down are two. {@link SpecialRules#situation} has the rest. */
