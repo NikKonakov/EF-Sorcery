@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
+import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.StyleLadder;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
@@ -229,7 +230,7 @@ public final class DivergentFist {
         long now = player.level().getGameTime();
         Long firedAt = FIRED_AT.get(player);
         // Once per swing: not again in the same tick, and not for the second enemy a swing meets a tick later.
-        boolean firedThisSwing = firedAt != null && firedAt == now || fist && isLaterTargetOfASwing(player);
+        boolean firedThisSwing = firedAt != null && firedAt == now || fist && (HitSplash.isStriking() || isLaterTargetOfASwing(player));
 
         // Every Sorcerer has the first step, so every charged punch on a mob carries energy.
         StyleStep step = data.getStyleStep();

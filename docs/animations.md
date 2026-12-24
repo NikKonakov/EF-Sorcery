@@ -93,7 +93,7 @@ Four of them are second versions, `_follow` in the name: hips and chest now go i
 | `planted_b_auto_3_follow` | Braced 3: steps in, rising forearm | 0.98 s | 0.300 to 0.400 s | 0.400 | Left fist | 2.6 |
 | `planted_b_auto_4` | Braced 4: a hop that falls into the fist | 1.28 s | 0.415 to 0.500 s | 0.750 | Right fist | 2.4 |
 | `planted_b_dash` | Braced sprint: a ram with the elbow | 0.92 s | 0.280 to 0.400* s | 0.600* | Left elbow | 3.1 |
-| `planted_b_air` | Braced air: a hammer with both fists | 0.93 s | 0.360 to 0.450* s | 0.650* | Both fists | 2.0 |
+| `planted_b_air` | Braced air: a hammer with both fists | 0.93 s | 0.360 to 0.450* s | 0.650* | Both fists | 2.1 |
 | `chase_b_auto_1` | Folding 1: a long step, left hook | 0.72 s | 0.180 to 0.250 s | 0.250 | Left fist | 2.5 |
 | `chase_b_auto_2` | Folding 2: turns on, right heel | 0.88 s | 0.283 to 0.367 s | 0.367 | Right foot | 2.4 |
 | `chase_b_auto_3` | Folding 3: the kicking foot stamps down, a fist from above | 0.83 s | 0.180 to 0.260 s | 0.260 | Right fist | 2.2 |
@@ -110,6 +110,7 @@ Four of them are second versions, `_follow` in the name: hips and chest now go i
 - **Pace:** with each style's own attack speed, one ground hit takes about 0.39 s for Plain, 0.31 for Step-in, 0.70 for Braced and 0.46 for Folding, on average over the four. Before Dec 24 it was 0.49, 0.36, 0.81 and 0.51. The enemy's flinch lasts about 0.34 s, so Plain and Step-in now hold him through the series, Folding nearly.
 - **Up and down:** no clip moves the player up. Epic Fight switches that off for ground and sprint hits; for air hits `SorceryStyleHits.air` does.
 - **Braced has bigger boxes** since Dec 24 (the author's wish: he is slow, so his hits have to reach). His fist box is 1.2 blocks wide, everybody else's 0.8. Standing in place, a hit reaches about 0.4 blocks further ahead, and an enemy 1.5 blocks away is hit up to about 50 to 60 degrees to the side, before 30 to 40. One swing hurts up to two enemies; every other bare-hand hit hurts one, Epic Fight's number. Nobody behind him and nobody behind a wall is hit (server test). A swing still sends one second impact, into the first enemy it meets. The sprint ram keeps the small box: the sprint attacks are being redone.
+- **Braced's last hit splashes** since Dec 24 (the author's wish, "a quite small splash"): when its window closes the floor cracks 1.4 blocks around the place where the fist came down, with Epic Fight's light slam sound, also when it met nobody. Enemies beside the target who were not hit take 0.4 of a punch and flinch; no push, no Focus, no second impact. No floor there, no splash. Size and damage: config `style.todo.splashRadius` and `splashDamage`; code `fist/HitSplash`, and `combat/FloorWave`, which the slam, the smash and the elbow drop use too.
 - **Foot:** Epic Fight's leg joint is the knee, so a fist box on it falls 0.3 blocks short of the foot. The two kicks have a box of their own.
 - **Folding's sprint knee** is short, so the player goes closer to the enemy than Epic Fight's own rule would let him. Its reach and the air hit's come mostly from the way he runs or flies, which the server test cannot see.
 - **Folding's sprint and air hits** make the enemy stagger longer (Epic Fight's long stun), because the leap that follows takes a moment. See the special moves below.

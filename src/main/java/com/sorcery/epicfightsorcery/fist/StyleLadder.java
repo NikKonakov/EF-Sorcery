@@ -120,7 +120,9 @@ public final class StyleLadder {
     private static void afterHitDealt(DealDamageEvent.Post event) {
         if (event.getEntityPatch().getOriginal() instanceof ServerPlayer player
                 // A projectile the player shot is not a hit of the hands.
-                && event.getDamageSource().getDirectEntity() == player) {
+                && event.getDamageSource().getDirectEntity() == player
+                // The splash of Todo's last hit belongs to that hit; the series counts swings of the hands.
+                && !HitSplash.isStriking()) {
             // In the "post" event this is the final damage, after the target's armor.
             punchLanded(player, event.getTarget(), event.getDamageSource().getUsedItem(), event.getModifiedDamage());
         }
