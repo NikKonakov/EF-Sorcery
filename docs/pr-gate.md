@@ -77,7 +77,7 @@ What each pair should do is listed in the project files, `ef-sorcery/reviews/gat
 | Part | What is checked | How |
 |---|---|---|
 | Animations | No joint twists, nobody floats, no strong jiggling | The clip check over **every clip in play in all four styles**, not only the changed ones. Then look, looped and from the player's camera, at each changed clip and at the stance, walk and run of each style |
-| Struck pose | After each ordinary hit, special and counter the last pose stands for 0.5 to 1 real second, and out of it the player can hit on, dodge and block | A table, blow by blow, at each style's own attack speed, also with the forward key held: Epic Fight by itself lets walking replace the clip at once |
+| Pause after a hit | After each ordinary hit the struck pose stands for 0.5 real seconds, and out of it the player can hit on, start a special at every style step, dodge and block. Endlag is another thing: the price of a special that missed, in which he cannot move | A table, blow by blow, at each style's own attack speed, also with the forward key held: Epic Fight by itself lets walking replace the clip at once |
 | Posture | Nobody slouches | The posture limit of the same clip check, and the same look at stance, walk and run |
 | Systems together | Each system notices when another one changes | Every "Must" row of the table named in section 3 that the build touches, and always the pass over a change of style below |
 
@@ -138,5 +138,5 @@ What the author accepted is no fault. It is written down with the date, and the 
 ## 8. Sources
 
 - The author, 2026-12-24: before he looks at a pull request, all of its functions work, its parts work together as intended, there are no obvious bugs, and the code follows the guides and the structure and can be reused. No full duplicates; what can be reused gets a fitting type of its own.
-- The author, 2026-12-24, on joined builds: check all joints, they must not twist, the character must not float or jiggle too much; check that he does not slouch; check that the systems work with each other, as the interface once did not change with the style. After every blow the attack stands still for 0.5 to 1 second, so that the player can go on with the combo, dodge or block.
+- The author, 2026-12-24, on joined builds: check all joints, they must not twist, the character must not float or jiggle too much; check that he does not slouch; check that the systems work with each other, as the interface once did not change with the style. After every blow the attack stands still for a moment, so that the player can go on with the combo, dodge or block; later the same day: 0.5 seconds after an ordinary hit, and endlag only as the price of a missed special.
 - The first two reports, on #65 and #66, gave the trap about clips and the question about lists written by hand.
