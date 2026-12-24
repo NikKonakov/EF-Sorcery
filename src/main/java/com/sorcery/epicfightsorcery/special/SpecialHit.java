@@ -41,7 +41,14 @@ public enum SpecialHit {
      */
     CHASE_FORWARD("chaseForward", 1.0, 2.0, SpecialHit.STAGGER_SECONDS),
     CHASE_UP("chaseUp", 1.0, 0.3, SpecialHit.STAGGER_SECONDS),
-    CHASE_DOWN("chaseDown", 1.0, 0.3, SpecialHit.STAGGER_SECONDS);
+    CHASE_DOWN("chaseDown", 1.0, 0.3, SpecialHit.STAGGER_SECONDS),
+    /**
+     * The three a movement key chooses. The heel in the back pushes the enemy to where Mahito came from;
+     * the push-off hurts least and parts the two; the sweep hits everybody round him, each of them once.
+     */
+    CHASE_ROUND("chaseRound", 1.0, 2.0, SpecialHit.STAGGER_SECONDS),
+    CHASE_OFF("chaseOff", 0.5, 1.6, SpecialHit.STAGGER_SECONDS),
+    CHASE_LOW("chaseLow", 0.6, 0.4, SpecialHit.STAGGER_SECONDS);
 
     /** In place of a stun time: the target is thrown on its back and gets up again. */
     private static final float KNOCKDOWN = -1.0F;

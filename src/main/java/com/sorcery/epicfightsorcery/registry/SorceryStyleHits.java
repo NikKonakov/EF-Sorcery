@@ -213,7 +213,7 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/chase_b_auto_3", clip -> series(clip, 0.180F, 0.260F, RIGHT_FIST)),
             builder.nextAccessor("biped/combat/chase_b_auto_4", clip -> combo(clip, 0.267F, 0.367F, 0.583F, 0.583F, BOTH_FEET))),
             // Bursts off one foot, the knee goes in with hips and chest behind it.
-            builder.nextAccessor("biped/combat/chase_b_dash", clip -> sprintStagger(clip, 0.220F, 0.250F, 0.330F, 0.467F, 0.467F, RIGHT_KNEE, 0.65F)),
+            builder.nextAccessor("biped/combat/chase_b_dash", clip -> sprintStagger(clip, 0.220F, 0.250F, 0.330F, 0.467F, 0.850F, RIGHT_KNEE, 0.65F)),
             // Tips over to the left, the right leg comes round from the right. Seen from behind it stands out
             // of the body, which the two soles of the first drawing did not (the author's test of 2026-12-24).
             builder.nextAccessor("biped/combat/chase_b_air", clip -> airStagger(clip, 0.233F, 0.367F, 0.700F, 0.420F, RIGHT_FOOT))));
@@ -228,7 +228,7 @@ public final class SorceryStyleHits {
         builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_2", clip -> combo(clip, 0.303F, 0.383F, 0.483F, 0.483F, RIGHT_FIST));
         builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_3", clip -> combo(clip, 0.130F, 0.210F, 0.533F, 0.533F, RIGHT_FOOT));
         builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_4", clip -> combo(clip, 0.390F, 0.490F, 0.600F, 0.600F, RIGHT_FIST));
-        builder.<DashAttackAnimation>nextAccessor("biped/combat/loose_b_dash", clip -> sprintPast(clip, 0.230F, 0.345F, 0.500F, 0.500F, LEFT_FIST));
+        builder.<DashAttackAnimation>nextAccessor("biped/combat/loose_b_dash", clip -> sprintPast(clip, 0.230F, 0.345F, 0.500F, 0.850F, LEFT_FIST));
         builder.<AirSlashAnimation>nextAccessor("biped/combat/loose_b_airslash", clip -> air(clip, 0.250F, 0.360F, 0.550F, 0.550F, RIGHT_FOOT));
     }
 

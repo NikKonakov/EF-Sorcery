@@ -114,6 +114,12 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         return hits.get(hits.size() - 1);
     }
 
+    /** Real seconds from this time in the clip until its next blow has landed at the latest; 0 when no other one comes. */
+    float untilNextBlow(LivingEntityPatch<?> patch, float time) {
+        int next = getPhaseOrderByTime(time) + 1;
+        return next < phases.length ? clock(patch).secondsBetween(time, phases[next].contact) : 0.0F;
+    }
+
     /** How long the picture is held when it hits: which kind of the hit-stop's list it is. */
     public HitKind hitStopKind() {
         return switch (hits.get(0)) {
@@ -122,7 +128,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
             // The enemy rides on the forearms right after the hit; a long hold would hide that.
             case CRASH_RAM -> HitKind.SPRINT;
             // The next leap follows at once. The last one of a chase counts as a full special (HitStop asks).
-            case CHASE_FORWARD, CHASE_UP, CHASE_DOWN -> HitKind.SPRINT;
+            case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_LOW -> HitKind.SPRINT;
             default -> HitKind.SPECIAL;
         };
     }

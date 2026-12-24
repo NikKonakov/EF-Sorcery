@@ -8,7 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
  * special has a shape of its own; Todo's blow on the ground is wider then and he tears a wave out of it
  * ({@link GroundWave}).
  * <p>
- * The rules of what charges a special and who pays for it are not decided yet (roadmap question 146). Until they
+ * The rules of what charges a special and who pays for it are not decided yet (roadmap question 148). Until they
  * are, only the test command {@code /sorcery debug charged} charges one, and it costs nothing. Whoever builds the
  * rules changes the two methods here and nothing else.
  * <p>

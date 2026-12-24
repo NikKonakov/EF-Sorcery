@@ -13,7 +13,6 @@ import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
-import com.sorcery.epicfightsorcery.data.StyleStep;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -29,7 +28,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * The Cursed mob strength, awakening and Reinforcement keys were added by milestone M5, and the
  * cursed energy capacity, reserve, charge cost and out-of-combat charge speed by step 2.1, and
  * the two combat keys by step 2.2 and the charged hit's bonus by step 2.6, and
- * {@code guard.staminaPerFullFocus} by step 6.1, and {@code guard.parry} and the section {@code special} on Dec 23. None of those is in the design doc's list
+ * {@code guard.staminaPerFullFocus} by step 6.1, and {@code guard.parry} and the section {@code special} on Dec 23,
+ * and {@code guard.parry.chargesFocus} on Dec 24. None of those is in the design doc's list
  * yet; {@code SorceryConfigTest} names them.
  * <p>
  * This is a NeoForge <b>server</b> config: the file is {@code config/epicfight_sorcery-server.toml},
@@ -93,6 +93,13 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue COMBAT_NEAR_RADIUS;
     public static final ModConfigSpec.DoubleValue COMBAT_MEMORY_SECONDS;
 
+    // ---- hold: an enemy is stunned while the answer to him runs (combat/HoldStun) ----
+    public static final ModConfigSpec.DoubleValue HOLD_AFTER_BLOCK_SECONDS;
+    public static final ModConfigSpec.DoubleValue HOLD_AFTER_HIT_SECONDS;
+    public static final ModConfigSpec.DoubleValue HOLD_LONGEST_ATTACK_SECONDS;
+    public static final ModConfigSpec.DoubleValue HOLD_MOST_IN_A_ROW_SECONDS;
+    public static final ModConfigSpec.DoubleValue HOLD_TURN_SECONDS;
+
     // ---- weapon ----
     public static final ModConfigSpec.DoubleValue WEAPON_EFFICIENCY;
     public static final ModConfigSpec.IntValue WEAPON_EXTRA_DURABILITY_LOSS;
@@ -106,6 +113,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue GUARD_PARRY_REST_SECONDS;
     public static final ModConfigSpec.DoubleValue GUARD_PARRY_STUN_SECONDS;
     public static final ModConfigSpec.DoubleValue GUARD_PARRY_PUSH_BLOCKS;
+    public static final ModConfigSpec.BooleanValue GUARD_PARRY_CHARGES_FOCUS;
 
     // ---- CE track feats ----
     public static final ModConfigSpec.DoubleValue GUARD_FEAT_HP_FRACTION;
@@ -154,7 +162,7 @@ public final class SorceryConfig {
 
     // ---- bare-hand fighting styles (the author's request of Dec 20; not in the design doc) ----
     private static final String FINISHER_STUN_COMMENT =
-        "Seconds the target can do nothing after the last hit of this style's ground combo. 0 = the clip's own Epic Fight stun stays.";
+        "Seconds the target can do nothing after the last hit of this style's ground combo, at least hold.afterHitSeconds. 0 = the clip's own Epic Fight stun stays.";
     private static final String HIT_STOP_STYLE_COMMENT =
         "Multiplier on every hit-stop of this style's bare hands (section hitStop). Above 1 = heavier, below 1 = sharper.";
     private static final String FINISHER_KNOCKBACK_COMMENT =
@@ -201,6 +209,7 @@ public final class SorceryConfig {
     private record PhaseKeys(ModConfigSpec.DoubleValue windUp, ModConfigSpec.DoubleValue attack,
                              ModConfigSpec.DoubleValue afterHit, @Nullable ModConfigSpec.DoubleValue afterBlock,
                              @Nullable ModConfigSpec.DoubleValue afterMiss, @Nullable ModConfigSpec.DoubleValue dashTimes) {}
+    public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_FROM;
     public static final ModConfigSpec.DoubleValue SPECIAL_WAVE_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_PER_BLOCK;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_MOST;
@@ -217,6 +226,7 @@ public final class SorceryConfig {
     private static final ModConfigSpec.DoubleValue SPECIAL_CHASE_FOCUS_SHARE;
     private static final ModConfigSpec.DoubleValue SPECIAL_CHASE_PAUSE_SECONDS;
     private static final ModConfigSpec.DoubleValue SPECIAL_CHASE_CATCH_UP;
+    private static final ModConfigSpec.BooleanValue SPECIAL_CHASE_STEERED;
 
     // ---- technique ladder gates ----
     public static final ModConfigSpec.IntValue LADDER_CONTROL_SPARK_KILLS;
@@ -443,6 +453,10 @@ public final class SorceryConfig {
             .comment("Blocks a parried melee attacker is pushed back, a heavier one than a zombie less far. 0 = no push.",
                 "Keep it short, or the punch after the parry does not reach. Playtest value: first guess.")
             .defineInRange("pushBlocks", 0.5, 0.0, 20.0));
+        GUARD_PARRY_CHARGES_FOCUS = track(builder
+            .comment("A parry of a real opponent's hit fills the Focus from the cursed energy pool, at the normal price, as far as",
+                "a charged special needs it (special.chargedFrom): full at Lag, half from Echo on. It never gives cursed energy. false = it does not.")
+            .define("chargesFocus", true));
         builder.pop();
         builder.push("feat");
         GUARD_FEAT_HP_FRACTION = track(builder
@@ -551,14 +565,41 @@ public final class SorceryConfig {
             .defineInRange("combatMinutes", 60, 0, 100000));
         builder.pop();
 
+        builder.comment("An enemy is held in a stun while the answer to him runs: after his blow was blocked or parried, and between",
+            "the punches of a series. It always ends by itself, also when the answer is broken off or never comes.",
+            "How long a parry holds is guard.parry.stunSeconds, the last hit of a series style.<name>.finisherStunSeconds.",
+            "All numbers are first guesses for the playtest.").push("hold");
+        HOLD_AFTER_BLOCK_SECONDS = track(builder
+            .comment("Seconds a mob is held after a plain block, the time to begin an answer. Keep it below the parry's. 0 = off.")
+            .defineInRange("afterBlockSeconds", 0.6, 0.0, 5.0));
+        HOLD_AFTER_HIT_SECONDS = track(builder
+            .comment("Seconds a bare-hand punch holds a mob; the last hit of a series at least as long. It covers the pause in which",
+                "the player chooses the next punch or a special (style.hitPauseSeconds): keep it 0.3 above that number.",
+                "An attack in the air holds 0.2 longer, because its pause begins with the landing.",
+                "0 = Epic Fight's own flinch, about 0.15.")
+            .defineInRange("afterHitSeconds", 0.8, 0.0, 5.0));
+        HOLD_LONGEST_ATTACK_SECONDS = track(builder
+            .comment("An attack begun while he is held holds him until it lands, but no longer than this many seconds. 0 = attacks do not prolong.")
+            .defineInRange("longestAttackSeconds", 2.0, 0.0, 5.0));
+        HOLD_MOST_IN_A_ROW_SECONDS = track(builder
+            .comment("After this many seconds of being held he gets his turn, whatever the player does: in that turn no second impact and",
+                "no other stun of the mod reaches him, but he can be thrown down. Three slow punches of Braced",
+                "with the whole pause after each, and then a special, take about 4.4.")
+            .defineInRange("mostInARowSeconds", 6.0, 0.5, 30.0));
+        HOLD_TURN_SECONDS = track(builder
+            .comment("His turn: for so many seconds nothing in this section holds the mob, after the last hit of a series, a special or the limit above.",
+                "Bare-hand punches still hurt him then but do not hold him. It ends early when his own blow arrives.")
+            .defineInRange("turnSeconds", 1.2, 0.3, 30.0));
+        builder.pop();
+
         builder.comment("Bare-hand fighting styles of a Sorcerer: /sorcery melee <divergent|itadori|todo|mahito>.",
             "Each style has three multipliers; 1.0 changes nothing. The style 'divergent' is the baseline and has none.",
             "attackSpeed: how fast the bare hands swing (only clips that follow attack speed change).",
             "fistDamage: the whole damage of a bare-fist hit: the fist and Reinforcement's bonus.",
             "impactDamage: the damage of Divergent Fist's second impact (the energy damage of the balance profile).",
             "Every style, 'divergent' too, also sets what the LAST hit of its ground combo does to the target:",
-            "finisherStunSeconds: how long the target can do nothing after that hit. 0 = the style sets no stun and the",
-            "  clip's own Epic Fight stun stays (about a third of a second for today's punches).",
+            "finisherStunSeconds: how long the target can do nothing after that hit, at least hold.afterHitSeconds. 0 = the style sets no stun and the",
+            "  clip's own Epic Fight stun stays (for a punch that is hold.afterHitSeconds).",
             "finisherKnockbackBlocks: how far that hit pushes the target away, in blocks, on flat ordinary ground and for a",
             "  target as heavy as a zombie. Lighter targets go further, heavier ones less far, and knockback resistance",
             "  shortens it, as with every Epic Fight push. Epic Fight has no push distance of its own, only a push strength;",
@@ -675,6 +716,11 @@ public final class SorceryConfig {
             builder.pop();
         }
         builder.pop();
+        SPECIAL_CHARGED_FROM = track(builder
+            .comment("Focus (1.0 = full) that a charged special will need from Echo on. The charged specials are not in the mod yet:",
+                "until then it only sets how far a parry fills the Focus. At Lag a parry fills it to the top, whatever stands here.",
+                "Playtest value: first guess.")
+            .defineInRange("chargedFrom", 0.5, 0.0, 1.0));
         SPECIAL_WAVE_RADIUS = track(builder
             .comment("Blocks from the middle of Todo's blows on the floor (standing, and the elbow drop) within which their splash reaches enemies.")
             .defineInRange("waveRadius", 3.0, 0.0, 16.0));
@@ -718,8 +764,12 @@ public final class SorceryConfig {
                 "a blow you take), a new one can begin this many seconds after its last leap began.")
             .defineInRange("pauseSeconds", 2.0, 0.0, 60.0));
         SPECIAL_CHASE_CATCH_UP = track(builder
-            .comment("Blocks the leaps up and down travel at most to reach an enemy the last leap has pushed away.")
+            .comment("Blocks a leap travels at most further than drawn to reach an enemy who has been pushed away.")
             .defineInRange("catchUpBlocks", 2.5, 0.0, 10.0));
+        SPECIAL_CHASE_STEERED = track(builder
+            .comment("After a combo hit the movement key held with the special picks the leap: left or right goes round the enemy,",
+                "back pushes off him, sneak sweeps everybody near. false = always the leap forward.")
+            .define("movementKeys", true));
         builder.pop();
         builder.pop();
 
@@ -1026,7 +1076,8 @@ public final class SorceryConfig {
     /** The numbers of Mahito's chase, for {@link ChaseRules}. */
     public static ChaseRules.Limits chaseLimits() {
         return new ChaseRules.Limits(SPECIAL_CHASE_LEAPS.get(), SPECIAL_CHASE_LEAPS_UNCHARGED.get(),
-            SPECIAL_CHASE_FOCUS_SHARE.get().floatValue(), (int) Math.round(SPECIAL_CHASE_PAUSE_SECONDS.get() * 20.0));
+            SPECIAL_CHASE_FOCUS_SHARE.get().floatValue(), (int) Math.round(SPECIAL_CHASE_PAUSE_SECONDS.get() * 20.0),
+            SPECIAL_CHASE_STEERED.get());
     }
 
     /** How many blocks further than drawn a leap of the chase goes after the enemy. Asked on the player's client too. */

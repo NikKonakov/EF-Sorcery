@@ -7,7 +7,7 @@ import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
  * section {@code special.phases} for each row here, with these defaults. They are first guesses from the
  * proposal he took as a start; he picks the final numbers while he plays.
  * <p>
- * The three leaps after a hit share one row: they are three pictures of one step in Mahito's chase.
+ * The leaps forward, up and down after a hit share one row: they are three pictures of one step in Mahito's chase.
  * <p>
  * Plain Java without a Minecraft import.
  */
@@ -26,7 +26,11 @@ public enum SpecialPhases {
     /** The wind-up is that of a drop from a low hop; from higher up he waits for the floor. */
     ELBOW_DROP("elbowDrop", new Lengths(0.65F, 0.10F, 0.35F, 0.60F, 0.90F)),
     CHASE_START("chaseStart", new Lengths(0.80F, 0.20F, 0.30F, 0.60F, 0.90F), 1.75F),
-    CHASE_LEAP("chaseLeap", new Lengths(0.35F, 0.15F, 0.20F, 0.70F, 0.90F));
+    CHASE_LEAP("chaseLeap", new Lengths(0.35F, 0.15F, 0.20F, 0.70F, 0.90F)),
+    /** The three a movement key chooses. Each is a move of its own, and the push off the enemy is the safest of them. */
+    CHASE_ROUND("chaseRound", new Lengths(0.60F, 0.12F, 0.20F, 0.70F, 0.90F)),
+    CHASE_OFF("chaseOff", new Lengths(0.30F, 0.08F, 0.46F, 0.60F, 0.70F)),
+    CHASE_LOW("chaseLow", new Lengths(0.25F, 0.39F, 0.15F, 0.70F, 1.00F));
 
     private final String key;
     private final Lengths defaults;
@@ -77,6 +81,9 @@ public enum SpecialPhases {
             case ELBOW_DROP -> ELBOW_DROP;
             case CHASE_START -> CHASE_START;
             case CHASE_FORWARD, CHASE_UP, CHASE_DOWN -> CHASE_LEAP;
+            case CHASE_ROUND -> CHASE_ROUND;
+            case CHASE_OFF -> CHASE_OFF;
+            case CHASE_LOW -> CHASE_LOW;
         };
     }
 }

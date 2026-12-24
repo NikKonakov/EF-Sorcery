@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.combat.FloorWave;
+import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.StyleStep;
@@ -126,6 +127,7 @@ final class GroundWave {
         if (impact.landed() && other.isAlive() && !lies) {
             SpecialMoves.push(other, SorceryConfig.SPECIAL_CHARGED_PUSH_BLOCKS.get().floatValue(), middle);
         }
+        HoldStun.seriesOver(other);
     }
 
     /** STAND-IN, to be replaced by the mod's own effect: vanilla's violet sparks along the front. */

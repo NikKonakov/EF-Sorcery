@@ -144,6 +144,10 @@ class SorceryConfigTest {
         keys.put("style.todo.splashRadius", null);
         keys.put("style.todo.splashDamage", null);
         keys.put("style.mahito.hitStopStrength", null);
+        // An enemy is held while the answer to him runs (the author's request of Dec 24). First guesses.
+        for (String key : List.of("afterBlockSeconds", "afterHitSeconds", "longestAttackSeconds", "mostInARowSeconds", "turnSeconds")) {
+            keys.put("hold." + key, null);
+        }
         // The special moves of the fighting styles (build plan block 3). Not in the design doc; first
         // guesses for the playtest. SpecialRulesTest holds the rule the damage numbers follow.
         for (SpecialHit hit : SpecialHit.values()) {
@@ -166,6 +170,7 @@ class SorceryConfigTest {
                 keys.put(section + "dashTimes", null);
             }
         }
+        keys.put("special.chargedFrom", null);
         keys.put("special.waveRadius", null);
         keys.put("special.elbowDamagePerBlock", null);
         keys.put("special.elbowMostDamage", null);
@@ -180,6 +185,7 @@ class SorceryConfigTest {
         keys.put("special.chase.focusShare", null);
         keys.put("special.chase.pauseSeconds", 2.0);
         keys.put("special.chase.catchUpBlocks", null);
+        keys.put("special.chase.movementKeys", true);
         keys.put("ladder.control.sparkKills", 5);
         keys.put("ladder.control.combatMinutes", 60);
         keys.put("ladder.mastery.advancements", List.of("minecraft:nether/obtain_blaze_rod"));
@@ -214,6 +220,8 @@ class SorceryConfigTest {
         keys.put("guard.parry.restSeconds", null);
         keys.put("guard.parry.stunSeconds", null);
         keys.put("guard.parry.pushBlocks", null);
+        // The author's pick of Dec 24: a parry charges the Focus.
+        keys.put("guard.parry.chargesFocus", true);
         return keys;
     }
 

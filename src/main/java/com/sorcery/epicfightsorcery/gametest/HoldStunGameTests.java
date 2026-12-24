@@ -1,0 +1,334 @@
+package com.sorcery.epicfightsorcery.gametest;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.HoldStun;
+import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.api.animation.types.ComboAttackAnimation;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * GameTests of the hold ({@code combat/HoldStun}): real mobs on the real server, watched tick by tick.
+ * {@code HoldRulesTest} proves the rules themselves; here it is Epic Fight's stun that is counted, because
+ * a stun of 0.8 seconds that lasted 0.15 went unnoticed until these tests asked how long.
+ */
+@GameTestHolder(EpicFightSorcery.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class HoldStunGameTests {
+    private HoldStunGameTests() {}
+
+    /** How far a counted stun may be off, in ticks: the test may look before or after the mob's own tick. */
+    private static final int SLACK = 2;
+
+    /** Writes down in every tick whether a mob is stunned. */
+    private static final class Watch {
+        private final List<Boolean> stunned = new ArrayList<>();
+
+        private Watch(GameTestHelper helper, Mob mob) {
+            helper.onEachTick(() -> this.stunned.add(TrainingDummy.isStunned(mob)));
+        }
+
+        private int longest(boolean state) {
+            int longest = 0;
+            int run = 0;
+            for (boolean now : this.stunned) {
+                run = now == state ? run + 1 : 0;
+                longest = Math.max(longest, run);
+            }
+            return longest;
+        }
+
+        /** Ticks until he was free for the first time. */
+        private int first() {
+            int free = this.stunned.indexOf(false);
+            return free < 0 ? this.stunned.size() : free;
+        }
+    }
+
+    /** A Sorcerer in Braced, the style with the slowest hits, looking along +z at a mob that stays where it is. */
+    private static ServerPlayer sorcerer(GameTestHelper helper, String name) {
+        ServerPlayer player = TestPlayers.standIn(helper, name);
+        SorceryPlayers.get(player).awaken();
+        SorceryPlayers.get(player).setFightingStyle(FightingStyle.BRACED);
+        Vec3 place = helper.absoluteVec(new Vec3(1.5, 1.0, 0.5));
+        player.moveTo(place.x, place.y, place.z, 0.0F, 0.0F);
+        return player;
+    }
+
+    private static <M extends Mob> M still(GameTestHelper helper, EntityType<M> type) {
+        M mob = helper.spawn(type, new BlockPos(1, 1, 2));
+        mob.setNoAi(true);
+        mob.setNoGravity(true);
+        return mob;
+    }
+
+    private static ServerPlayerPatch patchOf(ServerPlayer player) {
+        return EpicFightCapabilities.getServerPlayerPatch(player);
+    }
+
+    private static AnimationAccessor<ComboAttackAnimation> hit(int index) {
+        return SorceryStyleHits.of(FightingStyle.BRACED).combo().get(index);
+    }
+
+    /** The damage of a real punch, without its swing. */
+    private static void punch(ServerPlayer player, Mob mob, int index) {
+        punch(player, mob, hit(index).get());
+    }
+
+    private static void punch(ServerPlayer player, Mob mob, AttackAnimation clip) {
+        mob.setHealth(mob.getMaxHealth());
+        mob.invulnerableTime = 0;
+        // The clip's own damage, which carries the kind of stun drawn into it. The patch's getDamageSource does not.
+        mob.hurt(clip.getEpicFightDamageSource(patchOf(player), mob, clip.phases[0]), 1.0F);
+    }
+
+    private static int ticks(ModConfigSpec.DoubleValue seconds) {
+        return (int) Math.round(seconds.get() * 20.0);
+    }
+
+    private static void about(GameTestHelper helper, String what, int ticks, int expected) {
+        helper.assertTrue(Math.abs(ticks - expected) <= SLACK, what + " for " + ticks + " ticks, expected " + expected);
+    }
+
+    private static void done(GameTestHelper helper, ServerPlayer player, Mob... mobs) {
+        for (Mob mob : mobs) {
+            mob.discard();
+        }
+        SorceryPlayers.get(player).reset();
+        helper.succeed();
+    }
+
+    /** A stun lasts the seconds it was asked for. Epic Fight loses them on the way, and Stuns puts them back. */
+    @GameTest(template = "empty")
+    public static void aStunLastsAsLongAsAsked(GameTestHelper helper) {
+        Mob zombie = still(helper, EntityType.ZOMBIE);
+        Mob spider = still(helper, EntityType.CAVE_SPIDER);
+        helper.assertTrue(Stuns.apply(zombie, 0.8F) && Stuns.apply(spider, 1.0F), "a zombie or a spider could not be stunned");
+        Watch ofZombie = new Watch(helper, zombie);
+        Watch ofSpider = new Watch(helper, spider);
+        helper.runAfterDelay(40, () -> {
+            about(helper, "0.8 s: the zombie was stunned", ofZombie.first(), 16);
+            about(helper, "1.0 s: the spider was stunned", ofSpider.first(), 20);
+            zombie.discard();
+            spider.discard();
+            helper.succeed();
+        });
+    }
+
+    /** Nobody answers: the mob whose blow was blocked is free again after the time of the config. */
+    @GameTest(template = "empty")
+    public static void aBlockHoldsForAMomentAndLetsGo(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_hold_block");
+        Mob zombie = still(helper, EntityType.ZOMBIE);
+        HoldStun.afterBlock(player, zombie);
+        Watch watch = new Watch(helper, zombie);
+        helper.runAfterDelay(40, () -> {
+            about(helper, "after a block the zombie was held", watch.first(), ticks(SorceryConfig.HOLD_AFTER_BLOCK_SECONDS));
+            helper.assertTrue(watch.longest(false) > 20, "the zombie was held again although nobody attacked");
+            done(helper, player, zombie);
+        });
+    }
+
+    /**
+     * The answer begins late in the hold: he stays held until it would land. It never lands, as if it had been
+     * broken off, and a second one after it does not hold him either: he is free on time.
+     */
+    @GameTest(template = "empty")
+    public static void anAnswerHoldsHimUntilItLandsAlsoWhenItIsBrokenOff(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_hold_answer");
+        ServerPlayerPatch patch = patchOf(player);
+        Mob zombie = still(helper, EntityType.ZOMBIE);
+        int block = ticks(SorceryConfig.HOLD_AFTER_BLOCK_SECONDS);
+        int begins = Math.max(1, block - 4);
+        int contact = HoldStun.ticksToContact(patch, hit(0).get());
+        HoldStun.afterBlock(player, zombie);
+        Watch watch = new Watch(helper, zombie);
+        helper.runAfterDelay(begins, () -> patch.playAnimationSynchronized(hit(0), 0.0F));
+        helper.runAfterDelay(begins + 5, () -> patch.playAnimationSynchronized(hit(1), 0.0F));
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(contact > 4 && watch.first() > block + SLACK,
+                "the answer lands after " + contact + " ticks, but he was held for only " + watch.first() + " in all");
+            about(helper, "with an answer on its way the zombie was held", watch.first(), begins + contact + SLACK);
+            helper.assertTrue(watch.longest(false) > 15, "the zombie did not get free");
+            done(helper, player, zombie);
+        });
+    }
+
+    /** A short stun from something else, such as the second impact, lands while an answer is on its way: it does not cut the hold. */
+    @GameTest(template = "empty")
+    public static void aShorterStunDoesNotCutTheHold(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_hold_not_cut");
+        Mob zombie = still(helper, EntityType.ZOMBIE);
+        HoldStun.afterParry(player, zombie, 1.5F);
+        Watch watch = new Watch(helper, zombie);
+        helper.runAfterDelay(10, () -> Stuns.apply(zombie, 0.3F));
+        helper.runAfterDelay(45, () -> {
+            about(helper, "with a short stun in the middle the zombie was held", watch.first(), 30);
+            done(helper, player, zombie);
+        });
+    }
+
+    /** First hits for ever, as fast as nobody can: he is held no longer than the limit and then has his whole turn. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void punchesWithoutEndLetHimHaveHisTurn(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_hold_endless");
+        Mob zombie = still(helper, EntityType.ZOMBIE);
+        int limit = ticks(SorceryConfig.HOLD_MOST_IN_A_ROW_SECONDS);
+        int turn = ticks(SorceryConfig.HOLD_TURN_SECONDS);
+        int whole = 2 * (limit + turn);
+        punch(player, zombie, 0);
+        Watch watch = new Watch(helper, zombie);
+        for (int tick = 5; tick < whole; tick += 5) {
+            helper.runAfterDelay(tick, () -> punch(player, zombie, 0));
+        }
+        helper.runAfterDelay(whole, () -> {
+            about(helper, "punched without end the zombie was held", watch.longest(true), limit);
+            helper.assertTrue(watch.longest(false) >= turn - SLACK,
+                "his turn was " + watch.longest(false) + " ticks, expected " + turn);
+            done(helper, player, zombie);
+        });
+    }
+
+    /**
+     * The same with energy in the fists: every hit brings its second impact, which stuns too. Three enemies at once:
+     * hits without a break, hits with the whole pause after each, and two players on one.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void secondImpactsDoNotTakeHisTurn(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_hold_impacts");
+        ServerPlayer other = sorcerer(helper, "sorcery_hold_impacts_other");
+        Mob withoutBreak = still(helper, EntityType.ZOMBIE);
+        Mob withPauses = still(helper, EntityType.ZOMBIE);
+        Mob ofTwo = still(helper, EntityType.ZOMBIE);
+        Watch[] watches = {new Watch(helper, withoutBreak), new Watch(helper, withPauses), new Watch(helper, ofTwo)};
+        int limit = ticks(SorceryConfig.HOLD_MOST_IN_A_ROW_SECONDS);
+        int turn = ticks(SorceryConfig.HOLD_TURN_SECONDS);
+        int whole = limit + turn + 60;
+        series(helper, player, withoutBreak, 1, 8, whole);
+        series(helper, player, withPauses, 1, 16, whole);
+        series(helper, player, ofTwo, 1, 8, whole);
+        series(helper, other, ofTwo, 5, 8, whole);
+        helper.runAfterDelay(whole, () -> {
+            String[] names = {"without a break", "with pauses", "of two players"};
+            for (int index = 0; index < names.length; index++) {
+                helper.assertTrue(watches[index].longest(true) > 10, "hits " + names[index] + " did not hold him at all");
+                helper.assertTrue(watches[index].longest(false) >= turn - SLACK, "hits " + names[index] + " with impacts: free for only "
+                    + watches[index].longest(false) + " ticks in a row, expected " + turn);
+            }
+            SorceryPlayers.get(other).reset();
+            done(helper, player, withoutBreak, withPauses, ofTwo);
+        });
+    }
+
+    /** Whole series one after the other, and half a second after each hit its second impact. */
+    private static void series(GameTestHelper helper, ServerPlayer player, Mob mob, int first, int between, int until) {
+        for (int hit = 0; first + hit * between + 10 < until; hit++) {
+            int index = hit % 4;
+            helper.runAfterDelay(first + hit * between, () -> punch(player, mob, index));
+            helper.runAfterDelay(first + hit * between + 10, () -> {
+                mob.setHealth(mob.getMaxHealth());
+                DivergentFist.strike(player, mob, StyleStep.MASTERY, 0.25F);
+            });
+        }
+    }
+
+    /**
+     * After the last hit of a series, and its own longer stun, the next punch does not hold him. His own blow
+     * ends that: when it is blocked, he is held at once.
+     */
+    @GameTest(template = "empty")
+    public static void afterTheLastHitItIsHisTurnUntilHisBlowComes(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_hold_last_hit");
+        Mob zombie = still(helper, EntityType.ZOMBIE);
+        int stun = Math.round(SorceryConfig.styleFinisher(FightingStyle.BRACED).stunSeconds() * 20.0F);
+        punch(player, zombie, 3);
+        Watch watch = new Watch(helper, zombie);
+        helper.runAfterDelay(stun + 6, () -> {
+            about(helper, "the last hit stunned the zombie", watch.first(), stun);
+            punch(player, zombie, 0);
+            helper.assertFalse(TrainingDummy.isStunned(zombie), "a punch held him in his turn");
+            HoldStun.afterBlock(player, zombie);
+            helper.assertTrue(TrainingDummy.isStunned(zombie), "his blocked blow did not end his turn");
+            done(helper, player, zombie);
+        });
+    }
+
+    /**
+     * The pause after every hit is the same, so no hit lets him go earlier than the others: neither the last one of
+     * Step-in, whose own stun is short, nor Folding's hit in the air, whose pause begins only with the landing.
+     */
+    @GameTest(template = "empty")
+    public static void everyHitHoldsHimThroughThePause(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_hold_pause");
+        SorceryPlayers.get(player).setFightingStyle(FightingStyle.STEP_IN);
+        Mob first = still(helper, EntityType.ZOMBIE);
+        punch(player, first, SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(3).get());
+        SorceryPlayers.get(player).setFightingStyle(FightingStyle.FOLDING);
+        Mob second = still(helper, EntityType.ZOMBIE);
+        punch(player, second, SorceryStyleHits.of(FightingStyle.FOLDING).air().get());
+        Watch ofLastHit = new Watch(helper, first);
+        Watch ofAirHit = new Watch(helper, second);
+        int pause = ticks(SorceryConfig.HOLD_AFTER_HIT_SECONDS);
+        helper.runAfterDelay(40, () -> {
+            about(helper, "Step-in's last hit held the zombie", ofLastHit.first(), pause);
+            about(helper, "Folding's hit in the air held the zombie", ofAirHit.first(), pause + 4);
+            done(helper, player, first, second);
+        });
+    }
+
+    /** The player ends the series with a special, begun late in the pause after the last hit. It never lands: then it is his turn. */
+    @GameTest(template = "empty")
+    public static void aSpecialOutOfTheLastPauseHoldsHimUntilItLands(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_hold_last_special");
+        ServerPlayerPatch patch = patchOf(player);
+        SorceryPlayers.get(player).setFightingStyle(FightingStyle.STEP_IN);
+        Mob zombie = still(helper, EntityType.ZOMBIE);
+        punch(player, zombie, SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(3).get());
+        Watch watch = new Watch(helper, zombie);
+        int begins = ticks(SorceryConfig.HOLD_AFTER_HIT_SECONDS) - 4;
+        int contact = HoldStun.ticksToContact(patch, SorcerySpecials.FINAL_BLOW.get());
+        helper.runAfterDelay(begins, () -> patch.playAnimationSynchronized(SorcerySpecials.FINAL_BLOW, 0.0F));
+        helper.runAfterDelay(65, () -> {
+            about(helper, "with a special on its way the zombie was held", watch.first(), begins + contact + SLACK);
+            helper.assertTrue(watch.longest(false) > 15, "the zombie did not get free");
+            done(helper, player, zombie);
+        });
+    }
+
+    /** A golem has no flinch and a player is never held: nothing happens to them, and nothing breaks. */
+    @GameTest(template = "empty")
+    public static void nobodyIsHeldWhoCannotOrShallNotBe(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_hold_nobody");
+        ServerPlayer other = TestPlayers.standIn(helper, "sorcery_hold_other_player");
+        other.moveTo(player.getX(), player.getY(), player.getZ() + 1.0, 180.0F, 0.0F);
+        Mob golem = still(helper, EntityType.IRON_GOLEM);
+        HoldStun.afterBlock(player, golem);
+        HoldStun.afterBlock(player, other);
+        helper.assertFalse(TrainingDummy.isStunned(golem), "a golem was held");
+        helper.assertFalse(TrainingDummy.isStunned(other), "a player was held after a block");
+        SorceryPlayers.get(other).reset();
+        done(helper, player, golem);
+    }
+}

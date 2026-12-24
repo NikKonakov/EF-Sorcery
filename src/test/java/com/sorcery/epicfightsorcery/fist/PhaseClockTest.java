@@ -155,6 +155,22 @@ class PhaseClockTest {
         }
     }
 
+    /** Whoever holds an enemy until the blow lands, or until the clip is over, asks how long that takes for real. */
+    @Test
+    void itKnowsHowLongAPartOfTheClipTakes() {
+        for (Clip clip : CLIPS) {
+            for (BlowOutcome outcome : BlowOutcome.values()) {
+                PhaseClock clock = new PhaseClock(clip.drawn, PROPOSED, BlowOutcome.MISSED, PAUSE).after(outcome);
+                Seen seen = play(clip, PROPOSED, outcome);
+                String what = clip.name + ", " + outcome;
+                assertEquals(seen.windUp + seen.attack, clock.secondsUntil(clip.drawn.closes()), TWO_TICKS, what + ": until it lands");
+                assertEquals(seen.whole, clock.secondsUntil(clip.length), TWO_TICKS, what + ": the whole clip");
+                assertEquals(clock.secondsUntil(clip.length) - clock.secondsUntil(clip.drawn.closes()),
+                    clock.secondsBetween(clip.drawn.closes(), clip.length), 0.001F, what + ": from the blow to the end");
+            }
+        }
+    }
+
     /** What the config says and what the fight log and the tests in the game are told is one number. */
     @Test
     void theEndlagItNamesIsTheOneHeWaits() {
@@ -170,5 +186,7 @@ class PhaseClockTest {
     void numbersInTheWrongOrderAreRefused() {
         assertThrows(IllegalArgumentException.class, () -> new Moments(BLENDS, 0.2F, 0.1F, 0.3F, 0.4F, 0.5F));
         assertThrows(IllegalArgumentException.class, () -> new Moments(BLENDS, 0.1F, 0.2F, 0.4F, 0.4F, 0.5F));
+        // With no way back he would be free in the pose, and a miss would punish nobody.
+        assertThrows(IllegalArgumentException.class, () -> new Moments(BLENDS, 0.1F, 0.2F, 0.3F, 0.5F, 0.5F));
     }
 }

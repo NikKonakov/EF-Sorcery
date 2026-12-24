@@ -7,6 +7,8 @@ import com.sorcery.epicfightsorcery.ce.StanceWindup;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.cemoves.ParryTimer;
 import com.sorcery.epicfightsorcery.combat.CombatState;
+import com.sorcery.epicfightsorcery.combat.HoldRules;
+import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
@@ -15,8 +17,8 @@ import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.hint.LastWordsState;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.LeapChoice;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import java.util.Optional;
@@ -159,6 +161,17 @@ public final class SorceryAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<ParryTimer>> PARRY_TIMER =
         REGISTRY.register("parry_timer", () -> AttachmentType.builder(() -> new ParryTimer()).build());
 
+    /**
+     * {@code epicfight_sorcery:hold_rules}: on the server, on an enemy: how long a Sorcerer holds him and when
+     * it is his turn ({@code combat/HoldStun}). Unsaved: after a reload everybody is free.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<HoldRules>> HOLD_RULES =
+        REGISTRY.register("hold_rules", () -> AttachmentType.builder(() -> new HoldRules()).build());
+
+    /** {@code epicfight_sorcery:last_hold}: the last enemy this player held, for the test panel. Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<HoldStun.LastHold>>> LAST_HOLD =
+        REGISTRY.register("last_hold", () -> AttachmentType.builder(() -> Optional.<HoldStun.LastHold>empty()).build());
+
     /** {@code epicfight_sorcery:last_parry_check}: how the last hit on the guard was judged, for the test panel and the fight log. Unsaved. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<GuardDebug.LastParryCheck>>> LAST_PARRY_CHECK =
         REGISTRY.register("last_parry_check", () -> AttachmentType.builder(() -> Optional.<GuardDebug.LastParryCheck>empty()).build());
@@ -206,11 +219,27 @@ public final class SorceryAttachments {
         REGISTRY.register("chase", () -> AttachmentType.builder(() -> new ChaseState()).build());
 
     /**
-     * {@code epicfight_sorcery:client_chase_next}: on a client, the leap the server last said may
+     * {@code epicfight_sorcery:client_chase_next}: on a client, the leaps the server last said may
      * follow now. Unsaved; a new player entity starts with none.
      */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<SpecialMove>>> CLIENT_CHASE_NEXT =
-        REGISTRY.register("client_chase_next", () -> AttachmentType.builder(() -> Optional.<SpecialMove>empty()).build());
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<LeapChoice>>> CLIENT_CHASE_NEXT =
+        REGISTRY.register("client_chase_next", () -> AttachmentType.builder(() -> Optional.<LeapChoice>empty()).build());
+
+    /**
+     * {@code epicfight_sorcery:client_sprint_ticks}: on a client, for how many ticks its own player
+     * has been sprinting ({@code special/SpecialMoves}). Epic Fight keeps this count on the server
+     * only. Unsaved; a new player entity starts at 0.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> CLIENT_SPRINT_TICKS =
+        REGISTRY.register("client_sprint_ticks", () -> AttachmentType.builder(() -> 0).build());
+
+    /**
+     * {@code epicfight_sorcery:client_parry_clip}: on a client, the recoil clip of the last parry
+     * for as long as a special may follow it ({@code special/Chasing}). Unsaved; a new player entity
+     * starts with none.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<String>>> CLIENT_PARRY_CLIP =
+        REGISTRY.register("client_parry_clip", () -> AttachmentType.builder(() -> Optional.<String>empty()).build());
 
     /**
      * {@code epicfight_sorcery:debug_mode}: on the server, whether debug mode is on for this

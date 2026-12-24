@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.combat.OncePerSwing;
+import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -525,7 +526,7 @@ public final class DivergentFist {
                 strikingTarget = null;
                 target.invulnerableTime = invulnerableBefore;
             }
-            if (targetDown && target.isAlive()) {
+            if ((targetDown || HoldStun.mustGetHisTurn(target)) && target.isAlive()) {
                 // Vanilla pushes whoever a fighter hurts; a stun stops that push, and here there is no stun.
                 target.setDeltaMovement(motionBefore);
             }
@@ -602,7 +603,10 @@ public final class DivergentFist {
         return Math.max(0.0F, data.getFocus() - before);
     }
 
-    /** Stuns a mob the way an Epic Fight hit does, for the seconds the config gives ({@link Stuns}). */
+    /**
+     * Stuns a mob the way an Epic Fight hit does, for the seconds the config gives ({@link Stuns}). Not one who was
+     * held up to the limit and has his turn: an impact with every punch would otherwise never let him act.
+     */
     private static boolean stun(LivingEntity target, float seconds) {
         return Stuns.apply(target, seconds);
     }
