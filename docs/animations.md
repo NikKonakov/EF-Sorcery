@@ -44,7 +44,7 @@ In the previews the right side of the body is red and the left side is blue. The
 
 ### Stance, walk and run of the four fighting styles
 
-**Twelve loops, three per style, made by a Claude agent on the author's word of Dec 22 and Dec 23.** The author played the first versions on Dec 24. Four of them were changed after that, see below; nobody has seen the changed ones in game yet. All are in `biped/living/`; the file name is the prefix plus `_idle`, `_walk` or `_run`.
+**Twelve loops, three per style, made by a Claude agent on the author's word of Dec 22 and Dec 23.** The author played the first versions on Dec 24. Eight of them were changed after that, see below; nobody has seen the changed ones in game yet. All are in `biped/living/`; the file name is the prefix plus `_idle`, `_walk` or `_run`.
 
 | Prefix | Style | Stance | Walk | Run | How it should read |
 |---|---|---:|---:|---:|---|
@@ -65,7 +65,9 @@ In the previews the right side of the body is red and the left side is blue. The
   - Step-in's stance no longer throws the front shoulder to the right in every loop. It only bounces and breathes.
   - Step-in's walk and Plain's walk are loops of four steps instead of two, so the trunk turns once in four steps. It is slower, not smaller: at most 112 degrees per second for Step-in, 360 before.
   - In these two walks and in the stances of Step-in and Folding, the hands move on their own instead of staying at one spot of the chest.
-  - `compact_b_kneel`, `compact_b_sneak` and `divergent_fist_b_sneak` got the same repair.
+  - The rear fist of Step-in and Plain was partly inside the chin, and in three runs (Step-in, Plain, Braced) the hands passed through the side of the trunk. Both are clear now. In the stance the rear fist is 0.17 blocks further out for Step-in and 0.12 for Plain.
+  - The crouch, crouched step, jump and landing of Step-in and Plain, and the fall of Step-in, got the same repairs.
+  - Left as it was: Folding's hands brush its own thighs in the crouch and the landing, by 0.08 blocks at most.
 - **Size:** 20 to 60 keys per second, 53 to 146 KB a clip.
 - **Not in these twelve:** crouch, crouched step, jump, fall and landing have clips of their own (further down in this section, since #55); swimming stays Epic Fight's.
 
@@ -193,7 +195,7 @@ Run, `divergent_fist_run`
 
 ### Crouch, jump, fall and landing of the four fighting styles
 
-**Twenty clips, five per style, made by a Claude agent on the author's word of Dec 23.** `compact_b_kneel`, `compact_b_sneak` and `divergent_fist_b_sneak` were changed on Dec 24 together with the stances and walks; nobody has seen those three in game yet. All are in `biped/living/`; the file name is the style's prefix (`divergent_fist_b`, `compact_b`, `planted_b`, `loose_b`) plus the ending below. They are registered in `registry/SorceryStandardMotions.java`.
+**Twenty clips, five per style, made by a Claude agent on the author's word of Dec 23.** The crouch, crouched step, jump and landing of Step-in and Plain, and the fall of Step-in, were changed on Dec 24 together with the stances; nobody has seen those nine in game yet. All are in `biped/living/`; the file name is the style's prefix (`divergent_fist_b`, `compact_b`, `planted_b`, `loose_b`) plus the ending below. They are registered in `registry/SorceryStandardMotions.java`.
 
 | Ending | Motion | Length | What it is |
 |---|---|---:|---|
