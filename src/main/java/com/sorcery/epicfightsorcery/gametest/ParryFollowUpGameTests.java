@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.cemoves.ParryTimer;
 import com.sorcery.epicfightsorcery.cemoves.ParryTimer.Verdict;
 import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
@@ -9,10 +10,14 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.fx.FxMoment;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
+import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.Chasing;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
@@ -28,6 +33,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.monster.Silverfish;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
@@ -35,6 +41,8 @@ import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
@@ -124,12 +132,20 @@ public final class ParryFollowUpGameTests {
     private static void fills(GameTestHelper helper, ServerPlayer player, DamageSource hit, List<String> wrong, String what,
                               StyleStep step, float focus, float pool, float focusAfter, float poolAfter) {
         SorceryData data = SorceryPlayers.get(player);
+        SpecialFxPayload sentBefore = SpecialFx.lastSent();
         data.setStyleStep(step);
         data.setFocus(focus);
         data.setCursedEnergy(pool);
         parry(helper, player, hit);
         if (Math.abs(data.getFocus() - focusAfter) > CLOSE || Math.abs(data.getCursedEnergy() - poolAfter) > CLOSE) {
             wrong.add(what + ": Focus " + data.getFocus() + " and not " + focusAfter + ", pool " + data.getCursedEnergy() + " and not " + poolAfter);
+        }
+        // Clients are told how much it was, and nothing when it was nothing.
+        SpecialFxPayload sent = SpecialFx.lastSent();
+        boolean told = sent != sentBefore;
+        if (told != focusAfter > focus || told && (sent.moment() != FxMoment.FOCUS_FILLED || sent.playerId() != player.getId()
+                || Math.abs(sent.strength() - (focusAfter - focus)) > CLOSE)) {
+            wrong.add(what + ": the clients were told " + (told ? sent : "nothing"));
         }
     }
 
@@ -172,7 +188,8 @@ public final class ParryFollowUpGameTests {
         SorceryData data = SorceryPlayers.get(player);
         BlockPos place = new BlockPos(1, 1, 2);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, place);
-        Zombie spawned = helper.spawn(EntityType.ZOMBIE, place);
+        // No zombie: one from a spawner may come as its Cursed twin instead.
+        Silverfish spawned = helper.spawn(EntityType.SILVERFISH, place);
         // The same call a monster spawner makes for the mob it creates.
         EventHooks.finalizeMobSpawn(spawned, helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(helper.absolutePos(place)), MobSpawnType.SPAWNER, null);
         Arrow arrow = helper.spawn(EntityType.ARROW, new BlockPos(1, 2, 1));
@@ -183,11 +200,12 @@ public final class ParryFollowUpGameTests {
         fills(helper, player, player.damageSources().arrow(arrow, zombie), wrong, "an archer's arrow", StyleStep.LAG, 0.0F, 50.0F, 1.0F, 50.0F - price);
         fills(helper, player, player.damageSources().arrow(arrow, spawned), wrong, "an arrow of a spawner's mob", StyleStep.LAG, 0.0F, 50.0F, 0.0F, 50.0F);
         fills(helper, player, player.damageSources().mobAttack(spawned), wrong, "a spawner's mob", StyleStep.LAG, 0.0F, 50.0F, 0.0F, 50.0F);
+        boolean switchBefore = SorceryConfig.GUARD_PARRY_CHARGES_FOCUS.get();
         SorceryConfig.GUARD_PARRY_CHARGES_FOCUS.set(false);
         try {
             fills(helper, player, blow, wrong, "switched off", StyleStep.LAG, 0.0F, 50.0F, 0.0F, 50.0F);
         } finally {
-            SorceryConfig.GUARD_PARRY_CHARGES_FOCUS.set(true);
+            SorceryConfig.GUARD_PARRY_CHARGES_FOCUS.set(switchBefore);
         }
         block(helper, player, blow);
         if (data.getFocus() != 0.0F || data.getCursedEnergy() != 50.0F) {
@@ -199,6 +217,30 @@ public final class ParryFollowUpGameTests {
         zombie.discard();
         leave(helper, player);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** The pause before the Focus leaks begins anew with a parry, also when the Focus was high enough and nothing was filled. */
+    @GameTest(template = "empty")
+    public static void aParryStartsTheHoldOfTheFocusAgain(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_parry_hold", FightingStyle.DIVERGENT, StyleStep.MASTERY);
+        SorceryData data = SorceryPlayers.get(player);
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
+        long now = player.level().getGameTime();
+        int hold = (int) Math.round(SorceryConfig.FOCUS_HOLD_SECONDS.get() * 20.0);
+
+        // Charged so long ago that a second more would leak: seen from the end of the hold, the last charge is "now - hold".
+        data.setFocus(0.8F);
+        FocusCharge.leakAfterHold(player, 20, now - hold);
+        float before = FocusCharge.holdSecondsLeft(player);
+        parry(helper, player, player.damageSources().mobAttack(zombie));
+        float after = FocusCharge.holdSecondsLeft(player);
+        float focus = data.getFocus();
+
+        zombie.discard();
+        leave(helper, player);
+        helper.assertTrue(before == 0.0F && after == hold / 20.0F && focus == 0.8F,
+            "seconds of hold before the parry: " + before + ", after it: " + after + ", Focus " + focus);
         helper.succeed();
     }
 
@@ -252,34 +294,52 @@ public final class ParryFollowUpGameTests {
         helper.succeed();
     }
 
-    /** At Lag: a punch out of the parry closes the way again, and so does the end of the recoil. */
+    /**
+     * At Lag: a punch out of the parry closes the way at once, and so does the end of the recoil. It
+     * stays closed: the same clip played later without a parry opens nothing. The pool is empty, so
+     * this is also the parry that filled nothing.
+     */
     @GameTest(template = "empty")
     public static void whatAParryOpensEndsWithItsRecoil(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_parry_closes", FightingStyle.DIVERGENT, StyleStep.LAG);
         ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
+        SorceryPlayers.get(player).setCursedEnergy(0.0F);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
         DamageSource blow = player.damageSources().mobAttack(zombie);
+        List<String> wrong = new ArrayList<>();
 
         parry(helper, player, blow);
         ticks(patch, 4);
-        boolean afterParry = SpecialMoves.mayFollow(patch);
+        expect(wrong, "out of the parry", true, SpecialMoves.mayFollow(patch));
         patch.resetHolding();
         patch.playAnimationInstantly(SorceryStyleHits.of(FightingStyle.DIVERGENT).combo().get(0));
-        // Epic Fight works out what the player may do once a tick, not when the clip begins.
+        // No tick has closed it yet: the clip alone decides.
+        expect(wrong, "in the first moment of the punch", false, SpecialMoves.mayFollow(patch));
         ticks(patch, 1);
-        boolean afterPunch = SpecialMoves.mayFollow(patch) || press(patch);
+        expect(wrong, "in the punch", false, SpecialMoves.mayFollow(patch) || press(patch) || Chasing.isOpen(player));
         ticks(patch, MORE_TICKS_THAN_ANY_CLIP);
 
         parry(helper, player, blow);
+        AssetAccessor<? extends StaticAnimation> recoil = patch.getAnimator().getPlayerFor(null).getRealAnimation();
+        ticks(patch, MORE_TICKS_THAN_ANY_CLIP);
+        expect(wrong, "on the server after the recoil", false, Chasing.isOpen(player));
+        patch.playAnimationInstantly(recoil);
+        ticks(patch, 1);
+        expect(wrong, "in the same clip without a parry", false, SpecialMoves.mayFollow(patch));
         ticks(patch, MORE_TICKS_THAN_ANY_CLIP);
         block(helper, player, blow);
         ticks(patch, 1);
-        boolean afterTheNextBlock = SpecialMoves.mayFollow(patch);
+        expect(wrong, "out of the plain block after it", false, SpecialMoves.mayFollow(patch));
 
         zombie.discard();
         leave(helper, player);
-        helper.assertTrue(afterParry && !afterPunch && !afterTheNextBlock, "a special may follow the parry: " + afterParry
-            + ", the punch after it: " + afterPunch + ", the plain block after it: " + afterTheNextBlock);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    private static void expect(List<String> wrong, String when, boolean expected, boolean open) {
+        if (open != expected) {
+            wrong.add("a special may follow " + when + ": " + open);
+        }
     }
 }

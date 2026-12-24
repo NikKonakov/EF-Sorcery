@@ -301,7 +301,7 @@
   "epicfight_sorcery.configuration.chargeSpeedInCombat": "Charge speed in a fight",
   "epicfight_sorcery.configuration.chargeSpeedOutOfCombat": "Charge speed out of a fight",
   "epicfight_sorcery.configuration.chargedHitDamage": "Charged hit damage (weapons)",
-  "epicfight_sorcery.configuration.chargedFrom": "Charged from this much Focus",
+  "epicfight_sorcery.configuration.chargedFrom": "Focus a parry fills to (from Echo on)",
   "epicfight_sorcery.configuration.chargesFocus": "Fills the Focus",
   "epicfight_sorcery.configuration.combat": "Real fight",
   "epicfight_sorcery.configuration.combatMinutes": "Combat minutes needed",

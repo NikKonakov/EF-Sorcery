@@ -121,11 +121,11 @@ public final class GuardDebugText {
     /**
      * One line of the fight log's file for what a parry moved into the Focus.
      *
-     * @param enough the Focus now holds enough for a charged special
+     * @param enough the Focus now holds what the charged specials to come will need
      */
     public static String parryFilled(float energyBefore, float energyAfter, boolean enough) {
         return "The parry moved " + oneDecimal(energyBefore - energyAfter) + " cursed energy into the Focus, "
-            + oneDecimal(energyAfter) + " left. That is " + (enough ? "" : "not ") + "enough for a charged special.";
+            + oneDecimal(energyAfter) + " left. Enough for the charged specials to come: " + (enough ? "yes." : "no.");
     }
 
     /**

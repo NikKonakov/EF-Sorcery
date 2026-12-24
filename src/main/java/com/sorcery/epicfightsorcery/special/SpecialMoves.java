@@ -112,8 +112,10 @@ public final class SpecialMoves {
     }
 
     /**
-     * Both sides. Would a special be a charged one with this Focus (0 to 1) at this step? Everything
-     * that wants to know asks here, so that the display, the move and the fight log cannot disagree.
+     * Both sides. Is this Focus (0 to 1) enough for a charged special at this step? The charged
+     * specials are not built yet. They, and whatever shows them, are to ask here and nowhere else;
+     * today only the fight log does. Whether a special of today carries energy is still decided by
+     * {@code DivergentFistRules.planSpecial}.
      */
     public static boolean enough(StyleStep step, float focus) {
         return SpecialRules.enough(step, focus, SorceryConfig.SPECIAL_CHARGED_FROM.get().floatValue(), SorceryConfig.divergentTuning());

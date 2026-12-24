@@ -179,8 +179,8 @@ public final class Chasing {
         tellClient(player, chase);
     }
 
-    /** Server. Is the way open for a leap or after a parry? Then {@link #tick} has to close it in time. */
-    static boolean isOpen(ServerPlayer player) {
+    /** Server. Is the way open for a leap or after a parry? Then {@link #tick} has to close it in time. Public for the GameTests. */
+    public static boolean isOpen(ServerPlayer player) {
         ChaseState chase = of(player);
         return chase.next() != null || chase.parryClip != null;
     }

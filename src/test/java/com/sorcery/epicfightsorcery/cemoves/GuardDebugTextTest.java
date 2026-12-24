@@ -149,9 +149,9 @@ class GuardDebugTextTest {
 
     @Test
     void aParryThatFilledTheFocusSaysWhatItPaid() {
-        assertEquals("The parry moved 20.0 cursed energy into the Focus, 30.0 left. That is enough for a charged special.",
+        assertEquals("The parry moved 20.0 cursed energy into the Focus, 30.0 left. Enough for the charged specials to come: yes.",
             GuardDebugText.parryFilled(50.0F, 30.0F, true));
-        assertEquals("The parry moved 5.0 cursed energy into the Focus, 0.0 left. That is not enough for a charged special.",
+        assertEquals("The parry moved 5.0 cursed energy into the Focus, 0.0 left. Enough for the charged specials to come: no.",
             GuardDebugText.parryFilled(5.0F, 0.0F, false));
     }
 }

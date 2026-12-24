@@ -613,8 +613,9 @@ public final class SorceryConfig {
             builder.pop();
         }
         SPECIAL_CHARGED_FROM = track(builder
-            .comment("Focus (1.0 = full) from which a special counts as charged. A step that asks more for a punch asks as much",
-                "here: at Lag it is steps.lagMinFocus. A parry fills the Focus as far. Playtest value: first guess.")
+            .comment("Focus (1.0 = full) that a charged special will need from Echo on. The charged specials are not in the mod yet:",
+                "until then it only sets how far a parry fills the Focus. At Lag a parry fills it to the top, whatever stands here.",
+                "Playtest value: first guess.")
             .defineInRange("chargedFrom", 0.5, 0.0, 1.0));
         SPECIAL_WAVE_RADIUS = track(builder
             .comment("Blocks from the middle of a slam within which the shock wave reaches enemies (lift and slam, smash, elbow drop).")

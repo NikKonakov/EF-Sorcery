@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.ce.ChargeEffects;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -21,6 +22,10 @@ public final class SpecialFx {
 
     /** What a client draws for a moment. Set by the client-only code; on a dedicated server nobody sets it. */
     private static volatile Consumer<SpecialFxPayload> clientSide = payload -> {};
+
+    /** The moment that was sent last, to anybody. Only GameTests read it: their players have no client that could answer. */
+    @Nullable
+    private static SpecialFxPayload lastSent;
 
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
     public static void registerPayloads(PayloadRegistrar registrar) {
@@ -60,6 +65,13 @@ public final class SpecialFx {
 
     /** "Tracking" = the players whose client knows this player, normally everyone who can see them. "AndSelf" adds the player. */
     private static void send(ServerPlayer player, SpecialFxPayload payload) {
+        lastSent = payload;
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, payload);
+    }
+
+    /** For tests. Null when nothing was sent since the game started. */
+    @Nullable
+    public static SpecialFxPayload lastSent() {
+        return lastSent;
     }
 }

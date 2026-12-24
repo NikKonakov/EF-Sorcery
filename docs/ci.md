@@ -207,9 +207,10 @@ CE Guard's parry and the locked guard slot keep their GameTests in `gametest/CeG
 What a parry opens has `gametest/ParryFollowUpGameTests.java`, with the same stand-in player:
 
 - `aParryFillsTheFocusFromThePool`: the Focus is full at Lag and half full from Echo on, for the price of the Charge key; 80% at Mastery stays and costs nothing; a pool with a quarter of the price fills a quarter; the same with a sword in the hand.
-- `onlyAParryOfARealOpponentFillsTheFocus`: an archer's arrow fills it; a spawner's mob and its arrow are parried and fill nothing, and neither does a plain block or a parry with `guard.parry.chargesFocus` off.
+- `onlyAParryOfARealOpponentFillsTheFocus`: an archer's arrow fills it; a spawner's mob and its arrow are parried and fill nothing, and neither does a plain block or a parry with `guard.parry.chargesFocus` off. Both tests also look at what the server told the clients: how much was filled, and nothing when nothing was.
+- `aParryStartsTheHoldOfTheFocusAgain`: the pause before the Focus leaks is whole again after a parry, also when the Focus was high enough.
 - `aSpecialMayFollowAParryAtOnce`: for all four styles at all four steps, 0.2 s after a parry the key gives the special of the style and the guard goes down; 0.2 s after a plain block it does so from Rhythm on only.
-- `whatAParryOpensEndsWithItsRecoil`: at Lag a punch out of the parry makes the special wait again, and so does the plain block after a recoil that has played out.
+- `whatAParryOpensEndsWithItsRecoil`: at Lag, with an empty pool, a punch out of the parry makes the special wait again at once, and after the recoil the way is closed on the server: neither the same clip without a parry nor a plain block opens it.
 
 They do not see that the player's own client hears of the parry (`special/ChasePayload`), nor the sparks (`client/fx/SpecialFxClient`).
 
