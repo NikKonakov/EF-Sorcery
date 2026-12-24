@@ -10,7 +10,6 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
-import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -56,14 +55,14 @@ final class Ramming {
     /** Somebody has blocked the ram: he keeps his feet and his guard, but the running mass shoves him back. */
     static void pushBack(ServerPlayerPatch patch, List<LivingEntity> blockers) {
         for (LivingEntity blocker : blockers) {
-            LivingEntityPatch<?> blockerPatch = EpicFightCapabilities.getEntityPatch(blocker, LivingEntityPatch.class);
+            HurtableEntityPatch<?> blockerPatch = EpicFightCapabilities.getEntityPatch(blocker, HurtableEntityPatch.class);
             if (blockerPatch != null) {
                 push(blockerPatch, patch.getOriginal().position());
             }
         }
     }
 
-    private static void push(LivingEntityPatch<?> patch, Vec3 from) {
+    private static void push(HurtableEntityPatch<?> patch, Vec3 from) {
         float strength = FightingStyleRules.pushStrength(SorceryConfig.specialPush(SpecialHit.CRASH_RAM), patch.getWeight());
         if (strength > 0.0F) {
             patch.knockBackEntity(from, strength);
