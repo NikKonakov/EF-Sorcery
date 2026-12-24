@@ -22,6 +22,7 @@ class HoldRulesTest {
     void aHoldEndsByItselfWhenNoAnswerComes() {
         assertEquals(12, enemy.contact(1000, NIK, 12, LIMITS));
         assertTrue(enemy.isHeld(1011));
+        assertEquals(4, enemy.ticksLeft(1008));
         assertFalse(enemy.isHeld(1012));
     }
 

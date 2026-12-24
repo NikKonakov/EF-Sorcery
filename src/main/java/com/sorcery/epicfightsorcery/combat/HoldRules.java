@@ -101,6 +101,11 @@ public final class HoldRules {
         return now < this.heldUntil;
     }
 
+    /** Ticks this hold still lasts, 0 when he is free. A shorter stun from something else must not cut it. */
+    public int ticksLeft(long now) {
+        return (int) Math.max(0L, this.heldUntil - now);
+    }
+
     /** False from the moment his turn is certain, also while the last stun before it still runs. */
     public boolean mayBeHeld(long now) {
         return now >= this.turnUntil;
@@ -108,7 +113,7 @@ public final class HoldRules {
 
     private int hold(long now, int ticks, Limits limits) {
         // What was promised beyond this moment is replaced, not added to: the longer one counts, never the sum.
-        int before = this.heldInARow - (int) Math.max(0L, this.heldUntil - now);
+        int before = this.heldInARow - ticksLeft(now);
         int granted = Math.min(ticks, limits.inARow() - before);
         if (granted <= 0) {
             beginTurnAt(now, limits);

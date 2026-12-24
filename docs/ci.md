@@ -214,6 +214,7 @@ The hold of an enemy has `gametest/HoldStunGameTests.java`, which counts in tick
 
 - `aStunLastsAsLongAsAsked`: 0.8 seconds for a zombie and 1.0 for a cave spider. Epic Fight alone makes about 0.15 of both.
 - `aBlockHoldsForAMomentAndLetsGo`, `anAnswerHoldsHimUntilItLandsAlsoWhenItIsBrokenOff`: with no answer he is free after the config's time; with one begun late he is held until it would land, and a second one after it does not hold him.
+- `aShorterStunDoesNotCutTheHold`: a second, shorter stun in the middle of a hold, as the second impact brings it.
 - `punchesWithoutEndLetHimHaveHisTurn`: a punch every quarter of a second, for ever: never held longer than the limit, then free for a whole turn. `afterTheLastHitItIsHisTurnUntilHisBlowComes`.
 - `nobodyIsHeldWhoCannotOrShallNotBe`: a golem and a player.
 

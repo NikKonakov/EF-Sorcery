@@ -14,7 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
@@ -93,7 +92,9 @@ public final class HoldStunGameTests {
     private static void punch(ServerPlayer player, Mob mob, int index) {
         mob.setHealth(mob.getMaxHealth());
         mob.invulnerableTime = 0;
-        mob.hurt(patchOf(player).getDamageSource(hit(index), InteractionHand.MAIN_HAND), 1.0F);
+        ComboAttackAnimation clip = hit(index).get();
+        // The clip's own damage, which carries the kind of stun drawn into it. The patch's getDamageSource does not.
+        mob.hurt(clip.getEpicFightDamageSource(patchOf(player), mob, clip.phases[0]), 1.0F);
     }
 
     private static int ticks(ModConfigSpec.DoubleValue seconds) {
@@ -164,6 +165,20 @@ public final class HoldStunGameTests {
                 "the answer lands after " + contact + " ticks, but he was held for only " + watch.first() + " in all");
             about(helper, "with an answer on its way the zombie was held", watch.first(), begins + contact + SLACK);
             helper.assertTrue(watch.longest(false) > 15, "the zombie did not get free");
+            done(helper, player, zombie);
+        });
+    }
+
+    /** A short stun from something else, such as the second impact, lands while an answer is on its way: it does not cut the hold. */
+    @GameTest(template = "empty")
+    public static void aShorterStunDoesNotCutTheHold(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_hold_not_cut");
+        Mob zombie = still(helper, EntityType.ZOMBIE);
+        HoldStun.afterParry(player, zombie, 1.5F);
+        Watch watch = new Watch(helper, zombie);
+        helper.runAfterDelay(10, () -> Stuns.apply(zombie, 0.3F));
+        helper.runAfterDelay(45, () -> {
+            about(helper, "with a short stun in the middle the zombie was held", watch.first(), 30);
             done(helper, player, zombie);
         });
     }

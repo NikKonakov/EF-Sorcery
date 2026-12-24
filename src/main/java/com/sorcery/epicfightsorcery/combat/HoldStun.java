@@ -197,19 +197,24 @@ public final class HoldStun {
     public static void seriesOver(LivingEntity target) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         if (patch != null && target.isAlive() && !(target instanceof Player)) {
-            int left = patch.isStunned() || Stuns.isKnockedDown(target) ? ticksLeft(patch.getServerAnimator().animationPlayer) : 0;
+            int left = patch.isStunned() || Stuns.isKnockedDown(target) ? ticksOfClip(patch.getServerAnimator().animationPlayer) : 0;
             rulesOf(target).seriesOver(now(target), left, limits());
         }
     }
 
     /** Ticks until the clip a mob plays is over, the blend into it included. */
-    private static int ticksLeft(AnimationPlayer playing) {
+    private static int ticksOfClip(AnimationPlayer playing) {
         DynamicAnimation clip = playing.getAnimation().get();
         float seconds = clip.getTotalTime() - playing.getElapsedTime();
         if (clip.isLinkAnimation()) {
             seconds += playing.getRealAnimation().get().getTotalTime();
         }
         return (int) Math.ceil(seconds * 20.0F);
+    }
+
+    /** Asked by {@link Stuns}: ticks a mob is still held. The second impact of a punch lands in the middle of an answer. */
+    static int ticksLeft(LivingEntity target) {
+        return target.hasData(SorceryAttachments.HOLD_RULES) ? rulesOf(target).ticksLeft(now(target)) : 0;
     }
 
     /** Told by {@link Stuns} about every stun that is not one of this class's own. */
