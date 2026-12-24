@@ -183,8 +183,9 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/chase_b_auto_4", clip -> combo(clip, 0.267F, 0.367F, 0.583F, BOTH_FEET))),
             // Bursts off one foot, the knee goes in with hips and chest behind it.
             builder.nextAccessor("biped/combat/chase_b_dash", clip -> sprintStagger(clip, 0.220F, 0.250F, 0.330F, 0.467F, RIGHT_KNEE, 0.65F)),
-            // Knees to the chest, then both soles down.
-            builder.nextAccessor("biped/combat/chase_b_air", clip -> airStagger(clip, 0.240F, 0.340F, 0.360F, BOTH_FEET))));
+            // Tips over to the left, the right leg comes round from the right. Seen from behind it stands out
+            // of the body, which the two soles of the first drawing did not (the author's test of 2026-12-24).
+            builder.nextAccessor("biped/combat/chase_b_air", clip -> airStagger(clip, 0.233F, 0.367F, 0.420F, RIGHT_FOOT))));
 
         // The first drawing of Braced's third hit, in no moveset. It plays by command, to compare. To go
         // back to it, let this name and the "_follow" one above change places.
