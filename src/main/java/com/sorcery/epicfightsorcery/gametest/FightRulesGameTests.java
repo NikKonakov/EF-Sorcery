@@ -39,6 +39,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Silverfish;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.Unbreakable;
@@ -243,6 +244,39 @@ public final class FightRulesGameTests {
         fromSpawner.discard();
         data.reset();
         helper.succeed();
+    }
+
+    /**
+     * Roadmap question 32: an arrow or another projectile gives nothing. The hits are real ones
+     * with Epic Fight's own damage class, as its battle mode deals them, so this fails when the
+     * rule listens to Epic Fight's hooks without asking {@link MeleeHits}. A punch still gives.
+     */
+    @GameTest(template = "empty")
+    public static void onlyABlowGivesCursedEnergy(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-arrow-ce-test");
+        SorceryData data = SorceryPlayers.get(player);
+        data.awaken();
+        Arrow arrow = new Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), null);
+        ThrownTrident trident = new ThrownTrident(helper.getLevel(), player, new ItemStack(Items.TRIDENT));
+
+        for (DamageSource shot : List.of(player.damageSources().arrow(arrow, player), player.damageSources().trident(trident, player))) {
+            helper.assertTrue(energyFromHit(helper, data, shot) == 0.0F, shot.type().msgId() + " gave cursed energy");
+        }
+        helper.assertTrue(energyFromHit(helper, data, player.damageSources().playerAttack(player)) > 0.0F, "a punch gave no cursed energy");
+
+        data.reset();
+        helper.succeed();
+    }
+
+    /** Deals 4 damage of battle mode to a fresh zombie and returns the cursed energy the player got for it. */
+    private static float energyFromHit(GameTestHelper helper, SorceryData data, DamageSource source) {
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        float health = zombie.getHealth();
+        data.setCursedEnergy(10.0F);
+        zombie.hurt(EpicFightDamageSources.fromVanillaDamageSource(source), 4.0F);
+        helper.assertTrue(zombie.getHealth() < health, source.type().msgId() + " took no health in the test");
+        zombie.discard();
+        return data.getCursedEnergy() - 10.0F;
     }
 
     /**

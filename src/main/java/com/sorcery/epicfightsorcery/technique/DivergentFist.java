@@ -279,7 +279,8 @@ public final class DivergentFist {
     // =====================================================================
 
     private static void afterHitDealt(DealDamageEvent.Post event) {
-        if (event.getEntityPatch().getOriginal() instanceof ServerPlayer player) {
+        ServerPlayer player = MeleeHits.epicFightAttacker(event);
+        if (player != null) {
             // In the "post" event this is the final damage, after the target's armor.
             landed(player, event.getTarget(), event.getModifiedDamage());
         }
