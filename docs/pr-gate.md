@@ -54,6 +54,8 @@ A new commit after a pass needs a new look at what changed. A pass is not a merg
 4. Can the next style, move or screen come in as one more entry, without copying a class?
 5. Does each shared type have a second user, now or in the plan? One made just in case is a fault too.
 
+**A clip is looked at, not only measured.** Play it in a loop from the player's camera, behind the back, at game speed, and write down what you saw apart from what you measured. Numbers find faults; they do not show that a movement looks right. On 2026-12-24 a walk passed every number and the author rejected it at first sight.
+
 **Try to break it.** Change the rule in a copy, or take the feature out, and see whether a test turns red. A test that stays green proves nothing.
 
 ## 3. Systems to go through
