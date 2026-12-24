@@ -44,14 +44,14 @@ In the previews the right side of the body is red and the left side is blue. The
 
 ### Stance, walk and run of the four fighting styles
 
-**Twelve loops, three per style, made by a Claude agent on the author's word of Dec 22 and Dec 23.** The author played the first versions on Dec 24. Eight of them were changed after that, see below; nobody has seen the changed ones in game yet. All are in `biped/living/`; the file name is the prefix plus `_idle`, `_walk` or `_run`.
+**Twelve loops, three per style, made by a Claude agent on the author's word of Dec 22 and Dec 23.** The author played the first versions on Dec 24. All of them were changed after that, see below; nobody has seen the changed ones in game yet. All are in `biped/living/`; the file name is the prefix plus `_idle`, `_walk` or `_run`.
 
 | Prefix | Style | Stance | Walk | Run | How it should read |
 |---|---|---:|---:|---:|---|
-| `divergent_fist_b` | Plain | 2.50 s | 1.20 s, four steps | 0.70 s | Guarded: side-on, the front arm stays up as a shield |
-| `compact_b` | Step-in | 2.40 s | 1.20 s, four steps | 0.65 s | Compact and quick, on the balls of the feet |
+| `divergent_fist_b` | Plain | 2.50 s | 1.20 s, four steps | 1.40 s, four steps | Guarded: side-on, the front arm stays up as a shield |
+| `compact_b` | Step-in | 2.40 s | 1.20 s, four steps | 1.30 s, four steps | Compact and quick, on the balls of the feet |
 | `planted_b` | Braced | 3.00 s | 0.62 s | 0.75 s | Broad and heavy: the walk puts its weight over every step, chest open, breathes deep |
-| `loose_b` | Folding | 2.80 s | 0.60 s | 0.67 s | Loose: a slouching stroll with late arms, a run with the arms trailing behind, a head that flicks aside |
+| `loose_b` | Folding | 2.80 s | 1.20 s, four steps | 0.67 s | Loose: a slouching stroll with late arms, a run with the arms trailing behind, a head that flicks aside |
 
 ![stances](animations/styles_b_idle.png)
 
@@ -61,13 +61,13 @@ In the previews the right side of the body is red and the left side is blue. The
 
 - **Speed:** a walk clip fits 4.32 blocks per second, a run clip 5.61, the normal walk and sprint of the game. Epic Fight plays a clip faster or slower with the player, so the planted foot should stay put. Measured on the clip files against a floor that moves at those speeds, it slides by 0.03 to 0.22 blocks per second on average.
 - **Other speeds:** slower than normal, Epic Fight slows the clip in the same proportion. Faster than a normal sprint, for example with a speed effect, the clip gets no faster and the feet will slide. Walking backward plays the walk in reverse, walking sideways has no clip of its own.
-- **Changed on Dec 24, after the first look in game:**
-  - Step-in's stance no longer throws the front shoulder to the right in every loop. It only bounces and breathes.
-  - Step-in's walk and Plain's walk are loops of four steps instead of two, so the trunk turns once in four steps. It is slower, not smaller: at most 112 degrees per second for Step-in, 360 before.
-  - In these two walks and in the stances of Step-in and Folding, the hands move on their own instead of staying at one spot of the chest.
-  - The rear fist of Step-in and Plain was partly inside the chin, and in three runs (Step-in, Plain, Braced) the hands passed through the side of the trunk. Both are clear now. In the stance the rear fist is 0.17 blocks further out for Step-in and 0.12 for Plain.
-  - The crouch, crouched step, jump and landing of Step-in and Plain, and the fall of Step-in, got the same repairs.
-  - Left as it was: Folding's hands brush its own thighs in the crouch and the landing, by 0.08 blocks at most.
+- **Changed on Dec 24, after the author's first look in game:**
+  - **No jerks.** Step-in's stance no longer throws the front shoulder to the right in every loop, and Folding's stance and crouch no longer snap the head to the right.
+  - **Slower trunk.** The walks of Plain, Step-in and Folding and the runs of Plain and Step-in are loops of four steps instead of two, so the trunk turns once in four steps. The chest of Step-in's walk turns at most 112 degrees per second, 360 before.
+  - **Feet on the floor.** In all four stances the shoes stood on one edge, the other up to 0.30 blocks in the air. Now the soles lie on the floor and press 0.03 blocks into it, as Epic Fight's own clips do; only Step-in keeps a heel up, by 0.16. In the walks the lower foot stays within 0.02 blocks of the ground between two steps, 0.08 before.
+  - **Living hands.** The hands of Plain and Step-in reach out and come back on their own, with the elbow off the ribs. No hand is inside chin, chest or trunk any more, in the three runs of Plain, Step-in and Braced too.
+  - The crouch, crouched step, jump and landing of all four styles follow their new stances.
+  - Left as it was: the trunk in Braced's walk and run, 224 and 197 degrees per second. Folding's hands brush its own thighs in the crouched step and the landing, by 0.08 blocks at most.
 - **Size:** 20 to 60 keys per second, 53 to 146 KB a clip.
 - **Not in these twelve:** crouch, crouched step, jump, fall and landing have clips of their own (further down in this section, since #55); swimming stays Epic Fight's.
 
@@ -195,7 +195,7 @@ Run, `divergent_fist_run`
 
 ### Crouch, jump, fall and landing of the four fighting styles
 
-**Twenty clips, five per style, made by a Claude agent on the author's word of Dec 23.** The crouch, crouched step, jump and landing of Step-in and Plain, and the fall of Step-in, were changed on Dec 24 together with the stances; nobody has seen those nine in game yet. All are in `biped/living/`; the file name is the style's prefix (`divergent_fist_b`, `compact_b`, `planted_b`, `loose_b`) plus the ending below. They are registered in `registry/SorceryStandardMotions.java`.
+**Twenty clips, five per style, made by a Claude agent on the author's word of Dec 23.** All but three falls were changed on Dec 24 together with the stances; nobody has seen the changed ones in game yet. All are in `biped/living/`; the file name is the style's prefix (`divergent_fist_b`, `compact_b`, `planted_b`, `loose_b`) plus the ending below. They are registered in `registry/SorceryStandardMotions.java`.
 
 | Ending | Motion | Length | What it is |
 |---|---|---:|---|
