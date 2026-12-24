@@ -24,9 +24,12 @@ public final class ChaseState {
     /** What the key gives now; null = no leap may follow. */
     @Nullable private SpecialMove next;
 
-    // For Chasing only: the clip in which the hit landed, and what the player's client knows.
+    // For Chasing only: the clip in which the hit landed, the recoil clip of a parry that has just
+    // been made (in any style; it belongs to no chase), and what the player's client knows of both.
     @Nullable String openInClip;
-    @Nullable SpecialMove sentToClient;
+    @Nullable String parryClip;
+    @Nullable SpecialMove sentNext;
+    @Nullable String sentParryClip;
 
     /** An ordinary hit of the style landed. */
     void hitLanded(ChaseRules.Opening opening, boolean sentEnergy, float focusLeft, long now, ChaseRules.Limits limits) {

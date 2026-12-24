@@ -104,6 +104,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── technique/                   # Divergent Fist: when a punch fires it, what it takes from the Focus, its second impact
 ├── fist/                        # a Sorcerer's bare hands: the fighting styles and the style ladder (Lag, Echo, Rhythm, Mastery)
 ├── special/                     # the special moves of the fighting styles: which one the key gives, how it runs, what it hits
+├── fx/                          # one message that tells clients what a move with cursed energy did, to draw it
 ├── cemoves/                     # CE Guard with its parry and the locked guard slot, the bare-hand guard, the dash out of a block
 ├── stance/                      # the battle-mode stance
 ├── dummy/                       # the training dummies of the development run: the endless one and the two that can die
@@ -119,8 +120,8 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── hint/                        # hints at a later version: the line a dying Cursed mob sometimes says
 ├── client/                      # client-only code: book screen, mob renderers, HUD (hud/), test panel and
 │                                #   fight log (testui/), the held picture of the hit-stop (hitstop/), the
-│                                #   Charge key (charge/), the notice of a new feat (feat/), the settings
-│                                #   screen of /sorcery config
+│                                #   effects of moves with energy (fx/), the Charge key (charge/), the notice of a
+│                                #   new feat (feat/), the settings screen of /sorcery config
 │   ├── book/                    # the book's screen and pages; the moving backgrounds (backdrop/); the
 │   │                            #   window's frame, its living edges, the black lightning and its
 │   │                            #   cracks in the frame (window/)

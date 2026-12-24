@@ -37,7 +37,7 @@ public final class DivergentFistRules {
      * does not end at exactly 0 in a computer; without this the last second impact of a full
      * Focus would sometimes be refused for a missing millionth.
      */
-    private static final float ROUNDING = 0.0005F;
+    public static final float ROUNDING = 0.0005F;
 
     /** Game ticks in one second. */
     private static final int TICKS_PER_SECOND = 20;

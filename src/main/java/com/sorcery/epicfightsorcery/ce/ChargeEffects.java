@@ -5,6 +5,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * TEMPORARY stand-in effects for cursed energy, made of vanilla particles (asked for by the
@@ -47,6 +48,7 @@ public final class ChargeEffects {
             return;
         }
         ServerLevel level = player.serverLevel();
+        Vec3 fists = fists(player);
         switch (look) {
             case CHARGING -> {
                 if (player.tickCount % AURA_INTERVAL_TICKS == 0) {
@@ -54,16 +56,16 @@ public final class ChargeEffects {
                     send(level, ParticleTypes.WITCH, player.getX(), player.getY() + 0.9, player.getZ(), 2, 0.3, 0.5, 0.3, 0.0);
                     // Portal particles start away from their point and fly into it: energy
                     // gathering in the fists.
-                    send(level, ParticleTypes.PORTAL, fistX(player), fistY(player), fistZ(player), 5, 0.1, 0.1, 0.1, 0.8);
+                    send(level, ParticleTypes.PORTAL, fists.x, fists.y, fists.z, 5, 0.1, 0.1, 0.1, 0.8);
                 }
             }
             case JUST_FULL ->
                 // One clear moment: sparks fly out of the fists.
-                send(level, ParticleTypes.ELECTRIC_SPARK, fistX(player), fistY(player), fistZ(player), 24, 0.2, 0.2, 0.2, 0.4);
+                send(level, ParticleTypes.ELECTRIC_SPARK, fists.x, fists.y, fists.z, 24, 0.2, 0.2, 0.2, 0.4);
             case FULL -> {
                 if (player.tickCount % FULL_INTERVAL_TICKS == 0) {
                     // Blue, like the Focus bar: the charge is held and ready.
-                    send(level, ParticleTypes.SOUL_FIRE_FLAME, fistX(player), fistY(player), fistZ(player), 2, 0.15, 0.1, 0.15, 0.01);
+                    send(level, ParticleTypes.SOUL_FIRE_FLAME, fists.x, fists.y, fists.z, 2, 0.15, 0.1, 0.15, 0.01);
                 }
             }
             default -> { }
@@ -84,8 +86,9 @@ public final class ChargeEffects {
             return;
         }
         ServerLevel level = player.serverLevel();
-        send(level, ParticleTypes.PORTAL, fistX(player), fistY(player), fistZ(player), 20, 0.1, 0.1, 0.1, 1.0);
-        send(level, ParticleTypes.WITCH, fistX(player), fistY(player), fistZ(player), 6, 0.2, 0.15, 0.2, 0.0);
+        Vec3 fists = fists(player);
+        send(level, ParticleTypes.PORTAL, fists.x, fists.y, fists.z, 20, 0.1, 0.1, 0.1, 1.0);
+        send(level, ParticleTypes.WITCH, fists.x, fists.y, fists.z, 6, 0.2, 0.15, 0.2, 0.0);
     }
 
     /**
@@ -106,24 +109,16 @@ public final class ChargeEffects {
     }
 
     /** An invisible player must not be given away by an aura, and a spectator shows nothing. */
-    private static boolean hidden(ServerPlayer player) {
+    public static boolean hidden(ServerPlayer player) {
         return player.isInvisible() || player.isSpectator();
     }
 
-    // The server does not know where the arms of an animation are, so "the fists" are a point
-    // a little in front of the chest, in the direction the player faces.
-
-    private static double fistX(ServerPlayer player) {
-        // Minecraft's yaw 0 looks toward positive Z, and positive yaw turns toward negative X.
-        return player.getX() - Math.sin(Math.toRadians(player.getYRot())) * FIST_FORWARD;
-    }
-
-    private static double fistY(ServerPlayer player) {
-        return player.getY() + FIST_HEIGHT;
-    }
-
-    private static double fistZ(ServerPlayer player) {
-        return player.getZ() + Math.cos(Math.toRadians(player.getYRot())) * FIST_FORWARD;
+    /**
+     * The server does not know where the arms of an animation are, so "the fists" are a point a
+     * little in front of the chest, in the direction the player faces.
+     */
+    public static Vec3 fists(ServerPlayer player) {
+        return player.position().add(Vec3.directionFromRotation(0.0F, player.getYRot()).scale(FIST_FORWARD)).add(0.0, FIST_HEIGHT, 0.0);
     }
 
     /**

@@ -119,6 +119,16 @@ public final class GuardDebugText {
     }
 
     /**
+     * One line of the fight log's file for what a parry moved into the Focus.
+     *
+     * @param enough the Focus now holds enough for a charged special
+     */
+    public static String parryFilled(float energyBefore, float energyAfter, boolean enough) {
+        return "The parry moved " + oneDecimal(energyBefore - energyAfter) + " cursed energy into the Focus, "
+            + oneDecimal(energyAfter) + " left. That is " + (enough ? "" : "not ") + "enough for a charged special.";
+    }
+
+    /**
      * One line of the fight log's file for a press of the guard key that reached the server.
      *
      * @param handCanGuard Epic Fight accepts what is held for a guard

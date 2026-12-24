@@ -1,15 +1,24 @@
 package com.sorcery.epicfightsorcery.cemoves;
 
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.client.GuardPress;
+import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -44,7 +53,8 @@ import yesman.epicfight.world.capabilities.item.WeaponCategory;
 /**
  * CE Guard as a skill of its own: the block of every Sorcerer (the author's request of Dec 23).
  * Held, it is Epic Fight's plain Guard. In its first moment it parries: the hit costs nothing,
- * and a melee attacker staggers and is pushed away.
+ * and a melee attacker staggers and is pushed away. A parry also moves cursed energy into the
+ * Focus, and a special move may follow it at once (his pick of Dec 24).
  * <p>
  * It extends Epic Fight's Parrying skill for three things: the parry clips of the weapons, the
  * values Epic Fight keeps per skill class (they are found through the parent class), and that
@@ -221,10 +231,41 @@ public final class CeGuardSkill extends ParryingSkill {
         AnimationAccessor<? extends StaticAnimation> clip = getGuardMotion(container, patch, item, BlockType.ADVANCED_GUARD);
         if (clip != null) {
             patch.playAnimationSynchronized(clip, 0.0F);
+            SpecialMoves.afterParry(player, clip.registryName());
         }
+        fillFocus(player, event.getDamageSource().getEntity(), Optional.ofNullable(clip).map(AnimationAccessor::registryName));
         // After the stagger: a few mobs have a reaction of their own to a blocked attack (the
         // Vex, the Ravager), which this call starts and which then stands.
         dealEvent(patch, event, true);
+    }
+
+    /**
+     * Cursed energy moves from the pool into the Focus, as far as a charged special needs it on the
+     * player's step. It is paid like any other charge, so a parry never gives cursed energy; and it
+     * is done only for the hit of somebody who can be an opponent, or a mob spawner would charge the
+     * Focus for as long as one likes. "Can be" and not "is": the first blow of a fight comes here
+     * before the fight is open.
+     *
+     * @param opponent who dealt the hit: for an arrow the archer, not the arrow
+     * @param clip     the recoil that plays, for the picture
+     */
+    private static void fillFocus(ServerPlayer player, @Nullable Entity opponent, Optional<ResourceLocation> clip) {
+        if (!SorceryConfig.GUARD_PARRY_CHARGES_FOCUS.get() || opponent == null || !CombatTracker.canBeOpponent(opponent)) {
+            FightLog.note(player, "This parry does not charge the Focus: switched off, or no real opponent.");
+            return;
+        }
+        SorceryData data = SorceryPlayers.get(player);
+        float before = data.getFocus();
+        float energyBefore = data.getCursedEnergy();
+        float filled = FocusCharge.fillFromPool(player, SpecialMoves.chargedLevel(data.getStyleStep()));
+        SpecialFx.focusFilled(player, clip, filled);
+        String detail = GuardDebugText.parryFilled(energyBefore, data.getCursedEnergy(),
+            SpecialMoves.enough(data.getStyleStep(), data.getFocus()));
+        if (filled > 0.0F) {
+            FightLog.add(player, FightLogText.parryFilled(before, data.getFocus()), detail);
+        } else {
+            FightLog.note(player, detail);
+        }
     }
 
     /**

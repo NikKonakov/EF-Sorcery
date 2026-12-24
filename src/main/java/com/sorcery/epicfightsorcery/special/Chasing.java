@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,6 +30,9 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * Mahito's chase in the running game: tells {@link ChaseState} which hits land and when a leap
  * begins, lands or misses, and tells the player's client which leap the key gives. The leaps
  * themselves are special moves like all others and run in {@link SpecialMoves}.
+ * <p>
+ * A parry opens the way for a special too, in every style ({@link #parried}). It is kept here
+ * because the client hears of both in one packet, {@link ChasePayload}.
  */
 public final class Chasing {
     private Chasing() {}
@@ -46,6 +50,7 @@ public final class Chasing {
     /** Client. No client-only class is used, so a dedicated server may load this. */
     private static void onPayload(ChasePayload payload, IPayloadContext context) {
         context.player().setData(SorceryAttachments.CLIENT_CHASE_NEXT, payload.next());
+        context.player().setData(SorceryAttachments.CLIENT_PARRY_CLIP, payload.parryClip());
     }
 
     /** Server. This player's chase, also when none is running. */
@@ -60,6 +65,31 @@ public final class Chasing {
         }
         return patch.getOriginal() instanceof ServerPlayer player ? Optional.ofNullable(of(player).next())
             : patch.getOriginal().getData(SorceryAttachments.CLIENT_CHASE_NEXT);
+    }
+
+    // =====================================================================
+    // A parry
+    // =====================================================================
+
+    /**
+     * Server. This player has parried and plays {@code clip}, the recoil: until it is over, a special
+     * may take its place. Called right after the clip was started, so that the client hears of the
+     * clip first.
+     */
+    static void parried(ServerPlayer player, ResourceLocation clip) {
+        ChaseState chase = of(player);
+        chase.parryClip = clip.toString();
+        tellClient(player, chase);
+    }
+
+    /**
+     * Both sides. Is the player still in the recoil of a parry? Each side looks at the clip that
+     * plays, so any other clip ends it at once: a punch, a blow that got through, the next plain block.
+     */
+    static boolean isAfterParry(PlayerPatch<?> patch) {
+        Optional<String> clip = patch.getOriginal() instanceof ServerPlayer player ? Optional.ofNullable(of(player).parryClip)
+            : patch.getOriginal().getData(SorceryAttachments.CLIENT_PARRY_CLIP);
+        return clip.isPresent() && SpecialMoves.isPlaying(patch, clip.get());
     }
 
     // =====================================================================
@@ -149,20 +179,33 @@ public final class Chasing {
         tellClient(player, chase);
     }
 
-    /** Server, every tick: once the clip in which the hit landed is over, the key gives no leap any more. */
+    /** Server. Is the way open for a leap or after a parry? Then {@link #tick} has to close it in time. */
+    static boolean isOpen(ServerPlayer player) {
+        ChaseState chase = of(player);
+        return chase.next() != null || chase.parryClip != null;
+    }
+
+    /**
+     * Server, every tick: once the clip in which the hit landed is over, the key gives no leap any
+     * more, and once the recoil of a parry is over, a special has to wait again as always.
+     */
     static void tick(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
         ChaseState chase = of(player);
         if (chase.next() != null && !SpecialMoves.isPlaying(patch, chase.openInClip)) {
             chase.tooLate();
         }
+        if (chase.parryClip != null && !SpecialMoves.isPlaying(patch, chase.parryClip)) {
+            chase.parryClip = null;
+        }
         tellClient(player, chase);
     }
 
     private static void tellClient(ServerPlayer player, ChaseState chase) {
-        if (chase.sentToClient != chase.next()) {
-            chase.sentToClient = chase.next();
-            PacketDistributor.sendToPlayer(player, new ChasePayload(Optional.ofNullable(chase.next())));
+        if (chase.sentNext != chase.next() || !Objects.equals(chase.sentParryClip, chase.parryClip)) {
+            chase.sentNext = chase.next();
+            chase.sentParryClip = chase.parryClip;
+            PacketDistributor.sendToPlayer(player, new ChasePayload(Optional.ofNullable(chase.next()), Optional.ofNullable(chase.parryClip)));
         }
     }
 

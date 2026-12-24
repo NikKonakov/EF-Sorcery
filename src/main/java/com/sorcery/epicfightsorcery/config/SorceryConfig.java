@@ -25,7 +25,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * The Cursed mob strength, awakening and Reinforcement keys were added by milestone M5, and the
  * cursed energy capacity, reserve, charge cost and out-of-combat charge speed by step 2.1, and
  * the two combat keys by step 2.2 and the charged hit's bonus by step 2.6, and
- * {@code guard.staminaPerFullFocus} by step 6.1, and {@code guard.parry} and the section {@code special} on Dec 23. None of those is in the design doc's list
+ * {@code guard.staminaPerFullFocus} by step 6.1, and {@code guard.parry} and the section {@code special} on Dec 23,
+ * and {@code guard.parry.chargesFocus} on Dec 24. None of those is in the design doc's list
  * yet; {@code SorceryConfigTest} names them.
  * <p>
  * This is a NeoForge <b>server</b> config: the file is {@code config/epicfight_sorcery-server.toml},
@@ -102,6 +103,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue GUARD_PARRY_REST_SECONDS;
     public static final ModConfigSpec.DoubleValue GUARD_PARRY_STUN_SECONDS;
     public static final ModConfigSpec.DoubleValue GUARD_PARRY_PUSH_BLOCKS;
+    public static final ModConfigSpec.BooleanValue GUARD_PARRY_CHARGES_FOCUS;
 
     // ---- CE track feats ----
     public static final ModConfigSpec.DoubleValue GUARD_FEAT_HP_FRACTION;
@@ -181,6 +183,7 @@ public final class SorceryConfig {
     /** Damage and push of every blow. Read them through {@link #specialDamage} and {@link #specialPush}. */
     private static final Map<SpecialHit, ModConfigSpec.DoubleValue> SPECIAL_DAMAGE = new EnumMap<>(SpecialHit.class);
     private static final Map<SpecialHit, ModConfigSpec.DoubleValue> SPECIAL_PUSH = new EnumMap<>(SpecialHit.class);
+    public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_FROM;
     public static final ModConfigSpec.DoubleValue SPECIAL_WAVE_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_PER_BLOCK;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_MOST;
@@ -417,6 +420,10 @@ public final class SorceryConfig {
             .comment("Blocks a parried melee attacker is pushed back, a heavier one than a zombie less far. 0 = no push.",
                 "Keep it short, or the punch after the parry does not reach. Playtest value: first guess.")
             .defineInRange("pushBlocks", 0.5, 0.0, 20.0));
+        GUARD_PARRY_CHARGES_FOCUS = track(builder
+            .comment("A parry of a real opponent's hit fills the Focus from the cursed energy pool, at the normal price, as far as",
+                "a charged special needs it (special.chargedFrom): full at Lag, half from Echo on. It never gives cursed energy. false = it does not.")
+            .define("chargesFocus", true));
         builder.pop();
         builder.push("feat");
         GUARD_FEAT_HP_FRACTION = track(builder
@@ -605,6 +612,10 @@ public final class SorceryConfig {
                 .defineInRange("pushBlocks", hit.defaultPush(), 0.0, 20.0)));
             builder.pop();
         }
+        SPECIAL_CHARGED_FROM = track(builder
+            .comment("Focus (1.0 = full) from which a special counts as charged. A step that asks more for a punch asks as much",
+                "here: at Lag it is steps.lagMinFocus. A parry fills the Focus as far. Playtest value: first guess.")
+            .defineInRange("chargedFrom", 0.5, 0.0, 1.0));
         SPECIAL_WAVE_RADIUS = track(builder
             .comment("Blocks from the middle of a slam within which the shock wave reaches enemies (lift and slam, smash, elbow drop).")
             .defineInRange("waveRadius", 3.0, 0.0, 16.0));

@@ -211,6 +211,11 @@ public final class FightLogText {
         return ticksHeld < 0 ? line : line + ", " + seconds(ticksHeld) + " s into the block";
     }
 
+    /** A parry has filled the Focus; both shares are 0 to 1. */
+    public static String parryFilled(float focusBefore, float focusAfter) {
+        return "Parry: Focus " + percent(focusBefore) + "% -> " + percent(focusAfter) + "%";
+    }
+
     /** A stun of the training dummy is over. */
     public static String stunEnded(String target, int ticks) {
         return target + ": stun ended after " + seconds(ticks) + " s";

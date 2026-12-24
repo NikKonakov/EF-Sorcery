@@ -197,6 +197,14 @@ public final class SorceryAttachments {
         REGISTRY.register("client_chase_next", () -> AttachmentType.builder(() -> Optional.<SpecialMove>empty()).build());
 
     /**
+     * {@code epicfight_sorcery:client_parry_clip}: on a client, the recoil clip of the last parry
+     * for as long as a special may follow it ({@code special/Chasing}). Unsaved; a new player entity
+     * starts with none.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<String>>> CLIENT_PARRY_CLIP =
+        REGISTRY.register("client_parry_clip", () -> AttachmentType.builder(() -> Optional.<String>empty()).build());
+
+    /**
      * {@code epicfight_sorcery:debug_mode}: on the server, whether debug mode is on for this
      * player ({@code /sorcery debug on} and {@code off}). Use
      * {@link com.sorcery.epicfightsorcery.testui.TestUi} to read and set it: a player who never

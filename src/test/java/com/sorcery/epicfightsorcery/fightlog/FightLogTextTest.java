@@ -107,6 +107,7 @@ class FightLogTextTest {
     void aParryAndANearMissSayHowTheTimingWas() {
         assertEquals("PARRIED Zombie: 3.0, 0.2 s into the block", FightLogText.parried("Zombie", 3.0F, 3));
         assertEquals("PARRIED Zombie: 3.0", FightLogText.parried("Zombie", 3.0F, -1));
+        assertEquals("Parry: Focus 20% -> 100%", FightLogText.parryFilled(0.2F, 1.0F));
         String nearMiss = FightLogText.blocked("Zombie", 3.0F, "0.30 s too early");
         assertEquals("Blocked Zombie: 3.0, no parry: 0.30 s too early", nearMiss);
         assertEquals(nearMiss, FightLogLines.fit(nearMiss));

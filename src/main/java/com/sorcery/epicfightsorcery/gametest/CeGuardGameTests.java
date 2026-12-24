@@ -62,7 +62,7 @@ public final class CeGuardGameTests {
     }
 
     /** A stand-in player with fresh Sorcery data and an empty guard slot, looking along +Z. */
-    private static ServerPlayer testPlayer(GameTestHelper helper, String name) {
+    static ServerPlayer testPlayer(GameTestHelper helper, String name) {
         ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
             new GameProfile(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), name));
         SorceryPlayers.get(player).reset();
@@ -76,7 +76,7 @@ public final class CeGuardGameTests {
         return player;
     }
 
-    private static ServerPlayerPatch patchOf(GameTestHelper helper, ServerPlayer player) {
+    static ServerPlayerPatch patchOf(GameTestHelper helper, ServerPlayer player) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
         return patch;
@@ -87,7 +87,7 @@ public final class CeGuardGameTests {
     }
 
     /** Lets go of the guard and raises it again, as a new press of the button does. */
-    private static void raiseGuard(GameTestHelper helper, ServerPlayer player) {
+    static void raiseGuard(GameTestHelper helper, ServerPlayer player) {
         raiseGuard(helper, player, true);
     }
 
@@ -101,7 +101,7 @@ public final class CeGuardGameTests {
             "Epic Fight did not raise the guard with " + player.getMainHandItem());
     }
 
-    private static Verdict lastVerdict(ServerPlayer player) {
+    static Verdict lastVerdict(ServerPlayer player) {
         return player.getData(SorceryAttachments.LAST_PARRY_CHECK).map(GuardDebug.LastParryCheck::result)
             .map(ParryTimer.Result::verdict).orElse(null);
     }
@@ -120,6 +120,8 @@ public final class CeGuardGameTests {
         data.awaken();
         data.unlockCeStep(CeStep.CE_GUARD);
         data.setFocus(0.5F);
+        // An empty pool: what a parry moves out of it into the Focus is seen in ParryFollowUpGameTests.
+        data.setCursedEnergy(0.0F);
         helper.assertTrue(SorcererGuardSkill.settle(player), "a Sorcerer with an empty guard slot was not given CE Guard");
         ServerPlayerPatch patch = patchOf(helper, player);
         patch.setStamina(patch.getMaxStamina());

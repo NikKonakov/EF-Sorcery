@@ -140,6 +140,7 @@ class SorceryConfigTest {
             keys.put("special." + hit.key() + ".damage", hit.defaultDamage());
             keys.put("special." + hit.key() + ".pushBlocks", hit.defaultPush());
         }
+        keys.put("special.chargedFrom", null);
         keys.put("special.waveRadius", null);
         keys.put("special.elbowDamagePerBlock", null);
         keys.put("special.elbowMostDamage", null);
@@ -184,6 +185,8 @@ class SorceryConfigTest {
         keys.put("guard.parry.restSeconds", null);
         keys.put("guard.parry.stunSeconds", null);
         keys.put("guard.parry.pushBlocks", null);
+        // The author's pick of Dec 24: a parry charges the Focus.
+        keys.put("guard.parry.chargesFocus", true);
         return keys;
     }
 

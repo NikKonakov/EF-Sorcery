@@ -204,7 +204,16 @@ CE Guard's parry and the locked guard slot keep their GameTests in `gametest/CeG
 - `ceGuardSurvivesASaveAndWaitsForTheGuardToDrop`: the slot is right after a save and a load, and nothing is swapped while the guard is held.
 - `ceGuardIsRegisteredAndNotForPicking`: the skill blocks with bare hands and a sword, is not in the list Epic Fight's screens offer in creative mode, and gets no skill book.
 
-The plain rules have unit tests: `ParryTimerTest` (the window, tapping, a button that stays down, one parry per press, no wait after a parry), `GuardSlotRulesTest` (who has which skill in the slot, and which change is refused). What nobody checks automatically: the closed slot in Epic Fight's skill screen, the skill book's button, that the client tells a new press from a button that stayed down (`client/GuardPress`) and that nothing fails while it asks, that the client's copy of the slot is right again after a refusal, the sound, the particles and the clip, which need a client.
+What a parry opens has `gametest/ParryFollowUpGameTests.java`, with the same stand-in player:
+
+- `aParryFillsTheFocusFromThePool`: the Focus is full at Lag and half full from Echo on, for the price of the Charge key; 80% at Mastery stays and costs nothing; a pool with a quarter of the price fills a quarter; the same with a sword in the hand.
+- `onlyAParryOfARealOpponentFillsTheFocus`: an archer's arrow fills it; a spawner's mob and its arrow are parried and fill nothing, and neither does a plain block or a parry with `guard.parry.chargesFocus` off.
+- `aSpecialMayFollowAParryAtOnce`: for all four styles at all four steps, 0.2 s after a parry the key gives the special of the style and the guard goes down; 0.2 s after a plain block it does so from Rhythm on only.
+- `whatAParryOpensEndsWithItsRecoil`: at Lag a punch out of the parry makes the special wait again, and so does the plain block after a recoil that has played out.
+
+They do not see that the player's own client hears of the parry (`special/ChasePayload`), nor the sparks (`client/fx/SpecialFxClient`).
+
+The plain rules have unit tests: `ParryTimerTest` (the window, tapping, a button that stays down, one parry per press, no wait after a parry), `GuardSlotRulesTest` (who has which skill in the slot, and which change is refused), `CeModelTest` (filling the Focus at once, and that it never makes cursed energy), `SpecialRulesTest` (what may follow a parry, how much Focus a charged special needs). What nobody checks automatically: the closed slot in Epic Fight's skill screen, the skill book's button, that the client tells a new press from a button that stayed down (`client/GuardPress`) and that nothing fails while it asks, that the client's copy of the slot is right again after a refusal, the sound, the particles and the clip, which need a client.
 
 The test panel keeps its GameTests in `gametest/TestUiGameTests.java`:
 
