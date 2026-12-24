@@ -48,10 +48,10 @@ In the previews the right side of the body is red and the left side is blue. The
 
 | Prefix | Style | Stance | Walk | Run | How it should read |
 |---|---|---:|---:|---:|---|
-| `divergent_fist_b` | Plain | 2.50 s | 1.20 s, four steps | 1.40 s, four steps | Guarded: side-on, the front arm stays up as a shield |
-| `compact_b` | Step-in | 2.40 s | 1.20 s, four steps | 1.30 s, four steps | Compact and quick, on the balls of the feet |
+| `divergent_fist_b` | Plain | 2.50 s | 0.60 s | 0.70 s | Guarded and calm: side-on with both fists under the chin. Walking and running, the hands come down between belt and ribs and swing with the step |
+| `compact_b` | Step-in | 2.40 s | 1.20 s, four steps | 1.30 s, four steps | Compact and quick, on the balls of the feet. Walking, the fists stay ready at the chest and both elbows drive with every step |
 | `planted_b` | Braced | 3.00 s | 0.62 s | 0.75 s | Broad and heavy: the walk puts its weight over every step, chest open, breathes deep |
-| `loose_b` | Folding | 2.80 s | 1.20 s, four steps | 0.67 s | Loose: a slouching stroll with late arms, a run with the arms trailing behind, a head that flicks aside |
+| `loose_b` | Folding | 2.80 s | 1.20 s, four steps | 0.67 s | Loose: a slouching stroll with late arms, a run with the arms trailing behind, a head that looks aside slowly |
 
 ![stances](animations/styles_b_idle.png)
 
@@ -63,9 +63,9 @@ In the previews the right side of the body is red and the left side is blue. The
 - **Other speeds:** slower than normal, Epic Fight slows the clip in the same proportion. Faster than a normal sprint, for example with a speed effect, the clip gets no faster and the feet will slide. Walking backward plays the walk in reverse, walking sideways has no clip of its own.
 - **Changed on Dec 24, after the author's first look in game:**
   - **No jerks.** Step-in's stance no longer throws the front shoulder to the right in every loop, and Folding's stance and crouch no longer snap the head to the right.
-  - **Slower trunk.** The walks of Plain, Step-in and Folding and the runs of Plain and Step-in are loops of four steps instead of two, so the trunk turns once in four steps. The chest of Step-in's walk turns at most 112 degrees per second, 360 before.
-  - **Feet on the floor.** In all four stances the shoes stood on one edge, the other up to 0.30 blocks in the air. Now the soles lie on the floor and press 0.03 blocks into it, as Epic Fight's own clips do; Step-in's rear heel stays up by 0.09, the front foot by 0.07 at most. In the walks the lower foot stays within 0.02 blocks of the ground between two steps, 0.08 before. In the runs of Step-in and Folding the lower foot rises by at most 0.09 between two steps, 0.15 and 0.12 in the first version of this change.
-  - **Living hands.** The hands of Plain and Step-in reach out and come back on their own, with the elbow off the ribs. No hand is inside chin, chest or trunk any more, in the three runs of Plain, Step-in and Braced too.
+  - **Slower trunk.** The walks of Step-in and Folding and the run of Step-in are loops of four steps instead of two, so the trunk sways once in four steps. The chest of Step-in's walk turns at most 102 degrees per second, 360 before, that of Plain's walk 89, 127 before. Epic Fight's own walk has 96.
+  - **Feet on the floor.** In all four stances the shoes stood on one edge, the other up to 0.30 blocks in the air. Now the soles lie on the floor and press 0.03 blocks into it, as Epic Fight's own clips do; Step-in's rear heel stays up by 0.09, the front foot by 0.07 at most. In the walks the lower foot stays within 0.02 blocks of the ground between two steps, 0.08 before. In the runs of Plain, Step-in and Folding the lower foot rises by at most 0.09 between two steps, up to 0.21 before.
+  - **Arms that come from the step.** In the walk and run of Plain and the walk of Step-in the foot turns the hips, the hips the shoulders, and both arms swing from the shoulders, the same half a loop apart. The author picked both walks from sketches on Dec 24, after he rejected a version in which the front hand moved for no reason. Plain's stance holds the fists 0.10 blocks lower, so that they come up from the walk without a jump. No hand is inside chin, chest or trunk any more, in the three runs of Plain, Step-in and Braced too.
   - The crouch, crouched step, jump and landing of all four styles follow their new stances.
   - Braced's trunk turns a little less in the run, 180 degrees per second instead of 211. Left as it was: his walk, 224. Folding's hands brush its own thighs in the crouched step and the landing, by 0.08 blocks at most.
 - **Size:** 20 to 60 keys per second, 53 to 146 KB a clip.
