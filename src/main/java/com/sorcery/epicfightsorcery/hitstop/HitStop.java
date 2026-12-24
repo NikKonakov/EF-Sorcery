@@ -1,5 +1,8 @@
 package com.sorcery.epicfightsorcery.hitstop;
 
+import static com.sorcery.epicfightsorcery.text.NumberText.twoDecimals;
+
+import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -12,7 +15,6 @@ import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
@@ -192,11 +194,9 @@ public final class HitStop {
     /** Which kind of hit this clip is, by its place in the combo list of the weapon that swings. */
     static HitKind kindOf(AssetAccessor<? extends StaticAnimation> clip,
                           @Nullable List<AnimationAccessor<? extends AttackAnimation>> combo) {
-        for (int index = 0; combo != null && index < combo.size(); index++) {
-            // By name: Epic Fight may hand out more than one accessor object for one clip.
-            if (combo.get(index).registryName().equals(clip.registryName())) {
-                return HitStopRules.kindOf(index, combo.size());
-            }
+        int place = MeleeHits.placeInCombo(clip, combo);
+        if (place >= 0) {
+            return HitStopRules.kindOf(place, combo.size());
         }
         if (clip.get() instanceof SpecialAnimation special) {
             return special.hitStopKind();
@@ -233,10 +233,5 @@ public final class HitStop {
 
     private static String scale(HitStopRules.Tuning tuning, HitKind kind) {
         return twoDecimals(tuning.seconds().getOrDefault(kind, 0.0F)) + " s";
-    }
-
-    private static String twoDecimals(float value) {
-        // Locale.ROOT keeps the decimal point a point on every computer.
-        return String.format(Locale.ROOT, "%.2f", value);
     }
 }

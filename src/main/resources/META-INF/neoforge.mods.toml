@@ -35,7 +35,7 @@ description = '''Adds a Sorcerer subclass to Epic Fight: Cursed Energy infusion,
 # (roadmap step 3.1) and the second impact on a knocked-down target (question 84). Four keep CE Guard in a
 # Sorcerer's guard slot (questions 106 and 109): mixin/SkillContainerMixin.java has the rule. On a game client
 # only: mixin/client/ClientAnimatorMixin.java, the held picture of the hit-stop,
-# mixin/client/ControlEngineMixin.java, an early click waits for the next punch (question 131), and
+# mixin/client/ControlEngineMixin.java, an early click waits for the next punch (question 132), and
 # mixin/client/LocalPlayerPatchMixin.java, the test switch "break blocks in battle mode".
 [[mixins]]
 config = "epicfight_sorcery.mixins.json"

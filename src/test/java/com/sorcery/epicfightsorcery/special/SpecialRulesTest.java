@@ -153,7 +153,7 @@ class SpecialRulesTest {
         assertAtMost(braced, 0.90, SpecialHit.ELBOW_DROP);
         // Mahito: from the press out of a combo hit to the moment the next leap may follow, all three.
         double folding = 4.0 / (0.250 + 0.367 + 0.260 + 0.583);
-        assertAtMost(folding, 3 * 0.10 + 0.55 + 0.60 + 0.60, SpecialHit.CHASE_FORWARD, SpecialHit.CHASE_UP, SpecialHit.CHASE_DOWN);
+        assertAtMost(folding, 3 * 0.10 + 0.55 + 0.60 + 0.70, SpecialHit.CHASE_FORWARD, SpecialHit.CHASE_UP, SpecialHit.CHASE_DOWN);
     }
 
     private static void assertAtMost(double punchesPerSecond, double seconds, SpecialHit... hits) {

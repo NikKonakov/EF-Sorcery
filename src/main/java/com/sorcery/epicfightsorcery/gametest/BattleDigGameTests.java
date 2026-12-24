@@ -1,10 +1,6 @@
 package com.sorcery.epicfightsorcery.gametest;
 
-import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import java.nio.charset.StandardCharsets;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -17,7 +13,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
@@ -47,10 +42,7 @@ public final class BattleDigGameTests {
         helper.setBlock(dirt, Blocks.DIRT);
         BlockPos pos = helper.absolutePos(dirt);
 
-        String name = "sorcery-test-battle-dig";
-        ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
-            new GameProfile(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), name));
-        SorceryPlayers.get(player).reset();
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-test-battle-dig");
         player.setGameMode(GameType.SURVIVAL);
         player.setPos(Vec3.atBottomCenterOf(pos.south()));
         // A player in the air digs five times slower.
