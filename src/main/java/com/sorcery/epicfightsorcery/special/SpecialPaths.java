@@ -87,10 +87,21 @@ public final class SpecialPaths {
      * How far a move out of a sprint carries him: the way up to {@code until} is made longer or shorter so that
      * it is {@code blocks} long. What comes after it stays as drawn.
      *
+     * @param brakes seconds in the clip up to which he steps and brakes before he lunges, 0 = he lunges at once. An
+     *               enemy who is near shortens the lunge first, and only the rest is taken from the steps, or his
+     *               feet would slide over the floor
      * @param until  seconds in the clip at which the attack is over
      * @param blocks asked while the move plays, because it is a config value
      */
-    public record Dash(float until, Supplier<Float> blocks) {
+    public record Dash(float brakes, float until, Supplier<Float> blocks) {
+
+        public Dash(float until, Supplier<Float> blocks) {
+            this(0.0F, until, blocks);
+        }
+
+        public Dash braking(float seconds) {
+            return new Dash(seconds, until, blocks);
+        }
 
         /** The clip's own way with the new length. */
         private void stretch(TransformSheet path) {
@@ -144,11 +155,13 @@ public final class SpecialPaths {
                 float extra = share < 1.0F || !(further > 0.0F) ? 0.0F : SpecialRules.extraWay((float) distanceToFirst(patch.getOriginal(), from,
                     patch.getYRot(), way + standOff + further, other -> isWorthAChase(patch, other)), way, standOff, further);
                 boolean stays = staysThere && !Double.isInfinite(distance);
+                float brakes = dash == null ? 0.0F : dash.brakes();
+                float steps = brakes > 0.0F ? -path.getInterpolatedTranslation(brakes).z : 0.0F;
                 if (share < 1.0F || extra > 0.0F || stays) {
                     for (Keyframe key : path.getKeyframes()) {
                         Vec3f at = key.transform().translation();
                         // The extra way is spread evenly up to the hit; what comes after the hit keeps its shape.
-                        at.z = key.time() <= hitTime ? at.z * share - extra * key.time() / hitTime
+                        at.z = key.time() <= hitTime ? -SpecialRules.shortened(-at.z, steps, way, way * share) - extra * key.time() / hitTime
                             : stays ? -way * share : at.z + way * (1.0F - share) - extra;
                     }
                 }

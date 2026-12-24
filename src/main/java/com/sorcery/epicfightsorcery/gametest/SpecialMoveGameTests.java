@@ -392,7 +392,7 @@ public final class SpecialMoveGameTests {
     /** Blocks ahead that the clip carries this player until then, worked out from where he and the others stand now. */
     private static float wayOf(ServerPlayerPatch patch, AnimationAccessor<? extends ActionAnimation> clip, float until) {
         TransformSheet way = new TransformSheet();
-        clip.get().getProperty(ActionAnimationProperty.COORD_SET_TICK).orElseThrow().set(clip.get(), patch, way);
+        clip.get().getProperty(ActionAnimationProperty.COORD_SET_BEGIN).orElseThrow().set(clip.get(), patch, way);
         return -way.getInterpolatedTranslation(until).z;
     }
 
@@ -415,6 +415,59 @@ public final class SpecialMoveGameTests {
             // An arm's length is left between them, and he does not step back from one who is nearer.
             if (way < -0.01F || way > Math.max(0.0, distance - 1.1) + 0.01) {
                 wrong.add("at " + distance + " blocks he goes " + way);
+            }
+        }
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
+     * The ram bursts out before its attack proper, and nothing shortens its way: an enemy a step away has to be met
+     * by then, or he would run through him. No stand-in is moved by his clips, so here he is put where the clip has him.
+     */
+    @GameTest(template = "empty")
+    public static void theRamMeetsWhoeverStandsAStepAway(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_ram_near", FightingStyle.DIVERGENT);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        List<String> wrong = new ArrayList<>();
+        for (double distance : new double[] {1.0, 1.5, 2.5, 4.0}) {
+            player.setPos(FIELD.x, FIELD.y, FIELD.z);
+            Mob zombie = put(helper, EntityType.ZOMBIE, distance);
+            float before = zombie.getHealth();
+            play(patch, SpecialMove.GUARD_CRASH, time -> {
+                if (plays(patch, SorcerySpecials.GUARD_CRASH)) {
+                    player.setPos(FIELD.x, FIELD.y, FIELD.z + wayOf(patch, SorcerySpecials.GUARD_CRASH, time));
+                }
+            });
+            if (zombie.getHealth() >= before) {
+                wrong.add("he runs through one who stands " + distance + " blocks away");
+            }
+            zombie.discard();
+        }
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** The slide and the dropkick brake in steps before they lunge. An enemy three and a half blocks away shortens the lunge, not the steps. */
+    @GameTest(template = "empty")
+    public static void aNearEnemyShortensTheLungeAndNotTheSteps(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_steps", FightingStyle.STEP_IN);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        patch.preTick();
+        List<String> wrong = new ArrayList<>();
+        for (AnimationAccessor<SpecialAnimation> clip : List.of(SorcerySpecials.SLIDE, SorcerySpecials.DROPKICK)) {
+            float lunges = clip.get().clock(patch).drawn().strikes();
+            float hits = clip.get().phases[0].preDelay;
+            float stepsAlone = wayOf(patch, clip, lunges);
+            float alone = wayOf(patch, clip, hits);
+            Mob zombie = put(helper, EntityType.ZOMBIE, 3.6);
+            float steps = wayOf(patch, clip, lunges);
+            float way = wayOf(patch, clip, hits);
+            zombie.discard();
+            if (!(stepsAlone > 1.5F) || Math.abs(steps - stepsAlone) > 0.02F || !(way > steps - 0.01F && way < 2.75F && way < alone - 1.0F)) {
+                wrong.add(clip.registryName().getPath() + ": steps " + stepsAlone + " and " + steps + ", way " + alone + " and " + way);
             }
         }
         SorceryPlayers.get(player).reset();

@@ -135,16 +135,16 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
 | Clip | What it is | Length | Hits | Next move from |
 |---|---|---:|---|---:|
 | `divergent_fist_b_return_blow` | Plain, standing. Forearms up, then two punches | 1.70 s | block 0.15 to 0.50; 0.785 to 0.900 and 1.000 to 1.100 s, right fist | 1.470 |
-| `divergent_fist_b_guard_ram` | Plain, running (Guard Crash). One long drive behind shut forearms, one collision; the enemy is carried along and thrown | 0.93 s | block 0.08 to 0.60 (to 0.533 when nobody is met); both forearms 0.100 to 0.533 s, drawn for 0.455 | 0.800 |
-| `divergent_fist_b_guard_ram_miss` | The same with nobody there: he stumbles on | 0.75 s | none; follows at 0.533 s | 0.600 |
+| `divergent_fist_b_guard_ram_long` | Plain, running (Guard Crash). Brakes on the front foot, sits down onto the rear leg behind shut forearms, then one long drive, one collision; the enemy is carried along and thrown | 1.58 s | block 0.40 to 1.25 (to 1.183 when nobody is met); both forearms 0.600 to 1.183 s, drawn for 1.105; attack from 0.750 | 1.450 |
+| `divergent_fist_b_guard_ram_miss` | The same with nobody there: he stumbles on | 0.75 s | none; follows at 1.183 s | 0.600 |
 | `compact_b_final_blow` | Step-in, standing. Aims with the open hand, one lunge, one straight | 2.02 s | 1.040 to 1.100 s, right fist | 1.760 |
-| `compact_b_slide` | Step-in, running. Slides on the hip. Nobody touched: he runs on | 0.83 s | touch 0.250 to 0.450 s, right sole | 0.600 |
+| `compact_b_slide_long` | Step-in, running. Four short hard steps, sinks with the arm behind him, then slides on the hip. Nobody touched: he runs on | 1.48 s | touch 0.900 to 1.100 s, right sole; drops from 0.750 | 1.250 |
 | `compact_b_slide_kick_follow` | Follows the touch at once: both feet into the chest, the body flies after them | 1.20 s | 0.400 to 0.490 s, both feet | 0.950 |
 | `planted_b_grab` | Braced, standing. The hands go out | 0.33 s | grip at 0.28 s | none |
 | `planted_b_lift_slam` | Somebody was there: up over the head and down | 1.37 s | floor at 0.660 s | at its end |
 | `planted_b_lift_slam_target` | What the lifted enemy plays, begun in the same tick | 1.37 s | none | he gets up after it |
 | `planted_b_smash` | Nobody to lift: both fists on the floor | 1.37 s | floor at 0.660 s | at its end |
-| `planted_b_dropkick_follow` | Braced, running. Both feet, the body in one line behind them, then a slide on the hip | 1.70 s | 0.480 to 0.560 s, both feet | 1.200 |
+| `planted_b_dropkick_long` | Braced, running. Three heavy steps, sinks, jumps off the front foot; both feet, the body in one line behind them, then a slide on the hip | 2.43 s | 1.220 to 1.300 s, both feet; jumps at 0.940 | 1.940 |
 | `planted_b_elbow_drop` | Braced, in the air. Waits with the elbow raised at 0.45 s until the floor is near | 1.55 s | floor at 0.630 s, left elbow | 0.900 |
 | `chase_b_forward_start` | Folding, nothing landed. Forward with a wind-up one can see | 1.52 s | 0.727 to 0.827 s, right foot | 1.010 (next leap 0.900) |
 | `chase_b_forward` | Folding, after a combo hit. A turn in the air, the straight leg comes round from the left into the chest | 1.15 s | 0.367 to 0.467 s, right foot | 0.650 (next leap 0.550) |
@@ -160,8 +160,8 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
 - **The low sweep reaches further than the shoe:** its hit box goes to 1.2 blocks, the drawn foot to 0.7, because hits push the enemies apart.
 - **Folding's kicks were drawn again on Dec 24,** the second combo hit, the air hit and the leaps. In the author's first test they could hardly be seen: the leg pointed straight away from the camera behind him, so his own back hid it. Now it stands beside or above the body when it hits. For any new kick: look at it from 4 blocks behind the head before it goes in. The fourth combo hit keeps its drawing, only the hands stand further apart: the right one went into the head.
 - **Only the drawings of the dropkick, of the four leaps and of the push off the enemy may lift the player.** (Out of a low hop the elbow drop gives him a small push up by code, so that he has time to turn over.) Their files have a track of their own for the way (`Coord`). All others have `MOVE_VERTICAL` off.
-- **An enemy in the way shortens the way up to the hit** of the sprint hits, the slide, the dropkick, Final Blow and the leap forward (`special/SpecialPaths`), so that the limb arrives at him and not behind him. Return Blow follows Epic Fight's own rule, which asks only for the enemy in the crosshair. The slide's kick and Guard Crash are never shortened: the player goes through the place where the enemy stood, and the enemy is thrown or carried ahead of him.
-- **`planted_b_dropkick` is in the files and unused:** the version before `_follow`, with the same times. The author has not picked between the two yet; `_follow` is the default for his test. When he has, the other file goes.
+- **An enemy in the way shortens the way up to the hit** of the sprint hits, the slide, the dropkick, Final Blow and the leap forward (`special/SpecialPaths`), so that the limb arrives at him and not behind him. The slide and the dropkick brake in steps first: a near enemy shortens the jump before the steps, so that the feet stay on their places from about three blocks on. Return Blow follows Epic Fight's own rule, which asks only for the enemy in the crosshair. The slide's kick and Guard Crash are never shortened: the player goes through the place where the enemy stood, and the enemy is thrown or carried ahead of him.
+- **`planted_b_dropkick` and `planted_b_dropkick_follow` are in the files and unused:** the two drawings of the blow, both without a wind-up. The one in use, `_long`, has the blow of `_follow`. The author has not picked between the two yet; when he has, both files go.
 - **To swap a clip**, replace the file and check the row in `SorcerySpecials` against it. The two clips of the lift have to stay equally long.
 
 ### The phases of a special and of the sprint hit
@@ -192,14 +192,13 @@ The defaults, in seconds. They come from the proposal the author took as a start
 | The chase, off the enemy | `chaseOff` | 0.30 | 0.08 | 0.46 | 0.60 | 0.70 | as a punch | |
 | The chase, low sweep | `chaseLow` | 0.25 | 0.39 | 0.15 | 0.70 | 1.00 | as a punch | |
 
-- **No clip is new.** Each phase plays its part of the clip slower or faster (`fist/PhaseClock`). In a long wind-up only the part with a foot on the floor is slow; the jump or the lunge keeps its speed.
+- **Three clips have a wind-up of their own since Dec 24:** Guard Crash, the slide and the dropkick (`_long`). With the settings below they play at the speed they were drawn, and their feet stay on their places with the `dashTimes` below. In the others each phase plays its part of the clip slower or faster (`fist/PhaseClock`). In a long wind-up only the part with a foot on the floor is slow; the jump or the lunge keeps its speed.
 - **The struck pose lasts half a second at least,** whatever the endlag, after a hit, a block and a miss. It is the pose of [the pause](#the-pause-after-a-blow), on the same clock.
 - **The push off the enemy lasts longer than its setting** when it misses or is blocked: about 1.0 s. He is in the air for 0.44 s after his kick, and then comes the half second in which he is seen standing.
 - **Two moves have an ending of their own for a miss:** Guard Crash (he stumbles on) and the leap forward (he flies past). The others stand in the pose of the blow. A clip of their own for a miss would help Final Blow, the slide, the dropkick, the elbow drop and the other leaps.
-- **Thin wind-ups:** Guard Crash and the slide are drawn with 0.1 s before the attack, the dropkick with 0.2 s. Stretched to nearly a second they look held rather than loaded. They need a drawn wind-up.
 - **Distance** is a multiple of the sprint hit (`dashTimes`), measured up to the end of the attack with nobody in the way.
 - **A block:** `special.<blow>.blockDamage` multiplies Epic Fight's "impact", which is the price of a block; it also wears down an enemy's stun shield faster. `special.<blow>.breaksBlock` sends the blow through a raised guard, a parry and a plain shield.
-- **The short block** of Return Blow and Guard Crash is up while the forearms are shut in the clip. With the longer wind-up Guard Crash raises them about 0.4 s after the press and keeps them up through the attack.
+- **The short block** of Return Blow and Guard Crash is up while the forearms are shut in the clip. Guard Crash shuts them about half a second after the press, while he sinks, and keeps them shut through the attack.
 - **Who knows what:** only the server sees whether a blow has hit, was blocked or missed. It tells every client that shows the player (`special/OutcomePayload`), because the endlag depends on it.
 
 **The hit out of a sprint** runs on the same clock, for all four styles: 3 blocks by the end of the blow (`style.sprint.sprintBlocks`; drawn were 1.3 to 2.4), 0.45 s of wind-up (`windUpSeconds`, drawn 0.22 to 0.28), and after the contact 0.45 s until the next hit, a special or a step (`nextHitSeconds`). Then comes the pause. He stops at the first enemy in the way. So it closes the distance and opens no series at once.

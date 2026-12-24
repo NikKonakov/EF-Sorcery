@@ -139,7 +139,8 @@ class SpecialRulesTest {
         assertTrue(SpecialMove.RETURN_BLOW.blocksAt(0.15F));
         assertTrue(SpecialMove.RETURN_BLOW.blocksAt(0.45F));
         assertFalse(SpecialMove.RETURN_BLOW.blocksAt(0.50F));
-        assertTrue(SpecialMove.GUARD_CRASH.blocksAt(0.30F));
+        assertTrue(SpecialMove.GUARD_CRASH.blocksAt(0.40F));
+        assertFalse(SpecialMove.GUARD_CRASH.blocksAt(0.30F));
         for (SpecialMove move : SpecialMove.values()) {
             // -1 is the answer for "another clip plays".
             assertFalse(move.blocksAt(-1.0F), move.id());
@@ -180,6 +181,20 @@ class SpecialRulesTest {
         assertEquals(0.5F, SpecialRules.shareOfTheWay(2.2F, 2.4F, 1.0F), CLOSE);
         assertEquals(0.0F, SpecialRules.shareOfTheWay(0.5F, 2.4F, 1.0F), CLOSE);
         assertEquals(1.0F, SpecialRules.shareOfTheWay(0.5F, 0.0F, 1.0F), CLOSE);
+    }
+
+    /** 2 blocks of steps, then a lunge of 2.5. */
+    @Test
+    void aNearEnemyShortensTheLungeBeforeTheSteps() {
+        assertEquals(2.0F, SpecialRules.shortened(2.0F, 2.0F, 4.5F, 3.0F), CLOSE);
+        assertEquals(2.5F, SpecialRules.shortened(3.25F, 2.0F, 4.5F, 3.0F), CLOSE);
+        assertEquals(3.0F, SpecialRules.shortened(4.5F, 2.0F, 4.5F, 3.0F), CLOSE);
+        // So near that the lunge alone does not give enough: he stands where the steps end, and they are shorter.
+        assertEquals(0.5F, SpecialRules.shortened(1.0F, 2.0F, 4.5F, 1.0F), CLOSE);
+        assertEquals(1.0F, SpecialRules.shortened(4.5F, 2.0F, 4.5F, 1.0F), CLOSE);
+        // Nobody near, and a move without steps.
+        assertEquals(1.3F, SpecialRules.shortened(1.3F, 2.0F, 4.5F, 4.5F), CLOSE);
+        assertEquals(1.0F, SpecialRules.shortened(2.0F, 0.0F, 4.0F, 2.0F), CLOSE);
     }
 
     /** Round the enemy he goes 2.13 blocks and ends 1.01 behind him: a "stand-off" on the other side. */

@@ -96,9 +96,9 @@ public final class SorcerySpecials {
     /** In {@link #GRAB}: the hands close. From here the clip crawls until the next one arrives. */
     public static final float GRIP = 0.28F;
     /** In {@link #GUARD_CRASH}: with nobody hit by now, {@link #GUARD_CRASH_MISS} goes on from this picture. */
-    public static final float CRASH_MISSED = 0.533F;
+    public static final float CRASH_MISSED = 1.183F;
     /** In {@link #GUARD_CRASH}: the forearms open and whoever they carried flies ahead. */
-    public static final float CRASH_THROWS = 0.620F;
+    public static final float CRASH_THROWS = 1.270F;
     /** In {@link #CHASE_FORWARD} and {@link #CHASE_START}: the kick is over; with nobody hit, {@link #CHASE_MISS} goes on from here. */
     private static final float FORWARD_KICKED = 0.467F;
     private static final float START_KICKED = 0.827F;
@@ -188,13 +188,14 @@ public final class SorcerySpecials {
                 new Phase(0.0F, 0.60F, 0.785F, 0.900F, 0.950F, 0.950F, InteractionHand.MAIN_HAND, fist(body().toolR)),
                 strike(timing, 0.950F, 0.950F, 1.000F, fist(body().toolR)));
         });
-        // Runs behind both forearms (shut from 0.08 to the end) and meets everybody in the way once. The
-        // drawing meets a far enemy at 0.455; the window opens as soon as the arms are shut, or he would
-        // run through one who stands near. His way is never shortened: whoever is hit goes along.
-        GUARD_CRASH = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram", clip -> {
-            SpecialTiming timing = SpecialTiming.of(SpecialPhases.GUARD_CRASH, 0.100F, 0.100F, CRASH_MISSED, 0.650F, 0.800F);
+        // Runs behind both forearms (shut from 0.40 to the end) and meets everybody in the way once. The
+        // drawing meets a far enemy at 1.105; the window opens at 0.60 with the burst, before the attack
+        // proper, or he would run through one who stands a step away. His way is never shortened: whoever
+        // is hit goes along.
+        GUARD_CRASH = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_long", clip -> {
+            SpecialTiming timing = SpecialTiming.of(SpecialPhases.GUARD_CRASH, 0.600F, 0.750F, CRASH_MISSED, 1.300F, 1.450F);
             return new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.CRASH_RAM), null,
-                strike(timing, 0.0F, 0.10F, 0.100F, fist(body().handR), fist(body().handL))
+                strike(timing, 0.0F, timing.loads(), timing.loads(), fist(body().handR), fist(body().handL))
                     .addProperty(AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.setter(3.0F)))
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.dashes(dash(SpecialPhases.GUARD_CRASH, CRASH_MISSED)))
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, null)
@@ -215,7 +216,7 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.endsInFront(timing.stands(), 1.20F))
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.endsInFront(timing.stands(), 1.20F));
         });
-        SLIDE = builder.nextAccessor("biped/skill/compact_b_slide", clip -> slide(clip));
+        SLIDE = builder.nextAccessor("biped/skill/compact_b_slide_long", clip -> slide(clip));
         // Both feet at once, and the whole body flies after them: 2.1 blocks through the place where the
         // enemy stood bent over the feet. The way is never shortened in front of the enemy, who is thrown
         // ahead faster than that. A wall stops him, and so does an edge.
@@ -243,9 +244,9 @@ public final class SorcerySpecials {
             new KnockdownAnimation(0.0F, clip, Armatures.BIPED)
                 .addEvents(AnimationEvent.InTimeEvent.create(TARGET_LIES_UNTIL,
                     (AnimationEvent.E0) (patch, self, params) -> patch.playAnimationSynchronized(STANDS_UP, -STANDS_UP_FROM), AnimationEvent.Side.SERVER)));
-        // The version in which the body follows the kick. The one before it, planted_b_dropkick, has the same
-        // times and is kept until the author has picked: to go back, take "_follow" off this name.
-        DROPKICK = builder.nextAccessor("biped/skill/planted_b_dropkick_follow", clip -> dropkick(clip));
+        // Its blow is that of planted_b_dropkick_follow. That file and the version before it, planted_b_dropkick, play
+        // nowhere and are kept until the author has picked between the two blows.
+        DROPKICK = builder.nextAccessor("biped/skill/planted_b_dropkick_long", clip -> dropkick(clip));
         ELBOW_DROP = builder.nextAccessor("biped/skill/planted_b_elbow_drop", clip -> elbowDrop(clip));
 
         // --- Folding (Mahito) ---
@@ -319,18 +320,19 @@ public final class SorcerySpecials {
      * on: walking is free when the clip is over, and the sprint is given back.
      */
     private static SpecialAnimation slide(AnimationAccessor<SpecialAnimation> clip) {
-        float opens = 0.250F;
-        float end = 0.833F;
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.SLIDE, 0.100F, 0.100F, 0.450F, 0.467F, 0.600F).down();
+        float opens = 0.900F;
+        float end = 1.483F;
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.SLIDE, 0.600F, 0.750F, 1.100F, 1.117F, 1.250F).down();
         SpecialAnimation slide = new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.SLIDE_TOUCH), null,
-            strike(timing, 0.0F, 0.10F, opens, foot(body().legR))
+            // He can still aim while he brakes.
+            strike(timing, 0.0F, timing.loads(), opens, foot(body().legR))
                 // One enemy: the sole stops at him.
                 .addProperty(AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.setter(1.0F))) {
             {
                 this.stateSpectrumBlueprint.newTimePair(timing.next(), end).addState(EntityState.MOVEMENT_LOCKED, true);
             }
         };
-        Dash dash = dash(SpecialPhases.SLIDE, timing.closes());
+        Dash dash = dash(SpecialPhases.SLIDE, timing.closes()).braking(timing.strikes());
         slide.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.dashesUpTo(dash, opens, 0.95F, false));
         slide.addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.dashesUpTo(dash, opens, 0.95F, false));
         slide.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtABlock(SpecialPaths.stopsAtEdges(0.0F, 2.5)));
@@ -363,16 +365,16 @@ public final class SorcerySpecials {
      * with a hop of 0.6 blocks. After the hit he slides on his hip, but not over an edge.
      */
     private static SpecialAnimation dropkick(AnimationAccessor<SpecialAnimation> clip) {
-        float opens = 0.480F;
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.DROPKICK, 0.200F, 0.200F, 0.560F, 0.900F, 1.200F).down();
+        float opens = 1.220F;
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.DROPKICK, 0.940F, 0.940F, 1.300F, 1.640F, 1.940F).down();
         SpecialAnimation kick = new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.DROPKICK), null,
-            strike(timing, 0.0F, 0.20F, opens, foot(body().legR), foot(body().legL))
+            strike(timing, 0.0F, timing.strikes(), opens, foot(body().legR), foot(body().legL))
                 .addProperty(AttackPhaseProperty.SWING_SOUND, EpicFightSounds.ROCKET_JUMP.get()));
-        Dash dash = dash(SpecialPhases.DROPKICK, timing.closes());
+        Dash dash = dash(SpecialPhases.DROPKICK, timing.closes()).braking(timing.strikes());
         kick.addProperty(ActionAnimationProperty.MOVE_VERTICAL, true);
         kick.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.dashesUpTo(dash, opens, 1.05F, false));
         kick.addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.dashesUpTo(dash, opens, 1.05F, false));
-        kick.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.60F, 2.5));
+        kick.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(1.34F, 2.5));
         return kick;
     }
 
