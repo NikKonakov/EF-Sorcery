@@ -15,10 +15,9 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.CreativeModeTab;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.event.EntityEventListener;
@@ -65,10 +64,9 @@ import yesman.epicfight.world.capabilities.item.WeaponCategory;
  */
 public final class CeGuardSkill extends ParryingSkill {
 
-    /** Called once from the mod constructor: the packet that says whether the button was pressed. */
-    public static void init(IEventBus modEventBus) {
-        modEventBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar(GuardPressPayload.PROTOCOL_VERSION)
-            .playToServer(GuardPressPayload.TYPE, GuardPressPayload.STREAM_CODEC, CeGuardSkill::onGuardPress));
+    /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
+    public static void registerPayloads(PayloadRegistrar registrar) {
+        registrar.playToServer(GuardPressPayload.TYPE, GuardPressPayload.STREAM_CODEC, CeGuardSkill::onGuardPress);
     }
 
     public CeGuardSkill(GuardSkill.Builder builder) {
