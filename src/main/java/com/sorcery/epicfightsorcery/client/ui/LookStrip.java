@@ -48,6 +48,11 @@ record LookStrip(int x, int y, int width) {
         return x + ARROWS + TEXT_PAD;
     }
 
+    /** The whole strip, with the text. */
+    HudBox box() {
+        return new HudBox(x, y, width, HEIGHT);
+    }
+
     /** The two arrows as a rectangle: what must not lie under the list, and what the mouse is on while it clicks through. */
     HudBox arrows() {
         return new HudBox(x, y, ARROWS, HEIGHT);

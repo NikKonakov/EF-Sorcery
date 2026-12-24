@@ -100,9 +100,12 @@ public final class UiElement {
         return this.made.window;
     }
 
-    /** True while only its title bar is seen. A title bar keeps its size, so the wheel over it would change something unseen. */
-    boolean isMinimized() {
-        return this.made.window && HudPositions.isMinimized(this.id());
+    /**
+     * True for a window of which only the title bar is there: a minimized one, and on the
+     * arranging screen a hidden one, so that it can be brought back at its place.
+     */
+    private boolean isOnlyTitleBar() {
+        return this.made.window && (HudPositions.isMinimized(this.id()) || HudPositions.isHidden(this.id()));
     }
 
     public boolean isTestPart() {
@@ -162,8 +165,8 @@ public final class UiElement {
     /** Its window on this screen, or null when it has none or has nothing to draw. */
     WindowFrame window(UiSize screen) {
         HudBox box = this.made.window ? this.box(screen) : null;
-        return box == null ? null
-            : new WindowFrame(box, barScale(), this.isMinimized(), this.windowButtons());
+        return box == null ? null : new WindowFrame(box, barScale(), this.isOnlyTitleBar(),
+            HudPositions.isHidden(this.id()) ? WindowFrame.WHILE_HIDDEN : this.windowButtons());
     }
 
     /** What a place the player gives it is saved under. Each look has its own. */
@@ -228,7 +231,7 @@ public final class UiElement {
         UiSize drawn = fit.drawn();
         if (this.made.window) {
             drawn = WindowFrame.outer(drawn, barScale(), Minecraft.getInstance().font.width(this.name()),
-                this.windowButtons().size(), this.isMinimized());
+                this.windowButtons().size(), this.isOnlyTitleBar());
         }
         UiPlace.Corner usual = this.usualPlace(look).on(screen, drawn);
         // The player's place wins over the usual one, and neither is ever off the screen.
@@ -294,8 +297,8 @@ public final class UiElement {
 
     /** Called by Minecraft every frame as one layer of the HUD. */
     void renderLayer(GuiGraphics graphics, DeltaTracker deltaTracker) {
-        // While the mouse is free, the screen for it draws the windows, to light up what the mouse is on.
-        if (this.isDrawnByTheGame() && !(this.made.window && Minecraft.getInstance().screen instanceof WindowsScreen)) {
+        // While the mouse is free, the arranging screen draws the windows, to light up what the mouse is on.
+        if (this.isDrawnByTheGame() && !(this.made.window && Minecraft.getInstance().screen instanceof ArrangeScreen)) {
             this.draw(graphics);
         }
     }

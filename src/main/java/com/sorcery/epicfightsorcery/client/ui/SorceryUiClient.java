@@ -2,12 +2,10 @@ package com.sorcery.epicfightsorcery.client.ui;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
@@ -15,8 +13,7 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * Client-only entry point of the interface: it makes a layer of the HUD for every element that
- * {@link UiBuilder} registered, and opens the arranging screen and the screen that frees the
- * mouse on their keys.
+ * {@link UiBuilder} registered, and opens the arranging screen on its key.
  * {@code dist = Dist.CLIENT} makes NeoForge load this class only on a game client.
  */
 @Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
@@ -32,10 +29,6 @@ public final class SorceryUiClient {
 
     private static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(UiKeys.ARRANGE);
-        // A player of the released mod has no window with buttons: no key that does nothing in their list.
-        if (!FMLEnvironment.production) {
-            event.register(UiKeys.WINDOWS);
-        }
     }
 
     /** NeoForge fires this after the constructors of all the mod's entry points ran, so every element is there. */
@@ -56,18 +49,6 @@ public final class SorceryUiClient {
         while (UiKeys.ARRANGE.consumeClick()) {
             if (minecraft.screen == null && minecraft.player != null) {
                 minecraft.setScreen(new ArrangeScreen());
-            }
-        }
-        // A key that is not registered still counts its presses, so the released mod must not look at it.
-        while (!FMLEnvironment.production && UiKeys.WINDOWS.consumeClick()) {
-            if (minecraft.screen != null || minecraft.player == null) {
-                continue;
-            }
-            if (WindowsScreen.windows().isEmpty()) {
-                // The line above the hotbar: a key that seems to do nothing is worse than none.
-                minecraft.player.displayClientMessage(Component.translatable("ui.epicfight_sorcery.windows.none"), true);
-            } else {
-                minecraft.setScreen(new WindowsScreen());
             }
         }
     }

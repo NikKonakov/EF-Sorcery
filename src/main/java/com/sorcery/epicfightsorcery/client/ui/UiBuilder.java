@@ -223,7 +223,7 @@ public final class UiBuilder {
 
     /**
      * It stands in a window: a title bar with its name and with buttons that shorten it (with
-     * {@link #hasShortView}), leave only the title bar, and hide it. {@link WindowsScreen} frees
+     * {@link #hasShortView}), leave only the title bar, and hide it. {@link ArrangeScreen} frees
      * the mouse for them. The window also draws the ground; {@link #draw} draws only the content,
      * under the title bar.
      */

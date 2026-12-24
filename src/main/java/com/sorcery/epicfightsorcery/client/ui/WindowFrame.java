@@ -12,7 +12,7 @@ import java.util.List;
  * from the "GUI Scale" option alone. Lengths in "bar pixels" below are before that scaling;
  * everything else is in GUI pixels.
  *
- * @param box       the whole window; while minimized it is only the bar
+ * @param box       the whole window; while minimized or hidden it is only the bar
  * @param scale     the size the bar is drawn at: GUI pixels per bar pixel
  * @param minimized true while only the bar is shown
  * @param buttons   the buttons on it, from left to right; the last one touches the right edge
@@ -31,6 +31,8 @@ record WindowFrame(HudBox box, float scale, boolean minimized, List<WindowButton
 
     static final List<WindowButton> ALL_BUTTONS = List.of(WindowButton.values());
     static final List<WindowButton> WITHOUT_VIEW = List.of(WindowButton.MINIMIZE, WindowButton.HIDE);
+    /** On the bar that the arranging screen shows of a hidden window: only the button that brings it back. */
+    static final List<WindowButton> WHILE_HIDDEN = List.of(WindowButton.HIDE);
 
     /**
      * The size the bar is drawn at: about half of Minecraft's own letters where the "GUI

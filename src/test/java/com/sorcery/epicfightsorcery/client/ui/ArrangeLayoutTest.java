@@ -130,17 +130,81 @@ class ArrangeLayoutTest {
     }
 
     @Test
-    void theFoldedListFindsAPlaceBesideAnElementItWouldCover() {
-        for (int[] screen : SCREENS) {
-            for (int top : new int[] {0, screen[1] / 2, screen[1] - 28}) {
-                HudBox box = new HudBox(screen[0] / 2 - 50, top, 100, 28);
-                ArrangeLayout list = ArrangeLayout.of(screen[0], screen[1], null, ArrangeLayout.titleBeside(box, screen[1]), 6, true);
-                assertFalse(list.covers(box), "an element at " + top + " on " + screen[0] + "x" + screen[1]);
+    void theListFindsAPlaceBesideAnElementItWouldCover() {
+        for (int[] size : SCREENS) {
+            UiSize screen = new UiSize(size[0], size[1]);
+            for (int top : new int[] {0, size[1] / 2, size[1] - 28}) {
+                HudBox box = new HudBox(size[0] / 2 - 50, top, 100, 28);
+                for (boolean folded : new boolean[] {false, true}) {
+                    ArrangeLayout list = ArrangeLayout.of(size[0], size[1], null, top, 6, folded).aside(List.of(box), List.of(), screen);
+                    assertFalse(list.covers(box), "an element at " + top + " on " + screen);
+                    assertOnScreen(list, screen);
+                }
             }
         }
         // The open list in the middle does cover an element in the middle.
         assertTrue(ArrangeLayout.of(640, 360, null, null, 4, false).covers(new HudBox(300, 170, 40, 20)));
         assertFalse(ArrangeLayout.of(640, 360, null, null, 4, false).covers(new HudBox(0, 0, 40, 20)));
+    }
+
+    private static void assertOnScreen(ArrangeLayout list, UiSize screen) {
+        assertTrue(list.x() >= 0 && list.x() + list.width() <= screen.width()
+            && list.y() >= 0 && list.y() + list.height() <= screen.height(), list + " on " + screen);
+    }
+
+    @Test
+    void theListStaysOpenRightAboveAnElementWhereItHasRoom() {
+        ArrangeLayout list = ArrangeLayout.of(960, 540, null, null, 4, false);
+        HudBox box = new HudBox(400, 300, 100, 20);
+        assertTrue(list.covers(box));
+        ArrangeLayout aside = list.aside(List.of(box), List.of(), new UiSize(960, 540));
+        assertFalse(aside.folded());
+        assertEquals(300, aside.y() + aside.height() + ArrangeLayout.PAD);
+        // Not onto something else that has to stay free.
+        HudBox over = new HudBox(400, 200, 100, 20);
+        aside = list.aside(List.of(box, over), List.of(), new UiSize(960, 540));
+        assertFalse(aside.covers(box) || aside.covers(over));
+    }
+
+    /**
+     * The test windows at their usual places with the list in its usual place: at 1920x1080 it lay
+     * on the buttons of the fight log (2026-12-24). The numbers are those of the real windows.
+     */
+    @Test
+    void theFoldedListLeavesTheTestWindowsAndTheEnergyDisplayFree() {
+        UiSize screen = new UiSize(480, 270);
+        HudBox log = new HudBox(4, 40, 163, 46);
+        HudBox panel = new HudBox(337, 4, 139, 163);
+        HudBox display = new HudBox(39, 201, 109, 68);
+        List<HudBox> bars = List.of(new HudBox(4, 40, 163, 7), new HudBox(337, 4, 139, 7), display);
+        ArrangeLayout usual = ArrangeLayout.of(480, 270, null, null, 6, false);
+        assertTrue(usual.covers(bars.get(0)));
+        ArrangeLayout aside = usual.aside(bars, List.of(log, panel), screen);
+        for (HudBox box : List.of(log, panel, display)) {
+            assertFalse(aside.covers(box), aside + " covers " + box);
+        }
+    }
+
+    /** The case a critic found in the 854x480 window of the development run: panel at its place, log dropped in the middle. */
+    @Test
+    void inTheSmallWindowTheFoldedListLeavesTheTitleBarsFree() {
+        HudBox log = new HudBox(101, 161, 163, 14);
+        HudBox panel = new HudBox(284, 4, 139, 14);
+        for (int top : new int[] {0, 60, 150, 200}) {
+            ArrangeLayout list = ArrangeLayout.of(427, 240, null, top, 6, false).aside(List.of(log, panel), List.of(), new UiSize(427, 240));
+            assertFalse(list.covers(log) || list.covers(panel), "from " + top);
+        }
+    }
+
+    @Test
+    void withNoFreePlaceTheListCoversWindowsBeforeTitleBars() {
+        UiSize screen = new UiSize(320, 240);
+        HudBox window = new HudBox(0, 0, 320, 240);
+        HudBox bar = new HudBox(0, 0, 320, 14);
+        ArrangeLayout list = ArrangeLayout.of(320, 240, null, 0, 6, false).aside(List.of(bar), List.of(window), screen);
+        assertFalse(list.covers(bar));
+        // Not even the title fits beside this one: the list is still there, and on the screen.
+        assertOnScreen(ArrangeLayout.of(320, 240, null, 0, 6, false).aside(List.of(window), List.of(), screen), screen);
     }
 
     @Test
@@ -170,7 +234,7 @@ class ArrangeLayoutTest {
     }
 
     @Test
-    void theFoldedListLeavesALookInTheMiddleAndItsArrowsFree() {
+    void theListLeavesALookInTheMiddleAndItsArrowsFree() {
         // The arcs of the energy display stand round the crosshair, where the list has its usual place.
         for (int[] size : new int[][] {{320, 240}, {427, 240}, {480, 270}, {640, 360}, {960, 540}}) {
             UiSize screen = new UiSize(size[0], size[1]);
@@ -178,8 +242,7 @@ class ArrangeLayoutTest {
             HudBox arrows = LookStrip.of(arcs, arcs.y(), 90, screen).arrows();
             HudBox taken = arcs.around(arrows);
             assertTrue(taken.y() == arrows.y() && taken.y() + taken.height() == arcs.y() + arcs.height());
-            int top = ArrangeLayout.titleBeside(taken, screen.height());
-            ArrangeLayout list = ArrangeLayout.of(screen.width(), screen.height(), null, top, 4, true);
+            ArrangeLayout list = ArrangeLayout.of(screen.width(), screen.height(), null, null, 4, false).aside(List.of(taken), List.of(), screen);
             assertFalse(list.covers(arcs), "the look at " + screen);
             assertFalse(list.covers(arrows), "its arrows at " + screen);
         }

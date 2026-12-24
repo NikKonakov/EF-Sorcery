@@ -82,7 +82,10 @@ class WindowButtonTest {
         WindowButton.MINIMIZE.change(ID);
         WindowButton.HIDE.change(ID);
         assertTrue(HudPositions.isHidden(ID));
-        HudPositions.setHidden(ID, false);
+        assertEquals("show", WindowButton.HIDE.words(ID), "the bar on the arranging screen offers the way back");
+        WindowButton.HIDE.change(ID);
+        assertFalse(HudPositions.isHidden(ID));
+        assertEquals("hide", WindowButton.HIDE.words(ID));
         assertTrue(HudPositions.isMinimized(ID));
         assertTrue(HudPositions.isChanged(ID));
 
