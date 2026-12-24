@@ -562,7 +562,7 @@ public final class SorceryConfig {
             "The finisher numbers were proposed to the author on 2026-12-21 and are not confirmed by him.").push("style");
         STYLE_HIT_PAUSE_SECONDS = track(builder.comment("The pause after every ordinary hit and after a special that hit, in seconds: the fighter stands in the struck pose while the player decides.",
             "In it the next hit, a special, a dodge, a block, a jump and crouching start at once; walking waits until it is over.",
-            "It is not an endlag, the punishment for a special that missed. 0 = the arm comes back as soon as the next hit may start; a special still stands for half a second.")
+            "It is not an endlag, the punishment for a special that missed. 0 = the arm comes back as soon as the next hit may start; a special and a sprint hit still stand for half a second.")
             .defineInRange("hitPauseSeconds", 0.5, 0.0, BlowPauseRules.LONGEST));
         builder.comment("The hit out of a sprint, the same for every style: it closes the distance and opens no series at once.").push("sprint");
         STYLE_SPRINT_WIND_UP_SECONDS = track(builder.comment("Seconds from the click until the hit can land. As drawn it is 0.22 to 0.28.")

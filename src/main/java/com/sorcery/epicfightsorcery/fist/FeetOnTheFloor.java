@@ -10,7 +10,7 @@ import yesman.epicfight.api.utils.math.OpenMatrix4f;
 
 /**
  * Puts both feet of a drawn pose on the floor. A blow is drawn in the middle of a step, with a foot up to a
- * seventh of a block in the air. In passing nobody sees that; held for a second it looks like floating.
+ * seventh of a block in the air. In passing nobody sees that; held for half a second it looks like floating.
  * <p>
  * The leg is turned at the hip or at the knee, whichever moves the foot further down, by 30 degrees at most.
  * The rest of the body stays as drawn. A foot that is on the floor, or below it, is left alone.

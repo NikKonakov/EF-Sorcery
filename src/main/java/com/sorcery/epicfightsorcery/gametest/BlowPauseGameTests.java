@@ -235,6 +235,32 @@ public final class BlowPauseGameTests {
         helper.succeed();
     }
 
+    /** Out of a sprint a block may go up right after the contact, but tapping it does not bring the next hit any sooner. */
+    @GameTest(template = "empty")
+    public static void aTappedBlockDoesNotCutTheRestAfterASprintHit(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayerPatch patch = fighter(helper, "sorcery_test_sprint_rest", style);
+            AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(style).sprint();
+            SorcererGuardSkill.settle(patch.getOriginal());
+            patch.setStamina(patch.getMaxStamina());
+            playUntilHeStands(helper, patch, hit);
+            patch.preTick();
+            boolean up = patch.getSkill(SkillSlots.GUARD).requestHold(patch, null) && patch.isHoldingAny();
+            patch.preTick();
+            patch.resetHolding();
+            patch.preTick();
+            boolean free = patch.getEntityState().canBasicAttack();
+            if (!up || free || !plays(patch, hit)) {
+                wrong.add(style.id() + ": block up " + up + ", free to punch " + free + ", plays " + playing(patch).getRealAnimation().registryName());
+            }
+            SorceryPlayers.get(patch.getOriginal()).reset();
+            SorcererGuardSkill.settle(patch.getOriginal());
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
     /** A block goes up at once out of the pause of every hit, ends it, and stops a blow in that very tick. */
     @GameTest(template = "empty")
     public static void aBlockStandsOutOfEveryPause(GameTestHelper helper) {
@@ -356,6 +382,55 @@ public final class BlowPauseGameTests {
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /**
+     * Somebody who jumps or walks off an edge after a ground hit is no longer standing there: on the server the
+     * pause runs on and ends in time, or the series and Folding's leap would stay open as long as he falls. After
+     * the attack in the air he comes down in the pose, and what is left of the half second counts from the landing.
+     */
+    @GameTest(template = "empty")
+    public static void onlyTheAttackInTheAirWaitsForTheLanding(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayerPatch patch = fighter(helper, "sorcery_test_pause_air", style);
+            ServerPlayer player = patch.getOriginal();
+            SorceryStyleHits.Hits hits = SorceryStyleHits.of(style);
+            for (AnimationAccessor<ComboAttackAnimation> hit : hits.combo()) {
+                playUntilHeStands(helper, patch, hit);
+                player.setOnGround(false);
+                float seconds = secondsHeStands(patch, hit);
+                if (seconds > LONGEST_PAUSE) {
+                    wrong.add(hit.registryName().getPath() + ": off the floor he stands for " + seconds + " s");
+                }
+                player.setOnGround(true);
+            }
+            player.setOnGround(false);
+            patch.playAnimationInstantly(hits.air());
+            // Longer than any of these clips lasts without the floor to wait for.
+            for (int tick = 0; tick < 2 * MORE_TICKS_THAN_ANY_CLIP; tick++) {
+                patch.preTick();
+            }
+            boolean waited = BlowPause.isStandingFree(patch);
+            player.setOnGround(true);
+            float seconds = secondsHeStands(patch, hits.air());
+            // What he stood before he was free is over already: at most 0.2 s of the half second.
+            if (!waited || seconds < SHORTEST_PAUSE - 0.2F || seconds > LONGEST_PAUSE) {
+                wrong.add(hits.air().registryName().getPath() + ": waits for the floor " + waited + ", then stands for " + seconds + " s");
+            }
+            SorceryPlayers.get(player).reset();
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static float secondsHeStands(ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit) {
+        int stood = 0;
+        while (stood < 2 * MORE_TICKS_THAN_ANY_CLIP && plays(patch, hit) && BlowPause.isStandingFree(patch)) {
+            patch.preTick();
+            stood++;
+        }
+        return stood / TICKS_PER_SECOND;
     }
 
     /** Whoever eats does not stand with his fist out: the arms would be drawn in the pose while the hand is at the mouth. */

@@ -200,13 +200,13 @@ The defaults, in seconds. They come from the proposal the author took as a start
 
 - **Two ways out:** the next hit, or a special that ends the series. The special may follow at every step of the ladder. What Rhythm still adds: there a special also breaks into a dodge, into the recoil of a block and into the end of a hit before its pause, and it takes the whole Focus.
 - **Nothing is delayed.** Whatever could follow the hit without the pause can follow at the same moment. Some hits stop before that moment (most sprint and air attacks); the rest of the wait passes while he stands.
-- **What ends it:** the next hit, a special, a dodge, a block, a jump, crouching, eating, a stun, and a push, because nobody may slide along in a frozen pose. Walking does not: in a fight the forward key is nearly always down.
+- **What ends it:** the next hit, a special, a dodge, a block, a jump, crouching, eating, a stun, and a hard push, because nobody may slide along in a frozen pose. A mob that leans on him does not. Walking does not either: in a fight the forward key is nearly always down.
 - **The pose:** the limb out, the body behind it. A foot that is drawn in the air comes down to the floor in 0.15 s (`fist/FeetOnTheFloor`). The chest leans on for 4 degrees and then breathes, so he is no statue. He can turn.
-- **After it** the arm comes back as drawn, and the clip's own last step is walked. After a hit in the air the clock waits until he has landed.
-- **Length:** config `style.hitPauseSeconds`, 0.5; 0 = the arm comes back as soon as the next hit may start.
+- **After it** the arm comes back as drawn, and the clip's own last step is walked. After an attack in the air the clock waits until he has landed.
+- **Length:** config `style.hitPauseSeconds`, 0.5; 0 = the arm comes back as soon as the next hit may start. Above about 0.8 the pause outlasts Epic Fight's memory of the series, and a late hit begins it anew.
 - **No new drawing.** The clip itself runs a thousand times slower for that long, so any clip can have a pause.
 
-**To give a special or a counter a pause:** build the clip as always and call `BlowPause.hold(clip, turnsUntil, stands, next, seconds)` last. `stands` is the moment to stop at, picked by eye: limb out, both feet down or nearly. `next` is the moment from which something else may follow. If `stands` is earlier than `next`, build the clip's own "next" with `BlowPauseRules.freeAt(stands, next)`. `seconds` is a setting. A clip that has a clock of its own already (`ELAPSED_TIME_MODIFIER`) is refused. A clip with an endlag, or with phases that have a length of their own, implements `fist/PhasedClip` instead.
+**To give a special or a counter a pause:** build the clip as always and call `BlowPause.hold(clip, turnsUntil, stands, next, seconds)` after its states and its pose modifier are set. `stands` is the moment to stop at, picked by eye: limb out, both feet down or nearly. `next` is the moment from which something else may follow. If `stands` is earlier than `next`, build the clip's own "next" with `BlowPauseRules.freeAt(stands, next)`. `seconds` is a setting. A clip that has a clock of its own already (`ELAPSED_TIME_MODIFIER`) is refused. A clip with an endlag, or with phases that have a length of their own, implements `fist/PhasedClip` instead.
 
 ### Previews
 

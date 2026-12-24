@@ -174,6 +174,7 @@ The pause after those hits has `gametest/BlowPauseGameTests.java`, and its clock
 - `everyHitEndsInAPauseOfHalfASecond`: each of the 24 is played tick by tick at its style's own speed. He stands for 0.45 to 0.6 seconds, free to punch, use skills and turn from the moment he would have been without the pause, a held movement key waits, and the lower edge of both shoes is within 0.03 blocks of the floor. The feet are read from the whole file, because a dedicated server loads only the joints of the striking limb.
 - `aDodgeStartsOutOfEveryPause`, `aBlockStandsOutOfEveryPause`, `aSpecialEndsTheSeriesOutOfEveryPauseAtEveryStep`: Epic Fight, asked as its client asks, starts each of them out of the pause of every hit. The block stops a zombie's blow in that very tick.
 - `thePauseNeverOutlastsTheSeries`: a punch that reaches the server a quarter of a second after the pause is still the next of the series; one much later begins anew.
+- `onlyTheAttackInTheAirWaitsForTheLanding`: off the floor the pause of a ground hit runs on and ends in time; that of an air attack waits, and what is left of the half second counts from the landing.
 - `busyHandsEndThePause`: eating ends it. That a jump, a push and another player's block end it too, that a held movement key does not, and how it looks, shows only in game.
 
 The special moves have `gametest/SpecialMoveGameTests.java`. It plays each move tick by tick on the server, at real mobs, in the middle of the world for the same reason:
