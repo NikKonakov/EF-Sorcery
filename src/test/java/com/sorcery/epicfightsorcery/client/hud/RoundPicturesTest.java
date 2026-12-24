@@ -34,11 +34,11 @@ class RoundPicturesTest {
 
     private static EnergyStatus status(float energy, float focus, FocusBlows blows) {
         return new EnergyStatus(energy, 100.0F, 30.0F, focus, blows, new EnergyMotion.Now(false, false, focus, 1.0F),
-            1234L, false, 20.0F, true);
+            1234L, false, 20.0F, true, StyleStep.ECHO, 0.0F);
     }
 
     private static EnergyStatus moving(float focus, EnergyMotion.Now motion, boolean calm) {
-        return new EnergyStatus(57.0F, 100.0F, 30.0F, focus, fists(StyleStep.ECHO, focus), motion, 1234L, calm, 20.0F, true);
+        return new EnergyStatus(57.0F, 100.0F, 30.0F, focus, fists(StyleStep.ECHO, focus), motion, 1234L, calm, 20.0F, true, StyleStep.ECHO, 0.0F);
     }
 
     private static int count(PixelGrid grid, int color) {
@@ -85,7 +85,7 @@ class RoundPicturesTest {
     @Test
     void withoutAPriceOrAPoolTheEnergyIsOnePart() {
         EnergyStatus joining = new EnergyStatus(57.0F, 0.0F, 0.0F, 0.0F, FocusBlows.NONE,
-            new EnergyMotion.Now(false, false, 0.0F, 1.0F), 0L, false, 0.0F, true);
+            new EnergyMotion.Now(false, false, 0.0F, 1.0F), 0L, false, 0.0F, true, StyleStep.LAG, 0.0F);
         assertTrue(EnergyParts.of(joining).isEmpty());
         assertEquals(1, EnergyParts.of(joining).count());
         ALL.forEach(look -> look.apply(joining));
