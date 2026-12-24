@@ -56,7 +56,15 @@ public final class SpecialPaths {
     }
 
     /**
-     * The same, but an enemy who is further away than the clip travels is reached too, up to
+     * A lunge whose way ends at {@code until} in front of the first one in the way. With somebody there he
+     * does not move on after it either; with nobody there it is as drawn.
+     */
+    public static MoveCoordSetter endsInFront(float until, float standOff) {
+        return way(null, until, standOff, () -> 0.0F, true);
+    }
+
+    /**
+     * Like {@link #shortenedUpTo}, but an enemy who is further away than the clip travels is reached too, up to
      * {@code most} blocks more: the leaps of Mahito's chase go after somebody who has just been
      * pushed away. For a villager or a pet nobody goes further than drawn.
      *

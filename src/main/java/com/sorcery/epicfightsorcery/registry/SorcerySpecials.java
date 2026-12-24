@@ -188,11 +188,15 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
 
         // --- Step-in (Itadori) ---
-        // Turns with the player until the lunge begins: the open front hand aims.
+        // Turns with the player until the lunge begins: the open front hand aims. He goes on for a moment after
+        // the contact, so the way is measured up to the struck pose: it ends in front of whoever stands there,
+        // aimed at or not.
         FINAL_BLOW = builder.nextAccessor("biped/skill/compact_b_final_blow", clip -> {
             SpecialTiming timing = SpecialTiming.of(SpecialPhases.FINAL_BLOW, 0.900F, 0.950F, 1.100F, 1.117F, 1.760F);
             return new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.FINAL_BLOW), null,
-                strike(timing, 0.0F, 0.90F, 1.040F, fist(body().toolR)));
+                strike(timing, 0.0F, 0.90F, 1.040F, fist(body().toolR)))
+                .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.endsInFront(timing.stands(), 1.20F))
+                .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.endsInFront(timing.stands(), 1.20F));
         });
         SLIDE = builder.nextAccessor("biped/skill/compact_b_slide", clip -> slide(clip));
         // Both feet at once, and the whole body flies after them: 2.1 blocks through the place where the

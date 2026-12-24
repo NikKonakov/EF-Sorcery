@@ -54,7 +54,9 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
+import yesman.epicfight.api.animation.TransformSheet;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
+import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
 import yesman.epicfight.api.animation.types.ComboAttackAnimation;
 import yesman.epicfight.api.animation.types.EntityState;
@@ -355,6 +357,39 @@ public final class SpecialMoveGameTests {
         zombie.discard();
         SorceryPlayers.get(player).reset();
         helper.assertTrue(losses.size() == 1 && losses.get(0) > 6.0F, "Final Blow took " + losses);
+        helper.succeed();
+    }
+
+    /** Blocks ahead that the clip carries this player until then, worked out from where he and the others stand now. */
+    private static float wayOf(ServerPlayerPatch patch, AnimationAccessor<? extends ActionAnimation> clip, float until) {
+        TransformSheet way = new TransformSheet();
+        clip.get().getProperty(ActionAnimationProperty.COORD_SET_TICK).orElseThrow().set(clip.get(), patch, way);
+        return -way.getInterpolatedTranslation(until).z;
+    }
+
+    /** Nobody aims at the zombie here. After a series it stands so near that the lunge as drawn would go through it. */
+    @GameTest(template = "empty")
+    public static void finalBlowEndsInFrontOfWhoeverStandsThere(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_final_blow_way", FightingStyle.STEP_IN);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        patch.preTick();
+        float end = SorcerySpecials.FINAL_BLOW.get().getTotalTime();
+        float open = wayOf(patch, SorcerySpecials.FINAL_BLOW, end);
+        List<String> wrong = new ArrayList<>();
+        if (open < 1.5F) {
+            wrong.add("with nobody there he goes only " + open);
+        }
+        for (double distance : new double[] {0.9, 1.5, 2.5}) {
+            Mob zombie = put(helper, EntityType.ZOMBIE, distance);
+            float way = wayOf(patch, SorcerySpecials.FINAL_BLOW, end);
+            zombie.discard();
+            // An arm's length is left between them, and he does not step back from one who is nearer.
+            if (way < -0.01F || way > Math.max(0.0, distance - 1.1) + 0.01) {
+                wrong.add("at " + distance + " blocks he goes " + way);
+            }
+        }
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 
