@@ -9,7 +9,7 @@ package com.sorcery.epicfightsorcery.special;
  * Plain Java without a Minecraft import, so the rules can be tested without the game.
  */
 public enum SpecialMove {
-    /** Plain style, standing: a short block, then the answer in one breath. */
+    /** Plain style, standing: a short block, then the answer: right jab, left jab, and a right hook that throws the enemy to his left. */
     RETURN_BLOW("return_blow", 0.15F, 0.50F),
     /** Plain style, running: covered by both forearms he runs the enemy over: one collision, no punch. */
     GUARD_CRASH("guard_crash", 0.40F, 1.25F),

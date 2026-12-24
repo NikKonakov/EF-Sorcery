@@ -224,7 +224,7 @@ class SpecialRulesTest {
     @Test
     void aSpecialIsNotAWayToDealMuchMoreDamageThanPunching() {
         double plain = 4.0 / (0.260 + 0.255 + 0.240 + 0.383);
-        assertAtMost(plain, secondsOfAHit(SpecialPhases.RETURN_BLOW), SpecialHit.RETURN_FIRST, SpecialHit.RETURN_SECOND);
+        assertAtMost(plain, secondsOfAHit(SpecialPhases.RETURN_BLOW), SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_HOOK);
         assertAtMost(plain, secondsOfAHit(SpecialPhases.GUARD_CRASH), SpecialHit.CRASH_RAM);
         double stepIn = 4.0 / (0.230 + 0.203 + 0.223 + 0.350) * 1.15;
         assertAtMost(stepIn, secondsOfAHit(SpecialPhases.FINAL_BLOW), SpecialHit.FINAL_BLOW);

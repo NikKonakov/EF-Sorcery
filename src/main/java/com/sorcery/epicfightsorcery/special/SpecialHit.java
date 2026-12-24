@@ -14,9 +14,11 @@ package com.sorcery.epicfightsorcery.special;
  * Plain Java without a Minecraft import.
  */
 public enum SpecialHit {
-    /** Return Blow, the punch right out of the block. The target is held for the second one. */
-    RETURN_FIRST("returnFirst", 1.5, 0.0, 0.5F),
-    RETURN_SECOND("returnSecond", 1.0, 1.5, 0.8F, 1.5),
+    /** Return Blow, right out of the block. The two jabs push nobody, or the hook would come too short. */
+    RETURN_RIGHT_JAB("returnRightJab", 0.6, 0.0, 0.5F),
+    RETURN_LEFT_JAB("returnLeftJab", 0.6, 0.0, 0.5F),
+    /** Ends the series: the target flies to the player's left ({@link #throwsToTheLeft}). */
+    RETURN_HOOK("returnHook", 1.3, 3.0, 0.8F, 1.5),
     /**
      * Guard Crash, the crossed forearms: one collision. The target is carried in front of them for a
      * few steps; the push is how far he then flies ({@link Ramming}).
@@ -116,6 +118,11 @@ public enum SpecialHit {
     /** Blocks per tick upward the target gets on top of the push: about a third of a block for a zombie. */
     public float lift() {
         return this == CHASE_UP ? 0.25F : 0.0F;
+    }
+
+    /** The push goes to the left of the player, and not away from him. */
+    public boolean throwsToTheLeft() {
+        return this == RETURN_HOOK;
     }
 
     /** False for a splash: the Focus goes into the enemy the move was meant for. */

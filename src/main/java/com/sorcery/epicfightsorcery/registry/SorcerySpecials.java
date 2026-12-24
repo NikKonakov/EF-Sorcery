@@ -179,12 +179,17 @@ public final class SorcerySpecials {
     /** Called once, after every other clip of the mod, so that none of their ids moves. */
     static void build(AnimationBuilder builder) {
         // --- Plain style ---
-        // Forearms up from 0.15 to 0.50 (SpecialMove), then two punches in one breath.
-        RETURN_BLOW = builder.nextAccessor("biped/skill/divergent_fist_b_return_blow", clip -> {
-            SpecialTiming timing = SpecialTiming.of(SpecialPhases.RETURN_BLOW, 0.500F, 0.600F, 1.100F, 1.117F, 1.470F);
-            return new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.RETURN_FIRST, SpecialHit.RETURN_SECOND), null,
-                new Phase(0.0F, 0.60F, 0.785F, 0.900F, 0.950F, 0.950F, InteractionHand.MAIN_HAND, fist(body().toolR)),
-                strike(timing, 0.950F, 0.950F, 1.000F, fist(body().toolR)));
+        // Forearms up from 0.15 to 0.50 (SpecialMove), then right jab, left jab, right hook. He steps with every blow,
+        // and his way ends in front of the enemy, or he would stand inside one who was a step away.
+        RETURN_BLOW = builder.nextAccessor("biped/skill/divergent_fist_b_three_blows", clip -> {
+            SpecialTiming timing = SpecialTiming.of(SpecialPhases.RETURN_BLOW, 0.500F, 0.600F, 1.483F, 1.550F, 1.800F);
+            return new SpecialAnimation(BLEND, clip, timing,
+                List.of(SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_HOOK), null,
+                new Phase(0.0F, 0.60F, 0.667F, 0.780F, 0.800F, 0.800F, InteractionHand.MAIN_HAND, fist(body().toolR)),
+                new Phase(0.800F, 0.800F, 0.967F, 1.080F, 1.100F, 1.100F, InteractionHand.MAIN_HAND, fist(body().toolL)),
+                strike(timing, 1.100F, 1.100F, 1.383F, fist(body().toolR)))
+                .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.endsInFront(timing.stands(), 0.95F))
+                .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.endsInFront(timing.stands(), 0.95F));
         });
         // Runs behind both forearms (shut from 0.40 to the end) and meets everybody in the way once. The
         // drawing meets a far enemy at 1.105; the window opens at 0.60 with the burst, before the attack

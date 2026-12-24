@@ -294,17 +294,55 @@ public final class SpecialMoveGameTests {
     // The moves
     // =====================================================================
 
+    /** Two jabs that leave him where he stands, then the hook, which throws by the player's way of looking and not by the zombie's. */
     @GameTest(template = "empty")
-    public static void returnBlowHitsTwiceAndTheSecondOnePushes(GameTestHelper helper) {
+    public static void returnBlowHitsThreeTimesAndThrowsToThePlayersLeft(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_return_blow", FightingStyle.DIVERGENT);
-        Mob zombie = put(helper, EntityType.ZOMBIE, 1.2);
-        List<Float> losses = lossesOf(patchOf(helper, player), SpecialMove.RETURN_BLOW, zombie);
-        double push = zombie.getDeltaMovement().z;
+        ServerPlayerPatch patch = patchOf(helper, player);
+        List<String> wrong = new ArrayList<>();
+        // Facing him, with its side to him, and a little to the right of where he looks.
+        for (float[] zombieStands : new float[][] {{0.0F, 180.0F}, {0.0F, 90.0F}, {-0.3F, 180.0F}}) {
+            Mob zombie = put(helper, EntityType.ZOMBIE, 1.1);
+            zombie.moveTo(FIELD.x + zombieStands[0], FIELD.y, zombie.getZ(), zombieStands[1], 0.0F);
+            List<Float> losses = new ArrayList<>();
+            float[] health = {zombie.getHealth()};
+            Vec3[] pushed = {Vec3.ZERO, Vec3.ZERO, Vec3.ZERO};
+            play(patch, SpecialMove.RETURN_BLOW, time -> {
+                if (zombie.getHealth() < health[0]) {
+                    pushed[Math.min(losses.size(), 2)] = zombie.getDeltaMovement();
+                    losses.add(health[0] - zombie.getHealth());
+                    health[0] = zombie.getHealth();
+                }
+            });
+            zombie.discard();
+            // He looks along +z, so his left is +x.
+            boolean thrown = pushed[2].x > 0.3 && pushed[2].z > 0.0 && pushed[2].z < 0.5 * pushed[2].x;
+            boolean held = Math.max(pushed[0].horizontalDistance(), pushed[1].horizontalDistance()) < 0.05;
+            if (losses.size() != 3 || !(losses.get(2) > losses.get(0)) || !thrown || !held) {
+                wrong.add("zombie at " + zombieStands[0] + ", turned " + zombieStands[1] + ": lost " + losses + ", pushed " + List.of(pushed));
+            }
+        }
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** He steps with every blow, but never into the one he hits. */
+    @GameTest(template = "empty")
+    public static void returnBlowEndsInFrontOfTheEnemy(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_return_way", FightingStyle.DIVERGENT);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        float end = SorcerySpecials.RETURN_BLOW.get().getTotalTime();
+        float alone = wayOf(patch, SorcerySpecials.RETURN_BLOW, end);
+        Mob zombie = put(helper, EntityType.ZOMBIE, 1.5);
+        float near = wayOf(patch, SorcerySpecials.RETURN_BLOW, end);
+        zombie.setPos(FIELD.x, FIELD.y, FIELD.z + 0.8);
+        float close = wayOf(patch, SorcerySpecials.RETURN_BLOW, end);
         zombie.discard();
         SorceryPlayers.get(player).reset();
-        helper.assertTrue(losses.size() == 2, "Return Blow took health " + losses.size() + " times: " + losses);
-        helper.assertTrue(losses.get(0) > losses.get(1), "the second punch is the heavier one: " + losses);
-        helper.assertTrue(push > 0.1, "the zombie was not pushed away, but " + push);
+        helper.assertTrue(alone > 1.0F, "alone he goes " + alone);
+        helper.assertTrue(near > 0.4F && near < 0.6F, "with somebody 1.5 blocks away he goes " + near);
+        helper.assertTrue(Math.abs(close) < 0.01F, "with somebody right there he goes " + close);
         helper.succeed();
     }
 
@@ -975,7 +1013,7 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
-    /** Two blows, one impact: a special sends its energy once, from Rhythm on all of it. */
+    /** Three blows, one impact: a special sends its energy once, from Rhythm on all of it. */
     @GameTest(template = "empty")
     public static void aSpecialSendsOneImpactWithItsShare(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_special_focus", FightingStyle.DIVERGENT);

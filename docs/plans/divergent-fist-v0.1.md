@@ -241,7 +241,7 @@ Done when: each step can be earned in a normal fight, shown by server tests, and
 
 **The special moves are in the code since Dec 23, for three styles. The timed hit (points 7 to 12) is not built.**
 
-> Changed by the author on Dec 23, after he saw drawings: the plain style's running special is Guard Crash (a ram in a block) and not Ground launch, Return Blow is a short block with two punches, and Step-in and Braced get specials too. What each move is stands in `docs/animations.md`, "The special moves". The table below is the old plan.
+> Changed by the author on Dec 23, after he saw drawings: the plain style's running special is Guard Crash (a ram in a block) and not Ground launch, Return Blow is a short block with two punches (since Dec 24 two jabs and a hook), and Step-in and Braced get specials too. What each move is stands in `docs/animations.md`, "The special moves". The table below is the old plan.
 
 First find out if Epic Fight lets a special start during a punch's recovery. The rest depends on it. (Answer: it does, from the moment the next punch may start.)
 

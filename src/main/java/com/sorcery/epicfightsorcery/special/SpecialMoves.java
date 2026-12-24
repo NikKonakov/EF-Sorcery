@@ -77,6 +77,9 @@ import yesman.epicfight.world.damagesource.EpicFightDamageTypeTags;
 public final class SpecialMoves {
     private SpecialMoves() {}
 
+    /** The part of a throw to the left that goes ahead, so that the target does not graze the player. */
+    private static final double HOOK_GOES_AHEAD = 0.3;
+
     /** The blow that is landing right now. */
     private record Blow(ServerPlayer player, SpecialHit hit, float damage, @Nullable Vec3 from, boolean givesEnergy) {}
 
@@ -465,7 +468,7 @@ public final class SpecialMoves {
                 // Before the blow's own stun, so that it lasts until the next one.
                 HoldStun.goesOn(now.player(), event.getTarget(), next);
             }
-            effect(cast, event.getTarget(), now.hit(), now.from() != null ? now.from() : now.player().position());
+            effect(cast, event.getTarget(), now.hit(), now.from() != null ? now.from() : pushesFrom(patch, event.getTarget(), now.hit()));
             if (!(next > 0.0F)) {
                 HoldStun.seriesOver(event.getTarget());
             }
@@ -569,6 +572,16 @@ public final class SpecialMoves {
             target.setDeltaMovement(target.getDeltaMovement().with(Direction.Axis.Y, Math.max(lift, target.getDeltaMovement().y)));
             target.hurtMarked = true;
         }
+    }
+
+    /** Where a push of this blow comes from. A hook goes by the way the player faces, wherever the target stands or looks. */
+    private static Vec3 pushesFrom(ServerPlayerPatch patch, LivingEntity target, SpecialHit hit) {
+        if (!hit.throwsToTheLeft()) {
+            return patch.getOriginal().position();
+        }
+        Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
+        Vec3 left = new Vec3(ahead.z, 0.0, -ahead.x);
+        return target.position().subtract(left.add(ahead.scale(HOOK_GOES_AHEAD)));
     }
 
     /** Slides somebody away from a place, as many blocks as a target of a zombie's weight goes. */

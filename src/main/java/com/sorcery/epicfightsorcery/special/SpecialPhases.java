@@ -12,7 +12,8 @@ import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
  * Plain Java without a Minecraft import.
  */
 public enum SpecialPhases {
-    RETURN_BLOW("returnBlow", new Lengths(0.60F, 0.50F, 0.30F, 0.50F, 0.80F)),
+    /** Not named "returnBlow" in the config: a file with the times of its two punches of before would play the three too fast. */
+    RETURN_BLOW("returnSeries", new Lengths(0.60F, 0.90F, 0.30F, 0.50F, 0.80F)),
     GUARD_CRASH("guardCrash", new Lengths(0.80F, 0.60F, 0.30F, 0.60F, 0.90F), 1.75F),
     FINAL_BLOW("finalBlow", new Lengths(1.00F, 0.15F, 0.40F, 0.40F, 1.10F)),
     SLIDE("slide", new Lengths(0.80F, 0.50F, 0.25F, 0.80F, 0.80F), 1.5F),

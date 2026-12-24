@@ -134,7 +134,7 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
 
 | Clip | What it is | Length | Hits | Next move from |
 |---|---|---:|---|---:|
-| `divergent_fist_b_return_blow` | Plain, standing. Forearms up, then two punches | 1.70 s | block 0.15 to 0.50; 0.785 to 0.900 and 1.000 to 1.100 s, right fist | 1.470 |
+| `divergent_fist_b_three_blows` | Plain, standing: Return Blow. Forearms up, then right jab, left jab, right hook | 2.05 s | block 0.15 to 0.50; 0.667 to 0.780, 0.967 to 1.080 and 1.383 to 1.483 s | 1.800 |
 | `divergent_fist_b_guard_ram_long` | Plain, running (Guard Crash). Brakes on the front foot, sits down onto the rear leg behind shut forearms, then one long drive, one collision; the enemy is carried along and thrown | 1.58 s | block 0.40 to 1.25 (to 1.183 when nobody is met); both forearms 0.600 to 1.183 s, drawn for 1.105; attack from 0.750 | 1.450 |
 | `divergent_fist_b_guard_ram_miss` | The same with nobody there: he stumbles on | 0.75 s | none; follows at 1.183 s | 0.600 |
 | `compact_b_final_blow` | Step-in, standing. Aims with the open hand, one lunge, one straight | 2.02 s | 1.040 to 1.100 s, right fist | 1.760 |
@@ -160,7 +160,7 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
 - **The low sweep reaches further than the shoe:** its hit box goes to 1.2 blocks, the drawn foot to 0.7, because hits push the enemies apart.
 - **Folding's kicks were drawn again on Dec 24,** the second combo hit, the air hit and the leaps. In the author's first test they could hardly be seen: the leg pointed straight away from the camera behind him, so his own back hid it. Now it stands beside or above the body when it hits. For any new kick: look at it from 4 blocks behind the head before it goes in. The fourth combo hit keeps its drawing, only the hands stand further apart: the right one went into the head.
 - **Only the drawings of the dropkick, of the four leaps and of the push off the enemy may lift the player.** (Out of a low hop the elbow drop gives him a small push up by code, so that he has time to turn over.) Their files have a track of their own for the way (`Coord`). All others have `MOVE_VERTICAL` off.
-- **An enemy in the way shortens the way up to the hit** of the sprint hits, the slide, the dropkick, Final Blow and the leap forward (`special/SpecialPaths`), so that the limb arrives at him and not behind him. The slide and the dropkick brake in steps first: a near enemy shortens the jump before the steps, so that the feet stay on their places from about three blocks on. Return Blow follows Epic Fight's own rule, which asks only for the enemy in the crosshair. The slide's kick and Guard Crash are never shortened: the player goes through the place where the enemy stood, and the enemy is thrown or carried ahead of him.
+- **An enemy in the way shortens the way up to the hit** of the sprint hits, the slide, the dropkick, Final Blow, Return Blow and the leap forward (`special/SpecialPaths`), so that the limb arrives at him and not behind him. The slide and the dropkick brake in steps first: a near enemy shortens the jump before the steps, so that the feet stay on their places from about three blocks on. The slide's kick and Guard Crash are never shortened: the player goes through the place where the enemy stood, and the enemy is thrown or carried ahead of him.
 - **Todo's blow on the ground replaces the grab** (the author, Dec 24: no grabs in this version). The clips of the grab, the lift, the smash and the first elbow drop are no longer in the repo; they are in its history at `85ecb69`.
 - **Cracks in the floor** come from Epic Fight (`combat/FloorWave.crack`) and are only drawn. The place is looked for from the player downward: on the server a falling player is still up to a block or more above the floor when his own screen shows him down. Without that the elbow drop often cracked nothing.
 - **`planted_b_dropkick` and `planted_b_dropkick_follow` are in the files and unused:** the two drawings of the blow, both without a wind-up. The one in use, `_long`, has the blow of `_follow`. The author has not picked between the two yet; when he has, both files go.
@@ -181,7 +181,7 @@ The defaults, in seconds. They come from the proposal the author took as a start
 
 | Move | Key | Wind-up | Attack | Hit | Blocked | Missed | A block of it costs | Distance |
 |---|---|---:|---:|---:|---:|---:|---|---:|
-| Return Blow | `returnBlow` | 0.60 | 0.50 | 0.30 | 0.50 | 0.80 | 1.5 times as much (second punch) | |
+| Return Blow | `returnSeries` | 0.60 | 0.90 | 0.30 | 0.50 | 0.80 | 1.5 times as much (the hook) | |
 | Guard Crash | `guardCrash` | 0.80 | 0.60 | 0.30 | 0.60 | 0.90 | 1.5 times, and he is pushed back | 1.75 |
 | Final Blow | `finalBlow` | 1.00 | 0.15 | 0.40 | 0.40 | 1.10 | goes through | |
 | Slide | `slide` | 0.80 | 0.50 | 0.25 | 0.80 | 0.80 | as a punch; no kick follows | 1.5 |
@@ -201,6 +201,7 @@ The defaults, in seconds. They come from the proposal the author took as a start
 - **Four moves have an ending of their own for a miss** (`SorcerySpecials.missOf`): Guard Crash (he stumbles on), the leap forward (he flies past), the blow on the ground and the elbow drop (he gets up slowly). The others stand in the pose of the blow. A clip of their own for a miss would help Final Blow, the slide, the dropkick and the other leaps.
 - **Distance** is a multiple of the sprint hit (`dashTimes`), measured up to the end of the attack with nobody in the way.
 - **A block:** `special.<blow>.blockDamage` multiplies Epic Fight's "impact", which is the price of a block; it also wears down an enemy's stun shield faster. `special.<blow>.breaksBlock` sends the blow through a raised guard, a parry and a plain shield.
+- **Return Blow's hook throws to the player's left**, by the way he faces and not by where the enemy stands or looks, so nobody flies at him. The two jabs push nobody, or the hook would come too short. The enemy is held from one blow to the next.
 - **The short block** of Return Blow and Guard Crash is up while the forearms are shut in the clip. Guard Crash shuts them about half a second after the press, while he sinks, and keeps them shut through the attack.
 - **Who knows what:** only the server sees whether a blow has hit, was blocked or missed. It tells every client that shows the player (`special/OutcomePayload`), because the endlag depends on it.
 

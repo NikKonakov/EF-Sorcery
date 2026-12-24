@@ -120,11 +120,11 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         return next < phases.length ? clock(patch).secondsBetween(time, phases[next].contact) : 0.0F;
     }
 
-    /** How long the picture is held when it hits: which kind of the hit-stop's list it is. */
+    /** How long the picture is held when the blow that is landing hits: which kind of the hit-stop's list it is. */
     public HitKind hitStopKind() {
-        return switch (hits.get(0)) {
-            // Only leads into the kick.
-            case SLIDE_TOUCH -> HitKind.COMBO;
+        return switch (SpecialMoves.hitOfBlow().orElse(hits.get(0))) {
+            // These only lead into the next blow.
+            case SLIDE_TOUCH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB -> HitKind.COMBO;
             // The enemy rides on the forearms right after the hit; a long hold would hide that.
             case CRASH_RAM -> HitKind.SPRINT;
             // The next leap follows at once. The last one of a chase counts as a full special (HitStop asks).
