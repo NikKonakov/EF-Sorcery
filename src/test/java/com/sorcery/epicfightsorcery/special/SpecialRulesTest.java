@@ -46,8 +46,9 @@ class SpecialRulesTest {
             assertEquals(Optional.empty(), SpecialRules.pick(style, Situation.NONE));
             assertTrue(SpecialRules.hasSpecials(style), style.id());
         }
-        // The three leaps that need a hit first are not among them.
-        assertEquals(EnumSet.complementOf(EnumSet.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN)), given);
+        // The leaps that need a hit first are not among them.
+        assertEquals(EnumSet.complementOf(EnumSet.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN,
+            SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF, SpecialMove.CHASE_LOW)), given);
         assertTrue(SpecialRules.takesWholeFocus(FightingStyle.BRACED));
         assertFalse(SpecialRules.takesWholeFocus(FightingStyle.FOLDING));
     }
@@ -121,6 +122,14 @@ class SpecialRulesTest {
         assertEquals(1.0F, SpecialRules.shareOfTheWay(0.5F, 0.0F, 1.0F), CLOSE);
     }
 
+    /** Round the enemy he goes 2.13 blocks and ends 1.01 behind him: a "stand-off" on the other side. */
+    @Test
+    void theWayRoundAnEnemyEndsBehindHimHoweverNearHeStands() {
+        assertEquals(2.13F, 2.13F * SpecialRules.shareOfTheWay(1.12F, 2.13F, -1.01F), CLOSE);
+        assertEquals(0.8F + 1.01F, 2.13F * SpecialRules.shareOfTheWay(0.8F, 2.13F, -1.01F), CLOSE);
+        assertEquals(1.6F + 1.01F, 2.13F + SpecialRules.extraWay(1.6F, 2.13F, -1.01F, 2.5F), CLOSE);
+    }
+
     @Test
     void aLeapGoesAfterAnEnemyWhoWasPushedAway() {
         // The clip travels 0.1 blocks, the foot reaches 0.8 further.
@@ -154,6 +163,9 @@ class SpecialRulesTest {
         // Mahito: from the press out of a combo hit to the moment the next leap may follow, all three.
         double folding = 4.0 / (0.250 + 0.367 + 0.260 + 0.583);
         assertAtMost(folding, 3 * 0.10 + 0.55 + 0.60 + 0.70, SpecialHit.CHASE_FORWARD, SpecialHit.CHASE_UP, SpecialHit.CHASE_DOWN);
+        assertAtMost(folding, 0.10 + 0.765, SpecialHit.CHASE_ROUND);
+        assertAtMost(folding, 0.10 + 0.74, SpecialHit.CHASE_OFF);
+        assertAtMost(folding, 0.10 + 0.69, SpecialHit.CHASE_LOW);
     }
 
     private static void assertAtMost(double punchesPerSecond, double seconds, SpecialHit... hits) {

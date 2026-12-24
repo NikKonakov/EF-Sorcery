@@ -211,10 +211,11 @@ public final class SpecialMoveGameTests {
     @GameTest(template = "empty")
     public static void everySpecialFitsIntoItsClip(GameTestHelper helper) {
         List<AnimationAccessor<SpecialAnimation>> lifting = List.of(SorcerySpecials.DROPKICK, SorcerySpecials.CHASE_START,
-            SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_UP, SorcerySpecials.CHASE_DOWN);
+            SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_UP, SorcerySpecials.CHASE_DOWN, SorcerySpecials.CHASE_OFF);
         List<AnimationAccessor<SpecialAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH,
             SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.LIFT_SLAM,
-            SorcerySpecials.SMASH, SorcerySpecials.ELBOW_DROP));
+            SorcerySpecials.SMASH, SorcerySpecials.ELBOW_DROP, SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
+            SorcerySpecials.CHASE_LOW));
         clips.addAll(lifting);
         for (AnimationAccessor<SpecialAnimation> accessor : clips) {
             SpecialAnimation clip = accessor.get();

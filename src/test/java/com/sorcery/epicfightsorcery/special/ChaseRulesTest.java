@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sorcery.epicfightsorcery.special.ChaseRules.Held;
 import com.sorcery.epicfightsorcery.special.ChaseRules.Limits;
 import com.sorcery.epicfightsorcery.special.ChaseRules.Opening;
 import org.junit.jupiter.api.Test;
@@ -40,6 +41,54 @@ class ChaseRulesTest {
                 assertTrue(ChaseRules.after(leap).isLeap() && ChaseRules.after(leap) != leap, leap.id());
             }
         }
+    }
+
+    @Test
+    void theFiveKeysTogetherMeanOneThing() {
+        assertEquals(Held.NONE, Held.of(false, false, false, false, false));
+        assertEquals(Held.RIGHT, Held.of(false, false, false, true, false));
+        assertEquals(Held.LEFT, Held.of(false, false, true, false, false));
+        assertEquals(Held.BACK, Held.of(false, true, false, false, false));
+        // Whoever runs in and strafes wants the leap forward.
+        assertEquals(Held.NONE, Held.of(true, false, false, true, false));
+        assertEquals(Held.BACK, Held.of(false, true, true, false, false));
+        // Two that cancel each other.
+        assertEquals(Held.NONE, Held.of(false, false, true, true, false));
+        assertEquals(Held.LEFT, Held.of(true, true, true, false, false));
+        assertEquals(Held.SNEAK, Held.of(true, false, true, false, true));
+        assertEquals(Held.NONE, Held.read(-1));
+        assertEquals(Held.NONE, Held.read(99));
+        assertEquals(Held.SNEAK, Held.read(Held.SNEAK.ordinal()));
+    }
+
+    @Test
+    void aHeldKeyChoosesTheLeapAfterAComboHitOnly() {
+        ChaseState chase = hitAt1000(1.0F);
+        assertEquals(SpecialMove.CHASE_FORWARD, chase.next(Held.NONE));
+        assertEquals(SpecialMove.CHASE_ROUND, chase.next(Held.LEFT));
+        assertEquals(SpecialMove.CHASE_ROUND, chase.next(Held.RIGHT));
+        assertEquals(SpecialMove.CHASE_OFF, chase.next(Held.BACK));
+        assertEquals(SpecialMove.CHASE_LOW, chase.next(Held.SNEAK));
+        chase.leapBegins(SpecialMove.CHASE_OFF, 1.0F, 1005L, LIMITS);
+        assertNull(chase.next(Held.BACK));
+        chase.leapLanded(1010L, LIMITS);
+        // After a leap the keys say nothing: from the low landing he goes straight back at the enemy.
+        for (Held held : Held.values()) {
+            assertEquals(SpecialMove.CHASE_FORWARD, chase.next(held), held.name());
+        }
+        chase.hitLanded(Opening.SPRINT, false, 1.0F, 1020L, LIMITS);
+        assertEquals(SpecialMove.CHASE_UP, chase.next(Held.BACK));
+    }
+
+    @Test
+    void aHeldKeyDoesNotGiveTheSameLeapTwiceInARow() {
+        ChaseState chase = hitAt1000(1.0F);
+        chase.leapBegins(SpecialMove.CHASE_ROUND, 1.0F, 1005L, LIMITS);
+        chase.leapLanded(1015L, LIMITS);
+        chase.hitLanded(Opening.COMBO, false, 1.0F, 1030L, LIMITS);
+        assertEquals(SpecialMove.CHASE_FORWARD, chase.next(Held.LEFT));
+        assertEquals(SpecialMove.CHASE_FORWARD, chase.next(Held.RIGHT));
+        assertEquals(SpecialMove.CHASE_LOW, chase.next(Held.SNEAK));
     }
 
     @Test

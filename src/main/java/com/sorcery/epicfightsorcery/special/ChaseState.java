@@ -23,6 +23,8 @@ public final class ChaseState {
     private long lastLeapAt;
     /** What the key gives now; null = no leap may follow. */
     @Nullable private SpecialMove next;
+    /** A combo hit has landed: a held movement key may choose another leap than {@link #next}. */
+    private boolean steerable;
 
     // For Chasing only: the clip in which the hit landed, and what the player's client knows.
     @Nullable String openInClip;
@@ -37,6 +39,7 @@ public final class ChaseState {
         lastHitAt = now;
         charged |= ChaseRules.isCharged(sentEnergy, focusLeft, limits);
         next = ChaseRules.goesOn(leaps, charged, limits) ? ChaseRules.pick(opening, last) : null;
+        steerable = opening == ChaseRules.Opening.COMBO;
     }
 
     /**
@@ -64,6 +67,7 @@ public final class ChaseState {
             return;
         }
         lastHitAt = now;
+        steerable = false;
         // Not "charged" by the energy it sent: a leap takes also the last scrap of the Focus.
         if (ChaseRules.goesOn(leaps, charged, limits)) {
             next = ChaseRules.after(last);
@@ -108,10 +112,16 @@ public final class ChaseState {
         next = null;
     }
 
-    /** What the key gives now, or null when no leap may follow. */
+    /** What the key gives now without a movement key, or null when no leap may follow. */
     @Nullable
     public SpecialMove next() {
         return next;
+    }
+
+    /** What the key gives now with this movement key held, or null when no leap may follow. */
+    @Nullable
+    public SpecialMove next(ChaseRules.Held held) {
+        return next != null && steerable ? ChaseRules.steered(next, held, last) : next;
     }
 
     /** Leaps so far, the one that is running included. */

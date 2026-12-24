@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -9,29 +10,42 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
+import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
+import yesman.epicfight.api.model.Armature;
+import yesman.epicfight.api.utils.math.OpenMatrix4f;
+import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
@@ -111,7 +125,14 @@ public final class ChaseGameTests {
     }
 
     private static boolean press(ServerPlayerPatch patch) {
-        return patch.getSkill(SkillSlots.WEAPON_INNATE).requestCasting(patch, new CompoundTag());
+        return press(patch, ChaseRules.Held.NONE);
+    }
+
+    /** With a movement key, sent as the player's client sends it. */
+    private static boolean press(ServerPlayerPatch patch, ChaseRules.Held held) {
+        CompoundTag arguments = new CompoundTag();
+        arguments.putInt(StyleSpecialSkill.HELD, held.ordinal());
+        return patch.getSkill(SkillSlots.WEAPON_INNATE).requestCasting(patch, arguments);
     }
 
     /**
@@ -119,8 +140,12 @@ public final class ChaseGameTests {
      * begins. Returns false when none did before the clip was over.
      */
     private static boolean pressUntilItLeaps(ServerPlayerPatch patch, AnimationAccessor<? extends StaticAnimation> during) {
+        return pressUntilItLeaps(patch, during, ChaseRules.Held.NONE);
+    }
+
+    private static boolean pressUntilItLeaps(ServerPlayerPatch patch, AnimationAccessor<? extends StaticAnimation> during, ChaseRules.Held held) {
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, during); tick++) {
-            if (press(patch)) {
+            if (press(patch, held)) {
                 return true;
             }
             tick(patch);
@@ -325,6 +350,132 @@ public final class ChaseGameTests {
     /** Tells Epic Fight's hook "damage was taken", as it does itself after a hit. A stand-in player cannot be hurt for real. */
     private static void taken(ServerPlayerPatch patch, DamageSource source) {
         EpicFightEventHooks.Entity.TAKE_DAMAGE_POST.postWithListener(new TakeDamageEvent.Post(patch, source, 1.0F), patch.getEventListener());
+    }
+
+    // =====================================================================
+    // The three with a movement key
+    // =====================================================================
+
+    /** A floor under the place of the tests, which hangs in the air; {@code floor} false takes it away again. */
+    private static void floor(ServerPlayerPatch patch, boolean floor) {
+        BlockPos under = patch.getOriginal().blockPosition().below();
+        for (BlockPos at : BlockPos.betweenClosed(under.offset(-3, 0, -4), under.offset(3, 0, 4))) {
+            patch.getOriginal().level().setBlockAndUpdate(at, (floor ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+        }
+    }
+
+    /** Which clip the key gives after the first combo hit on this kind of enemy. */
+    private static String leapOf(GameTestHelper helper, EntityType<? extends Mob> type, ChaseRules.Held held) {
+        ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_keys");
+        AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
+        Mob target = SpecialMoveGameTests.put(helper, type, NEAR);
+        target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+        target.setHealth(200.0F);
+        String got = !hitLands(patch, hit, target) ? "the hit did not land" : !pressUntilItLeaps(patch, hit, held) ? "nothing"
+            : patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName().getPath();
+        target.discard();
+        leave(patch);
+        return got;
+    }
+
+    /** Each key its clip; without a floor behind him, and at a spider, the leap forward in place of the way round. */
+    @GameTest(template = "empty")
+    public static void aHeldKeyPicksTheLeap(GameTestHelper helper) {
+        ServerPlayerPatch place = mahito(helper, "sorcery_test_chase_keys");
+        List<String> got = new ArrayList<>();
+        got.add(leapOf(helper, EntityType.ZOMBIE, ChaseRules.Held.RIGHT));
+        floor(place, true);
+        for (ChaseRules.Held held : ChaseRules.Held.values()) {
+            got.add(leapOf(helper, EntityType.ZOMBIE, held));
+        }
+        got.add(leapOf(helper, EntityType.SPIDER, ChaseRules.Held.RIGHT));
+        floor(place, false);
+        List<String> expected = Stream.of(SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_ROUND_LEFT,
+                SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_OFF, SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_FORWARD)
+            .map(clip -> clip.registryName().getPath()).toList();
+        helper.assertTrue(got.equals(expected), "no floor, then the five keys, then a spider: " + got);
+        helper.succeed();
+    }
+
+    /** The heel comes from behind, and at the end his body faces the enemy, without a jump in the picture. */
+    @GameTest(template = "empty")
+    public static void roundTheEnemyHeEndsTurnedRound(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (boolean left : new boolean[] {false, true}) {
+            ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_round");
+            SorceryPlayers.get(patch.getOriginal()).setFocus(1.0F);
+            // A stand-in is not moved, so the enemy stands where he would be when the heel arrives.
+            Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, -SpecialPaths.BEHIND_THE_ENEMY);
+            float before = zombie.getHealth();
+            patch.preTick();
+            SpecialMoves.start(patch, SpecialMove.CHASE_ROUND, left);
+            AnimationAccessor<? extends StaticAnimation> clip = left ? SorcerySpecials.CHASE_ROUND_LEFT : SorcerySpecials.CHASE_ROUND_RIGHT;
+            boolean turned = false;
+            double farthest = 0.0;
+            for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, clip); tick++) {
+                Vec3 facedBefore = chestFaces(patch);
+                float yawBefore = patch.getYRot();
+                tick(patch);
+                if (plays(patch, clip) && Math.abs(Mth.wrapDegrees(patch.getYRot() - yawBefore)) > 90.0F) {
+                    turned = true;
+                    farthest = Math.toDegrees(Math.acos(Mth.clamp(facedBefore.dot(chestFaces(patch)), -1.0, 1.0)));
+                }
+            }
+            if (!turned || farthest > 60.0 || zombie.getHealth() >= before) {
+                wrong.add(clip.registryName().getPath() + ": turned " + turned + ", the chest jumps by " + farthest
+                    + ", health " + before + " to " + zombie.getHealth());
+            }
+            zombie.discard();
+            leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Where the drawn chest looks in the world: the pose of the clip together with the direction of the body. */
+    private static Vec3 chestFaces(ServerPlayerPatch patch) {
+        Armature armature = patch.getArmature();
+        Pose pose = patch.getAnimator().getPlayerFor(null).getCurrentPose(patch, 1.0F);
+        OpenMatrix4f chest = OpenMatrix4f.mul(patch.getModelMatrix(1.0F), armature.getBoundTransformFor(pose, armature.searchJointByName("Chest")), null);
+        Vec3f middle = OpenMatrix4f.transform3v(chest, new Vec3f(0.0F, 0.0F, 0.0F), null);
+        Vec3f ahead = OpenMatrix4f.transform3v(chest, new Vec3f(0.0F, 0.0F, 1.0F), null);
+        return new Vec3(ahead.x - middle.x, ahead.y - middle.y, ahead.z - middle.z).normalize();
+    }
+
+    /** Four enemies round him: each is hit once and staggers, and nobody falls. */
+    @GameTest(template = "empty")
+    public static void theLowSweepHitsEverybodyOnce(GameTestHelper helper) {
+        ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_low");
+        SorceryPlayers.get(patch.getOriginal()).setFocus(1.0F);
+        double away = 1.1;
+        List<Mob> round = new ArrayList<>();
+        for (double[] at : new double[][] {{0.0, away}, {-away, 0.0}, {0.0, -away}, {away, 0.0}}) {
+            Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, at[1]);
+            zombie.setPos(zombie.getX() + at[0], zombie.getY(), zombie.getZ());
+            round.add(zombie);
+        }
+        int[] hits = new int[round.size()];
+        boolean[] fell = {false};
+        float[] health = new float[round.size()];
+        for (int index = 0; index < health.length; index++) {
+            health[index] = round.get(index).getHealth();
+        }
+        SpecialMoveGameTests.play(patch, SpecialMove.CHASE_LOW, time -> {
+            for (int index = 0; index < health.length; index++) {
+                Mob zombie = round.get(index);
+                if (zombie.getHealth() < health[index]) {
+                    hits[index]++;
+                    health[index] = zombie.getHealth();
+                }
+                fell[0] |= Stuns.isKnockedDown(zombie);
+            }
+        });
+        int waiting = DivergentFist.waiting(patch.getOriginal());
+        round.forEach(Mob::discard);
+        leave(patch);
+        helper.assertTrue(Arrays.equals(hits, new int[] {1, 1, 1, 1}) && !fell[0], "hits: " + Arrays.toString(hits) + ", somebody fell: " + fell[0]);
+        helper.assertTrue(waiting == 1, "the Focus went into " + waiting + " of them");
+        helper.succeed();
     }
 
     // =====================================================================

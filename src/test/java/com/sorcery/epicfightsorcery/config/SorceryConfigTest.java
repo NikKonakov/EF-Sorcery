@@ -153,6 +153,7 @@ class SorceryConfigTest {
         keys.put("special.chase.focusShare", null);
         keys.put("special.chase.pauseSeconds", 2.0);
         keys.put("special.chase.catchUpBlocks", null);
+        keys.put("special.chase.movementKeys", true);
         keys.put("ladder.control.sparkKills", 5);
         keys.put("ladder.control.combatMinutes", 60);
         keys.put("ladder.mastery.advancements", List.of("minecraft:nether/obtain_blaze_rod"));

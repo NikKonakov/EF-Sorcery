@@ -1,6 +1,8 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.client.HeldKeys;
 import net.minecraft.nbt.CompoundTag;
+import yesman.epicfight.client.events.engine.ControlEngine;
 import yesman.epicfight.skill.SkillCategories;
 import yesman.epicfight.skill.SkillContainer;
 import yesman.epicfight.skill.weaponinnate.WeaponInnateSkill;
@@ -16,6 +18,9 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * energy, the Focus. Which move comes is decided on the server ({@link SpecialMoves#start}).
  */
 public class StyleSpecialSkill extends WeaponInnateSkill {
+
+    /** The name under which {@link ChaseRules.Held} travels with the press. */
+    public static final String HELD = "held";
 
     /** Epic Fight's builder, filled in. The resource is "none", the default. */
     public static class Builder extends WeaponInnateSkill.Builder<Builder> {
@@ -52,10 +57,17 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
         return !executor.getOriginal().isSpectator() && executor.getEntityState().canUseSkill();
     }
 
+    /** The player's own client, before it asks itself and the server: which movement key goes with the press. */
+    @Override
+    public void gatherArguments(SkillContainer container, ControlEngine controlEngine, CompoundTag arguments) {
+        arguments.putInt(HELD, HeldKeys.now().ordinal());
+    }
+
     @Override
     public void executeOnServer(SkillContainer container, CompoundTag arguments) {
         // First Epic Fight's part: it lowers a raised guard and tells the player's client.
         super.executeOnServer(container, arguments);
-        SpecialMoves.start(container.getServerExecutor());
+        // A press without the value, as in the GameTests, reads as 0: no movement key.
+        SpecialMoves.start(container.getServerExecutor(), ChaseRules.Held.read(arguments.getInt(HELD)));
     }
 }

@@ -121,18 +121,20 @@ public final class SpecialMoves {
         return player.getData(SorceryAttachments.SPECIAL_CAST);
     }
 
-    /** Server. Begins the move that fits. False when there is none. */
-    public static boolean start(ServerPlayerPatch patch) {
-        SpecialMove move = moveNow(patch).orElse(null);
-        if (move == null) {
-            return false;
-        }
-        start(patch, move);
-        return true;
+    /** Server. Begins the move that fits. Nothing happens when there is none. */
+    static void start(ServerPlayerPatch patch, ChaseRules.Held held) {
+        // A leap may be another one than the client was told: the movement key chooses among them.
+        moveNow(patch).map(move -> move.isLeap() ? Chasing.next(patch, held).orElse(move) : move)
+            .ifPresent(move -> start(patch, move, held == ChaseRules.Held.LEFT));
     }
 
     /** Server. Begins this move, whatever the player is doing. Public for the GameTests. */
     public static void start(ServerPlayerPatch patch, SpecialMove move) {
+        start(patch, move, false);
+    }
+
+    /** @param toTheLeft only for the way round an enemy: on which side of him */
+    public static void start(ServerPlayerPatch patch, SpecialMove move, boolean toTheLeft) {
         ServerPlayer player = patch.getOriginal();
         SpecialCast cast = new SpecialCast(move, move == SpecialMove.LIFT_SLAM ? SpecialCast.Part.GRAB : SpecialCast.Part.MOVE,
             player.getY());
@@ -141,9 +143,13 @@ public final class SpecialMoves {
             // He leaves the ground, or the enemy he stood on, anew: only the fall from here on counts.
             player.resetFallDistance();
         }
+        if (move == SpecialMove.CHASE_ROUND) {
+            cast.toTheLeft = toTheLeft;
+            holdWhoeverWasHit(patch);
+        }
         player.setData(SorceryAttachments.SPECIAL_CAST, cast);
         // A negative time lets a clip begin later on its own timeline: in the air he has left the floor already.
-        patch.playAnimationSynchronized(SorcerySpecials.of(move), move == SpecialMove.ELBOW_DROP ? -SorcerySpecials.ELBOW_SKIPS : 0.0F);
+        patch.playAnimationSynchronized(clipOf(cast), move == SpecialMove.ELBOW_DROP ? -SorcerySpecials.ELBOW_SKIPS : 0.0F);
         if (move != SpecialMove.SLIDE) {
             // As after Epic Fight's own sprint attack. A slide goes on as a run when it meets nobody.
             player.setSprinting(false);
@@ -152,6 +158,18 @@ public final class SpecialMoves {
         // The list still holds whom the last punch hit until this clip's own first strike begins.
         patch.removeHurtEntities();
         FightLog.note(player, "Special move: " + move.id() + ".");
+    }
+
+    /**
+     * The hit that opened the way round the enemy stuns him for a third of a second, the heel comes
+     * after half a second. Until then he must not turn round, so his stun begins anew.
+     */
+    private static void holdWhoeverWasHit(ServerPlayerPatch patch) {
+        for (LivingEntity target : patch.getCurrentlyActuallyHitEntities()) {
+            if (target.isAlive() && !Stuns.isKnockedDown(target)) {
+                Stuns.apply(target, SorcerySpecials.ROUND_HEEL_ARRIVES);
+            }
+        }
     }
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
@@ -223,7 +241,7 @@ public final class SpecialMoves {
             case KICK -> SorcerySpecials.SLIDE_KICK;
             case LIFT -> SorcerySpecials.LIFT_SLAM;
             case SMASH -> SorcerySpecials.SMASH;
-            default -> SorcerySpecials.of(cast.move);
+            default -> cast.toTheLeft ? SorcerySpecials.CHASE_ROUND_LEFT : SorcerySpecials.of(cast.move);
         };
     }
 
@@ -334,7 +352,7 @@ public final class SpecialMoves {
         cast.hits++;
         cast.damage += damage;
         if (cast.move != null && cast.move.isLeap()) {
-            Chasing.leapLanded(now.player(), cast.move);
+            Chasing.leapLanded(now.player(), clipOf(cast).registryName());
         }
         if (event.getTarget().isAlive()) {
             effect(cast, event.getTarget(), now.hit(), now.from() != null ? now.from() : now.player().position());

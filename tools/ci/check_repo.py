@@ -59,6 +59,12 @@ ALLOWED_CLIENT_USES = {
         "yesman.epicfight.client.events.engine.ControlEngine",
         "com.sorcery.epicfightsorcery.client.GuardPress",
     },
+    # Overrides Skill.gatherArguments(SkillContainer, ControlEngine, CompoundTag), as Epic Fight's own
+    # dodge does. It runs only on a client; its body asks client/HeldKeys and nothing else.
+    "com/sorcery/epicfightsorcery/special/StyleSpecialSkill.java": {
+        "yesman.epicfight.client.events.engine.ControlEngine",
+        "com.sorcery.epicfightsorcery.client.HeldKeys",
+    },
 }
 
 

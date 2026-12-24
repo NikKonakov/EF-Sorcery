@@ -5,7 +5,6 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.List;
 import java.util.Optional;
@@ -53,13 +52,31 @@ public final class Chasing {
         return player.getData(SorceryAttachments.CHASE);
     }
 
-    /** Both sides. The leap that may follow the hit that has just landed; empty when none may. */
+    /**
+     * Both sides. The leap that may follow the hit that has just landed; empty when none may. The
+     * client knows only the one without a movement key: which leap comes is decided on the server.
+     */
     static Optional<SpecialMove> next(PlayerPatch<?> patch) {
         if (SpecialMoves.styleInHand(patch).filter(ChaseRules::chases).isEmpty()) {
             return Optional.empty();
         }
         return patch.getOriginal() instanceof ServerPlayer player ? Optional.ofNullable(of(player).next())
             : patch.getOriginal().getData(SorceryAttachments.CLIENT_CHASE_NEXT);
+    }
+
+    /**
+     * Server. The same with this movement key held. Where the way round the enemy is not free, or
+     * the enemy is not the size it is drawn for, the leap without a key comes in its place.
+     */
+    static Optional<SpecialMove> next(ServerPlayerPatch patch, ChaseRules.Held held) {
+        Optional<SpecialMove> fits = next(patch);
+        if (fits.isEmpty() || !SorceryConfig.chaseSteered()) {
+            return fits;
+        }
+        SpecialMove wanted = of(patch.getOriginal()).next(held);
+        boolean blocked = wanted == SpecialMove.CHASE_ROUND
+            && !SpecialPaths.mayGoRound(patch.getOriginal(), held == ChaseRules.Held.LEFT);
+        return blocked ? fits : Optional.ofNullable(wanted);
     }
 
     // =====================================================================
@@ -119,10 +136,10 @@ public final class Chasing {
     }
 
     /** Server. The leap that is running has hit somebody. */
-    static void leapLanded(ServerPlayer player, SpecialMove leap) {
+    static void leapLanded(ServerPlayer player, ResourceLocation clip) {
         ChaseState chase = of(player);
         chase.leapLanded(now(player), SorceryConfig.chaseLimits());
-        chase.openInClip = SorcerySpecials.of(leap).registryName().toString();
+        chase.openInClip = clip.toString();
         tellClient(player, chase);
     }
 

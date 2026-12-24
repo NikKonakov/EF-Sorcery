@@ -38,6 +38,10 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
         AFTER_COMBO("after_combo"),
         AFTER_SPRINT("after_sprint"),
         AFTER_AIR("after_air"),
+        /** Right after a hit of the ground combo has landed, with this movement key held. */
+        COMBO_AND_SIDE("combo_and_side"),
+        COMBO_AND_BACK("combo_and_back"),
+        COMBO_AND_SNEAK("combo_and_sneak"),
         /** On the floor, and no hit has landed just now. */
         NO_HIT("no_hit"),
         /** Nothing has to be said about it. */
