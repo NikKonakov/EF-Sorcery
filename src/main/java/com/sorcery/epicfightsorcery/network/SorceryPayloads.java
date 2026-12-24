@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.Chasing;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.stance.StanceSync;
 import com.sorcery.epicfightsorcery.testui.TestUi;
 import net.minecraft.world.entity.Entity;
@@ -34,7 +35,7 @@ public final class SorceryPayloads {
      * when a packet is added or its layout changes, and when an enum that a packet sends gains,
      * loses or reorders a value (enums travel as their place in the list).
      */
-    private static final String PROTOCOL_VERSION = "9";
+    private static final String PROTOCOL_VERSION = "10";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -47,6 +48,7 @@ public final class SorceryPayloads {
         StanceSync.registerPayloads(registrar);  // who is taking the battle-mode stance
         HitStop.registerPayloads(registrar);     // hold the picture of these two fighters
         Chasing.registerPayloads(registrar);     // which leap may follow the hit that has just landed
+        SpecialMoves.registerPayloads(registrar); // has this player's special hit, or was it blocked
         TestUi.registerPayloads(registrar);      // the rows of the test panel, in debug mode
         FightLog.registerPayloads(registrar);    // one line of the fight log, in debug mode
 

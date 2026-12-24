@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.cemoves.ParryTimer;
 import com.sorcery.epicfightsorcery.combat.CombatState;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.CleanSeries;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.hint.LastWordsState;
@@ -181,6 +182,14 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<SpecialCast>> SPECIAL_CAST =
         REGISTRY.register("special_cast", () -> AttachmentType.builder(() -> SpecialCast.none()).build());
+
+    /**
+     * {@code epicfight_sorcery:special_outcome}: on both sides, what a player's special has come to so far:
+     * how long he stands open after it depends on that ({@code special/SpecialTiming}). Unsaved; the server
+     * tells the clients.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<BlowOutcome>> SPECIAL_OUTCOME =
+        REGISTRY.register("special_outcome", () -> AttachmentType.builder(() -> BlowOutcome.MISSED).build());
 
     /**
      * {@code epicfight_sorcery:chase}: on the server, Mahito's chase: how many leaps it has had and

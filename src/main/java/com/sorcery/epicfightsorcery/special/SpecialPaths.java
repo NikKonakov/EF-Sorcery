@@ -1,8 +1,10 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import javax.annotation.Nullable;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
@@ -50,7 +52,7 @@ public final class SpecialPaths {
      * @param standOff blocks between the player and the enemy's middle at that moment
      */
     public static MoveCoordSetter shortenedUpTo(float hitTime, float standOff) {
-        return fittedTo(hitTime, standOff, () -> 0.0F);
+        return way(null, hitTime, standOff, () -> 0.0F, false);
     }
 
     /**
@@ -61,25 +63,76 @@ public final class SpecialPaths {
      * @param most asked while the move plays, because it is a config value
      */
     public static MoveCoordSetter fittedTo(float hitTime, float standOff, Supplier<Float> most) {
+        return way(null, hitTime, standOff, most, false);
+    }
+
+    /**
+     * How far a move out of a sprint carries him: the way up to {@code until} is made longer or shorter so that
+     * it is {@code blocks} long. What comes after it stays as drawn.
+     *
+     * @param until  seconds in the clip at which the attack is over
+     * @param blocks asked while the move plays, because it is a config value
+     */
+    public record Dash(float until, Supplier<Float> blocks) {
+
+        /** The clip's own way with the new length. */
+        private void stretch(TransformSheet path) {
+            float drawn = -path.getInterpolatedTranslation(until).z;
+            if (!(drawn > 0.0F)) {
+                return;
+            }
+            float longer = blocks.get() - drawn;
+            for (Keyframe key : path.getKeyframes()) {
+                Vec3f at = key.transform().translation();
+                at.z = key.time() <= until ? at.z * (blocks.get() / drawn) : at.z - longer;
+            }
+        }
+    }
+
+    /** A dash that runs through whoever stands in the way. */
+    public static MoveCoordSetter dashes(Dash dash) {
         return (self, patch, sheet) -> {
             TransformSheet path = self.getCoord().copyAll();
             if (!self.isLinkAnimation()) {
+                dash.stretch(path);
+            }
+            sheet.readFrom(path);
+        };
+    }
+
+    /**
+     * A dash that stops at the first one in the way, as {@link #shortenedUpTo} does.
+     *
+     * @param staysThere true = with somebody in the way he does not move on after the hit either
+     */
+    public static MoveCoordSetter dashesUpTo(Dash dash, float hitTime, float standOff, boolean staysThere) {
+        return way(dash, hitTime, standOff, () -> 0.0F, staysThere);
+    }
+
+    private static MoveCoordSetter way(@Nullable Dash dash, float hitTime, float standOff, Supplier<Float> most, boolean staysThere) {
+        return (self, patch, sheet) -> {
+            TransformSheet path = self.getCoord().copyAll();
+            if (!self.isLinkAnimation()) {
+                if (dash != null) {
+                    dash.stretch(path);
+                }
                 // In a loaded clip "forward" is minus z.
                 float way = -path.getInterpolatedTranslation(hitTime).z;
                 Vec3 start = patch.getAnimator().getVariables()
                     .getOrDefault(ActionAnimation.BEGINNING_LOCATION, self.getRealAnimation());
                 float further = most.get();
                 Vec3 from = start == null ? patch.getOriginal().position() : start;
-                float share = SpecialRules.shareOfTheWay((float) distanceToFirst(patch.getOriginal(), from, patch.getYRot(),
-                    way + standOff, other -> true), way, standOff);
+                double distance = distanceToFirst(patch.getOriginal(), from, patch.getYRot(), way + standOff, other -> true);
+                float share = SpecialRules.shareOfTheWay((float) distance, way, standOff);
                 float extra = share < 1.0F || !(further > 0.0F) ? 0.0F : SpecialRules.extraWay((float) distanceToFirst(patch.getOriginal(), from,
                     patch.getYRot(), way + standOff + further, other -> isWorthAChase(patch, other)), way, standOff, further);
-                if (share < 1.0F || extra > 0.0F) {
+                boolean stays = staysThere && !Double.isInfinite(distance);
+                if (share < 1.0F || extra > 0.0F || stays) {
                     for (Keyframe key : path.getKeyframes()) {
                         Vec3f at = key.transform().translation();
                         // The extra way is spread evenly up to the hit; what comes after the hit keeps its shape.
                         at.z = key.time() <= hitTime ? at.z * share - extra * key.time() / hitTime
-                            : at.z + way * (1.0F - share) - extra;
+                            : stays ? -way * share : at.z + way * (1.0F - share) - extra;
                     }
                 }
             }
@@ -140,6 +193,18 @@ public final class SpecialPaths {
                     move.x = 0.0F;
                     move.z = 0.0F;
                 }
+            }
+            return move;
+        };
+    }
+
+    /** The same, and whoever blocks the move stops it: from then on he does not slide any further. */
+    public static MoveCoordGetter stopsAtABlock(MoveCoordGetter way) {
+        return (self, patch, sheet, prevElapsedTime, elapsedTime) -> {
+            Vec3f move = way.get(self, patch, sheet, prevElapsedTime, elapsedTime);
+            if (SpecialTiming.outcomeOf(patch) == BlowOutcome.BLOCKED) {
+                move.x = 0.0F;
+                move.z = 0.0F;
             }
             return move;
         };

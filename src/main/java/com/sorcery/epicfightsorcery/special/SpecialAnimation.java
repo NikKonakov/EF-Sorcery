@@ -1,5 +1,8 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.fist.PhaseClock;
+import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import java.util.List;
 import java.util.Set;
@@ -8,9 +11,12 @@ import net.minecraft.world.entity.Entity;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
+import yesman.epicfight.api.animation.property.AnimationProperty.PlaybackSpeedModifier;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.EntityState;
+import yesman.epicfight.api.animation.types.EntityState.StateFactor;
+import yesman.epicfight.api.utils.datastructure.ParameterizedHashMap;
 import yesman.epicfight.api.utils.math.ValueModifier;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.gameasset.Armatures;
@@ -30,15 +36,14 @@ import yesman.epicfight.world.damagesource.StunType;
  *       {@link SpecialMoves}, not by Epic Fight's stun.</li>
  *   <li>Its {@link Aim} says who is hit: whoever the limb touches, as in every attack, or for a
  *       slam whoever stands near the spot.</li>
- *   <li>It plays at one speed whatever the attack speed is, because the enemy's clip and the
- *       moments of the drawing belong together.</li>
- *   <li>No other skill starts before the next punch may: a dodge out of the middle of a dropkick
- *       would leave the player in the air. The exception is a leap of Mahito's chase that has landed:
- *       from its own moment on the next leap, or any other skill, may follow.</li>
+ *   <li>It runs on a {@link PhaseClock}: wind-up, attack and endlag last as long as the config says, and the
+ *       endlag depends on what the blow has come to. Attack speed changes none of that.</li>
+ *   <li>Nothing else starts before the endlag is over: a dodge out of the middle of a dropkick would leave
+ *       the player in the air. After a hit he is soon free and can break the struck pose off.</li>
  *   <li>It also hurts an enemy who lies on the ground. Epic Fight's tag for that is "finisher".</li>
  * </ul>
  */
-public class SpecialAnimation extends AttackAnimation {
+public class SpecialAnimation extends AttackAnimation implements PhasedClip {
 
     /** Finds and hits the targets in place of the clip's limbs. Runs on the server in every tick of the hit window. */
     @FunctionalInterface
@@ -46,27 +51,27 @@ public class SpecialAnimation extends AttackAnimation {
         void strike(ServerPlayerPatch player, SpecialAnimation clip, Phase phase);
     }
 
+    private final SpecialTiming timing;
     private final List<SpecialHit> hits;
     @Nullable
     private final Aim aim;
 
     /**
+     * @param timing where wind-up, attack and struck pose lie in the clip
      * @param hits   what each phase is, in order
      * @param aim    null = whoever the limb touches
+     * @param phases the strikes; the last one's {@code recovery} is {@link SpecialTiming#opens}
      */
-    public SpecialAnimation(float blend, AnimationAccessor<? extends SpecialAnimation> accessor, List<SpecialHit> hits,
-                            @Nullable Aim aim, Phase... phases) {
-        this(blend, accessor, hits, aim, Float.MAX_VALUE, phases);
+    public SpecialAnimation(float blend, AnimationAccessor<? extends SpecialAnimation> accessor, SpecialTiming timing,
+                            List<SpecialHit> hits, @Nullable Aim aim, Phase... phases) {
+        this(blend, accessor, timing, hits, aim, null, phases);
     }
 
-    /**
-     * @param landedFrom seconds in the clip from which skills are open again when the blow has landed,
-     *                   before the next punch may come: a leap of Mahito's chase leads into the next
-     *                   one. {@code Float.MAX_VALUE} = never earlier than the next punch
-     */
-    public SpecialAnimation(float blend, AnimationAccessor<? extends SpecialAnimation> accessor, List<SpecialHit> hits,
-                            @Nullable Aim aim, float landedFrom, Phase... phases) {
+    /** @param waits slows the clip down where it has to wait for something, for example for the floor; null = never */
+    public SpecialAnimation(float blend, AnimationAccessor<? extends SpecialAnimation> accessor, SpecialTiming timing,
+                            List<SpecialHit> hits, @Nullable Aim aim, @Nullable PlaybackSpeedModifier waits, Phase... phases) {
         super(blend, accessor, Armatures.BIPED, phases);
+        this.timing = timing;
         this.hits = hits;
         this.aim = aim;
         for (Phase phase : phases) {
@@ -74,19 +79,31 @@ public class SpecialAnimation extends AttackAnimation {
                 .addProperty(AttackPhaseProperty.SOURCE_TAG, Set.of(EpicFightDamageTypeTags.FINISHER))
                 .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
                 .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT_HARD.get());
-            // Epic Fight allows skills again as soon as the hit window closes.
-            float closedUntil = Math.min(landedFrom, phase.recovery);
-            this.stateSpectrumBlueprint.newTimePair(phase.contact, closedUntil).addState(EntityState.SKILL_EXECUTABLE, false);
-            if (closedUntil < phase.recovery) {
-                // Two spans must not overlap with different answers: Epic Fight takes them in no fixed order.
-                this.stateSpectrumBlueprint.newConditionalTimePair(patch -> patch.isLastAttackSuccess() ? 1 : 0, closedUntil, phase.recovery)
-                    .addConditionalState(0, EntityState.SKILL_EXECUTABLE, false)
-                    .addConditionalState(1, EntityState.SKILL_EXECUTABLE, true);
-            }
         }
-        this.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, Animations.ReusableSources.CONSTANT_ONE);
+        // Epic Fight allows skills again as soon as the hit window closes. Here the endlag comes first.
+        for (Phase phase : phases) {
+            this.stateSpectrumBlueprint.newTimePair(phase.contact, phase.recovery).addState(EntityState.SKILL_EXECUTABLE, false);
+        }
+        this.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER,
+            waits == null ? Animations.ReusableSources.CONSTANT_ONE : waits);
         // Jump and fall are the game's, not the clip's: nobody is lifted by a drawing.
         this.addProperty(ActionAnimationProperty.MOVE_VERTICAL, false);
+        PhasedClip.hold(this, phases[0].antic, timing.stands(), timing.onHisFeet());
+    }
+
+    @Override
+    public PhaseClock clock(LivingEntityPatch<?> patch) {
+        return timing.clock(patch);
+    }
+
+    @Override
+    public ParameterizedHashMap<StateFactor<?>> getStatesMap(LivingEntityPatch<?> patch, float time) {
+        return super.getStatesMap(patch, clock(patch).askedAt(time, timing.opens()));
+    }
+
+    @Override
+    public <T> T getState(StateFactor<T> factor, LivingEntityPatch<?> patch, float time) {
+        return super.getState(factor, patch, clock(patch).askedAt(time, timing.opens()));
     }
 
     /** Which blow this phase is. */
@@ -126,10 +143,21 @@ public class SpecialAnimation extends AttackAnimation {
             super.hurtCollidingEntities(patch, prevElapsedTime, elapsedTime, prevState, state, phase));
     }
 
-    /** The damage of the blow, asked for each target. */
+    /**
+     * The damage of the blow and what it does to a block, asked for each target. Epic Fight's guard, and CE
+     * Guard with it, takes the "impact" of a blow as the price of blocking it; a blow with the tag "guard
+     * puncture" it does not stop at all.
+     */
     @Override
     public EpicFightDamageSource getEpicFightDamageSource(LivingEntityPatch<?> patch, Entity target, Phase phase) {
-        return super.getEpicFightDamageSource(patch, target, phase)
+        EpicFightDamageSource source = super.getEpicFightDamageSource(patch, target, phase)
             .attachDamageModifier(ValueModifier.multiplier(SpecialMoves.damageOfBlow()));
+        // The wave of a slam is a blow of its own, in the same phase.
+        SpecialHit hit = SpecialMoves.hitOfBlow().orElse(hitOf(phase));
+        source.attachImpactModifier(ValueModifier.multiplier(SorceryConfig.specialBlockDamage(hit)));
+        if (SorceryConfig.specialBreaksBlock(hit)) {
+            source.addRuntimeTag(EpicFightDamageTypeTags.GUARD_PUNCTURE);
+        }
+        return source;
     }
 }

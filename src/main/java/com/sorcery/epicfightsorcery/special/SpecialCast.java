@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -35,8 +36,10 @@ public final class SpecialCast {
     /** Null only before a player's first special. */
     @Nullable final SpecialMove move;
     Part part;
-    /** Somebody was hit in this part, blocked hits count. */
+    /** Somebody was met in this part, whether he took the blow or blocked it. */
     boolean touched;
+    /** Who has blocked this part's blow, with a guard or a shield. */
+    final List<LivingEntity> blockers = new ArrayList<>();
     /** The one enemy this move is about: whom the slide touched, or who is held. */
     @Nullable LivingEntity target;
     /** Guard Crash: who is in front of the forearms and goes along. */
@@ -51,8 +54,13 @@ public final class SpecialCast {
     /** The highest point of a jump or fall during the move. */
     double highest;
 
+    /** Mahito's leap out of a run: the same drawing, but it carries him as far as a dash. */
+    boolean outOfARun;
+
     /** How often it took health. A leap of the chase with none has missed; the test panel shows it too. */
     int hits;
+    /** {@link #hits} when this part began. */
+    private int hitsBefore;
     /** For the test panel only. */
     float damage;
 
@@ -70,5 +78,12 @@ public final class SpecialCast {
     void next(Part next) {
         part = next;
         touched = false;
+        blockers.clear();
+        hitsBefore = hits;
+    }
+
+    /** What the part that is playing has come to. */
+    BlowOutcome outcome() {
+        return hits > hitsBefore ? BlowOutcome.HIT : blockers.isEmpty() ? BlowOutcome.MISSED : BlowOutcome.BLOCKED;
     }
 }

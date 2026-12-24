@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.special;
 
 /**
- * Every blow a special move can land, with what it does. Damage and push are config values
+ * Every blow a special move can land, with what it does. Damage, push and what it does to a block are config values
  * (section {@code special}, one part for each blow here, {@code config/SorceryConfig}); the
  * numbers below are their defaults, all of them calculated first guesses.
  * <p>
@@ -16,25 +16,25 @@ package com.sorcery.epicfightsorcery.special;
 public enum SpecialHit {
     /** Return Blow, the punch right out of the block. The target is held for the second one. */
     RETURN_FIRST("returnFirst", 1.5, 0.0, 0.5F),
-    RETURN_SECOND("returnSecond", 1.0, 1.5, 0.8F),
+    RETURN_SECOND("returnSecond", 1.0, 1.5, 0.8F, 1.5),
     /**
      * Guard Crash, the crossed forearms: one collision. The target is carried in front of them for a
      * few steps; the push is how far he then flies ({@link Ramming}).
      */
-    CRASH_RAM("crashRam", 2.0, 3.5, 1.2F),
-    FINAL_BLOW("finalBlow", 3.0, 3.0, 1.0F),
+    CRASH_RAM("crashRam", 2.0, 3.5, 1.2F, 1.5),
+    FINAL_BLOW("finalBlow", 3.0, 3.0, 1.0F, SpecialHit.BREAKS),
     /** The slide's sole at the shin: hardly any damage, the target bends forward over the feet. */
     SLIDE_TOUCH("slideTouch", 0.4, 0.4, 0.8F),
     SLIDE_KICK("slideKick", 1.8, 4.5, SpecialHit.KNOCKDOWN),
     /** The lifted enemy meets the floor. He is down already: his own clip lays him there. */
-    LIFT_SLAM("liftSlam", 3.0, 0.0, 0.0F),
+    LIFT_SLAM("liftSlam", 3.0, 0.0, 0.0F, SpecialHit.BREAKS),
     /** Both fists on the floor, when nobody could be lifted. */
-    SMASH("smash", 2.5, 0.0, SpecialHit.KNOCKDOWN),
+    SMASH("smash", 2.5, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** The shock wave of the slam and of the smash. */
-    SLAM_WAVE("slamWave", 1.0, 1.5, 0.5F),
-    DROPKICK("dropkick", 2.0, 6.0, SpecialHit.KNOCKDOWN),
+    SLAM_WAVE("slamWave", 1.0, 1.5, 0.5F, 2.0),
+    DROPKICK("dropkick", 2.0, 6.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Grows with the fall, see {@link SpecialRules#elbowDamage}. */
-    ELBOW_DROP("elbowDrop", 2.0, 0.0, SpecialHit.KNOCKDOWN),
+    ELBOW_DROP("elbowDrop", 2.0, 0.0, SpecialHit.KNOCKDOWN, 2.0),
     ELBOW_WAVE("elbowWave", 0.75, 1.5, 0.5F),
     /**
      * The three kicks of Mahito's chase. Each one is weak: three of them do about as much as one slam
@@ -50,16 +50,25 @@ public enum SpecialHit {
     /** As long as Epic Fight's long stagger, which most of the chase's targets play. */
     private static final float STAGGER_SECONDS = 0.83F;
 
+    /** In place of a multiplier: a guard does not stop this blow. */
+    private static final double BREAKS = -1.0;
+
     private final String key;
     private final double defaultDamage;
     private final double defaultPush;
     private final float stunSeconds;
+    private final double blockDamage;
 
     SpecialHit(String key, double defaultDamage, double defaultPush, float stunSeconds) {
+        this(key, defaultDamage, defaultPush, stunSeconds, 1.0);
+    }
+
+    SpecialHit(String key, double defaultDamage, double defaultPush, float stunSeconds, double blockDamage) {
         this.key = key;
         this.defaultDamage = defaultDamage;
         this.defaultPush = defaultPush;
         this.stunSeconds = stunSeconds;
+        this.blockDamage = blockDamage;
     }
 
     /** The name of its part of the config: {@code special.<key>.damage} and {@code special.<key>.pushBlocks}. */
@@ -73,6 +82,16 @@ public enum SpecialHit {
 
     public double defaultPush() {
         return defaultPush;
+    }
+
+    /** {@code special.<key>.blockDamage}: what blocking it costs, as a multiplier of what blocking a punch costs. */
+    public double defaultBlockDamage() {
+        return breaksBlockByDefault() ? 1.0 : blockDamage;
+    }
+
+    /** {@code special.<key>.breaksBlock}: a raised guard does not stop it. */
+    public boolean breaksBlockByDefault() {
+        return blockDamage == BREAKS;
     }
 
     /** Seconds the target can do nothing; 0 for a blow with no stun of its own. Not asked for a knockdown. */

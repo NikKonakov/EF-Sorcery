@@ -1,0 +1,81 @@
+package com.sorcery.epicfightsorcery.special;
+
+import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
+
+/**
+ * How long the phases of the special moves last (the author's request of 2026-12-24): one part of the config
+ * section {@code special.phases} for each row here, with these defaults. They are first guesses from the
+ * proposal he took as a start; he picks the final numbers while he plays.
+ * <p>
+ * The three leaps after a hit share one row: they are three pictures of one step in Mahito's chase.
+ * <p>
+ * Plain Java without a Minecraft import.
+ */
+public enum SpecialPhases {
+    RETURN_BLOW("returnBlow", new Lengths(0.60F, 0.50F, 0.30F, 0.50F, 0.80F)),
+    GUARD_CRASH("guardCrash", new Lengths(0.80F, 0.60F, 0.30F, 0.60F, 0.90F), 1.75F),
+    FINAL_BLOW("finalBlow", new Lengths(1.00F, 0.15F, 0.40F, 0.40F, 1.10F)),
+    SLIDE("slide", new Lengths(0.80F, 0.50F, 0.25F, 0.80F, 0.80F), 1.5F),
+    /**
+     * Grab and slam, or both fists. Its wind-up and its attack are not settings: they are two clips, and the
+     * enemy's own clip runs beside the second. The blow on the ground that replaces it gets them.
+     */
+    LIFT_SLAM("liftSlam", new Lengths(0.0F, 0.0F, 0.50F, 0.50F, 1.10F)),
+    DROPKICK("dropkick", new Lengths(1.00F, 0.50F, 0.50F, 0.50F, 1.20F), 1.5F),
+    /** The wind-up is that of a drop from a low hop; from higher up he waits for the floor. */
+    ELBOW_DROP("elbowDrop", new Lengths(0.65F, 0.10F, 0.35F, 0.60F, 0.90F)),
+    CHASE_START("chaseStart", new Lengths(0.80F, 0.20F, 0.30F, 0.60F, 0.90F), 1.75F),
+    CHASE_LEAP("chaseLeap", new Lengths(0.35F, 0.15F, 0.20F, 0.70F, 0.90F));
+
+    private final String key;
+    private final Lengths defaults;
+    private final float dashTimes;
+
+    SpecialPhases(String key, Lengths defaults) {
+        this(key, defaults, 0.0F);
+    }
+
+    SpecialPhases(String key, Lengths defaults, float dashTimes) {
+        this.key = key;
+        this.defaults = defaults;
+        this.dashTimes = dashTimes;
+    }
+
+    /** The name of its part of the config: {@code special.phases.<key>}. */
+    public String key() {
+        return key;
+    }
+
+    public Lengths defaults() {
+        return defaults;
+    }
+
+    /** False for a move whose clips fix how its first two phases run. */
+    public boolean hasOwnStart() {
+        return defaults.windUp() > 0.0F;
+    }
+
+    /** True for a move out of a sprint that covers ground ({@code dashTimes} in the config). */
+    public boolean isDash() {
+        return dashTimes > 0.0F;
+    }
+
+    /** How many times as far as an ordinary attack out of a sprint it carries him. */
+    public float defaultDashTimes() {
+        return dashTimes;
+    }
+
+    public static SpecialPhases of(SpecialMove move) {
+        return switch (move) {
+            case RETURN_BLOW -> RETURN_BLOW;
+            case GUARD_CRASH -> GUARD_CRASH;
+            case FINAL_BLOW -> FINAL_BLOW;
+            case SLIDE -> SLIDE;
+            case LIFT_SLAM -> LIFT_SLAM;
+            case DROPKICK -> DROPKICK;
+            case ELBOW_DROP -> ELBOW_DROP;
+            case CHASE_START -> CHASE_START;
+            case CHASE_FORWARD, CHASE_UP, CHASE_DOWN -> CHASE_LEAP;
+        };
+    }
+}

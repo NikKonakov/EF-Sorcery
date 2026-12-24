@@ -6,11 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
 import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 /** The rules of the special moves, one rule per test. Plain arithmetic, no Minecraft needed. */
@@ -140,20 +143,29 @@ class SpecialRulesTest {
     @Test
     void aSpecialIsNotAWayToDealMuchMoreDamageThanPunching() {
         double plain = 4.0 / (0.260 + 0.255 + 0.240 + 0.383);
-        assertAtMost(plain, 1.47, SpecialHit.RETURN_FIRST, SpecialHit.RETURN_SECOND);
-        assertAtMost(plain, 0.80, SpecialHit.CRASH_RAM);
+        assertAtMost(plain, secondsOfAHit(SpecialPhases.RETURN_BLOW), SpecialHit.RETURN_FIRST, SpecialHit.RETURN_SECOND);
+        assertAtMost(plain, secondsOfAHit(SpecialPhases.GUARD_CRASH), SpecialHit.CRASH_RAM);
         double stepIn = 4.0 / (0.230 + 0.203 + 0.223 + 0.350) * 1.15;
-        assertAtMost(stepIn, 1.76, SpecialHit.FINAL_BLOW);
-        assertAtMost(stepIn, 0.25 + 0.90, SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
+        assertAtMost(stepIn, secondsOfAHit(SpecialPhases.FINAL_BLOW), SpecialHit.FINAL_BLOW);
+        // The slide touches as soon as its window opens; the kick needs 0.49 seconds.
+        SpecialPhases slide = SpecialPhases.SLIDE;
+        assertAtMost(stepIn, slide.defaults().windUp() + 0.49 + slide.defaults().endlagHit(), SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
         // Todo punches slowly, and his specials take the longest: up to 1.6 times his punching.
         double braced = 4.0 / (0.440 + 0.357 + 0.400 + 0.750) * 0.85 * 1.6;
-        assertAtMost(braced, 1.70, SpecialHit.LIFT_SLAM);
-        assertAtMost(braced, 1.70, SpecialHit.SMASH);
-        assertAtMost(braced, 1.20, SpecialHit.DROPKICK);
-        assertAtMost(braced, 0.90, SpecialHit.ELBOW_DROP);
+        // The grab, 0.28 seconds, and the way down, 0.74, are two clips.
+        double slam = 0.28 + 0.74 + SpecialPhases.LIFT_SLAM.defaults().endlagHit();
+        assertAtMost(braced, slam, SpecialHit.LIFT_SLAM);
+        assertAtMost(braced, slam, SpecialHit.SMASH);
+        assertAtMost(braced, secondsOfAHit(SpecialPhases.DROPKICK), SpecialHit.DROPKICK);
+        assertAtMost(braced, secondsOfAHit(SpecialPhases.ELBOW_DROP), SpecialHit.ELBOW_DROP);
         // Mahito: from the press out of a combo hit to the moment the next leap may follow, all three.
         double folding = 4.0 / (0.250 + 0.367 + 0.260 + 0.583);
-        assertAtMost(folding, 3 * 0.10 + 0.55 + 0.60 + 0.70, SpecialHit.CHASE_FORWARD, SpecialHit.CHASE_UP, SpecialHit.CHASE_DOWN);
+        assertAtMost(folding, 3 * secondsOfAHit(SpecialPhases.CHASE_LEAP), SpecialHit.CHASE_FORWARD, SpecialHit.CHASE_UP, SpecialHit.CHASE_DOWN);
+    }
+
+    /** From the press to the moment he is free after a hit, with the config's defaults. */
+    private static double secondsOfAHit(SpecialPhases phases) {
+        return phases.defaults().windUp() + phases.defaults().attack() + phases.defaults().endlagHit();
     }
 
     private static void assertAtMost(double punchesPerSecond, double seconds, SpecialHit... hits) {
@@ -181,5 +193,34 @@ class SpecialRulesTest {
         assertFalse(SpecialHit.FINAL_BLOW.staggers());
         assertTrue(SpecialHit.CHASE_UP.lift() > 0.0F);
         assertEquals(0.0F, SpecialHit.CHASE_FORWARD.lift(), CLOSE);
+    }
+
+    /** The author's rule of Dec 24: whoever fails stands open longer than whoever hits. */
+    @Test
+    void aMissAndABlockCostMoreTimeThanAHit() {
+        Set<String> keys = new HashSet<>();
+        for (SpecialPhases phases : SpecialPhases.values()) {
+            assertTrue(keys.add(phases.key()), phases.key());
+            Lengths lengths = phases.defaults();
+            assertTrue(lengths.endlagHit() <= lengths.endlagBlock() && lengths.endlagBlock() <= lengths.endlagMiss()
+                && lengths.endlagHit() < lengths.endlagMiss(), phases.key());
+            // A special dash goes one and a half times to twice as far as an ordinary one.
+            assertTrue(!phases.isDash() || phases.defaultDashTimes() >= 1.5F && phases.defaultDashTimes() <= 2.0F, phases.key());
+        }
+        // Every move out of a run is a dash.
+        for (FightingStyle style : FightingStyle.values()) {
+            assertTrue(SpecialRules.pick(style, Situation.RUNNING).map(SpecialPhases::of).filter(SpecialPhases::isDash).isPresent(), style.id());
+        }
+    }
+
+    @Test
+    void onlyTheHeaviestBlowsGoThroughABlock() {
+        assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.LIFT_SLAM, SpecialHit.SMASH, SpecialHit.DROPKICK),
+            Arrays.stream(SpecialHit.values()).filter(SpecialHit::breaksBlockByDefault).collect(Collectors.toCollection(() -> EnumSet.noneOf(SpecialHit.class))));
+        for (SpecialHit hit : SpecialHit.values()) {
+            assertTrue(hit.defaultBlockDamage() >= 1.0, hit.key());
+        }
+        assertEquals(1.5, SpecialHit.CRASH_RAM.defaultBlockDamage());
+        assertEquals(2.0, SpecialHit.ELBOW_DROP.defaultBlockDamage());
     }
 }

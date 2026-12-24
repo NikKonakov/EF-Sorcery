@@ -50,12 +50,23 @@ public final class StruckPose {
     @FunctionalInterface
     public interface Length {
         /**
+         * @param patch  who stands there
          * @param stands seconds in the clip at which he stops
          * @param next   seconds in the clip, as drawn, from which something else may follow
          * @param speed  how fast the clip runs
          * @return real seconds; 0 = he does not stop
          */
-        float seconds(float stands, float next, float speed);
+        float seconds(LivingEntityPatch<?> patch, float stands, float next, float speed);
+
+        /** The moment "next" for this fighter now: a special keeps whoever has missed longer ({@link PhasedClip}). */
+        default float next(LivingEntityPatch<?> patch, float next) {
+            return next;
+        }
+
+        /** False for a pose in which he sits or lies: then his feet stay where they are drawn. */
+        default boolean onHisFeet() {
+            return true;
+        }
     }
 
     private final StaticAnimation clip;
@@ -117,9 +128,10 @@ public final class StruckPose {
         return this.stands;
     }
 
-    private StruckPoseRules rules(float speed) {
-        return new StruckPoseRules(this.stands, StruckPoseRules.freeAt(this.stands, this.next), this.clip.getTotalTime(),
-            this.length.seconds(this.stands, this.next, speed), speed);
+    private StruckPoseRules rules(LivingEntityPatch<?> patch, float speed) {
+        float next = this.length.next(patch, this.next);
+        return new StruckPoseRules(this.stands, StruckPoseRules.freeAt(this.stands, next), this.clip.getTotalTime(),
+            this.length.seconds(patch, this.stands, next, speed), speed);
     }
 
     /** Both sides, every tick of the clip: Epic Fight has moved the clock, here it may stand. */
@@ -128,7 +140,7 @@ public final class StruckPose {
         if (playing.isLinkAnimation()) {
             return Pair.of(before, after);
         }
-        StruckPoseRules rules = rules(speed);
+        StruckPoseRules rules = rules(patch, speed);
         boolean inTheAir = !patch.getOriginal().onGround() && !patch.getOriginal().isPassenger();
         if (rules.isStandingFree(before) && hasSomethingElseToDo(patch, inTheAir, rules.hasSettled(before))) {
             return Pair.of(before, this.clip.getTotalTime() + TICK);
@@ -175,8 +187,10 @@ public final class StruckPose {
         if (playing.isLinkAnimation() || time <= this.stands) {
             return;
         }
-        StruckPoseRules rules = rules(this.clip.getPlaySpeed(patch, playing));
-        FeetOnTheFloor.plant(body, patch.getArmature(), rules.footing(time));
+        StruckPoseRules rules = rules(patch, this.clip.getPlaySpeed(patch, playing));
+        if (this.length.onHisFeet()) {
+            FeetOnTheFloor.plant(body, patch.getArmature(), rules.footing(time));
+        }
         // The way Epic Fight itself bends the chest when the player looks up or down, and on top of that.
         body.orElseEmpty("Chest").frontResult(JointTransform.rotation(QuaternionUtils.XP.rotationDegrees(-rules.lean(time))),
             OpenMatrix4f::mulAsOriginInverse);
@@ -206,6 +220,6 @@ public final class StruckPose {
         if (playing.isEnd() || !(playing.getAnimation().get() instanceof StaticAnimation clip)) {
             return false;
         }
-        return of(clip).map(pose -> question.test(pose.rules(clip.getPlaySpeed(patch, clip)), playing.getElapsedTime())).orElse(false);
+        return of(clip).map(pose -> question.test(pose.rules(patch, clip.getPlaySpeed(patch, clip)), playing.getElapsedTime())).orElse(false);
     }
 }

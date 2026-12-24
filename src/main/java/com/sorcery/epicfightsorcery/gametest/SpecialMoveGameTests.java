@@ -2,6 +2,8 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
+import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
@@ -9,20 +11,28 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.fist.BlowOutcome;
+import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.MissAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.DoubleConsumer;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -32,6 +42,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -40,14 +51,20 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
+import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.api.event.EpicFightEventHooks;
+import yesman.epicfight.api.event.IdentifierProvider;
+import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.skill.SkillContainer;
 import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 /**
  * GameTests of the special moves ({@code special/SpecialMoves}). They run in the real dedicated
@@ -63,8 +80,8 @@ public final class SpecialMoveGameTests {
     private SpecialMoveGameTests() {
     }
 
-    /** No move with its second clip is longer than this. */
-    private static final int MORE_TICKS_THAN_ANY_MOVE = 60;
+    /** No move with its second clip and the endlag after a miss is longer than this. */
+    static final int MORE_TICKS_THAN_ANY_MOVE = 100;
 
     /**
      * Where the moves are tried: near the middle of the world, because Epic Fight's hit boxes are
@@ -486,6 +503,167 @@ public final class SpecialMoveGameTests {
         // Eight blocks add 2.0 to the damage of 2.0, which is also the most.
         float plain = 3.75F * SorceryConfig.styleModifiers(FightingStyle.BRACED).fistDamage() * 2.0F;
         helper.assertTrue(lost > plain * 1.4F, "after a fall of 8 blocks it took " + lost + ", a drop without a fall takes about " + plain);
+        helper.succeed();
+    }
+
+    // =====================================================================
+    // The phases and the block
+    // =====================================================================
+
+    /** The server's clock, seconds of one tick. */
+    private static final float TICK = 0.05F;
+    /** The author's rule of Dec 24: every attack freezes in its struck pose for half a second at least. */
+    private static final float SHORTEST_POSE = 0.5F;
+
+    /** Plays a special once and names what is wrong with its ending. */
+    private static String faultsOfTheEnding(ServerPlayerPatch patch, SpecialMove move, BlowOutcome expected) {
+        int[] stood = {0};
+        int[] endlag = {0};
+        boolean[] freeInThePose = {false};
+        boolean[] over = {false};
+        SpecialAnimation[] struck = {null};
+        float[] named = {0.0F};
+        String[] ending = {""};
+        ServerPlayer player = patch.getOriginal();
+        play(patch, move, time -> {
+            if (over[0] || !(patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof PhasedClip clip)) {
+                return;
+            }
+            if (clip instanceof SpecialAnimation special && special != struck[0]) {
+                // The kick after a slide and the slam after the grab are the blow that counts.
+                struck[0] = special;
+                stood[0] = 0;
+                endlag[0] = 0;
+            }
+            AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+            ending[0] = playing.getRealAnimation().registryName().getPath();
+            named[0] = clip.clock(patch).endlag();
+            float moved = playing.getElapsedTime() - playing.getPrevElapsedTime();
+            boolean stands = moved > 0.0F && moved < 0.0005F;
+            boolean attackIsOver = clip instanceof MissAnimation || time >= struck[0].phases[struck[0].phases.length - 1].contact;
+            EntityState state = patch.getEntityState();
+            boolean free = state.canBasicAttack() || state.canUseSkill();
+            stood[0] += stands ? 1 : 0;
+            endlag[0] += attackIsOver && !free ? 1 : 0;
+            freeInThePose[0] |= stands && state.canBasicAttack() && state.canUseSkill();
+            // On the way back after a hit he is no longer asked: he could have gone on before.
+            over[0] = attackIsOver && free && !stands;
+        });
+        List<String> faults = new ArrayList<>();
+        BlowOutcome outcome = player.getData(SorceryAttachments.SPECIAL_OUTCOME);
+        if (outcome != expected) {
+            faults.add("came to " + outcome);
+        }
+        if (stood[0] * TICK < SHORTEST_POSE - 0.001F) {
+            faults.add("stood for " + stood[0] * TICK + " s");
+        }
+        if (Math.abs(endlag[0] * TICK - named[0]) > 2.0F * TICK + 0.001F) {
+            faults.add("endlag " + endlag[0] * TICK + " s, not " + named[0]);
+        }
+        if (freeInThePose[0] != (expected == BlowOutcome.HIT)) {
+            faults.add("free in the pose: " + freeInThePose[0]);
+        }
+        return faults.isEmpty() ? "" : move + ", " + expected + ", " + ending[0] + ": " + String.join(", ", faults);
+    }
+
+    /**
+     * Whatever a special comes to, he is seen standing in the struck pose for half a second at least. After a
+     * miss or a block he can do nothing until the endlag of the config is over; after a hit he is free while he still stands.
+     */
+    @GameTest(template = "empty")
+    public static void everySpecialStandsForHalfASecondAndOnlyAHitFreesHimInThePose(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (SpecialMove move : SpecialMove.values()) {
+            ServerPlayer player = sorcerer(helper, "sorcery_test_special_phases", styleOf(move));
+            ServerPlayerPatch patch = patchOf(helper, player);
+            String missed = faultsOfTheEnding(patch, move, BlowOutcome.MISSED);
+            Mob zombie = put(helper, EntityType.ZOMBIE, move == SpecialMove.LIFT_SLAM ? 1.4 : 0.8);
+            zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+            zombie.setHealth(200.0F);
+            String hit = faultsOfTheEnding(patch, move, BlowOutcome.HIT);
+            zombie.discard();
+            Mob blocker = put(helper, EntityType.ZOMBIE, 0.8);
+            blocksEverything(blocker);
+            // Whoever is lifted is not hit before he meets the floor, and a guard does not help him there.
+            String blocked = move == SpecialMove.LIFT_SLAM ? "" : faultsOfTheEnding(patch, move, BlowOutcome.BLOCKED);
+            blocker.discard();
+            DivergentFist.forgetAfterDeath(player);
+            player.setData(SorceryAttachments.CHASE, new ChaseState());
+            SorceryPlayers.get(player).reset();
+            wrong.addAll(Stream.of(missed, hit, blocked).filter(fault -> !fault.isEmpty()).toList());
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Answers every blow the way Epic Fight's guard does. No stand-in player can be hit for real. */
+    private static void blocksEverything(Mob mob) {
+        EpicFightCapabilities.getEntityPatch(mob, LivingEntityPatch.class).getEventListener()
+            .registerEvent(EpicFightEventHooks.Entity.TAKE_DAMAGE_INCOME, event -> {
+                event.cancel();
+                event.setResult(AttackResult.ResultType.BLOCKED);
+            }, IdentifierProvider.constant("epicfight_sorcery:test_blocker"));
+    }
+
+    /** Whoever blocks the slide stops it: he is not kicked, and Itadori sits in front of him. */
+    @GameTest(template = "empty")
+    public static void aBlockedSlideGivesNoKick(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_slide_blocked", FightingStyle.STEP_IN);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        Mob blocker = put(helper, EntityType.ZOMBIE, 0.8);
+        blocksEverything(blocker);
+        boolean[] kicked = {false};
+        play(patch, SpecialMove.SLIDE, time -> kicked[0] |= plays(patch, SorcerySpecials.SLIDE_KICK));
+        blocker.discard();
+        SorceryPlayers.get(player).reset();
+        BlowOutcome outcome = player.getData(SorceryAttachments.SPECIAL_OUTCOME);
+        helper.assertTrue(!kicked[0] && outcome == BlowOutcome.BLOCKED, "kicked " + kicked[0] + ", came to " + outcome);
+        helper.succeed();
+    }
+
+    private static FightingStyle styleOf(SpecialMove move) {
+        return move.isLeap() ? FightingStyle.FOLDING : Arrays.stream(FightingStyle.values())
+            .filter(style -> Arrays.stream(SpecialRules.Situation.values()).anyMatch(now -> SpecialRules.pick(style, now).filter(move::equals).isPresent()))
+            .findFirst().orElseThrow();
+    }
+
+    /** A block stops an ordinary special; it does not stop the heaviest. */
+    @GameTest(template = "empty")
+    public static void theHeaviestBlowsGoThroughABlock(GameTestHelper helper) {
+        ServerPlayer blocker = sorcerer(helper, "sorcery_test_blocker", FightingStyle.DIVERGENT);
+        ServerPlayerPatch guard = patchOf(helper, blocker);
+        SorceryData data = SorceryPlayers.get(blocker);
+        data.unlockCeStep(CeStep.CE_GUARD);
+        SorcererGuardSkill.settle(blocker);
+        blocker.getAbilities().invulnerable = false;
+        guard.toEpicFightMode(false);
+        guard.preTick();
+        ServerPlayer attacker = sorcerer(helper, "sorcery_test_block_breaker", FightingStyle.STEP_IN);
+        attacker.moveTo(FIELD.x, FIELD.y, FIELD.z + 1.2, 180.0F, 0.0F);
+        ServerPlayerPatch striker = patchOf(helper, attacker);
+        List<String> wrong = new ArrayList<>();
+        List<AnimationAccessor<SpecialAnimation>> clips = List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH, SorcerySpecials.FINAL_BLOW,
+            SorcerySpecials.SLIDE, SorcerySpecials.SMASH, SorcerySpecials.DROPKICK, SorcerySpecials.ELBOW_DROP, SorcerySpecials.CHASE_FORWARD);
+        for (AnimationAccessor<SpecialAnimation> accessor : clips) {
+            SpecialAnimation clip = accessor.get();
+            striker.playAnimationInstantly(accessor);
+            Phase strike = clip.phases[clip.phases.length - 1];
+            SpecialHit hit = clip.hitOf(strike);
+            data.setFocus(0.5F);
+            guard.setStamina(guard.getMaxStamina());
+            CeGuardSkill.announce(blocker, true);
+            boolean up = guard.getSkill(SkillSlots.GUARD).requestHold(guard, null) && guard.isHoldingAny();
+            EpicFightDamageSource source = clip.getEpicFightDamageSource(striker, blocker, strike);
+            boolean stopped = !guard.tryHurt(source, 3.0F).resultType.dealtDamage();
+            guard.resetHolding();
+            if (!up || stopped == hit.breaksBlockByDefault()) {
+                wrong.add(hit.key() + ": guard up " + up + ", stopped " + stopped);
+            }
+        }
+        data.reset();
+        SorcererGuardSkill.settle(blocker);
+        SorceryPlayers.get(attacker).reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 

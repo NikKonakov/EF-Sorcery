@@ -4,12 +4,14 @@ import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.WeaponTuning;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
 import com.sorcery.epicfightsorcery.fist.StruckPoseRules;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
+import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import java.util.ArrayList;
@@ -17,6 +19,7 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -160,6 +163,11 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_SERIES_POSE_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_LAST_POSE_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_POSE_HOLDS_THE_LEGS_SECONDS;
+    /** After a heavy blow that has ended well: the moment in which he may choose what comes next. */
+    public static final ModConfigSpec.DoubleValue STYLE_BLOW_PAUSE_SECONDS;
+    public static final ModConfigSpec.DoubleValue STYLE_SPRINT_WIND_UP_SECONDS;
+    public static final ModConfigSpec.DoubleValue STYLE_SPRINT_NEXT_HIT_SECONDS;
+    public static final ModConfigSpec.DoubleValue STYLE_SPRINT_BLOCKS;
     public static final ModConfigSpec.DoubleValue STYLE_DIVERGENT_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_DIVERGENT_FINISHER_KNOCKBACK;
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_ATTACK_SPEED;
@@ -185,9 +193,18 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_HIT_STOP;
 
     // ---- special moves of the fighting styles (build plan block 3; not in the design doc) ----
-    /** Damage and push of every blow. Read them through {@link #specialDamage} and {@link #specialPush}. */
+    /** Damage, push and what it does to a block, for every blow. Read them through {@link #specialDamage} and the methods beside it. */
     private static final Map<SpecialHit, ModConfigSpec.DoubleValue> SPECIAL_DAMAGE = new EnumMap<>(SpecialHit.class);
     private static final Map<SpecialHit, ModConfigSpec.DoubleValue> SPECIAL_PUSH = new EnumMap<>(SpecialHit.class);
+    private static final Map<SpecialHit, ModConfigSpec.DoubleValue> SPECIAL_BLOCK_DAMAGE = new EnumMap<>(SpecialHit.class);
+    private static final Map<SpecialHit, ModConfigSpec.BooleanValue> SPECIAL_BREAKS_BLOCK = new EnumMap<>(SpecialHit.class);
+    /** How long the phases of every special last. Read them through {@link #specialLengths} and {@link #specialDashBlocks}. */
+    private static final Map<SpecialPhases, PhaseKeys> SPECIAL_PHASES = new EnumMap<>(SpecialPhases.class);
+
+    /** The config values of one special's phases. Wind-up, attack and dashTimes are null for a move that has none. */
+    private record PhaseKeys(@Nullable ModConfigSpec.DoubleValue windUp, @Nullable ModConfigSpec.DoubleValue attack,
+                             ModConfigSpec.DoubleValue afterHit, ModConfigSpec.DoubleValue afterBlock,
+                             ModConfigSpec.DoubleValue afterMiss, @Nullable ModConfigSpec.DoubleValue dashTimes) {}
     public static final ModConfigSpec.DoubleValue SPECIAL_WAVE_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_PER_BLOCK;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_MOST;
@@ -551,12 +568,24 @@ public final class SorceryConfig {
             "How many seconds, counted from the moment the next hit may start. A dodge, a block or a jump ends it at once.",
             "Epic Fight remembers a series for 0.8 seconds by itself, longer when this number is higher. 0 = the arm comes back at once.")
             .defineInRange("seriesPoseSeconds", 1.0, 0.0, StruckPoseRules.LONGEST));
-        STYLE_LAST_POSE_SECONDS = track(builder.comment("The same after a blow with which no series goes on: the fourth hit, the hit out of a sprint and the hit in the air.",
+        STYLE_LAST_POSE_SECONDS = track(builder.comment("The same after a blow with which no series goes on: the fourth hit and the hit in the air.",
             "How many seconds he stands. 0 = only until he may do something else.")
             .defineInRange("lastPoseSeconds", 0.7, 0.0, StruckPoseRules.LONGEST));
         STYLE_POSE_HOLDS_THE_LEGS_SECONDS = track(builder.comment("For the first seconds of these poses a held movement key does nothing, so that the pose is seen in a fight, where the forward key is nearly always down.",
             "The next hit, a special, a dodge, a block, a jump and crouching end the pose at any time. 0 = walking ends it at once.")
             .defineInRange("poseHoldsTheLegsSeconds", 0.5, 0.0, StruckPoseRules.LONGEST));
+        STYLE_BLOW_PAUSE_SECONDS = track(builder.comment("The same after a special that has hit and after the hit out of a sprint: he stays in the struck pose this many",
+            "seconds longer than he has to, free to go on with a hit, a special, a dodge or a block.")
+            .defineInRange("blowPauseSeconds", 0.5, 0.0, StruckPoseRules.LONGEST));
+        builder.comment("The hit out of a sprint, the same for every style: it closes the distance and opens no series at once.").push("sprint");
+        STYLE_SPRINT_WIND_UP_SECONDS = track(builder.comment("Seconds from the click until the hit can land. As drawn it is 0.22 to 0.28.")
+            .defineInRange("windUpSeconds", 0.45, 0.05, 3.0));
+        STYLE_SPRINT_NEXT_HIT_SECONDS = track(builder.comment("Seconds after the contact until the next hit or step. A dodge, a block and a special may come sooner.")
+            .defineInRange("nextHitSeconds", 0.45, 0.0, 2.0));
+        STYLE_SPRINT_BLOCKS = track(builder.comment("Blocks he covers up to the contact when nobody is in the way. He stops at the first one who is.",
+            "The dashing specials travel a multiple of it (special.phases, dashTimes).")
+            .defineInRange("sprintBlocks", 3.0, 0.5, 10.0));
+        builder.pop();
         builder.comment("Divergent Fist, the default style: holds its ground. A middling stun and a one-block push.").push("divergent");
         STYLE_DIVERGENT_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.6, 0.0, 5.0));
         STYLE_DIVERGENT_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 1.0, 0.0, 10.0));
@@ -624,8 +653,35 @@ public final class SorceryConfig {
                 .defineInRange("damage", hit.defaultDamage(), 0.0, 100.0)));
             SPECIAL_PUSH.put(hit, track(builder.comment("Blocks this blow pushes its target. 0 = no push.")
                 .defineInRange("pushBlocks", hit.defaultPush(), 0.0, 20.0)));
+            SPECIAL_BLOCK_DAMAGE.put(hit, track(builder.comment("What a block of this blow costs the blocker, as a multiplier. 1.0 = like a punch.")
+                .defineInRange("blockDamage", hit.defaultBlockDamage(), 0.0, 20.0)));
+            SPECIAL_BREAKS_BLOCK.put(hit, track(builder.comment("true = this blow goes through a raised guard as if it were not there, a parry included.")
+                .define("breaksBlock", hit.breaksBlockByDefault())));
             builder.pop();
         }
+        builder.comment("How long the phases of every special last, in real seconds. The clip is played slower or faster to fit.",
+            "windUpSeconds: from the press until the attack begins. The enemy can see it coming.",
+            "attackSeconds: from there until the blow can hit nobody any more.",
+            "endlagHitSeconds, endlagBlockSeconds, endlagMissSeconds: how long he stands open after that. No hit, no dodge, no",
+            "  block until it is over. Block and miss are the punishment; it is never shorter than half a second in the struck",
+            "  pose and the way back out of it. After a hit he has to be on his feet, and then comes the pause",
+            "  (style.blowPauseSeconds), in which he is free.",
+            "dashTimes: how many times as far as an ordinary attack out of a sprint (style.sprint.sprintBlocks) the move carries",
+            "  him up to its contact.",
+            "First guesses, to be tuned in the game.").push("phases");
+        for (SpecialPhases phases : SpecialPhases.values()) {
+            builder.push(phases.key());
+            Lengths lengths = phases.defaults();
+            SPECIAL_PHASES.put(phases, new PhaseKeys(
+                phases.hasOwnStart() ? seconds(builder, "windUpSeconds", lengths.windUp()) : null,
+                phases.hasOwnStart() ? seconds(builder, "attackSeconds", lengths.attack()) : null,
+                seconds(builder, "endlagHitSeconds", lengths.endlagHit()),
+                seconds(builder, "endlagBlockSeconds", lengths.endlagBlock()),
+                seconds(builder, "endlagMissSeconds", lengths.endlagMiss()),
+                phases.isDash() ? track(builder.defineInRange("dashTimes", asWritten(phases.defaultDashTimes()), 0.25, 5.0)) : null));
+            builder.pop();
+        }
+        builder.pop();
         SPECIAL_WAVE_RADIUS = track(builder
             .comment("Blocks from the middle of a slam within which the shock wave reaches enemies (lift and slam, smash, elbow drop).")
             .defineInRange("waveRadius", 3.0, 0.0, 16.0));
@@ -933,6 +989,32 @@ public final class SorceryConfig {
         return SPECIAL_PUSH.get(hit).get().floatValue();
     }
 
+    /** What a block of this blow costs the blocker, as a multiplier of what a punch costs him. */
+    public static float specialBlockDamage(SpecialHit hit) {
+        return SPECIAL_BLOCK_DAMAGE.get(hit).get().floatValue();
+    }
+
+    /** Does this blow go through a raised guard? */
+    public static boolean specialBreaksBlock(SpecialHit hit) {
+        return SPECIAL_BREAKS_BLOCK.get(hit).get();
+    }
+
+    /** How long the phases of a special last; wind-up and attack are 0 for a move whose clips fix them. */
+    public static Lengths specialLengths(SpecialPhases phases) {
+        PhaseKeys keys = SPECIAL_PHASES.get(phases);
+        return new Lengths(numberOrZero(keys.windUp()), numberOrZero(keys.attack()), keys.afterHit().get().floatValue(),
+            keys.afterBlock().get().floatValue(), keys.afterMiss().get().floatValue());
+    }
+
+    /** Blocks a dashing special covers up to its contact when nobody is in the way. */
+    public static float specialDashBlocks(SpecialPhases phases) {
+        return STYLE_SPRINT_BLOCKS.get().floatValue() * numberOrZero(SPECIAL_PHASES.get(phases).dashTimes());
+    }
+
+    private static float numberOrZero(@Nullable ModConfigSpec.DoubleValue value) {
+        return value == null ? 0.0F : value.get().floatValue();
+    }
+
     /** The numbers of Mahito's chase, for {@link ChaseRules}. */
     public static ChaseRules.Limits chaseLimits() {
         return new ChaseRules.Limits(SPECIAL_CHASE_LEAPS.get(), SPECIAL_CHASE_LEAPS_UNCHARGED.get(),
@@ -942,6 +1024,16 @@ public final class SorceryConfig {
     /** How many blocks further than drawn a leap of the chase goes after the enemy. Asked on the player's client too. */
     public static float chaseCatchUp() {
         return SPECIAL_CHASE_CATCH_UP.get().floatValue();
+    }
+
+    /** Defines the length of one phase; only the static block above calls it. */
+    private static ModConfigSpec.DoubleValue seconds(ModConfigSpec.Builder builder, String key, float seconds) {
+        return track(builder.defineInRange(key, asWritten(seconds), 0.0, StruckPoseRules.LONGEST));
+    }
+
+    /** 0.6F as 0.6 and not as 0.6000000238418579, which the file and the settings screen would show. */
+    private static double asWritten(float number) {
+        return Double.parseDouble(Float.toString(number));
     }
 
     /** Defines the hold of one kind of hit; only the static block above calls it. */

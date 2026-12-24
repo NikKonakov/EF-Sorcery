@@ -1,0 +1,195 @@
+package com.sorcery.epicfightsorcery.fist;
+
+/**
+ * The phases of a heavy blow: a special move or the hit out of a sprint. The author's rule of 2026-12-24: a
+ * wind-up the enemy can see, the attack itself, and the endlag, in which whoever struck stands open. How long
+ * each one lasts is a config value; the clip is drawn once and played slower or faster to fit.
+ * <pre>
+ * clip:   0 ---- loads ---- strikes ---- closes ---- stands ================ next ------- end
+ *         |      wind-up      |  attack  |  comes down | struck pose | way back | as drawn
+ * after a hit:                           |-- endlag --|--- pause ---|
+ * after a miss or a block:               |------------- endlag --------------|
+ * </pre>
+ * <ul>
+ *   <li><b>Wind-up.</b> Only the part up to {@code loads} is stretched. The release after it (the jump, the
+ *       lunge) keeps the speed it was drawn with, or the fighter would hang in the air and the blow would look
+ *       weak. A wind-up shorter than drawn speeds up all of it.</li>
+ *   <li><b>Endlag</b> is the punishment: he can do nothing. After a miss or a block it holds him in the struck
+ *       pose and on the whole way back.</li>
+ *   <li><b>Pause</b> is the opposite, the reward: after a hit he stays in the struck pose a moment longer than
+ *       he has to, free to go on with whatever he chooses.</li>
+ * </ul>
+ * This class says how fast the clip runs, how long he stands and when he is free. The standing itself is the
+ * one of every other blow ({@link StruckPose}); {@link PhasedClip} joins the two. Nothing is stored for a
+ * player: the clip's own time says where he is, so his own client, the server and everybody who watches work it
+ * out alone. Plain Java without a Minecraft import, so {@code PhaseClockTest} proves it without the game.
+ *
+ * @param drawn   the moments of the clip
+ * @param wanted  how long the phases should last
+ * @param outcome what the blow has come to so far
+ * @param pause   seconds he stays in the pose after a hit although he is free
+ */
+public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, float pause) {
+
+    /**
+     * Moments of one clip, in seconds on its own timeline.
+     *
+     * @param loads   the last picture that may be shown slowly: he still has the floor under his feet
+     * @param strikes the attack begins
+     * @param closes  the (last) hit window closes
+     * @param stands  the struck pose: on his feet, or sitting or lying where the clip lays him
+     * @param next    the way back is over
+     */
+    public record Moments(float loads, float strikes, float closes, float stands, float next) {
+        public Moments {
+            // Later than the attack's end, because the clip is asked at that end what he may do in the endlag.
+            if (!(0.0F <= loads && loads <= strikes && strikes <= closes && closes < stands && stands <= next)) {
+                throw new IllegalArgumentException("The moments of a blow are not in order: " + loads + ", " + strikes + ", " + closes
+                    + ", " + stands + ", " + next);
+            }
+        }
+    }
+
+    /** Seconds each phase should last; the endlag depends on the outcome. */
+    public record Lengths(float windUp, float attack, float endlagHit, float endlagBlock, float endlagMiss) {
+
+        float endlag(BlowOutcome outcome) {
+            return switch (outcome) {
+                case HIT -> endlagHit;
+                case BLOCKED -> endlagBlock;
+                case MISSED -> endlagMiss;
+            };
+        }
+    }
+
+    /** Whatever the endlag, he is seen standing at least this long (the author: half a second to a second). */
+    public static final float SHORTEST_POSE = 0.5F;
+    /** The way back is never shown faster than this. */
+    private static final float FASTEST_WAY_BACK = 2.0F;
+    /** No phase takes no time at all, or a clip would jump. */
+    private static final float SHORTEST = 0.05F;
+    /** Real seconds. Less than a tick: the room for rounding. */
+    private static final float NEARLY = 0.005F;
+
+    // =====================================================================
+    // Until he stands
+    // =====================================================================
+
+    /** How many seconds of the clip pass in one real second at this moment. */
+    private float speedAt(float clipTime) {
+        if (clipTime < drawn.strikes) {
+            float release = drawn.strikes - drawn.loads;
+            float windUp = Math.max(SHORTEST, wanted.windUp);
+            if (windUp <= drawn.strikes || !(drawn.loads > 0.0F)) {
+                return drawn.strikes / windUp;
+            }
+            return clipTime < drawn.loads ? drawn.loads / (windUp - release) : 1.0F;
+        }
+        if (clipTime < drawn.closes) {
+            return (drawn.closes - drawn.strikes) / Math.max(SHORTEST, wanted.attack);
+        }
+        return clipTime <= drawn.stands || clipTime >= drawn.next ? 1.0F : speedOfTheWayBack();
+    }
+
+    /** The end of the part of the clip that has one speed. */
+    private float changesAt(float clipTime) {
+        for (float moment : new float[] {drawn.loads, drawn.strikes, drawn.closes, drawn.stands, drawn.next}) {
+            if (clipTime < moment) {
+                return moment;
+            }
+        }
+        return Float.MAX_VALUE;
+    }
+
+    /**
+     * How fast the clip has to run from this moment on for the next real seconds. A tick can lie in two phases;
+     * then it is the middle of both, so that every phase has its length to the hundredth of a second.
+     */
+    public float speed(float clipTime, float seconds) {
+        float time = clipTime;
+        float left = seconds;
+        while (left > 0.0F) {
+            float speed = speedAt(time);
+            float border = changesAt(time);
+            float needed = (border - time) / speed;
+            if (needed > left) {
+                time += left * speed;
+                break;
+            }
+            time = border;
+            left -= needed;
+        }
+        return (time - clipTime) / seconds;
+    }
+
+    // =====================================================================
+    // From then on
+    // =====================================================================
+
+    /** From the end of the attack until he stands. Played as drawn: he comes down, or the momentum runs out. */
+    private float untilHeStands() {
+        return drawn.stands - drawn.closes;
+    }
+
+    private float wayBack() {
+        return drawn.next - drawn.stands;
+    }
+
+    private boolean hasHit() {
+        return outcome == BlowOutcome.HIT;
+    }
+
+    /** Seconds of the pose in which he can do nothing. */
+    public float heldFor() {
+        float left = wanted.endlag(outcome) - untilHeStands();
+        return Math.min(StruckPoseRules.LONGEST, hasHit() ? Math.max(0.0F, left) : Math.max(SHORTEST_POSE, left - wayBack()));
+    }
+
+    /** Seconds he stands in the struck pose. */
+    public float standSeconds() {
+        return Math.min(StruckPoseRules.LONGEST, heldFor() + (hasHit() ? Math.max(0.0F, pause) : 0.0F));
+    }
+
+    /**
+     * Seconds from the end of the attack until he can do something again. As long as the config says, but he has
+     * to be on his feet, and after a miss or a block the pose and the way back need their time.
+     */
+    public float endlag() {
+        float least = untilHeStands() + heldFor() + (hasHit() ? 0.0F : wayBack() / FASTEST_WAY_BACK);
+        return Math.max(wanted.endlag(outcome), least);
+    }
+
+    private float speedOfTheWayBack() {
+        float time = endlag() - untilHeStands() - heldFor();
+        // After a hit nobody waits for the way back, so it plays as drawn.
+        return hasHit() || !(wayBack() > 0.0F) || !(time > 0.0F) ? 1.0F : wayBack() / time;
+    }
+
+    /** After the attack: can he do something again? In the pose the clip's clock is slow ({@link StruckPoseRules}). */
+    public boolean isFree(float clipTime) {
+        if (hasHit()) {
+            return clipTime >= drawn.stands && (clipTime - drawn.stands) * StruckPoseRules.SLOWER >= heldFor() - NEARLY;
+        }
+        return clipTime >= drawn.next - NEARLY;
+    }
+
+    /**
+     * Epic Fight asks a clip what the player may do at a moment of its timeline, and that is built into the clip
+     * once. So the clip is asked about another moment that has the right answer: the end of the attack as long
+     * as the endlag lasts, and a moment after {@code opens} once he is free.
+     *
+     * @param opens the moment in the pose from which the clip itself allows everything
+     */
+    public float askedAt(float clipTime, float opens) {
+        if (clipTime < drawn.closes) {
+            return clipTime;
+        }
+        return isFree(clipTime) ? Math.max(clipTime, opens) : drawn.closes;
+    }
+
+    /** "Next" for {@link StruckPose}: the moment he is free, counted as if the clip did not stop. */
+    float nextForThePose() {
+        // After a miss he is not free in the pose at all.
+        return drawn.stands + heldFor() + (hasHit() ? 0.0F : StruckPoseRules.LONGEST);
+    }
+}

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
+import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -137,6 +138,12 @@ class SorceryConfigTest {
         keys.put("style.seriesPoseSeconds", 1.0);
         keys.put("style.lastPoseSeconds", 0.7);
         keys.put("style.poseHoldsTheLegsSeconds", 0.5);
+        // The pause after a heavy blow, and the hit out of a sprint (his words of Dec 24: half a second to choose;
+        // a dash goes several blocks and opens no series at once). The numbers of the sprint are first guesses.
+        keys.put("style.blowPauseSeconds", 0.5);
+        keys.put("style.sprint.windUpSeconds", null);
+        keys.put("style.sprint.nextHitSeconds", null);
+        keys.put("style.sprint.sprintBlocks", null);
         // The small splash of Braced's last ground hit (the author's wish of Dec 24). First guesses.
         keys.put("style.todo.splashRadius", null);
         keys.put("style.todo.splashDamage", null);
@@ -146,6 +153,22 @@ class SorceryConfigTest {
         for (SpecialHit hit : SpecialHit.values()) {
             keys.put("special." + hit.key() + ".damage", hit.defaultDamage());
             keys.put("special." + hit.key() + ".pushBlocks", hit.defaultPush());
+            keys.put("special." + hit.key() + ".blockDamage", hit.defaultBlockDamage());
+            keys.put("special." + hit.key() + ".breaksBlock", hit.breaksBlockByDefault());
+        }
+        // The phases of the specials: the proposal the author took as a start on Dec 24.
+        for (SpecialPhases phases : SpecialPhases.values()) {
+            String section = "special.phases." + phases.key() + ".";
+            if (phases.hasOwnStart()) {
+                keys.put(section + "windUpSeconds", null);
+                keys.put(section + "attackSeconds", null);
+            }
+            keys.put(section + "endlagHitSeconds", null);
+            keys.put(section + "endlagBlockSeconds", null);
+            keys.put(section + "endlagMissSeconds", null);
+            if (phases.isDash()) {
+                keys.put(section + "dashTimes", null);
+            }
         }
         keys.put("special.waveRadius", null);
         keys.put("special.elbowDamagePerBlock", null);

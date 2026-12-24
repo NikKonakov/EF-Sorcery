@@ -1,0 +1,57 @@
+package com.sorcery.epicfightsorcery.special;
+
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.fist.BlowOutcome;
+import com.sorcery.epicfightsorcery.fist.PhaseClock;
+import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
+import com.sorcery.epicfightsorcery.fist.PhaseClock.Moments;
+import com.sorcery.epicfightsorcery.fist.PhasedClip;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+
+/**
+ * Where the phases of a special lie in one of its clips. How long they last comes from the config.
+ *
+ * @param phases    whose lengths count
+ * @param loads     up to here the wind-up may be shown slowly: he still has the floor under his feet
+ * @param strikes   the attack begins; 0 for a clip that begins in the middle of a move and plays as drawn up to
+ *                  the end of its attack
+ * @param closes    the (last) hit window closes; 0 for a clip that is nothing but the endlag
+ * @param stands    the struck pose
+ * @param next      the way back is over
+ * @param onHisFeet false when he sits or lies in the struck pose
+ */
+public record SpecialTiming(SpecialPhases phases, float loads, float strikes, float closes, float stands, float next, boolean onHisFeet) {
+
+    /** A move whose blow leaves him on his feet. */
+    public static SpecialTiming of(SpecialPhases phases, float loads, float strikes, float closes, float stands, float next) {
+        return new SpecialTiming(phases, loads, strikes, closes, stands, next, true);
+    }
+
+    /** A clip that begins in the middle of a move: the kick after the slide, the slam after the grab, the ending after a miss. */
+    public static SpecialTiming goesOn(SpecialPhases phases, float closes, float stands, float next) {
+        return of(phases, 0.0F, 0.0F, closes, stands, next);
+    }
+
+    /** He sits or lies in the struck pose, so his feet are not pulled to the floor. */
+    public SpecialTiming down() {
+        return new SpecialTiming(phases, loads, strikes, closes, stands, next, false);
+    }
+
+    /** What the (last) strike of the clip needs as the moment from which the next hit may follow. */
+    public float opens() {
+        return PhasedClip.opensAt(stands);
+    }
+
+    /** What this player's special has come to. Both sides know it ({@link OutcomePayload}). */
+    static BlowOutcome outcomeOf(LivingEntityPatch<?> patch) {
+        return patch.getOriginal().getData(SorceryAttachments.SPECIAL_OUTCOME);
+    }
+
+    PhaseClock clock(LivingEntityPatch<?> patch) {
+        Lengths wanted = SorceryConfig.specialLengths(phases);
+        return new PhaseClock(new Moments(loads, strikes, closes, stands, next),
+            strikes > 0.0F ? wanted : new Lengths(0.0F, closes, wanted.endlagHit(), wanted.endlagBlock(), wanted.endlagMiss()),
+            outcomeOf(patch), SorceryConfig.STYLE_BLOW_PAUSE_SECONDS.get().floatValue());
+    }
+}

@@ -3,12 +3,14 @@ package com.sorcery.epicfightsorcery.special;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import java.util.List;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -29,7 +31,7 @@ final class Ramming {
      */
     private static final double LEAD_TICKS = 2.0;
     private static final double MOST_LEAD = 1.2;
-    /** The whole ram travels less than this: something teleported one of the two, and nobody is dragged after him. */
+    /** Nobody falls this far behind in one tick: something teleported one of the two, and nobody is dragged after him. */
     private static final double LOST = 6.0;
 
     /** One tick of the way together. */
@@ -51,6 +53,23 @@ final class Ramming {
         }
     }
 
+    /** Somebody has blocked the ram: he keeps his feet and his guard, but the running mass shoves him back. */
+    static void pushBack(ServerPlayerPatch patch, List<LivingEntity> blockers) {
+        for (LivingEntity blocker : blockers) {
+            LivingEntityPatch<?> blockerPatch = EpicFightCapabilities.getEntityPatch(blocker, LivingEntityPatch.class);
+            if (blockerPatch != null) {
+                push(blockerPatch, patch.getOriginal().position());
+            }
+        }
+    }
+
+    private static void push(LivingEntityPatch<?> patch, Vec3 from) {
+        float strength = FightingStyleRules.pushStrength(SorceryConfig.specialPush(SpecialHit.CRASH_RAM), patch.getWeight());
+        if (strength > 0.0F) {
+            patch.knockBackEntity(from, strength);
+        }
+    }
+
     /** The forearms open: everybody who was carried flies ahead, further than the player still runs. */
     static void throwAhead(ServerPlayerPatch patch, SpecialCast cast) {
         // From behind the player, so that they fly nearly straight ahead and not to the sides.
@@ -61,10 +80,7 @@ final class Ramming {
                 continue;
             }
             Stuns.apply(enemy, SpecialHit.CRASH_RAM.stunSeconds());
-            float strength = FightingStyleRules.pushStrength(SorceryConfig.specialPush(SpecialHit.CRASH_RAM), enemyPatch.getWeight());
-            if (strength > 0.0F) {
-                enemyPatch.knockBackEntity(from, strength);
-            }
+            push(enemyPatch, from);
         }
         cast.carried.clear();
     }
