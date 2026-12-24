@@ -4,7 +4,6 @@ import com.sorcery.epicfightsorcery.book.BookMove;
 import com.sorcery.epicfightsorcery.book.BookMove.Group;
 import com.sorcery.epicfightsorcery.book.MovesPage;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
-import com.sorcery.epicfightsorcery.client.ui.UiTheme;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
@@ -31,7 +30,8 @@ final class MovesView {
     private static final int RIGHT_WIDTH = 144;
     private static final int TOP = 30;
     private static final int ENERGY_TOP = 96;
-    private static final int BOTTOM = 192;
+    /** Below it stands the line at the foot of the page, which the screen draws. */
+    static final int BOTTOM = 178;
     /** From the top of a part's title to its first move. */
     private static final int HEAD = 16;
     private static final int HIT_ROW = 14;
@@ -41,11 +41,6 @@ final class MovesView {
     private static final int NAMES_X_MOST = 80;
     private static final int SPACE = 5;
 
-    private static final int HINT_WIDTH = 170;
-    private static final int HINT_PADDING = 5;
-    private static final int HINT_GAP = 3;
-    /** In front of the page and its buttons, where Minecraft puts its own tooltips. */
-    private static final float HINT_DEPTH = 400.0F;
     private static final int SOLID = 0xFF000000;
 
     /** Where a move stands on the screen, for the hint on the cursor. */
@@ -75,7 +70,7 @@ final class MovesView {
     }
 
     private static Component noteOf(FightingStyle style) {
-        if (style == FightingStyle.FOLDING) {
+        if (ChaseRules.chases(style)) {
             ChaseRules.Limits limits = SorceryConfig.chaseLimits();
             return Component.translatable(MovesPage.noteKey(style), limits.leaps(), Math.min(limits.leaps(), limits.leapsUncharged()));
         }
@@ -184,39 +179,18 @@ final class MovesView {
     void drawHint(GuiGraphics graphics, int mouseX, int mouseY, int screenWidth, int screenHeight) {
         for (Row row : this.rows) {
             if (row.holds(mouseX, mouseY)) {
-                this.drawHint(graphics, row.move(), mouseX, mouseY, screenWidth, screenHeight);
+                this.hintOf(row.move()).draw(graphics, mouseX, mouseY, screenWidth, screenHeight);
                 return;
             }
         }
     }
 
-    private void drawHint(GuiGraphics graphics, BookMove move, int mouseX, int mouseY, int screenWidth, int screenHeight) {
-        Component name = Component.translatable(move.nameKey());
+    private HintBox hintOf(BookMove move) {
         // "Hold Right Button": here the key's whole name has room, also one that is cut on the page.
-        Component key = Component.translatable(KeySign.pressOf(move).sentenceKey(), KeySign.of(move.key()).name());
-        List<FormattedCharSequence> how = this.font.split(key, HINT_WIDTH);
-        List<FormattedCharSequence> what = this.font.split(Component.translatable(move.descriptionKey()), HINT_WIDTH);
-        int width = this.font.width(name);
-        for (List<FormattedCharSequence> lines : List.of(how, what)) {
-            for (FormattedCharSequence line : lines) {
-                width = Math.max(width, this.font.width(line));
-            }
-        }
-        width += 2 * HINT_PADDING;
-        int height = (1 + how.size() + what.size()) * MovesRoom.LINE + 2 * HINT_GAP + 2 * HINT_PADDING - 1;
-        HintCorner corner = HintCorner.of(mouseX, mouseY, width, height, screenWidth, screenHeight);
-
-        graphics.pose().pushPose();
-        graphics.pose().translate(0.0F, 0.0F, HINT_DEPTH);
-        UiTheme.hint(graphics, corner.x(), corner.y(), width, height, this.accent);
-        int x = corner.x() + HINT_PADDING;
-        int y = corner.y() + HINT_PADDING;
-        graphics.drawString(this.font, name, x, y, BookColors.GOLD, false);
-        y = this.drawLines(graphics, how, x, y + MovesRoom.LINE + HINT_GAP) + HINT_GAP;
-        for (FormattedCharSequence line : what) {
-            graphics.drawString(this.font, line, x, y, BookColors.TEXT, false);
-            y += MovesRoom.LINE;
-        }
-        graphics.pose().popPose();
+        Component how = Component.translatable(KeySign.pressOf(move).sentenceKey(), KeySign.of(move.key()).name());
+        return new HintBox(this.font, this.accent)
+                .add(Component.translatable(move.nameKey()), BookColors.GOLD, 0)
+                .add(how, BookColors.TEXT_DIM, HintBox.GAP)
+                .add(Component.translatable(move.descriptionKey()), BookColors.TEXT, HintBox.GAP);
     }
 }

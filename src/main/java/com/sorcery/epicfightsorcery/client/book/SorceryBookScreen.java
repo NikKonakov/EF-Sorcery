@@ -79,8 +79,8 @@ public class SorceryBookScreen extends Screen {
     /** Where the Style page's two buttons end on the right, and their top. */
     private static final int STYLE_VIEWS_RIGHT = BOOK_ICON_X - 7;
     private static final int STYLE_VIEWS_Y = 5;
-    /** The line under the steps. */
-    private static final int LADDER_NOTE_Y = 180;
+    /** The line at the foot of the Style page. */
+    private static final int STYLE_NOTE_Y = MovesView.BOTTOM + 4;
 
     private static final int FEAT_COLUMNS = 2;
     private static final int FEAT_ROW_HEIGHT = 40;
@@ -507,17 +507,21 @@ public class SorceryBookScreen extends Screen {
             this.moves.draw(graphics);
         } else {
             this.drawDiagram(graphics, mouseX, mouseY);
-            this.drawLadderNote(graphics);
         }
+        this.drawStyleNote(graphics);
     }
 
-    /** The title names the fighting style, the steps belong to all of them: this line at the foot says so. */
-    private void drawLadderNote(GuiGraphics graphics) {
-        Component note = Component.translatable("book.epicfight_sorcery.style.steps_note");
+    /**
+     * The line at the foot of the Style page. Under the steps: they are the same for every style,
+     * though the title names one. Under the moves: what a player needs before any of them comes.
+     */
+    private void drawStyleNote(GuiGraphics graphics) {
+        Component note = Component.translatable(this.showsMoves()
+                ? "book.epicfight_sorcery.style.moves_note" : "book.epicfight_sorcery.style.steps_note");
         int width = this.font.width(note);
         int x = this.left + (PANEL_WIDTH - width) / 2;
-        this.plate(graphics, x, this.top + LADDER_NOTE_Y, width, 1);
-        graphics.drawString(this.font, note, x, this.top + LADDER_NOTE_Y, BookColors.TEXT_DIM, false);
+        this.plate(graphics, x, this.top + STYLE_NOTE_Y, width, 1);
+        graphics.drawString(this.font, note, x, this.top + STYLE_NOTE_Y, BookColors.TEXT_DIM, false);
     }
 
     /** False for the one tick after a click on another tab, until init() has made that tab's page. */

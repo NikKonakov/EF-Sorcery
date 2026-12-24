@@ -111,6 +111,7 @@ class BookLangTest {
         keys.add("item.epicfight_sorcery.cursed_relic.tooltip");
         keys.add("book.epicfight_sorcery.style.title");
         keys.add("book.epicfight_sorcery.style.steps_note");
+        keys.add("book.epicfight_sorcery.style.moves_note");
         keys.add("book.epicfight_sorcery.sorcerer_only");
         keys.add("book.epicfight_sorcery.sorcerer_only.chosen");
 

@@ -133,6 +133,7 @@
 
   "book.epicfight_sorcery.style.view.steps": "Steps",
   "book.epicfight_sorcery.style.view.moves": "Moves",
+  "book.epicfight_sorcery.style.moves_note": "Hits and specials: battle mode, empty hands.",
   "book.epicfight_sorcery.style.steps_note": "These steps are the same for every style.",
   "book.epicfight_sorcery.fighting_style.divergent": "Divergent Fist",
   "book.epicfight_sorcery.fighting_style.itadori": "Itadori",

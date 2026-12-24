@@ -5,7 +5,10 @@ import com.sorcery.epicfightsorcery.book.BookMove.Key;
 import com.sorcery.epicfightsorcery.book.BookMove.Press;
 import com.sorcery.epicfightsorcery.book.BookMove.When;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.special.SpecialRules;
+import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,9 +16,9 @@ import java.util.List;
  * The guide to the moves on the Style page (the author's request of Dec 24: "a guide for the
  * moveset is missing"): what each fighting style can do and with which key.
  * <p>
- * A new move is one line in {@link #specials} and two texts in {@code en_us.json}. The rules of the
- * specials are in {@code special/}; {@code MovesPageTest} asks them, so a move that changes its
- * moment there and not here fails the build.
+ * The specials come from the rules in {@code special/}. So a move that is new there, gone or at
+ * another moment changes this page by itself; written by hand are only its two texts in
+ * {@code en_us.json}, and {@code BookLangTest} fails while they are missing.
  */
 public final class MovesPage {
 
@@ -37,23 +40,44 @@ public final class MovesPage {
         return List.copyOf(moves);
     }
 
+    /**
+     * The specials as the rules give them: first the leaps out of a hit that landed, for a style that
+     * has them, then what the key gives without one. {@code special/} is asked, so this list cannot
+     * say anything else than the game does.
+     */
     private static List<BookMove> specials(FightingStyle style) {
-        return switch (style) {
-            case DIVERGENT -> List.of(
-                    special(SpecialMove.RETURN_BLOW, When.STANDING),
-                    special(SpecialMove.GUARD_CRASH, When.RUNNING));
-            case STEP_IN -> List.of(
-                    special(SpecialMove.FINAL_BLOW, When.STANDING),
-                    special(SpecialMove.SLIDE, When.RUNNING));
-            case BRACED -> List.of(
-                    special(SpecialMove.LIFT_SLAM, When.STANDING),
-                    special(SpecialMove.DROPKICK, When.RUNNING),
-                    special(SpecialMove.ELBOW_DROP, When.IN_THE_AIR));
-            case FOLDING -> List.of(
-                    special(SpecialMove.CHASE_FORWARD, When.AFTER_COMBO),
-                    special(SpecialMove.CHASE_UP, When.AFTER_SPRINT),
-                    special(SpecialMove.CHASE_DOWN, When.AFTER_AIR),
-                    special(SpecialMove.CHASE_START, When.NO_HIT));
+        List<BookMove> specials = new ArrayList<>();
+        boolean chases = ChaseRules.chases(style);
+        if (chases) {
+            for (ChaseRules.Opening landed : ChaseRules.Opening.values()) {
+                specials.add(special(ChaseRules.after(landed), whenAfter(landed)));
+            }
+        }
+        for (Situation situation : Situation.values()) {
+            // For a style that chases, standing or running matters less than that no hit has landed.
+            SpecialRules.pick(style, situation)
+                    .map(move -> special(move, chases ? When.NO_HIT : whenIn(situation)))
+                    .filter(move -> !specials.contains(move))
+                    .ifPresent(specials::add);
+        }
+        return specials;
+    }
+
+    private static When whenAfter(ChaseRules.Opening landed) {
+        return switch (landed) {
+            case COMBO -> When.AFTER_COMBO;
+            case SPRINT -> When.AFTER_SPRINT;
+            case AIR -> When.AFTER_AIR;
+        };
+    }
+
+    private static When whenIn(Situation situation) {
+        return switch (situation) {
+            case STANDING -> When.STANDING;
+            case RUNNING -> When.RUNNING;
+            case AIR -> When.IN_THE_AIR;
+            // The rules give no special here.
+            case NONE -> When.ALWAYS;
         };
     }
 
@@ -63,11 +87,11 @@ public final class MovesPage {
     }
 
     /**
-     * The line under the specials. For Folding it holds two numbers: how many leaps one chase has
+     * The line under the specials. For a style that chases it holds two numbers: how many leaps one chase has
      * with a charged Focus, and how many without.
      */
     public static String noteKey(FightingStyle style) {
-        return "book.epicfight_sorcery.moves.note." + (style == FightingStyle.FOLDING ? "chase" : "after_punch");
+        return "book.epicfight_sorcery.moves.note." + (ChaseRules.chases(style) ? "chase" : "after_punch");
     }
 
     private static BookMove hit(FightingStyle style, String id, When when) {

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class MovesRoomTest {
 
     /** The height the page gives the list: MovesView.BOTTOM - TOP - HEAD. */
-    private static final int PAGE = 192 - 30 - 16;
+    private static final int PAGE = 178 - 30 - 16;
 
     private static int height(MovesRoom room, int[] lines, int noteLines) {
         int height = MovesRoom.NOTE_RULE + noteLines * MovesRoom.LINE;

@@ -85,7 +85,8 @@ record KeySign(Component name, int mouse) {
     /** @param y the top of the text line it stands in */
     void draw(GuiGraphics graphics, Font font, int x, int y, int most) {
         if (this.mouse >= 0) {
-            this.drawMouse(graphics, x, y - 2);
+            // Some sixty small rectangles, collected first and sent to the graphics card in one go.
+            graphics.drawManaged(() -> this.drawMouse(graphics, x, y - 2));
             return;
         }
         String text = this.text(font, most);

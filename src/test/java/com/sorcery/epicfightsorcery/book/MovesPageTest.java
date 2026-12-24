@@ -10,57 +10,55 @@ import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** The guide in the book is written by hand. These tests hold it against the rules the game plays by. */
+/**
+ * The specials of the guide are asked from the rules, so no test names a move: that would be a
+ * second list to keep. What is checked is the order, and that nothing the key gives is left out.
+ */
 class MovesPageTest {
-
-    private static final Map<Situation, When> MOMENTS = Map.of(
-        Situation.STANDING, When.STANDING, Situation.RUNNING, When.RUNNING, Situation.AIR, When.IN_THE_AIR);
 
     private static List<BookMove> specials(FightingStyle style) {
         return MovesPage.part(MovesPage.of(style), Group.SPECIALS);
     }
 
-    private static When whenOf(FightingStyle style, SpecialMove move) {
-        return specials(style).stream().filter(line -> line.id().equals(move.id())).findFirst()
-            .orElseThrow(() -> new AssertionError(move + " is missing in the guide of " + style)).when();
+    private static boolean lists(FightingStyle style, SpecialMove move, When when) {
+        return specials(style).stream().anyMatch(line -> line.id().equals(move.id()) && line.when() == when);
     }
 
     @Test
-    void theGuideNamesTheMomentTheRulesGive() {
+    void whatTheKeyGivesStandsInTheGuideAtItsMoment() {
         for (FightingStyle style : FightingStyle.values()) {
-            for (Map.Entry<Situation, When> moment : MOMENTS.entrySet()) {
-                SpecialRules.pick(style, moment.getKey()).ifPresent(move -> {
-                    // The slow leap comes standing and running alike; what matters is that no hit has landed.
-                    When expected = move == SpecialMove.CHASE_START ? When.NO_HIT : moment.getValue();
-                    assertEquals(expected, whenOf(style, move), style + " " + moment.getKey());
-                });
-            }
+            boolean chases = ChaseRules.chases(style);
+            SpecialRules.pick(style, Situation.STANDING).ifPresent(move ->
+                assertTrue(lists(style, move, chases ? When.NO_HIT : When.STANDING), style + ": " + move));
+            SpecialRules.pick(style, Situation.RUNNING).ifPresent(move ->
+                assertTrue(lists(style, move, chases ? When.NO_HIT : When.RUNNING), style + ": " + move));
+            SpecialRules.pick(style, Situation.AIR).ifPresent(move ->
+                assertTrue(lists(style, move, chases ? When.NO_HIT : When.IN_THE_AIR), style + ": " + move));
         }
     }
 
     @Test
     void theLeapsStandWithTheHitTheyFollow() {
-        assertEquals(When.AFTER_COMBO, whenOf(FightingStyle.FOLDING, ChaseRules.after(ChaseRules.Opening.COMBO)));
-        assertEquals(When.AFTER_SPRINT, whenOf(FightingStyle.FOLDING, ChaseRules.after(ChaseRules.Opening.SPRINT)));
-        assertEquals(When.AFTER_AIR, whenOf(FightingStyle.FOLDING, ChaseRules.after(ChaseRules.Opening.AIR)));
+        for (FightingStyle style : FightingStyle.values()) {
+            boolean chases = ChaseRules.chases(style);
+            assertEquals(chases, lists(style, ChaseRules.after(ChaseRules.Opening.COMBO), When.AFTER_COMBO));
+            assertEquals(chases, lists(style, ChaseRules.after(ChaseRules.Opening.SPRINT), When.AFTER_SPRINT));
+            assertEquals(chases, lists(style, ChaseRules.after(ChaseRules.Opening.AIR), When.AFTER_AIR));
+        }
     }
 
-    /** A new special that nobody writes into the guide fails here. */
+    /** Standing, running, in the air, or for a chase: after the hits, then without one. That is the order of {@link When}. */
     @Test
-    void everySpecialStandsInOneGuide() {
-        List<String> written = new ArrayList<>();
+    void everySpecialHasItsMomentAndTheyComeInOrder() {
         for (FightingStyle style : FightingStyle.values()) {
-            specials(style).forEach(line -> written.add(line.id()));
-        }
-        assertEquals(SpecialMove.values().length, written.size());
-        for (SpecialMove move : SpecialMove.values()) {
-            assertTrue(written.contains(move.id()), move + " is in no guide");
+            List<When> moments = specials(style).stream().map(BookMove::when).toList();
+            assertEquals(SpecialRules.hasSpecials(style), !moments.isEmpty());
+            assertTrue(!moments.contains(When.ALWAYS), style + " has a special without a moment");
+            assertEquals(moments.stream().sorted().toList(), moments, style + " is out of order");
         }
     }
 
@@ -72,7 +70,7 @@ class MovesPageTest {
                 MovesPage.part(moves, Group.HITS).stream().map(BookMove::when).toList());
             assertEquals(List.of("charge", "block", "parry", "dash"),
                 MovesPage.part(moves, Group.ENERGY).stream().map(BookMove::id).toList());
-            assertEquals(moves.size(), new HashSet<>(moves).size());
+            assertEquals(moves.size(), new HashSet<>(moves).size(), style + " has a line twice");
         }
     }
 }
