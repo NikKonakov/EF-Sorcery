@@ -296,6 +296,56 @@ class HoldRulesTest {
     }
 
     @Test
+    void aPunchInBetweenIsNoStanding() {
+        fall(1000);
+        // Up at 1048, a punch at 1055 holds him for 16 ticks.
+        enemy.contact(1055, NIK, 16, LIMITS);
+        enemy.stunnedByOther(1055, 16, LIMITS);
+        assertFalse(enemy.mayBeThrown(1048 + LIMITS.turn(), LIMITS), "he has not stood free since he got up");
+        assertTrue(enemy.mayBeThrown(1071 + LIMITS.turn(), LIMITS));
+    }
+
+    @Test
+    void whoHasStoodOnceIsThrownOutOfASeries() {
+        fall(1000);
+        long later = 1048 + LIMITS.turn();
+        enemy.contact(later, NIK, 16, LIMITS);
+        enemy.stunnedByOther(later, 16, LIMITS);
+        assertTrue(enemy.mayBeThrown(later + 10, LIMITS), "the old throw still counts after he has had his chance");
+    }
+
+    /** Sprint hit, three punches, sprint hit, for a minute: he always gets a moment long enough for a blow (11 ticks). */
+    @Test
+    void sprintHitsWithPunchesBetweenDoNotKeepHimFromStriking() {
+        long stunned = 0;
+        int free = 0;
+        int longest = 0;
+        long lastChance = 0;
+        for (long now = 0; now < 1200; now++) {
+            long moment = now % 80;
+            boolean lies = now < stunned && !enemy.mayBeThrown(now, LIMITS) && stunned - now > 16;
+            if (moment == 0 && enemy.mayBeThrown(now, LIMITS)) {
+                fall(now);
+                stunned = now + 49;
+            } else if ((moment == 0 || moment == 33 || moment == 44 || moment == 56) && !lies) {
+                int held = enemy.contact(now, NIK, 16, LIMITS);
+                if (held > 0) {
+                    stunned = stun(enemy, now, held, stunned);
+                }
+            }
+            free = now < stunned ? 0 : free + 1;
+            lastChance = free >= 11 ? now : lastChance;
+            longest = (int) Math.max(longest, now - lastChance);
+        }
+        assertTrue(longest <= 140, "for " + longest + " ticks he had no chance to strike");
+    }
+
+    private void fall(long now) {
+        enemy.stunnedByOther(now, 48, LIMITS);
+        enemy.thrown(now, 48);
+    }
+
+    @Test
     void zeroSecondsSwitchAHoldOff() {
         assertEquals(0, enemy.contact(1000, NIK, 0, LIMITS));
         assertTrue(enemy.mayBeHeld(1000));

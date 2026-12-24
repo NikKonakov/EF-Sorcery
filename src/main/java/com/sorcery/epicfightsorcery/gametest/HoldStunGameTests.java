@@ -326,16 +326,15 @@ public final class HoldStunGameTests {
         punch(player, zombie, sprint);
         helper.assertTrue(Stuns.isKnockedDown(zombie), "the first hit did not throw him");
         int again = ticks(SorceryConfig.HOLD_TURN_SECONDS) + 2 * SLACK;
-        int[] standsSince = {-1};
+        boolean[] staggered = {false};
+        int[] stands = {0};
         helper.onEachTick(() -> {
-            if (standsSince[0] < 0 && Stuns.isKnockedDown(zombie)) {
-                return;
-            }
-            standsSince[0]++;
-            if (standsSince[0] == 0) {
+            stands[0] = Stuns.isKnockedDown(zombie) || TrainingDummy.isStunned(zombie) ? 0 : stands[0] + 1;
+            if (stands[0] == 1 && !staggered[0]) {
+                staggered[0] = true;
                 punch(player, zombie, sprint);
                 helper.assertTrue(!Stuns.isKnockedDown(zombie) && TrainingDummy.isStunned(zombie), "he was thrown again as soon as he was up");
-            } else if (standsSince[0] == again) {
+            } else if (stands[0] == again) {
                 punch(player, zombie, sprint);
                 helper.assertTrue(Stuns.isKnockedDown(zombie), "after his turn the hit did not throw him");
                 done(helper, player, zombie);

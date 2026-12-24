@@ -19,8 +19,9 @@ import java.util.UUID;
  *   <li>All holds in a row together have a <b>limit</b>. After it, after the last hit of a series and after the
  *       last blow of a special it is <b>his turn</b>: for a moment nothing here holds him. After the limit
  *       nothing takes the turn back, and no stun of this mod reaches into it ({@link #mostTicks}).</li>
- *   <li>Whoever was <b>thrown</b> on his back is not thrown again before he has stood for as long as a turn, or his
- *       own blow has arrived. Otherwise the same throw again and again would keep him on the floor.</li>
+ *   <li>Whoever was <b>thrown</b> on his back is not thrown again before he has stood free for as long as a turn, or
+ *       his own blow has arrived. A punch or a stun in that time begins it anew. Otherwise the same throw again and
+ *       again, with punches in between, would keep him from striking.</li>
  *   <li>When his own blow arrives he has <b>acted</b>: his turn is over, and the count starts again.</li>
  * </ul>
  * Every hold is a number of ticks that was fixed when it began. Nobody has to end it, so it also ends when
@@ -66,8 +67,9 @@ public final class HoldRules {
         if (ticks <= 0 || !mayBeHeld(now)) {
             return 0;
         }
+        forgetTheThrowIfHeStood(now, limits);
         boolean hadHisTurn = this.turnUntil != NEVER;
-        if (hadHisTurn || now >= Math.max(this.heldUntil, this.stunnedUntil) + limits.turn()) {
+        if (hadHisTurn || now >= freeSince() + limits.turn()) {
             // Free for as long as a whole turn: he had his chance.
             this.heldInARow = 0;
             this.turnUntil = NEVER;
@@ -136,6 +138,7 @@ public final class HoldRules {
 
     /** Something else stunned him. That is no chance to act; and if it is his turn, the turn waits until he can move. */
     public void stunnedByOther(long now, int ticks, Limits limits) {
+        forgetTheThrowIfHeStood(now, limits);
         this.stunnedUntil = Math.max(this.stunnedUntil, now + ticks);
         if (now < this.turnUntil) {
             beginTurnAt(now, Math.max(this.heldUntil, now + ticks), limits);
@@ -147,9 +150,21 @@ public final class HoldRules {
         this.upAgainAt = now + lies;
     }
 
-    /** False while he lies, and until he has stood for as long as a turn. */
+    /** False while he lies, and until he has stood free for as long as a turn. */
     public boolean mayBeThrown(long now, Limits limits) {
-        return this.upAgainAt == NEVER || now >= this.upAgainAt + limits.turn();
+        return this.upAgainAt == NEVER || now >= Math.max(this.upAgainAt, freeSince()) + limits.turn();
+    }
+
+    /** Asked before every new stun: once he has stood long enough, the throw before it no longer matters. */
+    private void forgetTheThrowIfHeStood(long now, Limits limits) {
+        if (mayBeThrown(now, limits)) {
+            this.upAgainAt = NEVER;
+        }
+    }
+
+    /** The tick at which the last hold and the last other stun are both over. */
+    private long freeSince() {
+        return Math.max(this.heldUntil, this.stunnedUntil);
     }
 
     /** His own blow has arrived, whether it was blocked, parried or got through. */
