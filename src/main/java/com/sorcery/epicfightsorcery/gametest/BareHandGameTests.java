@@ -1,6 +1,5 @@
 package com.sorcery.epicfightsorcery.gametest;
 
-import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -13,13 +12,11 @@ import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
-import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -34,7 +31,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -70,23 +66,13 @@ public final class BareHandGameTests {
     private BareHandGameTests() {
     }
 
-    /** A stand-in player with fresh Sorcery data and empty hands, as in {@link FightRulesGameTests}. */
-    private static ServerPlayer testPlayer(GameTestHelper helper, String name) {
-        ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
-            new GameProfile(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), name));
-        SorceryPlayers.get(player).reset();
-        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-        return player;
-    }
-
     /**
      * A Sorcerer's empty main hand is the Divergent Fist weapon for Epic Fight, with its combo and
      * its stance; a Human's is not; a sword stays a sword; the off hand is never swapped.
      */
     @GameTest(template = "empty")
     public static void aSorcerersEmptyMainHandHoldsTheDivergentFistMoveset(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery_test_bare_hand");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery_test_bare_hand");
         SorceryData data = SorceryPlayers.get(player);
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
@@ -141,7 +127,7 @@ public final class BareHandGameTests {
      */
     @GameTest(template = "empty")
     public static void everyFightingStyleIsAFistWithItsOwnNumbers(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery_test_styles");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery_test_styles");
         SorceryData data = SorceryPlayers.get(player);
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
@@ -184,7 +170,7 @@ public final class BareHandGameTests {
      */
     @GameTest(template = "empty")
     public static void theStanceComesBackAfterARespawn(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery_test_respawn");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery_test_respawn");
         SorceryData data = SorceryPlayers.get(player);
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
@@ -220,7 +206,7 @@ public final class BareHandGameTests {
      */
     @GameTest(template = "empty")
     public static void everyStyleBringsItsOwnStanceWalkAndRun(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery_test_living");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery_test_living");
         SorceryData data = SorceryPlayers.get(player);
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
@@ -263,7 +249,7 @@ public final class BareHandGameTests {
      */
     @GameTest(template = "empty")
     public static void everyGroundHitFollowsAttackSpeed(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery_test_speed_rule");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery_test_speed_rule");
         SorceryData data = SorceryPlayers.get(player);
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
@@ -299,7 +285,7 @@ public final class BareHandGameTests {
      */
     @GameTest(template = "empty")
     public static void theLastHitOfAComboStunsAndPushesByTheStylesNumbers(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery_test_finisher");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery_test_finisher");
         SorceryData data = SorceryPlayers.get(player);
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");

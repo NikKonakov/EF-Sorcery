@@ -21,9 +21,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.horse.Horse;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -54,12 +52,8 @@ public final class StandardMotionGameTests {
      */
     @GameTest(template = "empty")
     public static void everyStyleCrouchesJumpsAndLandsInItsOwnWay(GameTestHelper helper) {
-        ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
-            new GameProfile(UUID.nameUUIDFromBytes("sorcery_test_motions".getBytes(StandardCharsets.UTF_8)), "sorcery_test_motions"));
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery_test_motions");
         SorceryData data = SorceryPlayers.get(player);
-        data.reset();
-        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
         data.awaken();

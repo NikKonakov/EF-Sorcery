@@ -200,6 +200,7 @@ public final class SorcerySpecials {
         ELBOW_DROP = builder.nextAccessor("biped/skill/planted_b_elbow_drop", clip -> elbowDrop(clip));
 
         // --- Folding (Mahito) ---
+        // In all four the leg that hits stands beside or above the body, so that the player sees it from behind.
         // One kick in two clips: after a hit that landed, and with a wind-up of a third of a second for a
         // press from standing. The numbers behind the hit limbs: where the next leap may begin (he has
         // landed), and how far from the enemy's middle he is when the heel arrives.
@@ -215,8 +216,8 @@ public final class SorcerySpecials {
             leap(clip, SpecialHit.CHASE_UP, phase(0.0F, 0.10F, 0.240F, 0.340F, 0.700F, Float.MAX_VALUE, foot(body().legR)),
                 0.600F, SpecialPaths.fittedTo(0.280F, 0.80F, SorceryConfig::chaseCatchUp)));
         CHASE_DOWN = builder.nextAccessor("biped/skill/chase_b_down", clip ->
-            leap(clip, SpecialHit.CHASE_DOWN, phase(0.0F, 0.10F, 0.280F, 0.370F, 0.600F, Float.MAX_VALUE, foot(body().legR)),
-                0.450F, SpecialPaths.fittedTo(0.310F, 0.95F, SorceryConfig::chaseCatchUp)));
+            leap(clip, SpecialHit.CHASE_DOWN, phase(0.0F, 0.10F, 0.333F, 0.450F, 0.700F, Float.MAX_VALUE, foot(body().legR)),
+                0.580F, SpecialPaths.fittedTo(0.383F, 0.95F, SorceryConfig::chaseCatchUp)));
         // Begins in the picture the kick ends with, a third of a block up; the game's gravity brings him down.
         CHASE_MISS = builder.nextAccessor("biped/skill/chase_b_forward_miss", clip ->
             new ActionAnimation(0.0F, 0.80F, clip, Armatures.BIPED)

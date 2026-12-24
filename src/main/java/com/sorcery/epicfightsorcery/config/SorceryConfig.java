@@ -170,6 +170,9 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_TODO_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_FINISHER_KNOCKBACK;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_HIT_STOP;
+    /** The splash of his last ground hit ({@code fist/HitSplash}). */
+    public static final ModConfigSpec.DoubleValue STYLE_TODO_SPLASH_RADIUS;
+    public static final ModConfigSpec.DoubleValue STYLE_TODO_SPLASH_DAMAGE;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_ATTACK_SPEED;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FIST_DAMAGE;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_IMPACT_DAMAGE;
@@ -559,6 +562,10 @@ public final class SorceryConfig {
         STYLE_TODO_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 1.0, 0.0, 5.0));
         STYLE_TODO_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 3.0, 0.0, 10.0));
         STYLE_TODO_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 1.3, 0.0, 5.0));
+        STYLE_TODO_SPLASH_RADIUS = track(builder.comment("The last hit of the ground combo cracks the floor: how many blocks around the fist. From 1.5 on it is loud and dusty. 0 = no splash.")
+            .defineInRange("splashRadius", 1.4, 0.0, 8.0));
+        STYLE_TODO_SPLASH_DAMAGE = track(builder.comment("Damage of that splash to enemies the fist itself did not meet, as a multiplier of a plain punch.")
+            .defineInRange("splashDamage", 0.4, 0.0, 10.0));
         builder.pop();
         builder.comment("Folding: the second impact first. Weaker fists, a stronger second impact. The last hit sends the target back two blocks",
             "and leaves it standing, so that a leap can follow (special.chase).").push("mahito");
