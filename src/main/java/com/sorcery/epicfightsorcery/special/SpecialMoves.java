@@ -472,7 +472,7 @@ public final class SpecialMoves {
                 + (cast.part == SpecialCast.Part.OVER ? "" : ", " + cast.part.name().toLowerCase(Locale.ROOT)))
             .row("Its hits", cast.move == null ? "none yet"
                 : String.format(Locale.ROOT, "%d, %.1f damage%s", cast.hits, cast.damage, cast.focusSpent ? ", with Focus" : ""));
-        if (SorceryPlayers.fightingStyleInUse(player).get() == FightingStyle.FOLDING) {
+        if (SorceryPlayers.fightingStyleInUse(player).filter(ChaseRules::chases).isPresent()) {
             panel.row("Chase", Chasing.words(player));
         }
     }

@@ -1,8 +1,11 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
+import com.sorcery.epicfightsorcery.data.StyleStep;
+
 /**
  * Sees from the Focus alone what is happening to it: it is being charged, or a blow has just
  * taken a piece. The client gets no message about either; it only sees the number change.
+ * The same goes for the step of the style ladder.
  * <p>
  * Plain arithmetic on the time it is given, so a unit test can play a fight through it.
  */
@@ -18,11 +21,17 @@ public final class EnergyMotion {
     /** After such a gap (the display was hidden, for example) the old number says nothing. */
     static final long FORGET_MILLIS = 1000L;
 
+    /** Tunes how long the sign of the step shines after the step changed. */
+    static final long STEP_NEWS_MILLIS = 900L;
+
     private float focus;
     private long seenAt = Long.MIN_VALUE;
     private long grewAt = Long.MIN_VALUE;
     private long blowAt = Long.MIN_VALUE;
     private float blowFrom;
+    /** Null until a step was seen. */
+    private StyleStep step;
+    private long stepChangedAt = Long.MIN_VALUE;
 
     /**
      * What the display shows of it.
@@ -39,6 +48,20 @@ public final class EnergyMotion {
     /** The Focus belongs to another player object now, as after a respawn: the next number starts fresh. */
     public void forget() {
         this.seenAt = Long.MIN_VALUE;
+        this.step = null;
+        this.stepChangedAt = Long.MIN_VALUE;
+    }
+
+    /** Tells it the step of this frame, and gives how new it is: 1 when it changed just now, then falling to 0. */
+    public float stepNews(StyleStep newStep, long millis) {
+        if (this.step != null && this.step != newStep) {
+            this.stepChangedAt = millis;
+        }
+        this.step = newStep;
+        if (this.stepChangedAt == Long.MIN_VALUE || millis < this.stepChangedAt) {
+            return 0.0F;
+        }
+        return Math.max(0.0F, 1.0F - (millis - this.stepChangedAt) / (float) STEP_NEWS_MILLIS);
     }
 
     /** Tells it the Focus of this frame. Asked every frame; the same number twice changes nothing. */

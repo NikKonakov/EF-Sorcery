@@ -19,10 +19,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.types.AttackAnimation;
@@ -51,9 +50,6 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
 public final class HitStop {
     private HitStop() {}
 
-    /** A set of packets of its own, so its version can change without touching the others. */
-    private static final String PROTOCOL_VERSION = "1";
-
     /** What a client does with a hold. Set by the client-only code; on a dedicated server nobody sets it. */
     private static volatile Consumer<HitStopPayload> clientSide = payload -> {};
 
@@ -69,18 +65,17 @@ public final class HitStop {
      */
     public record LastHitStop(HitKind kind, boolean charged, boolean attackerHeld, float seconds, long gameTime) {}
 
-    /** Called once from the mod constructor with the mod's event bus. */
-    public static void init(IEventBus modEventBus) {
-        modEventBus.addListener(HitStop::registerPayloads);
+    /** Called once from the mod constructor. */
+    public static void init() {
         // The other direction: a mob's blow reached a player. A player's own hits come in through playerHitLanded.
         EpicFightEventHooks.Entity.TAKE_DAMAGE_POST.registerEvent(HitStop::afterDamageTaken);
         // The hit-stop's own group on the test panel. The panel only reads; nothing here depends on it.
         TestPanelSources.register(HitStop::panelRows);
     }
 
-    private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        // playToClient: this packet only ever travels from the server to a client.
-        event.registrar(PROTOCOL_VERSION).playToClient(HitStopPayload.TYPE, HitStopPayload.STREAM_CODEC, HitStop::onPayload);
+    /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
+    public static void registerPayloads(PayloadRegistrar registrar) {
+        registrar.playToClient(HitStopPayload.TYPE, HitStopPayload.STREAM_CODEC, HitStop::onPayload);
     }
 
     /** Runs on the client. It names no client-only class, so a dedicated server can load it. */

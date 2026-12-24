@@ -83,7 +83,7 @@ public final class SpecialRules {
      * its own part instead, at every step. The energy display asks.
      */
     public static boolean takesWholeFocus(FightingStyle style) {
-        return hasSpecials(style) && style != FightingStyle.FOLDING;
+        return hasSpecials(style) && !ChaseRules.chases(style);
     }
 
     public static Situation situation(boolean canAct, boolean floorNear, int sprintTicks) {

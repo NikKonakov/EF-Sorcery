@@ -21,9 +21,6 @@ import net.minecraft.resources.ResourceLocation;
  */
 public record GuardPressPayload(boolean newPress) implements CustomPacketPayload {
 
-    /** Both sides must use the same version, or the connection is refused. */
-    static final String PROTOCOL_VERSION = "1";
-
     /** The packet's name on the wire: {@code epicfight_sorcery:guard_press}. */
     public static final Type<GuardPressPayload> TYPE =
         new Type<>(ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "guard_press"));

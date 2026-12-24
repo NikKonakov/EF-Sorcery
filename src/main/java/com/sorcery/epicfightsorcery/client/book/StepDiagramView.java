@@ -1,6 +1,5 @@
 package com.sorcery.epicfightsorcery.client.book;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -8,19 +7,14 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.sorcery.epicfightsorcery.book.StepNode;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
-import com.sorcery.epicfightsorcery.client.ui.UiTheme;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
 
 /**
  * Draws a diagram of steps and the hint on the cursor, for the Style page and the Cursed Energy page.
  * What they say was decided in {@code book/StylePage} and {@code book/EnergyPage}; nothing here knows what a hidden goal is.
- * <p>
- * The hint is the page's own and not a Minecraft tooltip, because a tooltip holds only text that
- * stands still, and the question marks move.
  */
 final class StepDiagramView {
 
@@ -34,12 +28,6 @@ final class StepDiagramView {
     private static final double SPARK_SPEED = 22.0;
     private static final int SPARK_GAP = 30;
     private static final int SPARK_TAIL = 7;
-
-    private static final int HINT_TEXT_WIDTH = 200;
-    private static final int HINT_PADDING = 5;
-    private static final int HINT_GAP = 3;
-    /** In front of the page and its buttons, where Minecraft puts its own tooltips. */
-    private static final float HINT_DEPTH = 400.0F;
 
     private static final String MARK = "?";
     private static final int MARK_STEP = 11;
@@ -207,92 +195,75 @@ final class StepDiagramView {
         };
     }
 
-    /** One line of a hint: text, or a number of question marks when {@code text} is null. */
-    private record HintLine(FormattedCharSequence text, int color, int marks, int firstMark, int gapAbove) {
-    }
-
     /** Draws the hint of the step under the cursor. Call it last, after the page's buttons. */
     void drawHint(GuiGraphics graphics, int mouseX, int mouseY, int screenWidth, int screenHeight) {
         int hovered = this.nodeAt(mouseX, mouseY);
-        if (hovered < 0) {
-            return;
+        if (hovered >= 0) {
+            this.hintOf(this.nodes.get(hovered)).draw(graphics, mouseX, mouseY, screenWidth, screenHeight);
         }
-        List<HintLine> lines = this.hintLines(this.nodes.get(hovered));
-
-        int width = 0;
-        int height = 0;
-        for (HintLine line : lines) {
-            width = Math.max(width, line.text() == null ? line.marks() * MARK_STEP : this.font.width(line.text()));
-            height += line.gapAbove() + this.heightOf(line);
-        }
-        width += 2 * HINT_PADDING;
-        height += 2 * HINT_PADDING - 1; // a text line has one empty pixel row at its foot
-        HintCorner corner =
-                HintCorner.of(mouseX, mouseY, width, height, screenWidth, screenHeight);
-
-        PoseStack pose = graphics.pose();
-        pose.pushPose();
-        pose.translate(0.0F, 0.0F, HINT_DEPTH);
-        UiTheme.hint(graphics, corner.x(), corner.y(), width, height, this.accent);
-        int x = corner.x() + HINT_PADDING;
-        int y = corner.y() + HINT_PADDING;
-        for (HintLine line : lines) {
-            y += line.gapAbove();
-            if (line.text() == null) {
-                this.drawMarks(graphics, x, y + MARK_HEADROOM, line.marks(), line.firstMark());
-            } else {
-                graphics.drawString(this.font, line.text(), x, y, line.color(), false);
-            }
-            y += this.heightOf(line);
-        }
-        pose.popPose();
     }
 
-    private int heightOf(HintLine line) {
-        return line.text() == null ? this.font.lineHeight + MARK_HEADROOM : this.font.lineHeight;
-    }
-
-    private List<HintLine> hintLines(StepNode node) {
-        List<HintLine> lines = new ArrayList<>();
+    private HintBox hintOf(StepNode node) {
+        HintBox hint = new HintBox(this.font, this.accent);
         if (node.nameHidden()) {
-            lines.add(new HintLine(null, 0, MARKS_IN_A_NAME, HINT_NAME_MARKS, 0));
+            hint.add(new Marks(MARKS_IN_A_NAME, HINT_NAME_MARKS), 0);
         } else {
-            this.addText(lines, Component.translatable(node.nameKey()), colorOf(node.state()), 0);
+            hint.add(Component.translatable(node.nameKey()), colorOf(node.state()), 0);
         }
         if (node.descriptionKey() != null) {
-            this.addText(lines, Component.translatable(node.descriptionKey()), BookColors.TEXT, HINT_GAP);
+            hint.add(Component.translatable(node.descriptionKey()), BookColors.TEXT, HintBox.GAP);
         }
         switch (node.goalView()) {
             case NONE -> {
             }
-            case COUNTED -> this.addCountedGoal(lines, node);
-            case WORDS -> this.addText(lines, Component.translatable(node.goalKey()), BookColors.TEXT_DIM, HINT_GAP);
-            case MARKS -> lines.add(new HintLine(null, 0, MARKS_IN_A_GOAL, HINT_GOAL_MARKS, 0));
+            case COUNTED -> this.addCountedGoal(hint, node);
+            case WORDS -> hint.add(Component.translatable(node.goalKey()), BookColors.TEXT_DIM, HintBox.GAP);
+            case MARKS -> hint.add(new Marks(MARKS_IN_A_GOAL, HINT_GOAL_MARKS), 0);
         }
         if (node.showsMinutes()) {
-            this.addText(lines, Component.translatable("book.epicfight_sorcery.style.minutes",
-                    node.minutes(), node.minutesGoal()), BookColors.TEXT_DIM, HINT_GAP);
+            hint.add(Component.translatable("book.epicfight_sorcery.style.minutes",
+                    node.minutes(), node.minutesGoal()), BookColors.TEXT_DIM, HintBox.GAP);
         }
-        return lines;
+        return hint;
     }
 
     /** "Kills by the second impact: 0 of 5". A goal too long for one line gets its count on a line of its own. */
-    private void addCountedGoal(List<HintLine> lines, StepNode node) {
+    private void addCountedGoal(HintBox hint, StepNode node) {
         Component words = Component.translatable(node.goalKey());
         Component count = Component.translatable("book.epicfight_sorcery.style.count", node.count(), node.goal());
         Component both = Component.translatable("book.epicfight_sorcery.style.goal_and_count", words, count);
-        if (this.font.width(both) <= HINT_TEXT_WIDTH) {
-            this.addText(lines, both, BookColors.TEXT, HINT_GAP);
+        if (this.font.width(both) <= HintBox.TEXT_WIDTH) {
+            hint.add(both, BookColors.TEXT, HintBox.GAP);
         } else {
-            this.addText(lines, words, BookColors.TEXT, HINT_GAP);
-            this.addText(lines, count, BookColors.TEXT, 0);
+            hint.add(words, BookColors.TEXT, HintBox.GAP);
+            hint.add(count, BookColors.TEXT, 0);
         }
     }
 
-    private void addText(List<HintLine> lines, Component text, int color, int gapAbove) {
-        for (FormattedCharSequence part : this.font.split(text, HINT_TEXT_WIDTH)) {
-            lines.add(new HintLine(part, color, 0, 0, gapAbove));
-            gapAbove = 0; // only above the first line of a paragraph
+    /** A line of living question marks in a hint. */
+    private final class Marks implements HintBox.Part {
+        private final int count;
+        private final int first;
+
+        /** @param first the number of the first one, see {@link #HINT_NAME_MARKS} */
+        Marks(int count, int first) {
+            this.count = count;
+            this.first = first;
+        }
+
+        @Override
+        public int width() {
+            return this.count * MARK_STEP;
+        }
+
+        @Override
+        public int height() {
+            return StepDiagramView.this.font.lineHeight + MARK_HEADROOM;
+        }
+
+        @Override
+        public void draw(GuiGraphics graphics, int x, int y) {
+            StepDiagramView.this.drawMarks(graphics, x, y + MARK_HEADROOM, this.count, this.first);
         }
     }
 

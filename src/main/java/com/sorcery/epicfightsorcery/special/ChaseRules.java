@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import javax.annotation.Nullable;
 
 /**
@@ -11,6 +12,11 @@ import javax.annotation.Nullable;
  */
 public final class ChaseRules {
     private ChaseRules() {}
+
+    /** The one style that leaps after an enemy it has hit. */
+    public static boolean chases(FightingStyle style) {
+        return style == FightingStyle.FOLDING;
+    }
 
     /** Which ordinary hit has landed. It decides the first leap. */
     public enum Opening {

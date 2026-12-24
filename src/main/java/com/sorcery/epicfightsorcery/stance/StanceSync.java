@@ -5,13 +5,12 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * Tells clients who is taking the battle-mode stance, so they can draw the pose.
@@ -34,20 +33,15 @@ public final class StanceSync {
     /** Client side: the network ids of the players the server last reported as in the stance. */
     private static final Set<Integer> SHOWN = ConcurrentHashMap.newKeySet();
 
-    /** A set of packets of its own, so its version can change without touching the others. */
-    private static final String PROTOCOL_VERSION = "1";
-
-    /** Called once from the mod constructor with the mod's event bus. */
-    public static void init(IEventBus modEventBus) {
-        modEventBus.addListener(StanceSync::registerPayloads);
+    /** Called once from the mod constructor. */
+    public static void init() {
         NeoForge.EVENT_BUS.addListener(StanceSync::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(StanceSync::onLogout);
     }
 
-    private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        // playToClient: this packet only ever travels from the server to a client.
-        event.registrar(PROTOCOL_VERSION)
-            .playToClient(StancePosePayload.TYPE, StancePosePayload.STREAM_CODEC, StanceSync::onStancePose);
+    /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
+    public static void registerPayloads(PayloadRegistrar registrar) {
+        registrar.playToClient(StancePosePayload.TYPE, StancePosePayload.STREAM_CODEC, StanceSync::onStancePose);
     }
 
     /** Server: after every tick of a player, compare the stance with what the clients know. */
