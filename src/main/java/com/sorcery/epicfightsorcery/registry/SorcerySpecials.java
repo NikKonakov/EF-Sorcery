@@ -325,9 +325,9 @@ public final class SorcerySpecials {
                 this.stateSpectrumBlueprint.newTimePair(timing.next(), end).addState(EntityState.MOVEMENT_LOCKED, true);
             }
         };
-        Dash dash = dash(SpecialPhases.SLIDE, timing.closes()).braking(timing.strikes());
-        slide.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.dashesUpTo(dash, opens, 0.95F, false));
-        slide.addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.dashesUpTo(dash, opens, 0.95F, false));
+        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.brakesUpTo(dash(SpecialPhases.SLIDE, timing.closes()), timing.strikes(), opens, 0.95F);
+        slide.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
+        slide.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
         slide.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtABlock(SpecialPaths.stopsAtEdges(0.0F, 2.5)));
         // The player's own client decides whether he sprints, and Epic Fight stops a sprint in every tick
         // in which he may not walk, so it comes back only when the clip is over. If he no longer holds
@@ -367,10 +367,10 @@ public final class SorcerySpecials {
         SpecialAnimation kick = new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.DROPKICK), null,
             strike(timing, 0.0F, timing.strikes(), opens, foot(body().legR), foot(body().legL))
                 .addProperty(AttackPhaseProperty.SWING_SOUND, EpicFightSounds.ROCKET_JUMP.get()));
-        Dash dash = dash(SpecialPhases.DROPKICK, timing.closes()).braking(timing.strikes());
+        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.brakesUpTo(dash(SpecialPhases.DROPKICK, timing.closes()), timing.strikes(), opens, 1.05F);
         kick.addProperty(ActionAnimationProperty.MOVE_VERTICAL, true);
-        kick.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.dashesUpTo(dash, opens, 1.05F, false));
-        kick.addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.dashesUpTo(dash, opens, 1.05F, false));
+        kick.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
+        kick.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
         kick.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(1.34F, 2.5));
         return kick;
     }

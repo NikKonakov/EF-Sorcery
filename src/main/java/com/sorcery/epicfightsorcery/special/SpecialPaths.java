@@ -14,6 +14,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.Keyframe;
 import yesman.epicfight.api.animation.TransformSheet;
 import yesman.epicfight.api.animation.property.AnimationProperty.PlaybackSpeedModifier;
@@ -84,21 +85,10 @@ public final class SpecialPaths {
      * How far a move out of a sprint carries him: the way up to {@code until} is made longer or shorter so that
      * it is {@code blocks} long. What comes after it stays as drawn.
      *
-     * @param brakes seconds in the clip up to which he steps and brakes before he lunges, 0 = he lunges at once. An
-     *               enemy who is near shortens the lunge first, and only the rest is taken from the steps, or his
-     *               feet would slide over the floor
      * @param until  seconds in the clip at which the attack is over
      * @param blocks asked while the move plays, because it is a config value
      */
-    public record Dash(float brakes, float until, Supplier<Float> blocks) {
-
-        public Dash(float until, Supplier<Float> blocks) {
-            this(0.0F, until, blocks);
-        }
-
-        public Dash braking(float seconds) {
-            return new Dash(seconds, until, blocks);
-        }
+    public record Dash(float until, Supplier<Float> blocks) {
 
         /** The clip's own way with the new length. */
         private void stretch(TransformSheet path) {
@@ -134,6 +124,39 @@ public final class SpecialPaths {
         return way(dash, hitTime, standOff, () -> 0.0F, staysThere);
     }
 
+    /**
+     * A dash that brakes in steps before it lunges, and in the steps he can still turn. It stops at the first one in
+     * front of where he is now and looks now. Somebody near shortens the lunge first, and only the rest is taken from
+     * the steps, or his feet would slide over the floor. What he has gone already stays as it is.
+     *
+     * @param lunges seconds in the clip at which the steps are over
+     */
+    public static MoveCoordSetter brakesUpTo(Dash dash, float lunges, float hitTime, float standOff) {
+        return (self, patch, sheet) -> {
+            TransformSheet path = self.getCoord().copyAll();
+            if (!self.isLinkAnimation()) {
+                dash.stretch(path);
+                AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+                // Where he stands is where the last tick has brought him.
+                float now = playing.getAnimation().get() == self ? playing.getPrevElapsedTime() : 0.0F;
+                float gone = -path.getInterpolatedTranslation(now).z;
+                float left = -path.getInterpolatedTranslation(hitTime).z - gone;
+                float steps = -path.getInterpolatedTranslation(lunges).z - gone;
+                float share = SpecialRules.shareOfTheWay((float) distanceToFirst(patch.getOriginal(), patch.getOriginal().position(),
+                    patch.getYRot(), left + standOff, other -> true), left, standOff);
+                if (now < hitTime && share < 1.0F) {
+                    for (Keyframe key : path.getKeyframes()) {
+                        Vec3f at = key.transform().translation();
+                        // What comes after the hit keeps its shape.
+                        at.z = key.time() <= hitTime ? -gone - SpecialRules.shortened(-at.z - gone, steps, left, left * share)
+                            : at.z + left * (1.0F - share);
+                    }
+                }
+            }
+            sheet.readFrom(path);
+        };
+    }
+
     private static MoveCoordSetter way(@Nullable Dash dash, float hitTime, float standOff, Supplier<Float> most, boolean staysThere) {
         return (self, patch, sheet) -> {
             TransformSheet path = self.getCoord().copyAll();
@@ -152,13 +175,11 @@ public final class SpecialPaths {
                 float extra = share < 1.0F || !(further > 0.0F) ? 0.0F : SpecialRules.extraWay((float) distanceToFirst(patch.getOriginal(), from,
                     patch.getYRot(), way + standOff + further, other -> isWorthAChase(patch, other)), way, standOff, further);
                 boolean stays = staysThere && !Double.isInfinite(distance);
-                float brakes = dash == null ? 0.0F : dash.brakes();
-                float steps = brakes > 0.0F ? -path.getInterpolatedTranslation(brakes).z : 0.0F;
                 if (share < 1.0F || extra > 0.0F || stays) {
                     for (Keyframe key : path.getKeyframes()) {
                         Vec3f at = key.transform().translation();
                         // The extra way is spread evenly up to the hit; what comes after the hit keeps its shape.
-                        at.z = key.time() <= hitTime ? -SpecialRules.shortened(-at.z, steps, way, way * share) - extra * key.time() / hitTime
+                        at.z = key.time() <= hitTime ? at.z * share - extra * key.time() / hitTime
                             : stays ? -way * share : at.z + way * (1.0F - share) - extra;
                     }
                 }
