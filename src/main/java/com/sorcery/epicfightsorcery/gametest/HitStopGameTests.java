@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -116,6 +117,7 @@ public final class HitStopGameTests {
             helper.assertTrue(last(player).charged() && last(player).seconds() > first.seconds(),
                 style + ": the charged punch is " + last(player));
             DivergentFist.forgetAfterDeath(player);
+            OncePerSwing.swingOver(player);
         }
         data.reset();
         helper.succeed();
