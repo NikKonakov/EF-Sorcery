@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +22,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.ComboAttackAnimation;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -90,9 +92,12 @@ public final class HoldStunGameTests {
 
     /** The damage of a real punch, without its swing. */
     private static void punch(ServerPlayer player, Mob mob, int index) {
+        punch(player, mob, hit(index).get());
+    }
+
+    private static void punch(ServerPlayer player, Mob mob, AttackAnimation clip) {
         mob.setHealth(mob.getMaxHealth());
         mob.invulnerableTime = 0;
-        ComboAttackAnimation clip = hit(index).get();
         // The clip's own damage, which carries the kind of stun drawn into it. The patch's getDamageSource does not.
         mob.hurt(clip.getEpicFightDamageSource(patchOf(player), mob, clip.phases[0]), 1.0F);
     }
@@ -221,6 +226,48 @@ public final class HoldStunGameTests {
             helper.assertFalse(TrainingDummy.isStunned(zombie), "a punch held him in his turn");
             HoldStun.afterBlock(player, zombie);
             helper.assertTrue(TrainingDummy.isStunned(zombie), "his blocked blow did not end his turn");
+            done(helper, player, zombie);
+        });
+    }
+
+    /**
+     * The pause after every hit is the same, so no hit lets him go earlier than the others: neither the last one of
+     * Step-in, whose own stun is short, nor Folding's hit in the air, whose pause begins only with the landing.
+     */
+    @GameTest(template = "empty")
+    public static void everyHitHoldsHimThroughThePause(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_hold_pause");
+        SorceryPlayers.get(player).setFightingStyle(FightingStyle.STEP_IN);
+        Mob first = still(helper, EntityType.ZOMBIE);
+        punch(player, first, SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(3).get());
+        SorceryPlayers.get(player).setFightingStyle(FightingStyle.FOLDING);
+        Mob second = still(helper, EntityType.ZOMBIE);
+        punch(player, second, SorceryStyleHits.of(FightingStyle.FOLDING).air().get());
+        Watch ofLastHit = new Watch(helper, first);
+        Watch ofAirHit = new Watch(helper, second);
+        int pause = ticks(SorceryConfig.HOLD_AFTER_HIT_SECONDS);
+        helper.runAfterDelay(40, () -> {
+            about(helper, "Step-in's last hit held the zombie", ofLastHit.first(), pause);
+            about(helper, "Folding's hit in the air held the zombie", ofAirHit.first(), pause + 4);
+            done(helper, player, first, second);
+        });
+    }
+
+    /** The player ends the series with a special, begun late in the pause after the last hit. It never lands: then it is his turn. */
+    @GameTest(template = "empty")
+    public static void aSpecialOutOfTheLastPauseHoldsHimUntilItLands(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_hold_last_special");
+        ServerPlayerPatch patch = patchOf(player);
+        SorceryPlayers.get(player).setFightingStyle(FightingStyle.STEP_IN);
+        Mob zombie = still(helper, EntityType.ZOMBIE);
+        punch(player, zombie, SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(3).get());
+        Watch watch = new Watch(helper, zombie);
+        int begins = ticks(SorceryConfig.HOLD_AFTER_HIT_SECONDS) - 4;
+        int contact = HoldStun.ticksToContact(patch, SorcerySpecials.FINAL_BLOW.get());
+        helper.runAfterDelay(begins, () -> patch.playAnimationSynchronized(SorcerySpecials.FINAL_BLOW, 0.0F));
+        helper.runAfterDelay(65, () -> {
+            about(helper, "with a special on its way the zombie was held", watch.first(), begins + contact + SLACK);
+            helper.assertTrue(watch.longest(false) > 15, "the zombie did not get free");
             done(helper, player, zombie);
         });
     }

@@ -12,8 +12,10 @@ import java.util.UUID;
  *   <li>Only a <b>contact</b> begins a hold: his blow was blocked or parried, or a punch landed on him.</li>
  *   <li>The next attack of the same player, begun while he is held, <b>prolongs</b> the hold until that
  *       attack lands. Each contact allows this once: an attack that does not land leads to no other.</li>
- *   <li>A blow after which the attack <b>goes on</b> is a contact too: a special with another blow to come, a hit
- *       that opens a leap of Mahito's chase. It even takes back a turn, because the series is not over after all.</li>
+ *   <li>A special may still end the series out of the pause after the <b>last hit</b>: begun while that hit's stun
+ *       runs, it prolongs it until it lands, and his turn waits that long. An ordinary punch does not.</li>
+ *   <li>A blow after which the attack <b>goes on</b> is a contact too: a special with another blow to come, a leap
+ *       of Mahito's chase. It even takes back a turn, because the series is not over after all.</li>
  *   <li>All holds in a row together have a <b>limit</b>. After it, after the last hit of a series and after the
  *       last blow of a special it is <b>his turn</b>: for a moment nothing here holds him. After the limit
  *       nothing takes the turn back.</li>
@@ -52,6 +54,8 @@ public final class HoldRules {
     private long turnUntil = NEVER;
     /** Whose next attack prolongs the hold; null when nobody's does. */
     private UUID mayProlong;
+    /** Whose special may still end the series after its last hit; null when nobody's may. */
+    private UUID mayEndIt;
 
     /** He was blocked, parried or hit by this player. Returns how many ticks he is held from now, 0 for not at all. */
     public int contact(long now, UUID player, int ticks, Limits limits) {
@@ -66,6 +70,7 @@ public final class HoldRules {
         }
         int granted = hold(now, ticks, limits);
         this.mayProlong = granted > 0 ? player : null;
+        this.mayEndIt = null;
         return granted;
     }
 
@@ -93,9 +98,33 @@ public final class HoldRules {
         return now + ticks > this.heldUntil ? hold(now, ticks, limits) : 0;
     }
 
-    /** The last hit of a series, or the last blow of a special, landed and stunned him for this long. After that it is his turn. */
+    /**
+     * The same for a special. It also prolongs the stun of the last hit of a series, once. His turn is not taken
+     * back, it only waits, so it comes right after the special also when that misses.
+     */
+    public int prolongBySpecial(long now, UUID player, int ticks, Limits limits) {
+        if (!player.equals(this.mayEndIt) || !isHeld(now) || mayBeHeld(now)) {
+            return prolong(now, player, ticks, limits);
+        }
+        this.mayEndIt = null;
+        int granted = Math.min(ticks, limits.inARow() - (this.heldInARow - ticksLeft(now)));
+        if (now + granted <= this.heldUntil) {
+            return 0;
+        }
+        beginTurnAt(now, now + granted, limits);
+        return granted;
+    }
+
+    /** The last hit of this player's series landed: {@link #seriesOver}, but a special of his may still end it. */
+    public void lastHit(long now, UUID player, int stunTicks, Limits limits) {
+        seriesOver(now, stunTicks, limits);
+        this.mayEndIt = player;
+    }
+
+    /** The last blow of a special landed and stunned him for this long. After that it is his turn. */
     public void seriesOver(long now, int stunTicks, Limits limits) {
         beginTurnAt(now, Math.max(this.heldUntil, now + Math.max(0, stunTicks)), limits);
+        this.mayEndIt = null;
     }
 
     /** Something else stunned him. That is no chance to act; and if it is his turn, the turn waits until he can move. */
@@ -112,6 +141,7 @@ public final class HoldRules {
         this.turnUntil = NEVER;
         this.heldInARow = 0;
         this.mayProlong = null;
+        this.mayEndIt = null;
     }
 
     public boolean isHeld(long now) {

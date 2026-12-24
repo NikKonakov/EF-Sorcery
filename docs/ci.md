@@ -218,6 +218,7 @@ The hold of an enemy has `gametest/HoldStunGameTests.java`, which counts in tick
 - `aBlockHoldsForAMomentAndLetsGo`, `anAnswerHoldsHimUntilItLandsAlsoWhenItIsBrokenOff`: with no answer he is free after the config's time; with one begun late he is held until it would land, and a second one after it does not hold him.
 - `aShorterStunDoesNotCutTheHold`: a second, shorter stun in the middle of a hold, as the second impact brings it.
 - `punchesWithoutEndLetHimHaveHisTurn`: a punch every quarter of a second, for ever: never held longer than the limit, then free for a whole turn. `afterTheLastHitItIsHisTurnUntilHisBlowComes`.
+- `everyHitHoldsHimThroughThePause`: Step-in's last hit, whose own stun is shorter than the pause, and Folding's hit in the air, whose pause begins with the landing. `aSpecialOutOfTheLastPauseHoldsHimUntilItLands`: begun late after the last hit, and he is free when it did not land.
 - `nobodyIsHeldWhoCannotOrShallNotBe`: a golem and a player.
 
 The rules without the game are in `HoldRulesTest`, the length of a stun in `StunLengthTest`. Whether the hold feels right, and how the flinch looks when an answer prolongs it, only the game shows.

@@ -157,7 +157,7 @@ public final class SorceryConfig {
 
     // ---- bare-hand fighting styles (the author's request of Dec 20; not in the design doc) ----
     private static final String FINISHER_STUN_COMMENT =
-        "Seconds the target can do nothing after the last hit of this style's ground combo. 0 = the clip's own Epic Fight stun stays.";
+        "Seconds the target can do nothing after the last hit of this style's ground combo, at least hold.afterHitSeconds. 0 = the clip's own Epic Fight stun stays.";
     private static final String HIT_STOP_STYLE_COMMENT =
         "Multiplier on every hit-stop of this style's bare hands (section hitStop). Above 1 = heavier, below 1 = sharper.";
     private static final String FINISHER_KNOCKBACK_COMMENT =
@@ -543,16 +543,17 @@ public final class SorceryConfig {
             .comment("Seconds a mob is held after a plain block, the time to begin an answer. Keep it below the parry's. 0 = off.")
             .defineInRange("afterBlockSeconds", 0.6, 0.0, 5.0));
         HOLD_AFTER_HIT_SECONDS = track(builder
-            .comment("Seconds a bare-hand punch holds a mob, when it is not the last hit of a series. It covers the half second in which",
-                "the player chooses the next punch or a special (style.seriesPoseSeconds): keep it 0.2 above that number.",
+            .comment("Seconds a bare-hand punch holds a mob; the last hit of a series at least as long. It covers the pause in which",
+                "the player chooses the next punch or a special (style.hitPauseSeconds): keep it 0.3 above that number.",
+                "An attack in the air holds 0.2 longer, because its pause begins with the landing.",
                 "0 = Epic Fight's own flinch, about 0.15.")
-            .defineInRange("afterHitSeconds", 0.7, 0.0, 5.0));
+            .defineInRange("afterHitSeconds", 0.8, 0.0, 5.0));
         HOLD_LONGEST_ATTACK_SECONDS = track(builder
             .comment("An attack begun while he is held holds him until it lands, but no longer than this many seconds. 0 = attacks do not prolong.")
             .defineInRange("longestAttackSeconds", 1.5, 0.0, 5.0));
         HOLD_MOST_IN_A_ROW_SECONDS = track(builder
             .comment("After this many seconds of being held he gets his turn, whatever the player does. Three slow punches of Braced",
-                "with the whole pause after each, and then a special, take about 4.3.")
+                "with the whole pause after each, and then a special, take about 4.4.")
             .defineInRange("mostInARowSeconds", 6.0, 0.5, 30.0));
         HOLD_TURN_SECONDS = track(builder
             .comment("His turn: for so many seconds nothing in this section holds the mob, after the last hit of a series, a special or the limit above.",
@@ -566,7 +567,7 @@ public final class SorceryConfig {
             "fistDamage: the whole damage of a bare-fist hit: the fist and Reinforcement's bonus.",
             "impactDamage: the damage of Divergent Fist's second impact (the energy damage of the balance profile).",
             "Every style, 'divergent' too, also sets what the LAST hit of its ground combo does to the target:",
-            "finisherStunSeconds: how long the target can do nothing after that hit. 0 = the style sets no stun and the",
+            "finisherStunSeconds: how long the target can do nothing after that hit, at least hold.afterHitSeconds. 0 = the style sets no stun and the",
             "  clip's own Epic Fight stun stays (for a punch that is hold.afterHitSeconds).",
             "finisherKnockbackBlocks: how far that hit pushes the target away, in blocks, on flat ordinary ground and for a",
             "  target as heavy as a zombie. Lighter targets go further, heavier ones less far, and knockback resistance",

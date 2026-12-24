@@ -47,8 +47,10 @@ public final class Stuns {
         LivingEntity target = event.getEntityPatch().getOriginal();
         StaticAnimation clip = event.getStunAnimation().get();
         boolean asked = wanted != null && wanted.target() == target;
-        if (event.getStunType() == StunType.SHORT) {
-            int ticks = asked ? wanted.ticks() : HoldStun.lengthOfPunch(target);
+        // The flinch and the stagger can be made longer; a fall takes as long as it takes.
+        if (event.getStunType() == StunType.SHORT || event.getStunType() == StunType.LONG) {
+            int shortest = StunLength.ticks(0.0F, clip.getTransitionTime(), clip.getTotalTime());
+            int ticks = asked ? wanted.ticks() : HoldStun.lengthOfPunch(target, shortest);
             // The new flinch replaces the old one. Of two stuns the longer counts, so it takes over what is left.
             ticks = Math.max(ticks, HoldStun.ticksLeft(target));
             if (ticks > 0) {

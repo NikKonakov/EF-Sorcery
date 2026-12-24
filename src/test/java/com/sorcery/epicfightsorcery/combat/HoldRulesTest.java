@@ -194,6 +194,33 @@ class HoldRulesTest {
         assertEquals(12, enemy.goesOn(free + LIMITS.turn(), NIK, 12, LIMITS), "then the count starts again");
     }
 
+    /** Out of the pause after the last hit: a special holds him until it lands, a new punch does not, and his turn only waits. */
+    @Test
+    void aSpecialMayEndTheSeriesAfterItsLastHit() {
+        enemy.contact(1000, NIK, 16, LIMITS);
+        enemy.lastHit(1000, NIK, 16, LIMITS);
+        assertEquals(0, enemy.prolong(1010, NIK, 20, LIMITS), "a new punch");
+        assertEquals(0, enemy.prolongBySpecial(1010, OTHER, 20, LIMITS), "somebody else's special");
+        assertEquals(20, enemy.prolongBySpecial(1012, NIK, 20, LIMITS));
+        enemy.stunnedByOther(1012, 20, LIMITS);
+        assertTrue(enemy.isHeld(1031));
+        assertFalse(enemy.isHeld(1032));
+        assertEquals(0, enemy.prolongBySpecial(1020, NIK, 40, LIMITS), "only once");
+        assertEquals(0, enemy.contact(1032 + 23, NIK, 12, LIMITS), "it missed: his turn comes at once");
+        assertEquals(12, enemy.contact(1032 + 24, NIK, 12, LIMITS));
+    }
+
+    @Test
+    void noSpecialHoldsHimOnceHisTurnHasBegunOrTheLimitIsReached() {
+        enemy.lastHit(1000, NIK, 16, LIMITS);
+        assertEquals(0, enemy.prolongBySpecial(1016, NIK, 20, LIMITS));
+
+        HoldRules other = new HoldRules();
+        other.contact(1000, NIK, 70, LIMITS);
+        other.lastHit(1060, NIK, 16, LIMITS);
+        assertEquals(10, other.prolongBySpecial(1070, NIK, 30, LIMITS), "up to the limit");
+    }
+
     @Test
     void zeroSecondsSwitchAHoldOff() {
         assertEquals(0, enemy.contact(1000, NIK, 0, LIMITS));

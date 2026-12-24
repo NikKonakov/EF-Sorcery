@@ -253,6 +253,8 @@ public final class ChaseGameTests {
     private static final Vec3 OWN_FIELD = new Vec3(24.5, 100.0, 24.5);
     /** The key is pressed when only this much is left of the time in which it gives a leap. */
     private static final float AT_THE_LAST_MOMENT = 0.15F;
+    /** After the hit that opens the chase: late in the pause after it, which may be shorter than the time the key gives a leap. */
+    private static final int LATE_IN_THE_PAUSE = 13;
 
     /**
      * A whole chase out of the last hit of the series, in real time, every leap as late as it can be: the enemy
@@ -285,6 +287,7 @@ public final class ChaseGameTests {
         List<String> story = new ArrayList<>();
         int[] tick = {0};
         int[] landed = {0};
+        int[] opened = {0};
         int[] freeSince = {0};
         Runnable end = () -> {
             husk.discard();
@@ -321,7 +324,8 @@ public final class ChaseGameTests {
                 if (open) {
                     AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
                     float left = playing.getRealAnimation().get().getTotalTime() - playing.getElapsedTime();
-                    if (left <= AT_THE_LAST_MOMENT && press(patch)) {
+                    boolean late = landed[0] == 1 ? tick[0] - opened[0] >= LATE_IN_THE_PAUSE : left <= AT_THE_LAST_MOMENT;
+                    if (late && press(patch)) {
                         story.add("leap at " + tick[0]);
                         open = false;
                     }
@@ -330,6 +334,7 @@ public final class ChaseGameTests {
                 tick(patch);
                 if (mayLand && (chase.next() != null || chase.isOver())) {
                     landed[0]++;
+                    opened[0] = tick[0];
                     story.add("blow " + landed[0] + " at " + tick[0]);
                     if (chase.isOver() && landed[0] < clips.size()) {
                         wrong = "the chase was over after blow " + landed[0];

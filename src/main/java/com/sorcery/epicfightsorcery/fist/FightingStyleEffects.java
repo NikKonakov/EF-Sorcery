@@ -215,14 +215,18 @@ public final class FightingStyleEffects {
             return;
         }
         Vec3 from = event.getDamageSource().getInitialPosition();
-        Finished done = finish(noted.target(), noted.finisher(), from != null ? from : noted.attacker().position());
-        HoldStun.seriesOver(noted.target());
+        FightingStyleRules.Finisher finisher = noted.finisher();
+        if (finisher.stuns()) {
+            float held = HoldStun.beforeLastHit(noted.attacker(), noted.target());
+            finisher = new FightingStyleRules.Finisher(Math.max(finisher.stunSeconds(), held), finisher.knockbackBlocks());
+        }
+        Finished done = finish(noted.target(), finisher, from != null ? from : noted.attacker().position());
+        HoldStun.afterLastHit(noted.attacker(), noted.target());
         // Remembered for the test panel; the rules are done with this hit.
         noted.attacker().setData(SorceryAttachments.LAST_FINISHER, Optional.of(new LastFinisher(
-            noted.target().getName().getString(), done.stunned(), noted.finisher().stunSeconds(), done.pushStrength(),
+            noted.target().getName().getString(), done.stunned(), finisher.stunSeconds(), done.pushStrength(),
             noted.attacker().level().getGameTime())));
         if (FightLog.reaches(noted.attacker())) {
-            FightingStyleRules.Finisher finisher = noted.finisher();
             boolean pushed = done.pushStrength() > 0.0F;
             FightLog.add(noted.attacker(),
                 FightLogText.finisher(noted.target().getName().getString(), finisher.stuns(), done.stunned(),
