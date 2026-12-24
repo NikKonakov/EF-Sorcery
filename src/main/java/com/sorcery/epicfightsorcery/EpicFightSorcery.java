@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
 import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
+import com.sorcery.epicfightsorcery.fist.SeriesHit;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
@@ -75,6 +76,7 @@ public class EpicFightSorcery {
         // Todo's last ground hit cracks the floor (the author's wish of Dec 24).
         HitSplash.init();
         OncePerSwing.init();
+        SeriesHit.init();
         // The special moves of the four styles (build plan block 3): one skill in
         // Epic Fight's slot for a weapon's skill, so on Epic Fight's own key.
         SpecialMoves.init();

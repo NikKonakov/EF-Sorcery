@@ -53,7 +53,7 @@ public final class ChaseGameTests {
     }
 
     /** Longer than every clip of the style. */
-    private static final int MORE_TICKS_THAN_ANY_CLIP = 40;
+    private static final int MORE_TICKS_THAN_ANY_CLIP = 60;
 
     /** From here all ten reach: the knee and the kick in the air are the shortest. */
     private static final double NEAR = 0.8;

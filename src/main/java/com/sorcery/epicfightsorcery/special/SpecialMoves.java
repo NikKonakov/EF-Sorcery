@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.fist.SeriesHit;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
@@ -100,7 +101,9 @@ public final class SpecialMoves {
 
     /** True when the punch, dodge or other clip the player is in lets a special follow. */
     public static boolean mayFollow(PlayerPatch<?> patch) {
-        return Chasing.next(patch).isPresent() || SpecialRules.mayFollow(SorceryPlayers.view(patch.getOriginal()).styleStep(), patch.getEntityState().inaction());
+        // While he stands in the pose of a hit Epic Fight takes him for free. The wait before Rhythm is as long as without the pose.
+        boolean inAction = patch.getEntityState().inaction() || SeriesHit.isArmStillComingBack(patch);
+        return Chasing.next(patch).isPresent() || SpecialRules.mayFollow(SorceryPlayers.view(patch.getOriginal()).styleStep(), inAction);
     }
 
     private static SpecialRules.Situation situation(PlayerPatch<?> patch) {

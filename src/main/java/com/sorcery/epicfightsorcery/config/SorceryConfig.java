@@ -156,6 +156,7 @@ public final class SorceryConfig {
     private static final String FINISHER_KNOCKBACK_COMMENT =
         "Blocks the last hit of this style's ground combo pushes a zombie-weight target over flat ground. 0 = no push.";
 
+    public static final ModConfigSpec.DoubleValue STYLE_SERIES_POSE_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_DIVERGENT_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_DIVERGENT_FINISHER_KNOCKBACK;
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_ATTACK_SPEED;
@@ -543,6 +544,10 @@ public final class SorceryConfig {
             "  The push comes with the stun: a target that cannot be stunned is not pushed either. 0 = no push.",
             "All numbers are first guesses for the playtest, and what each style means is the author's to change.",
             "The finisher numbers were proposed to the author on 2026-12-21 and are not confirmed by him.").push("style");
+        STYLE_SERIES_POSE_SECONDS = track(builder.comment("After hits 1 to 3 of every style's ground combo the fighter stands in the struck pose while the series can go on.",
+            "How many seconds, counted from the moment the next hit may start. A step, a jump, a block or a dodge ends it at once.",
+            "Epic Fight remembers a series for 0.8 seconds by itself, longer when this number is higher. 0 = the arm comes back at once.")
+            .defineInRange("seriesPoseSeconds", 1.0, 0.0, 3.0));
         builder.comment("Divergent Fist, the default style: holds its ground. A middling stun and a one-block push.").push("divergent");
         STYLE_DIVERGENT_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.6, 0.0, 5.0));
         STYLE_DIVERGENT_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 1.0, 0.0, 10.0));
