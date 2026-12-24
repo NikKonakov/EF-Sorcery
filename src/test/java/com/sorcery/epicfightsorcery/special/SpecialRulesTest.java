@@ -4,13 +4,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sorcery.epicfightsorcery.config.BalanceProfile;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
+import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
+import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -49,10 +53,27 @@ class SpecialRulesTest {
             assertEquals(Optional.empty(), SpecialRules.pick(style, Situation.NONE));
             assertTrue(SpecialRules.hasSpecials(style), style.id());
         }
-        // The three leaps that need a hit first are not among them.
-        assertEquals(EnumSet.complementOf(EnumSet.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN)), given);
+        // The leaps that need a hit first are not among them.
+        assertEquals(EnumSet.complementOf(EnumSet.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN,
+            SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF, SpecialMove.CHASE_LOW)), given);
         assertTrue(SpecialRules.takesWholeFocus(FightingStyle.BRACED));
         assertFalse(SpecialRules.takesWholeFocus(FightingStyle.FOLDING));
+    }
+
+    @Test
+    void theSlotShowsWhatTheKeyGivesAndGrayTheMoveFromStanding() {
+        for (FightingStyle style : FightingStyle.values()) {
+            Optional<SpecialMove> standing = SpecialRules.pick(style, Situation.STANDING);
+            for (Situation situation : Situation.values()) {
+                Optional<SpecialMove> now = SpecialRules.pick(style, situation);
+                assertEquals(now.isPresent() ? now : standing, SpecialRules.shown(style, now), style + " " + situation);
+            }
+        }
+        // Mahito's leap after a hit goes before what he is doing, on the ground and in the air.
+        for (ChaseRules.Opening landed : ChaseRules.Opening.values()) {
+            SpecialMove leap = ChaseRules.pick(landed, null);
+            assertEquals(Optional.of(leap), SpecialRules.shown(FightingStyle.FOLDING, Optional.of(leap)));
+        }
     }
 
     @Test
@@ -67,12 +88,49 @@ class SpecialRulesTest {
 
     @Test
     void onlyFromRhythmOnASpecialBreaksIntoAClipThatStillRuns() {
-        assertFalse(SpecialRules.mayFollow(StyleStep.LAG, true));
-        assertFalse(SpecialRules.mayFollow(StyleStep.ECHO, true));
-        assertTrue(SpecialRules.mayFollow(StyleStep.RHYTHM, true));
-        assertTrue(SpecialRules.mayFollow(StyleStep.MASTERY, true));
+        assertFalse(SpecialRules.mayFollow(StyleStep.LAG, true, false));
+        assertFalse(SpecialRules.mayFollow(StyleStep.ECHO, true, false));
+        assertTrue(SpecialRules.mayFollow(StyleStep.RHYTHM, true, false));
+        assertTrue(SpecialRules.mayFollow(StyleStep.MASTERY, true, false));
         // With nothing running, and in the pause after a hit, every step may.
-        assertTrue(SpecialRules.mayFollow(StyleStep.LAG, false));
+        assertTrue(SpecialRules.mayFollow(StyleStep.LAG, false, false));
+    }
+
+    @Test
+    void outOfAParryASpecialFlowsAtEveryStep() {
+        for (StyleStep step : StyleStep.values()) {
+            assertTrue(SpecialRules.mayFollow(step, true, true), step.id());
+        }
+    }
+
+    /** The steps of the config's defaults: one, two, three and four impacts in a full Focus, Lag from 90%. */
+    private static final DivergentFistRules.Tuning TUNING = new DivergentFistRules.Tuning(
+        BalanceProfile.BALANCED.defaults(), 1.0F, 0.8F, new StyleLadderRules.Tuning(1, 2, 3, 4, 0.9F, 5, 6, 3.0F, 1, 60));
+
+    /** {@code special.chargedFrom} of the config's defaults. */
+    private static final float HALF = 0.5F;
+
+    @Test
+    void aChargedSpecialNeedsAnAlmostFullFocusAtLagAndHalfOfItLater() {
+        assertFalse(SpecialRules.enough(StyleStep.LAG, 0.89F, HALF, TUNING));
+        assertTrue(SpecialRules.enough(StyleStep.LAG, 0.9F, HALF, TUNING));
+        for (StyleStep step : List.of(StyleStep.ECHO, StyleStep.RHYTHM, StyleStep.MASTERY)) {
+            assertFalse(SpecialRules.enough(step, 0.49F, HALF, TUNING), step.id());
+            assertTrue(SpecialRules.enough(step, 0.5F, HALF, TUNING), step.id());
+        }
+        assertFalse(SpecialRules.enough(StyleStep.MASTERY, Float.NaN, HALF, TUNING));
+    }
+
+    /** Whatever fills the Focus for a special fills it far enough, and no further than the step asks for. */
+    @Test
+    void theLevelToFillToIsAlwaysEnough() {
+        assertEquals(1.0F, SpecialRules.chargedLevel(StyleStep.LAG, HALF, TUNING));
+        for (StyleStep step : List.of(StyleStep.ECHO, StyleStep.RHYTHM, StyleStep.MASTERY)) {
+            assertEquals(0.5F, SpecialRules.chargedLevel(step, HALF, TUNING), step.id());
+        }
+        for (StyleStep step : StyleStep.values()) {
+            assertTrue(SpecialRules.enough(step, SpecialRules.chargedLevel(step, HALF, TUNING), HALF, TUNING), step.id());
+        }
     }
 
     @Test
@@ -124,6 +182,14 @@ class SpecialRulesTest {
         assertEquals(1.0F, SpecialRules.shareOfTheWay(0.5F, 0.0F, 1.0F), CLOSE);
     }
 
+    /** Round the enemy he goes 2.13 blocks and ends 1.01 behind him: a "stand-off" on the other side. */
+    @Test
+    void theWayRoundAnEnemyEndsBehindHimHoweverNearHeStands() {
+        assertEquals(2.13F, 2.13F * SpecialRules.shareOfTheWay(1.12F, 2.13F, -1.01F), CLOSE);
+        assertEquals(0.8F + 1.01F, 2.13F * SpecialRules.shareOfTheWay(0.8F, 2.13F, -1.01F), CLOSE);
+        assertEquals(1.6F + 1.01F, 2.13F + SpecialRules.extraWay(1.6F, 2.13F, -1.01F, 2.5F), CLOSE);
+    }
+
     @Test
     void aLeapGoesAfterAnEnemyWhoWasPushedAway() {
         // The clip travels 0.1 blocks, the foot reaches 0.8 further.
@@ -161,6 +227,9 @@ class SpecialRulesTest {
         // Mahito: from the press out of a combo hit to the moment the next leap may follow, all three.
         double folding = 4.0 / (0.250 + 0.367 + 0.260 + 0.583);
         assertAtMost(folding, 3 * secondsOfAHit(SpecialPhases.CHASE_LEAP), SpecialHit.CHASE_FORWARD, SpecialHit.CHASE_UP, SpecialHit.CHASE_DOWN);
+        assertAtMost(folding, secondsOfAHit(SpecialPhases.CHASE_ROUND), SpecialHit.CHASE_ROUND);
+        assertAtMost(folding, secondsOfAHit(SpecialPhases.CHASE_OFF), SpecialHit.CHASE_OFF);
+        assertAtMost(folding, secondsOfAHit(SpecialPhases.CHASE_LOW), SpecialHit.CHASE_LOW);
     }
 
     /** From the press to the moment he is free after a hit, with the config's defaults. */

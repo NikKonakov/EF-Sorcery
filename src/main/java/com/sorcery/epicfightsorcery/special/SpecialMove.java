@@ -30,7 +30,13 @@ public enum SpecialMove {
     /** Folding, after the knee: sinks under the enemy, somersault with the foot under his chin. */
     CHASE_UP("chase_up", 0.0F, 0.0F),
     /** Folding, after the kick in the air: pushes off the enemy, rises once more, the heel comes down. */
-    CHASE_DOWN("chase_down", 0.0F, 0.0F);
+    CHASE_DOWN("chase_down", 0.0F, 0.0F),
+    /** Folding, after a combo hit with "left" or "right" held: past the enemy on his hands, the heel comes into the back. */
+    CHASE_ROUND("chase_round", 0.0F, 0.0F),
+    /** Folding, after a combo hit with "back" held: steps on the enemy, pushes off with both legs and is out of reach. */
+    CHASE_OFF("chase_off", 0.0F, 0.0F),
+    /** Folding, after a combo hit with "sneak" held: down on his hands, one leg sweeps everybody round him. */
+    CHASE_LOW("chase_low", 0.0F, 0.0F);
 
     private final String id;
     private final float blockFrom;
@@ -55,7 +61,10 @@ public enum SpecialMove {
 
     /** True for the leaps of Mahito's chase ({@link ChaseRules}). */
     public boolean isLeap() {
-        return this == CHASE_START || this == CHASE_FORWARD || this == CHASE_UP || this == CHASE_DOWN;
+        return switch (this) {
+            case CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_LOW -> true;
+            default -> false;
+        };
     }
 
     /**

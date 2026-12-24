@@ -75,8 +75,9 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
      */
     public record Moments(Start start, float loads, float strikes, float closes, float stands, float next) {
         public Moments {
-            // Later than the attack's end, because the clip is asked at that end what he may do in the endlag.
-            if (!(0.0F <= loads && loads <= strikes && strikes <= closes && closes < stands && stands <= next)) {
+            // He stands later than the attack's end, because the clip is asked at that end what he may do in the
+            // endlag. And the way back is over later than he stands, or a miss would let him go in the pose.
+            if (!(0.0F <= loads && loads <= strikes && strikes <= closes && closes < stands && stands < next)) {
                 throw new IllegalArgumentException("The moments of a blow are not in order: " + loads + ", " + strikes + ", " + closes
                     + ", " + stands + ", " + next);
             }
@@ -86,7 +87,7 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
     /** Seconds each phase should last; the endlag depends on the outcome. */
     public record Lengths(float windUp, float attack, float endlagHit, float endlagBlock, float endlagMiss) {
 
-        float endlag(BlowOutcome outcome) {
+        public float endlag(BlowOutcome outcome) {
             return switch (outcome) {
                 case HIT -> endlagHit;
                 case BLOCKED -> endlagBlock;
@@ -121,7 +122,7 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
         if (clipTime < drawn.closes) {
             return (drawn.closes - drawn.strikes) / Math.max(SHORTEST, wanted.attack);
         }
-        return clipTime <= drawn.stands || clipTime >= drawn.next ? 1.0F : speedOfTheWayBack();
+        return clipTime < drawn.stands || clipTime >= drawn.next ? 1.0F : speedOfTheWayBack();
     }
 
     /** The end of the part of the clip that has one speed. */
@@ -153,6 +154,31 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
             left -= needed;
         }
         return (time - clipTime) / seconds;
+    }
+
+    // =====================================================================
+    // Real seconds, for whoever has to know when something in the clip happens
+    // =====================================================================
+
+    /** The same clip, played to its end after this outcome. */
+    public PhaseClock after(BlowOutcome other) {
+        return new PhaseClock(drawn, wanted, other, pause);
+    }
+
+    /** Real seconds from the press until this moment of the clip, the blend into it included. */
+    public float secondsUntil(float clipTime) {
+        return drawn.start.lasts() + secondsBetween(drawn.start.enters(), clipTime);
+    }
+
+    /** Real seconds from one moment of the clip to a later one; when he stands in between, the whole pose counts. */
+    public float secondsBetween(float from, float to) {
+        float seconds = from <= drawn.stands && drawn.stands < to ? standSeconds() : 0.0F;
+        for (float time = from; time < to; ) {
+            float border = Math.min(to, changesAt(time));
+            seconds += (border - time) / speedAt(time);
+            time = border;
+        }
+        return seconds;
     }
 
     // =====================================================================
@@ -196,7 +222,7 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
     private float speedOfTheWayBack() {
         float time = endlag() - untilHeStands() - heldFor();
         // After a hit nobody waits for the way back, so it plays as drawn.
-        return hasHit() || !(wayBack() > 0.0F) || !(time > 0.0F) ? 1.0F : wayBack() / time;
+        return hasHit() || !(time > 0.0F) ? 1.0F : wayBack() / time;
     }
 
     /** After the attack: can he do something again? */

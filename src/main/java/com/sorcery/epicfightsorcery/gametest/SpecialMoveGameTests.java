@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
 import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
 import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -17,6 +18,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
@@ -24,6 +26,7 @@ import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
@@ -199,6 +202,31 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
+    /** The slot shows the move a press would begin; in the air, where most styles have none, the one from standing. */
+    @GameTest(template = "empty")
+    public static void theSlotShowsTheMoveAPressWouldBegin(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_special_icon", FightingStyle.DIVERGENT);
+        SorceryData data = SorceryPlayers.get(player);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        for (FightingStyle style : FightingStyle.values()) {
+            data.setFightingStyle(style);
+            player.setOnGround(true);
+            SpecialMove standing = SpecialMoves.moveNow(patch).orElse(null);
+            helper.assertTrue(standing != null && SpecialMoves.moveShown(patch, ChaseRules.Held.NONE).orElse(null) == standing,
+                style.id() + " standing shows " + SpecialMoves.moveShown(patch, ChaseRules.Held.NONE) + ", a press gives " + standing);
+            player.setOnGround(false);
+            SpecialMove inTheAir = SpecialMoves.moveNow(patch).orElse(standing);
+            helper.assertTrue(SpecialMoves.moveShown(patch, ChaseRules.Held.NONE).orElse(null) == inTheAir,
+                style.id() + " in the air shows " + SpecialMoves.moveShown(patch, ChaseRules.Held.NONE) + " and not " + inTheAir);
+        }
+        player.setOnGround(true);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        helper.assertTrue(SpecialMoves.moveShown(patch, ChaseRules.Held.NONE).isEmpty(), "with a sword in hand the slot still shows a special of the bare hands");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        data.reset();
+        helper.succeed();
+    }
+
     /** The press goes the way of a real one: Epic Fight asks the skill, and the right clip begins. */
     @GameTest(template = "empty")
     public static void aPressBeginsTheMoveThatFits(GameTestHelper helper) {
@@ -233,10 +261,11 @@ public final class SpecialMoveGameTests {
     @GameTest(template = "empty")
     public static void everySpecialFitsIntoItsClip(GameTestHelper helper) {
         List<AnimationAccessor<SpecialAnimation>> lifting = List.of(SorcerySpecials.DROPKICK, SorcerySpecials.CHASE_START,
-            SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_UP, SorcerySpecials.CHASE_DOWN);
+            SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_UP, SorcerySpecials.CHASE_DOWN, SorcerySpecials.CHASE_OFF);
         List<AnimationAccessor<SpecialAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH,
             SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.LIFT_SLAM,
-            SorcerySpecials.SMASH, SorcerySpecials.ELBOW_DROP));
+            SorcerySpecials.SMASH, SorcerySpecials.ELBOW_DROP, SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
+            SorcerySpecials.CHASE_LOW));
         clips.addAll(lifting);
         for (AnimationAccessor<SpecialAnimation> accessor : clips) {
             SpecialAnimation clip = accessor.get();
@@ -556,6 +585,7 @@ public final class SpecialMoveGameTests {
     /** Plays a special once and names what is wrong with its ending. */
     private static String faultsOfTheEnding(ServerPlayerPatch patch, SpecialMove move, BlowOutcome expected) {
         int[] windUp = {0};
+        int[] untilItLands = {0};
         int[] stood = {0};
         int[] endlag = {0};
         boolean[] freeInThePose = {false};
@@ -571,6 +601,7 @@ public final class SpecialMoveGameTests {
             if (clip instanceof SpecialAnimation special && special != struck[0]) {
                 // The kick after a slide and the slam after the grab are the blow that counts.
                 struck[0] = special;
+                untilItLands[0] = 0;
                 stood[0] = 0;
                 endlag[0] = 0;
             }
@@ -580,6 +611,7 @@ public final class SpecialMoveGameTests {
             float moved = playing.getElapsedTime() - playing.getPrevElapsedTime();
             boolean stands = moved > 0.0F && moved < 0.0005F;
             windUp[0] += struck[0] != null && (playing.getAnimation().get().isLinkAnimation() || time < clip.clock(patch).drawn().strikes()) ? 1 : 0;
+            untilItLands[0] += clip == struck[0] && (playing.getAnimation().get().isLinkAnimation() || time < struck[0].phases[0].contact) ? 1 : 0;
             boolean attackIsOver = clip instanceof MissAnimation || time >= struck[0].phases[struck[0].phases.length - 1].contact;
             EntityState state = patch.getEntityState();
             boolean free = state.canBasicAttack() || state.canUseSkill();
@@ -599,11 +631,21 @@ public final class SpecialMoveGameTests {
         if (phases.hasOwnStart() && Math.abs(windUp[0] * TICK - wanted) > 2.0F * TICK + 0.001F) {
             faults.add("wind-up " + windUp[0] * TICK + " s, not " + wanted);
         }
+        // For so long an enemy is held who waits for this blow.
+        int held = HoldStun.ticksToContact(patch, struck[0]);
+        if (Math.abs(untilItLands[0] - held) > 2) {
+            faults.add("lands after " + untilItLands[0] + " ticks, not " + held);
+        }
         if (stood[0] * TICK < SHORTEST_POSE - 0.001F) {
             faults.add("stood for " + stood[0] * TICK + " s");
         }
         if (Math.abs(endlag[0] * TICK - named[0]) > 2.0F * TICK + 0.001F) {
             faults.add("endlag " + endlag[0] * TICK + " s, not " + named[0]);
+        }
+        // The clip must not shorten the punishment. It may lengthen it: he has to come to his feet and stand for half a second.
+        float punishment = SorceryConfig.specialLengths(phases).endlag(expected);
+        if (endlag[0] * TICK < punishment - 2.0F * TICK - 0.001F) {
+            faults.add("endlag " + endlag[0] * TICK + " s, the config says " + punishment);
         }
         if (freeInThePose[0] != (expected == BlowOutcome.HIT)) {
             faults.add("free in the pose: " + freeInThePose[0]);
@@ -622,12 +664,14 @@ public final class SpecialMoveGameTests {
             ServerPlayer player = sorcerer(helper, "sorcery_test_special_phases", styleOf(move));
             ServerPlayerPatch patch = patchOf(helper, player);
             String missed = faultsOfTheEnding(patch, move, BlowOutcome.MISSED);
-            Mob zombie = put(helper, EntityType.ZOMBIE, move == SpecialMove.LIFT_SLAM ? 1.4 : 0.8);
+            // No stand-in is moved by his clips, so the enemy stands where he would be when Mahito's heel comes from behind.
+            double away = move == SpecialMove.CHASE_ROUND ? -SpecialPaths.BEHIND_THE_ENEMY : 0.8;
+            Mob zombie = put(helper, EntityType.ZOMBIE, move == SpecialMove.LIFT_SLAM ? 1.4 : away);
             zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
             zombie.setHealth(200.0F);
             String hit = faultsOfTheEnding(patch, move, BlowOutcome.HIT);
             zombie.discard();
-            Mob blocker = put(helper, EntityType.ZOMBIE, 0.8);
+            Mob blocker = put(helper, EntityType.ZOMBIE, away);
             blocksEverything(blocker);
             // Whoever is lifted is not hit before he meets the floor, and a guard does not help him there.
             String blocked = move == SpecialMove.LIFT_SLAM ? "" : faultsOfTheEnding(patch, move, BlowOutcome.BLOCKED);

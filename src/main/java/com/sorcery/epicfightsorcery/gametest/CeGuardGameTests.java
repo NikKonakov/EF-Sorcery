@@ -58,7 +58,7 @@ public final class CeGuardGameTests {
     }
 
     /** A stand-in player with fresh Sorcery data and an empty guard slot, looking along +Z. */
-    private static ServerPlayer testPlayer(GameTestHelper helper, String name) {
+    static ServerPlayer testPlayer(GameTestHelper helper, String name) {
         ServerPlayer player = TestPlayers.standIn(helper, name);
         // Gives a skill of an earlier test back, then empties the slot of the Human the player is now.
         SorcererGuardSkill.settle(player);
@@ -70,7 +70,7 @@ public final class CeGuardGameTests {
         return player;
     }
 
-    private static ServerPlayerPatch patchOf(GameTestHelper helper, ServerPlayer player) {
+    static ServerPlayerPatch patchOf(GameTestHelper helper, ServerPlayer player) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
         return patch;
@@ -81,7 +81,7 @@ public final class CeGuardGameTests {
     }
 
     /** Lets go of the guard and raises it again, as a new press of the button does. */
-    private static void raiseGuard(GameTestHelper helper, ServerPlayer player) {
+    static void raiseGuard(GameTestHelper helper, ServerPlayer player) {
         raiseGuard(helper, player, true);
     }
 
@@ -95,7 +95,7 @@ public final class CeGuardGameTests {
             "Epic Fight did not raise the guard with " + player.getMainHandItem());
     }
 
-    private static Verdict lastVerdict(ServerPlayer player) {
+    static Verdict lastVerdict(ServerPlayer player) {
         return player.getData(SorceryAttachments.LAST_PARRY_CHECK).map(GuardDebug.LastParryCheck::result)
             .map(ParryTimer.Result::verdict).orElse(null);
     }
@@ -103,8 +103,8 @@ public final class CeGuardGameTests {
     /**
      * A bare-handed Sorcerer and a zombie in front of him. In the first moment of the block the
      * hit is parried: it is stopped, neither Focus nor stamina pays, and the zombie staggers and
-     * slides away. After the window the same hit is a plain block that costs Focus and does
-     * nothing to the zombie. A guard raised again at once has no window, and neither has one that
+     * slides away. After the window the same hit is a plain block that costs Focus, holds the
+     * zombie for a moment ({@link HoldStunGameTests}) and does not push it. A guard raised again at once has no window, and neither has one that
      * came up by itself while the button stayed down.
      */
     @GameTest(template = "empty")
@@ -114,6 +114,8 @@ public final class CeGuardGameTests {
         data.awaken();
         data.unlockCeStep(CeStep.CE_GUARD);
         data.setFocus(0.5F);
+        // An empty pool: what a parry moves out of it into the Focus is seen in ParryFollowUpGameTests.
+        data.setCursedEnergy(0.0F);
         helper.assertTrue(SorcererGuardSkill.settle(player), "a Sorcerer with an empty guard slot was not given CE Guard");
         ServerPlayerPatch patch = patchOf(helper, player);
         patch.setStamina(patch.getMaxStamina());
@@ -147,8 +149,9 @@ public final class CeGuardGameTests {
         helper.assertTrue(!blocked.resultType.dealtDamage(), "a blocked hit got through");
         helper.assertTrue(lastVerdict(player) == Verdict.RAISED_TOO_EARLY, "a hit after the window was judged " + lastVerdict(player));
         helper.assertTrue(data.getFocus() < 0.5F, "CE Guard did not pay for a plain block");
-        helper.assertTrue(!TrainingDummy.isStunned(second) && second.getDeltaMovement().horizontalDistance() == 0.0,
-            "a plain block did something to the attacker");
+        helper.assertTrue(TrainingDummy.isStunned(second) == SorceryConfig.HOLD_AFTER_BLOCK_SECONDS.get() > 0.0,
+            "after a plain block the attacker is " + (TrainingDummy.isStunned(second) ? "" : "not ") + "held");
+        helper.assertTrue(second.getDeltaMovement().horizontalDistance() == 0.0, "a plain block pushed the attacker");
 
         // Raised again at once: still a block, not a parry.
         raiseGuard(helper, player);

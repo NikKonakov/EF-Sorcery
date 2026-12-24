@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.feat.FeatNetwork;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.Chasing;
@@ -35,7 +36,7 @@ public final class SorceryPayloads {
      * when a packet is added or its layout changes, and when an enum that a packet sends gains,
      * loses or reorders a value (enums travel as their place in the list).
      */
-    private static final String PROTOCOL_VERSION = "10";
+    private static final String PROTOCOL_VERSION = "11";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -47,8 +48,9 @@ public final class SorceryPayloads {
         CombatTracker.registerPayloads(registrar); // "you are in a fight" or "you are not"
         StanceSync.registerPayloads(registrar);  // who is taking the battle-mode stance
         HitStop.registerPayloads(registrar);     // hold the picture of these two fighters
-        Chasing.registerPayloads(registrar);     // which leap may follow the hit that has just landed
+        Chasing.registerPayloads(registrar);     // what a special may follow now: a hit of Mahito's, a parry
         SpecialMoves.registerPayloads(registrar); // has this player's special hit, or was it blocked
+        SpecialFx.registerPayloads(registrar);   // what a move with cursed energy has just done, to be drawn
         TestUi.registerPayloads(registrar);      // the rows of the test panel, in debug mode
         FightLog.registerPayloads(registrar);    // one line of the fight log, in debug mode
 

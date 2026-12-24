@@ -49,6 +49,8 @@ public final class SpecialCast {
     boolean focusSpent;
     /** The last leap of Mahito's chase: whoever it hits falls. */
     boolean laysDown;
+    /** Mahito goes round the enemy on the left side: a clip of its own, and no mirrored one. */
+    boolean toTheLeft;
     /** Where the player stood a tick ago. */
     @Nullable Vec3 lastPlace;
     /** The highest point of a jump or fall during the move. */

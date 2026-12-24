@@ -390,6 +390,51 @@ class CeModelTest {
     }
 
     @Test
+    void fillingAtOnceCostsWhatTheKeyWouldTake() {
+        CeModel.Charge full = CeModel.fillTo(0.0F, 50.0F, 1.0F, DEFAULTS);
+        assertEquals(1.0F, full.focus(), 0.0F);
+        assertEquals(30.0F, full.cursedEnergy(), CLOSE);
+
+        CeModel.Charge half = CeModel.fillTo(0.2F, 50.0F, 0.5F, DEFAULTS);
+        assertEquals(0.5F, half.focus(), 0.0F);
+        assertEquals(44.0F, half.cursedEnergy(), CLOSE);
+    }
+
+    @Test
+    void fillingWithTooLittleInThePoolPaysForWhatItCan() {
+        // 5 of the 20 a whole Focus costs: a quarter, and an empty pool.
+        CeModel.Charge quarter = CeModel.fillTo(0.0F, 5.0F, 1.0F, DEFAULTS);
+        assertEquals(0.25F, quarter.focus(), CLOSE);
+        assertEquals(0.0F, quarter.cursedEnergy(), 0.0F);
+    }
+
+    @Test
+    void aFocusThatIsHigherAlreadyStaysAndPaysNothing() {
+        for (float focus : new float[] {0.5F, 0.8F, 1.0F}) {
+            CeModel.Charge same = CeModel.fillTo(focus, 50.0F, 0.5F, DEFAULTS);
+            assertEquals(focus, same.focus(), 0.0F);
+            assertEquals(50.0F, same.cursedEnergy(), 0.0F);
+        }
+        // Never above full, whatever is asked for.
+        assertEquals(1.0F, CeModel.fillTo(0.9F, 50.0F, 7.0F, DEFAULTS).focus(), 0.0F);
+    }
+
+    /** What is in the Focus was paid for, so the two together never grow: a parry is no source of cursed energy. */
+    @Test
+    void fillingNeverMakesCursedEnergy() {
+        for (int focus = 0; focus <= 10; focus++) {
+            for (int pool = 0; pool <= 30; pool += 3) {
+                for (float level : new float[] {0.5F, 1.0F}) {
+                    CeModel.Charge after = CeModel.fillTo(focus / 10.0F, pool, level, DEFAULTS);
+                    float price = DEFAULTS.ceCostOfFullFocus();
+                    assertEquals(pool + focus / 10.0F * price, after.cursedEnergy() + after.focus() * price, 0.001F,
+                        "Focus " + focus + "0%, pool " + pool + ", filled to " + level);
+                }
+            }
+        }
+    }
+
+    @Test
     void aCostOfZeroMakesChargingFree() {
         CeTuning free = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.1F, 1.5F, 100.0F, 30.0F, 0.02F, 0.5F, 0.25F, 0.0F, 6.0F);
         CeModel.Charge charge = CeModel.chargeTick(0.0F, 0.0F, true, free);

@@ -6,7 +6,9 @@ import com.sorcery.epicfightsorcery.cemoves.CeGuard;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.cemoves.SorcererDodgeSkill;
 import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
+import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.OncePerSwing;
+import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
@@ -71,6 +73,9 @@ public class EpicFightSorcery {
         SorceryFightingStyles.MOVESETS.register(modEventBus);
         SorceryFightingStyles.PRESETS.register(modEventBus);
         FightingStyleEffects.init();
+        // An enemy is held in a stun while the answer to him runs (the author's request of Dec 24).
+        Stuns.init();
+        HoldStun.init();
         // Todo's last ground hit cracks the floor (the author's wish of Dec 24).
         HitSplash.init();
         OncePerSwing.init();

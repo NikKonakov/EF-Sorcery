@@ -189,9 +189,12 @@ Folding's chase has `gametest/ChaseGameTests.java`, which presses the key throug
 
 - `aHitThatLandedOpensTheLeapThatFits`: each of the six hits, at Lag. `aHitThatMissedOpensNothing`, `tooLateGivesTheSlowLeap`.
 - `threeLeapsWithFocusAndTheLastOneThrows`: a whole chase out of one combo hit; the enemy staggers twice, then lies. `withTooLittleFocusOnlyOneLeapFollows`, `aLeapAtNobodyEndsTheChase`, `aBlowTakenEndsTheChase`.
+- `aHeldKeyPicksTheLeap`: each movement key its clip; without a floor behind the enemy, and at a spider, the leap forward. `roundTheEnemyHeEndsTurnedRound`: the heel lands, and the drawn chest does not jump when the body turns. `theLowSweepHitsEverybodyOnce`: four enemies, one hit each, nobody falls.
 - `everyLeapTakesAThirdOfTheFocus`, at every step of the ladder. `theStaggerIsEpicFightsOwnClip`.
 
-The world's clock stands still inside a test, so the pause between two chases is proved by the unit test `ChaseRulesTest`.
+- `aSlowChaseHoldsHimFromTheFirstKickToTheLast`: the only one in real time. The chase begins with the last hit of the series, and every leap is pressed as late as it can be: the enemy is stunned from that hit to the last kick without a gap, and free after it.
+
+The world's clock stands still inside the other tests, so the pause between two chases is proved by the unit test `ChaseRulesTest`.
 
 These two classes cannot see how far a move travels, because a player's own client moves him, nor the push up of the elbow drop and the return to a run after the slide, which run on that client too. How it looks is the author's check in game.
 
@@ -212,14 +215,35 @@ Milestone M2 keeps its GameTests in a class of its own, `gametest/FightRulesGame
 
 CE Guard's parry and the locked guard slot keep their GameTests in `gametest/CeGuardGameTests.java`. A stand-in player raises the guard with the method Epic Fight's request ends in on the server (`SkillContainer.requestHold`), after the mod's own word about the button, so everything the server checks before a block is checked too; what the client does before it sends is not, and a hit is handed to Epic Fight's own `tryHurt`, which asks the guard; the world's clock stands still inside a test, so "later" is a guard raised at an earlier tick:
 
-- `theFirstMomentOfABlockParries`: a zombie's hit on the tick the guard goes up is stopped, costs neither stamina nor Focus, and the zombie is stunned and pushed; one tick after the window the same hit is a plain block that costs Focus and does nothing to the zombie; a guard raised again at once, or up again by itself while the button stayed down, has no window; a hit from behind is neither parried nor blocked.
+- `theFirstMomentOfABlockParries`: a zombie's hit on the tick the guard goes up is stopped, costs neither stamina nor Focus, and the zombie is stunned and pushed; one tick after the window the same hit is a plain block that costs Focus, holds the zombie for a moment and does not push it; a guard raised again at once, or up again by itself while the button stayed down, has no window; a hit from behind is neither parried nor blocked.
 - `anArrowIsParriedButNotBlocked`: an arrow is stopped inside the window and goes through a plain block, as before; the archer is not stunned.
 - `aSorcerersGuardSlotIsLocked`: with CE Guard in the slot, another guard skill, an empty slot and the three commands of Epic Fight (`skill add`, `remove`, `clear`) all leave CE Guard where it is, although `remove` and `clear` print "success"; CE Guard does not take the place of a Human's own guard skill; a Human's guard slot and a Sorcerer's dodge slot stay open.
 - `theOldGuardSkillComesBackWithTheHumanPath`: a Sorcerer with Epic Fight's Guard or Parrying gets CE Guard, and the same skill is back as a Human; an empty slot is empty again, and a skill that is no longer learned does not come back.
 - `ceGuardSurvivesASaveAndWaitsForTheGuardToDrop`: the slot is right after a save and a load, and nothing is swapped while the guard is held.
 - `ceGuardIsRegisteredAndNotForPicking`: the skill blocks with bare hands and a sword, is not in the list Epic Fight's screens offer in creative mode, and gets no skill book.
 
-The plain rules have unit tests: `ParryTimerTest` (the window, tapping, a button that stays down, one parry per press, no wait after a parry), `GuardSlotRulesTest` (who has which skill in the slot, and which change is refused). What nobody checks automatically: the closed slot in Epic Fight's skill screen, the skill book's button, that the client tells a new press from a button that stayed down (`client/GuardPress`) and that nothing fails while it asks, that the client's copy of the slot is right again after a refusal, the sound, the particles and the clip, which need a client.
+What a parry opens has `gametest/ParryFollowUpGameTests.java`, with the same stand-in player:
+
+- `aParryFillsTheFocusFromThePool`: the Focus is full at Lag and half full from Echo on, for the price of the Charge key; 80% at Mastery stays and costs nothing; a pool with a quarter of the price fills a quarter; the same with a sword in the hand.
+- `onlyAParryOfARealOpponentFillsTheFocus`: an archer's arrow fills it; a spawner's mob and its arrow are parried and fill nothing, and neither does a plain block or a parry with `guard.parry.chargesFocus` off. Both tests also look at what the server told the clients: how much was filled, and nothing when nothing was.
+- `aParryStartsTheHoldOfTheFocusAgain`: the pause before the Focus leaks is whole again after a parry, also when the Focus was high enough.
+- `aSpecialMayFollowAParryAtOnce`: for all four styles at all four steps, 0.2 s after a parry the key gives the special of the style and the guard goes down; 0.2 s after a plain block it does so from Rhythm on only.
+- `whatAParryOpensEndsWithItsRecoil`: at Lag, with an empty pool, a punch out of the parry makes the special wait again at once, and after the recoil the way is closed on the server: neither the same clip without a parry nor a plain block opens it.
+
+They do not see that the player's own client hears of the parry (`special/ChasePayload`), nor the sparks (`client/fx/SpecialFxClient`).
+
+The hold of an enemy has `gametest/HoldStunGameTests.java`, which counts in ticks how long a real mob is stunned:
+
+- `aStunLastsAsLongAsAsked`: 0.8 seconds for a zombie and 1.0 for a cave spider. Epic Fight alone makes about 0.15 of both.
+- `aBlockHoldsForAMomentAndLetsGo`, `anAnswerHoldsHimUntilItLandsAlsoWhenItIsBrokenOff`: with no answer he is free after the config's time; with one begun late he is held until it would land, and a second one after it does not hold him.
+- `aShorterStunDoesNotCutTheHold`: a second, shorter stun in the middle of a hold, as the second impact brings it.
+- `punchesWithoutEndLetHimHaveHisTurn`: a punch every quarter of a second, for ever: never held longer than the limit, then free for a whole turn. `secondImpactsDoNotTakeHisTurn`: the same with whole series and a second impact after every hit, without a break, with the pause after each hit, and by two players. `afterTheLastHitItIsHisTurnUntilHisBlowComes`.
+- `everyHitHoldsHimThroughThePause`: Step-in's last hit, whose own stun is shorter than the pause, and Folding's hit in the air, whose pause begins with the landing. `aSpecialOutOfTheLastPauseHoldsHimUntilItLands`: begun late after the last hit, and he is free when it did not land.
+- `nobodyIsHeldWhoCannotOrShallNotBe`: a golem and a player.
+
+The rules without the game are in `HoldRulesTest`, the length of a stun in `StunLengthTest`. Whether the hold feels right, and how the flinch looks when an answer prolongs it, only the game shows.
+
+The plain rules of the guard have unit tests: `ParryTimerTest` (the window, tapping, a button that stays down, one parry per press, no wait after a parry), `GuardSlotRulesTest` (who has which skill in the slot, and which change is refused), `CeModelTest` (filling the Focus at once, and that it never makes cursed energy), `SpecialRulesTest` (what may follow a parry, how much Focus a charged special needs). What nobody checks automatically: the closed slot in Epic Fight's skill screen, the skill book's button, that the client tells a new press from a button that stayed down (`client/GuardPress`) and that nothing fails while it asks, that the client's copy of the slot is right again after a refusal, the sound, the particles and the clip, which need a client.
 
 The test panel keeps its GameTests in `gametest/TestUiGameTests.java`:
 

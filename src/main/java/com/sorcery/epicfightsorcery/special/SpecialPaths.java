@@ -40,6 +40,14 @@ public final class SpecialPaths {
     /** Someone this far to the side of the line is not in the way. */
     private static final double CORRIDOR = 0.8;
 
+    /** Round the enemy: where he is when the heel arrives, counted from the enemy's middle. From the drawing. */
+    public static final float BEHIND_THE_ENEMY = 1.01F;
+    private static final double BESIDE_THE_ENEMY = 0.75;
+    /** Whom he can go round: how far away, how wide and how tall, in blocks. A spider is too wide, a baby zombie too small. */
+    private static final double ROUND_REACH = 3.0;
+    private static final float ROUND_WIDEST = 1.0F;
+    private static final float ROUND_LOWEST = 1.2F;
+
     /**
      * Walks less of the way up to the hit when an enemy is nearer than the clip expects, so that
      * the foot arrives at him and not behind him. What comes after the hit stays as drawn.
@@ -49,7 +57,8 @@ public final class SpecialPaths {
      * would stop short of an enemy it was going to reach, and slide through one nobody aimed at.
      *
      * @param hitTime  seconds in the clip when the limb arrives
-     * @param standOff blocks between the player and the enemy's middle at that moment
+     * @param standOff blocks between the player and the enemy's middle at that moment; negative when the
+     *                 player has gone past the enemy by then
      */
     public static MoveCoordSetter shortenedUpTo(float hitTime, float standOff) {
         return way(null, hitTime, standOff, () -> 0.0F, false);
@@ -156,19 +165,55 @@ public final class SpecialPaths {
         return other instanceof Enemy || other instanceof Player || other == patch.getTarget();
     }
 
+    /**
+     * May Mahito go round the enemy in front of him? Somebody has to be there, about as big as the
+     * drawing takes him for: a wide one would stand in the way, and the heel goes over a small one.
+     * And beside and behind him there has to be room, with a floor. Asked on the server at the press, and on the
+     * client for the icon in the slot.
+     *
+     * @param left on the enemy's side that is the player's left
+     */
+    static boolean mayGoRound(LivingEntity mover, boolean left) {
+        Ahead enemy = first(mover, mover.position(), mover.getYRot(), ROUND_REACH, other -> true);
+        if (enemy == null || enemy.who().getBbWidth() > ROUND_WIDEST || enemy.who().getBbHeight() < ROUND_LOWEST) {
+            return false;
+        }
+        Vec3 ahead = ahead(mover.getYRot());
+        Vec3 right = new Vec3(-ahead.z, 0.0, ahead.x);
+        Vec3 beside = ahead.scale(enemy.blocks()).add(right.scale(left ? -BESIDE_THE_ENEMY : BESIDE_THE_ENEMY));
+        // He swings out a little further than he ends.
+        Vec3 behind = ahead.scale(enemy.blocks() + BEHIND_THE_ENEMY + 0.3);
+        return hasRoomAndFloor(mover, beside) && hasRoomAndFloor(mover, behind);
+    }
+
+    private static boolean hasRoomAndFloor(LivingEntity mover, Vec3 away) {
+        // A hair above the floor, so that the floor itself is not in the way.
+        AABB there = mover.getBoundingBox().move(away.x, 0.05, away.z);
+        return mover.level().noCollision(mover, there) && !mover.level().noCollision(mover, there.expandTowards(0.0, -1.5, 0.0));
+    }
+
     /** Blocks along the line to the nearest living thing on it that counts; infinite when nobody is there. */
     private static double distanceToFirst(LivingEntity mover, Vec3 start, float yaw, double reach, Predicate<LivingEntity> counts) {
+        Ahead first = first(mover, start, yaw, reach, counts);
+        return first == null ? Double.POSITIVE_INFINITY : first.blocks();
+    }
+
+    /** Somebody in front, and how many blocks along the line. */
+    private record Ahead(LivingEntity who, double blocks) {}
+
+    @Nullable
+    private static Ahead first(LivingEntity mover, Vec3 start, float yaw, double reach, Predicate<LivingEntity> counts) {
         Vec3 ahead = ahead(yaw);
         AABB corridor = new AABB(start, start.add(ahead.scale(reach))).inflate(CORRIDOR, 0.0, CORRIDOR).expandTowards(0.0, 1.5, 0.0);
         List<LivingEntity> there = mover.level().getEntitiesOfClass(LivingEntity.class, corridor,
             other -> other != mover && other.isAlive() && other.isPickable() && counts.test(other));
-        double nearest = Double.POSITIVE_INFINITY;
+        Ahead nearest = null;
         for (LivingEntity other : there) {
             Vec3 to = other.position().subtract(start);
             double along = to.x * ahead.x + to.z * ahead.z;
             double aside = Math.abs(to.x * ahead.z - to.z * ahead.x);
-            if (along > 0.0 && aside < CORRIDOR && along < nearest) {
-                nearest = along;
+            if (along > 0.0 && aside < CORRIDOR && (nearest == null || along < nearest.blocks())) {
+                nearest = new Ahead(other, along);
             }
         }
         return nearest;

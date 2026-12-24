@@ -4,12 +4,14 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
 import com.sorcery.epicfightsorcery.hitstop.HoldTimeline;
+import com.sorcery.epicfightsorcery.special.TurnRound;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -50,8 +52,15 @@ public final class HitStopClient {
     /** An entity further than this from where it was hit was teleported, not knocked away. It is not held in place. */
     private static final double FARTHEST_HOLD_BLOCKS = 8.0;
 
-    /** One entity whose picture is held. The pose is null for an entity that Epic Fight does not animate. */
-    private record Held(LivingEntity entity, HoldTimeline time, @Nullable Pose pose, Vec3 position) {}
+    /** A body that has turned further than this since the hit has turned round in its clip: see {@link #shownPose}. */
+    private static final float TURNED_ROUND_DEGREES = 150.0F;
+
+    /**
+     * One entity whose picture is held. The pose is null for an entity that Epic Fight does not animate.
+     *
+     * @param bodyYaw where its body faced at the hit
+     */
+    private record Held(LivingEntity entity, HoldTimeline time, @Nullable Pose pose, float bodyYaw, Vec3 position) {}
 
     /** The held entities by their network id. Nearly always empty, and never more than the fighters of the last second. */
     private static final Map<Integer, Held> HELD = new HashMap<>();
@@ -124,7 +133,7 @@ public final class HitStopClient {
             pose = copyOf(animator.getPose(partialTick));
         }
         Vec3 position = living.getPosition(partialTick).add(shift(living, before, now, partialTick));
-        HELD.put(living.getId(), new Held(living, new HoldTimeline(now, seconds), pose, position));
+        HELD.put(living.getId(), new Held(living, new HoldTimeline(now, seconds), pose, patch == null ? 0.0F : patch.getYRot(), position));
     }
 
     /**
@@ -147,7 +156,14 @@ public final class HitStopClient {
             return live;
         }
         // Always a fresh copy: some of Epic Fight's renderers change the pose they are given.
-        return share >= 1.0F ? copyOf(held.pose()) : Pose.interpolatePose(live, held.pose(), share);
+        Pose shown = copyOf(held.pose());
+        // Mahito's body turns by half a circle within one tick while he goes round an enemy, and his clip
+        // turns the picture back (TurnRound). The held picture has to be turned back as well. Nobody's
+        // body turns as fast in any other way: Epic Fight locks it during an attack.
+        if (Math.abs(Mth.wrapDegrees(animator.getEntityPatch().getYRot() - held.bodyYaw())) > TURNED_ROUND_DEGREES) {
+            TurnRound.turn(shown, animator.getEntityPatch());
+        }
+        return share >= 1.0F ? shown : Pose.interpolatePose(live, shown, share);
     }
 
     private static void beforeEntityDrawn(RenderLivingEvent.Pre<?, ?> event) {
