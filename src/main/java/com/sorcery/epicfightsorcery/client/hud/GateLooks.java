@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
+import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -78,7 +79,7 @@ final class GateLooks {
         }
         EnergyStatus status = EnergyStatus.now();
         GateArt.ROUND.draw(graphics, 0, 0);
-        graphics.drawManaged(() -> StepSign.column(graphics::fill, SIDE - 1, SEALS_TOP, WIDE_SEAL, status));
+        graphics.drawManaged(() -> seals(graphics::fill, size, status));
         int left = SIDE + 6;
         int width = 56;
         int right = left + width;
@@ -121,7 +122,7 @@ final class GateLooks {
         if (status.isFull()) {
             GateArt.WIDE_ARCH_LIT.draw(graphics, archLeft - 2, 0);
         }
-        graphics.drawManaged(() -> StepSign.column(graphics::fill, SIDE - 1, SEALS_TOP, WIDE_SEAL, status));
+        graphics.drawManaged(() -> seals(graphics::fill, size, status));
         int left = SIDE + 6;
         int width = 42 + longer;
         int numbersRight = archLeft - 2;
@@ -153,7 +154,7 @@ final class GateLooks {
         GateArt.LOW_LEFT.draw(graphics, 0, ROOF - 3);
         GateArt.LOW_RIGHT.draw(graphics, size.width() - GateArt.LOW_RIGHT.width(), ROOF - 3);
 
-        graphics.drawManaged(() -> StepSign.column(graphics::fill, SIDE - 1, LOW_SEALS_TOP, StepSign.SEAL, status));
+        graphics.drawManaged(() -> seals(graphics::fill, size, status));
 
         int left = SIDE + 4;
         int width = size.width() - 2 * SIDE - 9;
@@ -232,6 +233,15 @@ final class GateLooks {
     // =====================================================================
     // The parts the gates share
     // =====================================================================
+
+    /** The seals of the step on the left post of a gate of this size. */
+    static void seals(Canvas canvas, UiSize size, EnergyStatus status) {
+        if (size.height() == LOW_HEIGHT) {
+            StepSign.column(canvas, SIDE - 1, LOW_SEALS_TOP, StepSign.SEAL, status);
+        } else {
+            StepSign.column(canvas, SIDE - 1, SEALS_TOP, WIDE_SEAL, status);
+        }
+    }
 
     /** The fill of the cursed energy. It streams upwards; its upper row and its end are lighter. */
     private static void energyBar(GuiGraphics graphics, int x, int y, int width, int height, EnergyStatus status) {

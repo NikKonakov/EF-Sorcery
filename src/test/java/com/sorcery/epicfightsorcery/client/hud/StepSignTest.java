@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
+import com.sorcery.epicfightsorcery.client.ui.UiSize;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import java.util.ArrayList;
 import java.util.List;
@@ -70,6 +71,33 @@ class StepSignTest {
                 assertEquals(one * (step.place() + 1), count(pixels(look.apply(status(step, 0.0F, false))), LIT), step.id());
             }
         }
+    }
+
+    @Test
+    void everyGateHasTheSealsInsideItsOwnSize() {
+        List<UiSize> sizes = new ArrayList<>(List.of(new UiSize(GateLooks.ROUND_WIDTH, GateLooks.GATE_HEIGHT),
+            new UiSize(GateLooks.WIDE_SMALLEST, GateLooks.GATE_HEIGHT)));
+        for (int room = 28; room <= GateLooks.LOW_LARGEST; room++) {
+            sizes.add(GateLooks.lowSizeFor(room));
+        }
+        for (UiSize size : sizes) {
+            assertTrue(size.width() > 0);
+            // The picture is exactly as big as the look, so what is outside of it does not count as lit.
+            PixelGrid lag = new PixelGrid(size.width(), size.height());
+            GateLooks.seals(lag::fill, size, status(StyleStep.LAG, 0.0F, false));
+            long one = count(pixels(lag), LIT);
+            assertTrue(one >= StepSign.SEAL);
+            for (StyleStep step : StyleStep.values()) {
+                PixelGrid gate = new PixelGrid(size.width(), size.height());
+                GateLooks.seals(gate::fill, size, status(step, 0.0F, false));
+                assertEquals(one * (step.place() + 1), count(pixels(gate), LIT), size + ", " + step.id());
+            }
+        }
+    }
+
+    @Test
+    void theRowFitsOverTheNarrowestPlainBars() {
+        assertTrue(StepSign.LENGTH <= CeHudLayout.MIN_WIDTH);
     }
 
     @Test
