@@ -1,11 +1,14 @@
 package com.sorcery.epicfightsorcery.fist;
 
+import static com.sorcery.epicfightsorcery.text.NumberText.oneDecimal;
+
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.CeModel;
-import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.combat.CombatState;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.combat.MeleeHits;
+import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -20,12 +23,10 @@ import com.sorcery.epicfightsorcery.registry.SorceryTags;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
-import java.util.Locale;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
@@ -65,6 +66,9 @@ public final class StyleLadder {
 
     /** How often, in ticks, the ladder looks at the clock of the second way and at a series that ran out. */
     private static final int LOOK_EVERY_TICKS = 20;
+
+    /** One swing is one hit of the clean series, however many enemies it meets. */
+    private static final OncePerSwing COUNTED_IN_SWING = new OncePerSwing();
 
     /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
     public static void register(IEventBus gameBus) {
@@ -118,9 +122,9 @@ public final class StyleLadder {
     }
 
     private static void afterHitDealt(DealDamageEvent.Post event) {
-        if (event.getEntityPatch().getOriginal() instanceof ServerPlayer player
-                // A projectile the player shot is not a hit of the hands.
-                && event.getDamageSource().getDirectEntity() == player) {
+        ServerPlayer player = MeleeHits.epicFightAttacker(event);
+        // The splash of Todo's last hit belongs to that hit; the series counts swings of the hands.
+        if (player != null && !HitSplash.isStriking()) {
             // In the "post" event this is the final damage, after the target's armor.
             punchLanded(player, event.getTarget(), event.getDamageSource().getUsedItem(), event.getModifiedDamage());
         }
@@ -132,7 +136,7 @@ public final class StyleLadder {
         }
         // Null for everything but a vanilla punch or swing, also for the second impact: that is
         // not a hit of the series.
-        ServerPlayer player = CursedEnergy.vanillaMeleeAttacker(event.getSource());
+        ServerPlayer player = MeleeHits.vanillaAttacker(event.getSource());
         if (player != null) {
             punchLanded(player, event.getEntity(), player.getMainHandItem(), event.getNewDamage());
         }
@@ -158,6 +162,10 @@ public final class StyleLadder {
         if (!FeatGrants.mayEarn(player) || !FeatGrants.counts(player, target)) {
             return;
         }
+        if (COUNTED_IN_SWING.isDone(player)) {
+            return; // A second enemy of the same swing.
+        }
+        COUNTED_IN_SWING.done(player);
         StyleLadderRules.Tuning tuning = SorceryConfig.styleLadderTuning();
         int hits = player.getData(SorceryAttachments.CLEAN_SERIES)
             .hit(player.level().getGameTime(), StyleLadderRules.seriesGapTicks(tuning));
@@ -183,10 +191,7 @@ public final class StyleLadder {
         DamageSource source = event.getSource();
         if (source.getEntity() instanceof ServerPlayer player) {
             boolean byImpact = source.is(DivergentFist.DAMAGE_TYPE);
-            // A melee kill: the damage is a player's attack (Epic Fight's attacks use the same
-            // vanilla type) and the player is also its "direct" cause. For an arrow that is the
-            // arrow, and thorns on the player's armor have a type of their own.
-            boolean byBareHand = source.is(DamageTypes.PLAYER_ATTACK) && source.getDirectEntity() == player
+            boolean byBareHand = MeleeHits.isBlowOf(source, player)
                 && FocusCharge.carrierOf(player.getMainHandItem()) == CeModel.Carrier.FIST;
             mobKilled(player, event.getEntity(), byImpact || byBareHand);
         }
@@ -355,10 +360,5 @@ public final class StyleLadder {
             case RHYTHM -> "clean kills of a Cursed mob";
             case MASTERY -> "";
         };
-    }
-
-    private static String oneDecimal(float value) {
-        // Locale.ROOT keeps the decimal point a point on every computer.
-        return String.format(Locale.ROOT, "%.1f", value);
     }
 }

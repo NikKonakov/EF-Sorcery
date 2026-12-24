@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.awakening;
 
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
+import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -15,7 +16,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -65,10 +65,7 @@ public final class Awakening {
         if (!(victim instanceof Enemy)) {
             return false;
         }
-        // A melee hit has the player as the direct cause. For an arrow or a
-        // trident the direct cause is the projectile, so those do not count.
-        // Epic Fight's attacks use the same vanilla damage type.
-        if (!source.is(DamageTypes.PLAYER_ATTACK) || source.getDirectEntity() != player) {
+        if (!MeleeHits.isBlowOf(source, player)) {
             return false;
         }
         if (player.isCreative() || player.isSpectator() || player.level().getDifficulty() == Difficulty.PEACEFUL) {

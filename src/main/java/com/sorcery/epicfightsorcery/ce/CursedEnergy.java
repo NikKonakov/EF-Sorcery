@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.ce;
 
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -8,8 +9,6 @@ import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
@@ -19,7 +18,6 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
-import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 /**
  * Cursed energy in the running game (roadmap step 2.4): a Sorcerer gains it by landing hits,
@@ -50,8 +48,8 @@ public final class CursedEnergy {
 
     /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
     public static void register(IEventBus gameBus) {
-        // Epic Fight's own hooks. They run on the server, and the "deliver" ones fire only for
-        // attacks made in Epic Fight's battle mode.
+        // Epic Fight's own hooks. They run on the server, and the "deliver" ones fire for attacks
+        // made in Epic Fight's battle mode, and for arrows and tridents, which MeleeHits sorts out.
         EpicFightEventHooks.Entity.DELIVER_DAMAGE_PRE.registerEvent(CursedEnergy::beforeHitDealt);
         EpicFightEventHooks.Entity.DELIVER_DAMAGE_POST.registerEvent(CursedEnergy::afterHitDealt);
         EpicFightEventHooks.Entity.TAKE_DAMAGE_POST.registerEvent(CursedEnergy::afterHitTaken);
@@ -85,18 +83,20 @@ public final class CursedEnergy {
 
     /** Epic Fight is about to work out the damage of an attack: remember the target's health. */
     private static void beforeHitDealt(DealDamageEvent.Pre event) {
-        if (event.getEntityPatch().getOriginal() instanceof ServerPlayer player && SorceryPlayers.get(player).isSorcerer()) {
+        ServerPlayer player = MeleeHits.epicFightAttacker(event);
+        if (player != null && SorceryPlayers.get(player).isSorcerer()) {
             HEALTH_BEFORE_HIT.put(event.getTarget(), event.getTarget().getHealth());
         }
     }
 
-    /** The attack has landed and the target has lost the health. */
+    /** The attack has landed and the target has lost the health. An arrow or a trident is no such attack (roadmap question 32). */
     private static void afterHitDealt(DealDamageEvent.Post event) {
-        LivingEntity target = event.getTarget();
-        Float healthBefore = HEALTH_BEFORE_HIT.remove(target);
-        if (!(event.getEntityPatch().getOriginal() instanceof ServerPlayer player)) {
+        ServerPlayer player = MeleeHits.epicFightAttacker(event);
+        if (player == null) {
             return;
         }
+        LivingEntity target = event.getTarget();
+        Float healthBefore = HEALTH_BEFORE_HIT.remove(target);
         // In the "post" event this is the final damage, after the target's armor.
         float damage = event.getModifiedDamage();
         // If the "before" hook did not run for this hit, the health left plus the damage is the
@@ -104,31 +104,13 @@ public final class CursedEnergy {
         float ceBefore = SorceryPlayers.get(player).getCursedEnergy();
         hitDealt(player, target, damage, healthBefore != null ? healthBefore : target.getHealth() + damage);
         boolean charged = HitReport.landed(player, target, damage, ceBefore, SorceryPlayers.get(player).getCursedEnergy());
-        // What everyone sees of the hit: both fighters stand still for a moment. Only when the
-        // player touched the target: an arrow shot earlier can land in the middle of a punch.
-        if (event.getDamageSource().getDirectEntity() == player) {
-            HitStop.playerHitLanded(player, target, damage, charged);
-        }
-    }
-
-    /**
-     * The player behind a plain vanilla melee hit, or null when the damage is anything else.
-     * <p>
-     * Epic Fight wraps the attacks of its battle mode in its own damage source class; those are
-     * handled by Epic Fight's hooks and must not be counted twice. For a vanilla punch or sword
-     * swing the player is both the cause and the "direct" cause; for an arrow the direct cause
-     * is the arrow.
-     */
-    public static ServerPlayer vanillaMeleeAttacker(DamageSource source) {
-        if (source instanceof EpicFightDamageSource || !source.is(DamageTypes.PLAYER_ATTACK)) {
-            return null;
-        }
-        return source.getEntity() instanceof ServerPlayer player && source.getDirectEntity() == player ? player : null;
+        // What everyone sees of the hit: both fighters stand still for a moment.
+        HitStop.playerHitLanded(player, target, damage, charged);
     }
 
     /** NeoForge is about to apply a vanilla melee hit: remember the target's health, as above. */
     private static void beforeVanillaHitDealt(LivingDamageEvent.Pre event) {
-        ServerPlayer player = vanillaMeleeAttacker(event.getSource());
+        ServerPlayer player = MeleeHits.vanillaAttacker(event.getSource());
         if (player != null && SorceryPlayers.get(player).isSorcerer()) {
             HEALTH_BEFORE_HIT.put(event.getEntity(), event.getEntity().getHealth());
         }
@@ -136,7 +118,7 @@ public final class CursedEnergy {
 
     /** A vanilla melee hit has landed. getNewDamage is the final damage, after the target's armor. */
     private static void afterVanillaHitDealt(LivingDamageEvent.Post event) {
-        ServerPlayer player = vanillaMeleeAttacker(event.getSource());
+        ServerPlayer player = MeleeHits.vanillaAttacker(event.getSource());
         if (player == null) {
             return;
         }

@@ -1,9 +1,14 @@
 package com.sorcery.epicfightsorcery.technique;
 
+import static com.sorcery.epicfightsorcery.text.NumberText.inSeconds;
+import static com.sorcery.epicfightsorcery.text.NumberText.oneDecimal;
+import static com.sorcery.epicfightsorcery.text.NumberText.percent;
+
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.CeModel;
-import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.combat.MeleeHits;
+import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -13,6 +18,7 @@ import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
+import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.StyleLadder;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
@@ -21,7 +27,6 @@ import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
@@ -118,6 +123,9 @@ public final class DivergentFist {
     /** The game time a second impact was last started at, for the "once per swing" rule. */
     private static final Map<ServerPlayer, Long> FIRED_AT = new WeakHashMap<>();
 
+    /** The same rule for a swing that meets its enemies one after the other. */
+    private static final OncePerSwing FIRED_IN_SWING = new OncePerSwing();
+
     /** The second impacts that are on their way. */
     private static final Map<ServerPlayer, DelayedQueue<Pending>> WAITING = new WeakHashMap<>();
 
@@ -189,18 +197,13 @@ public final class DivergentFist {
             // and the fighting style; it changes with the balance profile.
             .row("Energy of a full Focus", oneDecimal(DivergentFistRules.energyDamage(step, tuning))
                 + " damage (" + SorceryConfig.profile().id() + ")")
-            .row("Price of a punch", DivergentFistText.percent(StyleLadderRules.share(step, tuning.ladder())) + "% of the Focus")
+            .row("Price of a punch", percent(StyleLadderRules.share(step, tuning.ladder())) + "% of the Focus")
             .fightRow("Impacts on their way", onTheirWay)
             .fightRow("Last impact", last);
     }
 
     private static String seconds(long ticks) {
-        return oneDecimal(ticks / 20.0F) + " s";
-    }
-
-    private static String oneDecimal(float value) {
-        // Locale.ROOT keeps the decimal point a point on every computer.
-        return String.format(Locale.ROOT, "%.1f", value);
+        return oneDecimal(inSeconds(ticks)) + " s";
     }
 
     // =====================================================================
@@ -225,7 +228,8 @@ public final class DivergentFist {
 
         long now = player.level().getGameTime();
         Long firedAt = FIRED_AT.get(player);
-        boolean firedThisTick = firedAt != null && firedAt == now;
+        // Once per swing: not again in the same tick, and not for the second enemy a swing meets a tick later.
+        boolean firedThisSwing = firedAt != null && firedAt == now || fist && (HitSplash.isStriking() || FIRED_IN_SWING.isDone(player));
 
         // Every Sorcerer has the first step, so every charged punch on a mob carries energy.
         StyleStep step = data.getStyleStep();
@@ -239,7 +243,7 @@ public final class DivergentFist {
         } else if (special) {
             plan = DivergentFistRules.planSpecial(step, focus, hasTarget, SpecialMoves.mayCarryFocus(player), tuning);
         } else {
-            plan = DivergentFistRules.planHit(step, focus, fist, hasTarget, firedThisTick, tuning);
+            plan = DivergentFistRules.planHit(step, focus, fist, hasTarget, firedThisSwing, tuning);
         }
         if (plan.fires()) {
             if (special) {
@@ -247,6 +251,7 @@ public final class DivergentFist {
             }
             ARMED.put(player, new Armed(target, now, step, plan.focusSpent(), plan.focusLeft()));
             FIRED_AT.put(player, now);
+            FIRED_IN_SWING.done(player);
         } else {
             String why = DivergentFistText.notFired(plan, step, focus);
             if (plan.verdict() == DivergentFistRules.Verdict.FOCUS_TOO_LOW) {
@@ -265,7 +270,8 @@ public final class DivergentFist {
     // =====================================================================
 
     private static void afterHitDealt(DealDamageEvent.Post event) {
-        if (event.getEntityPatch().getOriginal() instanceof ServerPlayer player) {
+        ServerPlayer player = MeleeHits.epicFightAttacker(event);
+        if (player != null) {
             // In the "post" event this is the final damage, after the target's armor.
             landed(player, event.getTarget(), event.getModifiedDamage());
         }
@@ -279,7 +285,7 @@ public final class DivergentFist {
         }
         // Null for everything but a vanilla punch or swing, also for the second impact itself:
         // it has its own damage type, so it can never start a third impact.
-        ServerPlayer player = CursedEnergy.vanillaMeleeAttacker(event.getSource());
+        ServerPlayer player = MeleeHits.vanillaAttacker(event.getSource());
         if (player != null) {
             landed(player, event.getEntity(), event.getNewDamage());
         }
@@ -315,14 +321,15 @@ public final class DivergentFist {
             // reason as for a punch that does not fire; roadmap question 83).
             boolean punchKilled = damage > 0.0F;
             float back = giveFocusBack(player, armed.focusSpent());
+            FIRED_IN_SWING.undo(player);
             if (SpecialMoves.isStriking(player)) {
                 SpecialMoves.focusGivenBack(player);
             }
             // "true" puts the line above the hotbar instead of into the chat.
             player.displayClientMessage(Component.translatable("message.epicfight_sorcery.charged_fist_kept",
-                DivergentFistText.oneDecimal(damage)), true);
+                oneDecimal(damage)), true);
             FightLog.add(player, FightLogText.techniqueNoImpact(punchKilled),
-                "Focus given back: " + DivergentFistText.percent(back) + "%.");
+                "Focus given back: " + percent(back) + "%.");
             return;
         }
         int delay = DivergentFistRules.delayTicks(SorceryConfig.divergentTuning());
@@ -331,7 +338,7 @@ public final class DivergentFist {
         // The punch's own line: where the Focus went. A fist gets no damage from it, so the
         // line of a charged weapon hit ("+6.0 from Focus") would show "+0.0" here.
         player.displayClientMessage(Component.translatable("message.epicfight_sorcery.charged_fist",
-            DivergentFistText.oneDecimal(damage), DivergentFistText.percent(armed.focusSpent())), true);
+            oneDecimal(damage), percent(armed.focusSpent())), true);
         FightLog.add(player, FightLogText.techniqueFires(armed.focusSpent(), delay),
             DivergentFistText.armed(armed.step(), armed.focusSpent(), armed.focusLeft(), delay));
     }
@@ -356,7 +363,7 @@ public final class DivergentFist {
             ARMED.remove(player);
             float back = giveFocusBack(player, armed.focusSpent());
             FightLog.add(player, FightLogText.techniqueNoImpact(false),
-                "The punch never landed. Focus given back: " + DivergentFistText.percent(back) + "%.");
+                "The punch never landed. Focus given back: " + percent(back) + "%.");
         }
         if (!WAITING.isEmpty()) {
             runDue(player, now);
@@ -424,8 +431,8 @@ public final class DivergentFist {
                         Component.translatable("message.epicfight_sorcery.divergent_fist.lost_kept"), true);
                     FightLog.add(player, FightLogText.secondImpactLost(true),
                         "The target died or left before the impact. Focus given back: "
-                            + DivergentFistText.percent(back) + "% of the "
-                            + DivergentFistText.percent(pending.focusSpent()) + "% the punch took.");
+                            + percent(back) + "% of the "
+                            + percent(pending.focusSpent()) + "% the punch took.");
                 }
                 case LOST -> FightLog.add(player, FightLogText.secondImpactLost(false),
                     "The player died before the impact.");
@@ -536,11 +543,11 @@ public final class DivergentFist {
                 : stunned ? "message.epicfight_sorcery.divergent_fist.stunned"
                 : "message.epicfight_sorcery.divergent_fist.impact",
             Component.translatable(StyleLadder.nameKey(step)),
-            DivergentFistText.oneDecimal(dealt),
-            DivergentFistText.percent(focusSpent)), true);
+            oneDecimal(dealt),
+            percent(focusSpent)), true);
         if (FightLog.reaches(player)) {
             String targetName = target.getName().getString();
-            String numbers = " step=" + step.id() + " focusSpent=" + DivergentFistText.percent(focusSpent) + "% ticksSincePunch="
+            String numbers = " step=" + step.id() + " focusSpent=" + percent(focusSpent) + "% ticksSincePunch="
                 + ticksSincePunch;
             if (targetDown) {
                 numbers += " targetKnockedDown=true (no stun: it already lies on the ground)";
@@ -603,5 +610,4 @@ public final class DivergentFist {
         // Volume 1, pitch 0.6: lower than a normal critical hit, so the two can be told apart.
         target.playSound(SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.6F);
     }
-
 }

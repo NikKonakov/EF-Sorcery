@@ -1,6 +1,5 @@
 package com.sorcery.epicfightsorcery.gametest;
 
-import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.cemoves.DashRules;
 import com.sorcery.epicfightsorcery.cemoves.SorcererDodgeSkill;
@@ -11,9 +10,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
-import java.nio.charset.StandardCharsets;
 import java.util.Set;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -23,7 +20,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Husk;
 import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.types.EntityState;
@@ -153,7 +149,7 @@ public final class SorceryGameTests {
      */
     @GameTest(template = "empty")
     public static void aSorcererIsGivenTheDash(GameTestHelper helper) {
-        ServerPlayer player = standInPlayer(helper, "sorcery_test_dash");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery_test_dash");
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
         SkillContainer dodge = patch.getPlayerSkills().getSkillContainerFor(SkillSlots.DODGE);
@@ -171,7 +167,7 @@ public final class SorceryGameTests {
         helper.assertFalse(SorcererDodgeSkill.giveIfMissing(player), "the dash was given a second time");
 
         // A Sorcerer who learned Roll keeps Roll.
-        ServerPlayer roller = standInPlayer(helper, "sorcery_test_dash_roll");
+        ServerPlayer roller = TestPlayers.standIn(helper, "sorcery_test_dash_roll");
         ServerPlayerPatch rollerPatch = EpicFightCapabilities.getServerPlayerPatch(roller);
         helper.assertTrue(rollerPatch != null, "Epic Fight made no player object for the second stand-in player");
         SkillContainer rollerDodge = rollerPatch.getPlayerSkills().getSkillContainerFor(SkillSlots.DODGE);
@@ -194,7 +190,7 @@ public final class SorceryGameTests {
      */
     @GameTest(template = "empty")
     public static void theGuardRecoilLetsGoBeforeTheNextBlockedHit(GameTestHelper helper) {
-        ServerPlayer player = standInPlayer(helper, "sorcery_test_recoil");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery_test_recoil");
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
         StaticAnimation recoil = SorceryAnimations.TEMP_CROSS_GUARD_HIT.get();
@@ -218,7 +214,7 @@ public final class SorceryGameTests {
      */
     @GameTest(template = "empty")
     public static void onlyACursedMobHasLastWords(GameTestHelper helper) {
-        ServerPlayer player = standInPlayer(helper, "last_words");
+        ServerPlayer player = TestPlayers.standIn(helper, "last_words");
         // The game keeps one stand-in per name, so a second run in the same world would find the first one's switch.
         player.removeData(SorceryAttachments.LAST_WORDS);
         helper.assertTrue(LastWords.toggleAlways(player), "the tester's switch did not go on");
@@ -249,14 +245,6 @@ public final class SorceryGameTests {
         Husk husk = helper.spawn(type, new BlockPos(1, 1, 1));
         husk.hurt(helper.getLevel().damageSources().playerAttack(player), 10_000.0F);
         helper.assertFalse(husk.isAlive(), "the " + EntityType.getKey(type) + " survived");
-    }
-
-    /** A stand-in player with fresh Sorcery data, as in {@link FightRulesGameTests}. */
-    private static ServerPlayer standInPlayer(GameTestHelper helper, String name) {
-        ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
-            new GameProfile(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), name));
-        SorceryPlayers.get(player).reset();
-        return player;
     }
 
     private static void assertInTag(GameTestHelper helper, EntityType<?> type, TagKey<EntityType<?>> tag) {

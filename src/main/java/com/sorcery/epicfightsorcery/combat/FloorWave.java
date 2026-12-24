@@ -1,0 +1,103 @@
+package com.sorcery.epicfightsorcery.combat;
+
+import java.util.Comparator;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.NeutralMob;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import yesman.epicfight.api.utils.AttackResult;
+import yesman.epicfight.api.utils.LevelUtil;
+import yesman.epicfight.network.EpicFightNetworkManager;
+import yesman.epicfight.network.server.SPCreateTerrainFracture;
+import yesman.epicfight.registry.entries.EpicFightParticles;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.damagesource.EpicFightDamageSource;
+
+/**
+ * A blow that spreads over the floor: whom it reaches, the cracks one sees, and one hit without a limb.
+ * The one place for it; its users say how big it is and what it does: Todo's slam, his smash and his
+ * elbow drop ({@code special/Lifting}), and the last hit of his ground combo ({@code fist/HitSplash}).
+ * <p>
+ * Server only.
+ */
+public final class FloorWave {
+    private FloorWave() {}
+
+    /** It runs along the floor: nobody this much higher or lower feels it. */
+    private static final double HEIGHT = 1.5;
+
+    /**
+     * Everybody the wave touches, whoever it is, the nearest first: at most {@code radius} blocks from the
+     * middle to the edge of the body, near the floor, and in the player's sight, so not behind a wall.
+     */
+    public static List<LivingEntity> touched(ServerPlayer player, Vec3 middle, double radius) {
+        // Two blocks more on each side: the box is asked for the edge of a wide body, the rule for its middle.
+        double box = (radius + 2.0) * 2.0;
+        List<LivingEntity> near = player.level().getEntitiesOfClass(LivingEntity.class,
+            AABB.ofSize(middle, box, HEIGHT * 2.0 + 2.0, box), other -> other != player && other.isAlive()
+                && distance(middle, other) <= radius && Math.abs(other.getY() - middle.y) <= HEIGHT && player.hasLineOfSight(other));
+        near.sort(Comparator.comparingDouble(other -> other.distanceToSqr(middle)));
+        return near;
+    }
+
+    /** Blocks over the floor from the middle of the wave to the edge of this body; below 0 inside it. */
+    public static double distance(Vec3 middle, LivingEntity other) {
+        return other.position().subtract(middle).horizontalDistance() - other.getBbWidth() / 2.0;
+    }
+
+    /** A wave leaves villagers, pets and grazing animals alone, and endermen and piglins who are not angry at the player. */
+    public static boolean isEnemyOf(ServerPlayer player, LivingEntity other) {
+        return other instanceof Enemy && !(other instanceof NeutralMob) || other instanceof Mob mob && mob.getTarget() == player;
+    }
+
+    /**
+     * Shows Epic Fight's cracks in the floor. Below a radius of 1.5 Epic Fight plays its light slam sound
+     * and no cloud of dust. The cracks are only drawn on the clients, no block changes: Epic Fight's own
+     * server method would also break every torch, flower and crop within the radius, so only its message
+     * to the clients is used here.
+     *
+     * @param radius a small one is drawn as 1 block: Epic Fight's client fails below that
+     * @return false, and nothing is shown, when there is no solid block under the middle
+     */
+    public static boolean crack(ServerPlayer player, Vec3 middle, double radius) {
+        ServerLevel level = player.serverLevel();
+        // The point has to lie inside the block that cracks, so a little below the feet.
+        Vec3 inTheFloor = new Vec3(middle.x, player.getY() - 0.5, middle.z);
+        BlockPos block = BlockPos.containing(inTheFloor);
+        if (!LevelUtil.canTransferShockWave(level, block, level.getBlockState(block))) {
+            return false;
+        }
+        EpicFightNetworkManager.sendToAllPlayerTrackingThisChunkWithSelf(
+            new SPCreateTerrainFracture(inTheFloor, Math.max(1.0, radius), false, false), level, new ChunkPos(block));
+        return true;
+    }
+
+    /** One hit on one target: the inner part of Epic Fight's {@code AttackAnimation.hurtCollidingEntities}. Nobody is hit twice by one swing. */
+    public static void hit(ServerPlayerPatch patch, EpicFightDamageSource source, LivingEntity target, SoundEvent sound) {
+        if (!target.isAlive() || patch.getCurrentlyAttackTriedEntities().contains(target) || patch.isTargetInvulnerable(target)) {
+            return;
+        }
+        // After any hit a mob ignores weaker damage for half a second; Epic Fight clears that for its own hits too.
+        int invulnerableBefore = target.invulnerableTime;
+        target.invulnerableTime = 0;
+        AttackResult result = patch.attack(source, target, InteractionHand.MAIN_HAND);
+        target.invulnerableTime = invulnerableBefore;
+        if (result.resultType.dealtDamage()) {
+            target.level().playSound(null, target.getX(), target.getY(), target.getZ(), sound, target.getSoundSource(), 1.0F, 1.0F);
+            EpicFightParticles.AIR_BURST.get().spawnParticleWithArgument((ServerLevel) target.level(), target, patch.getOriginal());
+        }
+        patch.getCurrentlyAttackTriedEntities().add(target);
+        if (result.resultType.shouldCount()) {
+            patch.getCurrentlyActuallyHitEntities().add(target);
+        }
+    }
+}
