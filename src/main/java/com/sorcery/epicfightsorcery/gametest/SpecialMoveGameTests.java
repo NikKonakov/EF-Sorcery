@@ -547,7 +547,7 @@ public final class SpecialMoveGameTests {
             endlag[0] += attackIsOver && !free ? 1 : 0;
             freeInThePose[0] |= stands && state.canBasicAttack() && state.canUseSkill();
             // On the way back after a hit he is no longer asked: he could have gone on before.
-            over[0] = attackIsOver && free && !stands;
+            over[0] = stood[0] > 0 && free && !stands;
         });
         List<String> faults = new ArrayList<>();
         BlowOutcome outcome = player.getData(SorceryAttachments.SPECIAL_OUTCOME);
