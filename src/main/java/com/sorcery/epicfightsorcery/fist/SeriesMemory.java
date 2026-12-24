@@ -1,14 +1,13 @@
 package com.sorcery.epicfightsorcery.fist;
 
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.player.ModifyComboCounter;
 
 /**
- * Server. Epic Fight forgets how far a series is 17 ticks after the next hit could have started. The mod's
- * own hits keep it as long as {@link StruckPose the struck pose} shows that the series goes on, so the pose
- * never promises a hit that would start the series anew.
+ * Server. Epic Fight forgets how far a series is about 0.8 seconds after the next hit could have started.
+ * That is longer than {@link BlowPause the pause} of half a second, and stays as it is. Only when somebody sets
+ * the pause longer than that, the series is kept until it ends: the pause never promises a hit that would
+ * start the series anew.
  */
 public final class SeriesMemory {
     private SeriesMemory() {}
@@ -19,10 +18,7 @@ public final class SeriesMemory {
     }
 
     private static void keep(ModifyComboCounter event) {
-        if (event.getCausal() == ModifyComboCounter.Causal.TIME_EXPIRED
-                && SpecialMoves.styleInHand(event.getPlayerPatch()).isPresent()
-                && event.getPlayerPatch().getTickSinceLastAction()
-                    <= StruckPoseRules.memoryTicks(SorceryConfig.STYLE_SERIES_POSE_SECONDS.get().floatValue())) {
+        if (event.getCausal() == ModifyComboCounter.Causal.TIME_EXPIRED && BlowPause.isStandingFree(event.getPlayerPatch())) {
             event.setNextValue(event.getPrevValue());
         }
     }
