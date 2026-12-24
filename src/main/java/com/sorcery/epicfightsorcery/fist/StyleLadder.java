@@ -118,7 +118,8 @@ public final class StyleLadder {
 
     private static void afterHitDealt(DealDamageEvent.Post event) {
         ServerPlayer player = MeleeHits.epicFightAttacker(event);
-        if (player != null) {
+        // The splash of Todo's last hit belongs to that hit; the series counts swings of the hands.
+        if (player != null && !HitSplash.isStriking()) {
             // In the "post" event this is the final damage, after the target's armor.
             punchLanded(player, event.getTarget(), event.getDamageSource().getUsedItem(), event.getModifiedDamage());
         }
