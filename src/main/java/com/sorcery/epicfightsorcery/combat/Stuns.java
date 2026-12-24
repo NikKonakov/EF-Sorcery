@@ -1,9 +1,12 @@
 package com.sorcery.epicfightsorcery.combat;
 
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.asset.AssetAccessor;
+import yesman.epicfight.api.event.EpicFightEventHooks;
+import yesman.epicfight.api.event.types.entity.ApplyStunEvent;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
@@ -19,9 +22,40 @@ import yesman.epicfight.registry.entries.EpicFightMobEffects;
  * Fight works the length out from the weight of the hit; the technique's second impact and the
  * last hit of a fighting style's combo set the length themselves, from the config, and the special
  * moves set theirs; all of them ask here.
+ * <p>
+ * Epic Fight 21.17.3 loses the length on the way: its {@code ApplyStunEvent} never stores the time it is
+ * given, so every short stun lasted about 0.15 seconds, whatever was asked. {@link #onApplyStun} puts the
+ * length back in, for the stuns of this mod and the punches of a Sorcerer only. What a mob's blow does to a
+ * player, and what other weapons do, stays as Epic Fight has it.
  */
 public final class Stuns {
     private Stuns() {}
+
+    /** The stun {@link #apply} is starting right now. Server thread only. */
+    private record Wanted(LivingEntity target, int ticks) {}
+
+    @Nullable
+    private static Wanted wanted;
+
+    /** Called once from the mod constructor. */
+    public static void init() {
+        EpicFightEventHooks.Entity.APPLY_STUN.registerEvent(Stuns::onApplyStun);
+    }
+
+    /** Epic Fight is about to play a flinch. Gives it the length it should have. */
+    private static void onApplyStun(ApplyStunEvent event) {
+        LivingEntity target = event.getEntityPatch().getOriginal();
+        StaticAnimation clip = event.getStunAnimation().get();
+        boolean asked = wanted != null && wanted.target() == target;
+        int ticks = 0;
+        if (event.getStunType() == StunType.SHORT) {
+            ticks = asked ? wanted.ticks() : HoldStun.lengthOfPunch(target);
+            if (ticks > 0) {
+                event.setStunTime(StunLength.extraBlend(ticks, clip.getTransitionTime(), clip.getTotalTime()));
+            }
+        }
+        HoldStun.stunnedByOther(target, StunLength.ticks(event.getStunTime(), clip.getTransitionTime(), clip.getTotalTime()));
+    }
 
     /**
      * Stuns the target for this many seconds. False when nothing happened: no time given, the
@@ -39,7 +73,15 @@ public final class Stuns {
         // Null when Epic Fight does not animate this kind of entity.
         HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
         // SHORT is the stun type whose length the caller sets. False when the mob has no flinch animation.
-        return patch != null && patch.applyStun(StunType.SHORT, seconds);
+        if (patch == null) {
+            return false;
+        }
+        wanted = new Wanted(target, Math.max(1, Math.round(seconds * 20.0F)));
+        try {
+            return patch.applyStun(StunType.SHORT, seconds);
+        } finally {
+            wanted = null;
+        }
     }
 
     /**

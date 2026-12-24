@@ -1,0 +1,131 @@
+package com.sorcery.epicfightsorcery.combat;
+
+import java.util.UUID;
+
+/**
+ * How long one enemy may be held in a stun, and when he gets his turn (the author's request of Dec 24: an
+ * enemy is held while the answer to him runs, and never for ever). One object per enemy, kept by
+ * {@link HoldStun}, which has the game's side of it.
+ * <p>
+ * The rules:
+ * <ul>
+ *   <li>Only a <b>contact</b> begins a hold: his blow was blocked or parried, or a punch landed on him.</li>
+ *   <li>The next attack of the same player, begun while he is held, <b>prolongs</b> the hold until that
+ *       attack lands. Each contact allows this once: an attack that does not land leads to no other.</li>
+ *   <li>All holds in a row together have a <b>limit</b>. After it, after the last hit of a series and after a
+ *       special that landed it is <b>his turn</b>: for a moment nothing here holds him.</li>
+ *   <li>When his own blow arrives he has <b>acted</b>: his turn is over, and the count starts again.</li>
+ * </ul>
+ * Every hold is a number of ticks that was fixed when it began. Nobody has to end it, so it also ends when
+ * the attack is broken off, or the player dies, leaves or changes the style.
+ * <p>
+ * Plain Java with no Minecraft import, so {@code HoldRulesTest} can prove the rules without a game.
+ */
+public final class HoldRules {
+
+    /**
+     * The numbers of the config section {@code hold}, in ticks.
+     *
+     * @param inARow the most ticks of hold before he gets his turn, at least 1
+     * @param turn   how long his turn is, at least 1
+     */
+    public record Limits(int inARow, int turn) {
+        public Limits {
+            inARow = Math.max(1, inARow);
+            turn = Math.max(1, turn);
+        }
+    }
+
+    /** Long ago, and far enough from the smallest number that adding to it is safe. */
+    private static final long NEVER = Long.MIN_VALUE / 2;
+
+    /** The hold ends when the game's clock reaches this tick. */
+    private long heldUntil = NEVER;
+    /** Something else stuns him until this tick: a late hit, a special, a knockdown. */
+    private long stunnedUntil = NEVER;
+    /** Ticks he was held since he last had a chance to act. */
+    private int heldInARow;
+    /** His turn ends at this tick. It begins when {@link #heldUntil} is reached. */
+    private long turnUntil = NEVER;
+    /** Whose next attack prolongs the hold; null when nobody's does. */
+    private UUID mayProlong;
+
+    /** He was blocked, parried or hit by this player. Returns how many ticks he is held from now, 0 for not at all. */
+    public int contact(long now, UUID player, int ticks, Limits limits) {
+        if (ticks <= 0 || !mayBeHeld(now)) {
+            return 0;
+        }
+        if (now >= Math.max(this.heldUntil, this.stunnedUntil) + limits.turn()) {
+            // Free for as long as a whole turn: he had his chance.
+            this.heldInARow = 0;
+        }
+        int granted = hold(now, ticks, limits);
+        this.mayProlong = granted > 0 ? player : null;
+        return granted;
+    }
+
+    /**
+     * This player begins an attack that lands in {@code ticks}. Returns how many ticks he is held from now,
+     * or 0 when the hold stays as it is: long enough already, not this player's, or over.
+     */
+    public int prolong(long now, UUID player, int ticks, Limits limits) {
+        if (!player.equals(this.mayProlong) || !isHeld(now) || !mayBeHeld(now)) {
+            return 0;
+        }
+        this.mayProlong = null;
+        return now + ticks > this.heldUntil ? hold(now, ticks, limits) : 0;
+    }
+
+    /** The last hit of a series, or a special, landed and stunned him for this long in its own way. After that it is his turn. */
+    public void seriesOver(long now, int stunTicks, Limits limits) {
+        beginTurnAt(Math.max(this.heldUntil, now + Math.max(0, stunTicks)), limits);
+    }
+
+    /** Something else stunned him. That is no chance to act; and if it is his turn, the turn waits until he can move. */
+    public void stunnedByOther(long now, int ticks, Limits limits) {
+        this.stunnedUntil = Math.max(this.stunnedUntil, now + ticks);
+        if (now < this.turnUntil) {
+            beginTurnAt(Math.max(this.heldUntil, now + ticks), limits);
+        }
+    }
+
+    /** His own blow has arrived, whether it was blocked, parried or got through. */
+    public void acted(long now) {
+        this.heldUntil = Math.min(this.heldUntil, now);
+        this.turnUntil = NEVER;
+        this.heldInARow = 0;
+        this.mayProlong = null;
+    }
+
+    public boolean isHeld(long now) {
+        return now < this.heldUntil;
+    }
+
+    /** False from the moment his turn is certain, also while the last stun before it still runs. */
+    public boolean mayBeHeld(long now) {
+        return now >= this.turnUntil;
+    }
+
+    private int hold(long now, int ticks, Limits limits) {
+        // What was promised beyond this moment is replaced, not added to: the longer one counts, never the sum.
+        int before = this.heldInARow - (int) Math.max(0L, this.heldUntil - now);
+        int granted = Math.min(ticks, limits.inARow() - before);
+        if (granted <= 0) {
+            beginTurnAt(now, limits);
+            return 0;
+        }
+        this.heldInARow = before + granted;
+        this.heldUntil = now + granted;
+        if (this.heldInARow >= limits.inARow()) {
+            beginTurnAt(this.heldUntil, limits);
+        }
+        return granted;
+    }
+
+    private void beginTurnAt(long tick, Limits limits) {
+        this.heldUntil = tick;
+        this.turnUntil = tick + limits.turn();
+        this.heldInARow = 0;
+        this.mayProlong = null;
+    }
+}

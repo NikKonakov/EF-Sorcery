@@ -7,6 +7,8 @@ import com.sorcery.epicfightsorcery.ce.StanceWindup;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.cemoves.ParryTimer;
 import com.sorcery.epicfightsorcery.combat.CombatState;
+import com.sorcery.epicfightsorcery.combat.HoldRules;
+import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.fist.CleanSeries;
@@ -157,6 +159,17 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<ParryTimer>> PARRY_TIMER =
         REGISTRY.register("parry_timer", () -> AttachmentType.builder(() -> new ParryTimer()).build());
+
+    /**
+     * {@code epicfight_sorcery:hold_rules}: on the server, on an enemy: how long a Sorcerer holds him and when
+     * it is his turn ({@code combat/HoldStun}). Unsaved: after a reload everybody is free.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<HoldRules>> HOLD_RULES =
+        REGISTRY.register("hold_rules", () -> AttachmentType.builder(() -> new HoldRules()).build());
+
+    /** {@code epicfight_sorcery:last_hold}: the last enemy this player held, for the test panel. Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<HoldStun.LastHold>>> LAST_HOLD =
+        REGISTRY.register("last_hold", () -> AttachmentType.builder(() -> Optional.<HoldStun.LastHold>empty()).build());
 
     /** {@code epicfight_sorcery:last_parry_check}: how the last hit on the guard was judged, for the test panel and the fight log. Unsaved. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<GuardDebug.LastParryCheck>>> LAST_PARRY_CHECK =

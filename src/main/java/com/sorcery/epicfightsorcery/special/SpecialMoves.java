@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -338,6 +339,7 @@ public final class SpecialMoves {
         }
         if (event.getTarget().isAlive()) {
             effect(cast, event.getTarget(), now.hit(), now.from() != null ? now.from() : now.player().position());
+            HoldStun.seriesOver(event.getTarget());
         }
     }
 

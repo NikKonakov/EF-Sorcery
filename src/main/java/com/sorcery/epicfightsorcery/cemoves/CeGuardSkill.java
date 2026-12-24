@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.cemoves;
 
 import com.sorcery.epicfightsorcery.client.GuardPress;
-import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
@@ -191,6 +191,11 @@ public final class CeGuardSkill extends ParryingSkill {
             }
         }
         super.guard(container, item, patch, event, knockback, impact, advanced);
+        // Epic Fight cancels the hit when it was blocked. A guard that broke stops it too, but then the
+        // player staggers, and nobody is held for him.
+        if (event.isCanceled() && offender instanceof LivingEntity attacker && !patch.getEntityState().hurt()) {
+            HoldStun.afterBlock(patch.getOriginal(), attacker);
+        }
     }
 
     /** The hit is stopped, the player pays nothing, and an attacker within reach staggers. */
@@ -238,7 +243,7 @@ public final class CeGuardSkill extends ParryingSkill {
             return; // Epic Fight does not animate this kind of entity.
         }
         if (attackerPatch.getStunShield() <= 0.0F) {
-            Stuns.apply(attacker, SorceryConfig.GUARD_PARRY_STUN_SECONDS.get().floatValue());
+            HoldStun.afterParry(player, attacker, SorceryConfig.GUARD_PARRY_STUN_SECONDS.get().floatValue());
         }
         // Something heavier than a zombie slides less far. Something lighter does not fly further,
         // or the punch after the parry could never reach it.

@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.fist;
 
+import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -157,7 +158,7 @@ public final class FightingStyleEffects {
      * Human, for a weapon in the main hand, and when the main hand is empty but a weapon in the
      * off hand does the swinging (Epic Fight calls that mirror mode).
      */
-    private static Optional<FightingStyle> fistStyleOf(@Nullable LivingEntityPatch<?> patch) {
+    public static Optional<FightingStyle> fistStyleOf(@Nullable LivingEntityPatch<?> patch) {
         if (patch == null || patch.isMirrorMode()) {
             return Optional.empty();
         }
@@ -215,6 +216,7 @@ public final class FightingStyleEffects {
         }
         Vec3 from = event.getDamageSource().getInitialPosition();
         Finished done = finish(noted.target(), noted.finisher(), from != null ? from : noted.attacker().position());
+        HoldStun.seriesOver(noted.target());
         // Remembered for the test panel; the rules are done with this hit.
         noted.attacker().setData(SorceryAttachments.LAST_FINISHER, Optional.of(new LastFinisher(
             noted.target().getName().getString(), done.stunned(), noted.finisher().stunSeconds(), done.pushStrength(),

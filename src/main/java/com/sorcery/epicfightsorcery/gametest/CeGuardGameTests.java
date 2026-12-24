@@ -103,8 +103,8 @@ public final class CeGuardGameTests {
     /**
      * A bare-handed Sorcerer and a zombie in front of him. In the first moment of the block the
      * hit is parried: it is stopped, neither Focus nor stamina pays, and the zombie staggers and
-     * slides away. After the window the same hit is a plain block that costs Focus and does
-     * nothing to the zombie. A guard raised again at once has no window, and neither has one that
+     * slides away. After the window the same hit is a plain block that costs Focus, holds the
+     * zombie for a moment ({@link HoldStunGameTests}) and does not push it. A guard raised again at once has no window, and neither has one that
      * came up by itself while the button stayed down.
      */
     @GameTest(template = "empty")
@@ -147,8 +147,9 @@ public final class CeGuardGameTests {
         helper.assertTrue(!blocked.resultType.dealtDamage(), "a blocked hit got through");
         helper.assertTrue(lastVerdict(player) == Verdict.RAISED_TOO_EARLY, "a hit after the window was judged " + lastVerdict(player));
         helper.assertTrue(data.getFocus() < 0.5F, "CE Guard did not pay for a plain block");
-        helper.assertTrue(!TrainingDummy.isStunned(second) && second.getDeltaMovement().horizontalDistance() == 0.0,
-            "a plain block did something to the attacker");
+        helper.assertTrue(TrainingDummy.isStunned(second) == SorceryConfig.HOLD_AFTER_BLOCK_SECONDS.get() > 0.0,
+            "after a plain block the attacker is " + (TrainingDummy.isStunned(second) ? "" : "not ") + "held");
+        helper.assertTrue(second.getDeltaMovement().horizontalDistance() == 0.0, "a plain block pushed the attacker");
 
         // Raised again at once: still a block, not a parry.
         raiseGuard(helper, player);
