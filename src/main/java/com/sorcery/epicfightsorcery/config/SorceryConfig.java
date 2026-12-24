@@ -552,7 +552,8 @@ public final class SorceryConfig {
             .comment("An attack begun while he is held holds him until it lands, but no longer than this many seconds. 0 = attacks do not prolong.")
             .defineInRange("longestAttackSeconds", 1.5, 0.0, 5.0));
         HOLD_MOST_IN_A_ROW_SECONDS = track(builder
-            .comment("After this many seconds of being held he gets his turn, whatever the player does. Three slow punches of Braced",
+            .comment("After this many seconds of being held he gets his turn, whatever the player does: in that turn no second impact and",
+                "no other stun of the mod reaches him, but he can be thrown down. Three slow punches of Braced",
                 "with the whole pause after each, and then a special, take about 4.4.")
             .defineInRange("mostInARowSeconds", 6.0, 0.5, 30.0));
         HOLD_TURN_SECONDS = track(builder

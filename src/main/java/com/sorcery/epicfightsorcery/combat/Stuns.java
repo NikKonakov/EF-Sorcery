@@ -62,15 +62,24 @@ public final class Stuns {
 
     /**
      * Stuns the target for this many seconds. False when nothing happened: no time given, the
-     * target has Epic Fight's stun immunity, Epic Fight does not animate this kind of entity, or
-     * the entity has no flinch animation.
+     * target has Epic Fight's stun immunity, Epic Fight does not animate this kind of entity, the
+     * entity has no flinch animation, or it was held up to the limit and must get its turn now
+     * ({@link HoldStun#mustGetHisTurn}). Just before that turn the stun is cut to what is left of the hold.
      * <p>
      * Side effect to know about: Epic Fight stops the target where it stands and cancels every
      * vanilla knockback on it for the rest of this tick. A push meant to go with the stun has to
      * be given after this call, through the patch's own {@code knockBackEntity}.
      */
     public static boolean apply(LivingEntity target, float seconds) {
-        if (!(seconds > 0.0F) || target.hasEffect(EpicFightMobEffects.STUN_IMMUNITY)) {
+        if (!(seconds > 0.0F)) {
+            return false;
+        }
+        int ticks = Math.min(Math.max(1, Math.round(seconds * 20.0F)), HoldStun.mostTicks(target));
+        return ticks > 0 && flinch(target, ticks);
+    }
+
+    private static boolean flinch(LivingEntity target, int ticks) {
+        if (target.hasEffect(EpicFightMobEffects.STUN_IMMUNITY)) {
             return false;
         }
         // Null when Epic Fight does not animate this kind of entity.
@@ -79,9 +88,9 @@ public final class Stuns {
         if (patch == null) {
             return false;
         }
-        wanted = new Wanted(target, Math.max(1, Math.round(seconds * 20.0F)));
+        wanted = new Wanted(target, ticks);
         try {
-            return patch.applyStun(StunType.SHORT, seconds);
+            return patch.applyStun(StunType.SHORT, ticks / 20.0F);
         } finally {
             wanted = null;
         }
@@ -96,7 +105,8 @@ public final class Stuns {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         // The short flinch first: it does all of Epic Fight's own bookkeeping of a stun, asks the
         // other mods, and cancels vanilla's knockback of the same hit. The next clip replaces it.
-        if (patch == null || !apply(target, 0.1F)) {
+        // Not through apply: whoever must get his turn can still be thrown down, and gets it when he is up again.
+        if (patch == null || !flinch(target, 2)) {
             return false;
         }
         AssetAccessor<? extends StaticAnimation> own = patch.getHitAnimation(StunType.KNOCKDOWN);
@@ -125,8 +135,11 @@ public final class Stuns {
         AssetAccessor<? extends StaticAnimation> own = patch.getHitAnimation(StunType.LONG);
         if (own != null && own.registryName().equals(Animations.BIPED_HIT_LONG.registryName())) {
             StaticAnimation clip = SorcerySpecials.STAGGERED.get();
-            patch.playAnimationSynchronized(SorcerySpecials.STAGGERED,
-                StunLength.extraBlend(HoldStun.ticksLeft(target), clip.getTransitionTime(), clip.getTotalTime()));
+            // Just before his turn there may be too little time for the whole clip; then the short flinch stays.
+            if (StunLength.ticks(0.0F, clip.getTransitionTime(), clip.getTotalTime()) <= HoldStun.mostTicks(target)) {
+                patch.playAnimationSynchronized(SorcerySpecials.STAGGERED,
+                    StunLength.extraBlend(HoldStun.ticksLeft(target), clip.getTransitionTime(), clip.getTotalTime()));
+            }
         }
         return true;
     }

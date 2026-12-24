@@ -18,7 +18,7 @@ import java.util.UUID;
  *       of Mahito's chase. It even takes back a turn, because the series is not over after all.</li>
  *   <li>All holds in a row together have a <b>limit</b>. After it, after the last hit of a series and after the
  *       last blow of a special it is <b>his turn</b>: for a moment nothing here holds him. After the limit
- *       nothing takes the turn back.</li>
+ *       nothing takes the turn back, and no stun of this mod reaches into it ({@link #mostTicks}).</li>
  *   <li>When his own blow arrives he has <b>acted</b>: his turn is over, and the count starts again.</li>
  * </ul>
  * Every hold is a number of ticks that was fixed when it began. Nobody has to end it, so it also ends when
@@ -123,6 +123,9 @@ public final class HoldRules {
 
     /** The last blow of a special landed and stunned him for this long. After that it is his turn. */
     public void seriesOver(long now, int stunTicks, Limits limits) {
+        if (stunTicks <= 0 && !mayBeHeld(now)) {
+            return; // It is his turn already, and that blow did not stun him: the turn does not begin anew.
+        }
         beginTurnAt(now, Math.max(this.heldUntil, now + Math.max(0, stunTicks)), limits);
         this.mayEndIt = null;
     }
@@ -151,6 +154,15 @@ public final class HoldRules {
     /** Ticks this hold still lasts, 0 when he is free. A shorter stun from something else must not cut it. */
     public int ticksLeft(long now) {
         return (int) Math.max(0L, this.heldUntil - now);
+    }
+
+    /**
+     * How many ticks a stun from now may last at most, for every stun of the mod that is no hold. Before the limit in
+     * a row: as many as it likes. Once the limit is used up: what is left of the last hold, and 0 in the turn after
+     * it. Without this a second impact with every punch would push his turn away again and again.
+     */
+    public int mostTicks(long now, Limits limits) {
+        return !mayBeHeld(now) && this.heldInARow >= limits.inARow() ? ticksLeft(now) : Integer.MAX_VALUE;
     }
 
     /** False from the moment his turn is certain, also while the last stun before it still runs. */

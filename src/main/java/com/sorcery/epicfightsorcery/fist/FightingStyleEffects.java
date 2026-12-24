@@ -278,7 +278,8 @@ public final class FightingStyleEffects {
      * knockback for the rest of the tick; the push is then given through Epic Fight's own
      * method, which sets the target sliding. The push comes with the stun: when the style sets a
      * stun and the target cannot be stunned (stun immunity, or a kind of entity Epic Fight does
-     * not animate), it is not pushed either. A style with no stun of its own (0 seconds) pushes
+     * not animate), it is not pushed either. One who was held up to the limit and must get his turn
+     * ({@link HoldStun#mustGetHisTurn}) is only pushed. A style with no stun of its own (0 seconds) pushes
      * on top of whatever Epic Fight did for the clip.
      *
      * @param from where the push comes from, normally the attacker's position
@@ -287,7 +288,7 @@ public final class FightingStyleEffects {
         boolean stunned = false;
         if (finisher.stuns()) {
             stunned = Stuns.apply(target, finisher.stunSeconds());
-            if (!stunned) {
+            if (!stunned && !HoldStun.mustGetHisTurn(target)) {
                 return Finished.NOTHING;
             }
         }

@@ -6,9 +6,11 @@ import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -207,6 +209,49 @@ public final class HoldStunGameTests {
                 "his turn was " + watch.longest(false) + " ticks, expected " + turn);
             done(helper, player, zombie);
         });
+    }
+
+    /**
+     * The same with energy in the fists: every hit brings its second impact, which stuns too. Three enemies at once:
+     * hits without a break, hits with the whole pause after each, and two players on one.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void secondImpactsDoNotTakeHisTurn(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_hold_impacts");
+        ServerPlayer other = sorcerer(helper, "sorcery_hold_impacts_other");
+        Mob withoutBreak = still(helper, EntityType.ZOMBIE);
+        Mob withPauses = still(helper, EntityType.ZOMBIE);
+        Mob ofTwo = still(helper, EntityType.ZOMBIE);
+        Watch[] watches = {new Watch(helper, withoutBreak), new Watch(helper, withPauses), new Watch(helper, ofTwo)};
+        int limit = ticks(SorceryConfig.HOLD_MOST_IN_A_ROW_SECONDS);
+        int turn = ticks(SorceryConfig.HOLD_TURN_SECONDS);
+        int whole = limit + turn + 60;
+        series(helper, player, withoutBreak, 1, 8, whole);
+        series(helper, player, withPauses, 1, 16, whole);
+        series(helper, player, ofTwo, 1, 8, whole);
+        series(helper, other, ofTwo, 5, 8, whole);
+        helper.runAfterDelay(whole, () -> {
+            String[] names = {"without a break", "with pauses", "of two players"};
+            for (int index = 0; index < names.length; index++) {
+                helper.assertTrue(watches[index].longest(true) > 10, "hits " + names[index] + " did not hold him at all");
+                helper.assertTrue(watches[index].longest(false) >= turn - SLACK, "hits " + names[index] + " with impacts: free for only "
+                    + watches[index].longest(false) + " ticks in a row, expected " + turn);
+            }
+            SorceryPlayers.get(other).reset();
+            done(helper, player, withoutBreak, withPauses, ofTwo);
+        });
+    }
+
+    /** Whole series one after the other, and half a second after each hit its second impact. */
+    private static void series(GameTestHelper helper, ServerPlayer player, Mob mob, int first, int between, int until) {
+        for (int hit = 0; first + hit * between + 10 < until; hit++) {
+            int index = hit % 4;
+            helper.runAfterDelay(first + hit * between, () -> punch(player, mob, index));
+            helper.runAfterDelay(first + hit * between + 10, () -> {
+                mob.setHealth(mob.getMaxHealth());
+                DivergentFist.strike(player, mob, StyleStep.MASTERY, 0.25F);
+            });
+        }
     }
 
     /**

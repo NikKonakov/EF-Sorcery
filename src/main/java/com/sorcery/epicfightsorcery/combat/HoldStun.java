@@ -134,7 +134,8 @@ public final class HoldStun {
 
     /**
      * A punch is about to deal its damage. Epic Fight stuns for it by itself right after this. That stun gets
-     * the length of the hold, see {@link #lengthOfPunch}; in the enemy's turn it is switched off.
+     * the length of the hold, see {@link #lengthOfPunch}; in the enemy's turn it is switched off, a stagger only in
+     * the turn after the limit.
      */
     private static void beforePunch(DealDamageEvent.Pre event) {
         punch = null;
@@ -153,7 +154,7 @@ public final class HoldStun {
             // Null for a hit without a clip.
             boolean inTheAir = source.getAnimation() != null && source.getAnimation().get() instanceof AirSlashAnimation;
             punch = new Punch(player, target, ticks + (inTheAir ? LANDING_TICKS : 0), now(target));
-        } else if (flinch) {
+        } else if (flinch || mustGetHisTurn(target)) {
             source.setStunType(StunType.NONE);
         }
     }
@@ -271,6 +272,19 @@ public final class HoldStun {
     /** Asked by {@link Stuns}: ticks a mob is still held. The second impact of a punch lands in the middle of an answer. */
     static int ticksLeft(LivingEntity target) {
         return target.hasData(SorceryAttachments.HOLD_RULES) ? rulesOf(target).ticksLeft(now(target)) : 0;
+    }
+
+    /** Asked by {@link Stuns} before every stun of the mod: how long it may be, see {@link HoldRules#mostTicks}. */
+    static int mostTicks(LivingEntity target) {
+        return target.hasData(SorceryAttachments.HOLD_RULES) ? rulesOf(target).mostTicks(now(target), limits()) : Integer.MAX_VALUE;
+    }
+
+    /**
+     * True while an enemy who was held up to the limit has his turn: no stun of the mod reaches him, except that he
+     * can still be thrown down. A blow keeps its damage and its push.
+     */
+    public static boolean mustGetHisTurn(LivingEntity target) {
+        return mostTicks(target) <= 0;
     }
 
     /** Told by {@link Stuns} about every stun that is not one of this class's own. */

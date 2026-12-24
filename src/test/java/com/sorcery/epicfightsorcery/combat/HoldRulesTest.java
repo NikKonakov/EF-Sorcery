@@ -222,6 +222,69 @@ class HoldRulesTest {
     }
 
     @Test
+    void afterTheLimitNoOtherStunReachesIntoHisTurn() {
+        assertEquals(Integer.MAX_VALUE, enemy.mostTicks(1000, LIMITS));
+        enemy.contact(1000, NIK, 80, LIMITS);
+        assertEquals(20, enemy.mostTicks(1060, LIMITS), "only what is left of the hold");
+        assertEquals(0, enemy.mostTicks(1080, LIMITS));
+        enemy.lastHit(1090, NIK, 0, LIMITS);
+        assertEquals(0, enemy.mostTicks(1103, LIMITS));
+        assertEquals(Integer.MAX_VALUE, enemy.mostTicks(1104, LIMITS), "a last hit that did not stun him begins no new turn");
+    }
+
+    /** One or two players, a second impact with every hit, from punches without a break to a whole pause after each. */
+    @Test
+    void impactsWithEveryHitDoNotTakeHisTurn() {
+        for (int between : new int[] {5, 8, 12, 16}) {
+            for (int players = 1; players <= 2; players++) {
+                assertTrue(longestWithoutAChance(between, players) <= LIMITS.inARow() + 40,
+                    players + " with " + between + " ticks between the hits: no chance for " + longestWithoutAChance(between, players));
+            }
+        }
+    }
+
+    /** Plays 200 seconds as {@code HoldStun} and {@code Stuns} do. Returns the most ticks in which he was never free for a whole turn. */
+    private static int longestWithoutAChance(int between, int players) {
+        HoldRules enemy = new HoldRules();
+        long stunned = 0;
+        long lastTurn = 0;
+        int free = 0;
+        int longest = 0;
+        for (long now = 0; now < 4000; now++) {
+            for (int player = 0; player < players; player++) {
+                long since = now - player * 3;
+                UUID who = player == 0 ? NIK : OTHER;
+                if (since >= 0 && since % between == 0) {
+                    int held = enemy.contact(now, who, 16, LIMITS);
+                    boolean last = since / between % 4 == 3;
+                    int stun = last ? Math.min(16, enemy.mostTicks(now, LIMITS)) : held;
+                    stunned = stun(enemy, now, stun, stunned);
+                    if (last) {
+                        enemy.lastHit(now, who, (int) Math.max(0, stunned - now), LIMITS);
+                    }
+                }
+                // The impact comes a second after its hit.
+                if (since >= 20 && (since - 20) % between == 0) {
+                    stunned = stun(enemy, now, Math.min(16, enemy.mostTicks(now, LIMITS)), stunned);
+                }
+            }
+            free = now < stunned ? 0 : free + 1;
+            lastTurn = free >= LIMITS.turn() ? now : lastTurn;
+            longest = (int) Math.max(longest, now - lastTurn);
+        }
+        return longest;
+    }
+
+    private static long stun(HoldRules enemy, long now, int ticks, long before) {
+        if (ticks <= 0) {
+            return before;
+        }
+        int longer = Math.max(ticks, enemy.ticksLeft(now));
+        enemy.stunnedByOther(now, longer, LIMITS);
+        return now + longer;
+    }
+
+    @Test
     void zeroSecondsSwitchAHoldOff() {
         assertEquals(0, enemy.contact(1000, NIK, 0, LIMITS));
         assertTrue(enemy.mayBeHeld(1000));
