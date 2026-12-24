@@ -1,6 +1,5 @@
 package com.sorcery.epicfightsorcery.gametest;
 
-import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
@@ -24,9 +23,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -49,7 +46,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
@@ -74,14 +70,6 @@ import yesman.epicfight.world.damagesource.StunType;
 public final class TechniqueGameTests {
 
     private TechniqueGameTests() {
-    }
-
-    /** A stand-in player with fresh Sorcery data, as in {@link FightRulesGameTests}. */
-    private static ServerPlayer testPlayer(GameTestHelper helper, String name) {
-        ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
-            new GameProfile(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), name));
-        SorceryPlayers.get(player).reset();
-        return player;
     }
 
     /** What one second impact of a full Focus deals at a step with the loaded config: no armor on the Sorcerer, default style. */
@@ -139,7 +127,7 @@ public final class TechniqueGameTests {
      */
     @GameTest(template = "empty")
     public static void atLagAFullFocusFistHitBringsASecondImpact(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-spark-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-spark-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning ce = SorceryConfig.ceTuning();
         DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
@@ -206,7 +194,7 @@ public final class TechniqueGameTests {
      */
     @GameTest(template = "empty")
     public static void aHitOrAnImpactThatDealsNothingDoesNotCount(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-zero-damage-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-zero-damage-test");
         SorceryData data = SorceryPlayers.get(player);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
 
@@ -242,7 +230,7 @@ public final class TechniqueGameTests {
      */
     @GameTest(template = "empty")
     public static void aChargedFocusKeepsItsLevelBeforeItLeaks(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-hold-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-hold-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning ce = SorceryConfig.ceTuning();
         int hold = (int) Math.round(SorceryConfig.FOCUS_HOLD_SECONDS.get() * 20.0);
@@ -289,7 +277,7 @@ public final class TechniqueGameTests {
      */
     @GameTest(template = "empty")
     public static void aSecondImpactThatTakesHealthStunsTheTarget(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-stun-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-stun-test");
         SorceryData data = SorceryPlayers.get(player);
         DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
@@ -329,7 +317,7 @@ public final class TechniqueGameTests {
      */
     @GameTest(template = "empty")
     public static void theSecondImpactReachesAKnockedDownTargetAndLeavesItDown(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-knockdown-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-knockdown-test");
         SorceryData data = SorceryPlayers.get(player);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
 
@@ -370,7 +358,7 @@ public final class TechniqueGameTests {
      */
     @GameTest(template = "empty")
     public static void theTrainingDummyTakesHitsStandsStillAndNeverDies(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-dummy-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-dummy-test");
         SorceryData data = SorceryPlayers.get(player);
         DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
         // absoluteVec turns a position inside the test's own little structure into a world position.
@@ -418,7 +406,7 @@ public final class TechniqueGameTests {
      */
     @GameTest(template = "empty")
     public static void theMortalDummyDiesCountsForTheStepsAndComesBack(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-mortal-dummy-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-mortal-dummy-test");
         SorceryData data = SorceryPlayers.get(player);
         ServerLevel level = helper.getLevel();
         MinecraftServer server = level.getServer();
@@ -504,7 +492,7 @@ public final class TechniqueGameTests {
         dummy.moveTo(feet.x, feet.y, feet.z, 0.0F, 0.0F);
         helper.assertTrue(helper.getLevel().addFreshEntity(dummy), "the level refused the mod's target dummy");
 
-        ServerPlayer player = testPlayer(helper, "sorcery-mod-dummy-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-mod-dummy-test");
         SorceryData data = SorceryPlayers.get(player);
         data.awaken();
         data.setStyleStep(StyleStep.LAG);
@@ -526,7 +514,7 @@ public final class TechniqueGameTests {
      */
     @GameTest(template = "empty")
     public static void atEchoAPunchTakesOnlyItsShare(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-echo-share-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-echo-share-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning ce = SorceryConfig.ceTuning();
         DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
@@ -572,7 +560,7 @@ public final class TechniqueGameTests {
      */
     @GameTest(template = "empty")
     public static void killsByTheSecondImpactOpenEcho(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-echo-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-echo-test");
         SorceryData data = SorceryPlayers.get(player);
         StyleLadderRules.Tuning ladder = SorceryConfig.styleLadderTuning();
         BlockPos middle = new BlockPos(1, 1, 1);
@@ -627,7 +615,7 @@ public final class TechniqueGameTests {
      */
     @GameTest(template = "empty")
     public static void aCleanSeriesOfBareHandHitsOpensRhythm(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-rhythm-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-rhythm-test");
         SorceryData data = SorceryPlayers.get(player);
         StyleLadderRules.Tuning ladder = SorceryConfig.styleLadderTuning();
         BlockPos middle = new BlockPos(1, 1, 1);
@@ -696,7 +684,7 @@ public final class TechniqueGameTests {
      */
     @GameTest(template = "empty")
     public static void thePunchThatOpensRhythmDoesNotOpenMasteryToo(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-one-step-per-punch-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-one-step-per-punch-test");
         SorceryData data = SorceryPlayers.get(player);
         StyleLadderRules.Tuning ladder = SorceryConfig.styleLadderTuning();
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
@@ -738,7 +726,7 @@ public final class TechniqueGameTests {
      */
     @GameTest(template = "empty")
     public static void aCleanKillOfACursedMobOpensMastery(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-mastery-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-mastery-test");
         SorceryData data = SorceryPlayers.get(player);
         StyleLadderRules.Tuning ladder = SorceryConfig.styleLadderTuning();
         BlockPos middle = new BlockPos(1, 1, 1);
@@ -802,7 +790,7 @@ public final class TechniqueGameTests {
      */
     @GameTest(template = "empty")
     public static void combatMinutesOpenTheNextStepAndAStyleChangeKeepsIt(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-minutes-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-minutes-test");
         SorceryData data = SorceryPlayers.get(player);
         StyleLadderRules.Tuning ladder = SorceryConfig.styleLadderTuning();
 
@@ -856,7 +844,7 @@ public final class TechniqueGameTests {
      */
     @GameTest(template = "empty")
     public static void theSecondImpactGivesNoCursedEnergy(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-impact-no-ce-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-impact-no-ce-test");
         SorceryData data = SorceryPlayers.get(player);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
 
@@ -888,7 +876,7 @@ public final class TechniqueGameTests {
      */
     @GameTest(template = "empty")
     public static void aPunchThatBringsNoSecondImpactKeepsTheFocus(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-focus-back-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-focus-back-test");
         SorceryData data = SorceryPlayers.get(player);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
         data.awaken();
@@ -928,7 +916,7 @@ public final class TechniqueGameTests {
      */
     @GameTest(template = "empty")
     public static void aTargetThatDiesBeforeTheSecondImpactGivesTheFocusBack(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-focus-back-wait-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-focus-back-wait-test");
         SorceryData data = SorceryPlayers.get(player);
         DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
@@ -965,8 +953,8 @@ public final class TechniqueGameTests {
      */
     @GameTest(template = "empty")
     public static void aDeathForgetsTheSecondImpactOnItsWay(GameTestHelper helper) {
-        ServerPlayer dead = testPlayer(helper, "sorcery-impact-death-test");
-        ServerPlayer respawned = testPlayer(helper, "sorcery-impact-respawn-test");
+        ServerPlayer dead = TestPlayers.standIn(helper, "sorcery-impact-death-test");
+        ServerPlayer respawned = TestPlayers.standIn(helper, "sorcery-impact-respawn-test");
         SorceryData data = SorceryPlayers.get(dead);
         SorceryData respawnedData = SorceryPlayers.get(respawned);
         DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
@@ -1016,7 +1004,7 @@ public final class TechniqueGameTests {
      */
     @GameTest(template = "empty")
     public static void theCommandsOfTheNewSchemeSetWhatTheyName(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-command-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-command-test");
         SorceryData data = SorceryPlayers.get(player);
         MinecraftServer server = helper.getLevel().getServer();
         CommandSourceStack operator = player.createCommandSourceStack().withPermission(2).withSuppressedOutput();
@@ -1120,7 +1108,7 @@ public final class TechniqueGameTests {
      */
     @GameTest(template = "empty")
     public static void theProfileCommandChangesTheNextImpactForOperatorsOnly(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-profile-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-profile-test");
         SorceryData data = SorceryPlayers.get(player);
         MinecraftServer server = helper.getLevel().getServer();
         // The server's own command source has every right; withPermission lowers it.

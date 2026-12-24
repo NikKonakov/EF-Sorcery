@@ -73,7 +73,6 @@ public final class ParryFollowUpGameTests {
         data.awaken();
         data.setFightingStyle(style);
         data.setStyleStep(step);
-        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         player.setOnGround(true);
         player.setData(SorceryAttachments.CHASE, new ChaseState());
         player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());

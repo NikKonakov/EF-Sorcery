@@ -245,6 +245,8 @@ public final class CeGuardSkill extends ParryingSkill {
      * is done only for the hit of somebody who can be an opponent, or a mob spawner would charge the
      * Focus for as long as one likes. "Can be" and not "is": the first blow of a fight comes here
      * before the fight is open.
+     * <p>
+     * How much a parry gives and who pays for it is decided in this method and nowhere else.
      *
      * @param opponent who dealt the hit: for an arrow the archer, not the arrow
      * @param clip     the recoil that plays, for the picture

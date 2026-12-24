@@ -1,7 +1,10 @@
 package com.sorcery.epicfightsorcery.technique;
 
+import static com.sorcery.epicfightsorcery.text.NumberText.inSeconds;
+import static com.sorcery.epicfightsorcery.text.NumberText.oneDecimal;
+import static com.sorcery.epicfightsorcery.text.NumberText.percent;
+
 import com.sorcery.epicfightsorcery.data.StyleStep;
-import java.util.Locale;
 
 /**
  * The sentences the fight log's file gets about Divergent Fist ({@code fightlog/FightLog}):
@@ -34,7 +37,7 @@ public final class DivergentFistText {
     /** The fist has landed and the second impact is on its way. */
     public static String armed(StyleStep step, float focusSpent, float focusLeft, int delayTicks) {
         return PREFIX + " fires (step " + step.id() + "): " + percent(focusSpent) + "% of the Focus spent, "
-            + percent(focusLeft) + "% left. Second impact in " + delayTicks + " ticks (" + oneDecimal(delayTicks / 20.0F) + " s).";
+            + percent(focusLeft) + "% left. Second impact in " + delayTicks + " ticks (" + oneDecimal(inSeconds(delayTicks)) + " s).";
     }
 
     /** The second impact has landed. {@code planned} is the damage before the target's armor. */
@@ -48,14 +51,5 @@ public final class DivergentFistText {
     public static String stopped(String targetName, float planned) {
         return PREFIX + " second impact on " + targetName + " was stopped: " + oneDecimal(planned)
             + " damage was sent and none got through (blocked, immune or fully resisted). No stun.";
-    }
-
-    static int percent(float fraction) {
-        return Math.round(Math.max(0.0F, Math.min(1.0F, fraction)) * 100.0F);
-    }
-
-    static String oneDecimal(float value) {
-        // Locale.ROOT keeps the decimal point a point on every computer.
-        return String.format(Locale.ROOT, "%.1f", value);
     }
 }

@@ -8,7 +8,7 @@ package com.sorcery.epicfightsorcery.fist;
  * What counts as one hit:
  * <ul>
  *   <li>One swing is one hit, however many mobs it touches: a second hit in the same game tick
- *       adds nothing.</li>
+ *       adds nothing, and {@link StyleLadder} does not report one that comes a tick later.</li>
  *   <li>The second impact of a punch is not a hit. The caller does not report it.</li>
  * </ul>
  * What breaks the series:

@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.ce;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -370,13 +371,9 @@ public final class FocusCharge {
 
     /** A Sorcerer's own melee attack is about to deal damage: spend the Focus on it. */
     private static void beforeHitDealt(DealDamageEvent.Pre event) {
-        if (!(event.getEntityPatch().getOriginal() instanceof ServerPlayer player)) {
-            return;
-        }
-        // For a melee hit the player is also the "direct" cause. For an arrow or a thrown
-        // trident the direct cause is the projectile, and the Focus stays for the next fist.
-        if (event.getDamageSource().getDirectEntity() != player) {
-            return;
+        ServerPlayer player = MeleeHits.epicFightAttacker(event);
+        if (player == null) {
+            return; // An arrow or a thrown trident too: the Focus stays for the next fist.
         }
         // Epic Fight records the item the attack was made with; an empty stack is a bare hand.
         float extraDamage = spendOnHit(player, event.getTarget(), event.getDamageSource().getUsedItem());
@@ -390,7 +387,7 @@ public final class FocusCharge {
 
     /** The same for a vanilla melee hit made outside battle mode: the item is the one in the main hand. */
     private static void beforeVanillaHitDealt(LivingDamageEvent.Pre event) {
-        ServerPlayer player = CursedEnergy.vanillaMeleeAttacker(event.getSource());
+        ServerPlayer player = MeleeHits.vanillaAttacker(event.getSource());
         if (player == null) {
             return;
         }

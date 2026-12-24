@@ -110,6 +110,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── dummy/                       # the training dummies of the development run: the endless one and the two that can die
 ├── testui/                      # debug mode and the test panel's rows (server side)
 ├── fightlog/                    # the fight log: what a fight did, on the HUD and in a file, debug mode only
+├── text/                        # one way to write a number in chat, the fight log and the test panel
 ├── hitstop/                     # hit-stop: which hit holds the picture, and for how long
 ├── mixin/                       # the few changes made inside Epic Fight's own classes (client/: only on a game client)
 ├── book/                        # the Sorcery book: path choice rule, what the tabs show

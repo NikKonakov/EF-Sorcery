@@ -1,6 +1,5 @@
 package com.sorcery.epicfightsorcery.gametest;
 
-import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -13,10 +12,8 @@ import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import com.sorcery.epicfightsorcery.testui.TestUi;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -24,7 +21,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -43,14 +39,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class TestUiGameTests {
 
     private TestUiGameTests() {
-    }
-
-    /** A stand-in player with fresh Sorcery data, as in {@link FightRulesGameTests}. */
-    private static ServerPlayer testPlayer(GameTestHelper helper, String name) {
-        ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
-            new GameProfile(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), name));
-        SorceryPlayers.get(player).reset();
-        return player;
     }
 
     private static List<String> titles(TestPanel.Snapshot snapshot) {
@@ -80,7 +68,7 @@ public final class TestUiGameTests {
      */
     @GameTest(template = "empty")
     public static void thePanelShowsTheValuesTheModTracksForAPlayer(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-test-panel");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-test-panel");
         SorceryData data = SorceryPlayers.get(player);
 
         TestPanel.Snapshot human = TestPanelSources.snapshot(player);
@@ -121,7 +109,7 @@ public final class TestUiGameTests {
      */
     @GameTest(template = "empty")
     public static void thePanelShowsDivergentFistAndTheFightingStyle(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-test-panel-fist");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-test-panel-fist");
         SorceryData data = SorceryPlayers.get(player);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
 
@@ -173,7 +161,7 @@ public final class TestUiGameTests {
     /** A feature adds its own group with one registration, and a source that throws costs only its own group. */
     @GameTest(template = "empty")
     public static void aFeatureAddsItsOwnGroupAndABrokenOneDoesNotBreakThePanel(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-test-panel-sources");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-test-panel-sources");
         int before = TestPanelSources.count();
         // The two sources stay registered for the rest of this server run; they only answer for this stand-in player.
         TestPanelSources.register((who, panel) -> {
@@ -203,7 +191,7 @@ public final class TestUiGameTests {
      */
     @GameTest(template = "empty")
     public static void debugModeIsOneSwitchKeptOnThePlayer(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-test-debug-mode");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-test-debug-mode");
         player.removeData(com.sorcery.epicfightsorcery.registry.SorceryAttachments.DEBUG_MODE);
         helper.assertTrue(TestUi.isOn(player), "debug mode does not start on in the development run");
         TestUi.setOn(player, false);
@@ -225,7 +213,7 @@ public final class TestUiGameTests {
      */
     @GameTest(template = "empty")
     public static void theFightLogIsOnlyForAPlayerWithDebugMode(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-test-fight-log");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-test-fight-log");
         SorceryData data = SorceryPlayers.get(player);
         data.awaken();
         data.setStyleStep(StyleStep.LAG);
