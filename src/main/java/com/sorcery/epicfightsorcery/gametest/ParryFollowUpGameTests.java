@@ -196,7 +196,10 @@ public final class ParryFollowUpGameTests {
         float price = SorceryConfig.ceTuning().ceCostOfFullFocus();
         List<String> wrong = new ArrayList<>();
 
+        // The arrow's own owner counts: Epic Fight makes its own damage source for an arrow and does not hear the second argument.
+        arrow.setOwner(zombie);
         fills(helper, player, player.damageSources().arrow(arrow, zombie), wrong, "an archer's arrow", StyleStep.LAG, 0.0F, 50.0F, 1.0F, 50.0F - price);
+        arrow.setOwner(spawned);
         fills(helper, player, player.damageSources().arrow(arrow, spawned), wrong, "an arrow of a spawner's mob", StyleStep.LAG, 0.0F, 50.0F, 0.0F, 50.0F);
         fills(helper, player, player.damageSources().mobAttack(spawned), wrong, "a spawner's mob", StyleStep.LAG, 0.0F, 50.0F, 0.0F, 50.0F);
         boolean switchBefore = SorceryConfig.GUARD_PARRY_CHARGES_FOCUS.get();
