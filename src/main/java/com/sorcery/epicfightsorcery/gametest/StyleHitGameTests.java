@@ -2,11 +2,14 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -17,12 +20,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -31,6 +37,7 @@ import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.api.animation.types.ComboAttackAnimation;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
@@ -107,7 +114,7 @@ public final class StyleHitGameTests {
 
     /**
      * Every clip was loaded and holds its whole strike: the window opens before it closes, and the
-     * next hit may start after that and before the clip ends. And no clip may move the player up;
+     * next hit may start from then on and before the clip ends. And no clip may move the player up;
      * jump and fall are the game's.
      */
     @GameTest(template = "empty")
@@ -117,7 +124,7 @@ public final class StyleHitGameTests {
                 AttackAnimation clip = hit.get();
                 helper.assertTrue(clip.phases.length == 1, hit.registryName() + " has " + clip.phases.length + " strikes, not one");
                 AttackAnimation.Phase strike = clip.phases[0];
-                helper.assertTrue(0.0F < strike.preDelay && strike.preDelay < strike.contact && strike.contact < strike.recovery
+                helper.assertTrue(0.0F < strike.preDelay && strike.preDelay < strike.contact && strike.contact <= strike.recovery
                         && strike.recovery < clip.getTotalTime(),
                     hit.registryName() + ": hit from " + strike.preDelay + " to " + strike.contact + " s, next hit from "
                         + strike.recovery + " s, but the clip is " + clip.getTotalTime() + " s long");
@@ -126,6 +133,33 @@ public final class StyleHitGameTests {
                     hit.registryName() + " can move the player up");
             }
         }
+        helper.succeed();
+    }
+
+    /**
+     * The ground combo flows: in every style Epic Fight takes the next punch from the moment the hit
+     * window of the one before it closes, and not earlier. Only the last hit keeps the player longer.
+     */
+    @GameTest(template = "empty")
+    public static void theNextHitMayStartAsSoonAsTheWindowCloses(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_series_flows");
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        for (FightingStyle style : FightingStyle.values()) {
+            List<AnimationAccessor<ComboAttackAnimation>> combo = SorceryStyleHits.of(style).combo();
+            for (int index = 0; index < combo.size(); index++) {
+                ComboAttackAnimation hit = combo.get(index).get();
+                float closes = hit.phases[0].contact;
+                boolean early = hit.getState(patch, closes - 0.01F).canBasicAttack();
+                boolean then = hit.getState(patch, closes + 0.01F).canBasicAttack();
+                boolean last = index == combo.size() - 1;
+                helper.assertTrue(!early && then != last, combo.get(index).registryName() + ": next punch before the window closes: "
+                    + early + ", right after it: " + then);
+                helper.assertTrue(SorceryStyleHits.isGroundHit(combo.get(index)), combo.get(index).registryName() + " is not known as a ground hit");
+            }
+            helper.assertTrue(!SorceryStyleHits.isGroundHit(SorceryStyleHits.of(style).sprint()), "the sprint attack counts as a ground hit");
+        }
+        SorceryPlayers.get(player).reset();
         helper.succeed();
     }
 
@@ -178,6 +212,198 @@ public final class StyleHitGameTests {
 
         data.reset();
         helper.succeed();
+    }
+
+    /**
+     * Todo is slow, so his fists have the biggest boxes. Every ground hit of his and his air attack hurt two
+     * zombies who stand side by side in front of him; of the other styles' ground hits none hurts more than
+     * one. Nobody behind his back is hurt, and nobody behind a wall. The sprint attack is not part of this.
+     */
+    @GameTest(template = "empty")
+    public static void bracedHitsWideButNotBehindHimOrThroughAWall(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_braced_is_wide");
+        SorceryData data = SorceryPlayers.get(player);
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        ServerLevel level = helper.getLevel();
+        ChunkPos field = new ChunkPos(BlockPos.containing(FIELD));
+        level.setChunkForced(field.x, field.z, true);
+        level.getChunk(field.x, field.z);
+        // Five blocks wide and three high, half a block to one and a half blocks in front of him.
+        BlockPos stand = BlockPos.containing(FIELD);
+        List<BlockPos> wall = BlockPos.betweenClosedStream(stand.offset(-2, 0, 1), stand.offset(2, 2, 1)).map(BlockPos::immutable).toList();
+
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            data.setFightingStyle(style);
+            SorceryStyleHits.Hits own = SorceryStyleHits.of(style);
+            for (AnimationAccessor<? extends AttackAnimation> hit : hitsOf(patch)) {
+                if (hit == own.sprint() || style != FightingStyle.BRACED && hit == own.air()) {
+                    continue;
+                }
+                String name = hit.registryName().getPath();
+                int sideBySide = hurt(helper, player, patch, hit, new Vec3(-0.5, 0.0, 1.2), new Vec3(0.5, 0.0, 1.2));
+                if (sideBySide != (style == FightingStyle.BRACED ? 2 : 1)) {
+                    wrong.add(name + " hurt " + sideBySide + " of two zombies side by side");
+                }
+                if (style != FightingStyle.BRACED) {
+                    continue;
+                }
+                if (hurt(helper, player, patch, hit, new Vec3(0.0, 0.0, -1.0)) != 0) {
+                    wrong.add(name + " hurt a zombie behind his back");
+                }
+                Vec3 behindTheWall = new Vec3(0.0, 0.0, 1.8);
+                if (hurt(helper, player, patch, hit, behindTheWall) != 1) {
+                    wrong.add(name + " does not reach 1.8 blocks");
+                }
+                wall.forEach(block -> level.setBlockAndUpdate(block, Blocks.STONE.defaultBlockState()));
+                int through = hurt(helper, player, patch, hit, behindTheWall);
+                wall.forEach(block -> level.setBlockAndUpdate(block, Blocks.AIR.defaultBlockState()));
+                if (through != 0) {
+                    wrong.add(name + " hurt a zombie through a wall");
+                }
+            }
+        }
+        level.setChunkForced(field.x, field.z, false);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        data.reset();
+        helper.succeed();
+    }
+
+    /** Plays a hit from start to end with zombies at these places, seen from the player. How many lost health? */
+    private static int hurt(GameTestHelper helper, ServerPlayer player, ServerPlayerPatch patch,
+                            AnimationAccessor<? extends AttackAnimation> hit, Vec3... places) {
+        List<Mob> zombies = new ArrayList<>();
+        for (Vec3 place : places) {
+            zombies.add(put(helper, EntityType.ZOMBIE, place));
+        }
+        swing(player, patch, hit);
+        return (int) zombies.stream().filter(zombie -> lostBy(zombie) > 0.0F).count();
+    }
+
+    /**
+     * The last ground hit of Braced splashes over the floor. The zombie the fist meets gets the whole hit; the
+     * husk beside it, out of the fist's reach, a small part of it and not the push of the last hit; a villager
+     * gets nothing. Over the open air there is no splash. One swing takes one share of the Focus, although the
+     * husk is hurt a tick later, and a swing whose splash alone touches somebody takes none.
+     */
+    @GameTest(template = "empty")
+    public static void theLastHitOfBracedSplashesOverTheFloor(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_splash");
+        SorceryData data = SorceryPlayers.get(player);
+        data.setFightingStyle(FightingStyle.BRACED);
+        data.setStyleStep(StyleStep.ECHO);
+        data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        ServerLevel level = helper.getLevel();
+        ChunkPos field = new ChunkPos(BlockPos.containing(FIELD));
+        level.setChunkForced(field.x, field.z, true);
+        level.getChunk(field.x, field.z);
+        BlockPos stand = BlockPos.containing(FIELD).below();
+        List<BlockPos> floor = BlockPos.betweenClosedStream(stand.offset(-3, 0, -2), stand.offset(3, 0, 4)).map(BlockPos::immutable).toList();
+        AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.BRACED).combo().getLast();
+
+        floor.forEach(block -> level.setBlockAndUpdate(block, Blocks.STONE.defaultBlockState()));
+        data.setFocus(1.0F);
+        Mob target = put(helper, EntityType.ZOMBIE, new Vec3(0.0, 0.0, 1.2));
+        Mob beside = put(helper, EntityType.HUSK, new Vec3(-1.65, 0.0, 1.2));
+        Mob villager = put(helper, EntityType.VILLAGER, new Vec3(1.65, 0.0, 1.2));
+        swing(player, patch, hit);
+        float targetLost = lostBy(target);
+        float besideLost = lostBy(beside);
+        float villagerLost = lostBy(villager);
+        double push = beside.getDeltaMovement().horizontalDistance();
+        float focusAfterBoth = data.getFocus();
+
+        data.setFocus(1.0F);
+        Mob alone = put(helper, EntityType.HUSK, new Vec3(-1.65, 0.0, 1.2));
+        swing(player, patch, hit);
+        float aloneLost = lostBy(alone);
+        float focusAfterSplash = data.getFocus();
+
+        floor.forEach(block -> level.setBlockAndUpdate(block, Blocks.AIR.defaultBlockState()));
+        Mob overTheAir = put(helper, EntityType.HUSK, new Vec3(-1.65, 0.0, 1.2));
+        swing(player, patch, hit);
+        float airLost = lostBy(overTheAir);
+
+        level.setChunkForced(field.x, field.z, false);
+        data.reset();
+        helper.assertTrue(besideLost > 0.0F && besideLost < targetLost / 2.0F, "the fist took " + targetLost + ", the splash " + besideLost);
+        helper.assertTrue(push < 0.05, "the splash pushed the husk: " + push);
+        helper.assertTrue(villagerLost == 0.0F, "the splash hurt a villager: " + villagerLost);
+        helper.assertTrue(Math.abs(focusAfterBoth - 0.5F) < 0.001F, "one swing at Echo left a Focus of " + focusAfterBoth);
+        helper.assertTrue(aloneLost > 0.0F && focusAfterSplash == 1.0F, "a splash alone took " + aloneLost + " and left a Focus of " + focusAfterSplash);
+        helper.assertTrue(airLost == 0.0F, "a splash without a floor took " + airLost);
+        helper.succeed();
+    }
+
+    /** The wide sweep of Braced meets one zombie and, a tick later, a second one: both are hurt, one share of the Focus is spent. */
+    @GameTest(template = "empty")
+    public static void aSwingThatMeetsTwoSpendsTheFocusOnce(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_two_in_a_swing");
+        SorceryData data = SorceryPlayers.get(player);
+        data.setFightingStyle(FightingStyle.BRACED);
+        data.setStyleStep(StyleStep.ECHO);
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        patch.toEpicFightMode(false);
+        data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
+        data.setFocus(1.0F);
+        ServerLevel level = helper.getLevel();
+        ChunkPos field = new ChunkPos(BlockPos.containing(FIELD));
+        level.setChunkForced(field.x, field.z, true);
+        level.getChunk(field.x, field.z);
+        // The right fist sweeps from his right (-x) to his left.
+        Mob first = put(helper, EntityType.ZOMBIE, new Vec3(-0.6, 0.0, 0.8));
+        Mob second = put(helper, EntityType.ZOMBIE, new Vec3(1.0, 0.0, 0.8));
+        boolean[] oneAfterTheOther = {false};
+        swing(player, patch, SorceryStyleHits.of(FightingStyle.BRACED).combo().get(1), () ->
+            oneAfterTheOther[0] |= first.getHealth() < first.getMaxHealth() && second.getHealth() == second.getMaxHealth());
+        float firstLost = lostBy(first);
+        float secondLost = lostBy(second);
+        float left = data.getFocus();
+        level.setChunkForced(field.x, field.z, false);
+        data.reset();
+        helper.assertTrue(firstLost > 0.0F && secondLost > 0.0F && oneAfterTheOther[0],
+            "the first lost " + firstLost + ", the second " + secondLost + ", one after the other: " + oneAfterTheOther[0]);
+        helper.assertTrue(Math.abs(left - 0.5F) < 0.001F, "the Focus left is " + left);
+        helper.succeed();
+    }
+
+    /** Puts a mob at this place, seen from the player, who looks along +z. */
+    private static Mob put(GameTestHelper helper, EntityType<? extends Mob> type, Vec3 place) {
+        Mob mob = type.create(helper.getLevel());
+        helper.assertTrue(mob != null, "no " + type + " could be made");
+        mob.setPos(FIELD.add(place));
+        helper.assertTrue(helper.getLevel().addFreshEntity(mob), "the mob could not be put into the world");
+        return mob;
+    }
+
+    /** The health this fresh mob has lost. Takes it out of the world. */
+    private static float lostBy(Mob mob) {
+        mob.discard();
+        return mob.getMaxHealth() - mob.getHealth();
+    }
+
+    /** Plays a hit from start to end at whoever stands there. */
+    private static void swing(ServerPlayer player, ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit) {
+        swing(player, patch, hit, () -> { });
+    }
+
+    private static void swing(ServerPlayer player, ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit, Runnable afterTick) {
+        player.moveTo(FIELD.x, FIELD.y, FIELD.z, 0.0F, 0.0F);
+        // Epic Fight remembers where the player was a tick ago and looks for targets along the way from there.
+        patch.preTick();
+        AnimationPlayer playing = patch.getServerAnimator().animationPlayer;
+        patch.playAnimationInstantly(hit);
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && hit.registryName().equals(playing.getRealAnimation().registryName()); tick++) {
+            patch.preTick();
+            // The world's clock stands still inside a test. In the game a tick has passed, so what counts "in
+            // the same tick" must not help here. It also drops the second impact, which is not looked at.
+            DivergentFist.forgetAfterDeath(player);
+            afterTick.run();
+        }
     }
 
     /** Mahito's knee and his kick in the air: they reach an enemy at 1.2 blocks only with the way he runs or flies. */

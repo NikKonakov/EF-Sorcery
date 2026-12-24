@@ -48,8 +48,8 @@ public final class CursedEnergy {
 
     /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
     public static void register(IEventBus gameBus) {
-        // Epic Fight's own hooks. They run on the server, and the "deliver" ones fire only for
-        // attacks made in Epic Fight's battle mode.
+        // Epic Fight's own hooks. They run on the server, and the "deliver" ones fire for attacks
+        // made in Epic Fight's battle mode, and for arrows and tridents, which MeleeHits sorts out.
         EpicFightEventHooks.Entity.DELIVER_DAMAGE_PRE.registerEvent(CursedEnergy::beforeHitDealt);
         EpicFightEventHooks.Entity.DELIVER_DAMAGE_POST.registerEvent(CursedEnergy::afterHitDealt);
         EpicFightEventHooks.Entity.TAKE_DAMAGE_POST.registerEvent(CursedEnergy::afterHitTaken);
@@ -83,18 +83,20 @@ public final class CursedEnergy {
 
     /** Epic Fight is about to work out the damage of an attack: remember the target's health. */
     private static void beforeHitDealt(DealDamageEvent.Pre event) {
-        if (event.getEntityPatch().getOriginal() instanceof ServerPlayer player && SorceryPlayers.get(player).isSorcerer()) {
+        ServerPlayer player = MeleeHits.epicFightAttacker(event);
+        if (player != null && SorceryPlayers.get(player).isSorcerer()) {
             HEALTH_BEFORE_HIT.put(event.getTarget(), event.getTarget().getHealth());
         }
     }
 
-    /** The attack has landed and the target has lost the health. */
+    /** The attack has landed and the target has lost the health. An arrow or a trident is no such attack (roadmap question 32). */
     private static void afterHitDealt(DealDamageEvent.Post event) {
-        LivingEntity target = event.getTarget();
-        Float healthBefore = HEALTH_BEFORE_HIT.remove(target);
-        if (!(event.getEntityPatch().getOriginal() instanceof ServerPlayer player)) {
+        ServerPlayer player = MeleeHits.epicFightAttacker(event);
+        if (player == null) {
             return;
         }
+        LivingEntity target = event.getTarget();
+        Float healthBefore = HEALTH_BEFORE_HIT.remove(target);
         // In the "post" event this is the final damage, after the target's armor.
         float damage = event.getModifiedDamage();
         // If the "before" hook did not run for this hit, the health left plus the damage is the
@@ -102,11 +104,8 @@ public final class CursedEnergy {
         float ceBefore = SorceryPlayers.get(player).getCursedEnergy();
         hitDealt(player, target, damage, healthBefore != null ? healthBefore : target.getHealth() + damage);
         boolean charged = HitReport.landed(player, target, damage, ceBefore, SorceryPlayers.get(player).getCursedEnergy());
-        // What everyone sees of the hit: both fighters stand still for a moment. Only when the
-        // player touched the target: an arrow shot earlier can land in the middle of a punch.
-        if (MeleeHits.epicFightAttacker(event) != null) {
-            HitStop.playerHitLanded(player, target, damage, charged);
-        }
+        // What everyone sees of the hit: both fighters stand still for a moment.
+        HitStop.playerHitLanded(player, target, damage, charged);
     }
 
     /** NeoForge is about to apply a vanilla melee hit: remember the target's health, as above. */

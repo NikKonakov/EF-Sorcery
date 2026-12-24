@@ -189,7 +189,7 @@ public final class FightingStyleEffects {
         }
 
         FightingStyleRules.Finisher finisher = SorceryConfig.styleFinisher(style.get());
-        if (finisher.isNone() || !isLastGroundHit(patch, source.getAnimation())) {
+        if (finisher.isNone() || HitSplash.isStriking() || !isLastGroundHit(patch, source.getAnimation())) {
             return;
         }
         if (finisher.stuns()) {

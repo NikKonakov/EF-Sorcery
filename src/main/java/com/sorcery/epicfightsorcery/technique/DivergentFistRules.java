@@ -112,15 +112,16 @@ public final class DivergentFistRules {
      * @param focus         the Focus at the moment of the hit, 0 to 1
      * @param fist          true when the hit is made with a fist, false for a weapon
      * @param hasTarget     true when the hit has a target the second impact can follow
-     * @param firedThisTick true when a second impact has already been started for this player in this game tick
+     * @param firedThisSwing true when this swing has already had its hit: a second impact started for this player in
+     *                       this game tick, or an enemy hurt before this one
      */
-    public static Plan planHit(StyleStep step, float focus, boolean fist, boolean hasTarget, boolean firedThisTick,
+    public static Plan planHit(StyleStep step, float focus, boolean fist, boolean hasTarget, boolean firedThisSwing,
                                Tuning tuning) {
         float held = clamp01(focus);
         if (!(held > 0.0F)) {
             return new Plan(Verdict.EMPTY_FOCUS, 0.0F, 0.0F, 0.0F);
         }
-        if (firedThisTick) {
+        if (firedThisSwing) {
             return new Plan(Verdict.ALREADY_FIRED, 0.0F, held, 0.0F);
         }
         if (!fist) {

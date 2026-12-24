@@ -133,6 +133,9 @@ class SorceryConfigTest {
         }
         keys.put("style.itadori.hitStopStrength", null);
         keys.put("style.todo.hitStopStrength", null);
+        // The small splash of Braced's last ground hit (the author's wish of Dec 24). First guesses.
+        keys.put("style.todo.splashRadius", null);
+        keys.put("style.todo.splashDamage", null);
         keys.put("style.mahito.hitStopStrength", null);
         // The special moves of the fighting styles (build plan block 3). Not in the design doc; first
         // guesses for the playtest. SpecialRulesTest holds the rule the damage numbers follow.

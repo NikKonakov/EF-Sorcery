@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
@@ -123,7 +124,8 @@ public final class HitStop {
             return;
         }
         CapabilityItem weapon = patch.getHoldingItemCapability(patch.getPrimaryHand());
-        HitKind kind = player.isPassenger() ? HitKind.COMBO : kindOf(clip, weapon.getAutoAttackMotion(patch));
+        // The splash of Todo's last hit is played with that hit's clip, but it is a light one.
+        HitKind kind = player.isPassenger() || HitSplash.isStriking() ? HitKind.COMBO : kindOf(clip, weapon.getAutoAttackMotion(patch));
         if (SpecialMoves.laysDown(player)) {
             // The last leap of Mahito's chase is played with the same clip as the lighter ones.
             kind = HitKind.SPECIAL;
