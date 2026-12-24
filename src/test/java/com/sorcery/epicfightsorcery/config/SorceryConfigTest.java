@@ -133,6 +133,8 @@ class SorceryConfigTest {
         }
         keys.put("style.itadori.hitStopStrength", null);
         keys.put("style.todo.hitStopStrength", null);
+        // The pause after every ordinary hit (the author's rule of Dec 24: half a second).
+        keys.put("style.hitPauseSeconds", 0.5);
         // The small splash of Braced's last ground hit (the author's wish of Dec 24). First guesses.
         keys.put("style.todo.splashRadius", null);
         keys.put("style.todo.splashDamage", null);

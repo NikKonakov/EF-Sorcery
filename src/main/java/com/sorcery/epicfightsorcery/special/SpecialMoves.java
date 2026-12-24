@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
@@ -112,8 +113,10 @@ public final class SpecialMoves {
 
     /** True when the punch, dodge or other clip the player is in lets a special follow. */
     public static boolean mayFollow(PlayerPatch<?> patch) {
+        // The pause after a hit is there to decide in: a special may end the series out of it, at every step.
+        boolean inAction = patch.getEntityState().inaction() && !BlowPause.hasBegun(patch);
         return Chasing.next(patch).isPresent() || SpecialRules.mayFollow(SorceryPlayers.view(patch.getOriginal()).styleStep(),
-            patch.getEntityState().inaction(), Chasing.isAfterParry(patch));
+            inAction, Chasing.isAfterParry(patch));
     }
 
     /** Server. This player has just parried and plays {@code clip}: a special may take its place until it is over. */

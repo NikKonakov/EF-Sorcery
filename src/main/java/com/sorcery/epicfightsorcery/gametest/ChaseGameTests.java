@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
@@ -67,7 +68,7 @@ public final class ChaseGameTests {
     }
 
     /** Longer than every clip of the style. */
-    private static final int MORE_TICKS_THAN_ANY_CLIP = 40;
+    private static final int MORE_TICKS_THAN_ANY_CLIP = 60;
 
     /** From here all ten reach: the knee and the kick in the air are the shortest. */
     private static final double NEAR = 0.8;
@@ -196,8 +197,8 @@ public final class ChaseGameTests {
         boolean busy = patch.getEntityState().inaction();
         boolean followed = false;
         boolean leapOffered = false;
-        // Until the next punch is free: from there on a special may start as after every punch.
-        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, hit) && patch.getEntityState().inaction(); tick++) {
+        // Until the pause after the hit: out of it a special may start whatever the hit met.
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, hit) && !BlowPause.hasBegun(patch); tick++) {
             followed |= SpecialMoves.mayFollow(patch);
             leapOffered |= SpecialMoves.moveNow(patch).orElse(null) != SpecialMove.CHASE_START;
             tick(patch);

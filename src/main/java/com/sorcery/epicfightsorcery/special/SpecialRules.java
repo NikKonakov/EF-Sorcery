@@ -100,16 +100,17 @@ public final class SpecialRules {
 
     /**
      * May a special follow the clip the player is in? (Not asked for a leap of Mahito's chase: there
-     * a hit that has landed is enough, at every step.) From Rhythm on it flows out of a punch, as
-     * soon as the punch's hit window has closed: Epic Fight lets a skill in from that moment, a
-     * little before the next punch could start. Before Rhythm the punch has to be played out:
-     * the pause the build plan asks for (block 3).
+     * a hit that has landed is enough, at every step.) Out of the pause after an ordinary hit it follows
+     * at every step (the author's rule of Dec 24): the caller does not count that as an action any more.
+     * What is left for Rhythm: from there on a special also breaks into a dodge, into the recoil of a
+     * block, and into the end of a hit before its pause, as soon as Epic Fight lets a skill in. Before
+     * Rhythm those have to be played out.
      * <p>
      * A parry opens the way at every step, until its recoil is over (the author's pick of Dec 24):
      * the special takes the place of the rest of the recoil. An ordinary block opens nothing, so
      * before Rhythm its recoil has to be played out, although a punch can come sooner.
      *
-     * @param inAction   the player's clip is a punch, a dodge, the recoil of a block or another action that still plays
+     * @param inAction   the player's clip is a hit before its pause, a dodge, the recoil of a block or another action that still plays
      * @param afterParry that clip is the recoil of a parry
      */
     public static boolean mayFollow(StyleStep step, boolean inAction, boolean afterParry) {

@@ -61,8 +61,8 @@ public final class StyleHitGameTests {
     /** One game tick in seconds. A window that opens between two ticks is seen at the next one. */
     private static final float TICK = 0.05F;
 
-    /** No clip is longer than 1.3 seconds; the slowest style plays them at 0.85. */
-    private static final int MORE_TICKS_THAN_ANY_CLIP = 40;
+    /** No clip is longer than 1.3 seconds; the slowest style plays them at 0.85, and a hit ends in a pause of half a second. */
+    private static final int MORE_TICKS_THAN_ANY_CLIP = 60;
 
     /** Where the hits are tried: the middle of the world, high in the air, with no block near. */
     private static final Vec3 FIELD = new Vec3(8.5, 100.0, 8.5);
