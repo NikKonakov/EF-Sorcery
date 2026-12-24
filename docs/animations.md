@@ -98,7 +98,7 @@ Four of them are second versions, `_follow` in the name: hips and chest now go i
 | `chase_b_auto_2` | Folding 2: turns on, the straight right leg comes round from the left | 0.88 s | 0.283 to 0.367 s | 0.367 | 0.540 | Right foot | 2.4 |
 | `chase_b_auto_3` | Folding 3: the kicking foot stamps down, a fist from above | 0.83 s | 0.180 to 0.260 s | 0.260 | 0.260 | Right fist | 2.2 |
 | `chase_b_auto_4` | Folding 4: hands to the floor, both heels come over | 1.02 s | 0.267 to 0.367 s | 0.583 | 0.583 | Both feet | 2.5 |
-| `chase_b_dash` | Folding sprint: brakes, bursts off one foot, knee | 0.95 s | 0.220 to 0.330 s | 0.467 | 0.467 | Right knee | 2.5 |
+| `chase_b_dash` | Folding sprint: brakes, bursts off one foot, knee | 0.95 s | 0.220 to 0.330 s | 0.850 | 0.467 | Right knee | 2.5 |
 | `chase_b_air` | Folding air: tips over, a round kick from the right | 1.05 s | 0.233 to 0.367 s | 0.420 | 0.700 | Right foot | 1.7 |
 
 - **Times** are seconds on the clip's own timeline. They come from whoever drew the clip and were checked against the frame in which the fist or foot arrives. The seven with a star had no number; they were read off the path of the arm when the clips went in.
