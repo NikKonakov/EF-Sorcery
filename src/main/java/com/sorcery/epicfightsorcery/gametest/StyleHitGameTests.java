@@ -2,12 +2,16 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.fist.CleanSeries;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.nio.charset.StandardCharsets;
@@ -338,9 +342,13 @@ public final class StyleHitGameTests {
         helper.succeed();
     }
 
-    /** The wide sweep of Braced meets one zombie and, a tick later, a second one: both are hurt, one share of the Focus is spent. */
+    /**
+     * The wide sweep of Braced meets one zombie and, a tick later, a second one. Both are hurt, but it is one
+     * swing: one share of the Focus is spent and the clean series counts one hit. When the first one lies on
+     * the floor, which Epic Fight takes for a blocked hit, the Focus goes into the second.
+     */
     @GameTest(template = "empty")
-    public static void aSwingThatMeetsTwoSpendsTheFocusOnce(GameTestHelper helper) {
+    public static void aSwingThatMeetsTwoCountsOnce(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_two_in_a_swing");
         SorceryData data = SorceryPlayers.get(player);
         data.setFightingStyle(FightingStyle.BRACED);
@@ -349,25 +357,57 @@ public final class StyleHitGameTests {
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
         patch.toEpicFightMode(false);
         data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
-        data.setFocus(1.0F);
         ServerLevel level = helper.getLevel();
         ChunkPos field = new ChunkPos(BlockPos.containing(FIELD));
         level.setChunkForced(field.x, field.z, true);
         level.getChunk(field.x, field.z);
+        AnimationAccessor<? extends AttackAnimation> sweep = SorceryStyleHits.of(FightingStyle.BRACED).combo().get(1);
         // The right fist sweeps from his right (-x) to his left.
-        Mob first = put(helper, EntityType.ZOMBIE, new Vec3(-0.6, 0.0, 0.8));
-        Mob second = put(helper, EntityType.ZOMBIE, new Vec3(1.0, 0.0, 0.8));
-        boolean[] oneAfterTheOther = {false};
-        swing(player, patch, SorceryStyleHits.of(FightingStyle.BRACED).combo().get(1), () ->
-            oneAfterTheOther[0] |= first.getHealth() < first.getMaxHealth() && second.getHealth() == second.getMaxHealth());
+        Vec3 right = new Vec3(-0.6, 0.0, 0.8);
+        Vec3 left = new Vec3(1.0, 0.0, 0.8);
+        int gap = StyleLadderRules.seriesGapTicks(SorceryConfig.styleLadderTuning());
+
+        data.setFocus(1.0F);
+        Mob first = put(helper, EntityType.ZOMBIE, right);
+        Mob second = put(helper, EntityType.ZOMBIE, left);
+        for (Mob mob : List.of(first, second)) {
+            player.getData(SorceryAttachments.COMBAT_STATE).opponentAttacked(mob.getUUID());
+        }
+        player.removeData(SorceryAttachments.CLEAN_SERIES);
+        int[] seriesAfterTheFirst = {-1};
+        swing(player, patch, sweep, () -> {
+            CleanSeries series = player.getData(SorceryAttachments.CLEAN_SERIES);
+            if (seriesAfterTheFirst[0] < 0 && first.getHealth() < first.getMaxHealth() && second.getHealth() == second.getMaxHealth()) {
+                seriesAfterTheFirst[0] = series.hitsAt(level.getGameTime(), gap);
+                // The clock stands still here, and the series ignores a second hit in the same tick by itself.
+                // Emptied, it would count the second zombie as a first hit.
+                series.reset();
+            }
+        });
+        int seriesAfterTheSecond = player.getData(SorceryAttachments.CLEAN_SERIES).hitsAt(level.getGameTime(), gap);
         float firstLost = lostBy(first);
         float secondLost = lostBy(second);
-        float left = data.getFocus();
+        float focusLeft = data.getFocus();
+
+        data.setFocus(1.0F);
+        Mob lying = put(helper, EntityType.ZOMBIE, right);
+        Mob standing = put(helper, EntityType.ZOMBIE, left);
+        Stuns.knockDown(lying);
+        swing(player, patch, sweep);
+        float lyingLost = lostBy(lying);
+        float standingLost = lostBy(standing);
+        float focusLeftThen = data.getFocus();
+
         level.setChunkForced(field.x, field.z, false);
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        player.removeData(SorceryAttachments.CLEAN_SERIES);
         data.reset();
-        helper.assertTrue(firstLost > 0.0F && secondLost > 0.0F && oneAfterTheOther[0],
-            "the first lost " + firstLost + ", the second " + secondLost + ", one after the other: " + oneAfterTheOther[0]);
-        helper.assertTrue(Math.abs(left - 0.5F) < 0.001F, "the Focus left is " + left);
+        helper.assertTrue(firstLost > 0.0F && secondLost > 0.0F && seriesAfterTheFirst[0] == 1,
+            "the first lost " + firstLost + ", the second " + secondLost + ", hits of the series after the first alone: " + seriesAfterTheFirst[0]);
+        helper.assertTrue(seriesAfterTheSecond == 0, "the second zombie counted as another hit of the clean series");
+        helper.assertTrue(Math.abs(focusLeft - 0.5F) < 0.001F, "the Focus left is " + focusLeft);
+        helper.assertTrue(lyingLost == 0.0F && standingLost > 0.0F && Math.abs(focusLeftThen - 0.5F) < 0.001F,
+            "beside one on the floor, who lost " + lyingLost + ": the other lost " + standingLost + ", the Focus left is " + focusLeftThen);
         helper.succeed();
     }
 

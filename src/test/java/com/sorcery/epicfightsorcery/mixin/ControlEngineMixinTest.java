@@ -21,6 +21,7 @@ class ControlEngineMixinTest {
         Class<?> engine = Class.forName("yesman.epicfight.client.events.engine.ControlEngine", false, getClass().getClassLoader());
         assertEquals(int.class, engine.getDeclaredField("reserveCounter").getType());
         assertEquals("LocalPlayerPatch", engine.getDeclaredField("playerpatch").getType().getSimpleName());
+        assertEquals(void.class, engine.getDeclaredMethod("handleEpicFightKeyMappings").getReturnType());
         assertTrue(Arrays.stream(engine.getDeclaredMethods()).anyMatch(method -> method.getName().equals("reserveKey")
             && method.getReturnType() == void.class && Arrays.stream(method.getParameterTypes()).map(Class::getName).toList()
                 .equals(List.of("yesman.epicfight.skill.SkillSlot", "net.minecraft.client.KeyMapping"))));

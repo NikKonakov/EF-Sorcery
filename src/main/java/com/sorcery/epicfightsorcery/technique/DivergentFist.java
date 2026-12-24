@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
+import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -42,11 +43,8 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
-import yesman.epicfight.world.capabilities.EpicFightCapabilities;
-import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * Divergent Fist in the running game (roadmap steps 3.2 and 3.3; build plan blocks 1 and 2):
@@ -121,6 +119,9 @@ public final class DivergentFist {
 
     /** The game time a second impact was last started at, for the "once per swing" rule. */
     private static final Map<ServerPlayer, Long> FIRED_AT = new WeakHashMap<>();
+
+    /** The same rule for a swing that meets its enemies one after the other. */
+    private static final OncePerSwing FIRED_IN_SWING = new OncePerSwing();
 
     /** The second impacts that are on their way. */
     private static final Map<ServerPlayer, DelayedQueue<Pending>> WAITING = new WeakHashMap<>();
@@ -230,7 +231,7 @@ public final class DivergentFist {
         long now = player.level().getGameTime();
         Long firedAt = FIRED_AT.get(player);
         // Once per swing: not again in the same tick, and not for the second enemy a swing meets a tick later.
-        boolean firedThisSwing = firedAt != null && firedAt == now || fist && (HitSplash.isStriking() || isLaterTargetOfASwing(player));
+        boolean firedThisSwing = firedAt != null && firedAt == now || fist && (HitSplash.isStriking() || FIRED_IN_SWING.isDone(player));
 
         // Every Sorcerer has the first step, so every charged punch on a mob carries energy.
         StyleStep step = data.getStyleStep();
@@ -252,6 +253,7 @@ public final class DivergentFist {
             }
             ARMED.put(player, new Armed(target, now, step, plan.focusSpent(), plan.focusLeft()));
             FIRED_AT.put(player, now);
+            FIRED_IN_SWING.done(player);
         } else {
             String why = DivergentFistText.notFired(plan, step, focus);
             if (plan.verdict() == DivergentFistRules.Verdict.FOCUS_TOO_LOW) {
@@ -263,15 +265,6 @@ public final class DivergentFist {
             }
         }
         return plan;
-    }
-
-    /** Has the swing the player is in hurt somebody already? A swing of Braced meets up to two enemies. */
-    private static boolean isLaterTargetOfASwing(ServerPlayer player) {
-        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
-        // The list stays filled after the last swing, so it says something only while an attack plays.
-        return patch != null && patch.isEpicFightMode()
-            && patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof AttackAnimation
-            && !patch.getCurrentlyActuallyHitEntities().isEmpty();
     }
 
     // =====================================================================
@@ -330,6 +323,7 @@ public final class DivergentFist {
             // reason as for a punch that does not fire; roadmap question 83).
             boolean punchKilled = damage > 0.0F;
             float back = giveFocusBack(player, armed.focusSpent());
+            FIRED_IN_SWING.undo(player);
             if (SpecialMoves.isStriking(player)) {
                 SpecialMoves.focusGivenBack(player);
             }

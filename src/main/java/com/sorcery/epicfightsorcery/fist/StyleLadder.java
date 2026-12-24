@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.combat.CombatState;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
+import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -64,6 +65,9 @@ public final class StyleLadder {
 
     /** How often, in ticks, the ladder looks at the clock of the second way and at a series that ran out. */
     private static final int LOOK_EVERY_TICKS = 20;
+
+    /** One swing is one hit of the clean series, however many enemies it meets. */
+    private static final OncePerSwing COUNTED_IN_SWING = new OncePerSwing();
 
     /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
     public static void register(IEventBus gameBus) {
@@ -157,6 +161,10 @@ public final class StyleLadder {
         if (!FeatGrants.mayEarn(player) || !FeatGrants.counts(player, target)) {
             return;
         }
+        if (COUNTED_IN_SWING.isDone(player)) {
+            return; // A second enemy of the same swing.
+        }
+        COUNTED_IN_SWING.done(player);
         StyleLadderRules.Tuning tuning = SorceryConfig.styleLadderTuning();
         int hits = player.getData(SorceryAttachments.CLEAN_SERIES)
             .hit(player.level().getGameTime(), StyleLadderRules.seriesGapTicks(tuning));

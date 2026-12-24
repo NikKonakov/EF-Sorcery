@@ -18,11 +18,13 @@ import yesman.epicfight.skill.SkillSlots;
  * When a key comes too early, Epic Fight notes it in {@code reserveKey} and tries it again in each of
  * the next 8 ticks. The number is written into the method, and no event or setting changes it. The
  * mixin runs at the end of that method and makes the note last longer, only for the attack key and only
- * during a ground hit of the mod's fighting styles ({@link EarlyPunch}).
+ * during a ground hit of the mod's fighting styles. Before Epic Fight tries the note again, it lets go of
+ * one that has become pointless. Both rules are in {@link EarlyPunch}.
  * <p>
  * It is in the list {@code client} of {@code epicfight_sorcery.mixins.json}: a dedicated server has no
  * {@code ControlEngine}. {@code remap = false}: the target is a class of Epic Fight, so its names are
- * never translated. {@code ControlEngineMixinTest} checks that the names below exist.
+ * never translated. Like {@link ClientAnimatorMixin} it must fit the Epic Fight the mod is built against;
+ * {@code ControlEngineMixinTest} fails in the build when an update has renamed something here.
  */
 @Mixin(value = ControlEngine.class, remap = false)
 public abstract class ControlEngineMixin {
@@ -35,8 +37,14 @@ public abstract class ControlEngineMixin {
 
     @Inject(method = "reserveKey(Lyesman/epicfight/skill/SkillSlot;Lnet/minecraft/client/KeyMapping;)V", at = @At("TAIL"))
     private void sorcery$keepTheEarlyPunch(SkillSlot slot, KeyMapping key, CallbackInfo callback) {
-        if (slot == SkillSlots.COMBO_ATTACKS) {
-            this.reserveCounter = EarlyPunch.ticksToKeep(this.playerpatch, this.reserveCounter);
+        this.reserveCounter = EarlyPunch.ticksToKeep(this.playerpatch, slot == SkillSlots.COMBO_ATTACKS, this.reserveCounter);
+    }
+
+    @Inject(method = "handleEpicFightKeyMappings()V", at = @At("HEAD"))
+    private void sorcery$letGoOfAPointlessPunch(CallbackInfo callback) {
+        if (EarlyPunch.isPointless(this.playerpatch)) {
+            // At 0 Epic Fight drops the note by itself further down in this method.
+            this.reserveCounter = 0;
         }
     }
 }
