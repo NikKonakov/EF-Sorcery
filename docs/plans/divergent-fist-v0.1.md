@@ -209,7 +209,7 @@ If Balanced still feels too strong, the next number to lower is the plain punch.
 |---|--:|---|---|
 | Lag | 1 | Energy lands 1 s late and stuns | Every Sorcerer starts here |
 | Echo | 2 | Two stuns overlap, about 1.3 s together | 5 kills by the second impact |
-| Rhythm | 3 | A special breaks into a dodge, a recoil or the end of a hit without waiting, and takes all the Focus that is left (until Dec 24 also: only from here on out of a series, see roadmap question 135) | One clean series |
+| Rhythm | 3 | A special breaks into a dodge, a recoil or the end of a hit without waiting, and takes all the Focus that is left (until Dec 24 also: only from here on out of a series, see roadmap question 143) | One clean series |
 | Mastery | 4 | A choice on every hit: late energy with a stun, or energy at once with more damage | Kill a Cursed mob without being hit |
 | ??? | | Locked line, only in the book | Cannot be earned in v0.1 |
 
