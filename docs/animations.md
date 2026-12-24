@@ -108,7 +108,7 @@ Four of them are second versions, `_follow` in the name: hips and chest now go i
 - **An early click** is kept until the next hit may start (`fist/KeptClick`, `mixin/client/ControlEngineMixin`). Epic Fight forgets it after 0.4 s, which is less than one hit of Braced. A blow, a dodge or a special that ends the hit drops the click.
 - **Walking:** a held movement key waits until the pause is over, then Epic Fight blends from the stretched arm into the walk. Standing still, the arm comes back as drawn.
 - **What ends a series:** about 0.8 s without a new hit, counted from the moment the next one could have started, a dodge, a blow taken or stopped with the guard, a special, a sprint or air attack. A hit that meets nobody does not. This is Epic Fight's own rule. The pause ends before that, so while he stands there the series can still go on.
-- **Speed:** the ground hits follow attack speed, the air hits by half, the sprint hits not at all.
+- **Speed:** the ground hits follow attack speed, the air hits by half, the sprint hits not at all. Since Dec 24 the wind-up, the way and the rest of a sprint hit are settings: see [the phases](#the-phases-of-a-special-and-of-the-sprint-hit).
 - **Pace:** with each style's own attack speed, one ground hit takes about 0.39 s for Plain, 0.31 for Step-in, 0.70 for Braced and 0.46 for Folding, on average over the four. Before Dec 24 it was 0.49, 0.36, 0.81 and 0.51. The enemy's flinch lasts about 0.34 s, so Plain and Step-in now hold him through hits 1 to 3; the last hit stuns longer. Whether one enemy still gets a turn between two series is question 132's open point.
 - **Up and down:** no clip moves the player up. Epic Fight switches that off for ground and sprint hits; for air hits `SorceryStyleHits.air` does.
 - **Braced has bigger boxes** since Dec 24 (the author's wish: he is slow, so his hits have to reach). His fist box is 1.2 blocks wide, everybody else's 0.8. Standing in place, a hit reaches about 0.4 blocks further ahead, and an enemy 1.5 blocks away is hit up to about 50 to 60 degrees to the side, before 30 to 40. One swing hurts up to two enemies; every other bare-hand hit hurts one, Epic Fight's number. Nobody behind him and nobody behind a wall is hit (server test). A swing still sends one second impact, into the first enemy it meets. The sprint ram keeps the small box: the sprint attacks are being redone.
@@ -123,7 +123,7 @@ Four of them are second versions, `_follow` in the name: hips and chest now go i
 
 **Seventeen clips on one key, for four styles. Nobody has seen them in the game yet.**
 
-Drawn in December 2026 and picked by the author from drawings. The numbers are in `registry/SorcerySpecials.java`; which move the key gives is in `special/SpecialRules.java`. They play at one speed whatever the attack speed, because the forearms, the grip and the enemy's own clip have to fit together. All under `biped/skill/`.
+Drawn in December 2026 and picked by the author from drawings. The numbers are in `registry/SorcerySpecials.java`; which move the key gives is in `special/SpecialRules.java`. Attack speed does not change them. The numbers below are seconds on the clip's own timeline; how long wind-up, attack and endlag really last is a setting, see [the phases](#the-phases-of-a-special-and-of-the-sprint-hit). All under `biped/skill/`.
 
 | Clip | What it is | Length | Hits | Next move from |
 |---|---|---:|---|---:|
@@ -148,18 +148,53 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
 - **Folding's chase:** a leap follows a hit that landed (`special/ChaseRules`, `special/ChaseState`). "Next leap" in the table is where one leap may lead into the next, only when it has landed. Leaps up and down are drawn for an enemy who stands right there, so they travel up to 2.5 blocks further after one who was pushed away (config `special.chase.catchUpBlocks`), and no leap goes over an edge. With the way in the clip they reach about 3.5 blocks forward (4.1 for the slow one), 1.5 up and 1.6 down, calculated like the hits.
 - **Folding's kicks were drawn again on Dec 24,** the second combo hit, the air hit and the leaps. In the author's first test they could hardly be seen: the leg pointed straight away from the camera behind him, so his own back hid it. Now it stands beside or above the body when it hits. For any new kick: look at it from 4 blocks behind the head before it goes in. The fourth combo hit keeps its drawing, only the hands stand further apart: the right one went into the head.
 - **Only the drawings of the dropkick and of the four leaps may lift the player.** (Out of a low hop the elbow drop gives him a small push up by code, so that he has time to turn over.) Their files have a track of their own for the way (`Coord`). All others have `MOVE_VERTICAL` off.
-- **An enemy in the way shortens the way up to the hit** of the slide and the dropkick (`special/SpecialPaths`), so that the foot arrives at him and not behind him. Return Blow and Final Blow follow Epic Fight's own rule, which asks only for the enemy in the crosshair. The slide's kick and Guard Crash are never shortened: the player goes through the place where the enemy stood, and the enemy is thrown or carried ahead of him.
+- **An enemy in the way shortens the way up to the hit** of the sprint hits, the slide, the dropkick and the leap forward (`special/SpecialPaths`), so that the limb arrives at him and not behind him. Return Blow and Final Blow follow Epic Fight's own rule, which asks only for the enemy in the crosshair. The slide's kick and Guard Crash are never shortened: the player goes through the place where the enemy stood, and the enemy is thrown or carried ahead of him.
 - **`planted_b_dropkick` is in the files and unused:** the version before `_follow`, with the same times. The author has not picked between the two yet; `_follow` is the default for his test. When he has, the other file goes.
 - **To swap a clip**, replace the file and check the row in `SorcerySpecials` against it. The two clips of the lift have to stay equally long.
 
+### The phases of a special and of the sprint hit
+
+**Every special has three phases: wind-up, attack, endlag. The author's rule of Dec 24. Each length is a setting that counts at once, without a new build.** Nobody has seen it in game yet.
+
+| Phase | What the player sees | Setting in `special.phases.<move>` |
+|---|---|---|
+| Wind-up | He loads. The enemy can see it coming and answer | `windUpSeconds` |
+| Attack | The blow travels and can hit | `attackSeconds` |
+| Endlag | He can do nothing: no hit, no dodge, no block | `endlagHitSeconds`, `endlagBlockSeconds`, `endlagMissSeconds` |
+| Pause | Only after a hit: he still stands in the struck pose, and everything is allowed | `style.hitPauseSeconds` |
+
+The defaults, in seconds. They come from the proposal the author took as a start; he picks the final ones in the game.
+
+| Move | Key | Wind-up | Attack | Hit | Blocked | Missed | A block of it costs | Distance |
+|---|---|---:|---:|---:|---:|---:|---|---:|
+| Return Blow | `returnBlow` | 0.60 | 0.50 | 0.30 | 0.50 | 0.80 | 1.5 times as much (second punch) | |
+| Guard Crash | `guardCrash` | 0.80 | 0.60 | 0.30 | 0.60 | 0.90 | 1.5 times, and he is pushed back | 1.75 |
+| Final Blow | `finalBlow` | 1.00 | 0.15 | 0.40 | 0.40 | 1.10 | goes through | |
+| Slide | `slide` | 0.80 | 0.50 | 0.25 | 0.80 | 0.80 | as a punch; no kick follows | 1.5 |
+| Lift and slam, smash | `liftSlam` | as drawn | as drawn | 0.50 | 0.50 | 1.10 | goes through; the wave 2 times | |
+| Dropkick | `dropkick` | 1.00 | 0.50 | 0.50 | 0.50 | 1.20 | goes through | 1.5 |
+| Elbow drop | `elbowDrop` | 0.65 | 0.10 | 0.35 | 0.60 | 0.90 | 2 times | |
+| The chase, first slow leap | `chaseStart` | 0.80 | 0.20 | 0.30 | 0.60 | 0.90 | as a punch | 1.75 out of a run |
+| The chase, leaps after a hit | `chaseLeap` | 0.35 | 0.15 | 0.20 | 0.70 | 0.90 | as a punch | |
+
+- **No clip is new.** Each phase plays its part of the clip slower or faster (`fist/PhaseClock`). In a long wind-up only the part with a foot on the floor is slow; the jump or the lunge keeps its speed.
+- **The struck pose lasts half a second at least,** whatever the endlag, after a hit, a block and a miss. It is the pose of [the pause](#the-pause-after-a-blow), on the same clock.
+- **Two moves have an ending of their own for a miss:** Guard Crash (he stumbles on) and the leap forward (he flies past). The others stand in the pose of the blow. A clip of their own for a miss would help Final Blow, the slide, the dropkick, the elbow drop and the leaps up and down.
+- **Thin wind-ups:** Guard Crash and the slide are drawn with 0.1 s before the attack, the dropkick with 0.2 s. Stretched to nearly a second they look held rather than loaded. They need a drawn wind-up.
+- **Distance** is a multiple of the sprint hit (`dashTimes`), measured up to the end of the attack with nobody in the way.
+- **A block:** `special.<blow>.blockDamage` multiplies Epic Fight's "impact", which is the price of a block; it also wears down an enemy's stun shield faster. `special.<blow>.breaksBlock` sends the blow through a raised guard, and through a parry too.
+- **Who knows what:** only the server sees whether a blow has hit, was blocked or missed. It tells every client that shows the player (`special/OutcomePayload`), because the endlag depends on it.
+
+**The hit out of a sprint** runs on the same clock, for all four styles: 3 blocks up to the contact (`style.sprint.sprintBlocks`; drawn were 1.3 to 2.4), 0.45 s of wind-up (`windUpSeconds`, drawn 0.22 to 0.28), and after the contact 0.45 s until the next hit, a special or a step (`nextHitSeconds`). Then comes the pause. He stops at the first enemy in the way. So it closes the distance and opens no series at once.
+
 ### The pause after a blow
 
-**After every ordinary hit the fighter stands in the struck pose for half a second. In that time the player decides.** The author's rule of Dec 24, a golden rule of Epic Fight and its modders. All 24 ordinary hits have it; the specials and the counters of the block get it in their own steps. Nobody has seen it in game yet.
+**After every ordinary hit the fighter stands in the struck pose for half a second. In that time the player decides.** The author's rule of Dec 24, a golden rule of Epic Fight and its modders. All 24 ordinary hits have it, and every special that has hit; the counters of the block get it in their own step. Nobody has seen it in game yet.
 
 | Word | What it is | Who has it |
 |---|---|---|
-| Pause | A buffer for a decision. He stands, but nothing holds him: go on with the series, end it with a special, dodge, block, jump | Every ordinary hit, 0.5 s |
-| Endlag | The punishment for a special that missed. He can do nothing until it is over | Specials only, not part of this |
+| Pause | A buffer for a decision. He stands, but nothing holds him: go on with the series, end it with a special, dodge, block, jump | Every ordinary hit and every special that hit, 0.5 s |
+| Endlag | The punishment for a special that missed. He can do nothing until it is over | Specials only, see [the phases](#the-phases-of-a-special-and-of-the-sprint-hit) |
 | Hit-stop | The picture freezes for an instant when a blow lands. Only drawn | Every blow, `hitstop/` |
 
 - **Two ways out:** the next hit, or a special that ends the series. The special may follow at every step of the ladder. What Rhythm still adds: there a special also breaks into a dodge, into the recoil of a block and into the end of a hit before its pause, and it takes the whole Focus.
@@ -170,7 +205,7 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
 - **Length:** config `style.hitPauseSeconds`, 0.5; 0 = the arm comes back as soon as the next hit may start.
 - **No new drawing.** The clip itself runs a thousand times slower for that long, so any clip can have a pause.
 
-**To give a special or a counter a pause:** build the clip as always and call `BlowPause.hold(clip, turnsUntil, stands, next, seconds)` last. `stands` is the moment to stop at, picked by eye: limb out, both feet down or nearly. `next` is the moment from which something else may follow. If `stands` is earlier than `next`, build the clip's own "next" with `BlowPauseRules.freeAt(stands, next)`. `seconds` is a setting. A clip that has a clock of its own already (`ELAPSED_TIME_MODIFIER`) is refused. An endlag is the opposite, a later `next`, and needs none of this.
+**To give a special or a counter a pause:** build the clip as always and call `BlowPause.hold(clip, turnsUntil, stands, next, seconds)` last. `stands` is the moment to stop at, picked by eye: limb out, both feet down or nearly. `next` is the moment from which something else may follow. If `stands` is earlier than `next`, build the clip's own "next" with `BlowPauseRules.freeAt(stands, next)`. `seconds` is a setting. A clip that has a clock of its own already (`ELAPSED_TIME_MODIFIER`) is refused. A clip with an endlag, or with phases that have a length of their own, implements `fist/PhasedClip` instead.
 
 ### Previews
 

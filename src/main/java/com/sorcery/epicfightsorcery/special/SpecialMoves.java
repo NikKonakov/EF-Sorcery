@@ -390,7 +390,7 @@ public final class SpecialMoves {
         cast.hits++;
         cast.damage += damage;
         if (cast.move != null && cast.move.isLeap()) {
-            Chasing.leapLanded(now.player(), cast.move);
+            Chasing.leapLanded(now.player(), clipOf(cast).registryName());
         }
         if (SorceryConfig.specialBreaksBlock(now.hit()) && isGuardingAgainst(event.getTarget(), now.player())) {
             blockBroken(now.player(), event.getTarget());

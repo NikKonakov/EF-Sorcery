@@ -181,6 +181,7 @@ The special moves have `gametest/SpecialMoveGameTests.java`. It plays each move 
 - **The key:** `onlyASorcerersBareHandsHaveTheSpecialInTheSlot`, `aPressBeginsTheMoveThatFits` (through Epic Fight's own request, so what refuses a real press refuses here too), `theSpecialIsSentAgainAfterARespawn`.
 - **The clips:** `everySpecialFitsIntoItsClip`: every clip was loaded, its hits are in order, and only the dropkick and Folding's leaps may lift the player.
 - **The moves:** one test for each: what it hits and how often, who is knocked down, who is left alone, that a turned camera does not turn the blow, and that the slide kicks only whom it touched. `theRaisedForearmsStopABlowFromTheFrontOnly` asks Epic Fight's damage hook at three moments. `theElbowWaitsForTheFloor` holds the player eight blocks up and puts him down.
+- **The phases and the block:** `everySpecialStandsForHalfASecondAndOnlyAHitFreesHimInThePose` plays every special three times, at nobody, at a zombie and at one who blocks. It fails for a special whose struck pose stands under half a second, for an endlag that is not as long as the config says, and when a miss frees the player early. `theHeaviestBlowsGoThroughABlock` holds a real CE Guard against one clip after the other. `aBlockedSlideGivesNoKick`.
 - **The Focus:** `aSpecialSendsOneImpactWithItsShare`: two blows, one second impact, with one share at Echo and all of it at Rhythm. `aKillWithTheFirstBlowLeavesTheFocusToTheSecond`.
 
 Folding's chase has `gametest/ChaseGameTests.java`, which presses the key through Epic Fight's own request:

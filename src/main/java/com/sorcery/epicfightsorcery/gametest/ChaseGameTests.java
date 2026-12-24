@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
@@ -272,6 +273,32 @@ public final class ChaseGameTests {
         helper.assertTrue(leapt && landed, "leapt: " + leapt + ", landed: " + landed);
         helper.assertTrue(left == 0.0F, "the Focus left is " + left);
         helper.assertTrue(!second && !lies, "a second leap: " + second + ", the zombie lies: " + lies);
+        helper.succeed();
+    }
+
+    /** Out of a run the slow leap is a clip of its own, which goes further. The chase goes on out of it as well. */
+    @GameTest(template = "empty")
+    public static void theLeapOutOfARunOpensTheChaseToo(GameTestHelper helper) {
+        ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_run");
+        ServerPlayer player = patch.getOriginal();
+        SorceryPlayers.get(player).setFocus(1.0F);
+        Mob zombie = toughZombie(helper);
+        player.setSprinting(true);
+        for (int tick = 0; tick <= SpecialRules.SPRINT_TICKS; tick++) {
+            patch.preTick();
+            patch.preTickServer();
+        }
+        SpecialMoves.start(patch, SpecialMove.CHASE_START);
+        boolean fromTheRun = plays(patch, SorcerySpecials.CHASE_RUN);
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && zombie.getHealth() == zombie.getMaxHealth(); tick++) {
+            tick(patch);
+        }
+        tick(patch);
+        SpecialMove next = player.getData(SorceryAttachments.CHASE).next();
+        player.setSprinting(false);
+        zombie.discard();
+        leave(patch);
+        helper.assertTrue(fromTheRun && next == SpecialMove.CHASE_UP, "began out of a run: " + fromTheRun + ", the next leap: " + next);
         helper.succeed();
     }
 

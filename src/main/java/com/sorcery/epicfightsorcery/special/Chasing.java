@@ -5,7 +5,6 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.List;
 import java.util.Optional;
@@ -118,11 +117,11 @@ public final class Chasing {
         return ChaseRules.laysDown(number, limits);
     }
 
-    /** Server. The leap that is running has hit somebody. */
-    static void leapLanded(ServerPlayer player, SpecialMove leap) {
+    /** Server. The leap that is running, as this clip, has hit somebody. */
+    static void leapLanded(ServerPlayer player, ResourceLocation clip) {
         ChaseState chase = of(player);
         chase.leapLanded(now(player), SorceryConfig.chaseLimits());
-        chase.openInClip = SorcerySpecials.of(leap).registryName().toString();
+        chase.openInClip = clip.toString();
         tellClient(player, chase);
     }
 
