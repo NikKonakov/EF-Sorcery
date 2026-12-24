@@ -198,7 +198,7 @@ public final class ArrangeScreen extends Screen {
      * nothing is drawn of it, something is being dragged, or the player opened the list over them.
      */
     private LookStrip lookStrip(UiElement element) {
-        if (!element.hasLooks() || this.isDragging() || HudPositions.isHidden(element.id())) {
+        if (!element.hasLooks() || this.isMoving() || HudPositions.isHidden(element.id())) {
             return null;
         }
         if (element.id().equals(this.heldStripOf)) {
@@ -274,7 +274,7 @@ public final class ArrangeScreen extends Screen {
         this.layout = ArrangeLayout.of(this.width, this.height, this.listPlace.x(), this.listPlace.y(), this.rows.size(),
             this.listPlace.folded());
         this.firstRow = ArrangeLayout.firstRow(this.firstRow, this.rows.size(), this.layout.rows());
-        boolean listThere = !this.isDraggingElement();
+        boolean listThere = !this.isMovingElement();
         for (int i = 0; i < this.rows.size(); i++) {
             Row row = this.rows.get(i);
             int shownRow = i - this.firstRow;
@@ -322,12 +322,12 @@ public final class ArrangeScreen extends Screen {
         return new UiSize(this.width, this.height);
     }
 
-    private boolean isDragging() {
+    private boolean isMoving() {
         return this.grip != null && this.grip.isDragging();
     }
 
-    private boolean isDraggingElement() {
-        return this.isDragging() && this.held != null;
+    private boolean isMovingElement() {
+        return this.isMoving() && this.held != null;
     }
 
     // =====================================================================
@@ -435,7 +435,7 @@ public final class ArrangeScreen extends Screen {
         this.drawFrames(graphics, active, this.grip == null && this.layout.contains(mouseX, mouseY));
         // Nearer than the letters under it, for the same reason as each window.
         graphics.pose().translate(0.0F, 0.0F, 1.0F);
-        if (!this.isDraggingElement()) {
+        if (!this.isMovingElement()) {
             this.drawList(graphics, active, mouseX, mouseY);
         }
         // The buttons, over the list. The rest of the HUD is drawn by the game behind this screen.
@@ -659,7 +659,7 @@ public final class ArrangeScreen extends Screen {
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (button == 0 && this.grip != null) {
-            if (this.isDraggingElement()) {
+            if (this.isMovingElement()) {
                 this.stepAside(this.taken(this.held));
             }
             this.letGo();
