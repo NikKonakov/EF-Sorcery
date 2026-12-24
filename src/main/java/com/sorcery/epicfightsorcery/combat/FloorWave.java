@@ -65,6 +65,7 @@ public final class FloorWave {
      * server method would also break every torch, flower and crop within the radius, so only its message
      * to the clients is used here.
      *
+     * @param radius a small one is drawn as 1 block: Epic Fight's client fails below that
      * @return false, and nothing is shown, when there is no solid block under the middle
      */
     public static boolean crack(ServerPlayer player, Vec3 middle, double radius) {
@@ -76,7 +77,7 @@ public final class FloorWave {
             return false;
         }
         EpicFightNetworkManager.sendToAllPlayerTrackingThisChunkWithSelf(
-            new SPCreateTerrainFracture(inTheFloor, radius, false, false), level, new ChunkPos(block));
+            new SPCreateTerrainFracture(inTheFloor, Math.max(1.0, radius), false, false), level, new ChunkPos(block));
         return true;
     }
 
