@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -13,6 +14,7 @@ import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
+import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.StyleLadder;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
@@ -117,6 +119,9 @@ public final class DivergentFist {
 
     /** The game time a second impact was last started at, for the "once per swing" rule. */
     private static final Map<ServerPlayer, Long> FIRED_AT = new WeakHashMap<>();
+
+    /** The same rule for a swing that meets its enemies one after the other. */
+    private static final OncePerSwing FIRED_IN_SWING = new OncePerSwing();
 
     /** The second impacts that are on their way. */
     private static final Map<ServerPlayer, DelayedQueue<Pending>> WAITING = new WeakHashMap<>();
@@ -225,7 +230,8 @@ public final class DivergentFist {
 
         long now = player.level().getGameTime();
         Long firedAt = FIRED_AT.get(player);
-        boolean firedThisTick = firedAt != null && firedAt == now;
+        // Once per swing: not again in the same tick, and not for the second enemy a swing meets a tick later.
+        boolean firedThisSwing = firedAt != null && firedAt == now || fist && (HitSplash.isStriking() || FIRED_IN_SWING.isDone(player));
 
         // Every Sorcerer has the first step, so every charged punch on a mob carries energy.
         StyleStep step = data.getStyleStep();
@@ -239,7 +245,7 @@ public final class DivergentFist {
         } else if (special) {
             plan = DivergentFistRules.planSpecial(step, focus, hasTarget, SpecialMoves.mayCarryFocus(player), tuning);
         } else {
-            plan = DivergentFistRules.planHit(step, focus, fist, hasTarget, firedThisTick, tuning);
+            plan = DivergentFistRules.planHit(step, focus, fist, hasTarget, firedThisSwing, tuning);
         }
         if (plan.fires()) {
             if (special) {
@@ -247,6 +253,7 @@ public final class DivergentFist {
             }
             ARMED.put(player, new Armed(target, now, step, plan.focusSpent(), plan.focusLeft()));
             FIRED_AT.put(player, now);
+            FIRED_IN_SWING.done(player);
         } else {
             String why = DivergentFistText.notFired(plan, step, focus);
             if (plan.verdict() == DivergentFistRules.Verdict.FOCUS_TOO_LOW) {
@@ -315,6 +322,7 @@ public final class DivergentFist {
             // reason as for a punch that does not fire; roadmap question 83).
             boolean punchKilled = damage > 0.0F;
             float back = giveFocusBack(player, armed.focusSpent());
+            FIRED_IN_SWING.undo(player);
             if (SpecialMoves.isStriking(player)) {
                 SpecialMoves.focusGivenBack(player);
             }

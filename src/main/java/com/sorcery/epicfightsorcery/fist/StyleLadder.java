@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.combat.CombatState;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -66,6 +67,9 @@ public final class StyleLadder {
     /** How often, in ticks, the ladder looks at the clock of the second way and at a series that ran out. */
     private static final int LOOK_EVERY_TICKS = 20;
 
+    /** One swing is one hit of the clean series, however many enemies it meets. */
+    private static final OncePerSwing COUNTED_IN_SWING = new OncePerSwing();
+
     /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
     public static void register(IEventBus gameBus) {
         // Epic Fight posts this on the server after an attack of its battle mode has dealt its damage.
@@ -120,7 +124,9 @@ public final class StyleLadder {
     private static void afterHitDealt(DealDamageEvent.Post event) {
         if (event.getEntityPatch().getOriginal() instanceof ServerPlayer player
                 // A projectile the player shot is not a hit of the hands.
-                && event.getDamageSource().getDirectEntity() == player) {
+                && event.getDamageSource().getDirectEntity() == player
+                // The splash of Todo's last hit belongs to that hit; the series counts swings of the hands.
+                && !HitSplash.isStriking()) {
             // In the "post" event this is the final damage, after the target's armor.
             punchLanded(player, event.getTarget(), event.getDamageSource().getUsedItem(), event.getModifiedDamage());
         }
@@ -158,6 +164,10 @@ public final class StyleLadder {
         if (!FeatGrants.mayEarn(player) || !FeatGrants.counts(player, target)) {
             return;
         }
+        if (COUNTED_IN_SWING.isDone(player)) {
+            return; // A second enemy of the same swing.
+        }
+        COUNTED_IN_SWING.done(player);
         StyleLadderRules.Tuning tuning = SorceryConfig.styleLadderTuning();
         int hits = player.getData(SorceryAttachments.CLEAN_SERIES)
             .hit(player.level().getGameTime(), StyleLadderRules.seriesGapTicks(tuning));
