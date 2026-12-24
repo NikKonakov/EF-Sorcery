@@ -64,10 +64,10 @@ In the previews the right side of the body is red and the left side is blue. The
 - **Changed on Dec 24, after the author's first look in game:**
   - **No jerks.** Step-in's stance no longer throws the front shoulder to the right in every loop, and Folding's stance and crouch no longer snap the head to the right.
   - **Slower trunk.** The walks of Plain, Step-in and Folding and the runs of Plain and Step-in are loops of four steps instead of two, so the trunk turns once in four steps. The chest of Step-in's walk turns at most 112 degrees per second, 360 before.
-  - **Feet on the floor.** In all four stances the shoes stood on one edge, the other up to 0.30 blocks in the air. Now the soles lie on the floor and press 0.03 blocks into it, as Epic Fight's own clips do; only Step-in keeps a heel up, by 0.16. In the walks the lower foot stays within 0.02 blocks of the ground between two steps, 0.08 before.
+  - **Feet on the floor.** In all four stances the shoes stood on one edge, the other up to 0.30 blocks in the air. Now the soles lie on the floor and press 0.03 blocks into it, as Epic Fight's own clips do; Step-in's rear heel stays up by 0.09, the front foot by 0.07 at most. In the walks the lower foot stays within 0.02 blocks of the ground between two steps, 0.08 before. In the runs of Step-in and Folding the lower foot rises by at most 0.09 between two steps, 0.15 and 0.12 in the first version of this change.
   - **Living hands.** The hands of Plain and Step-in reach out and come back on their own, with the elbow off the ribs. No hand is inside chin, chest or trunk any more, in the three runs of Plain, Step-in and Braced too.
   - The crouch, crouched step, jump and landing of all four styles follow their new stances.
-  - Left as it was: the trunk in Braced's walk and run, 224 and 197 degrees per second. Folding's hands brush its own thighs in the crouched step and the landing, by 0.08 blocks at most.
+  - Braced's trunk turns a little less in the run, 180 degrees per second instead of 211. Left as it was: his walk, 224. Folding's hands brush its own thighs in the crouched step and the landing, by 0.08 blocks at most.
 - **Size:** 20 to 60 keys per second, 53 to 146 KB a clip.
 - **Not in these twelve:** crouch, crouched step, jump, fall and landing have clips of their own (further down in this section, since #55); swimming stays Epic Fight's.
 
