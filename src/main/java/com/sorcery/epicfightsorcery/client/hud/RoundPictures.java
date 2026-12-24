@@ -18,6 +18,7 @@ import java.util.List;
  *   <li>A lit diamond, or the lit fist: a punch is ready.</li>
  *   <li>The golden line beside the Focus is what the strongest blow takes, as on the gates.</li>
  *   <li>A white piece is what the last blow took.</li>
+ *   <li>The four red seals are the step of the style ladder ({@link StepSign}).</li>
  * </ul>
  */
 final class RoundPictures {
@@ -44,8 +45,8 @@ final class RoundPictures {
     private static final int ENERGY_LINE = 0xFF41356B;
     private static final int ENERGY_NIGHT = 0xFF1A0A42;
     private static final int ENERGY_DARK = 0xFF43209A;
-    private static final int FOCUS_EMPTY = 0xFF17233F;
-    private static final int FOCUS_EMPTY_RIM = 0xFF3D5A8C;
+    private static final int FOCUS_EMPTY = 0xFF263A63;
+    private static final int FOCUS_EMPTY_RIM = 0xFF4A6CA6;
     private static final int FOCUS_NIGHT = 0xFF04122C;
     private static final int FOCUS_DARK = 0xFF123C86;
     private static final int FOCUS_TIP = 0xFFA9DAFF;
@@ -107,6 +108,7 @@ final class RoundPictures {
         if (status.motion().charging()) {
             streams(grid, status, 7.0F, 15.0F);
         }
+        StepSign.byTheRing(grid::fill, status);
         return grid;
     }
 
@@ -259,6 +261,7 @@ final class RoundPictures {
         if (status.motion().charging()) {
             streams(grid, status, 17.0F, 9.5F);
         }
+        StepSign.byTheRing(grid::fill, status);
         return grid;
     }
 
@@ -294,6 +297,8 @@ final class RoundPictures {
         if (status.motion().charging()) {
             arcStreams(grid, status);
         }
+        // Outside the left arc: nothing may stand between the arcs, where the enemy is.
+        StepSign.column(grid::fill, 2, (ARCS_HEIGHT - StepSign.LENGTH) / 2, StepSign.SEAL, status);
         return grid;
     }
 

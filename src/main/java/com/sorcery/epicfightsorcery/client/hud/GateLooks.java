@@ -13,7 +13,7 @@ import net.minecraft.client.gui.GuiGraphics;
  * The blue bar or ring is the Focus. Hatched is not enough for a blow yet, blue is enough, and
  * the ice-colored piece is what the next blow takes. The golden line marks what the strongest
  * blow takes, and the number beside the spark is its damage. The eye is closed on an empty
- * Focus and wide open when a blow is ready.
+ * Focus and wide open when a blow is ready. The red seals on the left post are the step ({@link StepSign}).
  * <p>
  * Where the screen has too little room for a shape, the low gate stands in for it, and where even
  * that is too wide, a narrow form of it with the two numbers ({@link #sizeFor}).
@@ -24,6 +24,11 @@ final class GateLooks {
     /** The frames' horns stick out this far to the left and right, and the roofs this far above the beam. */
     private static final int SIDE = 2;
     private static final int ROOF = 9;
+    /** The top of the seals on the left post. On the two high gates they cover the knotted cord of the picture. */
+    private static final int SEALS_TOP = ROOF + 6;
+    private static final int LOW_SEALS_TOP = ROOF + 9;
+    /** The posts of the high gates have room for wider seals. */
+    private static final int WIDE_SEAL = 4;
 
     /** The wide gate, horns included. Its bars get longer up to the second number. */
     static final int WIDE_SMALLEST = 118;
@@ -73,6 +78,7 @@ final class GateLooks {
         }
         EnergyStatus status = EnergyStatus.now();
         GateArt.ROUND.draw(graphics, 0, 0);
+        graphics.drawManaged(() -> StepSign.column(graphics::fill, SIDE - 1, SEALS_TOP, WIDE_SEAL, status));
         int left = SIDE + 6;
         int width = 56;
         int right = left + width;
@@ -115,6 +121,7 @@ final class GateLooks {
         if (status.isFull()) {
             GateArt.WIDE_ARCH_LIT.draw(graphics, archLeft - 2, 0);
         }
+        graphics.drawManaged(() -> StepSign.column(graphics::fill, SIDE - 1, SEALS_TOP, WIDE_SEAL, status));
         int left = SIDE + 6;
         int width = 42 + longer;
         int numbersRight = archLeft - 2;
@@ -145,6 +152,8 @@ final class GateLooks {
         }
         GateArt.LOW_LEFT.draw(graphics, 0, ROOF - 3);
         GateArt.LOW_RIGHT.draw(graphics, size.width() - GateArt.LOW_RIGHT.width(), ROOF - 3);
+
+        graphics.drawManaged(() -> StepSign.column(graphics::fill, SIDE - 1, LOW_SEALS_TOP, StepSign.SEAL, status));
 
         int left = SIDE + 4;
         int width = size.width() - 2 * SIDE - 9;
