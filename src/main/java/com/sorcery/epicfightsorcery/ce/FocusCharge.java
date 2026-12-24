@@ -41,7 +41,8 @@ import yesman.epicfight.world.capabilities.item.WeaponCategory;
  * the share of the style ladder's step the Sorcerer is on (see {@link #spendOnHit}).
  * <p>
  * A Sorcerer who enters battle mode also takes a stance: they are slowed for a moment, and then
- * the Focus gets a small charge for free ({@link #beginStance}, {@link #tickStance}).
+ * the Focus gets a small charge for free ({@link #beginStance}, {@link #tickStance}). A parry moves
+ * cursed energy into the Focus all at once ({@link #fillFromPool}).
  * <p>
  * Like {@link CursedEnergy}, this class only connects the game to {@link CeModel}. Everything
  * runs on the server. The client's part is one packet, "key down" or "key up".
@@ -136,16 +137,41 @@ public final class FocusCharge {
         float before = data.getFocus();
         CeModel.Charge charged = CeModel.chargeTick(
             before, data.getCursedEnergy(), CombatTracker.isInCombat(player), SorceryConfig.ceTuning());
+        store(player, data, charged);
+        // What everybody sees: an aura while the Focus grows, a burst when it becomes full.
+        ChargeEffects.charging(player, CeModel.chargeLook(before, charged.focus()));
+    }
+
+    /**
+     * Raises a Sorcerer's Focus to {@code upTo} at once, for the price the Charge key takes too: a
+     * parry does this. A pool that cannot pay for all of it pays for what it can, a Focus that is
+     * higher stays, and the hold before the leak starts again. Nothing is shown here, because what
+     * it looks like belongs to whatever filled it.
+     *
+     * @param upTo the level to reach, 0 to 1
+     * @return how much the Focus grew, 0 to 1; 0 for a Human too
+     */
+    public static float fillFromPool(ServerPlayer player, float upTo) {
+        SorceryData data = SorceryPlayers.get(player);
+        if (!data.isSorcerer()) {
+            return 0.0F;
+        }
+        float before = data.getFocus();
+        CeModel.Charge filled = CeModel.fillTo(before, data.getCursedEnergy(), upTo, SorceryConfig.ceTuning());
+        store(player, data, filled);
+        return filled.focus() - before;
+    }
+
+    /** Writes what a charge left behind and starts the hold before the leak again. */
+    private static void store(ServerPlayer player, SorceryData data, CeModel.Charge charged) {
         // Both setters do nothing when the value did not change, so a full Focus sends no updates.
         data.setFocus(charged.focus());
         data.setCursedEnergy(charged.cursedEnergy());
         if (charged.focus() > 0.0F) {
-            // The hold before the leak is counted from the last tick of charging, also when a
-            // full Focus is only being held: the 20 seconds start when the key is released.
+            // The hold is counted from the last tick of charging, also when a full Focus is only
+            // being held: the 20 seconds start when the key is released.
             hold(player).charged(charged.focus(), player.level().getGameTime());
         }
-        // What everybody sees: an aura while the Focus grows, a burst when it becomes full.
-        ChargeEffects.charging(player, CeModel.chargeLook(before, charged.focus()));
     }
 
     // =====================================================================

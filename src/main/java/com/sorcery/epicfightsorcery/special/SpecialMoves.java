@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
@@ -16,6 +17,7 @@ import java.util.Locale;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
@@ -110,7 +112,28 @@ public final class SpecialMoves {
 
     /** True when the punch, dodge or other clip the player is in lets a special follow. */
     public static boolean mayFollow(PlayerPatch<?> patch) {
-        return Chasing.next(patch).isPresent() || SpecialRules.mayFollow(SorceryPlayers.view(patch.getOriginal()).styleStep(), patch.getEntityState().inaction());
+        return Chasing.next(patch).isPresent() || SpecialRules.mayFollow(SorceryPlayers.view(patch.getOriginal()).styleStep(),
+            patch.getEntityState().inaction(), Chasing.isAfterParry(patch));
+    }
+
+    /** Server. This player has just parried and plays {@code clip}: a special may take its place until it is over. */
+    public static void afterParry(ServerPlayer player, ResourceLocation clip) {
+        Chasing.parried(player, clip);
+    }
+
+    /**
+     * Both sides. Is this Focus (0 to 1) enough for a charged special at this step? The charged
+     * specials are not built yet. They, and whatever shows them, are to ask here and nowhere else;
+     * today only the fight log does. Whether a special of today carries energy is still decided by
+     * {@code DivergentFistRules.planSpecial}.
+     */
+    public static boolean enough(StyleStep step, float focus) {
+        return SpecialRules.enough(step, focus, SorceryConfig.SPECIAL_CHARGED_FROM.get().floatValue(), SorceryConfig.divergentTuning());
+    }
+
+    /** Both sides. How far the Focus is filled by something that charges it for a special, such as a parry. */
+    public static float chargedLevel(StyleStep step) {
+        return SpecialRules.chargedLevel(step, SorceryConfig.SPECIAL_CHARGED_FROM.get().floatValue(), SorceryConfig.divergentTuning());
     }
 
     private static SpecialRules.Situation situation(PlayerPatch<?> patch) {
@@ -198,7 +221,7 @@ public final class SpecialMoves {
             return;
         }
         if (event.getEntity() instanceof ServerPlayer player
-                && (castOf(player).part != SpecialCast.Part.OVER || Chasing.of(player).next() != null)) {
+                && (castOf(player).part != SpecialCast.Part.OVER || Chasing.isOpen(player))) {
             ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
             if (patch != null) {
                 tick(patch);
@@ -489,6 +512,7 @@ public final class SpecialMoves {
         SpecialCast cast = castOf(player);
         panel.section("Special moves")
             .row("The key gives now", moveNow(patch).map(SpecialMove::words).orElse("nothing"))
+            .row("It may start now", !mayFollow(patch) ? "no, this move plays out first" : Chasing.isAfterParry(patch) ? "yes, out of the parry" : "yes")
             .row("Last special", cast.move == null ? "none yet" : cast.move.words()
                 + (cast.part == SpecialCast.Part.OVER ? "" : ", " + cast.part.name().toLowerCase(Locale.ROOT)))
             .row("Its hits", cast.move == null ? "none yet"

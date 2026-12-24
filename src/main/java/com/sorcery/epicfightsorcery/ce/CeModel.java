@@ -18,7 +18,7 @@ package com.sorcery.epicfightsorcery.ce;
 public final class CeModel {
     private CeModel() {}
 
-    /** What one tick of holding the Charge key leaves behind. */
+    /** What a charge leaves behind: the Focus and the pool after it. */
     public record Charge(float focus, float cursedEnergy) {}
 
     // =====================================================================
@@ -167,40 +167,54 @@ public final class CeModel {
     // =====================================================================
 
     /**
-     * One tick of holding the Charge key: cursed energy moves from the pool into the Focus.
+     * Moves cursed energy from the pool into the Focus until the Focus stands at {@code level}, at
+     * the normal price: a whole Focus costs {@link CeTuning#ceCostOfFullFocus}, a part of it that
+     * part of the price. A pool that cannot pay for all of it pays for what it can. A Focus that is
+     * as high already stays, and nothing is paid.
      * <p>
-     * The Focus grows by the charge speed (faster in combat), but never past full and never by
-     * more than the pool can pay for. A whole Focus costs {@link CeTuning#ceCostOfFullFocus},
-     * a part of it costs that part of the price.
+     * The one place with the price of the Focus. The Charge key goes through here a small step at a
+     * time ({@link #chargeTick}), a parry all at once ({@code FocusCharge.fillFromPool}).
      *
-     * @return the Focus and the pool after the tick; both unchanged when nothing could be charged
+     * @param level the level to reach, 0 to 1
+     * @return the Focus and the pool afterwards; both unchanged when nothing could be filled
      */
-    public static Charge chargeTick(float focus, float cursedEnergy, boolean inCombat, CeTuning tuning) {
-        float speed = inCombat ? tuning.chargePerSecondInCombat() : tuning.chargePerSecondOutOfCombat();
-        float step = Math.min(perTick(speed), 1.0F - focus);
-        if (!(step > 0.0F)) {
+    public static Charge fillTo(float focus, float cursedEnergy, float level, CeTuning tuning) {
+        float goal = clamp01(level);
+        // "!(goal > focus)" is also true for a NaN Focus, which is left as it is.
+        if (!(goal > focus)) {
             return new Charge(focus, cursedEnergy);
         }
         float fullPrice = tuning.ceCostOfFullFocus();
         if (!(fullPrice > 0.0F)) {
             // A price of zero: charging is free.
-            return new Charge(focus + step, cursedEnergy);
+            return new Charge(goal, cursedEnergy);
         }
-        float price = step * fullPrice;
+        float price = (goal - focus) * fullPrice;
         if (price >= cursedEnergy) {
-            // The pool cannot pay for the whole step: it pays for what it can and ends at
-            // exactly zero. Subtracting instead could leave a tiny rounding remainder.
+            // The pool cannot pay for all of it: it pays for what it can and ends at exactly
+            // zero. Subtracting instead could leave a tiny rounding remainder.
             float affordable = Math.max(0.0F, cursedEnergy) / fullPrice;
-            return new Charge(focus + affordable, 0.0F);
+            return new Charge(Math.min(goal, focus + affordable), 0.0F);
         }
-        return new Charge(focus + step, cursedEnergy - price);
+        return new Charge(goal, cursedEnergy - price);
+    }
+
+    /**
+     * One tick of holding the Charge key: the Focus grows by the charge speed (faster in combat),
+     * but never past full and never by more than the pool can pay for ({@link #fillTo}).
+     *
+     * @return the Focus and the pool after the tick; both unchanged when nothing could be charged
+     */
+    public static Charge chargeTick(float focus, float cursedEnergy, boolean inCombat, CeTuning tuning) {
+        float speed = inCombat ? tuning.chargePerSecondInCombat() : tuning.chargePerSecondOutOfCombat();
+        return fillTo(focus, cursedEnergy, focus + perTick(speed), tuning);
     }
 
     /**
      * The charge of the stance a Sorcerer takes on entering battle mode: the Focus is raised to
      * {@code level} if it holds less, and left alone if it holds as much or more.
      * <p>
-     * It takes nothing from the pool. Its price is the time the Sorcerer has to stand still
+     * It takes nothing from the pool, unlike {@link #fillTo}. Its price is the time the Sorcerer has to stand still
      * before it is given ({@link StanceWindup}). Because the Focus is raised to a level and
      * not by an amount, taking the stance again and again never stacks.
      *

@@ -12,6 +12,9 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.feat.FeatEarnedPayload;
 import com.sorcery.epicfightsorcery.fightlog.FightLogPayload;
+import com.sorcery.epicfightsorcery.fx.FxMoment;
+import com.sorcery.epicfightsorcery.fx.FxShape;
+import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
 import com.sorcery.epicfightsorcery.special.ChasePayload;
 import com.sorcery.epicfightsorcery.special.LeapChoice;
@@ -59,11 +62,14 @@ class PayloadsTest {
         new Sent<>(new CombatStatePayload(true), CombatStatePayload.STREAM_CODEC),
         new Sent<>(new StancePosePayload(12, true), StancePosePayload.STREAM_CODEC),
         new Sent<>(new HitStopPayload(HitStopPayload.NOBODY, 34, 150), HitStopPayload.STREAM_CODEC),
-        new Sent<>(new ChasePayload(Optional.empty()), ChasePayload.STREAM_CODEC),
-        new Sent<>(new ChasePayload(Optional.of(new LeapChoice(SpecialMove.CHASE_FORWARD, true, Optional.empty()))),
+        new Sent<>(new ChasePayload(Optional.empty(), Optional.empty()), ChasePayload.STREAM_CODEC),
+        new Sent<>(new ChasePayload(Optional.of(new LeapChoice(SpecialMove.CHASE_FORWARD, true, Optional.empty())), Optional.empty()),
             ChasePayload.STREAM_CODEC),
-        new Sent<>(new ChasePayload(Optional.of(new LeapChoice(SpecialMove.CHASE_UP, false, Optional.of(SpecialMove.CHASE_ROUND)))),
-            ChasePayload.STREAM_CODEC),
+        new Sent<>(new ChasePayload(Optional.of(new LeapChoice(SpecialMove.CHASE_UP, false, Optional.of(SpecialMove.CHASE_ROUND))),
+            Optional.of("epicfight:biped/skill/a_parry")), ChasePayload.STREAM_CODEC),
+        new Sent<>(new SpecialFxPayload(FxMoment.FOCUS_FILLED, FxShape.NONE, 7,
+            Optional.of(ResourceLocation.fromNamespaceAndPath("epicfight", "biped/skill/a_parry")), 2, List.of(21, 22), 1.5, 2.5, 3.5,
+            0.1F, 0.2F, 0.3F, 4.0F, 5.0F, 6.0F, 0.7F, 8, 9_000_000_000L, -10), SpecialFxPayload.STREAM_CODEC),
         new Sent<>(new TestPanelPayload(new TestPanel.Builder().section("Focus").row("Focus", "85%").build()),
             TestPanelPayload.STREAM_CODEC),
         new Sent<>(new FightLogPayload("Zombie hit you: 3.0"), FightLogPayload.STREAM_CODEC),

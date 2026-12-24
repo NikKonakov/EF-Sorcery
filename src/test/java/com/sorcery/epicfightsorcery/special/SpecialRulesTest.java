@@ -4,11 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sorcery.epicfightsorcery.config.BalanceProfile;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
+import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -81,12 +85,49 @@ class SpecialRulesTest {
 
     @Test
     void onlyFromRhythmOnASpecialFlowsOutOfAPunch() {
-        assertFalse(SpecialRules.mayFollow(StyleStep.LAG, true));
-        assertFalse(SpecialRules.mayFollow(StyleStep.ECHO, true));
-        assertTrue(SpecialRules.mayFollow(StyleStep.RHYTHM, true));
-        assertTrue(SpecialRules.mayFollow(StyleStep.MASTERY, true));
+        assertFalse(SpecialRules.mayFollow(StyleStep.LAG, true, false));
+        assertFalse(SpecialRules.mayFollow(StyleStep.ECHO, true, false));
+        assertTrue(SpecialRules.mayFollow(StyleStep.RHYTHM, true, false));
+        assertTrue(SpecialRules.mayFollow(StyleStep.MASTERY, true, false));
         // With no punch before it, every step may.
-        assertTrue(SpecialRules.mayFollow(StyleStep.LAG, false));
+        assertTrue(SpecialRules.mayFollow(StyleStep.LAG, false, false));
+    }
+
+    @Test
+    void outOfAParryASpecialFlowsAtEveryStep() {
+        for (StyleStep step : StyleStep.values()) {
+            assertTrue(SpecialRules.mayFollow(step, true, true), step.id());
+        }
+    }
+
+    /** The steps of the config's defaults: one, two, three and four impacts in a full Focus, Lag from 90%. */
+    private static final DivergentFistRules.Tuning TUNING = new DivergentFistRules.Tuning(
+        BalanceProfile.BALANCED.defaults(), 1.0F, 0.8F, new StyleLadderRules.Tuning(1, 2, 3, 4, 0.9F, 5, 6, 3.0F, 1, 60));
+
+    /** {@code special.chargedFrom} of the config's defaults. */
+    private static final float HALF = 0.5F;
+
+    @Test
+    void aChargedSpecialNeedsAnAlmostFullFocusAtLagAndHalfOfItLater() {
+        assertFalse(SpecialRules.enough(StyleStep.LAG, 0.89F, HALF, TUNING));
+        assertTrue(SpecialRules.enough(StyleStep.LAG, 0.9F, HALF, TUNING));
+        for (StyleStep step : List.of(StyleStep.ECHO, StyleStep.RHYTHM, StyleStep.MASTERY)) {
+            assertFalse(SpecialRules.enough(step, 0.49F, HALF, TUNING), step.id());
+            assertTrue(SpecialRules.enough(step, 0.5F, HALF, TUNING), step.id());
+        }
+        assertFalse(SpecialRules.enough(StyleStep.MASTERY, Float.NaN, HALF, TUNING));
+    }
+
+    /** Whatever fills the Focus for a special fills it far enough, and no further than the step asks for. */
+    @Test
+    void theLevelToFillToIsAlwaysEnough() {
+        assertEquals(1.0F, SpecialRules.chargedLevel(StyleStep.LAG, HALF, TUNING));
+        for (StyleStep step : List.of(StyleStep.ECHO, StyleStep.RHYTHM, StyleStep.MASTERY)) {
+            assertEquals(0.5F, SpecialRules.chargedLevel(step, HALF, TUNING), step.id());
+        }
+        for (StyleStep step : StyleStep.values()) {
+            assertTrue(SpecialRules.enough(step, SpecialRules.chargedLevel(step, HALF, TUNING), HALF, TUNING), step.id());
+        }
     }
 
     @Test

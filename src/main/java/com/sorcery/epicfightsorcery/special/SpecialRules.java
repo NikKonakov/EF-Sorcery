@@ -2,6 +2,8 @@ package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
+import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.Optional;
 
 /**
@@ -103,15 +105,40 @@ public final class SpecialRules {
      * little before the next punch could start. Before Rhythm the punch has to be played out:
      * the pause the build plan asks for (block 3).
      * <p>
-     * Known gap, Dec 23: the short recoil of a block or a parry is an action clip too, and it
-     * plays longer than it locks punches. So before Rhythm a special cannot follow a parry until
-     * the whole recoil is over (a punch can, sooner), and from Rhythm on it can start inside the
-     * recoil's lock (a punch cannot). Roadmap question 125, plan row 3.5.
+     * A parry opens the way at every step, until its recoil is over (the author's pick of Dec 24):
+     * the special takes the place of the rest of the recoil. An ordinary block opens nothing, so
+     * before Rhythm its recoil has to be played out, although a punch can come sooner.
      *
-     * @param inAction the player's clip is a punch, a dodge or another action that still plays
+     * @param inAction   the player's clip is a punch, a dodge, the recoil of a block or another action that still plays
+     * @param afterParry that clip is the recoil of a parry
      */
-    public static boolean mayFollow(StyleStep step, boolean inAction) {
-        return !inAction || step.isAtLeast(StyleStep.RHYTHM);
+    public static boolean mayFollow(StyleStep step, boolean inAction, boolean afterParry) {
+        return !inAction || afterParry || step.isAtLeast(StyleStep.RHYTHM);
+    }
+
+    // =====================================================================
+    // Is there enough in the Focus for a charged special?
+    // =====================================================================
+
+    /**
+     * Does the Focus hold enough for the charged form of a special? At least {@code chargedFrom}, and
+     * never less than a punch needs at the same step: at Lag that is an almost full Focus. The game
+     * asks through {@link SpecialMoves#enough}.
+     *
+     * @param focus       0 to 1
+     * @param chargedFrom {@code special.chargedFrom} of the config, 0 to 1
+     */
+    static boolean enough(StyleStep step, float focus, float chargedFrom, DivergentFistRules.Tuning tuning) {
+        return focus + DivergentFistRules.ROUNDING >= Math.max(chargedFrom, DivergentFistRules.focusNeeded(step, tuning));
+    }
+
+    /**
+     * How far something that charges the Focus for a special fills it: the whole price of the step,
+     * so full at Lag, and at least {@code chargedFrom}. At Lag it is more than {@link #enough} asks
+     * for, because a Focus that has leaked a little still fires there and then gives a smaller blow.
+     */
+    static float chargedLevel(StyleStep step, float chargedFrom, DivergentFistRules.Tuning tuning) {
+        return Math.max(chargedFrom, StyleLadderRules.share(step, tuning.ladder()));
     }
 
     /**
