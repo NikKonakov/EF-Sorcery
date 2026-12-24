@@ -59,6 +59,11 @@ ALLOWED_CLIENT_USES = {
         "yesman.epicfight.client.events.engine.ControlEngine",
         "com.sorcery.epicfightsorcery.client.GuardPress",
     },
+    # Overrides Skill.getSkillTexture(), which Epic Fight calls only on a client; its body asks
+    # client/SpecialSlotIcon and nothing else.
+    "com/sorcery/epicfightsorcery/special/StyleSpecialSkill.java": {
+        "com.sorcery.epicfightsorcery.client.SpecialSlotIcon",
+    },
 }
 
 

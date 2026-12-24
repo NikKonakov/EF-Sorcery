@@ -197,6 +197,14 @@ public final class SorceryAttachments {
         REGISTRY.register("client_chase_next", () -> AttachmentType.builder(() -> Optional.<SpecialMove>empty()).build());
 
     /**
+     * {@code epicfight_sorcery:client_sprint_ticks}: on a client, for how many ticks its own player
+     * has been sprinting ({@code special/SpecialMoves}). Epic Fight keeps this count on the server
+     * only. Unsaved; a new player entity starts at 0.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> CLIENT_SPRINT_TICKS =
+        REGISTRY.register("client_sprint_ticks", () -> AttachmentType.builder(() -> 0).build());
+
+    /**
      * {@code epicfight_sorcery:debug_mode}: on the server, whether debug mode is on for this
      * player ({@code /sorcery debug on} and {@code off}). Use
      * {@link com.sorcery.epicfightsorcery.testui.TestUi} to read and set it: a player who never

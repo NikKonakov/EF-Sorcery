@@ -98,6 +98,11 @@ public final class SpecialMoves {
         return leap.isPresent() ? leap : styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation));
     }
 
+    /** The special whose icon the slot shows ({@link SpecialRules#shown}); empty for a Human and with a weapon in hand. */
+    public static Optional<SpecialMove> moveShown(PlayerPatch<?> patch) {
+        return styleInHand(patch).flatMap(style -> SpecialRules.shown(style, moveNow(patch)));
+    }
+
     /** True when the punch, dodge or other clip the player is in lets a special follow. */
     public static boolean mayFollow(PlayerPatch<?> patch) {
         return Chasing.next(patch).isPresent() || SpecialRules.mayFollow(SorceryPlayers.view(patch.getOriginal()).styleStep(), patch.getEntityState().inaction());
@@ -110,7 +115,17 @@ public final class SpecialMoves {
             && (player.onGround() || !player.isInWater());
         boolean floorNear = player.onGround()
             || !player.level().noCollision(player, player.getBoundingBox().move(0.0, -SpecialRules.AIR_FROM_BLOCKS, 0.0));
-        return SpecialRules.situation(canAct, floorNear, player.isSprinting() ? patch.getSprintTickCount() : 0);
+        return SpecialRules.situation(canAct, floorNear, player.isSprinting() ? sprintTicks(patch) : 0);
+    }
+
+    /**
+     * For how many ticks the player has been sprinting. Epic Fight counts them on the server only:
+     * on a client its count is always 0, so the player's own client keeps one itself. That one does
+     * not begin anew when a special starts, which nobody sees: the move plays longer than
+     * {@link SpecialRules#SPRINT_TICKS}.
+     */
+    private static int sprintTicks(PlayerPatch<?> patch) {
+        return patch.isLogicalClient() ? patch.getOriginal().getData(SorceryAttachments.CLIENT_SPRINT_TICKS) : patch.getSprintTickCount();
     }
 
     // =====================================================================
@@ -155,6 +170,12 @@ public final class SpecialMoves {
     }
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (event.getEntity().isLocalPlayer()) {
+            Player player = event.getEntity();
+            player.setData(SorceryAttachments.CLIENT_SPRINT_TICKS,
+                player.isSprinting() ? player.getData(SorceryAttachments.CLIENT_SPRINT_TICKS) + 1 : 0);
+            return;
+        }
         if (event.getEntity() instanceof ServerPlayer player
                 && (castOf(player).part != SpecialCast.Part.OVER || Chasing.of(player).next() != null)) {
             ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);

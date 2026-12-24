@@ -53,6 +53,22 @@ class SpecialRulesTest {
     }
 
     @Test
+    void theSlotShowsWhatTheKeyGivesAndGrayTheMoveFromStanding() {
+        for (FightingStyle style : FightingStyle.values()) {
+            Optional<SpecialMove> standing = SpecialRules.pick(style, Situation.STANDING);
+            for (Situation situation : Situation.values()) {
+                Optional<SpecialMove> now = SpecialRules.pick(style, situation);
+                assertEquals(now.isPresent() ? now : standing, SpecialRules.shown(style, now), style + " " + situation);
+            }
+        }
+        // Mahito's leap after a hit goes before what he is doing, on the ground and in the air.
+        for (ChaseRules.Opening landed : ChaseRules.Opening.values()) {
+            SpecialMove leap = ChaseRules.pick(landed, null);
+            assertEquals(Optional.of(leap), SpecialRules.shown(FightingStyle.FOLDING, Optional.of(leap)));
+        }
+    }
+
+    @Test
     void aShortDoubleTapIsNotARun() {
         assertEquals(Situation.STANDING, SpecialRules.situation(true, true, 0));
         assertEquals(Situation.STANDING, SpecialRules.situation(true, true, SpecialRules.SPRINT_TICKS - 1));

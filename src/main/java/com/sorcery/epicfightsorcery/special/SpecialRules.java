@@ -62,6 +62,17 @@ public final class SpecialRules {
         return Optional.ofNullable(move);
     }
 
+    /**
+     * The move whose icon the slot shows: the one the key gives now. While it gives none (in water,
+     * in the air for most styles) it is the one from standing, which the slot then draws gray, so
+     * that a player still sees whose style he has.
+     *
+     * @param now the move the key gives now, Mahito's leap after a hit included
+     */
+    public static Optional<SpecialMove> shown(FightingStyle style, Optional<SpecialMove> now) {
+        return now.isPresent() ? now : pick(style, Situation.STANDING);
+    }
+
     /** True for a style that has specials at all. */
     public static boolean hasSpecials(FightingStyle style) {
         return pick(style, Situation.STANDING).isPresent();

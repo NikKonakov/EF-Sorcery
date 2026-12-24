@@ -1,6 +1,8 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.client.SpecialSlotIcon;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import yesman.epicfight.skill.SkillCategories;
 import yesman.epicfight.skill.SkillContainer;
 import yesman.epicfight.skill.weaponinnate.WeaponInnateSkill;
@@ -44,6 +46,15 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
     @Override
     public boolean checkExecuteCondition(SkillContainer container) {
         return SpecialMoves.moveNow(container.getExecutor()).isPresent();
+    }
+
+    /**
+     * The icon of the move the key gives now. Epic Fight calls this only on a client, in every frame,
+     * and draws the picture gray while {@link #checkExecuteCondition} says no.
+     */
+    @Override
+    public ResourceLocation getSkillTexture() {
+        return SpecialSlotIcon.now().orElseGet(super::getSkillTexture);
     }
 
     /** Epic Fight allows no skill in the air; the elbow drop and Mahito's leap down are two. {@link SpecialRules#situation} has the rest. */
