@@ -182,10 +182,11 @@ The defaults, in seconds. They come from the proposal the author took as a start
 - **Two moves have an ending of their own for a miss:** Guard Crash (he stumbles on) and the leap forward (he flies past). The others stand in the pose of the blow. A clip of their own for a miss would help Final Blow, the slide, the dropkick, the elbow drop and the leaps up and down.
 - **Thin wind-ups:** Guard Crash and the slide are drawn with 0.1 s before the attack, the dropkick with 0.2 s. Stretched to nearly a second they look held rather than loaded. They need a drawn wind-up.
 - **Distance** is a multiple of the sprint hit (`dashTimes`), measured up to the end of the attack with nobody in the way.
-- **A block:** `special.<blow>.blockDamage` multiplies Epic Fight's "impact", which is the price of a block; it also wears down an enemy's stun shield faster. `special.<blow>.breaksBlock` sends the blow through a raised guard, and through a parry too.
+- **A block:** `special.<blow>.blockDamage` multiplies Epic Fight's "impact", which is the price of a block; it also wears down an enemy's stun shield faster. `special.<blow>.breaksBlock` sends the blow through a raised guard, a parry and a plain shield.
+- **The short block** of Return Blow and Guard Crash is up while the forearms are shut in the clip. With the longer wind-up Guard Crash raises them about 0.4 s after the press and keeps them up through the attack.
 - **Who knows what:** only the server sees whether a blow has hit, was blocked or missed. It tells every client that shows the player (`special/OutcomePayload`), because the endlag depends on it.
 
-**The hit out of a sprint** runs on the same clock, for all four styles: 3 blocks up to the contact (`style.sprint.sprintBlocks`; drawn were 1.3 to 2.4), 0.45 s of wind-up (`windUpSeconds`, drawn 0.22 to 0.28), and after the contact 0.45 s until the next hit, a special or a step (`nextHitSeconds`). Then comes the pause. He stops at the first enemy in the way. So it closes the distance and opens no series at once.
+**The hit out of a sprint** runs on the same clock, for all four styles: 3 blocks by the end of the blow (`style.sprint.sprintBlocks`; drawn were 1.3 to 2.4), 0.45 s of wind-up (`windUpSeconds`, drawn 0.22 to 0.28), and after the contact 0.45 s until the next hit, a special or a step (`nextHitSeconds`). Then comes the pause. He stops at the first enemy in the way. So it closes the distance and opens no series at once.
 
 ### The pause after a blow
 

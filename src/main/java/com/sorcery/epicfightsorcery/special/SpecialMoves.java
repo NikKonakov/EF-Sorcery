@@ -262,7 +262,7 @@ public final class SpecialMoves {
             FightLog.note(player, "Guard Crash met nobody.");
         } else if (cast.part == SpecialCast.Part.MOVE && !cast.touched && SorcerySpecials.fliesPast(cast.move, time)) {
             cast.part = SpecialCast.Part.OVER;
-            patch.playAnimationInstantly(SorcerySpecials.CHASE_MISS);
+            patch.playAnimationInstantly(SorcerySpecials.missOf(cast.move));
             Chasing.leapMissed(player);
         }
         tellOutcome(player, outcome);

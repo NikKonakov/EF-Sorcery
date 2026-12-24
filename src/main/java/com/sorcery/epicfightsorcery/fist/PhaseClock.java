@@ -32,15 +32,48 @@ package com.sorcery.epicfightsorcery.fist;
 public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, float pause) {
 
     /**
+     * How a fighter gets into a clip. Epic Fight blends his body into its first picture. That takes whole ticks, and
+     * what is left of the last one is taken off the clip, so with a blend of 0.06 seconds the clip begins 0.10
+     * seconds after the press, and at 0.04. In a wind-up stretched to eight times its length that would be a
+     * third of a second.
+     *
+     * @param blend seconds of the blend, as registered; 0 = he is in the clip at once
+     * @param skips seconds left out at the beginning of the clip
+     */
+    public record Start(float blend, float skips) {
+        /** For a clip that goes on where another one stopped. */
+        public static final Start AT_ONCE = new Start(0.0F, 0.0F);
+
+        public Start blendedIn(float seconds) {
+            return new Start(seconds, skips);
+        }
+
+        public Start skipping(float seconds) {
+            return new Start(blend, seconds);
+        }
+
+        /** Real seconds until the clip begins. */
+        float lasts() {
+            return (float) Math.ceil(blend / TICK - 0.001F) * TICK;
+        }
+
+        /** The first moment of the clip that is played. */
+        float enters() {
+            return skips + lasts() - blend;
+        }
+    }
+
+    /**
      * Moments of one clip, in seconds on its own timeline.
      *
+     * @param start   how he gets into it
      * @param loads   the last picture that may be shown slowly: he still has the floor under his feet
      * @param strikes the attack begins
      * @param closes  the (last) hit window closes
      * @param stands  the struck pose: on his feet, or sitting or lying where the clip lays him
      * @param next    the way back is over
      */
-    public record Moments(float loads, float strikes, float closes, float stands, float next) {
+    public record Moments(Start start, float loads, float strikes, float closes, float stands, float next) {
         public Moments {
             // Later than the attack's end, because the clip is asked at that end what he may do in the endlag.
             if (!(0.0F <= loads && loads <= strikes && strikes <= closes && closes < stands && stands <= next)) {
@@ -66,8 +99,9 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
     public static final float SHORTEST_POSE = 0.5F;
     /** The way back is never shown faster than this. */
     private static final float FASTEST_WAY_BACK = 2.0F;
+    private static final float TICK = 0.05F;
     /** No phase takes no time at all, or a clip would jump. */
-    private static final float SHORTEST = 0.05F;
+    private static final float SHORTEST = TICK;
 
     // =====================================================================
     // Until he stands
@@ -76,12 +110,13 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
     /** How many seconds of the clip pass in one real second at this moment. */
     private float speedAt(float clipTime) {
         if (clipTime < drawn.strikes) {
+            float enters = drawn.start.enters();
             float release = drawn.strikes - drawn.loads;
-            float windUp = Math.max(SHORTEST, wanted.windUp);
-            if (windUp <= drawn.strikes || !(drawn.loads > 0.0F)) {
-                return drawn.strikes / windUp;
+            float windUp = Math.max(SHORTEST, wanted.windUp - drawn.start.lasts());
+            if (windUp <= drawn.strikes - enters || !(drawn.loads > enters)) {
+                return Math.max(TICK, drawn.strikes - enters) / windUp;
             }
-            return clipTime < drawn.loads ? drawn.loads / (windUp - release) : 1.0F;
+            return clipTime < drawn.loads ? (drawn.loads - enters) / (windUp - release) : 1.0F;
         }
         if (clipTime < drawn.closes) {
             return (drawn.closes - drawn.strikes) / Math.max(SHORTEST, wanted.attack);
@@ -145,7 +180,8 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
 
     /** Seconds he stands in the struck pose. */
     public float standSeconds() {
-        return Math.min(BlowPauseRules.LONGEST, heldFor() + (hasHit() ? Math.max(0.0F, pause) : 0.0F));
+        float stands = heldFor() + (hasHit() ? Math.max(0.0F, pause) : 0.0F);
+        return Math.min(BlowPauseRules.LONGEST, Math.max(SHORTEST_POSE, stands));
     }
 
     /**

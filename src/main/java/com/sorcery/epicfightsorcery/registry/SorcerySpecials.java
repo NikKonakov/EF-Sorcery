@@ -76,8 +76,10 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> CHASE_FORWARD;
     public static AnimationAccessor<SpecialAnimation> CHASE_UP;
     public static AnimationAccessor<SpecialAnimation> CHASE_DOWN;
-    /** The end of a leap forward when the kick met nobody: he flies past and stands open. */
+    /** The end of the slow first leap when the kick met nobody: he flies past and stands open. */
     public static AnimationAccessor<MissAnimation> CHASE_MISS;
+    /** The same drawing after a leap forward out of a hit, whose endlag is a setting of its own. */
+    public static AnimationAccessor<MissAnimation> CHASE_FORWARD_MISS;
     /** Epic Fight's knockdown, but a push still moves whoever falls: see {@link #thrown}. */
     public static AnimationAccessor<KnockdownAnimation> THROWN;
     /** Epic Fight's long stagger, but only a push moves whoever staggers: see {@link #staggered}. */
@@ -117,9 +119,11 @@ public final class SorcerySpecials {
     private static final String THROWN_ID = "biped/skill/thrown_down";
     private static final String STAGGERED_ID = "biped/skill/staggered";
     private static final String STANDS_UP_ID = "biped/skill/slammed_stands_up";
-    // And one file of ours that two clips play.
+    // And two files of ours that two clips play each.
     private static final String CHASE_START_FILE = "biped/skill/chase_b_forward_start";
     private static final String CHASE_RUN_ID = "biped/skill/chase_b_forward_run";
+    private static final String CHASE_MISS_FILE = "biped/skill/chase_b_forward_miss";
+    private static final String CHASE_FORWARD_MISS_ID = "biped/skill/chase_b_forward_leap_miss";
 
     /** The same foot as in {@code SorceryStyleHits}: a leg's joint is the knee, the foot is 0.39 blocks further down. */
     private static final Collider FOOT = new MultiOBBCollider(3, 0.4D, 0.4D, 0.4D, 0.0D, 0.3D, 0.0D);
@@ -142,7 +146,7 @@ public final class SorcerySpecials {
     }
 
     /**
-     * Has the kick of the leap forward gone through empty air by now, so that {@link #CHASE_MISS} takes
+     * Has the kick of the leap forward gone through empty air by now, so that {@link #missOf} takes
      * over? The other two leaps have no clip for a miss.
      *
      * @param time seconds in the move's clip
@@ -150,6 +154,11 @@ public final class SorcerySpecials {
     public static boolean fliesPast(SpecialMove move, float time) {
         return move == SpecialMove.CHASE_FORWARD && time >= FORWARD_KICKED - 0.001F
             || move == SpecialMove.CHASE_START && time >= START_KICKED - 0.001F;
+    }
+
+    /** What takes over from a leap forward that hit nobody. */
+    public static AnimationAccessor<MissAnimation> missOf(SpecialMove move) {
+        return move == SpecialMove.CHASE_FORWARD ? CHASE_FORWARD_MISS : CHASE_MISS;
     }
 
     /** Called once, after every other clip of the mod, so that none of their ids moves. */
@@ -237,9 +246,7 @@ public final class SorcerySpecials {
             leap(clip, SpecialHit.CHASE_DOWN, SpecialTiming.of(SpecialPhases.CHASE_LEAP, 0.100F, 0.300F, 0.450F, 0.600F, 0.700F), 0.10F, 0.333F,
                 SpecialPaths.fittedTo(0.383F, 0.95F, SorceryConfig::chaseCatchUp)));
         // Begins in the picture the kick ends with, a third of a block up; the game's gravity brings him down.
-        CHASE_MISS = builder.nextAccessor("biped/skill/chase_b_forward_miss", clip ->
-            new MissAnimation(clip, SpecialPhases.CHASE_START, 0.350F, 0.800F)
-                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
+        CHASE_MISS = builder.nextAccessor("biped/skill/chase_b_forward_miss", clip -> fliesPast(clip, SpecialPhases.CHASE_START));
 
         // --- Whoever is hit ---
         STAGGERED = builder.nextAccessor(STAGGERED_ID, clip -> staggered(clip));
@@ -256,11 +263,19 @@ public final class SorcerySpecials {
                 SpecialPaths.dashesUpTo(dash(SpecialPhases.CHASE_START, START_KICKED), 0.760F, 1.05F, false));
             return leap.setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_START_FILE);
         });
+        CHASE_FORWARD_MISS = builder.nextAccessor(CHASE_FORWARD_MISS_ID, clip ->
+            fliesPast(clip, SpecialPhases.CHASE_LEAP).setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_MISS_FILE));
     }
 
     /** How far a move out of a run carries him by the end of its attack. */
     private static Dash dash(SpecialPhases phases, float closes) {
         return new Dash(closes, () -> SorceryConfig.specialDashBlocks(phases));
+    }
+
+    private static MissAnimation fliesPast(AnimationAccessor<MissAnimation> clip, SpecialPhases phases) {
+        MissAnimation past = new MissAnimation(clip, phases, 0.350F, 0.800F);
+        past.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        return past;
     }
 
     /** The leap that opens the chase, from standing and out of a run. */
@@ -371,7 +386,7 @@ public final class SorcerySpecials {
     private static SpecialAnimation elbowDrop(AnimationAccessor<SpecialAnimation> clip) {
         float waitsAt = 0.450F;
         float floor = 0.630F;
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.ELBOW_DROP, waitsAt, 0.620F, 0.720F, 0.740F, 0.900F).down();
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.ELBOW_DROP, waitsAt, 0.620F, 0.720F, 0.740F, 0.900F).down().skipping(ELBOW_SKIPS);
         SpecialAnimation drop = new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.ELBOW_DROP), Lifting::strikeWithElbow,
             SpecialPaths.waitsForTheFloor(waitsAt, floor), strike(timing, 0.0F, 0.0F, floor, fist(body().elbowL)));
         drop.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD);

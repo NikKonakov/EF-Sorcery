@@ -215,18 +215,19 @@ public final class SpecialPaths {
      * meets the floor at the clip's own moment, after a hop and after a fall of twenty blocks.
      * The server and every client work it out for themselves from the same fall.
      *
+     * For {@code fist/PhasedClip}, which asks it only while the clip itself plays.
+     *
      * @param holdAt  seconds in the clip where the pose waits
      * @param landing seconds in the clip where the floor is met
      */
     public static PlaybackSpeedModifier waitsForTheFloor(float holdAt, float landing) {
         return (self, patch, speed, prevElapsedTime, elapsedTime) -> {
-            // While Epic Fight works out the blend into the clip it calls this with time 0 and
-            // must not hear "stand still". Past the waiting picture the clip just plays.
-            if (self.isLinkAnimation() || prevElapsedTime + TICK <= holdAt || prevElapsedTime > holdAt + 0.001F) {
-                return 1.0F;
+            // Up to the waiting picture and past it the clip just plays.
+            if (prevElapsedTime + TICK * speed <= holdAt || prevElapsedTime > holdAt + 0.001F) {
+                return speed;
             }
             if (floorIsNear(patch.getOriginal(), landing - holdAt)) {
-                return 1.0F;
+                return speed;
             }
             // The rest of the way to the waiting picture, and nothing once it is reached.
             return Math.max(0.0F, (holdAt - prevElapsedTime) / TICK);

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Moments;
+import com.sorcery.epicfightsorcery.fist.PhaseClock.Start;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -26,13 +27,18 @@ class PhaseClockTest {
         }
     }
 
+    /** The two blends of {@code registry/SorcerySpecials}. */
+    private static final Start BLENDS = Start.AT_ONCE.blendedIn(0.08F);
+    private static final Start RUNS = Start.AT_ONCE.blendedIn(0.06F);
+
     /** One clip of each kind the mod has. */
     private static final List<Clip> CLIPS = List.of(
-        new Clip("a long wind-up on the spot", new Moments(0.900F, 0.950F, 1.100F, 1.117F, 1.760F), 2.02F),
-        new Clip("a dash with hardly any drawn wind-up", new Moments(0.100F, 0.100F, 0.533F, 0.650F, 0.800F), 0.93F),
-        new Clip("a kick after which he slides on for a while", new Moments(0.200F, 0.200F, 0.560F, 0.900F, 1.200F), 1.70F),
-        new Clip("a kick that goes on in the middle of a move", new Moments(0.0F, 0.0F, 0.490F, 0.800F, 0.950F), 1.20F),
-        new Clip("the ending after a miss", new Moments(0.0F, 0.0F, 0.0F, 0.350F, 0.800F), 0.90F));
+        new Clip("a long wind-up on the spot", new Moments(BLENDS, 0.900F, 0.950F, 1.100F, 1.117F, 1.760F), 2.02F),
+        new Clip("a dash with hardly any drawn wind-up", new Moments(RUNS, 0.100F, 0.100F, 0.533F, 0.650F, 0.800F), 0.93F),
+        new Clip("a kick after which he slides on for a while", new Moments(RUNS, 0.200F, 0.200F, 0.560F, 0.900F, 1.200F), 1.70F),
+        new Clip("a drop that begins later", new Moments(BLENDS.skipping(0.120F), 0.450F, 0.620F, 0.720F, 0.740F, 0.900F), 1.55F),
+        new Clip("a kick that goes on in the middle of a move", new Moments(Start.AT_ONCE, 0.0F, 0.0F, 0.490F, 0.800F, 0.950F), 1.20F),
+        new Clip("the ending after a miss", new Moments(Start.AT_ONCE, 0.0F, 0.0F, 0.0F, 0.350F, 0.800F), 0.90F));
 
     private static final Lengths PROPOSED = new Lengths(0.80F, 0.50F, 0.40F, 0.60F, 1.10F);
 
@@ -42,13 +48,14 @@ class PhaseClockTest {
     private static Seen play(Clip clip, Lengths wanted, BlowOutcome outcome) {
         PhaseClock clock = new PhaseClock(clip.drawn, wanted, outcome, PAUSE);
         Moments drawn = clip.drawn;
-        int windUp = 0;
+        // The ticks of the blend, before the clip itself begins.
+        int windUp = Math.round(drawn.start().lasts() / TICK);
         int attack = 0;
         int stood = 0;
         int endlag = 0;
         int stoodFree = 0;
         int ticks = 0;
-        for (float time = 0.0F; time < clip.length && ticks < 400; ticks++) {
+        for (float time = drawn.start().enters(); time < clip.length && ticks < 400; ticks++) {
             float speed = clock.speed(time, TICK);
             assertTrue(speed > 0.0F, clip.name + " stops at " + time);
             BlowPauseRules pose = clock.pose(clip.length);
@@ -78,6 +85,26 @@ class PhaseClockTest {
                 assertEquals(seconds, seen.windUp, TWO_TICKS, clip.name + ": wind-up");
                 assertEquals(seconds, seen.attack, TWO_TICKS, clip.name + ": attack");
             }
+        }
+    }
+
+    /** Epic Fight's blend: whole ticks, and what is too much of the last one is missing from the clip. */
+    @Test
+    void theBlendIsPartOfTheWindUp() {
+        assertEquals(0.10F, RUNS.lasts(), 0.0001F);
+        assertEquals(0.04F, RUNS.enters(), 0.0001F);
+        assertEquals(0.10F, BLENDS.lasts(), 0.0001F);
+        assertEquals(0.14F, BLENDS.skipping(0.120F).enters(), 0.0001F);
+        // The leaps blend for exactly two ticks.
+        assertEquals(0.10F, Start.AT_ONCE.blendedIn(0.10F).lasts(), 0.0001F);
+        assertEquals(0.0F, Start.AT_ONCE.enters(), 0.0F);
+    }
+
+    /** Whatever the setting of the pause: he is seen. */
+    @Test
+    void withoutAPauseHeStillStandsAfterAHit() {
+        for (Clip clip : CLIPS) {
+            assertTrue(new PhaseClock(clip.drawn, PROPOSED, BlowOutcome.HIT, 0.0F).standSeconds() >= PhaseClock.SHORTEST_POSE, clip.name);
         }
     }
 
@@ -141,7 +168,7 @@ class PhaseClockTest {
 
     @Test
     void numbersInTheWrongOrderAreRefused() {
-        assertThrows(IllegalArgumentException.class, () -> new Moments(0.2F, 0.1F, 0.3F, 0.4F, 0.5F));
-        assertThrows(IllegalArgumentException.class, () -> new Moments(0.1F, 0.2F, 0.4F, 0.4F, 0.5F));
+        assertThrows(IllegalArgumentException.class, () -> new Moments(BLENDS, 0.2F, 0.1F, 0.3F, 0.4F, 0.5F));
+        assertThrows(IllegalArgumentException.class, () -> new Moments(BLENDS, 0.1F, 0.2F, 0.4F, 0.4F, 0.5F));
     }
 }

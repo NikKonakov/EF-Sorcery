@@ -135,15 +135,21 @@ public final class BlowPause {
         }
         BlowPauseRules rules = rules(patch);
         boolean inTheAir = !patch.getOriginal().onGround() && !patch.getOriginal().isPassenger();
-        if (rules.isStandingFree(before) && hasSomethingElseToDo(patch, inTheAir, rules.hasSettled(before))) {
+        // Out of a sprint the next hit has to wait, but a block may go up while he stands; it has to be seen.
+        boolean raisesHands = rules.isStanding(before) && patch.getEntityState().canUseSkill() && hasBusyHands(patch);
+        if (raisesHands || rules.isStandingFree(before) && hasSomethingElseToDo(patch, inTheAir, rules.hasSettled(before))) {
             return Pair.of(before, this.clip.getTotalTime() + TICK);
         }
         return Pair.of(before, rules.tick(before, after, inTheAir));
     }
 
-    private static boolean hasSomethingElseToDo(LivingEntityPatch<?> patch, boolean inTheAir, boolean settled) {
+    private static boolean hasBusyHands(LivingEntityPatch<?> patch) {
         // A skill that is held is a block, or a weapon's charged attack.
-        if (patch.getOriginal().isUsingItem() || patch instanceof PlayerPatch<?> player && player.isHoldingAny()) {
+        return patch.getOriginal().isUsingItem() || patch instanceof PlayerPatch<?> player && player.isHoldingAny();
+    }
+
+    private static boolean hasSomethingElseToDo(LivingEntityPatch<?> patch, boolean inTheAir, boolean settled) {
+        if (hasBusyHands(patch)) {
             return true;
         }
         // Nobody lands here: the pause would wait for the floor for ever.

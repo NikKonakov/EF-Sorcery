@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.PhaseClock;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Moments;
+import com.sorcery.epicfightsorcery.fist.PhaseClock.Start;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
@@ -20,12 +21,14 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * @param stands    the struck pose
  * @param next      the way back is over
  * @param onHisFeet false when he sits or lies in the struck pose
+ * @param start     how he gets into the clip
  */
-public record SpecialTiming(SpecialPhases phases, float loads, float strikes, float closes, float stands, float next, boolean onHisFeet) {
+public record SpecialTiming(SpecialPhases phases, float loads, float strikes, float closes, float stands, float next, boolean onHisFeet,
+                            Start start) {
 
     /** A move whose blow leaves him on his feet. */
     public static SpecialTiming of(SpecialPhases phases, float loads, float strikes, float closes, float stands, float next) {
-        return new SpecialTiming(phases, loads, strikes, closes, stands, next, true);
+        return new SpecialTiming(phases, loads, strikes, closes, stands, next, true, Start.AT_ONCE);
     }
 
     /** A clip that begins in the middle of a move: the kick after the slide, the slam after the grab, the ending after a miss. */
@@ -35,7 +38,17 @@ public record SpecialTiming(SpecialPhases phases, float loads, float strikes, fl
 
     /** He sits or lies in the struck pose, so his feet are not pulled to the floor. */
     public SpecialTiming down() {
-        return new SpecialTiming(phases, loads, strikes, closes, stands, next, false);
+        return new SpecialTiming(phases, loads, strikes, closes, stands, next, false, start);
+    }
+
+    /** The clip is begun later than at its first picture. */
+    public SpecialTiming skipping(float seconds) {
+        return new SpecialTiming(phases, loads, strikes, closes, stands, next, onHisFeet, start.skipping(seconds));
+    }
+
+    /** The body blends into the clip for this long, as the clip's constructor says. */
+    SpecialTiming blendedIn(float seconds) {
+        return new SpecialTiming(phases, loads, strikes, closes, stands, next, onHisFeet, start.blendedIn(seconds));
     }
 
     /** What the (last) strike of the clip needs as the moment from which the next hit may follow. */
@@ -50,7 +63,7 @@ public record SpecialTiming(SpecialPhases phases, float loads, float strikes, fl
 
     PhaseClock clock(LivingEntityPatch<?> patch) {
         Lengths wanted = SorceryConfig.specialLengths(phases);
-        return new PhaseClock(new Moments(loads, strikes, closes, stands, next),
+        return new PhaseClock(new Moments(start, loads, strikes, closes, stands, next),
             strikes > 0.0F ? wanted : new Lengths(0.0F, closes, wanted.endlagHit(), wanted.endlagBlock(), wanted.endlagMiss()),
             outcomeOf(patch), SorceryConfig.STYLE_HIT_PAUSE_SECONDS.get().floatValue());
     }

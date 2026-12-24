@@ -16,6 +16,7 @@ import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
@@ -23,6 +24,7 @@ import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
@@ -54,6 +56,7 @@ import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
+import yesman.epicfight.api.animation.types.ComboAttackAnimation;
 import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.event.EpicFightEventHooks;
@@ -517,6 +520,7 @@ public final class SpecialMoveGameTests {
 
     /** Plays a special once and names what is wrong with its ending. */
     private static String faultsOfTheEnding(ServerPlayerPatch patch, SpecialMove move, BlowOutcome expected) {
+        int[] windUp = {0};
         int[] stood = {0};
         int[] endlag = {0};
         boolean[] freeInThePose = {false};
@@ -540,6 +544,7 @@ public final class SpecialMoveGameTests {
             named[0] = clip.clock(patch).endlag();
             float moved = playing.getElapsedTime() - playing.getPrevElapsedTime();
             boolean stands = moved > 0.0F && moved < 0.0005F;
+            windUp[0] += struck[0] != null && (playing.getAnimation().get().isLinkAnimation() || time < clip.clock(patch).drawn().strikes()) ? 1 : 0;
             boolean attackIsOver = clip instanceof MissAnimation || time >= struck[0].phases[struck[0].phases.length - 1].contact;
             EntityState state = patch.getEntityState();
             boolean free = state.canBasicAttack() || state.canUseSkill();
@@ -554,6 +559,11 @@ public final class SpecialMoveGameTests {
         if (outcome != expected) {
             faults.add("came to " + outcome);
         }
+        SpecialPhases phases = SpecialPhases.of(move);
+        float wanted = SorceryConfig.specialLengths(phases).windUp();
+        if (phases.hasOwnStart() && Math.abs(windUp[0] * TICK - wanted) > 2.0F * TICK + 0.001F) {
+            faults.add("wind-up " + windUp[0] * TICK + " s, not " + wanted);
+        }
         if (stood[0] * TICK < SHORTEST_POSE - 0.001F) {
             faults.add("stood for " + stood[0] * TICK + " s");
         }
@@ -567,7 +577,7 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * Whatever a special comes to, he is seen standing in the struck pose for half a second at least. After a
+     * The wind-up is as long as the config says. Whatever a special comes to, he is seen standing in the struck pose for half a second at least. After a
      * miss or a block he can do nothing until the endlag of the config is over; after a hit he is free while he still stands.
      */
     @GameTest(template = "empty")
@@ -644,6 +654,8 @@ public final class SpecialMoveGameTests {
         List<String> wrong = new ArrayList<>();
         List<AnimationAccessor<SpecialAnimation>> clips = List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH, SorcerySpecials.FINAL_BLOW,
             SorcerySpecials.SLIDE, SorcerySpecials.SMASH, SorcerySpecials.DROPKICK, SorcerySpecials.ELBOW_DROP, SorcerySpecials.CHASE_FORWARD);
+        AnimationAccessor<ComboAttackAnimation> punch = SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(0);
+        float punched = punch.get().getEpicFightDamageSource(striker, blocker, punch.get().phases[0]).calculateImpact();
         for (AnimationAccessor<SpecialAnimation> accessor : clips) {
             SpecialAnimation clip = accessor.get();
             striker.playAnimationInstantly(accessor);
@@ -658,6 +670,11 @@ public final class SpecialMoveGameTests {
             guard.resetHolding();
             if (!up || stopped == hit.breaksBlockByDefault()) {
                 wrong.add(hit.key() + ": guard up " + up + ", stopped " + stopped);
+            }
+            // Epic Fight takes the impact of a blow as the price of blocking it.
+            float costs = source.calculateImpact() / punched;
+            if (Math.abs(costs - hit.defaultBlockDamage()) > 0.01) {
+                wrong.add(hit.key() + ": a block of it costs " + costs + " times that of a punch");
             }
         }
         data.reset();

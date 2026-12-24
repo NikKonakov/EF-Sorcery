@@ -562,14 +562,14 @@ public final class SorceryConfig {
             "The finisher numbers were proposed to the author on 2026-12-21 and are not confirmed by him.").push("style");
         STYLE_HIT_PAUSE_SECONDS = track(builder.comment("The pause after every ordinary hit and after a special that hit, in seconds: the fighter stands in the struck pose while the player decides.",
             "In it the next hit, a special, a dodge, a block, a jump and crouching start at once; walking waits until it is over.",
-            "It is not an endlag, the punishment for a special that missed. 0 = the arm comes back as soon as the next hit may start.")
+            "It is not an endlag, the punishment for a special that missed. 0 = the arm comes back as soon as the next hit may start; a special still stands for half a second.")
             .defineInRange("hitPauseSeconds", 0.5, 0.0, BlowPauseRules.LONGEST));
         builder.comment("The hit out of a sprint, the same for every style: it closes the distance and opens no series at once.").push("sprint");
         STYLE_SPRINT_WIND_UP_SECONDS = track(builder.comment("Seconds from the click until the hit can land. As drawn it is 0.22 to 0.28.")
             .defineInRange("windUpSeconds", 0.45, 0.05, BlowPauseRules.LONGEST));
-        STYLE_SPRINT_NEXT_HIT_SECONDS = track(builder.comment("Seconds after the contact until the next hit, a special or a step. A dodge and a block may come sooner.")
+        STYLE_SPRINT_NEXT_HIT_SECONDS = track(builder.comment("Seconds after the contact until the next hit, a special or a step. A dodge, a block and the leap after a knee of Folding that landed may come sooner.")
             .defineInRange("nextHitSeconds", 0.45, 0.0, BlowPauseRules.LONGEST));
-        STYLE_SPRINT_BLOCKS = track(builder.comment("Blocks he covers up to the contact when nobody is in the way. He stops at the first one who is.",
+        STYLE_SPRINT_BLOCKS = track(builder.comment("Blocks he covers by the end of the blow when nobody is in the way. He stops at the first one who is.",
             "The dashing specials travel a multiple of it (special.phases, dashTimes).")
             .defineInRange("sprintBlocks", 3.0, 0.5, 10.0));
         builder.pop();
@@ -654,7 +654,7 @@ public final class SorceryConfig {
             "  pose and the way back out of it. After a hit he has to be on his feet, and then comes the pause",
             "  (style.hitPauseSeconds), in which he is free.",
             "dashTimes: how many times as far as an ordinary attack out of a sprint (style.sprint.sprintBlocks) the move carries",
-            "  him up to its contact.",
+            "  him by the end of its attack.",
             "First guesses, to be tuned in the game.").push("phases");
         for (SpecialPhases phases : SpecialPhases.values()) {
             builder.push(phases.key());
@@ -993,7 +993,7 @@ public final class SorceryConfig {
             keys.afterBlock().get().floatValue(), keys.afterMiss().get().floatValue());
     }
 
-    /** Blocks a dashing special covers up to its contact when nobody is in the way. */
+    /** Blocks a dashing special covers by the end of its attack when nobody is in the way. */
     public static float specialDashBlocks(SpecialPhases phases) {
         return STYLE_SPRINT_BLOCKS.get().floatValue() * numberOrZero(SPECIAL_PHASES.get(phases).dashTimes());
     }

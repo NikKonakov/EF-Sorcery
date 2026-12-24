@@ -4,21 +4,21 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.PhaseClock;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
+import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import java.util.List;
 import java.util.Set;
 import javax.annotation.Nullable;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.Entity;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.PlaybackSpeedModifier;
-import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.api.animation.types.EntityState.StateFactor;
 import yesman.epicfight.api.utils.datastructure.ParameterizedHashMap;
 import yesman.epicfight.api.utils.math.ValueModifier;
-import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.gameasset.Armatures;
 import yesman.epicfight.registry.entries.EpicFightParticles;
 import yesman.epicfight.registry.entries.EpicFightSounds;
@@ -71,7 +71,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     public SpecialAnimation(float blend, AnimationAccessor<? extends SpecialAnimation> accessor, SpecialTiming timing,
                             List<SpecialHit> hits, @Nullable Aim aim, @Nullable PlaybackSpeedModifier waits, Phase... phases) {
         super(blend, accessor, Armatures.BIPED, phases);
-        this.timing = timing;
+        this.timing = timing.blendedIn(blend);
         this.hits = hits;
         this.aim = aim;
         for (Phase phase : phases) {
@@ -84,11 +84,9 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         for (Phase phase : phases) {
             this.stateSpectrumBlueprint.newTimePair(phase.contact, phase.recovery).addState(EntityState.SKILL_EXECUTABLE, false);
         }
-        this.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER,
-            waits == null ? Animations.ReusableSources.CONSTANT_ONE : waits);
         // Jump and fall are the game's, not the clip's: nobody is lifted by a drawing.
         this.addProperty(ActionAnimationProperty.MOVE_VERTICAL, false);
-        PhasedClip.hold(this, phases[0].antic, timing.stands(), timing.onHisFeet());
+        PhasedClip.hold(this, phases[0].antic, timing.stands(), timing.onHisFeet(), waits);
     }
 
     @Override
@@ -154,9 +152,12 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
             .attachDamageModifier(ValueModifier.multiplier(SpecialMoves.damageOfBlow()));
         // The wave of a slam is a blow of its own, in the same phase.
         SpecialHit hit = SpecialMoves.hitOfBlow().orElse(hitOf(phase));
-        source.attachImpactModifier(ValueModifier.multiplier(SorceryConfig.specialBlockDamage(hit)));
+        // The setting is a multiple of an ordinary punch, and that one has this impact.
+        source.attachImpactModifier(ValueModifier.multiplier(SorceryAnimations.COMBO_IMPACT_MULTIPLIER * SorceryConfig.specialBlockDamage(hit)));
         if (SorceryConfig.specialBreaksBlock(hit)) {
             source.addRuntimeTag(EpicFightDamageTypeTags.GUARD_PUNCTURE);
+            // The same for a plain shield, which asks Minecraft's own tag.
+            source.addRuntimeTag(DamageTypeTags.BYPASSES_SHIELD);
         }
         return source;
     }

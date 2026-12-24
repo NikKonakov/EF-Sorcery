@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.fist;
 
+import javax.annotation.Nullable;
 import yesman.epicfight.api.animation.property.AnimationProperty.PlaybackSpeedModifier;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 import yesman.epicfight.api.animation.types.ActionAnimation;
@@ -34,17 +35,18 @@ public interface PhasedClip {
      *
      * @param turnsUntil seconds in the clip from which the player cannot turn any more
      * @param onHisFeet  false when he sits or lies in the pose
+     * @param waits      for a clip that waits for something on its way, the floor for example: is told the speed of
+     *                   this clock and answers with that one or a lower one; null = it never waits
      */
-    static <A extends ActionAnimation & PhasedClip> void hold(A clip, float turnsUntil, float stands, boolean onHisFeet) {
-        // A clip that waits for something on its way (the floor, for example) keeps that.
-        PlaybackSpeedModifier waits = clip.getProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER).orElse(null);
+    static <A extends ActionAnimation & PhasedClip> void hold(A clip, float turnsUntil, float stands, boolean onHisFeet,
+                                                              @Nullable PlaybackSpeedModifier waits) {
         clip.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (playing, patch, speed, before, now) -> {
-            float asked = waits == null ? 1.0F : waits.modify(playing, patch, speed, before, now);
-            // The blend into the clip has a clock of its own. While Epic Fight works that blend out it asks with two different times.
+            // The blend into the clip runs in real time. While Epic Fight works that blend out it asks with two different times.
             if (playing.isLinkAnimation() || before != now) {
                 return 1.0F;
             }
-            return asked < 1.0F ? asked : clip.clock(patch).speed(before, TICK);
+            float wanted = clip.clock(patch).speed(before, TICK);
+            return waits == null ? wanted : waits.modify(playing, patch, wanted, before, now);
         });
         BlowPause.hold(clip, turnsUntil, stands, opensAt(stands), onHisFeet, patch -> clip.clock(patch).pose(clip.getTotalTime()));
     }

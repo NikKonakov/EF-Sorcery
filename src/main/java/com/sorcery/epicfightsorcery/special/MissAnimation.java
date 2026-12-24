@@ -21,7 +21,7 @@ public class MissAnimation extends ActionAnimation implements PhasedClip {
     public MissAnimation(AnimationAccessor<? extends MissAnimation> accessor, SpecialPhases phases, float stands, float next) {
         super(0.0F, PhasedClip.opensAt(stands), accessor, Armatures.BIPED);
         this.timing = SpecialTiming.goesOn(phases, 0.0F, stands, next);
-        PhasedClip.hold(this, 0.0F, stands, true);
+        PhasedClip.hold(this, 0.0F, stands, true, null);
     }
 
     @Override

@@ -49,7 +49,7 @@ public final class SorceryAnimations {
     static final float BARE_HAND_ATTACK_SPEED = 4.0F;
 
     /** Impact multiplier of every combo hit. Carried over from the 2025 version; tune in M3. */
-    static final float COMBO_IMPACT_MULTIPLIER = 2.7F;
+    public static final float COMBO_IMPACT_MULTIPLIER = 2.7F;
 
     /** The idle clip is 0.67 s long. Slowed down it reads as breathing instead of bouncing. */
     private static final PlaybackSpeedModifier IDLE_SPEED = (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 0.35F;
