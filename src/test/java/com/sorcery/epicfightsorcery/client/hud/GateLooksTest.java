@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -20,7 +21,7 @@ class GateLooksTest {
     private static final FocusBlows ONE_OF_TWO = new FocusBlows(2, 0.5F, 1, HALF, HALF, 4.5F);
 
     private static EnergyStatus status(float focus, FocusBlows blows, EnergyMotion.Now motion, boolean calm) {
-        return new EnergyStatus(57.0F, 100.0F, 30.0F, focus, blows, motion, 1234L, calm, 20.0F, true);
+        return new EnergyStatus(57.0F, 100.0F, 30.0F, focus, blows, motion, 1234L, calm, 20.0F, true, StyleStep.ECHO, 0.0F);
     }
 
     private static EnergyStatus still(float focus, FocusBlows blows) {

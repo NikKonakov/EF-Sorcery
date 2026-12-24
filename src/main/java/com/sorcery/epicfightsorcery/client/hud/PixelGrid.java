@@ -38,6 +38,15 @@ final class PixelGrid {
         }
     }
 
+    /** Colors a rectangle; right and bottom are not part of it. So whatever paints on a {@link Canvas} can paint here. */
+    void fill(int left, int top, int right, int bottom, int color) {
+        for (int y = top; y < bottom; y++) {
+            for (int x = left; x < right; x++) {
+                this.set(x, y, color);
+            }
+        }
+    }
+
     /** Lays a color over what is there, 0 = not at all, 1 = fully. */
     void over(int x, int y, int color, float share) {
         if (x >= 0 && x < this.width && y >= 0 && y < this.height) {

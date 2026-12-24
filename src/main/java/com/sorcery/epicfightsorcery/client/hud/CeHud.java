@@ -43,6 +43,10 @@ public final class CeHud {
     private static final int FOCUS_COLOR = UiTheme.FOCUS;
     /** Tunes the Focus bar when it is completely full, so "ready" stands out. */
     private static final int FOCUS_FULL_COLOR = UiTheme.FOCUS_FULL;
+    /** Tunes the marks of the Focus bar where it is empty: the black of the frame cannot be seen there. */
+    private static final int EMPTY_MARK_COLOR = 0xFF56516B;
+    /** What the seals of the step add to the height of the plain bars: their lower edge lies on the frame. */
+    private static final int PLAIN_SEALS = StepSign.THICKNESS - 1;
     /** Tunes the labels: white, drawn with the font's usual dark shadow. */
     private static final int TEXT_COLOR = 0xFFFFFFFF;
 
@@ -98,7 +102,7 @@ public final class CeHud {
     /** The width is 0, which means "not drawn", on a screen too narrow for the bars. */
     private static UiSize plainSize(UiSize screen) {
         int width = display.isMoved() ? CeHudLayout.MAX_WIDTH : CeHudLayout.width(screen.width(), offhandSlotOnLeft());
-        return new UiSize(width, 2 * CeHudLayout.BAR_HEIGHT);
+        return new UiSize(width, PLAIN_SEALS + 2 * CeHudLayout.BAR_HEIGHT);
     }
 
     /**
@@ -110,7 +114,7 @@ public final class CeHud {
         return player != null && player.getMainArm() == HumanoidArm.RIGHT && !player.getOffhandItem().isEmpty();
     }
 
-    /** Draws the two plain bars from their own top left corner. */
+    /** Draws the seals of the step and the two plain bars under them from their own top left corner. */
     private static void drawPlain(GuiGraphics graphics, UiSize size) {
         EnergyStatus status = EnergyStatus.now();
         Font font = Minecraft.getInstance().font;
@@ -119,7 +123,7 @@ public final class CeHud {
         int innerWidth = width - 2;
 
         // ---- The cursed energy bar ----
-        int ceY = 0;
+        int ceY = PLAIN_SEALS;
         int ceFilled = CeHudLayout.filledPixels(status.energyShare(), innerWidth);
         drawBar(graphics, x, ceY, width, ceFilled, CE_COLOR);
 
@@ -137,8 +141,11 @@ public final class CeHud {
             CeHudLayout.wholeNumber(status.energy()), CeHudLayout.wholeNumber(status.capacity()));
         drawLabel(graphics, font, ceLabel, x, ceY, width);
 
+        // ---- The step, on the right where the reserve mark seldom is ----
+        graphics.drawManaged(() -> StepSign.row(graphics::fill, width - StepSign.LENGTH, 0, status));
+
         // ---- The Focus bar ----
-        int focusY = CeHudLayout.BAR_HEIGHT;
+        int focusY = ceY + CeHudLayout.BAR_HEIGHT;
         int focusFilled = CeHudLayout.filledPixels(status.focus(), innerWidth);
         drawBar(graphics, x, focusY, width, focusFilled, focusFilled == innerWidth ? FOCUS_FULL_COLOR : FOCUS_COLOR);
         // One part for each second impact a full Focus holds at the player's step of the style
@@ -146,7 +153,8 @@ public final class CeHud {
         // none with one in hand. Drawn over the fill, under the label.
         for (int markColumn : CeHudLayout.focusPartMarks(status.blows().parts(), innerWidth)) {
             int markX = x + 1 + markColumn;
-            graphics.fill(markX, focusY + 1, markX + 1, focusY + CeHudLayout.BAR_HEIGHT - 1, FRAME_COLOR);
+            graphics.fill(markX, focusY + 1, markX + 1, focusY + CeHudLayout.BAR_HEIGHT - 1,
+                markColumn < focusFilled ? FRAME_COLOR : EMPTY_MARK_COLOR);
         }
 
         Component focusLabel = Component.translatable("hud.epicfight_sorcery.focus", CeHudLayout.percent(status.focus()));
