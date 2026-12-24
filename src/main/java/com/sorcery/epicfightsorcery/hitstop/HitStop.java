@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.hitstop;
 
+import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -195,11 +196,9 @@ public final class HitStop {
     /** Which kind of hit this clip is, by its place in the combo list of the weapon that swings. */
     static HitKind kindOf(AssetAccessor<? extends StaticAnimation> clip,
                           @Nullable List<AnimationAccessor<? extends AttackAnimation>> combo) {
-        for (int index = 0; combo != null && index < combo.size(); index++) {
-            // By name: Epic Fight may hand out more than one accessor object for one clip.
-            if (combo.get(index).registryName().equals(clip.registryName())) {
-                return HitStopRules.kindOf(index, combo.size());
-            }
+        int place = MeleeHits.placeInCombo(clip, combo);
+        if (place >= 0) {
+            return HitStopRules.kindOf(place, combo.size());
         }
         if (clip.get() instanceof SpecialAnimation special) {
             return special.hitStopKind();

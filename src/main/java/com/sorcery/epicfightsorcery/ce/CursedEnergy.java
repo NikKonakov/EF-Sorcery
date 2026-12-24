@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.ce;
 
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -8,8 +9,6 @@ import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
@@ -19,7 +18,6 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
-import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 /**
  * Cursed energy in the running game (roadmap step 2.4): a Sorcerer gains it by landing hits,
@@ -106,29 +104,14 @@ public final class CursedEnergy {
         boolean charged = HitReport.landed(player, target, damage, ceBefore, SorceryPlayers.get(player).getCursedEnergy());
         // What everyone sees of the hit: both fighters stand still for a moment. Only when the
         // player touched the target: an arrow shot earlier can land in the middle of a punch.
-        if (event.getDamageSource().getDirectEntity() == player) {
+        if (MeleeHits.epicFightAttacker(event) != null) {
             HitStop.playerHitLanded(player, target, damage, charged);
         }
     }
 
-    /**
-     * The player behind a plain vanilla melee hit, or null when the damage is anything else.
-     * <p>
-     * Epic Fight wraps the attacks of its battle mode in its own damage source class; those are
-     * handled by Epic Fight's hooks and must not be counted twice. For a vanilla punch or sword
-     * swing the player is both the cause and the "direct" cause; for an arrow the direct cause
-     * is the arrow.
-     */
-    public static ServerPlayer vanillaMeleeAttacker(DamageSource source) {
-        if (source instanceof EpicFightDamageSource || !source.is(DamageTypes.PLAYER_ATTACK)) {
-            return null;
-        }
-        return source.getEntity() instanceof ServerPlayer player && source.getDirectEntity() == player ? player : null;
-    }
-
     /** NeoForge is about to apply a vanilla melee hit: remember the target's health, as above. */
     private static void beforeVanillaHitDealt(LivingDamageEvent.Pre event) {
-        ServerPlayer player = vanillaMeleeAttacker(event.getSource());
+        ServerPlayer player = MeleeHits.vanillaAttacker(event.getSource());
         if (player != null && SorceryPlayers.get(player).isSorcerer()) {
             HEALTH_BEFORE_HIT.put(event.getEntity(), event.getEntity().getHealth());
         }
@@ -136,7 +119,7 @@ public final class CursedEnergy {
 
     /** A vanilla melee hit has landed. getNewDamage is the final damage, after the target's armor. */
     private static void afterVanillaHitDealt(LivingDamageEvent.Post event) {
-        ServerPlayer player = vanillaMeleeAttacker(event.getSource());
+        ServerPlayer player = MeleeHits.vanillaAttacker(event.getSource());
         if (player == null) {
             return;
         }

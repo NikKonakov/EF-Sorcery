@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.ce.StanceWindup;
 import com.sorcery.epicfightsorcery.ce.WeaponTuning;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -20,6 +21,7 @@ import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -27,6 +29,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -35,6 +38,7 @@ import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Silverfish;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.Unbreakable;
@@ -42,7 +46,12 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.api.utils.math.ValueModifier;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.damagesource.EpicFightDamageSource;
+import yesman.epicfight.world.damagesource.EpicFightDamageSources;
 
 /**
  * GameTests of roadmap milestone M2, "Fight rules and Cursed Energy". They run inside the real
@@ -596,6 +605,39 @@ public final class FightRulesGameTests {
         helper.assertTrue(CombatTracker.tellClient(player), "the end of a fight was not sent to the client");
         helper.assertTrue(!CombatTracker.tellClient(player), "the same answer was sent twice");
 
+        helper.succeed();
+    }
+
+    /**
+     * Every rule about a player's hit asks {@link MeleeHits} whose blow it was. A punch is the
+     * player's own on both ways a hit can come; his arrow, his thorns and the blow of a mob are not.
+     */
+    @GameTest(template = "empty")
+    public static void onlyWhatThePlayerTouchedIsHisBlow(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery-blow-test");
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        Arrow arrow = helper.spawn(EntityType.ARROW, new BlockPos(1, 2, 1));
+        DamageSource punch = player.damageSources().playerAttack(player);
+        DamageSource shot = player.damageSources().arrow(arrow, player);
+
+        helper.assertTrue(MeleeHits.isBlowOf(punch, player), "a punch is not the player's blow");
+        helper.assertTrue(MeleeHits.vanillaAttacker(punch) == player, "nobody is behind a vanilla punch");
+        for (DamageSource other : List.of(shot, player.damageSources().thorns(player), player.damageSources().mobAttack(zombie))) {
+            helper.assertTrue(!MeleeHits.isBlowOf(other, player), other.type().msgId() + " counts as the player's blow");
+            helper.assertTrue(MeleeHits.vanillaAttacker(other) == null, other.type().msgId() + " has a player behind it");
+        }
+
+        // The other way: Epic Fight's hooks, with Epic Fight's own damage class.
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        EpicFightDamageSource battlePunch = EpicFightDamageSources.fromVanillaDamageSource(punch);
+        helper.assertTrue(MeleeHits.vanillaAttacker(battlePunch) == null, "a hit of battle mode would be counted twice");
+        helper.assertTrue(MeleeHits.epicFightAttacker(new DealDamageEvent.Post(patch, zombie, battlePunch, 1.0F)) == player,
+            "nobody is behind a punch of battle mode");
+        helper.assertTrue(MeleeHits.epicFightAttacker(new DealDamageEvent.Post(
+            patch, zombie, EpicFightDamageSources.fromVanillaDamageSource(shot), 1.0F)) == null, "an arrow counts as a blow of battle mode");
+
+        arrow.discard();
+        zombie.discard();
         helper.succeed();
     }
 }

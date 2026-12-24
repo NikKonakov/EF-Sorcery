@@ -2,8 +2,8 @@ package com.sorcery.epicfightsorcery.technique;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.CeModel;
-import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -279,7 +279,7 @@ public final class DivergentFist {
         }
         // Null for everything but a vanilla punch or swing, also for the second impact itself:
         // it has its own damage type, so it can never start a third impact.
-        ServerPlayer player = CursedEnergy.vanillaMeleeAttacker(event.getSource());
+        ServerPlayer player = MeleeHits.vanillaAttacker(event.getSource());
         if (player != null) {
             landed(player, event.getEntity(), event.getNewDamage());
         }
