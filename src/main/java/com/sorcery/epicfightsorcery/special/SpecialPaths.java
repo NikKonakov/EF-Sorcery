@@ -47,22 +47,6 @@ public final class SpecialPaths {
     private static final float ROUND_LOWEST = 1.2F;
 
     /**
-     * Walks less of the way up to the hit when an enemy is nearer than the clip expects, so that
-     * the foot arrives at him and not behind him. What comes after the hit stays as drawn.
-     * <p>
-     * Epic Fight's own rule ({@code TRACE_TARGET_DISTANCE}) shortens the whole clip, the way after
-     * the hit included, and only for the enemy in the crosshair. For a slide that is wrong twice: it
-     * would stop short of an enemy it was going to reach, and slide through one nobody aimed at.
-     *
-     * @param hitTime  seconds in the clip when the limb arrives
-     * @param standOff blocks between the player and the enemy's middle at that moment; negative when the
-     *                 player has gone past the enemy by then
-     */
-    public static MoveCoordSetter shortenedUpTo(float hitTime, float standOff) {
-        return way(null, hitTime, standOff, () -> 0.0F, false);
-    }
-
-    /**
      * A lunge whose way ends at {@code until} in front of the first one in the way. With somebody there he
      * does not move on after it either; with nobody there it is as drawn.
      */
@@ -71,8 +55,8 @@ public final class SpecialPaths {
     }
 
     /**
-     * Like {@link #shortenedUpTo}, but an enemy who is further away than the clip travels is reached too, up to
-     * {@code most} blocks more: the leaps of Mahito's chase go after somebody who has just been
+     * Like {@link #dashesUpTo} with the way as drawn, but an enemy who is further away than the clip travels is
+     * reached too, up to {@code most} blocks more: the leaps of Mahito's chase go after somebody who has just been
      * pushed away. For a villager or a pet nobody goes further than drawn.
      *
      * @param most asked while the move plays, because it is a config value
@@ -116,8 +100,15 @@ public final class SpecialPaths {
     }
 
     /**
-     * A dash that stops at the first one in the way, as {@link #shortenedUpTo} does.
+     * A dash that stops at the first one in the way, so that the foot arrives at him and not behind him.
+     * <p>
+     * Epic Fight's own rule ({@code TRACE_TARGET_DISTANCE}) shortens the whole clip, the way after
+     * the hit included, and only for the enemy in the crosshair. For a slide that is wrong twice: it
+     * would stop short of an enemy it was going to reach, and slide through one nobody aimed at.
      *
+     * @param hitTime    seconds in the clip when the limb arrives
+     * @param standOff   blocks between the player and the enemy's middle at that moment; negative when the
+     *                   player has gone past the enemy by then
      * @param staysThere true = with somebody in the way he does not move on after the hit either
      */
     public static MoveCoordSetter dashesUpTo(Dash dash, float hitTime, float standOff, boolean staysThere) {
@@ -125,17 +116,20 @@ public final class SpecialPaths {
     }
 
     /**
-     * A dash that brakes in steps before it lunges, and in the steps he can still turn. It stops at the first one in
+     * A move with steps before its lunge, for example to brake, and in the steps he can still turn. It stops at the first one in
      * front of where he is now and looks now. Somebody near shortens the lunge first, and only the rest is taken from
      * the steps, or his feet would slide over the floor. What he has gone already stays as it is.
      *
+     * @param dash   null = the way is as long as drawn
      * @param lunges seconds in the clip at which the steps are over
      */
-    public static MoveCoordSetter brakesUpTo(Dash dash, float lunges, float hitTime, float standOff) {
+    public static MoveCoordSetter brakesUpTo(@Nullable Dash dash, float lunges, float hitTime, float standOff) {
         return (self, patch, sheet) -> {
             TransformSheet path = self.getCoord().copyAll();
             if (!self.isLinkAnimation()) {
-                dash.stretch(path);
+                if (dash != null) {
+                    dash.stretch(path);
+                }
                 AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
                 // Where he stands is where the last tick has brought him.
                 float now = playing.getAnimation().get() == self ? playing.getPrevElapsedTime() : 0.0F;

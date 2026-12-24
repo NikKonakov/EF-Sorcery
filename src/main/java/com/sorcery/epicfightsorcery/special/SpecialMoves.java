@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
+import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
@@ -156,7 +157,9 @@ public final class SpecialMoves {
     public static boolean mayFollow(PlayerPatch<?> patch) {
         // The pause after a hit is there to decide in: a special may end the series out of it, at every step.
         boolean inAction = patch.getEntityState().inaction() && !BlowPause.hasBegun(patch);
-        return Chasing.next(patch).isPresent() || SpecialRules.mayFollow(SorceryPlayers.view(patch.getOriginal()).styleStep(),
+        // A hit out of a sprint opens no series at once: only the leap follows it, also from Rhythm on.
+        boolean closesTheDistance = inAction && patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof SprintHit;
+        return Chasing.next(patch).isPresent() || !closesTheDistance && SpecialRules.mayFollow(SorceryPlayers.view(patch.getOriginal()).styleStep(),
             inAction, Chasing.isAfterParry(patch));
     }
 
@@ -556,7 +559,12 @@ public final class SpecialMoves {
         }
         if (!Stuns.isKnockedDown(target) && patch.getStunShield() <= 0.0F) {
             if (hit.knocksDown() || cast.laysDown) {
-                Stuns.knockDown(target);
+                // Thrown again as soon as he is up, he would never get to strike.
+                if (HoldStun.mayBeThrown(target)) {
+                    Stuns.knockDown(target);
+                } else {
+                    Stuns.stagger(target, SpecialHit.STAGGER_SECONDS);
+                }
             } else if (hit.staggers()) {
                 Stuns.stagger(target, hit.stunSeconds());
             } else if (Stuns.apply(target, hit.stunSeconds()) && hit == SpecialHit.CRASH_RAM) {

@@ -285,6 +285,17 @@ class HoldRulesTest {
     }
 
     @Test
+    void nobodyIsThrownAgainBeforeHeHasStoodForATurn() {
+        assertTrue(enemy.mayBeThrown(1000, LIMITS));
+        enemy.thrown(1000, 48);
+        assertFalse(enemy.mayBeThrown(1052, LIMITS), "he has only just got up");
+        assertTrue(enemy.mayBeThrown(1048 + LIMITS.turn(), LIMITS));
+        enemy.thrown(2000, 48);
+        enemy.acted(2055);
+        assertTrue(enemy.mayBeThrown(2056, LIMITS), "he has had his blow");
+    }
+
+    @Test
     void zeroSecondsSwitchAHoldOff() {
         assertEquals(0, enemy.contact(1000, NIK, 0, LIMITS));
         assertTrue(enemy.mayBeHeld(1000));

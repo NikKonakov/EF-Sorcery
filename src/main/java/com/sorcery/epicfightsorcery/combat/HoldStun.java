@@ -258,6 +258,19 @@ public final class HoldStun {
         }
     }
 
+    /** Told by {@link Stuns}: he was just thrown on his back. */
+    static void thrown(LivingEntity target) {
+        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+        if (patch != null && !(target instanceof Player)) {
+            rulesOf(target).thrown(now(target), stunLeft(patch));
+        }
+    }
+
+    /** False for a mob that has only just got up from a throw: a second one in a row may only make him stagger. */
+    public static boolean mayBeThrown(LivingEntity target) {
+        return !target.hasData(SorceryAttachments.HOLD_RULES) || rulesOf(target).mayBeThrown(now(target), limits());
+    }
+
     /** Ticks the stun or the fall he is in still lasts, 0 when he is in none. */
     private static int stunLeft(LivingEntityPatch<?> patch) {
         boolean stunned = patch.isStunned() || Stuns.isKnockedDown(patch.getOriginal());

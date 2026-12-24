@@ -32,6 +32,8 @@ public final class FightLogText {
     private static final Pattern SECOND_DRAWING = Pattern.compile("_(follow|long)$");
     /** The style's own word at the front of the clips of Dec 23, as in "planted_b_dropkick". */
     private static final Pattern STYLE = Pattern.compile("^(divergent_fist|compact|planted|loose)_b_");
+    /** Mahito's leaps, as in "chase_b_low_circle". */
+    private static final Pattern LEAP = Pattern.compile("^chase_b_");
 
     /**
      * A name for an attack that a reader does not have to decode: "Punch 2" for
@@ -58,7 +60,8 @@ public final class FightLogText {
             return "Air attack";
         }
         // "_follow" and "_long" mark a second drawing of a move; its name is the same.
-        String words = STYLE.matcher(SECOND_DRAWING.matcher(name).replaceFirst("")).replaceFirst("").replace('_', ' ').trim();
+        String move = LEAP.matcher(SECOND_DRAWING.matcher(name).replaceFirst("")).replaceFirst("leap_");
+        String words = STYLE.matcher(move).replaceFirst("").replace('_', ' ').trim();
         return words.isEmpty() ? "Hit" : Character.toUpperCase(words.charAt(0)) + words.substring(1);
     }
 

@@ -257,7 +257,7 @@ public final class SorcerySpecials {
         // run. The numbers in the last line: when the heel arrives, and how far he is from the enemy's middle then.
         CHASE_START = builder.nextAccessor("biped/skill/chase_b_forward_start", clip ->
             leap(clip, SpecialHit.CHASE_FORWARD, startsTheChase(), 0.40F, 0.727F,
-                SpecialPaths.shortenedUpTo(0.760F, 1.05F), foot(body().legR)));
+                SpecialPaths.brakesUpTo(null, 0.40F, 0.760F, 1.05F), foot(body().legR)));
         CHASE_FORWARD = builder.nextAccessor("biped/skill/chase_b_forward", clip ->
             leap(clip, SpecialHit.CHASE_FORWARD, SpecialTiming.of(SpecialPhases.CHASE_LEAP, 0.100F, 0.317F, FORWARD_KICKED, 0.600F, 0.650F), 0.10F, 0.367F,
                 SpecialPaths.fittedTo(0.400F, 1.05F, SorceryConfig::chaseCatchUp), foot(body().legR)));
@@ -289,7 +289,7 @@ public final class SorcerySpecials {
         // At the end, so that no id of the clips above has moved.
         CHASE_RUN = builder.nextAccessor(CHASE_RUN_ID, clip -> {
             SpecialAnimation leap = leap(clip, SpecialHit.CHASE_FORWARD, startsTheChase(), 0.40F, 0.727F,
-                SpecialPaths.dashesUpTo(dash(SpecialPhases.CHASE_START, START_KICKED), 0.760F, 1.05F, false), foot(body().legR));
+                SpecialPaths.brakesUpTo(dash(SpecialPhases.CHASE_START, START_KICKED), 0.40F, 0.760F, 1.05F), foot(body().legR));
             return leap.setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_START_FILE);
         });
         CHASE_FORWARD_MISS = builder.nextAccessor(CHASE_FORWARD_MISS_ID, clip ->

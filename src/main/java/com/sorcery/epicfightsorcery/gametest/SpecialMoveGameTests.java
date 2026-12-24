@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
+import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
@@ -754,6 +755,64 @@ public final class SpecialMoveGameTests {
         SorceryPlayers.get(player).reset();
         helper.assertTrue(losses.size() == 1, "the dropkick took " + losses);
         helper.assertTrue(down && push > 1.5, "knocked down: " + down + ", push " + push);
+        helper.succeed();
+    }
+
+    /** Thrown again as soon as he is up, he would never get to strike: the second throw in a row only makes him stagger. */
+    @GameTest(template = "empty")
+    public static void aSecondThrowInARowOnlyStaggers(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_throw_twice", FightingStyle.BRACED);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        List<String> wrong = new ArrayList<>();
+        Mob zombie = put(helper, EntityType.ZOMBIE, 1.0);
+        zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+        zombie.setHealth(200.0F);
+        LivingEntityPatch<?> thrown = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
+        // The third time he has had a blow of his own in between, so it throws him again.
+        for (boolean falls : new boolean[] {true, false, true}) {
+            float before = zombie.getHealth();
+            play(patch, SpecialMove.DROPKICK, time -> { });
+            if (Stuns.isKnockedDown(zombie) != falls || !(zombie.getHealth() < before) || !(zombie.getDeltaMovement().z > 1.5)) {
+                wrong.add("expected a fall " + falls + ": lies " + Stuns.isKnockedDown(zombie) + ", lost " + (before - zombie.getHealth())
+                    + ", push " + zombie.getDeltaMovement().z);
+            }
+            // He is up again and stands where he stood.
+            thrown.playAnimationInstantly(Animations.BIPED_HIT_SHORT);
+            thrown.preTick();
+            zombie.setDeltaMovement(Vec3.ZERO);
+            zombie.setPos(FIELD.x, FIELD.y, FIELD.z + 1.0);
+            if (!falls) {
+                zombie.getData(SorceryAttachments.HOLD_RULES).acted(zombie.level().getGameTime());
+            }
+        }
+        zombie.discard();
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** From Rhythm on a special breaks into other clips, but the hit out of a sprint opens nothing at once. */
+    @GameTest(template = "empty")
+    public static void aSpecialWaitsAfterASprintHitAtEveryStep(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_sprint_special", FightingStyle.STEP_IN);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        SorceryPlayers.get(player).setStyleStep(StyleStep.RHYTHM);
+        List<String> wrong = new ArrayList<>();
+        patch.preTick();
+        patch.playAnimationInstantly(SorceryStyleHits.of(FightingStyle.STEP_IN).sprint());
+        patch.preTick();
+        boolean freeAtLast = false;
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE && !freeAtLast; tick++) {
+            boolean busy = patch.getEntityState().inaction() && !BlowPause.hasBegun(patch);
+            boolean follows = SpecialMoves.mayFollow(patch);
+            if (follows == busy) {
+                wrong.add("tick " + tick + ": busy " + busy + ", a special may follow " + follows);
+            }
+            freeAtLast = follows && tick > 5;
+            patch.preTick();
+        }
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty() && freeAtLast, "free at last: " + freeAtLast + "; " + String.join("; ", wrong));
         helper.succeed();
     }
 

@@ -232,7 +232,7 @@ The defaults, in seconds. They come from the proposal the author took as a start
 | Endlag | The punishment for a special that missed. He can do nothing until it is over | Specials only, see [the phases](#the-phases-of-a-special-and-of-the-sprint-hit) |
 | Hit-stop | The picture freezes for an instant when a blow lands. Only drawn | Every blow, `hitstop/` |
 
-- **Two ways out:** the next hit, or a special that ends the series. The special may follow at every step of the ladder. What Rhythm still adds: there a special also breaks into a dodge, into the recoil of a block and into the end of a hit before its pause, and it takes the whole Focus.
+- **Two ways out:** the next hit, or a special that ends the series. The special may follow at every step of the ladder. What Rhythm still adds: there a special also breaks into a dodge, into the recoil of a block and into the end of a hit before its pause. The hit out of a sprint is the exception: nothing but Mahito's leap follows it at once, and it takes the whole Focus.
 - **Nothing is delayed.** Whatever could follow the hit without the pause can follow at the same moment. Some hits stop before that moment (most sprint and air attacks); the rest of the wait passes while he stands.
 - **What ends it:** the next hit, a special, a dodge, a block, a jump, crouching, eating, a stun, and a hard push, because nobody may slide along in a frozen pose. A mob that leans on him does not. Walking does not either: in a fight the forward key is nearly always down.
 - **The pose:** the limb out, the body behind it. A foot that is drawn in the air comes down to the floor in 0.15 s (`fist/FeetOnTheFloor`). The chest leans on for 4 degrees and then breathes, so he is no statue. He can turn.

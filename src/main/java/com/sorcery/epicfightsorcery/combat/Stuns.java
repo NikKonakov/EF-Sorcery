@@ -116,6 +116,7 @@ public final class Stuns {
         boolean human = own.registryName().equals(Animations.BIPED_KNOCKDOWN.registryName());
         // A spider or a ravager has a knockdown clip for its own body, or none.
         patch.playAnimationSynchronized(human ? SorcerySpecials.THROWN : own, 0.0F);
+        HoldStun.thrown(target);
         return true;
     }
 

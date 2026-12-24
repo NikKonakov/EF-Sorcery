@@ -33,6 +33,9 @@ class FightLogTextTest {
         assertEquals("Guard ram", FightLogText.moveName("divergent_fist_b_guard_ram_long"));
         assertEquals("Slide", FightLogText.moveName("compact_b_slide_long"));
         assertEquals("Final blow", FightLogText.moveName("compact_b_final_blow"));
+        assertEquals("Leap low circle", FightLogText.moveName("chase_b_low_circle"));
+        assertEquals("Leap forward", FightLogText.moveName("chase_b_forward"));
+        assertEquals("Dash attack", FightLogText.moveName("chase_b_dash"));
         assertEquals("Repair swing", FightLogText.moveName("repair_swing"));
         // A vanilla punch outside battle mode has no clip.
         assertEquals("Hit", FightLogText.moveName(""));

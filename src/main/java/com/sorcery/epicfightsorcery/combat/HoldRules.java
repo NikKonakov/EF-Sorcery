@@ -19,6 +19,8 @@ import java.util.UUID;
  *   <li>All holds in a row together have a <b>limit</b>. After it, after the last hit of a series and after the
  *       last blow of a special it is <b>his turn</b>: for a moment nothing here holds him. After the limit
  *       nothing takes the turn back, and no stun of this mod reaches into it ({@link #mostTicks}).</li>
+ *   <li>Whoever was <b>thrown</b> on his back is not thrown again before he has stood for as long as a turn, or his
+ *       own blow has arrived. Otherwise the same throw again and again would keep him on the floor.</li>
  *   <li>When his own blow arrives he has <b>acted</b>: his turn is over, and the count starts again.</li>
  * </ul>
  * Every hold is a number of ticks that was fixed when it began. Nobody has to end it, so it also ends when
@@ -52,6 +54,8 @@ public final class HoldRules {
     private int heldInARow;
     /** His turn ends at this tick. It begins when {@link #heldUntil} is reached. {@link #NEVER} when he has none. */
     private long turnUntil = NEVER;
+    /** He is up again from the last throw at this tick; {@link #NEVER} when that no longer matters. */
+    private long upAgainAt = NEVER;
     /** Whose next attack prolongs the hold; null when nobody's does. */
     private UUID mayProlong;
     /** Whose special may still end the series after its last hit; null when nobody's may. */
@@ -138,10 +142,21 @@ public final class HoldRules {
         }
     }
 
+    /** He was thrown on his back and gets up in so many ticks. */
+    public void thrown(long now, int lies) {
+        this.upAgainAt = now + lies;
+    }
+
+    /** False while he lies, and until he has stood for as long as a turn. */
+    public boolean mayBeThrown(long now, Limits limits) {
+        return this.upAgainAt == NEVER || now >= this.upAgainAt + limits.turn();
+    }
+
     /** His own blow has arrived, whether it was blocked, parried or got through. */
     public void acted(long now) {
         this.heldUntil = Math.min(this.heldUntil, now);
         this.turnUntil = NEVER;
+        this.upAgainAt = NEVER;
         this.heldInARow = 0;
         this.mayProlong = null;
         this.mayEndIt = null;
