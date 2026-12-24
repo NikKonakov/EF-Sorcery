@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
@@ -88,6 +89,10 @@ public final class Chasing {
         chase.hitLanded(opening, DivergentFist.sentEnergyNow(player), SorceryPlayers.get(player).getFocus(), now(player),
             SorceryConfig.chaseLimits());
         chase.openInClip = clip.toString();
+        if (chase.next() != null) {
+            // Also the last hit of the series and the two that stagger: they end nothing while a leap may follow.
+            HoldStun.goesOn(player, event.getTarget(), 0.0F);
+        }
         tellClient(player, chase);
     }
 

@@ -38,7 +38,8 @@ import yesman.epicfight.world.damagesource.StunType;
  * this class listens to the game, asks the rules and plays the stun ({@link Stuns}).
  * <p>
  * The one home of the rule. Whoever lets a Sorcerer stop a blow calls {@link #afterBlock} or
- * {@link #afterParry}; whoever ends a series calls {@link #seriesOver}. Attacks need no call: every attack
+ * {@link #afterParry}; whoever ends a series calls {@link #seriesOver}, and {@link #goesOn} while more of it
+ * may follow. Attacks need no call: every attack
  * clip of Epic Fight, a special too, is noticed when it begins, and the moment it lands is read from the
  * clip itself. So he is held through the short pause after a punch and until the next punch or the special
  * the player chose in it arrives. A special that misses holds nobody during the rest of its clip: that time
@@ -98,6 +99,27 @@ public final class HoldStun {
             Stuns.apply(attacker, seconds);
         } else {
             hold(player, attacker, Math.round(seconds * 20.0F), "his blow was parried");
+        }
+    }
+
+    /**
+     * A blow with a stun of its own landed, and the attack goes on: the same special hits again, or another leap of
+     * Mahito's chase may follow. He is held until then, and a leap begun in that time prolongs it as any attack does.
+     * The limit in a row still ends it. After the last blow call {@link #seriesOver} instead.
+     * <p>
+     * Call it before the blow's own stun ({@link Stuns}), which then lasts at least that long. With 0 seconds, after
+     * the stun: he is held for as long as that stun lasts.
+     */
+    public static void goesOn(ServerPlayer player, LivingEntity target, float seconds) {
+        LivingEntityPatch<?> patch = holdable(target);
+        if (patch == null) {
+            return;
+        }
+        int next = seconds > 0.0F ? (int) Math.ceil(seconds * 20.0F) + AFTER_CONTACT_TICKS : 0;
+        int ticks = Math.max(stunLeft(patch), Math.min(next, ticks(SorceryConfig.HOLD_LONGEST_ATTACK_SECONDS)));
+        int granted = rulesOf(target).goesOn(now(target), player.getUUID(), ticks, limits());
+        if (granted > 0) {
+            remember(player, target, "more of the attack may follow", granted);
         }
     }
 
@@ -191,15 +213,20 @@ public final class HoldStun {
     // =====================================================================
 
     /**
-     * The last hit of a series landed, or a special, which ends a series as well (the author, Dec 24). When the
-     * stun or the fall it brought is over, the target gets his turn. Call it after that stun was given.
+     * The last hit of a series landed, or the last blow of a special, which ends a series as well (the author,
+     * Dec 24). When the stun or the fall it brought is over, the target gets his turn. Call it after that stun was given.
      */
     public static void seriesOver(LivingEntity target) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         if (patch != null && target.isAlive() && !(target instanceof Player)) {
-            int left = patch.isStunned() || Stuns.isKnockedDown(target) ? ticksOfClip(patch.getServerAnimator().animationPlayer) : 0;
-            rulesOf(target).seriesOver(now(target), left, limits());
+            rulesOf(target).seriesOver(now(target), stunLeft(patch), limits());
         }
+    }
+
+    /** Ticks the stun or the fall he is in still lasts, 0 when he is in none. */
+    private static int stunLeft(LivingEntityPatch<?> patch) {
+        boolean stunned = patch.isStunned() || Stuns.isKnockedDown(patch.getOriginal());
+        return stunned ? ticksOfClip(patch.getServerAnimator().animationPlayer) : 0;
     }
 
     /** Ticks until the clip a mob plays is over, the blend into it included. */

@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
@@ -17,6 +18,7 @@ import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -25,9 +27,12 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.event.EpicFightEventHooks;
@@ -39,7 +44,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * GameTests of Mahito's chase ({@code special/Chasing}): a hit lands, the key is pressed, and the
- * right leap follows. Everything of a test happens within one tick of the server, so the pause
+ * right leap follows. Everything of a test but one happens within one tick of the server, so the pause
  * between two chases is not seen here; {@code ChaseRulesTest} has it.
  * <p>
  * What they cannot see: how far he leaps, because the player's own client moves the player and a
@@ -242,6 +247,102 @@ public final class ChaseGameTests {
         helper.assertTrue(seen.equals(expected), "landed " + landed + ", seen: " + seen + ", pushes " + pushes + ", weight " + hurt.getWeight());
         helper.assertTrue(over, "the chase goes on after its last leap");
         helper.succeed();
+    }
+
+    /** Where the slow chase is played. It takes seconds, so it keeps away from the places of the tests that take one tick. */
+    private static final Vec3 OWN_FIELD = new Vec3(24.5, 100.0, 24.5);
+    /** The key is pressed when only this much is left of the time in which it gives a leap. */
+    private static final float AT_THE_LAST_MOMENT = 0.15F;
+
+    /**
+     * A whole chase out of the last hit of the series, in real time, every leap as late as it can be: the enemy
+     * is stunned from that hit to the last kick without a gap ({@code combat/HoldStun}), and free after it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSlowChaseHoldsHimFromTheFirstKickToTheLast(GameTestHelper helper) {
+        ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_slow");
+        ServerPlayer player = patch.getOriginal();
+        SorceryPlayers.get(player).setFocus(1.0F);
+        ChunkPos field = new ChunkPos(BlockPos.containing(OWN_FIELD));
+        helper.getLevel().setChunkForced(field.x, field.z, true);
+        helper.getLevel().getChunk(field.x, field.z);
+        // A husk does not burn in the sun.
+        Mob husk = EntityType.HUSK.create(helper.getLevel());
+        husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+        husk.setHealth(400.0F);
+        husk.setNoAi(true);
+        husk.setNoGravity(true);
+        husk.setPersistenceRequired();
+        husk.setPos(OWN_FIELD.x, OWN_FIELD.y, OWN_FIELD.z + NEAR);
+        helper.assertTrue(helper.getLevel().addFreshEntity(husk), "the husk could not be put into the world");
+
+        List<AnimationAccessor<? extends StaticAnimation>> clips = new ArrayList<>();
+        clips.add(SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(3));
+        for (SpecialMove leap : List.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN)) {
+            clips.add(SorcerySpecials.of(leap));
+        }
+        ChaseState chase = player.getData(SorceryAttachments.CHASE);
+        List<String> story = new ArrayList<>();
+        int[] tick = {0};
+        int[] landed = {0};
+        int[] freeSince = {0};
+        Runnable end = () -> {
+            husk.discard();
+            helper.getLevel().setChunkForced(field.x, field.z, false);
+            leave(patch);
+        };
+        helper.onEachTick(() -> {
+            if (husk.isRemoved()) {
+                return;
+            }
+            tick[0]++;
+            // The stand-in does not travel with his clips, so the enemy is not pushed away from him either.
+            player.moveTo(OWN_FIELD.x, OWN_FIELD.y, OWN_FIELD.z, 0.0F, 0.0F);
+            husk.setPos(OWN_FIELD.x, OWN_FIELD.y, OWN_FIELD.z + NEAR);
+            husk.setDeltaMovement(Vec3.ZERO);
+            boolean stunned = TrainingDummy.isStunned(husk);
+            if (landed[0] == clips.size()) {
+                freeSince[0] = stunned ? 0 : freeSince[0] + 1;
+                if (freeSince[0] > 10) {
+                    end.run();
+                    helper.succeed();
+                }
+                return;
+            }
+            String wrong = null;
+            if (landed[0] > 0 && !stunned) {
+                wrong = "free after blow " + landed[0];
+            }
+            if (tick[0] == 10) {
+                patch.preTick();
+                patch.playAnimationInstantly(clips.get(0));
+            } else if (tick[0] > 10) {
+                boolean open = chase.next() != null;
+                if (open) {
+                    AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+                    float left = playing.getRealAnimation().get().getTotalTime() - playing.getElapsedTime();
+                    if (left <= AT_THE_LAST_MOMENT && press(patch)) {
+                        story.add("leap at " + tick[0]);
+                        open = false;
+                    }
+                }
+                boolean mayLand = !open;
+                tick(patch);
+                if (mayLand && (chase.next() != null || chase.isOver())) {
+                    landed[0]++;
+                    story.add("blow " + landed[0] + " at " + tick[0]);
+                    if (chase.isOver() && landed[0] < clips.size()) {
+                        wrong = "the chase was over after blow " + landed[0];
+                    }
+                } else if (mayLand && !plays(patch, clips.get(landed[0]))) {
+                    wrong = "blow " + (landed[0] + 1) + " did not come";
+                }
+            }
+            if (wrong != null) {
+                end.run();
+                helper.fail(wrong + ", tick " + tick[0] + ": " + story);
+            }
+        });
     }
 
     /** Too little is as good as nothing: the scrap goes into the one leap and opens no second one. */

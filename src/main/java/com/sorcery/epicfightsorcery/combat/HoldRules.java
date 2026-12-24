@@ -12,8 +12,11 @@ import java.util.UUID;
  *   <li>Only a <b>contact</b> begins a hold: his blow was blocked or parried, or a punch landed on him.</li>
  *   <li>The next attack of the same player, begun while he is held, <b>prolongs</b> the hold until that
  *       attack lands. Each contact allows this once: an attack that does not land leads to no other.</li>
- *   <li>All holds in a row together have a <b>limit</b>. After it, after the last hit of a series and after a
- *       special that landed it is <b>his turn</b>: for a moment nothing here holds him.</li>
+ *   <li>A blow after which the attack <b>goes on</b> is a contact too: a special with another blow to come, a hit
+ *       that opens a leap of Mahito's chase. It even takes back a turn, because the series is not over after all.</li>
+ *   <li>All holds in a row together have a <b>limit</b>. After it, after the last hit of a series and after the
+ *       last blow of a special it is <b>his turn</b>: for a moment nothing here holds him. After the limit
+ *       nothing takes the turn back.</li>
  *   <li>When his own blow arrives he has <b>acted</b>: his turn is over, and the count starts again.</li>
  * </ul>
  * Every hold is a number of ticks that was fixed when it began. Nobody has to end it, so it also ends when
@@ -43,9 +46,9 @@ public final class HoldRules {
     private long heldUntil = NEVER;
     /** Something else stuns him until this tick: a late hit, a special, a knockdown. */
     private long stunnedUntil = NEVER;
-    /** Ticks he was held since he last had a chance to act. */
+    /** Ticks he was held since he last had a chance to act, counted to the end of the hold that runs. */
     private int heldInARow;
-    /** His turn ends at this tick. It begins when {@link #heldUntil} is reached. */
+    /** His turn ends at this tick. It begins when {@link #heldUntil} is reached. {@link #NEVER} when he has none. */
     private long turnUntil = NEVER;
     /** Whose next attack prolongs the hold; null when nobody's does. */
     private UUID mayProlong;
@@ -55,13 +58,27 @@ public final class HoldRules {
         if (ticks <= 0 || !mayBeHeld(now)) {
             return 0;
         }
-        if (now >= Math.max(this.heldUntil, this.stunnedUntil) + limits.turn()) {
+        boolean hadHisTurn = this.turnUntil != NEVER;
+        if (hadHisTurn || now >= Math.max(this.heldUntil, this.stunnedUntil) + limits.turn()) {
             // Free for as long as a whole turn: he had his chance.
             this.heldInARow = 0;
+            this.turnUntil = NEVER;
         }
         int granted = hold(now, ticks, limits);
         this.mayProlong = granted > 0 ? player : null;
         return granted;
+    }
+
+    /**
+     * A blow of this player landed, and the attack goes on: the next one may come in {@code ticks}. A contact, also
+     * in the enemy's turn, which begins again after the last blow. Only the limit stands above it. Returns how many
+     * ticks he is held from now, 0 for not at all.
+     */
+    public int goesOn(long now, UUID player, int ticks, Limits limits) {
+        if (ticks > 0 && !mayBeHeld(now) && this.heldInARow < limits.inARow()) {
+            this.turnUntil = NEVER;
+        }
+        return contact(now, player, ticks, limits);
     }
 
     /**
@@ -76,16 +93,16 @@ public final class HoldRules {
         return now + ticks > this.heldUntil ? hold(now, ticks, limits) : 0;
     }
 
-    /** The last hit of a series, or a special, landed and stunned him for this long in its own way. After that it is his turn. */
+    /** The last hit of a series, or the last blow of a special, landed and stunned him for this long. After that it is his turn. */
     public void seriesOver(long now, int stunTicks, Limits limits) {
-        beginTurnAt(Math.max(this.heldUntil, now + Math.max(0, stunTicks)), limits);
+        beginTurnAt(now, Math.max(this.heldUntil, now + Math.max(0, stunTicks)), limits);
     }
 
     /** Something else stunned him. That is no chance to act; and if it is his turn, the turn waits until he can move. */
     public void stunnedByOther(long now, int ticks, Limits limits) {
         this.stunnedUntil = Math.max(this.stunnedUntil, now + ticks);
         if (now < this.turnUntil) {
-            beginTurnAt(Math.max(this.heldUntil, now + ticks), limits);
+            beginTurnAt(now, Math.max(this.heldUntil, now + ticks), limits);
         }
     }
 
@@ -116,21 +133,24 @@ public final class HoldRules {
         int before = this.heldInARow - ticksLeft(now);
         int granted = Math.min(ticks, limits.inARow() - before);
         if (granted <= 0) {
-            beginTurnAt(now, limits);
+            beginTurnAt(now, now, limits);
             return 0;
         }
-        this.heldInARow = before + granted;
-        this.heldUntil = now + granted;
+        holdUntil(now, now + granted);
         if (this.heldInARow >= limits.inARow()) {
-            beginTurnAt(this.heldUntil, limits);
+            beginTurnAt(now, this.heldUntil, limits);
         }
         return granted;
     }
 
-    private void beginTurnAt(long tick, Limits limits) {
+    private void holdUntil(long now, long tick) {
+        this.heldInARow += (int) (tick - now) - ticksLeft(now);
         this.heldUntil = tick;
+    }
+
+    private void beginTurnAt(long now, long tick, Limits limits) {
+        holdUntil(now, tick);
         this.turnUntil = tick + limits.turn();
-        this.heldInARow = 0;
         this.mayProlong = null;
     }
 }

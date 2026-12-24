@@ -155,6 +155,45 @@ class HoldRulesTest {
         assertEquals(20, enemy.contact(1100, NIK, 60, LIMITS));
     }
 
+    /** Leap after leap of a chase that the last hit of a series opened: each is begun late and holds him until it lands. */
+    @Test
+    void aSeriesThatGoesOnTakesHisTurnBackUntilItsLastBlow() {
+        enemy.contact(1000, NIK, 12, LIMITS);
+        enemy.seriesOver(1010, 16, LIMITS);
+        assertEquals(16, enemy.goesOn(1010, NIK, 16, LIMITS));
+        assertEquals(12, enemy.prolong(1024, NIK, 12, LIMITS));
+        assertEquals(18, enemy.goesOn(1034, NIK, 18, LIMITS));
+        assertEquals(10, enemy.prolong(1050, NIK, 10, LIMITS));
+        assertTrue(enemy.isHeld(1059));
+        enemy.seriesOver(1059, 5, LIMITS);
+        assertEquals(0, enemy.contact(1070, NIK, 12, LIMITS), "after the last blow it is his turn");
+        assertEquals(12, enemy.contact(1064 + 24, NIK, 12, LIMITS));
+    }
+
+    @Test
+    void aSeriesThatCouldGoOnAndDoesNotLetsHimGo() {
+        enemy.goesOn(1000, NIK, 18, LIMITS);
+        assertFalse(enemy.isHeld(1018));
+        assertEquals(0, enemy.prolong(1018, NIK, 12, LIMITS));
+    }
+
+    /** Somebody whose every blow "goes on", one every 5 ticks: the limit counts all of it, and his turn after it is whole. */
+    @Test
+    void nothingTakesTheTurnAfterTheLimitBack() {
+        long now = 1000;
+        while (enemy.goesOn(now, NIK, 12, LIMITS) > 0) {
+            enemy.seriesOver(now, 12, LIMITS);
+            now += 5;
+        }
+        // The last blow's own stun still runs out; it was given before the limit.
+        long free = now + enemy.ticksLeft(now);
+        assertTrue(free <= 1000 + LIMITS.inARow() + 12, "held until " + free);
+        for (long tick = now; tick < free + LIMITS.turn(); tick++) {
+            assertEquals(0, enemy.goesOn(tick, NIK, 12, LIMITS));
+        }
+        assertEquals(12, enemy.goesOn(free + LIMITS.turn(), NIK, 12, LIMITS), "then the count starts again");
+    }
+
     @Test
     void zeroSecondsSwitchAHoldOff() {
         assertEquals(0, enemy.contact(1000, NIK, 0, LIMITS));

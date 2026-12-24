@@ -99,6 +99,12 @@ public class SpecialAnimation extends AttackAnimation {
         return hits.get(hits.size() - 1);
     }
 
+    /** Seconds from this time in the clip until its next blow has landed at the latest; 0 when no other one comes. */
+    float untilNextBlow(float time) {
+        int next = getPhaseOrderByTime(time) + 1;
+        return next < phases.length ? phases[next].contact - time : 0.0F;
+    }
+
     /** How long the picture is held when it hits: which kind of the hit-stop's list it is. */
     public HitKind hitStopKind() {
         return switch (hits.get(0)) {

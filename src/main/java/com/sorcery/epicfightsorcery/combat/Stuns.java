@@ -109,9 +109,10 @@ public final class Stuns {
 
     /**
      * The target bends over and stumbles, but keeps its feet: Epic Fight's long stagger, about 0.8
-     * seconds. As with {@link #knockDown}, a push given after this call moves it, and nothing else
-     * does. A mob without a human's body gets the short flinch for {@code seconds}. False when
-     * nothing happened, for the same reasons as {@link #apply}.
+     * seconds, or longer when it is held for longer ({@link HoldStun}): it then bends over more slowly.
+     * As with {@link #knockDown}, a push given after this call moves it, and nothing else does. A mob without a
+     * human's body gets the short flinch for {@code seconds}. False when nothing happened, for the same reasons
+     * as {@link #apply}.
      */
     public static boolean stagger(LivingEntity target, float seconds) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
@@ -121,7 +122,9 @@ public final class Stuns {
         }
         AssetAccessor<? extends StaticAnimation> own = patch.getHitAnimation(StunType.LONG);
         if (own != null && own.registryName().equals(Animations.BIPED_HIT_LONG.registryName())) {
-            patch.playAnimationSynchronized(SorcerySpecials.STAGGERED, 0.0F);
+            StaticAnimation clip = SorcerySpecials.STAGGERED.get();
+            patch.playAnimationSynchronized(SorcerySpecials.STAGGERED,
+                StunLength.extraBlend(HoldStun.ticksLeft(target), clip.getTransitionTime(), clip.getTotalTime()));
         }
         return true;
     }

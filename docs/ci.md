@@ -182,7 +182,9 @@ Folding's chase has `gametest/ChaseGameTests.java`, which presses the key throug
 - `threeLeapsWithFocusAndTheLastOneThrows`: a whole chase out of one combo hit; the enemy staggers twice, then lies. `withTooLittleFocusOnlyOneLeapFollows`, `aLeapAtNobodyEndsTheChase`, `aBlowTakenEndsTheChase`.
 - `everyLeapTakesAThirdOfTheFocus`, at every step of the ladder. `theStaggerIsEpicFightsOwnClip`.
 
-The world's clock stands still inside a test, so the pause between two chases is proved by the unit test `ChaseRulesTest`.
+- `aSlowChaseHoldsHimFromTheFirstKickToTheLast`: the only one in real time. The chase begins with the last hit of the series, and every leap is pressed as late as it can be: the enemy is stunned from that hit to the last kick without a gap, and free after it.
+
+The world's clock stands still inside the other tests, so the pause between two chases is proved by the unit test `ChaseRulesTest`.
 
 These two classes cannot see how far a move travels, because a player's own client moves him, nor the push up of the elbow drop and the return to a run after the slide, which run on that client too. How it looks is the author's check in game.
 
