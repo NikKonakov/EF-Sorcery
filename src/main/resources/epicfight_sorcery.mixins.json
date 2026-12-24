@@ -10,6 +10,7 @@
   ],
   "client": [
     "client.ClientAnimatorMixin",
+    "client.ControlEngineMixin",
     "client.LocalPlayerPatchMixin",
     "client.SkillBookScreenAccessor",
     "client.SkillSlotButtonMixin"

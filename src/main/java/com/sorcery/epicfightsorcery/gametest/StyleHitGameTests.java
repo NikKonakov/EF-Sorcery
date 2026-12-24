@@ -31,6 +31,7 @@ import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.api.animation.types.ComboAttackAnimation;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
@@ -107,7 +108,7 @@ public final class StyleHitGameTests {
 
     /**
      * Every clip was loaded and holds its whole strike: the window opens before it closes, and the
-     * next hit may start after that and before the clip ends. And no clip may move the player up;
+     * next hit may start from then on and before the clip ends. And no clip may move the player up;
      * jump and fall are the game's.
      */
     @GameTest(template = "empty")
@@ -117,7 +118,7 @@ public final class StyleHitGameTests {
                 AttackAnimation clip = hit.get();
                 helper.assertTrue(clip.phases.length == 1, hit.registryName() + " has " + clip.phases.length + " strikes, not one");
                 AttackAnimation.Phase strike = clip.phases[0];
-                helper.assertTrue(0.0F < strike.preDelay && strike.preDelay < strike.contact && strike.contact < strike.recovery
+                helper.assertTrue(0.0F < strike.preDelay && strike.preDelay < strike.contact && strike.contact <= strike.recovery
                         && strike.recovery < clip.getTotalTime(),
                     hit.registryName() + ": hit from " + strike.preDelay + " to " + strike.contact + " s, next hit from "
                         + strike.recovery + " s, but the clip is " + clip.getTotalTime() + " s long");
@@ -126,6 +127,33 @@ public final class StyleHitGameTests {
                     hit.registryName() + " can move the player up");
             }
         }
+        helper.succeed();
+    }
+
+    /**
+     * The ground combo flows: in every style Epic Fight takes the next punch from the moment the hit
+     * window of the one before it closes, and not earlier. Only the last hit keeps the player longer.
+     */
+    @GameTest(template = "empty")
+    public static void theNextHitMayStartAsSoonAsTheWindowCloses(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_series_flows");
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        for (FightingStyle style : FightingStyle.values()) {
+            List<AnimationAccessor<ComboAttackAnimation>> combo = SorceryStyleHits.of(style).combo();
+            for (int index = 0; index < combo.size(); index++) {
+                ComboAttackAnimation hit = combo.get(index).get();
+                float closes = hit.phases[0].contact;
+                boolean early = hit.getState(patch, closes - 0.01F).canBasicAttack();
+                boolean then = hit.getState(patch, closes + 0.01F).canBasicAttack();
+                boolean last = index == combo.size() - 1;
+                helper.assertTrue(!early && then != last, combo.get(index).registryName() + ": next punch before the window closes: "
+                    + early + ", right after it: " + then);
+                helper.assertTrue(SorceryStyleHits.isGroundHit(combo.get(index)), combo.get(index).registryName() + " is not known as a ground hit");
+            }
+            helper.assertTrue(!SorceryStyleHits.isGroundHit(SorceryStyleHits.of(style).sprint()), "the sprint attack counts as a ground hit");
+        }
+        SorceryPlayers.get(player).reset();
         helper.succeed();
     }
 
