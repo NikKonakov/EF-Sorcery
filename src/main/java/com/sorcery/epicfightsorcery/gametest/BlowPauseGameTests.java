@@ -354,6 +354,54 @@ public final class BlowPauseGameTests {
         helper.succeed();
     }
 
+    /**
+     * Somebody who jumps or walks off an edge after a ground hit is no longer standing there: on the server the
+     * pause runs on and ends in time, or the series and Folding's leap would stay open as long as he falls. After
+     * the attack in the air he comes down in the pose, and what is left of the half second counts from the landing.
+     */
+    @GameTest(template = "empty")
+    public static void onlyTheAttackInTheAirWaitsForTheLanding(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayerPatch patch = fighter(helper, "sorcery_test_pause_air", style);
+            ServerPlayer player = patch.getOriginal();
+            SorceryStyleHits.Hits hits = SorceryStyleHits.of(style);
+            for (AnimationAccessor<ComboAttackAnimation> hit : hits.combo()) {
+                playUntilHeStands(helper, patch, hit);
+                player.setOnGround(false);
+                float seconds = secondsHeStands(patch, hit);
+                if (seconds > LONGEST_PAUSE) {
+                    wrong.add(hit.registryName().getPath() + ": off the floor he stands for " + seconds + " s");
+                }
+                player.setOnGround(true);
+            }
+            player.setOnGround(false);
+            playUntilHeIsFree(helper, patch, hits.air());
+            for (int tick = 0; tick < TICKS_PER_SECOND; tick++) {
+                patch.preTick();
+            }
+            boolean waited = BlowPause.isStandingFree(patch);
+            player.setOnGround(true);
+            float seconds = secondsHeStands(patch, hits.air());
+            // What he stood before he was free is over already: at most 0.2 s of the half second.
+            if (!waited || seconds < SHORTEST_PAUSE - 0.2F || seconds > LONGEST_PAUSE) {
+                wrong.add(hits.air().registryName().getPath() + ": waits for the floor " + waited + ", then stands for " + seconds + " s");
+            }
+            SorceryPlayers.get(player).reset();
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static float secondsHeStands(ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit) {
+        int stood = 0;
+        while (stood < 2 * MORE_TICKS_THAN_ANY_CLIP && plays(patch, hit) && BlowPause.isStandingFree(patch)) {
+            patch.preTick();
+            stood++;
+        }
+        return stood / TICKS_PER_SECOND;
+    }
+
     /** Whoever eats does not stand with his fist out: the arms would be drawn in the pose while the hand is at the mouth. */
     @GameTest(template = "empty")
     public static void busyHandsEndThePause(GameTestHelper helper) {

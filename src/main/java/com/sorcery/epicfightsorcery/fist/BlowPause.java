@@ -4,6 +4,7 @@ import com.mojang.datafixers.util.Pair;
 import java.util.Optional;
 import java.util.function.BiPredicate;
 import java.util.function.DoubleSupplier;
+import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.JointTransform;
 import yesman.epicfight.api.animation.LivingMotion;
@@ -12,6 +13,7 @@ import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.animation.property.AnimationProperty.PoseModifier;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 import yesman.epicfight.api.animation.types.ActionAnimation;
+import yesman.epicfight.api.animation.types.AirSlashAnimation;
 import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.api.animation.types.StaticAnimation;
@@ -42,8 +44,11 @@ public final class BlowPause {
     /** The pause of a clip, on the clip itself. */
     private static final StaticAnimationProperty<BlowPause> OF_CLIP = new StaticAnimationProperty<>();
 
-    /** Blocks a tick, a twentieth of a walk. Whoever is moved faster than that does not stand. */
-    private static final double PUSHED = 0.01;
+    /**
+     * Blocks a tick, half of a walk. Whoever is moved faster than that does not stand. A mob that only
+     * leans on him moves him by about 0.05: a crowd must not end the pause.
+     */
+    private static final double PUSHED = 0.12;
 
     private static final float TICK = 0.05F;
 
@@ -60,7 +65,7 @@ public final class BlowPause {
     }
 
     /**
-     * Gives a clip its pause. Call it last, when the clip has all its other properties.
+     * Gives a clip its pause. Call it when the clip has its states and its pose modifier.
      *
      * @param turnsUntil seconds in the clip from which the player cannot turn any more; in the pause he can again
      * @param stands     seconds in the clip at which he stops: the limb out, the body behind it, the feet down
@@ -124,7 +129,9 @@ public final class BlowPause {
         if (rules.isStandingFree(before) && hasSomethingElseToDo(patch, inTheAir, rules.hasSettled(before))) {
             return Pair.of(before, this.clip.getTotalTime() + TICK);
         }
-        return Pair.of(before, rules.tick(before, after, inTheAir));
+        // Only the attack in the air waits for the landing. Whoever walks off an edge or jumps after a hit on the
+        // ground does not: the server does not see Epic Fight's jump clip, and the pause would last as long as the fall.
+        return Pair.of(before, rules.tick(before, after, inTheAir && this.clip instanceof AirSlashAnimation));
     }
 
     private static boolean hasSomethingElseToDo(LivingEntityPatch<?> patch, boolean inTheAir, boolean settled) {
@@ -155,7 +162,10 @@ public final class BlowPause {
         if (patch.currentCompositeMotion != legs && patch.currentCompositeMotion != LivingMotions.NONE) {
             return true;
         }
-        // By the way he made, not by his speed: a client does not know the speed of other players.
+        // Only the player himself: how others move arrives late, and the last step of their own blow would count.
+        if (!(patch.getOriginal() instanceof Player player) || !player.isLocalPlayer()) {
+            return false;
+        }
         double x = patch.getOriginal().getX() - patch.getXOld();
         double z = patch.getOriginal().getZ() - patch.getZOld();
         return settled && !inTheAir && x * x + z * z > PUSHED * PUSHED;
