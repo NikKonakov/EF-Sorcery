@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.book;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.data.CeStep;
@@ -204,7 +205,11 @@ class BookStateTest {
         SorceryData data = new SorceryData();
         for (FightingStyle style : FightingStyle.values()) {
             data.setFightingStyle(style);
-            assertEquals(style, BookState.fromView(data.toView(true)).fightingStyle());
+            BookState book = BookState.fromView(data.toView(true));
+            assertEquals(style, book.fightingStyle());
+            // An open book redraws its page when the snapshot is no longer equal to the one it shows.
+            data.setFightingStyle(FightingStyle.values()[(style.ordinal() + 1) % FightingStyle.values().length]);
+            assertNotEquals(book, BookState.fromView(data.toView(true)));
         }
     }
 }

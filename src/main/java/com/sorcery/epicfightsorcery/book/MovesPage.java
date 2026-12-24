@@ -70,11 +70,6 @@ public final class MovesPage {
         return "book.epicfight_sorcery.moves.note." + (style == FightingStyle.FOLDING ? "chase" : "after_punch");
     }
 
-    /** The name of a fighting style as the player reads it. */
-    public static String styleKey(FightingStyle style) {
-        return "book.epicfight_sorcery.fighting_style." + style.id();
-    }
-
     private static BookMove hit(FightingStyle style, String id, When when) {
         return new BookMove(style.id() + "." + id, Group.HITS, when, Key.ATTACK, Press.TAP);
     }

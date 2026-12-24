@@ -85,7 +85,7 @@
   "book.epicfight_sorcery.tab.ce": "Cursed Energy",
   "book.epicfight_sorcery.tab.ce.hint": "Your Cursed Energy, and what you can do with it.",
   "book.epicfight_sorcery.tab.style": "Style",
-  "book.epicfight_sorcery.tab.style.hint": "Your fighting style: its steps and your next goal.",
+  "book.epicfight_sorcery.tab.style.hint": "Your fighting style: its moves, your steps and your next goal.",
   "book.epicfight_sorcery.tab.feats": "Feats",
   "book.epicfight_sorcery.tab.feats.hint": "What you have done so far. A feat you have not found shows as ???.",
   "book.epicfight_sorcery.sorcerer_only": "Only a Sorcerer has Cursed Energy and a fighting style. Choose Sorcerer on the Path tab, or awaken in the world.",
@@ -115,7 +115,6 @@
   "book.epicfight_sorcery.ce_step.black_flash": "Black Flash",
   "book.epicfight_sorcery.ce_step.black_flash.desc": "A clean series of hits can turn your next fist hit into a Black Flash and open the Zone.",
 
-  "book.epicfight_sorcery.technique.divergent_fist": "Divergent Fist",
   "book.epicfight_sorcery.style.title": "%s: %s",
   "book.epicfight_sorcery.style.goal_and_count": "%s: %s",
   "book.epicfight_sorcery.style.count": "%s of %s",
@@ -134,6 +133,7 @@
 
   "book.epicfight_sorcery.style.view.steps": "Steps",
   "book.epicfight_sorcery.style.view.moves": "Moves",
+  "book.epicfight_sorcery.style.steps_note": "These steps are the same for every style.",
   "book.epicfight_sorcery.fighting_style.divergent": "Divergent Fist",
   "book.epicfight_sorcery.fighting_style.itadori": "Itadori",
   "book.epicfight_sorcery.fighting_style.todo": "Todo",

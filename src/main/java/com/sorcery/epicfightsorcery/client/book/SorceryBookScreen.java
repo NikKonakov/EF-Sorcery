@@ -7,7 +7,6 @@ import com.sorcery.epicfightsorcery.book.BookRules;
 import com.sorcery.epicfightsorcery.book.BookState;
 import com.sorcery.epicfightsorcery.book.BookText;
 import com.sorcery.epicfightsorcery.book.EnergyPage;
-import com.sorcery.epicfightsorcery.book.MovesPage;
 import com.sorcery.epicfightsorcery.book.StepNode;
 import com.sorcery.epicfightsorcery.book.StylePage;
 import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
@@ -80,6 +79,8 @@ public class SorceryBookScreen extends Screen {
     /** Where the Style page's two buttons end on the right, and their top. */
     private static final int STYLE_VIEWS_RIGHT = BOOK_ICON_X - 7;
     private static final int STYLE_VIEWS_Y = 5;
+    /** The line under the steps. */
+    private static final int LADDER_NOTE_Y = 180;
 
     private static final int FEAT_COLUMNS = 2;
     private static final int FEAT_ROW_HEIGHT = 40;
@@ -402,15 +403,11 @@ public class SorceryBookScreen extends Screen {
 
     private Component tabTitle() {
         Component title = Component.translatable(this.tab.titleKey());
-        if (this.showsMoves()) {
-            // The one place in the book that names the fighting style.
+        if (this.tab == BookTab.STYLE && this.shown.isSorcerer()) {
+            // "Style: Todo" above the steps, "Moves: Todo" above the moves. A Human has no style to name.
             return Component.translatable("book.epicfight_sorcery.style.title",
-                    Component.translatable("book.epicfight_sorcery.style.view.moves"),
-                    Component.translatable(MovesPage.styleKey(this.shown.fightingStyle())));
-        }
-        if (this.tab == BookTab.STYLE) {
-            return Component.translatable("book.epicfight_sorcery.style.title", title,
-                    Component.translatable("book.epicfight_sorcery.technique.divergent_fist"));
+                    this.showsMoves() ? Component.translatable("book.epicfight_sorcery.style.view.moves") : title,
+                    Component.translatable(BookText.nameKey(this.shown.fightingStyle())));
         }
         if (this.tab == BookTab.FEATS) {
             return Component.translatable("book.epicfight_sorcery.feats.count", title,
@@ -510,7 +507,17 @@ public class SorceryBookScreen extends Screen {
             this.moves.draw(graphics);
         } else {
             this.drawDiagram(graphics, mouseX, mouseY);
+            this.drawLadderNote(graphics);
         }
+    }
+
+    /** The title names the fighting style, the steps belong to all of them: this line at the foot says so. */
+    private void drawLadderNote(GuiGraphics graphics) {
+        Component note = Component.translatable("book.epicfight_sorcery.style.steps_note");
+        int width = this.font.width(note);
+        int x = this.left + (PANEL_WIDTH - width) / 2;
+        this.plate(graphics, x, this.top + LADDER_NOTE_Y, width, 1);
+        graphics.drawString(this.font, note, x, this.top + LADDER_NOTE_Y, BookColors.TEXT_DIM, false);
     }
 
     /** False for the one tick after a click on another tab, until init() has made that tab's page. */
