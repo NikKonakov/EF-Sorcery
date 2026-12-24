@@ -75,7 +75,7 @@ This is the working list. When a new trap costs a session, add one line here in 
 From Epic Fight 21.17.3:
 
 - Change damage with `attachDamageModifier(...)`. `setModifiedDamage` on damage events is never read back.
-- `EpicFightEventHooks.Entity` hooks run on the server and fire only for Epic Fight attacks.
+- `EpicFightEventHooks.Entity` hooks run on the server. The damage hooks fire for Epic Fight attacks and also for a player's arrows and tridents, because Epic Fight wraps those in its own damage class; ask `combat/MeleeHits` whether it was a blow.
 - Keep CE and all progress in the mod's player data. Epic Fight's skill data is cleared on unequip and never saved.
 - Animation accessor fields stay non-final, and the mod registers one animation builder for its namespace.
 - Each `ENUM_MANAGER` keeps one enum class per mod id: a second `registerEnumCls` with the same mod id replaces the first. New skill slots go into `SorcerySkillSlots`, new categories into `SorcerySkillCategories`.
