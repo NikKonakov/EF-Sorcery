@@ -99,7 +99,8 @@ A new command, key or screen that changes a state goes through the same pass.
 | Fault | What happens |
 |---|---|
 | New in this build | It stops the build |
-| Named by the author before, and still there or back again | It stops the build |
+| Named by the author before, and this build says it is repaired, or it has come back | It stops the build |
+| Named by the author before, not touched by this build, and its repair is in another open pull request | On the list with that pull request, and the author is told before he plays |
 | Known before the build, and not named by him | It goes on a list in the report with its owner, and stops nothing |
 
 What the author accepted is no fault. It is written down with the date, and the limit stays as it is.
