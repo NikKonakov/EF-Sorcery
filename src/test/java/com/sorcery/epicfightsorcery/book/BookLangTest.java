@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import com.sorcery.epicfightsorcery.feat.Feat;
@@ -85,6 +86,26 @@ class BookLangTest {
             keys.add("book.epicfight_sorcery.tab." + tab);
             keys.add("book.epicfight_sorcery.tab." + tab + ".hint");
         }
+        for (FightingStyle style : FightingStyle.values()) {
+            keys.add(MovesPage.styleKey(style));
+            keys.add(MovesPage.noteKey(style));
+            for (BookMove move : MovesPage.of(style)) {
+                keys.add(move.nameKey());
+                keys.add(move.descriptionKey());
+                keys.add(move.group().nameKey());
+                keys.add(move.press().sentenceKey());
+                if (move.when() != BookMove.When.ALWAYS) {
+                    keys.add(move.when().nameKey());
+                }
+                if (move.press() != BookMove.Press.TAP) {
+                    keys.add(move.press().nameKey());
+                }
+            }
+        }
+        // A special on a key of its own is pressed and not held (client/book/KeySign).
+        keys.add(BookMove.Press.TAP.sentenceKey());
+        keys.add("book.epicfight_sorcery.style.view.steps");
+        keys.add("book.epicfight_sorcery.style.view.moves");
         keys.add("item.epicfight_sorcery.cursed_relic.tooltip");
         keys.add("book.epicfight_sorcery.style.title");
         keys.add("book.epicfight_sorcery.technique.divergent_fist");

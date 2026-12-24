@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.book.BookRules;
 import com.sorcery.epicfightsorcery.book.BookState;
 import com.sorcery.epicfightsorcery.book.BookText;
 import com.sorcery.epicfightsorcery.book.EnergyPage;
+import com.sorcery.epicfightsorcery.book.MovesPage;
 import com.sorcery.epicfightsorcery.book.StepNode;
 import com.sorcery.epicfightsorcery.book.StylePage;
 import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
@@ -76,12 +77,19 @@ public class SorceryBookScreen extends Screen {
     static final int SPIRAL_X = 112;
     static final int SPIRAL_Y = 60;
 
+    /** Where the Style page's two buttons end on the right, and their top. */
+    private static final int STYLE_VIEWS_RIGHT = BOOK_ICON_X - 7;
+    private static final int STYLE_VIEWS_Y = 5;
+
     private static final int FEAT_COLUMNS = 2;
     private static final int FEAT_ROW_HEIGHT = 40;
     private static final int FEAT_COLUMN_GAP = 8;
 
     /** The tab that was open last time, so the book reopens where the player left it. */
     private static BookTab lastTab = BookTab.PATH;
+
+    /** What the Style page shows: the guide to the moves, or the diagram of the steps. Kept like the tab. */
+    private static boolean lastShowsMoves;
 
     private BookTab tab = lastTab;
     /** The snapshot the widgets were built from. A newer one triggers a rebuild. */
@@ -96,6 +104,8 @@ public class SorceryBookScreen extends Screen {
     private boolean needsRebuild;
     /** The diagram of the Cursed Energy or the Style page; null on the other tabs and for a Human. */
     private StepDiagramView diagram;
+    /** The guide to the moves; null while the Style page shows its steps, on the other tabs and for a Human. */
+    private MovesView moves;
     /** The tab the widgets and the diagram were made for. A click changes the tab at once and these at the next tick. */
     private BookTab widgetsTab;
     /** The black lightning of the Style page. */
@@ -130,6 +140,7 @@ public class SorceryBookScreen extends Screen {
             return;
         }
         lastTab = BookTab.STYLE;
+        lastShowsMoves = false; // the lightning strikes at the steps
         SorceryBookScreen screen = new SorceryBookScreen();
         screen.cracks = new CrackView(true);
         minecraft.setScreen(screen); // the server is not told: what is new in the book stays new for the player
@@ -156,7 +167,13 @@ public class SorceryBookScreen extends Screen {
         if (this.tab == BookTab.PATH) {
             this.initPathTab();
         }
-        this.diagram = this.shown.isSorcerer() ? this.createDiagram() : null;
+        boolean stylePage = this.tab == BookTab.STYLE && this.shown.isSorcerer();
+        if (stylePage) {
+            this.initStyleTab();
+        }
+        this.moves = stylePage && lastShowsMoves
+                ? new MovesView(this.font, this.tab.accent(), this.shown.fightingStyle(), this.left, this.top) : null;
+        this.diagram = this.shown.isSorcerer() && this.moves == null ? this.createDiagram() : null;
         this.widgetsTab = this.tab;
     }
 
@@ -182,6 +199,23 @@ public class SorceryBookScreen extends Screen {
                     this.top + PANEL_HEIGHT - MARGIN - UiButton.SIZE);
             this.addRenderableWidget(confirm);
         }
+    }
+
+    /** The two buttons that switch between the steps and the moves, left of the small book. */
+    private void initStyleTab() {
+        Component steps = Component.translatable("book.epicfight_sorcery.style.view.steps");
+        Component moves = Component.translatable("book.epicfight_sorcery.style.view.moves");
+        int movesX = this.left + STYLE_VIEWS_RIGHT - StyleViewButton.widthOf(this.font, moves);
+        int stepsX = movesX - StyleViewButton.widthOf(this.font, steps);
+        this.addRenderableWidget(new StyleViewButton(this.font, stepsX, this.top + STYLE_VIEWS_Y, steps, !lastShowsMoves,
+                () -> this.showMoves(false)));
+        this.addRenderableWidget(new StyleViewButton(this.font, movesX, this.top + STYLE_VIEWS_Y, moves, lastShowsMoves,
+                () -> this.showMoves(true)));
+    }
+
+    private void showMoves(boolean show) {
+        lastShowsMoves = show;
+        this.needsRebuild = true;
     }
 
     private PathCardButton.Mark markFor(SorceryPath path, boolean canChoose) {
@@ -343,8 +377,13 @@ public class SorceryBookScreen extends Screen {
             graphics.drawManaged(() -> PathAura.drawBurst(graphics::fill, this.cardX(path), this.top + BODY_Y, CARD_WIDTH,
                     CARD_HEIGHT, BookColors.of(path) & 0xFFFFFF, this.sincePathLit() / (double) PathAura.BURST_LASTS));
         }
-        if (this.diagram != null && this.widgetsTab == this.tab) {
-            this.diagram.drawHint(graphics, mouseX, mouseY, this.width, this.height);
+        if (this.widgetsTab == this.tab) {
+            if (this.diagram != null) {
+                this.diagram.drawHint(graphics, mouseX, mouseY, this.width, this.height);
+            }
+            if (this.moves != null) {
+                this.moves.drawHint(graphics, mouseX, mouseY, this.width, this.height);
+            }
         }
     }
 
@@ -363,6 +402,12 @@ public class SorceryBookScreen extends Screen {
 
     private Component tabTitle() {
         Component title = Component.translatable(this.tab.titleKey());
+        if (this.showsMoves()) {
+            // The one place in the book that names the fighting style.
+            return Component.translatable("book.epicfight_sorcery.style.title",
+                    Component.translatable("book.epicfight_sorcery.style.view.moves"),
+                    Component.translatable(MovesPage.styleKey(this.shown.fightingStyle())));
+        }
         if (this.tab == BookTab.STYLE) {
             return Component.translatable("book.epicfight_sorcery.style.title", title,
                     Component.translatable("book.epicfight_sorcery.technique.divergent_fist"));
@@ -461,7 +506,16 @@ public class SorceryBookScreen extends Screen {
             this.drawSorcererOnly(graphics);
             return;
         }
-        this.drawDiagram(graphics, mouseX, mouseY);
+        if (this.showsMoves()) {
+            this.moves.draw(graphics);
+        } else {
+            this.drawDiagram(graphics, mouseX, mouseY);
+        }
+    }
+
+    /** False for the one tick after a click on another tab, until init() has made that tab's page. */
+    private boolean showsMoves() {
+        return this.moves != null && this.widgetsTab == this.tab;
     }
 
     // ------------------------------------------------------------------ Feats tab

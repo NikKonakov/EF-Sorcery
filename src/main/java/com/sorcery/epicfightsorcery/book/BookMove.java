@@ -1,0 +1,89 @@
+package com.sorcery.epicfightsorcery.book;
+
+/**
+ * One line of the guide on the Style page: a move, when it comes and what the player presses.
+ * Its texts are found by {@link #id}. Plain Java, so that the lists can be tested without the game.
+ *
+ * @param id    the last part of its text keys
+ * @param group the part of the page it stands in
+ * @param when  what the player is doing when the key is pressed
+ * @param key   what is pressed; which button that is, the player's own settings say
+ * @param press how it is pressed
+ */
+public record BookMove(String id, Group group, When when, Key key, Press press) {
+
+    /** The three parts of the page. */
+    public enum Group {
+        HITS("hits"),
+        SPECIALS("specials"),
+        ENERGY("energy");
+
+        private final String id;
+
+        Group(String id) {
+            this.id = id;
+        }
+
+        public String nameKey() {
+            return "book.epicfight_sorcery.moves." + this.id;
+        }
+    }
+
+    public enum When {
+        IN_A_ROW("in_a_row"),
+        STANDING("standing"),
+        RUNNING("running"),
+        IN_THE_AIR("in_the_air"),
+        /** Right after a hit of the ground combo has landed; the next two the same for the other hits. */
+        AFTER_COMBO("after_combo"),
+        AFTER_SPRINT("after_sprint"),
+        AFTER_AIR("after_air"),
+        /** On the floor, and no hit has landed just now. */
+        NO_HIT("no_hit"),
+        /** Nothing has to be said about it. */
+        ALWAYS("always");
+
+        private final String id;
+
+        When(String id) {
+            this.id = id;
+        }
+
+        public String nameKey() {
+            return "book.epicfight_sorcery.moves.when." + this.id;
+        }
+    }
+
+    public enum Key { ATTACK, SPECIAL, CHARGE, GUARD, DODGE }
+
+    public enum Press {
+        TAP("tap"),
+        HOLD("hold"),
+        /** Just before a blow lands. */
+        IN_TIME("in_time");
+
+        private final String id;
+
+        Press(String id) {
+            this.id = id;
+        }
+
+        /** One or two words beside the key. A {@link #TAP} has none: there the key says enough. */
+        public String nameKey() {
+            return "book.epicfight_sorcery.moves.press." + this.id;
+        }
+
+        /** The same as a sentence with the key's name in it. */
+        public String sentenceKey() {
+            return "book.epicfight_sorcery.moves.how." + this.id;
+        }
+    }
+
+    public String nameKey() {
+        return "book.epicfight_sorcery.move." + this.id;
+    }
+
+    public String descriptionKey() {
+        return this.nameKey() + ".desc";
+    }
+}

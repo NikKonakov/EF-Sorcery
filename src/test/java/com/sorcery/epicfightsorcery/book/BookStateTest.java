@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryView;
@@ -189,10 +190,21 @@ class BookStateTest {
     @Test
     void aSnapshotDoesNotChangeWhenTheSetItWasBuiltFromChanges() {
         Set<CeStep> steps = EnumSet.of(CeStep.REINFORCEMENT);
-        BookState book = new BookState(SorceryPath.SORCERER, true, steps, StyleProgress.EMPTY, List.of(), false, false);
+        BookState book = new BookState(SorceryPath.SORCERER, true, steps, StyleProgress.EMPTY, FightingStyle.DEFAULT, List.of(), false, false);
 
         steps.add(CeStep.CE_GUARD);
 
         assertEquals(Set.of(CeStep.REINFORCEMENT), book.ceSteps());
+    }
+
+    /** The guide to the moves shows this style, so a change of style has to reach the open book. */
+    @Test
+    void theBookKnowsTheFightingStyle() {
+        assertEquals(FightingStyle.DEFAULT, BookState.EMPTY.fightingStyle());
+        SorceryData data = new SorceryData();
+        for (FightingStyle style : FightingStyle.values()) {
+            data.setFightingStyle(style);
+            assertEquals(style, BookState.fromView(data.toView(true)).fightingStyle());
+        }
     }
 }
