@@ -389,7 +389,7 @@
   "epicfight_sorcery.configuration.lastWordsChance": "Chance of last words",
   "epicfight_sorcery.configuration.hitStop": "Hit-stop",
   "epicfight_sorcery.configuration.hitStopStrength": "Hit-stop strength",
-  "epicfight_sorcery.configuration.pauseSeconds": "Pause after every hit (seconds)",
+  "epicfight_sorcery.configuration.hitPauseSeconds": "Pause after every hit (seconds)",
   "epicfight_sorcery.configuration.splashRadius": "Last hit: splash on the floor (blocks)",
   "epicfight_sorcery.configuration.splashDamage": "Last hit: splash damage",
   "epicfight_sorcery.configuration.lastHitSeconds": "Last combo hit (seconds)",

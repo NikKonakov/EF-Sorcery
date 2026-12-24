@@ -258,7 +258,7 @@ public final class SorceryStyleHits {
 
     /** The pause after the blow. The same length for every hit of every style. */
     private static <A extends AttackAnimation> A pause(A hit, float turnsUntil, float stands, float next) {
-        return BlowPause.hold(hit, turnsUntil, stands, next, SorceryConfig.STYLE_PAUSE_SECONDS::get);
+        return BlowPause.hold(hit, turnsUntil, stands, next, SorceryConfig.STYLE_HIT_PAUSE_SECONDS::get);
     }
 
     /**
