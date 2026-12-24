@@ -108,6 +108,7 @@ Four of them are second versions, `_follow` in the name: hips and chest now go i
 - **Pace:** with each style's own attack speed, one ground hit takes about 0.49 s for Plain (0.38 with the old clips), 0.36 for Step-in (0.40), 0.81 for Braced (0.65) and 0.42 for Folding (0.57).
 - **Up and down:** no clip moves the player up. Epic Fight switches that off for ground and sprint hits; for air hits `SorceryStyleHits.air` does.
 - **Foot:** Epic Fight's leg joint is the knee, so a fist box on it falls 0.3 blocks short of the foot. The two kicks have a box of their own.
+- **Knees of Braced:** in hits 2, 3 and 4 and after the dropkick the foot now turns with the hips, so the knee points where the toes do (Dec 24). Only legs were redrawn, and in hit 4 the turn of the right upper arm. Times, reach and boxes are the same.
 - **Folding's sprint knee** is short, so the player goes closer to the enemy than Epic Fight's own rule would let him. Its reach and the air hit's come mostly from the way he runs or flies, which the server test cannot see.
 - **Folding's sprint and air hits** make the enemy stagger longer (Epic Fight's long stun), because the leap that follows takes a moment. See the special moves below.
 - **Size:** 60 to 136 KB a clip.
