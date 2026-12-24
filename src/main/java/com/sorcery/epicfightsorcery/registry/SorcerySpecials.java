@@ -2,8 +2,8 @@ package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.special.Lifting;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
+import com.sorcery.epicfightsorcery.special.SpecialAims;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.special.SpecialPaths.Dash;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.special.SpecialTiming;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -23,7 +24,6 @@ import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimation
 import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 import yesman.epicfight.api.animation.property.MoveCoordFunctions;
-import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation.JointColliderPair;
 import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
 import yesman.epicfight.api.animation.types.EntityState;
@@ -61,14 +61,13 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> SLIDE;
     /** The end of the slide when the sole has touched somebody. */
     public static AnimationAccessor<SpecialAnimation> SLIDE_KICK;
-    /** The hands go out. Then one of the next two. */
-    public static AnimationAccessor<ActionAnimation> GRAB;
-    public static AnimationAccessor<SpecialAnimation> LIFT_SLAM;
-    public static AnimationAccessor<SpecialAnimation> SMASH;
-    /** The lifted enemy's own clip. It begins in the same tick as {@link #LIFT_SLAM} and leaves him on his back. */
-    public static AnimationAccessor<KnockdownAnimation> LIFT_SLAM_TARGET;
+    public static AnimationAccessor<SpecialAnimation> GROUND_BLOW;
+    public static AnimationAccessor<MissAnimation> GROUND_BLOW_MISS;
+    /** The second movement after a charged blow on the ground: he tears the wave out. */
+    public static AnimationAccessor<SpecialAnimation> GROUND_WAVE;
     public static AnimationAccessor<SpecialAnimation> DROPKICK;
     public static AnimationAccessor<SpecialAnimation> ELBOW_DROP;
+    public static AnimationAccessor<MissAnimation> ELBOW_DROP_MISS;
     /** Mahito's chase: the slow leap from standing, and the three that follow a hit that landed. */
     public static AnimationAccessor<SpecialAnimation> CHASE_START;
     /** {@link #CHASE_START} out of a run: the same drawing, but it carries him as far as a dash. */
@@ -84,11 +83,7 @@ public final class SorcerySpecials {
     public static AnimationAccessor<KnockdownAnimation> THROWN;
     /** Epic Fight's long stagger, but only a push moves whoever staggers: see {@link #staggered}. */
     public static AnimationAccessor<LongHitAnimation> STAGGERED;
-    /** The last part of Epic Fight's knockdown: a slammed enemy gets up again. */
-    public static AnimationAccessor<KnockdownAnimation> STANDS_UP;
 
-    /** In {@link #GRAB}: the hands close. From here the clip crawls until the next one arrives. */
-    public static final float GRIP = 0.28F;
     /** In {@link #GUARD_CRASH}: with nobody hit by now, {@link #GUARD_CRASH_MISS} goes on from this picture. */
     public static final float CRASH_MISSED = 0.533F;
     /** In {@link #GUARD_CRASH}: the forearms open and whoever they carried flies ahead. */
@@ -96,6 +91,10 @@ public final class SorcerySpecials {
     /** In {@link #CHASE_FORWARD} and {@link #CHASE_START}: the kick is over; with nobody hit, {@link #CHASE_MISS} goes on from here. */
     private static final float FORWARD_KICKED = 0.467F;
     private static final float START_KICKED = 0.827F;
+    /** In {@link #GROUND_BLOW}: he is still down on his fists, and all its endings begin in this picture. */
+    public static final float GROUND_BLOW_ENDS = 1.200F;
+    /** In {@link #ELBOW_DROP}: the whole body lies flat; both its endings begin in this picture. */
+    private static final float ELBOW_DROP_ENDS = 0.800F;
     /** In {@link #ELBOW_DROP}: what is left out when the key is pressed in the air, the crouch before a jump. */
     public static final float ELBOW_SKIPS = 0.12F;
 
@@ -110,15 +109,11 @@ public final class SorcerySpecials {
     private static final float ELBOW_PUSH_AT = 0.20F;
     private static final double ELBOW_PUSH = 0.34;
     private static final double ELBOW_PUSH_BELOW = 2.0;
-    /** When a slammed enemy is handed over to {@link #STANDS_UP}, and how far into that clip he lies already. */
-    private static final float TARGET_LIES_UNTIL = 1.30F;
-    private static final float STANDS_UP_FROM = 1.55F;
 
     // The clips that are Epic Fight's own files, played a second time with other rules. Not
     // written inside nextAccessor(...): tools/ci/check_repo.py takes a name there for a file of ours.
     private static final String THROWN_ID = "biped/skill/thrown_down";
     private static final String STAGGERED_ID = "biped/skill/staggered";
-    private static final String STANDS_UP_ID = "biped/skill/slammed_stands_up";
     // And two files of ours that two clips play each.
     private static final String CHASE_START_FILE = "biped/skill/chase_b_forward_start";
     private static final String CHASE_RUN_ID = "biped/skill/chase_b_forward_run";
@@ -135,7 +130,7 @@ public final class SorcerySpecials {
             case GUARD_CRASH -> GUARD_CRASH;
             case FINAL_BLOW -> FINAL_BLOW;
             case SLIDE -> SLIDE;
-            case LIFT_SLAM -> GRAB;
+            case GROUND_BLOW -> GROUND_BLOW;
             case DROPKICK -> DROPKICK;
             case ELBOW_DROP -> ELBOW_DROP;
             case CHASE_START -> CHASE_START;
@@ -146,19 +141,22 @@ public final class SorcerySpecials {
     }
 
     /**
-     * Has the kick of the leap forward gone through empty air by now, so that {@link #missOf} takes
-     * over? The other two leaps have no clip for a miss.
+     * The ending of a move that met nobody.
      *
-     * @param time seconds in the move's clip
+     * @param from seconds in the move's clip: its attack is over, and with nobody hit this clip goes on from there
      */
-    public static boolean fliesPast(SpecialMove move, float time) {
-        return move == SpecialMove.CHASE_FORWARD && time >= FORWARD_KICKED - 0.001F
-            || move == SpecialMove.CHASE_START && time >= START_KICKED - 0.001F;
-    }
+    public record Miss(AnimationAccessor<MissAnimation> clip, float from) {}
 
-    /** What takes over from a leap forward that hit nobody. */
-    public static AnimationAccessor<MissAnimation> missOf(SpecialMove move) {
-        return move == SpecialMove.CHASE_FORWARD ? CHASE_FORWARD_MISS : CHASE_MISS;
+    /** Empty for a move without a clip of its own for a miss: he stands in the pose of the blow then. */
+    public static Optional<Miss> missOf(SpecialMove move) {
+        return Optional.ofNullable(switch (move) {
+            case GUARD_CRASH -> new Miss(GUARD_CRASH_MISS, CRASH_MISSED);
+            case GROUND_BLOW -> new Miss(GROUND_BLOW_MISS, GROUND_BLOW_ENDS);
+            case ELBOW_DROP -> new Miss(ELBOW_DROP_MISS, ELBOW_DROP_ENDS);
+            case CHASE_FORWARD -> new Miss(CHASE_FORWARD_MISS, FORWARD_KICKED);
+            case CHASE_START -> new Miss(CHASE_MISS, START_KICKED);
+            default -> null;
+        });
     }
 
     /** Called once, after every other clip of the mod, so that none of their ids moves. */
@@ -184,7 +182,7 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         });
         GUARD_CRASH_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_miss", clip ->
-            new MissAnimation(clip, SpecialPhases.GUARD_CRASH, 0.350F, 0.600F)
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.GUARD_CRASH, 0.350F, 0.600F))
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
 
         // --- Step-in (Itadori) ---
@@ -204,7 +202,7 @@ public final class SorcerySpecials {
         // ahead faster than that. A wall stops him, and so does an edge.
         SLIDE_KICK = builder.nextAccessor("biped/skill/compact_b_slide_kick_follow", clip -> {
             SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.SLIDE, 0.490F, 0.800F, 0.950F);
-            return new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.SLIDE_KICK), Lifting::strikeTouched,
+            return new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.SLIDE_KICK), SpecialAims::strikeTouched,
                 strike(timing, 0.0F, 0.0F, 0.400F, foot(body().legR), foot(body().legL)))
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, null)
@@ -212,24 +210,23 @@ public final class SorcerySpecials {
         });
 
         // --- Braced (Todo) ---
-        GRAB = builder.nextAccessor("biped/skill/planted_b_grab", clip ->
-            // The clip counts from the enemy's place and so begins 1.1 blocks behind it; blending the
-            // way as well would throw the player back that far.
-            new ActionAnimation(BLEND, Float.MAX_VALUE, clip, Armatures.BIPED)
-                .addProperty(ActionAnimationProperty.MOVE_ON_LINK, false)
-                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, SpecialPaths.crawlsFrom(GRIP)));
-        LIFT_SLAM = builder.nextAccessor("biped/skill/planted_b_lift_slam", clip ->
-            slam(clip, SpecialHit.LIFT_SLAM, Lifting::strikeLifted));
-        SMASH = builder.nextAccessor("biped/skill/planted_b_smash", clip ->
-            slam(clip, SpecialHit.SMASH, Lifting::strikeFloor));
-        LIFT_SLAM_TARGET = builder.nextAccessor("biped/skill/planted_b_lift_slam_target", clip ->
-            new KnockdownAnimation(0.0F, clip, Armatures.BIPED)
-                .addEvents(AnimationEvent.InTimeEvent.create(TARGET_LIES_UNTIL,
-                    (AnimationEvent.E0) (patch, self, params) -> patch.playAnimationSynchronized(STANDS_UP, -STANDS_UP_FROM), AnimationEvent.Side.SERVER)));
+        GROUND_BLOW = builder.nextAccessor("biped/skill/planted_b_ground_blow", clip -> groundBlow(clip));
+        GROUND_BLOW_MISS = builder.nextAccessor("biped/skill/planted_b_ground_blow_miss", clip ->
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.GROUND_BLOW, 0.250F, 0.900F).down()));
+        // Goes on from the picture in which he is down on his fists: he sinks, steps and tears upward.
+        GROUND_WAVE = builder.nextAccessor("biped/skill/planted_b_ground_blow_wave", clip -> {
+            SpecialTiming timing = SpecialTiming.of(SpecialPhases.GROUND_WAVE, 0.200F, 0.375F, 0.475F, 0.500F, 0.875F);
+            return new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.GROUND_BLOW), SpecialAims::tearOutTheWave,
+                strike(timing, 0.0F, 0.0F, 0.375F, fist(body().toolR), fist(body().toolL)))
+                .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
+                .addProperty(ActionAnimationProperty.COORD_SET_TICK, null);
+        });
         // The version in which the body follows the kick. The one before it, planted_b_dropkick, has the same
         // times and is kept until the author has picked: to go back, take "_follow" off this name.
         DROPKICK = builder.nextAccessor("biped/skill/planted_b_dropkick_follow", clip -> dropkick(clip));
-        ELBOW_DROP = builder.nextAccessor("biped/skill/planted_b_elbow_drop", clip -> elbowDrop(clip));
+        ELBOW_DROP = builder.nextAccessor("biped/skill/planted_b_elbow_drop_heavy", clip -> elbowDrop(clip));
+        ELBOW_DROP_MISS = builder.nextAccessor("biped/skill/planted_b_elbow_drop_heavy_miss", clip ->
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.ELBOW_DROP, 0.100F, 0.750F).down()));
 
         // --- Folding (Mahito) ---
         // In all of them the leg that hits stands beside or above the body, so that the player sees it from behind.
@@ -255,10 +252,6 @@ public final class SorcerySpecials {
         // --- Whoever is hit ---
         STAGGERED = builder.nextAccessor(STAGGERED_ID, clip -> staggered(clip));
         THROWN = builder.nextAccessor(THROWN_ID, clip -> thrown(clip));
-        STANDS_UP = builder.nextAccessor(STANDS_UP_ID, clip ->
-            epicFightsKnockdown(clip)
-                // He lies where he was slammed; the clip's own fall backwards is behind him.
-                .addProperty(ActionAnimationProperty.MOVE_ON_LINK, false));
 
         // --- Folding, once more ---
         // At the end, so that no id of the clips above has moved.
@@ -277,7 +270,7 @@ public final class SorcerySpecials {
     }
 
     private static MissAnimation fliesPast(AnimationAccessor<MissAnimation> clip, SpecialPhases phases) {
-        MissAnimation past = new MissAnimation(clip, phases, 0.350F, 0.800F);
+        MissAnimation past = new MissAnimation(clip, SpecialTiming.missed(phases, 0.350F, 0.800F));
         past.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         return past;
     }
@@ -321,15 +314,19 @@ public final class SorcerySpecials {
         return slide;
     }
 
-    /** Both ends of the grab: one swing down, the floor is hit at 0.667. */
-    private static SpecialAnimation slam(AnimationAccessor<SpecialAnimation> clip, SpecialHit hit, SpecialAnimation.Aim aim) {
-        SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.LIFT_SLAM, 0.740F, 0.760F, 1.367F);
-        SpecialAnimation slam = new SpecialAnimation(0.0F, clip, timing, List.of(hit), aim,
-            strike(timing, 0.0F, 0.0F, 0.660F, fist(body().toolR), fist(body().toolL)));
-        // Both clips count from the enemy's place or stand still, so their way is never shortened.
-        slam.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD);
-        slam.addProperty(ActionAnimationProperty.COORD_SET_TICK, null);
-        return slam;
+    /**
+     * Todo's hands, joined into one fist, go up behind his head and down on the floor. The first pictures show
+     * whom it is meant for: he turns with the player until he falls into the blow. He goes 0.65 blocks into it, less
+     * when somebody stands nearer, because the fists have to come down at the enemy's feet and not behind him.
+     */
+    private static SpecialAnimation groundBlow(AnimationAccessor<SpecialAnimation> clip) {
+        float falls = 0.890F;
+        float lands = 1.000F;
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.GROUND_BLOW, falls, lands, GROUND_BLOW_ENDS, 1.210F, 1.700F).down();
+        return new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.GROUND_BLOW), SpecialAims::strikeFloor,
+            strike(timing, 0.0F, falls, lands, fist(body().toolR), fist(body().toolL)))
+            .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.endsInFront(lands, 0.90F))
+            .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.endsInFront(lands, 0.90F));
     }
 
     /**
@@ -389,9 +386,9 @@ public final class SorcerySpecials {
      */
     private static SpecialAnimation elbowDrop(AnimationAccessor<SpecialAnimation> clip) {
         float waitsAt = 0.450F;
-        float floor = 0.630F;
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.ELBOW_DROP, waitsAt, 0.620F, 0.720F, 0.740F, 0.900F).down().skipping(ELBOW_SKIPS);
-        SpecialAnimation drop = new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.ELBOW_DROP), Lifting::strikeWithElbow,
+        float floor = 0.650F;
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.ELBOW_DROP, waitsAt, floor, 0.750F, ELBOW_DROP_ENDS, 1.100F).down().skipping(ELBOW_SKIPS);
+        SpecialAnimation drop = new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.ELBOW_DROP), SpecialAims::strikeWithElbow,
             SpecialPaths.waitsForTheFloor(waitsAt, floor), strike(timing, 0.0F, 0.0F, floor, fist(body().elbowL)));
         drop.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD);
         drop.addProperty(ActionAnimationProperty.COORD_SET_TICK, null);

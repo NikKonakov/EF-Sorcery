@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.combat;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,7 +13,10 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.api.utils.LevelUtil;
@@ -24,8 +28,9 @@ import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 /**
  * A blow that spreads over the floor: whom it reaches, the cracks one sees, and one hit without a limb.
- * The one place for it; its users say how big it is and what it does: Todo's slam, his smash and his
- * elbow drop ({@code special/Lifting}), and the last hit of his ground combo ({@code fist/HitSplash}).
+ * The one place for it; its users say how big it is and what it does: Todo's blow on the ground and his
+ * elbow drop ({@code special/SpecialAims}), the wave he tears out of the ground ({@code special/GroundWave}),
+ * and the last hit of his ground combo ({@code fist/HitSplash}).
  * <p>
  * Server only.
  */
@@ -60,18 +65,31 @@ public final class FloorWave {
     }
 
     /**
+     * The floor under a place. On the server a falling player is still on his way when his own screen shows him down,
+     * up to more than a block, so his height is not where the floor is.
+     *
+     * @param depth how far down it is looked for
+     */
+    public static Optional<Vec3> floorUnder(ServerPlayer player, Vec3 place, double depth) {
+        BlockHitResult floor = player.level().clip(new ClipContext(place.add(0.0, 0.1, 0.0), place.subtract(0.0, depth, 0.0),
+            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        return floor.getType() == HitResult.Type.MISS ? Optional.empty() : Optional.of(floor.getLocation());
+    }
+
+    /**
      * Shows Epic Fight's cracks in the floor. Below a radius of 1.5 Epic Fight plays its light slam sound
      * and no cloud of dust. The cracks are only drawn on the clients, no block changes: Epic Fight's own
      * server method would also break every torch, flower and crop within the radius, so only its message
      * to the clients is used here.
      *
+     * @param middle a place on the floor
      * @param radius a small one is drawn as 1 block: Epic Fight's client fails below that
      * @return false, and nothing is shown, when there is no solid block under the middle
      */
     public static boolean crack(ServerPlayer player, Vec3 middle, double radius) {
         ServerLevel level = player.serverLevel();
-        // The point has to lie inside the block that cracks, so a little below the feet.
-        Vec3 inTheFloor = new Vec3(middle.x, player.getY() - 0.5, middle.z);
+        // The point has to lie inside the block that cracks, so a little below the floor.
+        Vec3 inTheFloor = middle.subtract(0.0, 0.5, 0.0);
         BlockPos block = BlockPos.containing(inTheFloor);
         if (!LevelUtil.canTransferShockWave(level, block, level.getBlockState(block))) {
             return false;

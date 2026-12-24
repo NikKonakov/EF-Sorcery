@@ -29,7 +29,7 @@ class SpecialRulesTest {
         assertEquals(Optional.of(SpecialMove.FINAL_BLOW), SpecialRules.pick(FightingStyle.STEP_IN, Situation.STANDING));
         assertEquals(Optional.of(SpecialMove.SLIDE), SpecialRules.pick(FightingStyle.STEP_IN, Situation.RUNNING));
         assertEquals(Optional.empty(), SpecialRules.pick(FightingStyle.STEP_IN, Situation.AIR));
-        assertEquals(Optional.of(SpecialMove.LIFT_SLAM), SpecialRules.pick(FightingStyle.BRACED, Situation.STANDING));
+        assertEquals(Optional.of(SpecialMove.GROUND_BLOW), SpecialRules.pick(FightingStyle.BRACED, Situation.STANDING));
         assertEquals(Optional.of(SpecialMove.DROPKICK), SpecialRules.pick(FightingStyle.BRACED, Situation.RUNNING));
         assertEquals(Optional.of(SpecialMove.ELBOW_DROP), SpecialRules.pick(FightingStyle.BRACED, Situation.AIR));
         // Mahito's slow leap, standing or running; his others follow a hit that landed (ChaseRulesTest).
@@ -152,10 +152,7 @@ class SpecialRulesTest {
         assertAtMost(stepIn, slide.defaults().windUp() + 0.49 + slide.defaults().endlagHit(), SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
         // Todo punches slowly, and his specials take the longest: up to 1.6 times his punching.
         double braced = 4.0 / (0.440 + 0.357 + 0.400 + 0.750) * 0.85 * 1.6;
-        // The grab, 0.28 seconds, and the way down, 0.74, are two clips.
-        double slam = 0.28 + 0.74 + SpecialPhases.LIFT_SLAM.defaults().endlagHit();
-        assertAtMost(braced, slam, SpecialHit.LIFT_SLAM);
-        assertAtMost(braced, slam, SpecialHit.SMASH);
+        assertAtMost(braced, secondsOfAHit(SpecialPhases.GROUND_BLOW), SpecialHit.GROUND_BLOW);
         assertAtMost(braced, secondsOfAHit(SpecialPhases.DROPKICK), SpecialHit.DROPKICK);
         assertAtMost(braced, secondsOfAHit(SpecialPhases.ELBOW_DROP), SpecialHit.ELBOW_DROP);
         // Mahito: from the press out of a combo hit to the moment the next leap may follow, all three.
@@ -184,8 +181,8 @@ class SpecialRulesTest {
             assertTrue(hit.defaultDamage() > 0.0, hit.key());
             assertTrue(hit.stunSeconds() >= 0.0F, hit.key());
         }
-        assertFalse(SpecialHit.SLAM_WAVE.carriesFocus());
-        assertTrue(SpecialHit.LIFT_SLAM.carriesFocus());
+        assertFalse(SpecialHit.GROUND_SPLASH.carriesFocus());
+        assertTrue(SpecialHit.GROUND_BLOW.carriesFocus());
         assertTrue(SpecialHit.DROPKICK.knocksDown());
         assertFalse(SpecialHit.FINAL_BLOW.knocksDown());
         // Whether a leap of the chase lays somebody down depends on its number, not on the blow.
@@ -203,7 +200,7 @@ class SpecialRulesTest {
             assertTrue(keys.add(phases.key()), phases.key());
             Lengths lengths = phases.defaults();
             assertTrue(lengths.endlagHit() <= lengths.endlagBlock() && lengths.endlagBlock() <= lengths.endlagMiss()
-                && lengths.endlagHit() < lengths.endlagMiss(), phases.key());
+                && (lengths.endlagHit() < lengths.endlagMiss() || !phases.canFail()), phases.key());
             // A special dash goes one and a half times to twice as far as an ordinary one.
             assertTrue(!phases.isDash() || phases.defaultDashTimes() >= 1.5F && phases.defaultDashTimes() <= 2.0F, phases.key());
         }
@@ -214,8 +211,23 @@ class SpecialRulesTest {
     }
 
     @Test
+    void aWaveReachesItsEdgeInItsLastTick() {
+        assertEquals(0.875, SpecialRules.frontOfWave(7.0, 0, 8), CLOSE);
+        assertEquals(7.0, SpecialRules.frontOfWave(7.0, 7, 8), CLOSE);
+        assertEquals(7.0, SpecialRules.frontOfWave(7.0, 0, 0), CLOSE);
+    }
+
+    @Test
+    void aCrowdSharesTheEnergyOfAWave() {
+        assertEquals(0.5F, SpecialRules.shareOfOthers(1, 0.5F), CLOSE);
+        assertEquals(0.5F, SpecialRules.shareOfOthers(2, 0.5F), CLOSE);
+        assertEquals(0.25F, SpecialRules.shareOfOthers(4, 0.5F), CLOSE);
+        assertEquals(0.0F, SpecialRules.shareOfOthers(0, 0.5F), CLOSE);
+    }
+
+    @Test
     void onlyTheHeaviestBlowsGoThroughABlock() {
-        assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.LIFT_SLAM, SpecialHit.SMASH, SpecialHit.DROPKICK),
+        assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.GROUND_BLOW, SpecialHit.DROPKICK),
             Arrays.stream(SpecialHit.values()).filter(SpecialHit::breaksBlockByDefault).collect(Collectors.toCollection(() -> EnumSet.noneOf(SpecialHit.class))));
         for (SpecialHit hit : SpecialHit.values()) {
             assertTrue(hit.defaultBlockDamage() >= 1.0, hit.key());

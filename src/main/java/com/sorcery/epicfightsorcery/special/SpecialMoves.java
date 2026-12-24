@@ -61,7 +61,7 @@ import yesman.epicfight.world.damagesource.EpicFightDamageTypeTags;
  * <ol>
  *   <li>{@link #start}: the first clip begins.</li>
  *   <li>{@link #tick}: some moves have a second clip that depends on what happened: the slide's
- *       kick, the slam after the grab, the stumble after a ram or a leap that met nobody.</li>
+ *       kick, the wave after a charged blow on the ground, the ending of a move that met nobody.</li>
  *   <li>{@link #during} and {@link #afterHitDealt}: a blow lands and does to the enemy what its
  *       {@link SpecialHit} says.</li>
  *   <li>{@link #tellOutcome}: hit, blocked or missed. How long the player stands open after the move depends
@@ -75,7 +75,7 @@ public final class SpecialMoves {
     private SpecialMoves() {}
 
     /** The blow that is landing right now. */
-    private record Blow(ServerPlayer player, SpecialHit hit, float damage, @Nullable Vec3 from) {}
+    private record Blow(ServerPlayer player, SpecialHit hit, float damage, @Nullable Vec3 from, boolean givesEnergy) {}
 
     /** Epic Fight deals a hit's damage inside one call, so one slot is enough. Server thread only. */
     @Nullable
@@ -174,8 +174,8 @@ public final class SpecialMoves {
     /** Server. Begins this move, whatever the player is doing. Public for the GameTests. */
     public static void start(ServerPlayerPatch patch, SpecialMove move) {
         ServerPlayer player = patch.getOriginal();
-        SpecialCast cast = new SpecialCast(move, move == SpecialMove.LIFT_SLAM ? SpecialCast.Part.GRAB : SpecialCast.Part.MOVE,
-            player.getY());
+        SpecialCast cast = new SpecialCast(move, SpecialCast.Part.MOVE, player.getY());
+        cast.waves.addAll(castOf(player).waves);
         cast.outOfARun = move == SpecialMove.CHASE_START && situation(patch) == SpecialRules.Situation.RUNNING;
         if (move.isLeap()) {
             cast.laysDown = Chasing.leapBegins(player, move);
@@ -199,7 +199,7 @@ public final class SpecialMoves {
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player
-                && (castOf(player).part != SpecialCast.Part.OVER || Chasing.of(player).next() != null)) {
+                && (castOf(player).part != SpecialCast.Part.OVER || !castOf(player).waves.isEmpty() || Chasing.of(player).next() != null)) {
             ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
             if (patch != null) {
                 tick(patch);
@@ -215,19 +215,19 @@ public final class SpecialMoves {
         ServerPlayer player = patch.getOriginal();
         SpecialCast cast = castOf(player);
         Chasing.tick(patch);
+        cast.waves.removeIf(wave -> !wave.runsOn(player));
         if (cast.part == SpecialCast.Part.OVER) {
             return;
         }
         cast.highest = Math.max(cast.highest, player.getY());
         float time = timeIn(patch, clipOf(cast));
         if (time < 0.0F) {
-            // The clip is over, or a blow or another skill has ended it. Whoever was carried only staggers on.
-            if (cast.part == SpecialCast.Part.LIFT && !cast.slammed) {
-                Lifting.letGo(cast);
-            }
-            if (cast.move.isLeap() && cast.hits == 0) {
+            // The clip is over, or a blow or another skill has ended it. Whoever was carried only staggers on, and a wave
+            // that has not left yet never does.
+            if (cast.move.isLeap() && cast.hits == 0 && cast.part != SpecialCast.Part.MISSED) {
                 Chasing.leapMissed(player);
             }
+            cast.held = null;
             cast.part = SpecialCast.Part.OVER;
             return;
         }
@@ -235,18 +235,14 @@ public final class SpecialMoves {
         List<LivingEntity> hit = patch.getCurrentlyActuallyHitEntities();
         boolean blockedOnlyNow = !cast.touched && !cast.blockers.isEmpty();
         cast.touched |= !hit.isEmpty() || !cast.blockers.isEmpty();
-        BlowOutcome outcome = cast.outcome();
-        if (outcome == BlowOutcome.BLOCKED && blockedOnlyNow && cast.move == SpecialMove.GUARD_CRASH) {
+        if (cast.outcome() == BlowOutcome.BLOCKED && blockedOnlyNow && cast.move == SpecialMove.GUARD_CRASH) {
             Ramming.pushBack(patch, cast.blockers);
         }
 
-        if (cast.part == SpecialCast.Part.GRAB && time >= SorcerySpecials.GRIP - 0.001F) {
-            Lifting.grip(patch, cast);
-        } else if (cast.part == SpecialCast.Part.MOVE && cast.move == SpecialMove.SLIDE && outcome == BlowOutcome.HIT && !hit.isEmpty()) {
+        if (cast.part == SpecialCast.Part.MOVE && cast.move == SpecialMove.SLIDE && cast.outcome() == BlowOutcome.HIT && !hit.isEmpty()) {
             // Somebody who blocks stops the slide: no kick, and he sits there in front of him.
             cast.target = hit.get(0);
             cast.next(SpecialCast.Part.KICK);
-            outcome = BlowOutcome.MISSED;
             patch.playAnimationInstantly(SorcerySpecials.SLIDE_KICK);
             FightLog.note(player, "The slide touched " + cast.target.getName().getString() + ": the kick follows.");
         } else if (cast.part == SpecialCast.Part.MOVE && !cast.carried.isEmpty()) {
@@ -255,25 +251,33 @@ public final class SpecialMoves {
             } else {
                 Ramming.throwAhead(patch, cast);
             }
-        } else if (cast.part == SpecialCast.Part.MOVE && cast.move == SpecialMove.GUARD_CRASH && !cast.touched
-                && time >= SorcerySpecials.CRASH_MISSED - 0.001F) {
-            cast.part = SpecialCast.Part.OVER;
-            patch.playAnimationInstantly(SorcerySpecials.GUARD_CRASH_MISS);
-            FightLog.note(player, "Guard Crash met nobody.");
-        } else if (cast.part == SpecialCast.Part.MOVE && !cast.touched && SorcerySpecials.fliesPast(cast.move, time)) {
-            cast.part = SpecialCast.Part.OVER;
-            patch.playAnimationInstantly(SorcerySpecials.missOf(cast.move));
-            Chasing.leapMissed(player);
+        } else if (cast.part == SpecialCast.Part.MOVE && cast.held != null && time >= SorcerySpecials.GROUND_BLOW_ENDS - 0.001F) {
+            // The wave is his own second movement, and he makes it only when it will meet somebody.
+            if (cast.held.wouldMeetSomebody(player)) {
+                cast.part = SpecialCast.Part.WAVE;
+                patch.playAnimationInstantly(SorcerySpecials.GROUND_WAVE);
+            } else {
+                cast.held = null;
+            }
+        } else if (cast.part == SpecialCast.Part.MOVE && !cast.touched) {
+            SorcerySpecials.missOf(cast.move).filter(miss -> time >= miss.from() - 0.001F).ifPresent(miss -> {
+                cast.part = SpecialCast.Part.MISSED;
+                patch.playAnimationInstantly(miss.clip());
+                FightLog.note(player, cast.move.words() + " met nobody.");
+                if (cast.move.isLeap()) {
+                    Chasing.leapMissed(player);
+                }
+            });
         }
-        tellOutcome(player, outcome);
+        tellOutcome(player, cast.outcome());
         cast.lastPlace = player.position();
     }
 
     private static AnimationAccessor<? extends StaticAnimation> clipOf(SpecialCast cast) {
         return switch (cast.part) {
             case KICK -> SorcerySpecials.SLIDE_KICK;
-            case LIFT -> SorcerySpecials.LIFT_SLAM;
-            case SMASH -> SorcerySpecials.SMASH;
+            case WAVE -> SorcerySpecials.GROUND_WAVE;
+            case MISSED -> SorcerySpecials.missOf(cast.move).orElseThrow().clip();
             default -> cast.outOfARun ? SorcerySpecials.CHASE_RUN : SorcerySpecials.of(cast.move);
         };
     }
@@ -309,18 +313,19 @@ public final class SpecialMoves {
 
     /** Runs {@code strike} as this blow, with the damage of the config. */
     static void during(ServerPlayerPatch patch, SpecialHit hit, Runnable strike) {
-        during(patch, hit, SorceryConfig.specialDamage(hit), null, strike);
+        during(patch, hit, SorceryConfig.specialDamage(hit), null, true, strike);
     }
 
     /**
      * Runs {@code strike} as this blow: every hit Epic Fight deals inside it has this damage and
      * these effects.
      *
-     * @param damage multiplier of a plain punch
-     * @param from   where a push comes from; null = the player
+     * @param damage      multiplier of a plain punch
+     * @param from        where a push comes from; null = the player
+     * @param givesEnergy false = the hit fills the player's pool of cursed energy with nothing
      */
-    static void during(ServerPlayerPatch patch, SpecialHit hit, float damage, @Nullable Vec3 from, Runnable strike) {
-        blow = new Blow(patch.getOriginal(), hit, damage, from);
+    static void during(ServerPlayerPatch patch, SpecialHit hit, float damage, @Nullable Vec3 from, boolean givesEnergy, Runnable strike) {
+        blow = new Blow(patch.getOriginal(), hit, damage, from, givesEnergy);
         try {
             strike.run();
         } finally {
@@ -343,9 +348,14 @@ public final class SpecialMoves {
         return blow != null && blow.player() == player;
     }
 
-    /** False once this special has spent its Focus, and for a shock wave. Asked only while {@link #isStriking}. */
+    /** False once this special has spent its Focus, for a splash, and when the energy goes into a wave. Asked only while {@link #isStriking}. */
     public static boolean mayCarryFocus(ServerPlayer player) {
-        return blow != null && blow.hit().carriesFocus() && !castOf(player).focusSpent;
+        return blow != null && blow.hit().carriesFocus() && !castOf(player).focusSpent && !castOf(player).charged;
+    }
+
+    /** False while a hit lands that fills no cursed energy: a splash, and all but one under a blow on the floor. {@code CursedEnergy} asks. */
+    public static boolean mayGiveEnergy(ServerPlayer player) {
+        return !isStriking(player) || blow.givesEnergy();
     }
 
     /**
@@ -460,16 +470,25 @@ public final class SpecialMoves {
                 return; // He goes along on the forearms first; the push comes when they open.
             }
         }
-        float strength = FightingStyleRules.pushStrength(SorceryConfig.specialPush(hit), patch.getWeight());
-        if (strength > 0.0F) {
-            patch.knockBackEntity(from, strength);
-        }
+        push(target, SorceryConfig.specialPush(hit), from);
         if (hit.lift() > 0.0F && !cast.laysDown) {
             // Weight and resistance count for the way up as Epic Fight counts them for the way back.
             double lift = hit.lift() * Math.min(1.0, FightingStyleRules.REFERENCE_WEIGHT / patch.getWeight())
                 * (1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
             target.setDeltaMovement(target.getDeltaMovement().with(Direction.Axis.Y, Math.max(lift, target.getDeltaMovement().y)));
             target.hurtMarked = true;
+        }
+    }
+
+    /** Slides somebody away from a place, as many blocks as a target of a zombie's weight goes. */
+    static void push(LivingEntity target, float blocks, Vec3 from) {
+        HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
+        if (patch == null) {
+            return;
+        }
+        float strength = FightingStyleRules.pushStrength(blocks, patch.getWeight());
+        if (strength > 0.0F) {
+            patch.knockBackEntity(from, strength);
         }
     }
 

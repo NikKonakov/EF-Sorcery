@@ -1,0 +1,140 @@
+package com.sorcery.epicfightsorcery.special;
+
+import com.sorcery.epicfightsorcery.ce.CeModel;
+import com.sorcery.epicfightsorcery.combat.FloorWave;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
+import java.util.Comparator;
+import java.util.List;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
+import yesman.epicfight.registry.entries.EpicFightSounds;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * The blows of the specials that do not simply hit whomever a limb touches: the kick that only goes to the enemy
+ * the slide has touched, and Todo's two blows against the floor. Each {@code strike...} method is a
+ * {@link SpecialAnimation.Aim}, asked on the server in every tick of the hit window.
+ */
+public final class SpecialAims {
+    private SpecialAims() {}
+
+    /** The slide has just touched him; further away than this he is gone. */
+    private static final double KICK_REACH = 2.6;
+    /** Blocks from the middle of a blow on the floor to the edge of a body that still gets the full blow. */
+    private static final double FULL_BLOW_REACH = 0.9;
+    /** Blocks ahead of the player where the joined fists, and the elbow, meet the floor, as drawn. */
+    private static final double FISTS_AHEAD = 0.7;
+    private static final double ELBOW_AHEAD = 0.8;
+    /** The server may still see a falling player this far above the floor when he is down on his own screen. */
+    private static final double MOST_ABOVE_FLOOR = 4.0;
+
+    /** The kick of the slide: only the enemy who was touched. */
+    public static void strikeTouched(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+        LivingEntity target = castOf(patch).target;
+        if (target != null && target.level() == patch.getOriginal().level() && target.distanceTo(patch.getOriginal()) <= KICK_REACH) {
+            SpecialMoves.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, target));
+        }
+    }
+
+    /** The joined fists on the floor. When the blow is charged, his second movement will send the wave ({@link #tearOutTheWave}). */
+    public static void strikeFloor(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+        strikeFloor(patch, clip, phase, FISTS_AHEAD, SorceryConfig.specialDamage(clip.hitOf(phase)), SpecialHit.GROUND_SPLASH);
+    }
+
+    /**
+     * The elbow: harder the further he has fallen. When it is charged the wave leaves by itself, as late as a second
+     * impact: he lies on the floor and has no movement to send it with.
+     */
+    public static void strikeWithElbow(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+        SpecialCast cast = castOf(patch);
+        double fallen = cast.highest - patch.getOriginal().getY();
+        float damage = SpecialRules.elbowDamage(SorceryConfig.specialDamage(clip.hitOf(phase)), (float) fallen,
+            SorceryConfig.SPECIAL_ELBOW_PER_BLOCK.get().floatValue(), SorceryConfig.SPECIAL_ELBOW_MOST.get().floatValue());
+        strikeFloor(patch, clip, phase, ELBOW_AHEAD, damage, SpecialHit.ELBOW_SPLASH);
+        if (cast.held != null) {
+            cast.waves.add(cast.held.leavingIn(DivergentFistRules.delayTicks(SorceryConfig.divergentTuning())));
+            cast.held = null;
+        }
+    }
+
+    /** The second movement after a charged blow: the wave leaves. When something ends the clip before this, it never does. */
+    public static void tearOutTheWave(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+        SpecialCast cast = castOf(patch);
+        if (cast.held != null) {
+            cast.waves.add(cast.held.leavingIn(0));
+            cast.held = null;
+            FightLog.note(patch.getOriginal(), "The wave leaves the ground.");
+        }
+    }
+
+    /**
+     * One blow against the floor: the full hit for whoever is right there, a weaker one with a push for enemies
+     * around, and cracks in the ground. The cracks are Epic Fight's; they are only drawn, no block changes.
+     *
+     * @param ahead  blocks ahead of the player where it comes down
+     * @param damage of the full hit, as a multiplier of a punch
+     * @param splash what the enemies around get
+     */
+    private static void strikeFloor(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase, double ahead, float damage, SpecialHit splash) {
+        ServerPlayer player = patch.getOriginal();
+        SpecialCast cast = castOf(patch);
+        if (cast.struckFloor) {
+            return; // The hit window is open for more than one tick; the floor is hit once.
+        }
+        cast.struckFloor = true;
+
+        // The floor he comes down on, or one block lower. With a hole in front of him he strikes at his own feet.
+        double depth = SpecialPaths.heightAboveFloor(player, MOST_ABOVE_FLOOR) + 1.0;
+        Vec3 place = player.position().add(SpecialPaths.ahead(patch.getYRot()).scale(ahead));
+        Vec3 middle = FloorWave.floorUnder(player, place, depth)
+            .or(() -> FloorWave.floorUnder(player, player.position(), depth)).orElse(place);
+
+        // Before the first hit, because the charge decides how wide the splash is.
+        double plainRadius = SorceryConfig.SPECIAL_WAVE_RADIUS.get();
+        double radius = plainRadius;
+        float strength = CeModel.armorStrength(player.getArmorValue(), SorceryConfig.ceTuning());
+        double waveBlocks = SorceryConfig.SPECIAL_CHARGED_WAVE_BLOCKS.get();
+        float energy = 0.0F;
+        if (SpecialCharge.isCharged(player) && GroundWave.wouldMeet(player, middle, plainRadius + waveBlocks * strength)) {
+            energy = SpecialCharge.pay(player);
+            cast.charged = true;
+            radius += SorceryConfig.SPECIAL_CHARGED_SPLASH_BLOCKS.get() * energy * strength;
+        }
+
+        // Enemies before everybody else and the nearest first: he is the one the move was meant for.
+        List<LivingEntity> near = FloorWave.touched(player, middle, Math.max(radius, FULL_BLOW_REACH));
+        near.sort(Comparator.comparing(other -> !FloorWave.isEnemyOf(player, other)));
+        for (LivingEntity other : near) {
+            double distance = FloorWave.distance(middle, other);
+            if (distance <= FULL_BLOW_REACH) {
+                // Only the first one gives cursed energy, or a crowd under the fists would pay for the next blow.
+                boolean first = cast.target == null;
+                if (first) {
+                    cast.target = other;
+                }
+                SpecialMoves.during(patch, clip.hitOf(phase), damage, middle, first, () -> hit(patch, clip, phase, other));
+            } else if (FloorWave.isEnemyOf(player, other)) {
+                SpecialMoves.during(patch, splash, SorceryConfig.specialDamage(splash), middle, false, () -> hit(patch, clip, phase, other));
+            }
+        }
+        FloorWave.crack(player, middle, radius);
+        if (cast.charged) {
+            cast.held = new GroundWave(player, middle, plainRadius + waveBlocks * energy * strength, SorceryPlayers.get(player).getStyleStep(),
+                energy, cast.target);
+        }
+    }
+
+    private static SpecialCast castOf(ServerPlayerPatch patch) {
+        return patch.getOriginal().getData(SorceryAttachments.SPECIAL_CAST);
+    }
+
+    private static void hit(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase, LivingEntity target) {
+        FloorWave.hit(patch, clip.getEpicFightDamageSource(patch, target, phase), target, EpicFightSounds.BLUNT_HIT_HARD.get());
+    }
+}

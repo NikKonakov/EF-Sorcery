@@ -312,7 +312,7 @@ public final class ChaseGameTests {
             }
             ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_miss");
             boolean[] past = {false};
-            SpecialMoveGameTests.play(patch, leap, time -> past[0] |= plays(patch, SorcerySpecials.missOf(leap)));
+            SpecialMoveGameTests.play(patch, leap, time -> past[0] |= plays(patch, SorcerySpecials.missOf(leap).orElseThrow().clip()));
             boolean expected = leap == SpecialMove.CHASE_START || leap == SpecialMove.CHASE_FORWARD;
             ChaseState chase = patch.getOriginal().getData(SorceryAttachments.CHASE);
             if (past[0] != expected || !chase.isOver() || chase.next() != null) {

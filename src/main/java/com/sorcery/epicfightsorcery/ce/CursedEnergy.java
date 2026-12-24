@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerPlayer;
@@ -137,7 +138,7 @@ public final class CursedEnergy {
      */
     public static void hitDealt(ServerPlayer player, LivingEntity target, float damage, float targetHealthBefore) {
         SorceryData data = SorceryPlayers.get(player);
-        if (!data.isSorcerer() || !CombatTracker.canBeOpponent(target)) {
+        if (!data.isSorcerer() || !CombatTracker.canBeOpponent(target) || !SpecialMoves.mayGiveEnergy(player)) {
             return;
         }
         // "Enemy" is vanilla's marker for mobs that are always hostile, like a zombie.

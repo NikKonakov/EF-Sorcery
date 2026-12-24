@@ -49,7 +49,7 @@ public final class SpecialRules {
                 default -> null;
             };
             case BRACED -> switch (situation) {
-                case STANDING -> SpecialMove.LIFT_SLAM;
+                case STANDING -> SpecialMove.GROUND_BLOW;
                 case RUNNING -> SpecialMove.DROPKICK;
                 case AIR -> SpecialMove.ELBOW_DROP;
                 default -> null;
@@ -73,6 +73,21 @@ public final class SpecialRules {
      */
     public static boolean takesWholeFocus(FightingStyle style) {
         return hasSpecials(style) && !ChaseRules.chases(style);
+    }
+
+    /** How far a wave has come after so many of its ticks: it is at its edge in the last one. */
+    public static double frontOfWave(double reach, int ticks, int lasts) {
+        return reach * Math.min(1.0, (ticks + 1.0) / Math.max(1, lasts));
+    }
+
+    /**
+     * The part of a wave's energy that one more enemy gets, besides the one who stood under the blow.
+     *
+     * @param others how many of them are in its reach as it leaves
+     * @param each   the part one of them gets at most; all of them together never get more than one whole
+     */
+    public static float shareOfOthers(int others, float each) {
+        return others <= 0 ? 0.0F : Math.min(each, 1.0F / others);
     }
 
     public static Situation situation(boolean canAct, boolean floorNear, int sprintTicks) {

@@ -37,14 +37,6 @@ public final class SorceryTags {
     public static final TagKey<EntityType<?>> FEAT_EXCLUDED = TagKey.create(
             Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "feat_excluded"));
 
-    /**
-     * Mobs the style Braced can lift and slam: {@code data/epicfight_sorcery/tags/entity_type/liftable.json}.
-     * Grown bodies of a human's size and shape, because the lifted enemy plays a clip drawn for
-     * that body. Everybody else gets the smash with both fists.
-     */
-    public static final TagKey<EntityType<?>> LIFTABLE = TagKey.create(
-            Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "liftable"));
-
     private SorceryTags() {
     }
 }

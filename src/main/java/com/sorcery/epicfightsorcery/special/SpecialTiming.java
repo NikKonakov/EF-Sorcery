@@ -31,12 +31,21 @@ public record SpecialTiming(SpecialPhases phases, float loads, float strikes, fl
         return new SpecialTiming(phases, loads, strikes, closes, stands, next, true, Start.AT_ONCE);
     }
 
-    /** A clip that begins in the middle of a move: the kick after the slide, the slam after the grab, the ending after a miss. */
+    /** A clip that begins in the middle of a move: the kick after the slide. */
     public static SpecialTiming goesOn(SpecialPhases phases, float closes, float stands, float next) {
         return of(phases, 0.0F, 0.0F, closes, stands, next);
     }
 
-    /** He sits or lies in the struck pose, so his feet are not pulled to the floor. */
+    /**
+     * The ending of a move that met nobody.
+     *
+     * @param stands he has caught himself and stands open
+     */
+    public static SpecialTiming missed(SpecialPhases phases, float stands, float next) {
+        return goesOn(phases, 0.0F, stands, next);
+    }
+
+    /** He kneels, sits or lies in the struck pose, so his feet are not pulled to the floor. */
     public SpecialTiming down() {
         return new SpecialTiming(phases, loads, strikes, closes, stands, next, false, start);
     }

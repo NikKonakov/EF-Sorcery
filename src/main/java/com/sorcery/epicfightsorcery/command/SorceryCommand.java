@@ -33,6 +33,7 @@ import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import com.sorcery.epicfightsorcery.hint.LastWords;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.special.SpecialCharge;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import com.sorcery.epicfightsorcery.testui.TestUi;
 import com.sorcery.epicfightsorcery.text.NumberText;
@@ -84,6 +85,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery debug dummy mortal|cursed [player]       a dummy that can die and comes back; kills on it count for the steps
  * /sorcery debug steps [player]                     the book shows the goal of every step of the style ladder; again to hide them
  * /sorcery debug voice [player]                     every Cursed mob the player kills says a line; again to make it rare again
+ * /sorcery debug charged [player]                   Todo's blows on the floor count as charged: wider, and with the wave; again to stop
  * /sorcery debug crack                              opens the book's Style page and lets one black lightning after the other strike.
  *                                                   A command of the game client, registered in client/book/CrackCommand
  * /sorcery debug blocks                             the left button breaks blocks in battle mode; again to switch it off.
@@ -229,7 +231,8 @@ public final class SorceryCommand {
                     .then(targeted(Commands.literal("cursed"), SorceryCommand::debugDummyCursed))
                     .then(targeted(Commands.literal("remove"), SorceryCommand::debugDummyRemove)))
                 .then(targeted(Commands.literal("steps"), SorceryCommand::debugSteps))
-                .then(targeted(Commands.literal("voice"), SorceryCommand::debugVoice)));
+                .then(targeted(Commands.literal("voice"), SorceryCommand::debugVoice))
+                .then(targeted(Commands.literal("charged"), SorceryCommand::debugCharged)));
         }
         dispatcher.register(root);
     }
@@ -274,7 +277,7 @@ public final class SorceryCommand {
         lines.add("/sorcery path <human|sorcerer> [player]: the path");
         lines.add("/sorcery config: every number of the mod; config profile <balanced|canon> switches the balance profile");
         if (debugIsRegistered()) {
-            lines.add("Development run only: /sorcery debug on|off|guard|dummy|dummy mortal|dummy cursed|dummy remove|steps|voice|crack|blocks");
+            lines.add("Development run only: /sorcery debug on|off|guard|dummy|dummy mortal|dummy cursed|dummy remove|steps|voice|charged|crack|blocks");
         }
         tell(context, String.join("\n", lines));
         return 1;
@@ -645,6 +648,14 @@ public final class SorceryCommand {
             ? "Every Cursed mob " + name(target) + " kills now says a line above the hotbar, a second or two after it dies. Type it again to make it rare again; a death or a relog does that too."
             : "Cursed mobs speak rarely to " + name(target) + " again.")
             + (SorceryConfig.HINTS_ENABLED.get() ? "" : " Hints are off in the config (hints.enabled), so nothing is said."));
+        return 1;
+    }
+
+    private static int debugCharged(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        say(context, SpecialCharge.toggleForTest(target)
+            ? "Todo's blow on the ground and his elbow drop now count as charged for " + name(target) + ", at no price: a wider splash, "
+                + "and a wave when an enemy is in its reach. Type it again to stop; a death or a relog does that too."
+            : "The specials of " + name(target) + " are plain again.");
         return 1;
     }
 

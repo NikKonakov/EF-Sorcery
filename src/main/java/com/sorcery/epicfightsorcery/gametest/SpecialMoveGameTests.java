@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
 import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
+import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
@@ -21,6 +22,7 @@ import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
+import com.sorcery.epicfightsorcery.special.SpecialCharge;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
@@ -48,6 +50,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -64,6 +67,7 @@ import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.IdentifierProvider;
 import yesman.epicfight.api.utils.AttackResult;
+import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.skill.SkillContainer;
 import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
@@ -235,8 +239,8 @@ public final class SpecialMoveGameTests {
         List<AnimationAccessor<SpecialAnimation>> lifting = List.of(SorcerySpecials.DROPKICK, SorcerySpecials.CHASE_START,
             SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_UP, SorcerySpecials.CHASE_DOWN);
         List<AnimationAccessor<SpecialAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH,
-            SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.LIFT_SLAM,
-            SorcerySpecials.SMASH, SorcerySpecials.ELBOW_DROP));
+            SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.GROUND_BLOW,
+            SorcerySpecials.GROUND_WAVE, SorcerySpecials.ELBOW_DROP));
         clips.addAll(lifting);
         for (AnimationAccessor<SpecialAnimation> accessor : clips) {
             SpecialAnimation clip = accessor.get();
@@ -251,10 +255,8 @@ public final class SpecialMoveGameTests {
             helper.assertTrue(clip.getProperty(ActionAnimationProperty.MOVE_VERTICAL).orElse(false) == lifting.contains(accessor),
                 accessor.registryName() + " moves the player up or down");
         }
-        // The pair of the lift has to be equally long, and Epic Fight's own knockdown file was found twice.
-        helper.assertTrue(SorcerySpecials.LIFT_SLAM.get().getTotalTime() == SorcerySpecials.LIFT_SLAM_TARGET.get().getTotalTime(),
-            "the clips of the lift are not equally long");
-        helper.assertTrue(SorcerySpecials.THROWN.get().getTotalTime() > 1.0F && SorcerySpecials.STANDS_UP.get().getTotalTime() > 1.55F,
+        // Epic Fight's own knockdown file was found a second time.
+        helper.assertTrue(SorcerySpecials.THROWN.get().getTotalTime() > 1.0F,
             "Epic Fight's knockdown clip was not found");
         helper.succeed();
     }
@@ -417,58 +419,64 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
-    /** A zombie goes up and down; the enemy beside it feels the wave, and a villager does not. */
+    /** The one under the fists falls, the enemy beside him feels the splash, and a villager does not. */
     @GameTest(template = "empty")
-    public static void aZombieIsLiftedAndSlammed(GameTestHelper helper) {
-        ServerPlayer player = sorcerer(helper, "sorcery_test_lift", FightingStyle.BRACED);
+    public static void theGroundBlowHitsUnderTheFistsAndAround(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_ground_blow", FightingStyle.BRACED);
         ServerPlayerPatch patch = patchOf(helper, player);
+        SorceryData data = SorceryPlayers.get(player);
         Mob zombie = put(helper, EntityType.ZOMBIE, 1.4);
         Mob beside = put(helper, EntityType.HUSK, 2.8);
         Mob villager = put(helper, EntityType.VILLAGER, 2.4);
         float besideBefore = beside.getHealth();
         float villagerBefore = villager.getHealth();
-        LivingEntityPatch<?> held = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
-        boolean[] lifted = {false};
+        float energyBefore = data.getCursedEnergy();
+        float[] energyOfOne = {-1.0F};
         List<Float> losses = new ArrayList<>();
         float[] health = {zombie.getHealth()};
-        double[] gripAt = {0.0};
-        play(patch, SpecialMove.LIFT_SLAM, time -> {
-            if (!lifted[0] && plays(patch, SorcerySpecials.LIFT_SLAM)) {
-                lifted[0] = plays(held, SorcerySpecials.LIFT_SLAM_TARGET);
-                gripAt[0] = zombie.getZ() - player.getZ();
-            }
+        boolean[] waved = {false};
+        play(patch, SpecialMove.GROUND_BLOW, time -> {
+            waved[0] |= plays(patch, SorcerySpecials.GROUND_WAVE);
             if (zombie.getHealth() < health[0]) {
                 losses.add(health[0] - zombie.getHealth());
                 health[0] = zombie.getHealth();
             }
         });
-        boolean stillDown = zombie.isDeadOrDying() || Stuns.isKnockedDown(zombie);
+        boolean down = zombie.isDeadOrDying() || Stuns.isKnockedDown(zombie);
         float besideLost = besideBefore - beside.getHealth();
         float villagerLost = villagerBefore - villager.getHealth();
-        zombie.discard();
+        float energyOfBoth = data.getCursedEnergy() - energyBefore;
         beside.discard();
         villager.discard();
-        SorceryPlayers.get(player).reset();
-        helper.assertTrue(lifted[0], "the zombie was not lifted");
-        helper.assertTrue(Math.abs(gripAt[0] - 0.72) < 0.01, "it was held " + gripAt[0] + " blocks ahead");
-        helper.assertTrue(losses.size() == 1 && losses.get(0) > 6.0F, "the slam took " + losses);
-        helper.assertTrue(stillDown, "it stands after the slam");
+        zombie.discard();
+        // The same blow at the zombie alone gives as much cursed energy.
+        data.setCursedEnergy(energyBefore);
+        Mob alone = put(helper, EntityType.ZOMBIE, 1.4);
+        play(patch, SpecialMove.GROUND_BLOW, time -> { });
+        energyOfOne[0] = data.getCursedEnergy() - energyBefore;
+        alone.discard();
+        data.reset();
+        helper.assertTrue(losses.size() == 1 && losses.get(0) > 6.0F, "the blow took " + losses);
+        helper.assertTrue(down, "it stands after the blow");
         helper.assertTrue(besideLost > 0.0F && besideLost < losses.get(0), "the husk beside it lost " + besideLost);
-        helper.assertTrue(villagerLost == 0.0F, "the wave hurt a villager: " + villagerLost);
+        helper.assertTrue(villagerLost == 0.0F, "the splash hurt a villager: " + villagerLost);
+        helper.assertTrue(!waved[0], "a plain blow sent a wave");
+        helper.assertTrue(energyOfOne[0] > 0.0F && Math.abs(energyOfBoth - energyOfOne[0]) < 0.001F,
+            "two enemies gave " + energyOfBoth + " cursed energy, one gives " + energyOfOne[0]);
         helper.succeed();
     }
 
-    /** The camera may turn while the arms are busy; the blow stays where the body faces. */
+    /** The camera may turn while he falls into the blow; it stays where the body faces. */
     @GameTest(template = "empty")
-    public static void theSlamStaysInFrontOfTheBody(GameTestHelper helper) {
+    public static void theGroundBlowStaysInFrontOfTheBody(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_turned_camera", FightingStyle.BRACED);
         ServerPlayerPatch patch = patchOf(helper, player);
-        Mob ahead = put(helper, EntityType.SPIDER, 1.6);
-        Mob behind = put(helper, EntityType.SPIDER, -1.6);
+        Mob ahead = put(helper, EntityType.SPIDER, 1.4);
+        Mob behind = put(helper, EntityType.SPIDER, -1.8);
         float aheadBefore = ahead.getHealth();
         float behindBefore = behind.getHealth();
-        play(patch, SpecialMove.LIFT_SLAM, time -> {
-            if (plays(patch, SorcerySpecials.SMASH) && time > 0.2) {
+        play(patch, SpecialMove.GROUND_BLOW, time -> {
+            if (time > 0.92) {
                 player.setYRot(180.0F);
             }
         });
@@ -481,19 +489,71 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
-    /** A spider has no body to lift: both fists hit the floor, and the spider under them. */
+    /**
+     * A charged blow: who stands outside the plain splash is reached by the wave that he tears out, once, and pushed
+     * away. When a stun ends his movement before that, no wave comes.
+     */
     @GameTest(template = "empty")
-    public static void whoCannotBeLiftedGetsBothFists(GameTestHelper helper) {
-        ServerPlayer player = sorcerer(helper, "sorcery_test_smash", FightingStyle.BRACED);
+    public static void aChargedGroundBlowSendsAWaveUnlessHeIsStopped(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_wave", FightingStyle.BRACED);
         ServerPlayerPatch patch = patchOf(helper, player);
-        Mob spider = put(helper, EntityType.SPIDER, 1.6);
-        boolean[] smashed = {false};
-        float before = spider.getHealth();
-        play(patch, SpecialMove.LIFT_SLAM, time -> smashed[0] |= plays(patch, SorcerySpecials.SMASH));
-        float lost = before - spider.getHealth();
-        spider.discard();
+        SorceryData data = SorceryPlayers.get(player);
+        SpecialCharge.toggleForTest(player);
+        List<String> wrong = new ArrayList<>();
+        for (boolean stopped : new boolean[] {false, true}) {
+            Mob near = put(helper, EntityType.ZOMBIE, 1.4);
+            near.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+            near.setHealth(200.0F);
+            Mob far = put(helper, EntityType.HUSK, 6.0);
+            List<Float> losses = new ArrayList<>();
+            float[] health = {far.getHealth()};
+            boolean[] waved = {false};
+            play(patch, SpecialMove.GROUND_BLOW, time -> {
+                boolean tearing = plays(patch, SorcerySpecials.GROUND_WAVE);
+                waved[0] |= tearing;
+                if (stopped && tearing && time > 0.1) {
+                    patch.playAnimationInstantly(Animations.BIPED_HIT_LONG);
+                }
+                if (far.getHealth() < health[0]) {
+                    losses.add(health[0] - far.getHealth());
+                    health[0] = far.getHealth();
+                }
+            });
+            double push = far.getDeltaMovement().z;
+            near.discard();
+            far.discard();
+            if (!waved[0] || losses.size() != (stopped ? 0 : 1) || !stopped && !(push > 0.1)) {
+                wrong.add("stopped " + stopped + ": second movement " + waved[0] + ", the husk lost " + losses + ", push " + push);
+            }
+        }
+        // Nobody in reach: he does not tear anything out.
+        boolean[] waved = {false};
+        play(patch, SpecialMove.GROUND_BLOW, time -> waved[0] |= plays(patch, SorcerySpecials.GROUND_WAVE));
+        if (waved[0]) {
+            wrong.add("a wave for nobody");
+        }
+        SpecialCharge.toggleForTest(player);
+        data.reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
+     * On the server a falling player is still above the floor when his elbow meets it on his own screen. The cracks
+     * and the splash have to be on the floor all the same.
+     */
+    @GameTest(template = "empty")
+    public static void aBlowFromTheAirFindsTheFloor(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_floor", FightingStyle.BRACED);
+        Vec3 floor = helper.absoluteVec(new Vec3(1.5, 1.0, 1.5));
+        helper.setBlock(new BlockPos(1, 0, 1), Blocks.STONE);
+        player.moveTo(floor.x, floor.y + 1.4, floor.z, 0.0F, 0.0F);
+        Vec3 found = FloorWave.floorUnder(player, player.position(), 3.0).orElse(null);
+        boolean cracks = found != null && FloorWave.crack(player, found, 3.0);
+        boolean cracksInTheAir = FloorWave.crack(player, player.position(), 3.0);
         SorceryPlayers.get(player).reset();
-        helper.assertTrue(smashed[0] && lost > 5.0F, "smash played: " + smashed[0] + ", the spider lost " + lost);
+        helper.assertTrue(found != null && Math.abs(found.y - floor.y) < 0.001 && cracks && !cracksInTheAir,
+            "floor " + found + ", expected at " + floor.y + ", cracks " + cracks + ", in the air " + cracksInTheAir);
         helper.succeed();
     }
 
@@ -569,7 +629,7 @@ public final class SpecialMoveGameTests {
                 return;
             }
             if (clip instanceof SpecialAnimation special && special != struck[0]) {
-                // The kick after a slide and the slam after the grab are the blow that counts.
+                // The kick after a slide is the blow that counts.
                 struck[0] = special;
                 stood[0] = 0;
                 endlag[0] = 0;
@@ -596,7 +656,7 @@ public final class SpecialMoveGameTests {
         }
         SpecialPhases phases = SpecialPhases.of(move);
         float wanted = SorceryConfig.specialLengths(phases).windUp();
-        if (phases.hasOwnStart() && Math.abs(windUp[0] * TICK - wanted) > 2.0F * TICK + 0.001F) {
+        if (Math.abs(windUp[0] * TICK - wanted) > 2.0F * TICK + 0.001F) {
             faults.add("wind-up " + windUp[0] * TICK + " s, not " + wanted);
         }
         if (stood[0] * TICK < SHORTEST_POSE - 0.001F) {
@@ -622,15 +682,14 @@ public final class SpecialMoveGameTests {
             ServerPlayer player = sorcerer(helper, "sorcery_test_special_phases", styleOf(move));
             ServerPlayerPatch patch = patchOf(helper, player);
             String missed = faultsOfTheEnding(patch, move, BlowOutcome.MISSED);
-            Mob zombie = put(helper, EntityType.ZOMBIE, move == SpecialMove.LIFT_SLAM ? 1.4 : 0.8);
+            Mob zombie = put(helper, EntityType.ZOMBIE, 0.8);
             zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
             zombie.setHealth(200.0F);
             String hit = faultsOfTheEnding(patch, move, BlowOutcome.HIT);
             zombie.discard();
             Mob blocker = put(helper, EntityType.ZOMBIE, 0.8);
             blocksEverything(blocker);
-            // Whoever is lifted is not hit before he meets the floor, and a guard does not help him there.
-            String blocked = move == SpecialMove.LIFT_SLAM ? "" : faultsOfTheEnding(patch, move, BlowOutcome.BLOCKED);
+            String blocked = faultsOfTheEnding(patch, move, BlowOutcome.BLOCKED);
             blocker.discard();
             DivergentFist.forgetAfterDeath(player);
             player.setData(SorceryAttachments.CHASE, new ChaseState());
@@ -688,7 +747,7 @@ public final class SpecialMoveGameTests {
         ServerPlayerPatch striker = patchOf(helper, attacker);
         List<String> wrong = new ArrayList<>();
         List<AnimationAccessor<SpecialAnimation>> clips = List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH, SorcerySpecials.FINAL_BLOW,
-            SorcerySpecials.SLIDE, SorcerySpecials.SMASH, SorcerySpecials.DROPKICK, SorcerySpecials.ELBOW_DROP, SorcerySpecials.CHASE_FORWARD);
+            SorcerySpecials.SLIDE, SorcerySpecials.GROUND_BLOW, SorcerySpecials.DROPKICK, SorcerySpecials.ELBOW_DROP, SorcerySpecials.CHASE_FORWARD);
         AnimationAccessor<ComboAttackAnimation> punch = SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(0);
         float punched = punch.get().getEpicFightDamageSource(striker, blocker, punch.get().phases[0]).calculateImpact();
         for (AnimationAccessor<SpecialAnimation> accessor : clips) {

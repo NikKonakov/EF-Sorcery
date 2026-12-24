@@ -14,14 +14,11 @@ public class MissAnimation extends ActionAnimation implements PhasedClip {
 
     private final SpecialTiming timing;
 
-    /**
-     * @param stands seconds in the clip at which he has caught himself and stands open
-     * @param next   the way back is over
-     */
-    public MissAnimation(AnimationAccessor<? extends MissAnimation> accessor, SpecialPhases phases, float stands, float next) {
-        super(0.0F, PhasedClip.opensAt(stands), accessor, Armatures.BIPED);
-        this.timing = SpecialTiming.goesOn(phases, 0.0F, stands, next);
-        PhasedClip.hold(this, 0.0F, stands, true, null);
+    /** @param timing its struck pose is the one in which he has caught himself and stands open; the attack is over at 0 */
+    public MissAnimation(AnimationAccessor<? extends MissAnimation> accessor, SpecialTiming timing) {
+        super(0.0F, timing.opens(), accessor, Armatures.BIPED);
+        this.timing = timing;
+        PhasedClip.hold(this, 0.0F, timing.stands(), timing.onHisFeet(), null);
     }
 
     @Override

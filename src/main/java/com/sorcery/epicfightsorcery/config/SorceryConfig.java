@@ -197,14 +197,20 @@ public final class SorceryConfig {
     /** How long the phases of every special last. Read them through {@link #specialLengths} and {@link #specialDashBlocks}. */
     private static final Map<SpecialPhases, PhaseKeys> SPECIAL_PHASES = new EnumMap<>(SpecialPhases.class);
 
-    /** The config values of one special's phases. Wind-up, attack and dashTimes are null for a move that has none. */
-    private record PhaseKeys(@Nullable ModConfigSpec.DoubleValue windUp, @Nullable ModConfigSpec.DoubleValue attack,
-                             ModConfigSpec.DoubleValue afterHit, ModConfigSpec.DoubleValue afterBlock,
-                             ModConfigSpec.DoubleValue afterMiss, @Nullable ModConfigSpec.DoubleValue dashTimes) {}
+    /** The config values of one special's phases. Null: the endlags of a movement that cannot fail, and dashTimes for a move that is no dash. */
+    private record PhaseKeys(ModConfigSpec.DoubleValue windUp, ModConfigSpec.DoubleValue attack,
+                             ModConfigSpec.DoubleValue afterHit, @Nullable ModConfigSpec.DoubleValue afterBlock,
+                             @Nullable ModConfigSpec.DoubleValue afterMiss, @Nullable ModConfigSpec.DoubleValue dashTimes) {}
     public static final ModConfigSpec.DoubleValue SPECIAL_WAVE_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_PER_BLOCK;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_MOST;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_SAFE_FALL;
+    // A charged blow of Todo on the floor (special/SpecialCharge, special/GroundWave).
+    public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_SPLASH_BLOCKS;
+    public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_WAVE_BLOCKS;
+    public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_WAVE_SECONDS;
+    public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_OTHERS_SHARE;
+    public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_PUSH_BLOCKS;
     // Mahito's chase. Read them through chaseLimits and chaseCatchUp.
     private static final ModConfigSpec.IntValue SPECIAL_CHASE_LEAPS;
     private static final ModConfigSpec.IntValue SPECIAL_CHASE_LEAPS_UNCHARGED;
@@ -660,17 +666,17 @@ public final class SorceryConfig {
             builder.push(phases.key());
             Lengths lengths = phases.defaults();
             SPECIAL_PHASES.put(phases, new PhaseKeys(
-                phases.hasOwnStart() ? seconds(builder, "windUpSeconds", lengths.windUp()) : null,
-                phases.hasOwnStart() ? seconds(builder, "attackSeconds", lengths.attack()) : null,
+                seconds(builder, "windUpSeconds", lengths.windUp()),
+                seconds(builder, "attackSeconds", lengths.attack()),
                 seconds(builder, "endlagHitSeconds", lengths.endlagHit()),
-                seconds(builder, "endlagBlockSeconds", lengths.endlagBlock()),
-                seconds(builder, "endlagMissSeconds", lengths.endlagMiss()),
+                phases.canFail() ? seconds(builder, "endlagBlockSeconds", lengths.endlagBlock()) : null,
+                phases.canFail() ? seconds(builder, "endlagMissSeconds", lengths.endlagMiss()) : null,
                 phases.isDash() ? track(builder.defineInRange("dashTimes", asWritten(phases.defaultDashTimes()), 0.25, 5.0)) : null));
             builder.pop();
         }
         builder.pop();
         SPECIAL_WAVE_RADIUS = track(builder
-            .comment("Blocks from the middle of a slam within which the shock wave reaches enemies (lift and slam, smash, elbow drop).")
+            .comment("Blocks from the middle of Todo's blows on the floor (standing, and the elbow drop) within which their splash reaches enemies.")
             .defineInRange("waveRadius", 3.0, 0.0, 16.0));
         SPECIAL_ELBOW_PER_BLOCK = track(builder
             .comment("What each block of fall adds to elbowDrop.damage.")
@@ -681,6 +687,20 @@ public final class SorceryConfig {
         SPECIAL_ELBOW_SAFE_FALL = track(builder
             .comment("Blocks of a fall that do not hurt whoever lands on his elbow. What is above that hurts as always.")
             .defineInRange("elbowSafeFall", 12.0, 0.0, 1000.0));
+        builder.comment("What a charged blow of Todo on the floor adds. NOT SWITCHED ON YET: what charges a special is not decided.",
+            "Until then only /sorcery debug charged (development run) charges one. All of these are first guesses.").push("charged");
+        SPECIAL_CHARGED_SPLASH_BLOCKS = track(builder
+            .comment("Blocks the splash reaches further (waveRadius) with a full charge.").defineInRange("splashBlocks", 2.0, 0.0, 16.0));
+        SPECIAL_CHARGED_WAVE_BLOCKS = track(builder
+            .comment("Blocks the wave runs further than a plain splash with a full charge.").defineInRange("waveBlocks", 4.0, 0.0, 16.0));
+        SPECIAL_CHARGED_WAVE_SECONDS = track(builder
+            .comment("Seconds the wave needs to its edge.").defineInRange("waveSeconds", 0.4, 0.05, 5.0));
+        SPECIAL_CHARGED_OTHERS_SHARE = track(builder
+            .comment("The part of the energy damage each enemy gets who did not stand under the blow. All of them together get one whole at most.")
+            .defineInRange("othersShare", 0.5, 0.0, 1.0));
+        SPECIAL_CHARGED_PUSH_BLOCKS = track(builder
+            .comment("Blocks the wave pushes an enemy.").defineInRange("pushBlocks", 2.0, 0.0, 20.0));
+        builder.pop();
         builder.comment("Mahito's chase: a hit has landed, the key is pressed, he leaps after the enemy; when the leap lands he may",
             "leap again. After a combo hit it goes forward, after the knee out of a sprint up, after the kick in the air",
             "down, and never the same way twice in a row.").push("chase");
@@ -986,20 +1006,21 @@ public final class SorceryConfig {
         return SPECIAL_BREAKS_BLOCK.get(hit).get();
     }
 
-    /** How long the phases of a special last; wind-up and attack are 0 for a move whose clips fix them. */
+    /** How long the phases of a special last. */
     public static Lengths specialLengths(SpecialPhases phases) {
         PhaseKeys keys = SPECIAL_PHASES.get(phases);
-        return new Lengths(numberOrZero(keys.windUp()), numberOrZero(keys.attack()), keys.afterHit().get().floatValue(),
-            keys.afterBlock().get().floatValue(), keys.afterMiss().get().floatValue());
+        float afterHit = number(keys.afterHit(), 0.0F);
+        return new Lengths(number(keys.windUp(), 0.0F), number(keys.attack(), 0.0F), afterHit,
+            number(keys.afterBlock(), afterHit), number(keys.afterMiss(), afterHit));
     }
 
     /** Blocks a dashing special covers by the end of its attack when nobody is in the way. */
     public static float specialDashBlocks(SpecialPhases phases) {
-        return STYLE_SPRINT_BLOCKS.get().floatValue() * numberOrZero(SPECIAL_PHASES.get(phases).dashTimes());
+        return STYLE_SPRINT_BLOCKS.get().floatValue() * number(SPECIAL_PHASES.get(phases).dashTimes(), 0.0F);
     }
 
-    private static float numberOrZero(@Nullable ModConfigSpec.DoubleValue value) {
-        return value == null ? 0.0F : value.get().floatValue();
+    private static float number(@Nullable ModConfigSpec.DoubleValue value, float withoutOne) {
+        return value == null ? withoutOne : value.get().floatValue();
     }
 
     /** The numbers of Mahito's chase, for {@link ChaseRules}. */

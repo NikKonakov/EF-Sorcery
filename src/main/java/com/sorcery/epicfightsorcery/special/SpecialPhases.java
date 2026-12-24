@@ -16,11 +16,12 @@ public enum SpecialPhases {
     GUARD_CRASH("guardCrash", new Lengths(0.80F, 0.60F, 0.30F, 0.60F, 0.90F), 1.75F),
     FINAL_BLOW("finalBlow", new Lengths(1.00F, 0.15F, 0.40F, 0.40F, 1.10F)),
     SLIDE("slide", new Lengths(0.80F, 0.50F, 0.25F, 0.80F, 0.80F), 1.5F),
+    GROUND_BLOW("groundBlow", new Lengths(1.00F, 0.20F, 0.50F, 0.50F, 1.10F)),
     /**
-     * Grab and slam, or both fists. Its wind-up and its attack are not settings: they are two clips, and the
-     * enemy's own clip runs beside the second. The blow on the ground that replaces it gets them.
+     * The second movement of a charged blow on the ground, in place of its endlag: he tears the wave out. He makes it
+     * only with an enemy in the wave's reach, so it has no endlag for a block or a miss.
      */
-    LIFT_SLAM("liftSlam", new Lengths(0.0F, 0.0F, 0.50F, 0.50F, 1.10F)),
+    GROUND_WAVE("groundWave", new Lengths(0.375F, 0.10F, 0.40F, 0.40F, 0.40F)),
     DROPKICK("dropkick", new Lengths(1.00F, 0.50F, 0.50F, 0.50F, 1.20F), 1.5F),
     /** The wind-up is that of a drop from a low hop; from higher up he waits for the floor. */
     ELBOW_DROP("elbowDrop", new Lengths(0.65F, 0.10F, 0.35F, 0.60F, 0.90F)),
@@ -50,9 +51,9 @@ public enum SpecialPhases {
         return defaults;
     }
 
-    /** False for a move whose clips fix how its first two phases run. */
-    public boolean hasOwnStart() {
-        return defaults.windUp() > 0.0F;
+    /** False for a movement that cannot fail: it has one endlag, the one after a hit. */
+    public boolean canFail() {
+        return this != GROUND_WAVE;
     }
 
     /** True for a move out of a sprint that covers ground ({@code dashTimes} in the config). */
@@ -71,7 +72,7 @@ public enum SpecialPhases {
             case GUARD_CRASH -> GUARD_CRASH;
             case FINAL_BLOW -> FINAL_BLOW;
             case SLIDE -> SLIDE;
-            case LIFT_SLAM -> LIFT_SLAM;
+            case GROUND_BLOW -> GROUND_BLOW;
             case DROPKICK -> DROPKICK;
             case ELBOW_DROP -> ELBOW_DROP;
             case CHASE_START -> CHASE_START;

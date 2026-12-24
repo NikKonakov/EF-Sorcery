@@ -421,7 +421,7 @@ public final class DivergentFist {
             LivingEntity target = pending.target();
             boolean targetInReach = target.isAlive() && target.level() == player.level();
             switch (DivergentFistRules.whenDue(player.isAlive(), targetInReach)) {
-                case STRIKE -> strike(player, target, pending.step(), pending.focusSpent(), gameTime - pending.punchedAt());
+                case STRIKE -> strike(player, target, pending.step(), pending.focusSpent(), gameTime - pending.punchedAt(), true);
                 case FOCUS_BACK -> {
                     // Another punch of the combo, or anything else, finished the target during
                     // the wait. The Focus was not used, so it goes back (roadmap question 85).
@@ -460,16 +460,27 @@ public final class DivergentFist {
      * @param focusSpent the share of the Focus the fist hit took, for the same line
      */
     public static Impact strike(ServerPlayer player, LivingEntity target, StyleStep step, float focusSpent) {
-        return strike(player, target, step, focusSpent, -1L);
+        return strike(player, target, step, focusSpent, -1L, true);
+    }
+
+    /**
+     * The same, for one of the enemies a wave runs over ({@code special/GroundWave}).
+     *
+     * @param energy        the part of a full Focus in it, 0 to 1
+     * @param countsAsAKill false when this wave has killed somebody already: it is one kill for the style ladder
+     */
+    public static Impact strikeInAWave(ServerPlayer player, LivingEntity target, StyleStep step, float energy, boolean countsAsAKill) {
+        return strike(player, target, step, energy, -1L, countsAsAKill);
     }
 
     /**
      * The same, for an impact that a punch scheduled.
      *
      * @param ticksSincePunch ticks since that punch landed, for whoever watches the impact; -1 when not known
+     * @param countsAsAKill   does a kill by it count on the way to Echo?
      */
     private static Impact strike(ServerPlayer player, LivingEntity target, StyleStep step, float focusSpent,
-                                 long ticksSincePunch) {
+                                 long ticksSincePunch, boolean countsAsAKill) {
         if (!player.isAlive() || !target.isAlive() || target.level() != player.level()) {
             FightLog.add(player, FightLogText.secondImpactLost(false), "The target is gone, or the player died.");
             return Impact.MISSED;
@@ -562,7 +573,7 @@ public final class DivergentFist {
             }
         }
 
-        if (killed && countsForFeats) {
+        if (killed && countsForFeats && countsAsAKill) {
             // The way to Echo: kills by the second impact, in a real fight.
             StyleLadder.impactKilled(player);
         }

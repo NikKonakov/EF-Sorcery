@@ -184,6 +184,13 @@ public final class SorceryAttachments {
         REGISTRY.register("special_cast", () -> AttachmentType.builder(() -> SpecialCast.none()).build());
 
     /**
+     * {@code epicfight_sorcery:charged_for_test}: on the server, whether every special of a player counts as charged
+     * ({@code /sorcery debug charged}, a test tool; {@code special/SpecialCharge}). Unsaved and not copied on death.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> CHARGED_FOR_TEST =
+        REGISTRY.register("charged_for_test", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
+
+    /**
      * {@code epicfight_sorcery:special_outcome}: on both sides, what a player's special has come to so far:
      * how long he stands open after it depends on that ({@code special/SpecialTiming}). Unsaved; the server
      * tells the clients.

@@ -34,9 +34,6 @@ public final class SpecialPaths {
     /** Seconds of one game tick. */
     private static final float TICK = 0.05F;
 
-    /** A tenth of the normal speed: the last 0.05 seconds of a clip take half a second. */
-    private static final float CRAWL = 0.1F;
-
     /** Someone this far to the side of the line is not in the way. */
     private static final double CORRIDOR = 0.8;
 
@@ -239,20 +236,6 @@ public final class SpecialPaths {
             }
             // The rest of the way to the waiting picture, and nothing once it is reached.
             return Math.max(0.0F, (holdAt - prevElapsedTime) / TICK);
-        };
-    }
-
-    /**
-     * Crawls from {@code from} on. A clip whose next one is chosen by the server would otherwise be
-     * over on the player's screen before the answer has travelled there, and the stance would show
-     * for a moment. It crawls and does not stand still, so that it ends even without an answer.
-     */
-    public static PlaybackSpeedModifier crawlsFrom(float from) {
-        return (self, patch, speed, prevElapsedTime, elapsedTime) -> {
-            if (self.isLinkAnimation() || prevElapsedTime + TICK <= from) {
-                return 1.0F;
-            }
-            return Math.max(CRAWL, (from - prevElapsedTime) / TICK);
         };
     }
 

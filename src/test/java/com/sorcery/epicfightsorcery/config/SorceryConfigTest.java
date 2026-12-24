@@ -155,13 +155,13 @@ class SorceryConfigTest {
         // The phases of the specials: the proposal the author took as a start on Dec 24.
         for (SpecialPhases phases : SpecialPhases.values()) {
             String section = "special.phases." + phases.key() + ".";
-            if (phases.hasOwnStart()) {
-                keys.put(section + "windUpSeconds", null);
-                keys.put(section + "attackSeconds", null);
-            }
+            keys.put(section + "windUpSeconds", null);
+            keys.put(section + "attackSeconds", null);
             keys.put(section + "endlagHitSeconds", null);
-            keys.put(section + "endlagBlockSeconds", null);
-            keys.put(section + "endlagMissSeconds", null);
+            if (phases.canFail()) {
+                keys.put(section + "endlagBlockSeconds", null);
+                keys.put(section + "endlagMissSeconds", null);
+            }
             if (phases.isDash()) {
                 keys.put(section + "dashTimes", null);
             }
@@ -170,6 +170,10 @@ class SorceryConfigTest {
         keys.put("special.elbowDamagePerBlock", null);
         keys.put("special.elbowMostDamage", null);
         keys.put("special.elbowSafeFall", null);
+        // Todo's charged blows (his picks of Dec 24): prepared, switched on only for the test.
+        for (String key : List.of("splashBlocks", "waveBlocks", "waveSeconds", "othersShare", "pushBlocks")) {
+            keys.put("special.charged." + key, null);
+        }
         // Mahito's chase: first guesses of the clips' author, ChaseRulesTest has the rules.
         keys.put("special.chase.leaps", 3);
         keys.put("special.chase.leapsUncharged", 1);

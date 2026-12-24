@@ -121,7 +121,7 @@ Four of them are second versions, `_follow` in the name: hips and chest now go i
 
 ### The special moves
 
-**Seventeen clips on one key, for four styles. Nobody has seen them in the game yet.**
+**Eighteen clips on one key, for four styles. Nobody has seen them in the game yet.**
 
 Drawn in December 2026 and picked by the author from drawings. The numbers are in `registry/SorcerySpecials.java`; which move the key gives is in `special/SpecialRules.java`. Attack speed does not change them. The numbers below are seconds on the clip's own timeline; how long wind-up, attack and endlag really last is a setting, see [the phases](#the-phases-of-a-special-and-of-the-sprint-hit). All under `biped/skill/`.
 
@@ -133,12 +133,12 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
 | `compact_b_final_blow` | Step-in, standing. Aims with the open hand, one lunge, one straight | 2.02 s | 1.040 to 1.100 s, right fist | 1.760 |
 | `compact_b_slide` | Step-in, running. Slides on the hip. Nobody touched: he runs on | 0.83 s | touch 0.250 to 0.450 s, right sole | 0.600 |
 | `compact_b_slide_kick_follow` | Follows the touch at once: both feet into the chest, the body flies after them | 1.20 s | 0.400 to 0.490 s, both feet | 0.950 |
-| `planted_b_grab` | Braced, standing. The hands go out | 0.33 s | grip at 0.28 s | none |
-| `planted_b_lift_slam` | Somebody was there: up over the head and down | 1.37 s | floor at 0.660 s | at its end |
-| `planted_b_lift_slam_target` | What the lifted enemy plays, begun in the same tick | 1.37 s | none | he gets up after it |
-| `planted_b_smash` | Nobody to lift: both fists on the floor | 1.37 s | floor at 0.660 s | at its end |
+| `planted_b_ground_blow` | Braced, standing. Both hands joined into one fist, up behind the head and into the floor. From 1.20 s on it is the ending after a hit or a block | 1.70 s | floor at 1.000 s | 1.700 |
+| `planted_b_ground_blow_miss` | The same with nobody hit: the weight pulls him down, he gets up slowly | 1.10 s | none; follows at 1.200 s | 0.900 |
+| `planted_b_ground_blow_wave` | The same when the blow was charged: he sinks, steps and tears a wave out of the floor | 1.18 s | none; follows at 1.200 s, the wave leaves at 0.375 s | 0.875 |
 | `planted_b_dropkick_follow` | Braced, running. Both feet, the body in one line behind them, then a slide on the hip | 1.70 s | 0.480 to 0.560 s, both feet | 1.200 |
-| `planted_b_elbow_drop` | Braced, in the air. Waits with the elbow raised at 0.45 s until the floor is near | 1.55 s | floor at 0.630 s, left elbow | 0.900 |
+| `planted_b_elbow_drop_heavy` | Braced, in the air. Waits with the elbow raised at 0.45 s until the floor is near. From 0.80 s on it is the quick ending after a hit or a block | 1.35 s | floor at 0.650 s, left elbow | 1.100 |
+| `planted_b_elbow_drop_heavy_miss` | The same with nobody hit: he lies, then gets up slowly | 0.85 s | none; follows at 0.800 s | 0.750 |
 | `chase_b_forward_start` | Folding, nothing landed. Forward with a wind-up one can see | 1.52 s | 0.727 to 0.827 s, right foot | 1.010 (next leap 0.900) |
 | `chase_b_forward` | Folding, after a combo hit. A turn in the air, the straight leg comes round from the left into the chest | 1.15 s | 0.367 to 0.467 s, right foot | 0.650 (next leap 0.550) |
 | `chase_b_forward_miss` | Either of the two with nobody hit: he flies past and looks back | 0.90 s | none; follows when the kick is over | 0.800 |
@@ -149,8 +149,10 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
 - **Folding's kicks were drawn again on Dec 24,** the second combo hit, the air hit and the leaps. In the author's first test they could hardly be seen: the leg pointed straight away from the camera behind him, so his own back hid it. Now it stands beside or above the body when it hits. For any new kick: look at it from 4 blocks behind the head before it goes in. The fourth combo hit keeps its drawing, only the hands stand further apart: the right one went into the head.
 - **Only the drawings of the dropkick and of the four leaps may lift the player.** (Out of a low hop the elbow drop gives him a small push up by code, so that he has time to turn over.) Their files have a track of their own for the way (`Coord`). All others have `MOVE_VERTICAL` off.
 - **An enemy in the way shortens the way up to the hit** of the sprint hits, the slide, the dropkick, Final Blow and the leap forward (`special/SpecialPaths`), so that the limb arrives at him and not behind him. Return Blow follows Epic Fight's own rule, which asks only for the enemy in the crosshair. The slide's kick and Guard Crash are never shortened: the player goes through the place where the enemy stood, and the enemy is thrown or carried ahead of him.
+- **Todo's blow on the ground replaces the grab** (the author, Dec 24: no grabs in this version). The clips of the grab, the lift, the smash and the first elbow drop are no longer in the repo; they are in its history at `85ecb69`.
+- **Cracks in the floor** come from Epic Fight (`combat/FloorWave.crack`) and are only drawn. The place is looked for from the player downward: on the server a falling player is still up to a block or more above the floor when his own screen shows him down. Without that the elbow drop often cracked nothing.
 - **`planted_b_dropkick` is in the files and unused:** the version before `_follow`, with the same times. The author has not picked between the two yet; `_follow` is the default for his test. When he has, the other file goes.
-- **To swap a clip**, replace the file and check the row in `SorcerySpecials` against it. The two clips of the lift have to stay equally long.
+- **To swap a clip**, replace the file and check the row in `SorcerySpecials` against it.
 
 ### The phases of a special and of the sprint hit
 
@@ -171,15 +173,16 @@ The defaults, in seconds. They come from the proposal the author took as a start
 | Guard Crash | `guardCrash` | 0.80 | 0.60 | 0.30 | 0.60 | 0.90 | 1.5 times, and he is pushed back | 1.75 |
 | Final Blow | `finalBlow` | 1.00 | 0.15 | 0.40 | 0.40 | 1.10 | goes through | |
 | Slide | `slide` | 0.80 | 0.50 | 0.25 | 0.80 | 0.80 | as a punch; no kick follows | 1.5 |
-| Lift and slam, smash | `liftSlam` | as drawn | as drawn | 0.50 | 0.50 | 1.10 | goes through; the wave 2 times | |
+| Blow on the ground | `groundBlow` | 1.00 | 0.20 | 0.50 | 0.50 | 1.10 | goes through; its splash 2 times | |
+| Tearing out the wave (charged) | `groundWave` | 0.375 | 0.10 | 0.40 | | | | |
 | Dropkick | `dropkick` | 1.00 | 0.50 | 0.50 | 0.50 | 1.20 | goes through | 1.5 |
 | Elbow drop | `elbowDrop` | 0.65 | 0.10 | 0.35 | 0.60 | 0.90 | 2 times | |
 | The chase, first slow leap | `chaseStart` | 0.80 | 0.20 | 0.30 | 0.60 | 0.90 | as a punch | 1.75 out of a run |
 | The chase, leaps after a hit | `chaseLeap` | 0.35 | 0.15 | 0.20 | 0.70 | 0.90 | as a punch | |
 
-- **No clip is new.** Each phase plays its part of the clip slower or faster (`fist/PhaseClock`). In a long wind-up only the part with a foot on the floor is slow; the jump or the lunge keeps its speed.
+- **One drawing, any length.** Each phase plays its part of the clip slower or faster (`fist/PhaseClock`). In a long wind-up only the part with a foot on the floor is slow; the jump or the lunge keeps its speed.
 - **The struck pose lasts half a second at least,** whatever the endlag, after a hit, a block and a miss. It is the pose of [the pause](#the-pause-after-a-blow), on the same clock.
-- **Two moves have an ending of their own for a miss:** Guard Crash (he stumbles on) and the leap forward (he flies past). The others stand in the pose of the blow. A clip of their own for a miss would help Final Blow, the slide, the dropkick, the elbow drop and the leaps up and down.
+- **Four moves have an ending of their own for a miss** (`SorcerySpecials.missOf`): Guard Crash (he stumbles on), the leap forward (he flies past), the blow on the ground and the elbow drop (he gets up slowly). The others stand in the pose of the blow. A clip of their own for a miss would help Final Blow, the slide, the dropkick and the leaps up and down.
 - **Thin wind-ups:** Guard Crash and the slide are drawn with 0.1 s before the attack, the dropkick with 0.2 s. Stretched to nearly a second they look held rather than loaded. They need a drawn wind-up.
 - **Distance** is a multiple of the sprint hit (`dashTimes`), measured up to the end of the attack with nobody in the way.
 - **A block:** `special.<blow>.blockDamage` multiplies Epic Fight's "impact", which is the price of a block; it also wears down an enemy's stun shield faster. `special.<blow>.breaksBlock` sends the blow through a raised guard, a parry and a plain shield.
@@ -187,6 +190,21 @@ The defaults, in seconds. They come from the proposal the author took as a start
 - **Who knows what:** only the server sees whether a blow has hit, was blocked or missed. It tells every client that shows the player (`special/OutcomePayload`), because the endlag depends on it.
 
 **The hit out of a sprint** runs on the same clock, for all four styles: 3 blocks by the end of the blow (`style.sprint.sprintBlocks`; drawn were 1.3 to 2.4), 0.45 s of wind-up (`windUpSeconds`, drawn 0.22 to 0.28), and after the contact 0.45 s until the next hit, a special or a step (`nextHitSeconds`). Then comes the pause. He stops at the first enemy in the way. So it closes the distance and opens no series at once.
+
+### A charged blow of Todo
+
+**Prepared and not switched on. What charges a special is not decided (roadmap question 146). `/sorcery debug charged` (development run) charges Todo's blows for a test, at no price.**
+
+| | Plain | Charged |
+|---|---|---|
+| Splash | 3 blocks | up to 2 more |
+| After the blow on the ground | He gets up | With an enemy in its reach he tears out a wave: up to 7 blocks in 0.4 s |
+| After the elbow drop | He gets up | The wave leaves by itself, as late as a second impact |
+
+- **The wave** (`special/GroundWave`) hits each enemy once when its front gets to him, with the damage and the stagger of a second impact, and pushes him 2 blocks away. Whoever stood under the blow gets all of the energy, each other enemy half at most, all others together one whole. It is one kill for the style ladder, however many it kills.
+- **Stopped in between** he sends no wave: it leaves at a moment of his clip.
+- **The one place** that says whether a special is charged and what it costs is `special/SpecialCharge`. Settings: `special.charged`.
+- **What one sees** is a stand-in: Epic Fight's cracks and vanilla's violet sparks.
 
 ### The pause after a blow
 

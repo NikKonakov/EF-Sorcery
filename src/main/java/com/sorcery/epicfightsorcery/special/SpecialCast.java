@@ -9,7 +9,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * One special move of one player on the server, from the key press to its end: which part is
- * playing, whom it has touched or lifted, and whether its Focus is spent. Only
+ * playing, whom it has touched, and whether its Focus is spent. Only
  * {@link SpecialMoves} changes it. It stays after the end, so that the test panel can say what
  * the last special came to.
  * <p>
@@ -23,12 +23,10 @@ public final class SpecialCast {
         MOVE,
         /** The slide touched somebody: the kick. */
         KICK,
-        /** The hands go out; nobody is held yet. */
-        GRAB,
-        /** Somebody is in the air. */
-        LIFT,
-        /** Nobody was there to lift. */
-        SMASH,
+        /** Todo's blow on the ground was charged: he tears the wave out. */
+        WAVE,
+        /** It met nobody and has an ending of its own for that. */
+        MISSED,
         /** Over, or never begun. */
         OVER
     }
@@ -40,12 +38,18 @@ public final class SpecialCast {
     boolean touched;
     /** Who has blocked this part's blow, with a guard or a shield. */
     final List<LivingEntity> blockers = new ArrayList<>();
-    /** The one enemy this move is about: whom the slide touched, or who is held. */
+    /** The one enemy this move is about: whom the slide touched, or who stood right under a blow on the floor. */
     @Nullable LivingEntity target;
     /** Guard Crash: who is in front of the forearms and goes along. */
     final List<LivingEntity> carried = new ArrayList<>();
     /** The blow against the floor has happened. */
-    boolean slammed;
+    boolean struckFloor;
+    /** The blow on the floor was charged ({@link SpecialCharge}): its energy goes into the wave. */
+    boolean charged;
+    /** The wave of a charged blow that has not left yet. */
+    @Nullable GroundWave held;
+    /** The waves that have left or will leave by themselves. They run on through the next special. */
+    final List<GroundWave> waves = new ArrayList<>();
     boolean focusSpent;
     /** The last leap of Mahito's chase: whoever it hits falls. */
     boolean laysDown;
@@ -82,8 +86,11 @@ public final class SpecialCast {
         hitsBefore = hits;
     }
 
-    /** What the part that is playing has come to. */
+    /** What the part that is playing has come to. The wave counts as a hit: he tears it out only when somebody is there. */
     BlowOutcome outcome() {
+        if (part == Part.WAVE) {
+            return BlowOutcome.HIT;
+        }
         return hits > hitsBefore ? BlowOutcome.HIT : blockers.isEmpty() ? BlowOutcome.MISSED : BlowOutcome.BLOCKED;
     }
 }

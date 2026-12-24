@@ -26,16 +26,14 @@ public enum SpecialHit {
     /** The slide's sole at the shin: hardly any damage, the target bends forward over the feet. */
     SLIDE_TOUCH("slideTouch", 0.4, 0.4, 0.8F),
     SLIDE_KICK("slideKick", 1.8, 4.5, SpecialHit.KNOCKDOWN),
-    /** The lifted enemy meets the floor. He is down already: his own clip lays him there. */
-    LIFT_SLAM("liftSlam", 3.0, 0.0, 0.0F, SpecialHit.BREAKS),
-    /** Both fists on the floor, when nobody could be lifted. */
-    SMASH("smash", 2.5, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
-    /** The shock wave of the slam and of the smash. */
-    SLAM_WAVE("slamWave", 1.0, 1.5, 0.5F, 2.0),
+    /** Todo's joined fists on the floor: whoever stands right there. */
+    GROUND_BLOW("groundBlow", 3.0, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
+    /** Its splash, all around. */
+    GROUND_SPLASH("groundSplash", 1.0, 1.5, 0.5F, 2.0),
     DROPKICK("dropkick", 2.0, 6.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Grows with the fall, see {@link SpecialRules#elbowDamage}. */
     ELBOW_DROP("elbowDrop", 2.0, 0.0, SpecialHit.KNOCKDOWN, 2.0),
-    ELBOW_WAVE("elbowWave", 0.75, 1.5, 0.5F),
+    ELBOW_SPLASH("elbowSplash", 0.75, 1.5, 0.5F),
     /**
      * The three kicks of Mahito's chase. Each one is weak: three of them do about as much as one slam
      * and take a little longer. The enemy stumbles but keeps his feet, so that the next one can
@@ -113,8 +111,8 @@ public enum SpecialHit {
         return this == CHASE_UP ? 0.25F : 0.0F;
     }
 
-    /** False for a shock wave: the Focus goes into the enemy the move was meant for. */
+    /** False for a splash: the Focus goes into the enemy the move was meant for. */
     public boolean carriesFocus() {
-        return this != SLAM_WAVE && this != ELBOW_WAVE;
+        return this != GROUND_SPLASH && this != ELBOW_SPLASH;
     }
 }
