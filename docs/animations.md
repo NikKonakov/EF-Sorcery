@@ -95,7 +95,7 @@ Four of them are second versions, `_follow` in the name: hips and chest now go i
 | `planted_b_dash` | Braced sprint: a ram with the elbow | 0.92 s | 0.280 to 0.400* s | 0.600* | Left elbow | 3.1 |
 | `planted_b_air` | Braced air: a hammer with both fists | 0.93 s | 0.360 to 0.450* s | 0.650* | Both fists | 1.7 |
 | `chase_b_auto_1` | Folding 1: a long step, left hook | 0.72 s | 0.180 to 0.250 s | 0.317 | Left fist | 2.5 |
-| `chase_b_auto_2` | Folding 2: turns on, right heel | 0.88 s | 0.283 to 0.367 s | 0.417 | Right foot | 2.4 |
+| `chase_b_auto_2` | Folding 2: turns on, the straight right leg comes round from the left | 0.88 s | 0.283 to 0.367 s | 0.417 | Right foot | 2.4 |
 | `chase_b_auto_3` | Folding 3: the kicking foot stamps down, a fist from above | 0.83 s | 0.180 to 0.260 s | 0.367 | Right fist | 2.2 |
 | `chase_b_auto_4` | Folding 4: hands to the floor, both heels come over | 1.02 s | 0.267 to 0.367 s | 0.583 | Both feet | 2.5 |
 | `chase_b_dash` | Folding sprint: brakes, bursts off one foot, knee | 0.95 s | 0.220 to 0.330 s | 0.467 | Right knee | 2.5 |
@@ -139,7 +139,7 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
 | `chase_b_down` | Folding, after the air hit. Up once more, rolls over forwards, the heel comes over the top | 1.17 s | 0.333 to 0.450 s, right foot | 0.700 (next leap 0.580) |
 
 - **Folding's chase:** a leap follows a hit that landed (`special/ChaseRules`, `special/ChaseState`). "Next leap" in the table is where one leap may lead into the next, only when it has landed. Leaps up and down are drawn for an enemy who stands right there, so they travel up to 2.5 blocks further after one who was pushed away (config `special.chase.catchUpBlocks`), and no leap goes over an edge. With the way in the clip they reach about 3.5 blocks forward (4.1 for the slow one), 1.5 up and 1.6 down, calculated like the hits.
-- **Folding's kicks were drawn again on Dec 24.** In the author's first test they could hardly be seen: the leg pointed straight away from the camera behind him, so his own back hid it. Now it stands beside or above the body when it hits. For any new kick: look at it from 4 blocks behind the head before it goes in.
+- **Folding's kicks were drawn again on Dec 24,** the second combo hit, the air hit and the leaps. In the author's first test they could hardly be seen: the leg pointed straight away from the camera behind him, so his own back hid it. Now it stands beside or above the body when it hits. For any new kick: look at it from 4 blocks behind the head before it goes in.
 - **Only the drawings of the dropkick and of the four leaps may lift the player.** (Out of a low hop the elbow drop gives him a small push up by code, so that he has time to turn over.) Their files have a track of their own for the way (`Coord`). All others have `MOVE_VERTICAL` off.
 - **An enemy in the way shortens the way up to the hit** of the slide and the dropkick (`special/SpecialPaths`), so that the foot arrives at him and not behind him. Return Blow and Final Blow follow Epic Fight's own rule, which asks only for the enemy in the crosshair. The slide's kick and Guard Crash are never shortened: the player goes through the place where the enemy stood, and the enemy is thrown or carried ahead of him.
 - **`planted_b_dropkick` is in the files and unused:** the version before `_follow`, with the same times. The author has not picked between the two yet; `_follow` is the default for his test. When he has, the other file goes.

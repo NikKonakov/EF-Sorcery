@@ -176,7 +176,7 @@ public final class SorceryStyleHits {
         // all four hits, and every hit that lands leads into a leap (special/ChaseRules). So nobody falls:
         // Epic Fight counts a hit on somebody who lies on the floor as blocked.
         HITS.put(FightingStyle.FOLDING, new Hits(List.of(
-            // Hook in a long step, heel out of the turn, fist from above, both heels over the hands.
+            // Hook in a long step, straight leg out of the turn, fist from above, both heels over the hands.
             builder.nextAccessor("biped/combat/chase_b_auto_1", clip -> combo(clip, 0.180F, 0.250F, 0.317F, LEFT_FIST)),
             builder.nextAccessor("biped/combat/chase_b_auto_2", clip -> combo(clip, 0.283F, 0.367F, 0.417F, RIGHT_FOOT)),
             builder.nextAccessor("biped/combat/chase_b_auto_3", clip -> combo(clip, 0.180F, 0.260F, 0.367F, RIGHT_FIST)),
