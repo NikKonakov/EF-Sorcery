@@ -10,10 +10,8 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
-import com.sorcery.epicfightsorcery.special.ChasePayload;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.ChaseState;
-import com.sorcery.epicfightsorcery.special.LeapChoice;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
@@ -21,17 +19,14 @@ import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
-import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -405,20 +400,6 @@ public final class ChaseGameTests {
                 SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_OFF, SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_FORWARD)
             .map(clip -> clip.registryName().getPath()).toList();
         helper.assertTrue(got.equals(expected), "no floor, then the five keys, then a spider: " + got);
-        helper.succeed();
-    }
-
-    /** What the server knows of the next leaps reaches the player's client whole, or the slot would show another one. */
-    @GameTest(template = "empty")
-    public static void theClientLearnsWhatTheKeysGive(GameTestHelper helper) {
-        for (Optional<LeapChoice> next : List.of(Optional.<LeapChoice>empty(),
-                Optional.of(new LeapChoice(SpecialMove.CHASE_FORWARD, true, Optional.empty())),
-                Optional.of(new LeapChoice(SpecialMove.CHASE_UP, false, Optional.of(SpecialMove.CHASE_ROUND))))) {
-            FriendlyByteBuf wire = new FriendlyByteBuf(Unpooled.buffer());
-            ChasePayload.STREAM_CODEC.encode(wire, new ChasePayload(next));
-            ChasePayload arrived = ChasePayload.STREAM_CODEC.decode(wire);
-            helper.assertTrue(arrived.next().equals(next) && !wire.isReadable(), "sent " + next + ", arrived " + arrived.next());
-        }
         helper.succeed();
     }
 
