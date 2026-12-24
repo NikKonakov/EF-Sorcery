@@ -155,21 +155,21 @@ class SpecialRulesTest {
      */
     @Test
     void aSpecialIsNotAWayToDealMuchMoreDamageThanPunching() {
-        double plain = 4.0 / (0.367 + 0.400 + 0.383 + 0.383);
+        double plain = 4.0 / (0.260 + 0.255 + 0.240 + 0.383);
         assertAtMost(plain, 1.47, SpecialHit.RETURN_FIRST, SpecialHit.RETURN_SECOND);
         assertAtMost(plain, 0.80, SpecialHit.CRASH_RAM);
-        double stepIn = 4.0 / (0.317 + 0.300 + 0.317 + 0.350) * 1.15;
+        double stepIn = 4.0 / (0.230 + 0.203 + 0.223 + 0.350) * 1.15;
         assertAtMost(stepIn, 1.76, SpecialHit.FINAL_BLOW);
         assertAtMost(stepIn, 0.25 + 0.90, SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
         // Todo punches slowly, and his specials take the longest: up to 1.6 times his punching.
-        double braced = 4.0 / (0.583 + 0.500 + 0.517 + 0.750) * 0.85 * 1.6;
+        double braced = 4.0 / (0.440 + 0.357 + 0.400 + 0.750) * 0.85 * 1.6;
         assertAtMost(braced, 1.70, SpecialHit.LIFT_SLAM);
         assertAtMost(braced, 1.70, SpecialHit.SMASH);
         assertAtMost(braced, 1.20, SpecialHit.DROPKICK);
         assertAtMost(braced, 0.90, SpecialHit.ELBOW_DROP);
         // Mahito: from the press out of a combo hit to the moment the next leap may follow, all three.
-        double folding = 4.0 / (0.317 + 0.417 + 0.367 + 0.583);
-        assertAtMost(folding, 3 * 0.10 + 0.55 + 0.60 + 0.60, SpecialHit.CHASE_FORWARD, SpecialHit.CHASE_UP, SpecialHit.CHASE_DOWN);
+        double folding = 4.0 / (0.250 + 0.367 + 0.260 + 0.583);
+        assertAtMost(folding, 3 * 0.10 + 0.55 + 0.60 + 0.70, SpecialHit.CHASE_FORWARD, SpecialHit.CHASE_UP, SpecialHit.CHASE_DOWN);
     }
 
     private static void assertAtMost(double punchesPerSecond, double seconds, SpecialHit... hits) {

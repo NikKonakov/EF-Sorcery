@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.fist;
 
-import com.sorcery.epicfightsorcery.ce.CursedEnergy;
+import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -18,7 +18,6 @@ import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -175,9 +174,7 @@ public final class FightingStyleEffects {
             return;
         }
         EpicFightDamageSource source = event.getDamageSource();
-        // A punch: vanilla's player-attack damage with the player as the thing that touched the
-        // target. An arrow or a thrown trident has the projectile there; thorns have another type.
-        if (!source.is(DamageTypes.PLAYER_ATTACK) || source.getDirectEntity() != player) {
+        if (!MeleeHits.isBlowOf(source, player)) {
             return;
         }
         LivingEntityPatch<?> patch = event.getEntityPatch();
@@ -192,7 +189,7 @@ public final class FightingStyleEffects {
         }
 
         FightingStyleRules.Finisher finisher = SorceryConfig.styleFinisher(style.get());
-        if (finisher.isNone() || !isLastGroundHit(patch, source.getAnimation())) {
+        if (finisher.isNone() || HitSplash.isStriking() || !isLastGroundHit(patch, source.getAnimation())) {
             return;
         }
         if (finisher.stuns()) {
@@ -238,7 +235,7 @@ public final class FightingStyleEffects {
      * the style's damage number applies to it like to any fist hit.
      */
     private static void beforeVanillaHitDealt(LivingDamageEvent.Pre event) {
-        ServerPlayer player = CursedEnergy.vanillaMeleeAttacker(event.getSource());
+        ServerPlayer player = MeleeHits.vanillaAttacker(event.getSource());
         if (player == null) {
             return;
         }
@@ -258,19 +255,13 @@ public final class FightingStyleEffects {
      * combo of any length ({@link FightingStyleRules#finisherIndex}).
      */
     private static boolean isLastGroundHit(LivingEntityPatch<?> patch, @Nullable AnimationAccessor<? extends StaticAnimation> clip) {
-        if (clip == null || !(patch instanceof PlayerPatch<?> playerPatch)) {
+        if (!(patch instanceof PlayerPatch<?> playerPatch)) {
             return false;
         }
         CapabilityItem fists = patch.getHoldingItemCapability(InteractionHand.MAIN_HAND);
         List<AnimationAccessor<? extends AttackAnimation>> combo = fists.getAutoAttackMotion(playerPatch);
-        int last = combo == null ? -1 : FightingStyleRules.finisherIndex(combo.size());
-        if (last < 0) {
-            return false;
-        }
-        AnimationAccessor<? extends AttackAnimation> finisher = combo.get(last);
-        // The same registered clip. Accessors are compared by the clip's name, because Epic Fight
-        // may hand out more than one accessor object for one clip.
-        return finisher == clip || finisher.registryName().equals(clip.registryName());
+        int place = MeleeHits.placeInCombo(clip, combo);
+        return place >= 0 && place == FightingStyleRules.finisherIndex(combo.size());
     }
 
     /**

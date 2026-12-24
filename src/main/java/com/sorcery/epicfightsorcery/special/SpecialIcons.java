@@ -13,7 +13,7 @@ public final class SpecialIcons {
 
     private static final String FOLDER = "textures/gui/skills/weapon_innate/special/";
 
-    /** The texture of this move's icon, 32 x 32 pixels. */
+    /** The texture of this move's icon, 34 x 34 pixels: a sign of up to 32 with a dark edge of one pixel around it. */
     public static ResourceLocation of(SpecialMove move) {
         return ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, FOLDER + move.id() + ".png");
     }

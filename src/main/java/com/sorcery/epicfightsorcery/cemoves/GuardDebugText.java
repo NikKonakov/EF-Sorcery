@@ -1,8 +1,12 @@
 package com.sorcery.epicfightsorcery.cemoves;
 
+import static com.sorcery.epicfightsorcery.text.NumberText.inSeconds;
+import static com.sorcery.epicfightsorcery.text.NumberText.oneDecimal;
+import static com.sorcery.epicfightsorcery.text.NumberText.twoDecimals;
+
+import com.sorcery.epicfightsorcery.text.NumberText;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * The words of the guard check ({@code /sorcery debug guard}) and of the line of the fight log's files it switches
@@ -193,18 +197,10 @@ public final class GuardDebugText {
 
     private static String seconds(int ticks) {
         // A game tick is 1/20 of a second; two decimals, because the window is short.
-        return twoDecimals(ticks / 20.0F);
+        return twoDecimals(inSeconds(ticks));
     }
 
     static String percent(float fraction) {
-        return Math.round(fraction * 100.0F) + "%";
-    }
-
-    private static String oneDecimal(float value) {
-        return String.format(Locale.ROOT, "%.1f", value);
-    }
-
-    private static String twoDecimals(float value) {
-        return String.format(Locale.ROOT, "%.2f", value);
+        return NumberText.percent(fraction) + "%";
     }
 }

@@ -1,5 +1,9 @@
 package com.sorcery.epicfightsorcery.fightlog;
 
+import static com.sorcery.epicfightsorcery.text.NumberText.inSeconds;
+import static com.sorcery.epicfightsorcery.text.NumberText.oneDecimal;
+import static com.sorcery.epicfightsorcery.text.NumberText.percent;
+
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -248,15 +252,6 @@ public final class FightLogText {
 
     private static String seconds(long ticks) {
         // A game tick is 1/20 of a second.
-        return oneDecimal(ticks / 20.0F);
-    }
-
-    private static String oneDecimal(float value) {
-        // Locale.ROOT keeps the decimal point a point on every computer.
-        return String.format(Locale.ROOT, "%.1f", value);
-    }
-
-    private static int percent(float fraction) {
-        return Math.round(Math.max(0.0F, Math.min(1.0F, fraction)) * 100.0F);
+        return oneDecimal(inSeconds(ticks));
     }
 }

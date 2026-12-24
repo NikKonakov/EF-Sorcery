@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 /** Every special move has an icon of its own. A missing file would show in game as a purple and black square. */
 class SpecialIconsTest {
 
-    private static final int SIZE = 32;
+    private static final int SIZE = 34;
 
     private static BufferedImage picture(SpecialMove move) throws IOException {
         ResourceLocation icon = SpecialIcons.of(move);
