@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.fist;
 
+import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -157,7 +158,7 @@ public final class FightingStyleEffects {
      * Human, for a weapon in the main hand, and when the main hand is empty but a weapon in the
      * off hand does the swinging (Epic Fight calls that mirror mode).
      */
-    private static Optional<FightingStyle> fistStyleOf(@Nullable LivingEntityPatch<?> patch) {
+    public static Optional<FightingStyle> fistStyleOf(@Nullable LivingEntityPatch<?> patch) {
         if (patch == null || patch.isMirrorMode()) {
             return Optional.empty();
         }
@@ -214,13 +215,18 @@ public final class FightingStyleEffects {
             return;
         }
         Vec3 from = event.getDamageSource().getInitialPosition();
-        Finished done = finish(noted.target(), noted.finisher(), from != null ? from : noted.attacker().position());
+        FightingStyleRules.Finisher finisher = noted.finisher();
+        if (finisher.stuns()) {
+            float held = HoldStun.beforeLastHit(noted.attacker(), noted.target());
+            finisher = new FightingStyleRules.Finisher(Math.max(finisher.stunSeconds(), held), finisher.knockbackBlocks());
+        }
+        Finished done = finish(noted.target(), finisher, from != null ? from : noted.attacker().position());
+        HoldStun.afterLastHit(noted.attacker(), noted.target());
         // Remembered for the test panel; the rules are done with this hit.
         noted.attacker().setData(SorceryAttachments.LAST_FINISHER, Optional.of(new LastFinisher(
-            noted.target().getName().getString(), done.stunned(), noted.finisher().stunSeconds(), done.pushStrength(),
+            noted.target().getName().getString(), done.stunned(), finisher.stunSeconds(), done.pushStrength(),
             noted.attacker().level().getGameTime())));
         if (FightLog.reaches(noted.attacker())) {
-            FightingStyleRules.Finisher finisher = noted.finisher();
             boolean pushed = done.pushStrength() > 0.0F;
             FightLog.add(noted.attacker(),
                 FightLogText.finisher(noted.target().getName().getString(), finisher.stuns(), done.stunned(),
@@ -272,7 +278,8 @@ public final class FightingStyleEffects {
      * knockback for the rest of the tick; the push is then given through Epic Fight's own
      * method, which sets the target sliding. The push comes with the stun: when the style sets a
      * stun and the target cannot be stunned (stun immunity, or a kind of entity Epic Fight does
-     * not animate), it is not pushed either. A style with no stun of its own (0 seconds) pushes
+     * not animate), it is not pushed either. One who was held up to the limit and must get his turn
+     * ({@link HoldStun#mustGetHisTurn}) is only pushed. A style with no stun of its own (0 seconds) pushes
      * on top of whatever Epic Fight did for the clip.
      *
      * @param from where the push comes from, normally the attacker's position
@@ -281,7 +288,7 @@ public final class FightingStyleEffects {
         boolean stunned = false;
         if (finisher.stuns()) {
             stunned = Stuns.apply(target, finisher.stunSeconds());
-            if (!stunned) {
+            if (!stunned && !HoldStun.mustGetHisTurn(target)) {
                 return Finished.NOTHING;
             }
         }

@@ -139,6 +139,10 @@ class SorceryConfigTest {
         keys.put("style.todo.splashRadius", null);
         keys.put("style.todo.splashDamage", null);
         keys.put("style.mahito.hitStopStrength", null);
+        // An enemy is held while the answer to him runs (the author's request of Dec 24). First guesses.
+        for (String key : List.of("afterBlockSeconds", "afterHitSeconds", "longestAttackSeconds", "mostInARowSeconds", "turnSeconds")) {
+            keys.put("hold." + key, null);
+        }
         // The special moves of the fighting styles (build plan block 3). Not in the design doc; first
         // guesses for the playtest. SpecialRulesTest holds the rule the damage numbers follow.
         for (SpecialHit hit : SpecialHit.values()) {

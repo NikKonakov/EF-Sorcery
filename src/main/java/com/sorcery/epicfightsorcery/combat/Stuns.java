@@ -1,9 +1,12 @@
 package com.sorcery.epicfightsorcery.combat;
 
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.asset.AssetAccessor;
+import yesman.epicfight.api.event.EpicFightEventHooks;
+import yesman.epicfight.api.event.types.entity.ApplyStunEvent;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
@@ -19,27 +22,78 @@ import yesman.epicfight.registry.entries.EpicFightMobEffects;
  * Fight works the length out from the weight of the hit; the technique's second impact and the
  * last hit of a fighting style's combo set the length themselves, from the config, and the special
  * moves set theirs; all of them ask here.
+ * <p>
+ * Epic Fight 21.17.3 loses the length on the way: its {@code ApplyStunEvent} never stores the time it is
+ * given, so every short stun lasted about 0.15 seconds, whatever was asked. {@link #onApplyStun} puts the
+ * length back in, for the stuns of this mod and the punches of a Sorcerer only. What a mob's blow does to a
+ * player, and what other weapons do, stays as Epic Fight has it.
  */
 public final class Stuns {
     private Stuns() {}
 
+    /** The stun {@link #apply} is starting right now. Server thread only. */
+    private record Wanted(LivingEntity target, int ticks) {}
+
+    @Nullable
+    private static Wanted wanted;
+
+    /** Called once from the mod constructor. */
+    public static void init() {
+        EpicFightEventHooks.Entity.APPLY_STUN.registerEvent(Stuns::onApplyStun);
+    }
+
+    /** Epic Fight is about to play a flinch. Gives it the length it should have. */
+    private static void onApplyStun(ApplyStunEvent event) {
+        LivingEntity target = event.getEntityPatch().getOriginal();
+        StaticAnimation clip = event.getStunAnimation().get();
+        boolean asked = wanted != null && wanted.target() == target;
+        // The flinch and the stagger can be made longer; a fall takes as long as it takes.
+        if (event.getStunType() == StunType.SHORT || event.getStunType() == StunType.LONG) {
+            int shortest = StunLength.ticks(0.0F, clip.getTransitionTime(), clip.getTotalTime());
+            int ticks = asked ? wanted.ticks() : HoldStun.lengthOfPunch(target, shortest);
+            // The new flinch replaces the old one. Of two stuns the longer counts, so it takes over what is left.
+            ticks = Math.max(ticks, HoldStun.ticksLeft(target));
+            if (ticks > 0) {
+                event.setStunTime(StunLength.extraBlend(ticks, clip.getTransitionTime(), clip.getTotalTime()));
+            }
+        }
+        HoldStun.stunnedByOther(target, StunLength.ticks(event.getStunTime(), clip.getTransitionTime(), clip.getTotalTime()));
+    }
+
     /**
      * Stuns the target for this many seconds. False when nothing happened: no time given, the
-     * target has Epic Fight's stun immunity, Epic Fight does not animate this kind of entity, or
-     * the entity has no flinch animation.
+     * target has Epic Fight's stun immunity, Epic Fight does not animate this kind of entity, the
+     * entity has no flinch animation, or it was held up to the limit and must get its turn now
+     * ({@link HoldStun#mustGetHisTurn}). Just before that turn the stun is cut to what is left of the hold.
      * <p>
      * Side effect to know about: Epic Fight stops the target where it stands and cancels every
      * vanilla knockback on it for the rest of this tick. A push meant to go with the stun has to
      * be given after this call, through the patch's own {@code knockBackEntity}.
      */
     public static boolean apply(LivingEntity target, float seconds) {
-        if (!(seconds > 0.0F) || target.hasEffect(EpicFightMobEffects.STUN_IMMUNITY)) {
+        if (!(seconds > 0.0F)) {
+            return false;
+        }
+        int ticks = Math.min(Math.max(1, Math.round(seconds * 20.0F)), HoldStun.mostTicks(target));
+        return ticks > 0 && flinch(target, ticks);
+    }
+
+    private static boolean flinch(LivingEntity target, int ticks) {
+        if (target.hasEffect(EpicFightMobEffects.STUN_IMMUNITY)) {
             return false;
         }
         // Null when Epic Fight does not animate this kind of entity.
         HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
         // SHORT is the stun type whose length the caller sets. False when the mob has no flinch animation.
-        return patch != null && patch.applyStun(StunType.SHORT, seconds);
+        if (patch == null) {
+            return false;
+        }
+        wanted = new Wanted(target, ticks);
+        try {
+            return patch.applyStun(StunType.SHORT, ticks / 20.0F);
+        } finally {
+            wanted = null;
+        }
     }
 
     /**
@@ -51,7 +105,8 @@ public final class Stuns {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         // The short flinch first: it does all of Epic Fight's own bookkeeping of a stun, asks the
         // other mods, and cancels vanilla's knockback of the same hit. The next clip replaces it.
-        if (patch == null || !apply(target, 0.1F)) {
+        // Not through apply: whoever must get his turn can still be thrown down, and gets it when he is up again.
+        if (patch == null || !flinch(target, 2)) {
             return false;
         }
         AssetAccessor<? extends StaticAnimation> own = patch.getHitAnimation(StunType.KNOCKDOWN);
@@ -66,9 +121,10 @@ public final class Stuns {
 
     /**
      * The target bends over and stumbles, but keeps its feet: Epic Fight's long stagger, about 0.8
-     * seconds. As with {@link #knockDown}, a push given after this call moves it, and nothing else
-     * does. A mob without a human's body gets the short flinch for {@code seconds}. False when
-     * nothing happened, for the same reasons as {@link #apply}.
+     * seconds, or longer when it is held for longer ({@link HoldStun}): it then bends over more slowly.
+     * As with {@link #knockDown}, a push given after this call moves it, and nothing else does. A mob without a
+     * human's body gets the short flinch for {@code seconds}. False when nothing happened, for the same reasons
+     * as {@link #apply}.
      */
     public static boolean stagger(LivingEntity target, float seconds) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
@@ -78,7 +134,12 @@ public final class Stuns {
         }
         AssetAccessor<? extends StaticAnimation> own = patch.getHitAnimation(StunType.LONG);
         if (own != null && own.registryName().equals(Animations.BIPED_HIT_LONG.registryName())) {
-            patch.playAnimationSynchronized(SorcerySpecials.STAGGERED, 0.0F);
+            StaticAnimation clip = SorcerySpecials.STAGGERED.get();
+            // Just before his turn there may be too little time for the whole clip; then the short flinch stays.
+            if (StunLength.ticks(0.0F, clip.getTransitionTime(), clip.getTotalTime()) <= HoldStun.mostTicks(target)) {
+                patch.playAnimationSynchronized(SorcerySpecials.STAGGERED,
+                    StunLength.extraBlend(HoldStun.ticksLeft(target), clip.getTransitionTime(), clip.getTotalTime()));
+            }
         }
         return true;
     }

@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -189,7 +190,6 @@ public final class SpecialMoves {
         }
         if (move == SpecialMove.CHASE_ROUND) {
             cast.toTheLeft = toTheLeft;
-            holdWhoeverWasHit(patch);
         }
         player.setData(SorceryAttachments.SPECIAL_CAST, cast);
         // A negative time lets a clip begin later on its own timeline: in the air he has left the floor already.
@@ -202,18 +202,6 @@ public final class SpecialMoves {
         // The list still holds whom the last punch hit until this clip's own first strike begins.
         patch.removeHurtEntities();
         FightLog.note(player, "Special move: " + move.id() + ".");
-    }
-
-    /**
-     * The hit that opened the way round the enemy stuns him for a third of a second, the heel comes
-     * after half a second. Until then he must not turn round, so his stun begins anew.
-     */
-    private static void holdWhoeverWasHit(ServerPlayerPatch patch) {
-        for (LivingEntity target : patch.getCurrentlyActuallyHitEntities()) {
-            if (target.isAlive() && !Stuns.isKnockedDown(target)) {
-                Stuns.apply(target, SorcerySpecials.ROUND_HEEL_ARRIVES);
-            }
-        }
     }
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
@@ -391,7 +379,7 @@ public final class SpecialMoves {
             Chasing.afterOrdinaryHit(event);
             return;
         }
-        if (event.getEntityPatch().getOriginal() != now.player()) {
+        if (!(event.getEntityPatch() instanceof ServerPlayerPatch patch) || patch.getOriginal() != now.player()) {
             return;
         }
         float damage = event.getModifiedDamage();
@@ -405,8 +393,35 @@ public final class SpecialMoves {
             Chasing.leapLanded(now.player(), clipOf(cast).registryName());
         }
         if (event.getTarget().isAlive()) {
+            float next = untilNextBlow(patch, cast, now.hit());
+            if (next > 0.0F) {
+                // Before the blow's own stun, so that it lasts until the next one.
+                HoldStun.goesOn(now.player(), event.getTarget(), next);
+            }
             effect(cast, event.getTarget(), now.hit(), now.from() != null ? now.from() : now.player().position());
+            if (!(next > 0.0F)) {
+                HoldStun.seriesOver(event.getTarget());
+            }
         }
+    }
+
+    /**
+     * Seconds within which the attack may hit again after this blow: the special's own next blow, or as long as the
+     * key gives another leap of the chase. 0 after the last one.
+     */
+    private static float untilNextBlow(ServerPlayerPatch patch, SpecialCast cast, SpecialHit hit) {
+        if (cast.move == null) {
+            return 0.0F;
+        }
+        if (hit == SpecialHit.SLIDE_TOUCH) {
+            return hit.stunSeconds(); // The kick begins in the next tick and prolongs this by itself.
+        }
+        StaticAnimation clip = clipOf(cast).get();
+        float time = Math.max(0.0F, timeIn(patch, clipOf(cast)));
+        if (cast.move.isLeap()) {
+            return Chasing.of(patch.getOriginal()).next() == null ? 0.0F : clip.getTotalTime() - time;
+        }
+        return clip instanceof SpecialAnimation special ? special.untilNextBlow(time) : 0.0F;
     }
 
     /**
