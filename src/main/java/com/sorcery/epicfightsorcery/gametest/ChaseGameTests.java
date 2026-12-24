@@ -421,7 +421,9 @@ public final class ChaseGameTests {
                     farthest = Math.toDegrees(Math.acos(Mth.clamp(facedBefore.dot(chestFaces(patch)), -1.0, 1.0)));
                 }
             }
-            if (!turned || farthest > 60.0 || zombie.getHealth() >= before) {
+            // The drawing itself turns the chest by about 60 degrees in that tick. Turned the wrong way, or not
+            // turned back at all, it would be 120 and more.
+            if (!turned || farthest > 90.0 || zombie.getHealth() >= before) {
                 wrong.add(clip.registryName().getPath() + ": turned " + turned + ", the chest jumps by " + farthest
                     + ", health " + before + " to " + zombie.getHealth());
             }
