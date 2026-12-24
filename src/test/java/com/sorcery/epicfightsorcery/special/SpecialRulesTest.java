@@ -66,12 +66,12 @@ class SpecialRulesTest {
     }
 
     @Test
-    void onlyFromRhythmOnASpecialFlowsOutOfAPunch() {
+    void onlyFromRhythmOnASpecialBreaksIntoAClipThatStillRuns() {
         assertFalse(SpecialRules.mayFollow(StyleStep.LAG, true));
         assertFalse(SpecialRules.mayFollow(StyleStep.ECHO, true));
         assertTrue(SpecialRules.mayFollow(StyleStep.RHYTHM, true));
         assertTrue(SpecialRules.mayFollow(StyleStep.MASTERY, true));
-        // With no punch before it, every step may.
+        // With nothing running, and in the pause after a hit, every step may.
         assertTrue(SpecialRules.mayFollow(StyleStep.LAG, false));
     }
 

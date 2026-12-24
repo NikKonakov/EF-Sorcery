@@ -1,9 +1,10 @@
 package com.sorcery.epicfightsorcery.fist;
 
 import com.mojang.datafixers.util.Pair;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import java.util.Optional;
 import java.util.function.BiPredicate;
+import java.util.function.DoubleSupplier;
+import java.util.function.Function;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.JointTransform;
 import yesman.epicfight.api.animation.LivingMotion;
@@ -21,105 +22,99 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 /**
- * Holds the end of a blow for a moment: the fighter stands in the struck pose, and only then the arm comes
+ * The pause after a blow: the fighter stands in the struck pose for half a second, and only then the arm comes
  * back as drawn. The author's rule of 2026-12-24 for every attack of the mod. {@link #hold} puts it on a
  * clip; a new drawing needs no new key frames for it, only the moment at which he stops.
- * {@link StruckPoseRules} is the clock.
+ * {@link BlowPauseRules} is the clock.
  * <p>
- * <b>The pose is only seen.</b> Whatever the clip allows after its "next" it allows out of the pose, at the
- * same moment as without one, and nothing in the game takes him for busy any more. What ends the pose:
+ * <b>It is a buffer for a decision, not a lock and not an endlag.</b> The player goes on with the series, or
+ * ends it with a special, or dodges, or blocks. Whatever the clip allows after its "next" it allows in the
+ * pause, at the same moment as without one, and nothing in the game takes him for busy. What ends the pause:
  * <ul>
  *   <li>Epic Fight itself plays another clip: the next hit, a special, a dodge, a jump, a fall, crouching,
- *       a stun, and a step. A movement key that is held waits for the first half second
- *       ({@link #holdsTheLegs}, {@code client/LegsInThePose}); in a fight he would never be seen standing.</li>
+ *       a stun. A held movement key does not end it ({@link #holdsTheLegs}, {@code client/LegsInThePause}):
+ *       in a fight he would never be seen standing.</li>
  *   <li>{@link #hasSomethingElseToDo} for the things that would leave him frozen: something in the hands (a
  *       block, food), which is drawn below the blow's clip, and a push without a stun.</li>
  * </ul>
  */
-public final class StruckPose {
+public final class BlowPause {
 
-    /** The pose of a clip, on the clip itself. */
-    private static final StaticAnimationProperty<StruckPose> OF_CLIP = new StaticAnimationProperty<>();
+    /** The pause of a clip, on the clip itself. */
+    private static final StaticAnimationProperty<BlowPause> OF_CLIP = new StaticAnimationProperty<>();
 
     /** Blocks a tick, a twentieth of a walk. Whoever is moved faster than that does not stand. */
     private static final double PUSHED = 0.01;
 
     private static final float TICK = 0.05F;
 
-    /** How long he stands. Asked every tick, so a changed setting counts at once. */
-    @FunctionalInterface
-    public interface Length {
-        /**
-         * @param patch  who stands there
-         * @param stands seconds in the clip at which he stops
-         * @param next   seconds in the clip, as drawn, from which something else may follow
-         * @param speed  how fast the clip runs
-         * @return real seconds; 0 = he does not stop
-         */
-        float seconds(LivingEntityPatch<?> patch, float stands, float next, float speed);
-
-        /** The moment "next" for this fighter now: a special keeps whoever has missed longer ({@link PhasedClip}). */
-        default float next(LivingEntityPatch<?> patch, float next) {
-            return next;
-        }
-
-        /** False for a pose in which he sits or lies: then his feet stay where they are drawn. */
-        default boolean onHisFeet() {
-            return true;
-        }
-    }
-
     private final StaticAnimation clip;
     private final float stands;
-    private final float next;
-    private final Length length;
+    private final boolean onHisFeet;
+    private final Function<LivingEntityPatch<?>, BlowPauseRules> rules;
 
-    private StruckPose(StaticAnimation clip, float stands, float next, Length length) {
+    private BlowPause(StaticAnimation clip, float stands, boolean onHisFeet, Function<LivingEntityPatch<?>, BlowPauseRules> rules) {
         this.clip = clip;
         this.stands = stands;
-        this.next = next;
-        this.length = length;
+        this.onHisFeet = onHisFeet;
+        this.rules = rules;
     }
 
     /**
-     * Gives a clip its pose. Call it last, when the clip has all its other properties.
+     * Gives a clip its pause. Call it last, when the clip has all its other properties.
      *
-     * @param turnsUntil seconds in the clip from which the player cannot turn any more; in the pose he can again
+     * @param turnsUntil seconds in the clip from which the player cannot turn any more; in the pause he can again
      * @param stands     seconds in the clip at which he stops: the limb out, the body behind it, the feet down
-     * @param next       seconds in the clip, as drawn, from which something else may follow. When the pose
-     *                   begins earlier, the clip itself has to be built with {@link StruckPoseRules#freeAt} there
+     * @param next       seconds in the clip, as drawn, from which something else may follow. When he stops
+     *                   earlier, the clip itself has to be built with {@link BlowPauseRules#freeAt} there
+     * @param chosen     real seconds he stands, 2 at most. Asked every tick, so a changed setting counts at once.
+     *                   He always stands until "next", also with 0
      */
-    public static <A extends ActionAnimation> A hold(A clip, float turnsUntil, float stands, float next, Length length) {
+    public static <A extends ActionAnimation> A hold(A clip, float turnsUntil, float stands, float next, DoubleSupplier chosen) {
+        float free = BlowPauseRules.freeAt(stands, next);
+        return hold(clip, turnsUntil, stands, free, true, patch -> new BlowPauseRules(stands, free, clip.getTotalTime(),
+            BlowPauseRules.secondsOf((float) chosen.getAsDouble(), stands, next)));
+    }
+
+    /**
+     * The same for a clip whose pose differs from one time to the next ({@link PhasedClip}).
+     *
+     * @param free      the earliest moment on the clip's clock from which something else may follow
+     * @param onHisFeet false for a pose in which he sits or lies: then his feet stay where they are drawn
+     * @param rules     the clock for this fighter now
+     */
+    static <A extends ActionAnimation> A hold(A clip, float turnsUntil, float stands, float free, boolean onHisFeet,
+                                              Function<LivingEntityPatch<?>, BlowPauseRules> rules) {
         if (clip.getProperty(StaticAnimationProperty.ELAPSED_TIME_MODIFIER).isPresent()) {
             throw new IllegalStateException("This clip has a clock of its own already: " + clip);
         }
-        StruckPose pose = new StruckPose(clip, stands, next, length);
-        float busyUntil = StruckPoseRules.busyUntil(stands, StruckPoseRules.freeAt(stands, next));
+        BlowPause pause = new BlowPause(clip, stands, onHisFeet, rules);
+        float busyUntil = BlowPauseRules.busyUntil(stands, free);
         // Epic Fight calls the player busy until the clip ends, and lets him move with the clip only as long as
-        // that. So he is free in the pose, and "busy" again on the way back, or his feet would skate.
+        // that. So he is free in the pause, and "busy" again on the way back, or his feet would skate.
         clip.removeState(EntityState.INACTION);
         clip.newTimePair(0.0F, busyUntil);
         clip.addState(EntityState.INACTION, true);
-        clip.newTimePair(StruckPoseRules.busyAgainFrom(stands), Float.MAX_VALUE);
+        clip.newTimePair(BlowPauseRules.busyAgainFrom(stands), Float.MAX_VALUE);
         clip.addState(EntityState.INACTION, true);
         // Without this the body, and with a locked target the camera, would stare at where the enemy was.
         clip.removeState(EntityState.TURNING_LOCKED);
         clip.newTimePair(turnsUntil, busyUntil);
         clip.addState(EntityState.TURNING_LOCKED, true);
-        clip.addProperty(StaticAnimationProperty.ELAPSED_TIME_MODIFIER, pose::tickClock);
+        clip.addProperty(StaticAnimationProperty.ELAPSED_TIME_MODIFIER, pause::tickClock);
         PoseModifier drawn = clip.getProperty(StaticAnimationProperty.POSE_MODIFIER).orElse(null);
         clip.addProperty(StaticAnimationProperty.POSE_MODIFIER, (playing, body, patch, time, partialTicks) -> {
             if (drawn != null) {
                 drawn.modify(playing, body, patch, time, partialTicks);
             }
-            pose.settle(playing, body, patch, time);
+            pause.settle(playing, body, patch, time);
         });
-        clip.addProperty(OF_CLIP, pose);
+        clip.addProperty(OF_CLIP, pause);
         return clip;
     }
 
-    /** The pose this clip ends in, if it has one. */
-    public static Optional<StruckPose> of(StaticAnimation clip) {
+    /** The pause of this clip, if it has one. */
+    public static Optional<BlowPause> of(StaticAnimation clip) {
         return clip.getProperty(OF_CLIP);
     }
 
@@ -128,10 +123,8 @@ public final class StruckPose {
         return this.stands;
     }
 
-    private StruckPoseRules rules(LivingEntityPatch<?> patch, float speed) {
-        float next = this.length.next(patch, this.next);
-        return new StruckPoseRules(this.stands, StruckPoseRules.freeAt(this.stands, next), this.clip.getTotalTime(),
-            this.length.seconds(patch, this.stands, next, speed), speed);
+    private BlowPauseRules rules(LivingEntityPatch<?> patch) {
+        return this.rules.apply(patch);
     }
 
     /** Both sides, every tick of the clip: Epic Fight has moved the clock, here it may stand. */
@@ -140,7 +133,7 @@ public final class StruckPose {
         if (playing.isLinkAnimation()) {
             return Pair.of(before, after);
         }
-        StruckPoseRules rules = rules(patch, speed);
+        BlowPauseRules rules = rules(patch);
         boolean inTheAir = !patch.getOriginal().onGround() && !patch.getOriginal().isPassenger();
         if (rules.isStandingFree(before) && hasSomethingElseToDo(patch, inTheAir, rules.hasSettled(before))) {
             return Pair.of(before, this.clip.getTotalTime() + TICK);
@@ -153,7 +146,7 @@ public final class StruckPose {
         if (patch.getOriginal().isUsingItem() || patch instanceof PlayerPatch<?> player && player.isHoldingAny()) {
             return true;
         }
-        // Nobody lands here: the pose would wait for the floor for ever.
+        // Nobody lands here: the pause would wait for the floor for ever.
         if (inTheAir && (patch.getOriginal().isInWater() || patch.getOriginal().isInLava() || patch.getOriginal().onClimbable()
                 || patch instanceof PlayerPatch<?> player && player.getOriginal().getAbilities().flying)) {
             return true;
@@ -187,8 +180,8 @@ public final class StruckPose {
         if (playing.isLinkAnimation() || time <= this.stands) {
             return;
         }
-        StruckPoseRules rules = rules(patch, this.clip.getPlaySpeed(patch, playing));
-        if (this.length.onHisFeet()) {
+        BlowPauseRules rules = rules(patch);
+        if (this.onHisFeet) {
             FeetOnTheFloor.plant(body, patch.getArmature(), rules.footing(time));
         }
         // The way Epic Fight itself bends the chest when the player looks up or down, and on top of that.
@@ -198,28 +191,24 @@ public final class StruckPose {
 
     /** Client, the player himself. Do his legs wait although a movement key is held? */
     public static boolean holdsTheLegs(LivingEntityPatch<?> patch) {
-        float legs = SorceryConfig.STYLE_POSE_HOLDS_THE_LEGS_SECONDS.get().floatValue();
-        return ask(patch, (rules, clipTime) -> rules.holdsTheLegs(clipTime, legs));
+        return ask(patch, BlowPauseRules::holdsTheLegs);
     }
 
-    /** Both sides. Does he stand in the pose of his last blow, free to do something else? */
+    /** Both sides. Does he stand in the pause after his last blow, free to do something else? */
     public static boolean isStandingFree(LivingEntityPatch<?> patch) {
-        return ask(patch, StruckPoseRules::isStandingFree);
+        return ask(patch, BlowPauseRules::isStandingFree);
     }
 
-    /**
-     * Both sides. True while the arm of this player's last blow would still be on its way back if the pose were
-     * not held. For {@code special/SpecialMoves}: before Rhythm a special has to wait for it.
-     */
-    public static boolean isArmStillComingBack(LivingEntityPatch<?> patch) {
-        return ask(patch, StruckPoseRules::isArmStillComingBack);
+    /** Both sides. Is he in the pause after his last blow, or is only the arm of it still coming back? For the specials. */
+    public static boolean hasBegun(LivingEntityPatch<?> patch) {
+        return ask(patch, BlowPauseRules::hasBegun);
     }
 
-    private static boolean ask(LivingEntityPatch<?> patch, BiPredicate<StruckPoseRules, Float> question) {
+    private static boolean ask(LivingEntityPatch<?> patch, BiPredicate<BlowPauseRules, Float> question) {
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
         if (playing.isEnd() || !(playing.getAnimation().get() instanceof StaticAnimation clip)) {
             return false;
         }
-        return of(clip).map(pose -> question.test(pose.rules(patch, clip.getPlaySpeed(patch, clip)), playing.getElapsedTime())).orElse(false);
+        return of(clip).map(pause -> question.test(pause.rules(patch), playing.getElapsedTime())).orElse(false);
     }
 }

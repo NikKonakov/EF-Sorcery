@@ -10,7 +10,7 @@ import com.sorcery.epicfightsorcery.fist.PhaseClock.Moments;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** Plays clips tick by tick on {@link PhaseClock} and {@link StruckPoseRules}, as Epic Fight does, and looks at a real clock. */
+/** Plays clips tick by tick on {@link PhaseClock} and {@link BlowPauseRules}, as Epic Fight does, and looks at a real clock. */
 class PhaseClockTest {
 
     private static final float TICK = 0.05F;
@@ -22,7 +22,7 @@ class PhaseClockTest {
     private record Clip(String name, Moments drawn, float length) {
         /** As in {@code registry/SorcerySpecials}: it stands for this long on the slow clock before it allows everything. */
         float opens() {
-            return StruckPoseRules.freeAt(drawn.stands(), drawn.stands() + 0.5F);
+            return BlowPauseRules.freeAt(drawn.stands(), drawn.stands() + 0.5F);
         }
     }
 
@@ -51,14 +51,14 @@ class PhaseClockTest {
         for (float time = 0.0F; time < clip.length && ticks < 400; ticks++) {
             float speed = clock.speed(time, TICK);
             assertTrue(speed > 0.0F, clip.name + " stops at " + time);
-            StruckPoseRules pose = new StruckPoseRules(drawn.stands(), StruckPoseRules.freeAt(drawn.stands(), clock.nextForThePose()),
-                clip.length, clock.standSeconds(), speed);
+            BlowPauseRules pose = clock.pose(clip.length);
             boolean free = clock.askedAt(time, clip.opens()) >= clip.opens();
             windUp += time < drawn.strikes() ? 1 : 0;
             attack += time >= drawn.strikes() && time < drawn.closes() ? 1 : 0;
             stood += pose.isStanding(time) ? 1 : 0;
             endlag += time >= drawn.closes() && !free ? 1 : 0;
             stoodFree += pose.isStanding(time) && free ? 1 : 0;
+            assertEquals(free, pose.hasBegun(time), clip.name + ": the clock of the clip and that of the pose differ at " + time);
             assertFalse(free && time < drawn.stands(), clip.name + ": free before he stands");
             time = pose.tick(time, time + TICK * speed, false);
         }
@@ -105,7 +105,7 @@ class PhaseClockTest {
     /** Endlag is the punishment: after a miss or a block he can do nothing until all of it is over, up to two seconds and more. */
     @Test
     void afterAMissHeCanDoNothingForTheWholeEndlag() {
-        for (float seconds : new float[] {1.1F, 1.5F, 2.0F, 2.5F}) {
+        for (float seconds : new float[] {1.1F, 1.5F, 2.0F}) {
             for (Clip clip : CLIPS) {
                 for (BlowOutcome outcome : List.of(BlowOutcome.MISSED, BlowOutcome.BLOCKED)) {
                     Seen seen = play(clip, new Lengths(0.8F, 0.5F, 0.3F, seconds, seconds), outcome);

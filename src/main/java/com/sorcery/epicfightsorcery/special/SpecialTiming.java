@@ -52,6 +52,6 @@ public record SpecialTiming(SpecialPhases phases, float loads, float strikes, fl
         Lengths wanted = SorceryConfig.specialLengths(phases);
         return new PhaseClock(new Moments(loads, strikes, closes, stands, next),
             strikes > 0.0F ? wanted : new Lengths(0.0F, closes, wanted.endlagHit(), wanted.endlagBlock(), wanted.endlagMiss()),
-            outcomeOf(patch), SorceryConfig.STYLE_BLOW_PAUSE_SECONDS.get().floatValue());
+            outcomeOf(patch), SorceryConfig.STYLE_HIT_PAUSE_SECONDS.get().floatValue());
     }
 }

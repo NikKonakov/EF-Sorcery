@@ -1,6 +1,5 @@
 package com.sorcery.epicfightsorcery.gametest;
 
-import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
 import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
@@ -11,35 +10,35 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.FeetOnTheFloor;
-import com.sorcery.epicfightsorcery.fist.StruckPose;
+import com.sorcery.epicfightsorcery.fist.SprintHit;
+import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
-import java.nio.charset.StandardCharsets;
+import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import org.joml.Quaternionf;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
-import yesman.epicfight.api.animation.JointTransform;
 import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.ComboAttackAnimation;
 import yesman.epicfight.api.animation.types.EntityState;
+import yesman.epicfight.api.asset.JsonAssetLoader;
+import yesman.epicfight.api.model.Armature;
 import yesman.epicfight.registry.entries.EpicFightSkills;
 import yesman.epicfight.skill.SkillContainer;
 import yesman.epicfight.skill.SkillSlots;
@@ -47,37 +46,33 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the pose in which a fighter stands after a blow ({@link StruckPose}). They run in the real
- * dedicated server of the "server-start" check. A step, a jump, a push and another player's block end the
- * pose on a client only; that, and how it looks, shows only in the game.
+ * GameTests of the pause after a blow ({@link BlowPause}). They run in the real dedicated server of the
+ * "server-start" check. A jump, a push and another player's block end the pause on a client only, and only a
+ * client has movement keys; that, and how it looks, shows only in the game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
-// Without this line NeoForge would look for the structure "struckposegametests.empty" instead of "empty".
+// Without this line NeoForge would look for the structure "blowpausegametests.empty" instead of "empty".
 @PrefixGameTestTemplate(false)
-public final class StruckPoseGameTests {
+public final class BlowPauseGameTests {
 
-    private StruckPoseGameTests() {
+    private BlowPauseGameTests() {
     }
 
     private static final int MORE_TICKS_THAN_ANY_CLIP = 60;
     /** Ticks a click is on its way, a quarter of a second. */
     private static final int SLOW_CONNECTION = 5;
     private static final float TICKS_PER_SECOND = 20.0F;
-    /** The author's word of Dec 24: after every hit the attack freezes for half a second to a second. */
-    private static final float SHORTEST_POSE = 0.5F;
-    private static final float LONGEST_POSE = 1.0F;
+    /** The author's word of Dec 24: half a second after every ordinary hit. A tick is 0.05 s. */
+    private static final float SHORTEST_PAUSE = 0.45F;
+    private static final float LONGEST_PAUSE = 0.60F;
     /** Blocks. Less than half a pixel of the player's skin. */
     private static final float ON_THE_FLOOR = 0.03F;
 
     private static ServerPlayerPatch fighter(GameTestHelper helper, String name, FightingStyle style) {
-        ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
-            new GameProfile(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), name));
+        ServerPlayer player = TestPlayers.standIn(helper, name);
         SorceryData data = SorceryPlayers.get(player);
-        data.reset();
         data.awaken();
         data.setFightingStyle(style);
-        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         player.moveTo(8.5, 100.0, 8.5, 0.0F, 0.0F);
         // Without a floor under him Epic Fight would give him the attack in the air.
         player.setOnGround(true);
@@ -117,23 +112,25 @@ public final class StruckPoseGameTests {
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && !patch.getEntityState().canBasicAttack(); tick++) {
             patch.preTick();
         }
-        helper.assertTrue(StruckPose.isStandingFree(patch), hit.registryName() + ": the pose was over before he was free");
+        helper.assertTrue(BlowPause.isStandingFree(patch), hit.registryName() + ": the pose was over before he was free");
     }
 
-    private static Pose poseNow(ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit) {
-        return hit.get().getPoseByTime(patch, playing(patch).getElapsedTime(), 1.0F);
-    }
-
-    /** The first joint that is not where it was, or null. That the chest breathes is on top of this and not seen here. */
-    private static String moved(Pose before, Pose after) {
-        for (var joint : before.getJointTransformData().entrySet()) {
-            JointTransform now = after.get(joint.getKey());
-            Quaternionf was = joint.getValue().rotation();
-            if (Math.abs(was.dot(now.rotation())) < 0.9999F || joint.getValue().translation().copy().sub(now.translation()).length() > 0.003F) {
-                return joint.getKey();
-            }
+    /**
+     * How high the higher foot is above the floor in the pause, in blocks. A dedicated server loads only the
+     * joints on the way to the striking limb, so the whole drawing is read here as a client reads it.
+     */
+    private static float higherFoot(AnimationAccessor<? extends AttackAnimation> hit) {
+        AttackAnimation clip = hit.get();
+        ResourceLocation file = ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID,
+            "animmodels/animations/" + hit.registryName().getPath() + ".json");
+        Pose drawn = new JsonAssetLoader((ResourceManager) null, file).loadAllJointsClipForAnimation(clip)
+            .getPoseInTime(BlowPause.of(clip).orElseThrow().standsAt());
+        Armature body = clip.getArmature().get();
+        if (!drawn.hasTransform("Leg_R") || !drawn.hasTransform("Leg_L")) {
+            return Float.NaN;
         }
-        return null;
+        FeetOnTheFloor.plant(drawn, body, 1.0F);
+        return Math.max(FeetOnTheFloor.height(drawn, body, "Leg_R"), FeetOnTheFloor.height(drawn, body, "Leg_L"));
     }
 
     /** What one hit did, tick by tick, on the server. */
@@ -141,31 +138,23 @@ public final class StruckPoseGameTests {
         List<String> faults = new ArrayList<>();
         int stood = 0;
         int stoodFree = 0;
-        int legsWaited = 0;
         boolean free = true;
         boolean busyOnTheWayBack = true;
-        Pose settled = null;
-        String moved = null;
+        int legsWait = 0;
         patch.playAnimationInstantly(hit);
         int tick = 0;
         for (; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, hit); tick++) {
             EntityState state = patch.getEntityState();
             if (tick > 0 && stands(patch)) {
                 stood++;
-                legsWaited += StruckPose.holdsTheLegs(patch) || !state.canBasicAttack() ? 1 : 0;
+                legsWait += BlowPause.holdsTheLegs(patch) || state.movementLocked() ? 1 : 0;
                 if (state.canBasicAttack()) {
                     stoodFree++;
                 }
                 free &= stoodFree == 0 || state.canBasicAttack() && state.canUseSkill() && !state.inaction() && !state.movementLocked()
                     && !state.turningLocked();
-                // The foot has 0.15 s to come down.
-                if (stood == 5) {
-                    settled = poseNow(patch, hit);
-                } else if (settled != null && moved == null) {
-                    moved = moved(settled, poseNow(patch, hit));
-                }
             } else if (stood > 0) {
-                busyOnTheWayBack &= state.inaction();
+                busyOnTheWayBack &= state.inaction() && !BlowPause.holdsTheLegs(patch);
             }
             patch.preTick();
         }
@@ -173,45 +162,39 @@ public final class StruckPoseGameTests {
         if (tick == MORE_TICKS_THAN_ANY_CLIP) {
             faults.add("never ended");
         }
-        if (seconds < SHORTEST_POSE || seconds > LONGEST_POSE + 0.01F) {
+        // Out of a sprint he first has to wait: such a hit opens no series at once.
+        float rest = hit.get() instanceof SprintHit ? SorceryConfig.STYLE_SPRINT_NEXT_HIT_SECONDS.get().floatValue() : 0.0F;
+        if (seconds < SHORTEST_PAUSE || seconds > LONGEST_PAUSE + rest) {
             faults.add("stood for " + seconds + " s");
         }
         if (!free || stoodFree < stood / 2) {
             faults.add("of " + stood + " ticks he was free in " + stoodFree + ", all the time: " + free);
         }
         if (!busyOnTheWayBack) {
-            faults.add("the way back is not walked");
+            faults.add("on the way back he does not go with the clip");
         }
-        float legs = SorceryConfig.STYLE_POSE_HOLDS_THE_LEGS_SECONDS.get().floatValue() * TICKS_PER_SECOND;
-        if (Math.abs(legsWaited - legs) > 1.5F) {
-            faults.add("a movement key waited for " + legsWaited + " ticks");
+        // On the last tick the clock has reached the end of the pause, and the legs are free.
+        if (legsWait < stood - 1) {
+            faults.add("a movement key waits only " + legsWait + " of " + stood + " ticks");
         }
-        if (moved != null) {
-            faults.add(moved + " moved");
-        }
-        if (settled != null) {
-            float right = FeetOnTheFloor.height(settled, patch.getArmature(), "Leg_R");
-            float left = FeetOnTheFloor.height(settled, patch.getArmature(), "Leg_L");
-            if (Math.max(right, left) > ON_THE_FLOOR) {
-                Pose drawn = hit.get().getRawPose(StruckPose.of(hit.get()).orElseThrow().standsAt());
-                faults.add("the feet are at " + right + " and " + left + ", drawn at "
-                    + FeetOnTheFloor.height(drawn, patch.getArmature(), "Leg_R") + " and " + FeetOnTheFloor.height(drawn, patch.getArmature(), "Leg_L"));
-            }
+        float foot = higherFoot(hit);
+        if (!(foot <= ON_THE_FLOOR)) {
+            faults.add("a foot is " + foot + " blocks above the floor");
         }
         return faults.isEmpty() ? "" : hit.registryName().getPath() + ": " + String.join(", ", faults);
     }
 
     /**
-     * After each of the 24 hits he stands still, on both feet, for half a second to a second of real time at
-     * the style's own speed. All that time he can punch, use skills and turn, from the moment he could have
-     * done so without the pose. A held movement key waits for the first half second.
+     * After each of the 24 hits he stands still, on both feet, for half a second of real time at the style's
+     * own speed. All that time he can punch, use skills and turn, from the moment he could have done so
+     * without the pause, and a held movement key waits. Only the hit out of a sprint keeps him a little longer.
      */
     @GameTest(template = "empty")
-    public static void afterEveryHitHeStandsForHalfASecondToASecond(GameTestHelper helper) {
+    public static void everyHitEndsInAPauseOfHalfASecond(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         int hits = 0;
         for (FightingStyle style : FightingStyle.values()) {
-            ServerPlayerPatch patch = fighter(helper, "sorcery_test_struck_pose", style);
+            ServerPlayerPatch patch = fighter(helper, "sorcery_test_pause_length", style);
             for (AnimationAccessor<? extends AttackAnimation> hit : SorceryStyleHits.of(style).inEpicFightsOrder()) {
                 hits++;
                 String faults = faultsOf(patch, hit);
@@ -225,9 +208,9 @@ public final class StruckPoseGameTests {
         helper.succeed();
     }
 
-    /** A dodge starts at once out of the pose of every hit. */
+    /** A dodge starts at once out of the pause of every hit. */
     @GameTest(template = "empty")
-    public static void aDodgeStartsOutOfEveryPose(GameTestHelper helper) {
+    public static void aDodgeStartsOutOfEveryPause(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         for (FightingStyle style : FightingStyle.values()) {
             ServerPlayerPatch patch = fighter(helper, "sorcery_test_pose_dodge", style);
@@ -252,9 +235,9 @@ public final class StruckPoseGameTests {
         helper.succeed();
     }
 
-    /** A block goes up at once out of the pose of every hit, ends the pose, and stops a blow in that very tick. */
+    /** A block goes up at once out of the pause of every hit, ends it, and stops a blow in that very tick. */
     @GameTest(template = "empty")
-    public static void aBlockStandsOutOfEveryPose(GameTestHelper helper) {
+    public static void aBlockStandsOutOfEveryPause(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         for (FightingStyle style : FightingStyle.values()) {
             ServerPlayerPatch patch = fighter(helper, "sorcery_test_pose_block", style);
@@ -275,7 +258,7 @@ public final class StruckPoseGameTests {
                 boolean up = patch.getSkill(SkillSlots.GUARD).requestHold(patch, null) && patch.isHoldingAny();
                 boolean stopped = !patch.tryHurt(player.damageSources().mobAttack(zombie), 3.0F).resultType.dealtDamage();
                 patch.preTick();
-                boolean poseIsOver = !plays(patch, hit) || !StruckPose.isStandingFree(patch);
+                boolean poseIsOver = !plays(patch, hit) || !BlowPause.isStandingFree(patch);
                 if (!up || !stopped || !poseIsOver) {
                     wrong.add(hit.registryName().getPath() + ": up " + up + ", stopped the blow " + stopped + ", the pose is over " + poseIsOver);
                 }
@@ -304,7 +287,7 @@ public final class StruckPoseGameTests {
      * the click needs a quarter of a second to reach the server. A good while after it the series begins anew.
      */
     @GameTest(template = "empty")
-    public static void thePoseNeverOutlastsTheSeries(GameTestHelper helper) {
+    public static void thePauseNeverOutlastsTheSeries(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         for (FightingStyle style : FightingStyle.values()) {
             ServerPlayerPatch patch = fighter(helper, "sorcery_test_series_memory", style);
@@ -342,33 +325,42 @@ public final class StruckPoseGameTests {
         helper.succeed();
     }
 
-    /** Before Rhythm a special still waits as long after a hit as the arm would need to come back. From Rhythm on it flows out of the pose. */
+    /**
+     * The two ways out of the pause (the author's rule of Dec 24): go on with the series, or end it with a
+     * special. The special really begins, out of every hit of every style, already at the first step. Before
+     * the hit window has closed nothing may follow.
+     */
     @GameTest(template = "empty")
-    public static void theSpecialWaitsOnlyBeforeRhythm(GameTestHelper helper) {
-        ServerPlayerPatch patch = fighter(helper, "sorcery_test_series_special", FightingStyle.DIVERGENT);
-        SorceryData data = SorceryPlayers.get(patch.getOriginal());
-        AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.DIVERGENT).combo().get(0);
-        data.setStyleStep(StyleStep.ECHO);
-        playUntilHeStands(helper, patch, hit);
-        int waited = 0;
-        while (waited < MORE_TICKS_THAN_ANY_CLIP && !SpecialMoves.mayFollow(patch)) {
-            patch.preTick();
-            waited++;
+    public static void aSpecialEndsTheSeriesOutOfEveryPauseAtEveryStep(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayerPatch patch = fighter(helper, "sorcery_test_pause_special", style);
+            SorceryData data = SorceryPlayers.get(patch.getOriginal());
+            SpecialSlot.settle(patch.getOriginal());
+            for (StyleStep step : StyleStep.values()) {
+                data.setStyleStep(step);
+                for (AnimationAccessor<? extends AttackAnimation> hit : SorceryStyleHits.of(style).inEpicFightsOrder()) {
+                    SkillContainer key = patch.getSkill(SkillSlots.WEAPON_INNATE);
+                    patch.playAnimationInstantly(hit);
+                    patch.preTick();
+                    boolean early = key.requestCasting(patch, new CompoundTag());
+                    playUntilHeIsFree(helper, patch, hit);
+                    boolean cast = key.requestCasting(patch, new CompoundTag());
+                    if (early || !cast || plays(patch, hit)) {
+                        wrong.add(hit.registryName().getPath() + " at " + step + ": in the middle of the hit " + early + ", in the pause " + cast
+                            + ", now plays " + playing(patch).getRealAnimation().registryName());
+                    }
+                }
+            }
+            data.reset();
         }
-        boolean outOfThePose = plays(patch, hit) && stands(patch);
-        data.setStyleStep(StyleStep.RHYTHM);
-        playUntilHeStands(helper, patch, hit);
-        boolean flows = SpecialMoves.mayFollow(patch);
-        data.reset();
-        // 0.44 s of the clip are the way back.
-        helper.assertTrue(waited >= 7 && waited <= 10 && outOfThePose, "before Rhythm he waited " + waited + " ticks, still in the pose: " + outOfThePose);
-        helper.assertTrue(flows, "at Rhythm no special follows out of the pose");
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 
     /** Whoever eats does not stand with his fist out: the arms would be drawn in the pose while the hand is at the mouth. */
     @GameTest(template = "empty")
-    public static void busyHandsEndThePose(GameTestHelper helper) {
+    public static void busyHandsEndThePause(GameTestHelper helper) {
         ServerPlayerPatch patch = fighter(helper, "sorcery_test_series_eats", FightingStyle.DIVERGENT);
         ServerPlayer player = patch.getOriginal();
         AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.DIVERGENT).combo().get(0);

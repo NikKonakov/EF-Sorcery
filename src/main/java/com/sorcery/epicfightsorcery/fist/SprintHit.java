@@ -41,7 +41,7 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
         // It is the same whether it lands or not, so it is never asked what it has come to.
         return new PhaseClock(new Moments(strike.antic, strike.preDelay, strike.contact, this.stands, this.next),
             new Lengths(SorceryConfig.STYLE_SPRINT_WIND_UP_SECONDS.get().floatValue(), strike.contact - strike.preDelay, rest, rest, rest),
-            BlowOutcome.HIT, SorceryConfig.STYLE_BLOW_PAUSE_SECONDS.get().floatValue());
+            BlowOutcome.HIT, SorceryConfig.STYLE_HIT_PAUSE_SECONDS.get().floatValue());
     }
 
     @Override

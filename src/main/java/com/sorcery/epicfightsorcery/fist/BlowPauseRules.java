@@ -1,29 +1,32 @@
 package com.sorcery.epicfightsorcery.fist;
 
 /**
- * The clock of a blow whose end is held for a moment: the fighter stands in the struck pose before the arm
+ * The clock of the pause after a blow: the fighter stands in the struck pose for half a second before the arm
  * comes back (the author's rule of 2026-12-24, taken from Epic Fight and its modders).
+ * <p>
+ * <b>A pause is not an endlag.</b> The pause is a buffer: in it the player chooses what comes next, and
+ * nothing holds him. An endlag is the punishment for a special that missed, in which he can do nothing; it
+ * belongs to the specials and has nothing to do with this class.
  * <p>
  * The clip is not stopped but runs {@value #SLOWER} times slower for that long. Its own time then tells how
  * long he has been standing, so nothing has to be stored for a player, and every computer that shows him
  * works it out alone. The pose moves by the thousandth part of a second, which nobody sees; what moves in
  * it on purpose is {@link #lean}.
  * <p>
- * Plain Java without a Minecraft import, so {@code StruckPoseRulesTest} proves it without the game.
- * {@link StruckPose} puts it on a clip.
+ * Plain Java without a Minecraft import, so {@code BlowPauseRulesTest} proves it without the game.
+ * {@link BlowPause} puts it on a clip.
  *
  * @param stands  seconds in the clip at which he stops
- * @param free    seconds in the clip from which he may do something else, as {@link #freeAt} gives it
+ * @param free    seconds in the clip from which the next hit may start, as {@link #freeAt} gives it
  * @param length  the whole clip in seconds
  * @param seconds real seconds he stands; 0 = he never stops
- * @param speed   how fast the clip runs outside the pose; 1 = as drawn
  */
-public record StruckPoseRules(float stands, float free, float length, float seconds, float speed) {
+public record BlowPauseRules(float stands, float free, float length, float seconds) {
 
     static final float SLOWER = 1000.0F;
 
-    /** No pose is longer than this many real seconds. The settings allow no more either. */
-    public static final float LONGEST = 3.0F;
+    /** No pause is longer than this many real seconds. The settings allow no more either. */
+    public static final float LONGEST = 2.0F;
 
     private static final float TICK = 0.05F;
     /** Less than the slow clip moves in a tick: the room for rounding. */
@@ -44,12 +47,6 @@ public record StruckPoseRules(float stands, float free, float length, float seco
     private static final float SETTLES = 0.2F;
 
     /**
-     * Epic Fight forgets a series this many ticks after the pose has ended at the earliest. A click made in
-     * the last moment of the pose needs the time to reach the server, and the pose the time to reach the client.
-     */
-    private static final int SPARE_TICKS = 10;
-
-    /**
      * The moment he is free again, on the clip's clock. When the pose begins before that, the rest of the
      * wait passes while he stands, and there the clock is slow. He waits as long as without a pose.
      *
@@ -59,19 +56,13 @@ public record StruckPoseRules(float stands, float free, float length, float seco
         return next <= stands ? next : stands + (next - stands) / SLOWER;
     }
 
-    /** Hits 1 to 3: he stands until {@code window} real seconds after the next hit could have started. */
-    public static float secondsInASeries(float window, float stands, float next, float speed) {
-        return window > 0.0F && speed > 0.0F ? Math.min(LONGEST, Math.max(0.0F, window - (stands - next) / speed)) : 0.0F;
-    }
-
-    /** Every other blow: he stands for the chosen time, and at least until something else may follow. */
-    public static float secondsAfterABlow(float chosen, float stands, float next) {
-        return Math.min(LONGEST, Math.max(chosen, next - stands));
-    }
-
-    /** How long the server has to remember the series, in ticks from the moment the next hit may start. */
-    public static int memoryTicks(float window) {
-        return window > 0.0F ? (int) Math.ceil(window / TICK - 0.001F) + SPARE_TICKS : 0;
+    /**
+     * How long he stands: the chosen time, and at least until something else may follow.
+     *
+     * @param next seconds in the clip, as drawn, from which something else may follow
+     */
+    public static float secondsOf(float chosen, float stands, float next) {
+        return Math.min(LONGEST, Math.max(Math.max(0.0F, chosen), next - stands));
     }
 
     /** The first moment of the pose in which nothing holds him: up to here Epic Fight calls him busy. */
@@ -92,7 +83,7 @@ public record StruckPoseRules(float stands, float free, float length, float seco
 
     /** Does he stand in the struck pose at this clip time? */
     public boolean isStanding(float clipTime) {
-        return this.seconds > 0.0F && this.speed > 0.0F && clipTime >= this.stands && clipTime < goesOnAt() - NEARLY;
+        return this.seconds > 0.0F && clipTime >= this.stands && clipTime < goesOnAt() - NEARLY;
     }
 
     /** Does he stand there and may do something else? */
@@ -105,15 +96,17 @@ public record StruckPoseRules(float stands, float free, float length, float seco
         return clipTime >= Math.max(this.stands, this.free) + SETTLES / SLOWER;
     }
 
+    /** Has the pause begun, or is it over already? From here to the end of the clip a special may end the series. */
+    public boolean hasBegun(float clipTime) {
+        return clipTime >= Math.max(this.stands, this.free) - NEARLY;
+    }
+
     /**
      * Does a held movement key wait? In a fight the forward key is nearly always down, and he would never be
-     * seen standing. So his legs wait for the first part of the pose, and on the way to it.
-     *
-     * @param legs real seconds of the pose in which they wait; 0 = a movement key ends it at once
+     * seen standing. So walking does not end the pause, and it does not begin on the way to it either.
      */
-    public boolean holdsTheLegs(float clipTime, float legs) {
-        return legs > 0.0F && this.seconds > 0.0F && clipTime >= this.free - NEARLY && clipTime < goesOnAt() - NEARLY
-            && stoodFor(clipTime) < legs - TICK / 2.0F;
+    public boolean holdsTheLegs(float clipTime) {
+        return this.seconds > 0.0F && clipTime >= this.free - NEARLY && clipTime < goesOnAt() - NEARLY;
     }
 
     /**
@@ -129,18 +122,6 @@ public record StruckPoseRules(float stands, float free, float length, float seco
             return inTheAir && isStandingFree(before) ? before : Math.min(before + TICK / SLOWER, goesOnAt());
         }
         return before < this.stands && after >= this.stands && isStanding(this.stands) ? this.stands : after;
-    }
-
-    /**
-     * Would the arm still be on its way back if he had not stopped? A special before Rhythm has to wait that
-     * long after a hit; the pose neither lengthens nor shortens that wait.
-     */
-    public boolean isArmStillComingBack(float clipTime) {
-        if (!(this.speed > 0.0F) || clipTime < this.stands) {
-            return clipTime < this.length;
-        }
-        float moved = Math.max(0.0F, clipTime - goesOnAt());
-        return stoodFor(clipTime) + moved / this.speed < (this.length - this.stands) / this.speed;
     }
 
     /** Real seconds he has been standing. */

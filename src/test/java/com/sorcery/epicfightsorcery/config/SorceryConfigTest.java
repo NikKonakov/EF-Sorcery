@@ -135,12 +135,8 @@ class SorceryConfigTest {
         keys.put("style.itadori.hitStopStrength", null);
         keys.put("style.todo.hitStopStrength", null);
         // The struck pose between the hits of a series (the author's rule of Dec 24: about a second).
-        keys.put("style.seriesPoseSeconds", 1.0);
-        keys.put("style.lastPoseSeconds", 0.7);
-        keys.put("style.poseHoldsTheLegsSeconds", 0.5);
-        // The pause after a heavy blow, and the hit out of a sprint (his words of Dec 24: half a second to choose;
-        // a dash goes several blocks and opens no series at once). The numbers of the sprint are first guesses.
-        keys.put("style.blowPauseSeconds", 0.5);
+        keys.put("style.hitPauseSeconds", 0.5);
+        // The hit out of a sprint (his words of Dec 24: a dash goes several blocks and opens no series at once). First guesses.
         keys.put("style.sprint.windUpSeconds", null);
         keys.put("style.sprint.nextHitSeconds", null);
         keys.put("style.sprint.sprintBlocks", null);

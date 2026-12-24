@@ -3,9 +3,9 @@ package com.sorcery.epicfightsorcery.config;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.WeaponTuning;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.fist.BlowPauseRules;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
-import com.sorcery.epicfightsorcery.fist.StruckPoseRules;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
@@ -160,11 +160,7 @@ public final class SorceryConfig {
     private static final String FINISHER_KNOCKBACK_COMMENT =
         "Blocks the last hit of this style's ground combo pushes a zombie-weight target over flat ground. 0 = no push.";
 
-    public static final ModConfigSpec.DoubleValue STYLE_SERIES_POSE_SECONDS;
-    public static final ModConfigSpec.DoubleValue STYLE_LAST_POSE_SECONDS;
-    public static final ModConfigSpec.DoubleValue STYLE_POSE_HOLDS_THE_LEGS_SECONDS;
-    /** After a heavy blow that has ended well: the moment in which he may choose what comes next. */
-    public static final ModConfigSpec.DoubleValue STYLE_BLOW_PAUSE_SECONDS;
+    public static final ModConfigSpec.DoubleValue STYLE_HIT_PAUSE_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_SPRINT_WIND_UP_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_SPRINT_NEXT_HIT_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_SPRINT_BLOCKS;
@@ -564,24 +560,15 @@ public final class SorceryConfig {
             "  The push comes with the stun: a target that cannot be stunned is not pushed either. 0 = no push.",
             "All numbers are first guesses for the playtest, and what each style means is the author's to change.",
             "The finisher numbers were proposed to the author on 2026-12-21 and are not confirmed by him.").push("style");
-        STYLE_SERIES_POSE_SECONDS = track(builder.comment("After hits 1 to 3 of every style's ground combo the fighter stands in the struck pose while the series can go on.",
-            "How many seconds, counted from the moment the next hit may start. A dodge, a block or a jump ends it at once.",
-            "Epic Fight remembers a series for 0.8 seconds by itself, longer when this number is higher. 0 = the arm comes back at once.")
-            .defineInRange("seriesPoseSeconds", 1.0, 0.0, StruckPoseRules.LONGEST));
-        STYLE_LAST_POSE_SECONDS = track(builder.comment("The same after a blow with which no series goes on: the fourth hit and the hit in the air.",
-            "How many seconds he stands. 0 = only until he may do something else.")
-            .defineInRange("lastPoseSeconds", 0.7, 0.0, StruckPoseRules.LONGEST));
-        STYLE_POSE_HOLDS_THE_LEGS_SECONDS = track(builder.comment("For the first seconds of these poses a held movement key does nothing, so that the pose is seen in a fight, where the forward key is nearly always down.",
-            "The next hit, a special, a dodge, a block, a jump and crouching end the pose at any time. 0 = walking ends it at once.")
-            .defineInRange("poseHoldsTheLegsSeconds", 0.5, 0.0, StruckPoseRules.LONGEST));
-        STYLE_BLOW_PAUSE_SECONDS = track(builder.comment("The same after a special that has hit and after the hit out of a sprint: he stays in the struck pose this many",
-            "seconds longer than he has to, free to go on with a hit, a special, a dodge or a block.")
-            .defineInRange("blowPauseSeconds", 0.5, 0.0, StruckPoseRules.LONGEST));
+        STYLE_HIT_PAUSE_SECONDS = track(builder.comment("The pause after every ordinary hit and after a special that hit, in seconds: the fighter stands in the struck pose while the player decides.",
+            "In it the next hit, a special, a dodge, a block, a jump and crouching start at once; walking waits until it is over.",
+            "It is not an endlag, the punishment for a special that missed. 0 = the arm comes back as soon as the next hit may start.")
+            .defineInRange("hitPauseSeconds", 0.5, 0.0, BlowPauseRules.LONGEST));
         builder.comment("The hit out of a sprint, the same for every style: it closes the distance and opens no series at once.").push("sprint");
         STYLE_SPRINT_WIND_UP_SECONDS = track(builder.comment("Seconds from the click until the hit can land. As drawn it is 0.22 to 0.28.")
-            .defineInRange("windUpSeconds", 0.45, 0.05, 3.0));
-        STYLE_SPRINT_NEXT_HIT_SECONDS = track(builder.comment("Seconds after the contact until the next hit or step. A dodge, a block and a special may come sooner.")
-            .defineInRange("nextHitSeconds", 0.45, 0.0, 2.0));
+            .defineInRange("windUpSeconds", 0.45, 0.05, BlowPauseRules.LONGEST));
+        STYLE_SPRINT_NEXT_HIT_SECONDS = track(builder.comment("Seconds after the contact until the next hit, a special or a step. A dodge and a block may come sooner.")
+            .defineInRange("nextHitSeconds", 0.45, 0.0, BlowPauseRules.LONGEST));
         STYLE_SPRINT_BLOCKS = track(builder.comment("Blocks he covers up to the contact when nobody is in the way. He stops at the first one who is.",
             "The dashing specials travel a multiple of it (special.phases, dashTimes).")
             .defineInRange("sprintBlocks", 3.0, 0.5, 10.0));
@@ -665,7 +652,7 @@ public final class SorceryConfig {
             "endlagHitSeconds, endlagBlockSeconds, endlagMissSeconds: how long he stands open after that. No hit, no dodge, no",
             "  block until it is over. Block and miss are the punishment; it is never shorter than half a second in the struck",
             "  pose and the way back out of it. After a hit he has to be on his feet, and then comes the pause",
-            "  (style.blowPauseSeconds), in which he is free.",
+            "  (style.hitPauseSeconds), in which he is free.",
             "dashTimes: how many times as far as an ordinary attack out of a sprint (style.sprint.sprintBlocks) the move carries",
             "  him up to its contact.",
             "First guesses, to be tuned in the game.").push("phases");
@@ -1028,7 +1015,7 @@ public final class SorceryConfig {
 
     /** Defines the length of one phase; only the static block above calls it. */
     private static ModConfigSpec.DoubleValue seconds(ModConfigSpec.Builder builder, String key, float seconds) {
-        return track(builder.defineInRange(key, asWritten(seconds), 0.0, StruckPoseRules.LONGEST));
+        return track(builder.defineInRange(key, asWritten(seconds), 0.0, BlowPauseRules.LONGEST));
     }
 
     /** 0.6F as 0.6 and not as 0.6000000238418579, which the file and the settings screen would show. */

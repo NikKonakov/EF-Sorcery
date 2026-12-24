@@ -20,7 +20,7 @@ package com.sorcery.epicfightsorcery.fist;
  *       he has to, free to go on with whatever he chooses.</li>
  * </ul>
  * This class says how fast the clip runs, how long he stands and when he is free. The standing itself is the
- * one of every other blow ({@link StruckPose}); {@link PhasedClip} joins the two. Nothing is stored for a
+ * one of every other blow ({@link BlowPause}); {@link PhasedClip} joins the two. Nothing is stored for a
  * player: the clip's own time says where he is, so his own client, the server and everybody who watches work it
  * out alone. Plain Java without a Minecraft import, so {@code PhaseClockTest} proves it without the game.
  *
@@ -68,8 +68,6 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
     private static final float FASTEST_WAY_BACK = 2.0F;
     /** No phase takes no time at all, or a clip would jump. */
     private static final float SHORTEST = 0.05F;
-    /** Real seconds. Less than a tick: the room for rounding. */
-    private static final float NEARLY = 0.005F;
 
     // =====================================================================
     // Until he stands
@@ -142,12 +140,12 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
     /** Seconds of the pose in which he can do nothing. */
     public float heldFor() {
         float left = wanted.endlag(outcome) - untilHeStands();
-        return Math.min(StruckPoseRules.LONGEST, hasHit() ? Math.max(0.0F, left) : Math.max(SHORTEST_POSE, left - wayBack()));
+        return Math.min(BlowPauseRules.LONGEST, hasHit() ? Math.max(0.0F, left) : Math.max(SHORTEST_POSE, left - wayBack()));
     }
 
     /** Seconds he stands in the struck pose. */
     public float standSeconds() {
-        return Math.min(StruckPoseRules.LONGEST, heldFor() + (hasHit() ? Math.max(0.0F, pause) : 0.0F));
+        return Math.min(BlowPauseRules.LONGEST, heldFor() + (hasHit() ? Math.max(0.0F, pause) : 0.0F));
     }
 
     /**
@@ -165,12 +163,9 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
         return hasHit() || !(wayBack() > 0.0F) || !(time > 0.0F) ? 1.0F : wayBack() / time;
     }
 
-    /** After the attack: can he do something again? In the pose the clip's clock is slow ({@link StruckPoseRules}). */
+    /** After the attack: can he do something again? */
     public boolean isFree(float clipTime) {
-        if (hasHit()) {
-            return clipTime >= drawn.stands && (clipTime - drawn.stands) * StruckPoseRules.SLOWER >= heldFor() - NEARLY;
-        }
-        return clipTime >= drawn.next - NEARLY;
+        return pose(0.0F).hasBegun(clipTime);
     }
 
     /**
@@ -187,9 +182,14 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
         return isFree(clipTime) ? Math.max(clipTime, opens) : drawn.closes;
     }
 
-    /** "Next" for {@link StruckPose}: the moment he is free, counted as if the clip did not stop. */
-    float nextForThePose() {
-        // After a miss he is not free in the pose at all.
-        return drawn.stands + heldFor() + (hasHit() ? 0.0F : StruckPoseRules.LONGEST);
+    /**
+     * The clock of the pose, for {@link BlowPause}. After a miss or a block he is not free in it at all, only when
+     * the way back is over.
+     *
+     * @param length the whole clip in seconds
+     */
+    BlowPauseRules pose(float length) {
+        float free = hasHit() ? BlowPauseRules.freeAt(drawn.stands, drawn.stands + heldFor()) : drawn.next;
+        return new BlowPauseRules(drawn.stands, free, length, standSeconds());
     }
 }

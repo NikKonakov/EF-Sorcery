@@ -7,7 +7,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
  * A clip whose phases last as long as the config says: the special moves, their ending after a miss, and the
- * hit out of a sprint ({@link SprintHit}). {@link PhaseClock} works the lengths out, {@link StruckPose} holds
+ * hit out of a sprint ({@link SprintHit}). {@link PhaseClock} works the lengths out, {@link BlowPause} holds
  * the pose. A class that implements this
  * <ol>
  *   <li>gives its (last) strike {@link #opensAt} as the moment from which the next hit may follow,</li>
@@ -26,7 +26,7 @@ public interface PhasedClip {
 
     /** The moment in the clip from which it allows everything, for a clip that stands at {@code stands}. */
     static float opensAt(float stands) {
-        return StruckPoseRules.freeAt(stands, stands + A_MOMENT);
+        return BlowPauseRules.freeAt(stands, stands + A_MOMENT);
     }
 
     /**
@@ -46,21 +46,6 @@ public interface PhasedClip {
             }
             return asked < 1.0F ? asked : clip.clock(patch).speed(before, TICK);
         });
-        StruckPose.hold(clip, turnsUntil, stands, stands + A_MOMENT, new StruckPose.Length() {
-            @Override
-            public float seconds(LivingEntityPatch<?> patch, float at, float next, float speed) {
-                return clip.clock(patch).standSeconds();
-            }
-
-            @Override
-            public float next(LivingEntityPatch<?> patch, float next) {
-                return clip.clock(patch).nextForThePose();
-            }
-
-            @Override
-            public boolean onHisFeet() {
-                return onHisFeet;
-            }
-        });
+        BlowPause.hold(clip, turnsUntil, stands, opensAt(stands), onHisFeet, patch -> clip.clock(patch).pose(clip.getTotalTime()));
     }
 }

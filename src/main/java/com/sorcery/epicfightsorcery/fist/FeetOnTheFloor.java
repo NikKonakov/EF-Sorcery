@@ -74,7 +74,8 @@ public final class FeetOnTheFloor {
         JointTransform drawn = pose.get(joint);
         Quaternionf toJoint = bound(pose, body, joint).getNormalizedRotation(new Quaternionf()).conjugate();
         Vector3f ownAxis = toJoint.transform(axis);
-        Quaternionf turned = new Quaternionf(drawn.rotation()).rotateAxis(angle, ownAxis.x, ownAxis.y, ownAxis.z);
+        // Epic Fight keeps every rotation the other way round (OpenMatrix4f.fromQuaternion): the opposite turn, from the left.
+        Quaternionf turned = new Quaternionf().rotationAxis(-angle, ownAxis.x, ownAxis.y, ownAxis.z).mul(drawn.rotation());
         pose.putJointData(joint, new JointTransform(drawn.translation(), turned, drawn.scale()));
     }
 
