@@ -100,7 +100,7 @@ public final class UiElement {
         return this.made.window;
     }
 
-    /** True while only its title bar is seen. A title bar keeps its size, so the wheel over it would change something unseen. */
+    /** True while only its title bar is seen. */
     boolean isMinimized() {
         return this.made.window && HudPositions.isMinimized(this.id());
     }
@@ -159,11 +159,17 @@ public final class UiElement {
         return this.made.shortView ? WindowFrame.ALL_BUTTONS : WindowFrame.WITHOUT_VIEW;
     }
 
-    /** Its window on this screen, or null when it has none or has nothing to draw. */
+    /**
+     * Its window on this screen, or null when it has none or has nothing to draw. Of a hidden one
+     * it is the title bar that the arranging screen shows, so that it can be brought back there.
+     */
     WindowFrame window(UiSize screen) {
         HudBox box = this.made.window ? this.box(screen) : null;
-        return box == null ? null
-            : new WindowFrame(box, barScale(), this.isMinimized(), this.windowButtons());
+        if (box == null) {
+            return null;
+        }
+        WindowFrame window = new WindowFrame(box, barScale(), this.isMinimized(), this.windowButtons());
+        return HudPositions.isHidden(this.id()) ? window.whileHidden() : window;
     }
 
     /** What a place the player gives it is saved under. Each look has its own. */
@@ -294,8 +300,8 @@ public final class UiElement {
 
     /** Called by Minecraft every frame as one layer of the HUD. */
     void renderLayer(GuiGraphics graphics, DeltaTracker deltaTracker) {
-        // While the mouse is free, the screen for it draws the windows, to light up what the mouse is on.
-        if (this.isDrawnByTheGame() && !(this.made.window && Minecraft.getInstance().screen instanceof WindowsScreen)) {
+        // While the mouse is free, the arranging screen draws the windows, to light up what the mouse is on.
+        if (this.isDrawnByTheGame() && !(this.made.window && Minecraft.getInstance().screen instanceof ArrangeScreen)) {
             this.draw(graphics);
         }
     }

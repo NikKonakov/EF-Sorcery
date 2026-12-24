@@ -64,6 +64,17 @@ class WindowFrameTest {
     }
 
     @Test
+    void theButtonThatBringsAHiddenWindowBackIsWhereTheOneToHideItWas() {
+        for (boolean minimized : new boolean[] {false, true}) {
+            WindowFrame window = frame(4, new UiSize(163, 40), minimized);
+            WindowFrame hidden = window.whileHidden();
+            assertEquals(window.bar(), hidden.box());
+            assertEquals(WindowButton.HIDE, hidden.buttonAt(middle(window, window.buttons().size() - 1), hidden.box().y() + 1.0));
+            assertNull(hidden.buttonAt(middle(window, 0), hidden.box().y() + 1.0), "the other buttons are gone");
+        }
+    }
+
+    @Test
     void aNarrowContentGetsAWindowWithRoomForItsTitle() {
         // 50 for the title, 4 on each side of it and three buttons of 14, at half size.
         assertEquals(new UiSize(50, 27), WindowFrame.outer(new UiSize(10, 20), 0.5F, TITLE, 3, false));

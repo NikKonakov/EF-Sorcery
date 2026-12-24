@@ -12,7 +12,7 @@ import java.util.List;
  * from the "GUI Scale" option alone. Lengths in "bar pixels" below are before that scaling;
  * everything else is in GUI pixels.
  *
- * @param box       the whole window; while minimized it is only the bar
+ * @param box       the whole window; while minimized or hidden it is only the bar
  * @param scale     the size the bar is drawn at: GUI pixels per bar pixel
  * @param minimized true while only the bar is shown
  * @param buttons   the buttons on it, from left to right; the last one touches the right edge
@@ -59,6 +59,11 @@ record WindowFrame(HudBox box, float scale, boolean minimized, List<WindowButton
         int narrowest = HudSpots.scaled(titleWidth + 2 * PAD + buttons * BAR, scale);
         // A minimized window keeps its width, so its buttons stay where they were.
         return new UiSize(Math.max(content.width(), narrowest), barHeight(scale) + (minimized ? 0 : content.height()));
+    }
+
+    /** What the arranging screen shows of it while it is hidden: the title bar with the button that brings it back. */
+    WindowFrame whileHidden() {
+        return new WindowFrame(this.bar(), this.scale, true, List.of(WindowButton.HIDE));
     }
 
     /** The title bar, which is the handle of the window. */

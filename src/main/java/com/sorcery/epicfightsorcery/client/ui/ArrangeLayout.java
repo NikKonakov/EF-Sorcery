@@ -1,5 +1,8 @@
 package com.sorcery.epicfightsorcery.client.ui;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Where everything on the arranging screen's list stands, as plain arithmetic, so
  * {@code ArrangeLayoutTest} checks at every interface scale that no button lies on another one.
@@ -75,10 +78,49 @@ public record ArrangeLayout(int x, int y, int width, int rows, boolean folded) {
         return new HudBox(x, y, width, height()).overlaps(box);
     }
 
-    /** Where the folded window's top edge goes so that it does not lie on this rectangle: below it, or above it near the bottom. */
-    static int titleBeside(HudBox box, int screenHeight) {
-        int below = box.y() + box.height() + PAD;
-        return below + HEADER <= screenHeight ? below : Math.max(0, box.y() - PAD - HEADER);
+    /**
+     * The list out of the way of what has to stay free: open right above one of the rectangles
+     * where it has room there, otherwise folded up, at the first place that covers the least of them.
+     *
+     * @param free   what it must not lie on: the title bars of the windows, an element with its arrows
+     * @param rather what it leaves free too where it can: the whole windows
+     */
+    ArrangeLayout aside(List<HudBox> free, List<HudBox> rather, UiSize screen) {
+        if (!folded) {
+            for (HudBox box : free) {
+                ArrangeLayout above = new ArrangeLayout(x, box.y() - PAD - height(), width, rows, false);
+                if (above.y >= 0 && free.stream().noneMatch(above::covers)) {
+                    return above;
+                }
+            }
+        }
+        List<Integer> tops = new ArrayList<>(List.of(y));
+        for (HudBox box : free) {
+            tops.add(box.y() + box.height() + PAD);
+            tops.add(box.y() - PAD - HEADER);
+        }
+        tops.add(screen.height() - FREE_BOTTOM - HEADER);
+        ArrangeLayout best = null;
+        long bestCovers = Long.MAX_VALUE;
+        for (int left : new int[] {x, PAD, screen.width() - PAD - width}) {
+            for (int top : tops) {
+                ArrangeLayout place = new ArrangeLayout(HudSpots.onScreen(left, screen.width(), width),
+                    HudSpots.onScreen(top, screen.height(), HEADER), width, rows, true);
+                // One pixel of what has to stay free weighs more than all the windows.
+                long covers = place.coveredOf(free) * screen.width() * screen.height() + place.coveredOf(rather);
+                if (covers < bestCovers) {
+                    best = place;
+                    bestCovers = covers;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** How many pixels of these rectangles the window lies on. */
+    private long coveredOf(List<HudBox> boxes) {
+        HudBox list = new HudBox(x, y, width, height());
+        return boxes.stream().mapToLong(list::sharedArea).sum();
     }
 
     /** True on the title's part, which is the handle of the window. */

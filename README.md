@@ -127,8 +127,8 @@ src/main/java/com/sorcery/epicfightsorcery/
 │   │                            #   window's frame, its living edges, the black lightning and its
 │   │                            #   cracks in the frame (window/)
 │   ├── dig/                     # the test switch /sorcery debug blocks: break blocks in battle mode
-│   └── ui/                      # the interface: UiBuilder, its colors and buttons, the F7 screen,
-│                                #   windows with a title bar and the F8 screen for them
+│   └── ui/                      # the interface: UiBuilder, its colors and buttons, windows with
+│                                #   a title bar, and the F7 screen on which all of it is used
 ├── gametest/                    # tests that run inside a dedicated server (./gradlew runGameTestServer)
 └── registry/                    # animations, movesets, item presets, skills, attachments, items, entities, tags
 src/test/java/                   # unit tests, run by ./gradlew build
@@ -207,9 +207,9 @@ On F7 the element then has two arrows at its top left, with the look's name and 
 
 ### Windows
 
-`.window()` is all a test panel needs to be used like a window of Windows. The title bar shows the element's name and its buttons; `draw` draws only the content under it, and the ground comes from the window. In play the mouse turns the camera, so **F8** frees it (the development run only): click a button, drag the title bar, turn the wheel over the window for its size. A strip above the hotbar has a button for every window, and that brings back one that was hidden completely. F8 or Esc goes back to the game.
+`.window()` is all a test panel needs to be used like a window of Windows. The title bar shows the element's name and its buttons; `draw` draws only the content under it, and the ground comes from the window. In play the mouse turns the camera, so **F7** frees it, on the same screen as for every other element: click a button, drag the window, turn the wheel over it for its size. A window that was hidden completely leaves a dim title bar there, with an eye that brings it back. The list folds up by itself when it would open over a title bar. F7 or Esc goes back to the game.
 
-The F7 list has the same buttons for a window and shows the same state. Both save to `config/epicfight_sorcery-hud-places.txt`.
+The list has the same buttons for a window and shows the same state. Both save to `config/epicfight_sorcery-hud-places.txt`.
 
 ## History
 

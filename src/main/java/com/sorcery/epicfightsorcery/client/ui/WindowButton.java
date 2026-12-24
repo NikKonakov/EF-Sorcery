@@ -4,8 +4,8 @@ import net.minecraft.network.chat.Component;
 
 /**
  * The buttons on a window's title bar, as on a window of Windows (the author's request of
- * 2026-12-22). What each does is written here once: the title bar and the list on F7
- * ({@link ArrangeScreen}) press the same button, so both always show the same state. The state
+ * 2026-12-22). What each does is written here once: the title bar and the list on
+ * {@link ArrangeScreen} press the same button, so both always show the same state. The state
  * itself is in {@link HudPositions}; {@link UiElement#press} presses a button and saves it.
  * <p>
  * A button's sign and words say what pressing it does, not how the window is now.
@@ -51,21 +51,24 @@ enum WindowButton {
             HudPositions.setMinimized(id, !HudPositions.isMinimized(id));
         }
     },
-    /** Nothing of the window stays. It comes back from the strip of {@link WindowsScreen} or from the list on F7. */
+    /**
+     * Nothing of the window stays in the game. {@link ArrangeScreen} still shows a dim title bar at
+     * its place, and there the same button brings the window back.
+     */
     HIDE {
         @Override
         UiIcon icon(String id) {
-            return UiIcon.CLOSE;
+            return HudPositions.isHidden(id) ? UiIcon.SHOWN : UiIcon.CLOSE;
         }
 
         @Override
         String words(String id) {
-            return "hide";
+            return HudPositions.isHidden(id) ? "show" : "hide";
         }
 
         @Override
         void change(String id) {
-            HudPositions.setHidden(id, true);
+            HudPositions.setHidden(id, !HudPositions.isHidden(id));
         }
     };
 
