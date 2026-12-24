@@ -74,39 +74,40 @@ Four of them are second versions, `_follow` in the name: hips and chest now go i
 
 ![the 24 hits at contact](animations/styles_b_hits.png)
 
-| Clip | What it is | Length | Hit window | Next hit from | Hits with | Reach |
-|---|---|---:|---|---:|---|---:|
-| `divergent_fist_b_auto_1` | Plain 1: lead straight | 0.70 s | 0.170 to 0.260 s | 0.260 | Left fist | 1.9 |
-| `divergent_fist_b_auto_2` | Plain 2: rear straight to the body | 0.72 s | 0.150 to 0.255 s | 0.255 | Right fist | 2.0 |
-| `divergent_fist_b_auto_3_follow` | Plain 3: short step, lead hook | 0.68 s | 0.135 to 0.240 s | 0.240 | Left fist | 1.9 |
-| `divergent_fist_b_auto_4_follow` | Plain 4: full step, rear straight | 0.82 s | 0.200 to 0.330 s | 0.383 | Right fist | 2.9 |
-| `divergent_fist_b_dash_follow` | Plain sprint: brakes into a lead straight | 0.90 s | 0.270 to 0.450 s | 0.560 | Left fist | 4.3 |
-| `divergent_fist_b_air` | Plain air: a straight downward | 0.83 s | 0.275 to 0.370 s | 0.600 | Right fist | 2.2 |
-| `compact_b_auto_1` | Step-in 1: lunging straight | 0.60 s | 0.133 to 0.230 s | 0.230 | Left fist | 2.3 |
-| `compact_b_auto_2` | Step-in 2: cross | 0.63 s | 0.107 to 0.203 s | 0.203 | Right fist | 2.2 |
-| `compact_b_auto_3` | Step-in 3: hook across the ribs | 0.67 s | 0.127 to 0.223 s | 0.223 | Left fist | 1.8 |
-| `compact_b_auto_4` | Step-in 4: leaping uppercut | 0.78 s | 0.158 to 0.272 s | 0.350 | Right fist | 1.8 |
-| `compact_b_dash` | Step-in sprint: a bound with a straight | 1.03 s | 0.240 to 0.360 s | 0.600* | Right fist | 4.0 |
-| `compact_b_air` | Step-in air: a cross at the ground in front | 0.93 s | 0.275 to 0.370* s | 0.600* | Right fist | 2.0 |
-| `planted_b_auto_1` | Braced 1: body hook | 0.98 s | 0.350 to 0.440 s | 0.440 | Left fist | 2.4 |
-| `planted_b_auto_2` | Braced 2: wide sweep across the chest | 1.03 s | 0.267 to 0.357 s | 0.357 | Right fist | 2.4 |
-| `planted_b_auto_3_follow` | Braced 3: steps in, rising forearm | 0.98 s | 0.300 to 0.400 s | 0.400 | Left fist | 2.6 |
-| `planted_b_auto_4` | Braced 4: a hop that falls into the fist | 1.28 s | 0.415 to 0.500 s | 0.750 | Right fist | 2.4 |
-| `planted_b_dash` | Braced sprint: a ram with the elbow | 0.92 s | 0.280 to 0.400* s | 0.600* | Left elbow | 3.1 |
-| `planted_b_air` | Braced air: a hammer with both fists | 0.93 s | 0.360 to 0.450* s | 0.650* | Both fists | 2.1 |
-| `chase_b_auto_1` | Folding 1: a long step, left hook | 0.72 s | 0.180 to 0.250 s | 0.250 | Left fist | 2.5 |
-| `chase_b_auto_2` | Folding 2: turns on, the straight right leg comes round from the left | 0.88 s | 0.283 to 0.367 s | 0.367 | Right foot | 2.4 |
-| `chase_b_auto_3` | Folding 3: the kicking foot stamps down, a fist from above | 0.83 s | 0.180 to 0.260 s | 0.260 | Right fist | 2.2 |
-| `chase_b_auto_4` | Folding 4: hands to the floor, both heels come over | 1.02 s | 0.267 to 0.367 s | 0.583 | Both feet | 2.5 |
-| `chase_b_dash` | Folding sprint: brakes, bursts off one foot, knee | 0.95 s | 0.220 to 0.330 s | 0.467 | Right knee | 2.5 |
-| `chase_b_air` | Folding air: tips over, a round kick from the right | 1.05 s | 0.233 to 0.367 s | 0.420 | Right foot | 1.7 |
+| Clip | What it is | Length | Hit window | Next hit from | Pause from | Hits with | Reach |
+|---|---|---:|---|---:|---:|---|---:|
+| `divergent_fist_b_auto_1` | Plain 1: lead straight | 0.70 s | 0.170 to 0.260 s | 0.260 | 0.260 | Left fist | 1.9 |
+| `divergent_fist_b_auto_2` | Plain 2: rear straight to the body | 0.72 s | 0.150 to 0.255 s | 0.255 | 0.255 | Right fist | 2.0 |
+| `divergent_fist_b_auto_3_follow` | Plain 3: short step, lead hook | 0.68 s | 0.135 to 0.240 s | 0.240 | 0.240 | Left fist | 1.9 |
+| `divergent_fist_b_auto_4_follow` | Plain 4: full step, rear straight | 0.82 s | 0.200 to 0.330 s | 0.383 | 0.383 | Right fist | 2.9 |
+| `divergent_fist_b_dash_follow` | Plain sprint: brakes into a lead straight | 0.90 s | 0.270 to 0.450 s | 0.560 | 0.480 | Left fist | 4.3 |
+| `divergent_fist_b_air` | Plain air: a straight downward | 0.83 s | 0.275 to 0.370 s | 0.600 | 0.400 | Right fist | 2.2 |
+| `compact_b_auto_1` | Step-in 1: lunging straight | 0.60 s | 0.133 to 0.230 s | 0.230 | 0.230 | Left fist | 2.3 |
+| `compact_b_auto_2` | Step-in 2: cross | 0.63 s | 0.107 to 0.203 s | 0.203 | 0.203 | Right fist | 2.2 |
+| `compact_b_auto_3` | Step-in 3: hook across the ribs | 0.67 s | 0.127 to 0.223 s | 0.223 | 0.223 | Left fist | 1.8 |
+| `compact_b_auto_4` | Step-in 4: leaping uppercut | 0.78 s | 0.158 to 0.272 s | 0.350 | 0.395 | Right fist | 1.8 |
+| `compact_b_dash` | Step-in sprint: a bound with a straight | 1.03 s | 0.240 to 0.360 s | 0.600* | 0.420 | Right fist | 4.0 |
+| `compact_b_air` | Step-in air: a cross at the ground in front | 0.93 s | 0.275 to 0.370* s | 0.600* | 0.440 | Right fist | 2.0 |
+| `planted_b_auto_1` | Braced 1: body hook | 0.98 s | 0.350 to 0.440 s | 0.440 | 0.440 | Left fist | 2.4 |
+| `planted_b_auto_2` | Braced 2: wide sweep across the chest | 1.03 s | 0.267 to 0.357 s | 0.357 | 0.357 | Right fist | 2.4 |
+| `planted_b_auto_3_follow` | Braced 3: steps in, rising forearm | 0.98 s | 0.300 to 0.400 s | 0.400 | 0.433 | Left fist | 2.6 |
+| `planted_b_auto_4` | Braced 4: a hop that falls into the fist | 1.28 s | 0.415 to 0.500 s | 0.750 | 0.750 | Right fist | 2.4 |
+| `planted_b_dash` | Braced sprint: a ram with the elbow | 0.92 s | 0.280 to 0.400* s | 0.600* | 0.500 | Left elbow | 3.1 |
+| `planted_b_air` | Braced air: a hammer with both fists | 0.93 s | 0.360 to 0.450* s | 0.650* | 0.550 | Both fists | 2.1 |
+| `chase_b_auto_1` | Folding 1: a long step, left hook | 0.72 s | 0.180 to 0.250 s | 0.250 | 0.250 | Left fist | 2.5 |
+| `chase_b_auto_2` | Folding 2: turns on, the straight right leg comes round from the left | 0.88 s | 0.283 to 0.367 s | 0.367 | 0.540 | Right foot | 2.4 |
+| `chase_b_auto_3` | Folding 3: the kicking foot stamps down, a fist from above | 0.83 s | 0.180 to 0.260 s | 0.260 | 0.260 | Right fist | 2.2 |
+| `chase_b_auto_4` | Folding 4: hands to the floor, both heels come over | 1.02 s | 0.267 to 0.367 s | 0.583 | 0.583 | Both feet | 2.5 |
+| `chase_b_dash` | Folding sprint: brakes, bursts off one foot, knee | 0.95 s | 0.220 to 0.330 s | 0.467 | 0.467 | Right knee | 2.5 |
+| `chase_b_air` | Folding air: tips over, a round kick from the right | 1.05 s | 0.233 to 0.367 s | 0.420 | 0.700 | Right foot | 1.7 |
 
 - **Times** are seconds on the clip's own timeline. They come from whoever drew the clip and were checked against the frame in which the fist or foot arrives. The seven with a star had no number; they were read off the path of the arm when the clips went in.
 - **Reach** is the farthest distance in blocks, from the player to a zombie standing straight in front, at which the hit still lands. The step in the clip is included. It is calculated from the clip, the box on the limb and the player's size, not measured in game. A hit also lands at every distance closer than that. For comparison, the old hits: 1.4, 1.4 and 1.9, the old dash 5.0.
 - **Next hit from** is, for the first three ground hits, the moment the window closes, as in Epic Fight's own fist combo. The arm comes back while the body blends into the next hit (0.08 s). Until Dec 24 the next hit waited until the arm was back in the pose the following clip begins with, 0.05 to 0.15 s later, and then the blend had nothing left to do: the body stood still for a moment after every hit. The poses still fit together: in that blend no part of the body moves faster than in Epic Fight's fists (at most 14 blocks per second against 15).
+- **Pause from** is where he stops and stands in the struck pose, on the clip's own timeline. See "The pause after a blow" below the special moves. For hits 1 to 3 it is the moment the window closes, except Braced 3 and Folding 2, where a foot is still in the air then.
 - **An early click** is kept until the next hit may start (`fist/KeptClick`, `mixin/client/ControlEngineMixin`). Epic Fight forgets it after 0.4 s, which is less than one hit of Braced. A blow, a dodge or a special that ends the hit drops the click.
-- **A single hit while walking:** from the moment the window closes the player may walk again, and Epic Fight then blends from the stretched arm into the walk. Standing still, the arm comes back as drawn.
-- **What ends a series:** 0.8 s without a new hit, a dodge, a blow taken or stopped with the guard, a special, a sprint or air attack. A hit that meets nobody does not. This is Epic Fight's own rule.
+- **Walking:** a held movement key waits until the pause is over, then Epic Fight blends from the stretched arm into the walk. Standing still, the arm comes back as drawn.
+- **What ends a series:** about 0.8 s without a new hit, counted from the moment the next one could have started, a dodge, a blow taken or stopped with the guard, a special, a sprint or air attack. A hit that meets nobody does not. This is Epic Fight's own rule. The pause ends before that, so while he stands there the series can still go on.
 - **Speed:** the ground hits follow attack speed, the air hits by half, the sprint hits not at all.
 - **Pace:** with each style's own attack speed, one ground hit takes about 0.39 s for Plain, 0.31 for Step-in, 0.70 for Braced and 0.46 for Folding, on average over the four. Before Dec 24 it was 0.49, 0.36, 0.81 and 0.51. The enemy's flinch lasts about 0.34 s, so Plain and Step-in now hold him through hits 1 to 3; the last hit stuns longer. Whether one enemy still gets a turn between two series is question 132's open point.
 - **Up and down:** no clip moves the player up. Epic Fight switches that off for ground and sprint hits; for air hits `SorceryStyleHits.air` does.
@@ -150,6 +151,26 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
 - **An enemy in the way shortens the way up to the hit** of the slide and the dropkick (`special/SpecialPaths`), so that the foot arrives at him and not behind him. Return Blow and Final Blow follow Epic Fight's own rule, which asks only for the enemy in the crosshair. The slide's kick and Guard Crash are never shortened: the player goes through the place where the enemy stood, and the enemy is thrown or carried ahead of him.
 - **`planted_b_dropkick` is in the files and unused:** the version before `_follow`, with the same times. The author has not picked between the two yet; `_follow` is the default for his test. When he has, the other file goes.
 - **To swap a clip**, replace the file and check the row in `SorcerySpecials` against it. The two clips of the lift have to stay equally long.
+
+### The pause after a blow
+
+**After every ordinary hit the fighter stands in the struck pose for half a second. In that time the player decides.** The author's rule of Dec 24, a golden rule of Epic Fight and its modders. All 24 ordinary hits have it; the specials and the counters of the block get it in their own steps. Nobody has seen it in game yet.
+
+| Word | What it is | Who has it |
+|---|---|---|
+| Pause | A buffer for a decision. He stands, but nothing holds him: go on with the series, end it with a special, dodge, block, jump | Every ordinary hit, 0.5 s |
+| Endlag | The punishment for a special that missed. He can do nothing until it is over | Specials only, not part of this |
+| Hit-stop | The picture freezes for an instant when a blow lands. Only drawn | Every blow, `hitstop/` |
+
+- **Two ways out:** the next hit, or a special that ends the series. The special may follow at every step of the ladder. What Rhythm still adds: there a special also breaks into a dodge, into the recoil of a block and into the end of a hit before its pause, and it takes the whole Focus.
+- **Nothing is delayed.** Whatever could follow the hit without the pause can follow at the same moment. Some hits stop before that moment (most sprint and air attacks); the rest of the wait passes while he stands.
+- **What ends it:** the next hit, a special, a dodge, a block, a jump, crouching, eating, a stun, and a push, because nobody may slide along in a frozen pose. Walking does not: in a fight the forward key is nearly always down.
+- **The pose:** the limb out, the body behind it. A foot that is drawn in the air comes down to the floor in 0.15 s (`fist/FeetOnTheFloor`). The chest leans on for 4 degrees and then breathes, so he is no statue. He can turn.
+- **After it** the arm comes back as drawn, and the clip's own last step is walked. After a hit in the air the clock waits until he has landed.
+- **Length:** config `style.hitPauseSeconds`, 0.5; 0 = the arm comes back as soon as the next hit may start.
+- **No new drawing.** The clip itself runs a thousand times slower for that long, so any clip can have a pause.
+
+**To give a special or a counter a pause:** build the clip as always and call `BlowPause.hold(clip, turnsUntil, stands, next, seconds)` last. `stands` is the moment to stop at, picked by eye: limb out, both feet down or nearly. `next` is the moment from which something else may follow. If `stands` is earlier than `next`, build the clip's own "next" with `BlowPauseRules.freeAt(stands, next)`. `seconds` is a setting. A clip that has a clock of its own already (`ELAPSED_TIME_MODIFIER`) is refused. An endlag is the opposite, a later `next`, and needs none of this.
 
 ### Previews
 

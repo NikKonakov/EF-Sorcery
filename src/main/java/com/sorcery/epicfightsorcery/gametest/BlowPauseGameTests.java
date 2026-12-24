@@ -138,14 +138,14 @@ public final class BlowPauseGameTests {
         int stoodFree = 0;
         boolean free = true;
         boolean busyOnTheWayBack = true;
-        boolean legsWait = true;
+        int legsWait = 0;
         patch.playAnimationInstantly(hit);
         int tick = 0;
         for (; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, hit); tick++) {
             EntityState state = patch.getEntityState();
             if (tick > 0 && stands(patch)) {
                 stood++;
-                legsWait &= BlowPause.holdsTheLegs(patch) || state.movementLocked();
+                legsWait += BlowPause.holdsTheLegs(patch) || state.movementLocked() ? 1 : 0;
                 if (state.canBasicAttack()) {
                     stoodFree++;
                 }
@@ -169,8 +169,9 @@ public final class BlowPauseGameTests {
         if (!busyOnTheWayBack) {
             faults.add("on the way back he does not go with the clip");
         }
-        if (!legsWait) {
-            faults.add("a movement key ends the pause");
+        // On the last tick the clock has reached the end of the pause, and the legs are free.
+        if (legsWait < stood - 1) {
+            faults.add("a movement key waits only " + legsWait + " of " + stood + " ticks");
         }
         float foot = higherFoot(hit);
         if (!(foot <= ON_THE_FLOOR)) {
@@ -189,7 +190,7 @@ public final class BlowPauseGameTests {
         List<String> wrong = new ArrayList<>();
         int hits = 0;
         for (FightingStyle style : FightingStyle.values()) {
-            ServerPlayerPatch patch = fighter(helper, "sorcery_test_struck_pose", style);
+            ServerPlayerPatch patch = fighter(helper, "sorcery_test_pause_length", style);
             for (AnimationAccessor<? extends AttackAnimation> hit : SorceryStyleHits.of(style).inEpicFightsOrder()) {
                 hits++;
                 String faults = faultsOf(patch, hit);
@@ -355,7 +356,7 @@ public final class BlowPauseGameTests {
 
     /** Whoever eats does not stand with his fist out: the arms would be drawn in the pose while the hand is at the mouth. */
     @GameTest(template = "empty")
-    public static void busyHandsEndThePose(GameTestHelper helper) {
+    public static void busyHandsEndThePause(GameTestHelper helper) {
         ServerPlayerPatch patch = fighter(helper, "sorcery_test_series_eats", FightingStyle.DIVERGENT);
         ServerPlayer player = patch.getOriginal();
         AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.DIVERGENT).combo().get(0);
