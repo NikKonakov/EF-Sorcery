@@ -36,9 +36,14 @@ public final class OncePerSwing {
         // Also posted when something ends the clip in the middle of its hit window.
         EpicFightEventHooks.Animation.ATTACK_PHASE_END.registerEvent(event -> {
             if (event.getEntityPatch().getOriginal() instanceof ServerPlayer player) {
-                ALL.forEach(rule -> rule.done.remove(player));
+                swingOver(player);
             }
         });
+    }
+
+    /** The hit window has closed. Public for the GameTests that deal hits without playing the clip to its end. */
+    public static void swingOver(ServerPlayer player) {
+        ALL.forEach(rule -> rule.done.remove(player));
     }
 
     /** It has happened in the swing this player is in. */
