@@ -1,7 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
@@ -56,7 +55,7 @@ public final class Chasing {
 
     /** Both sides. The leap that may follow the hit that has just landed; empty when none may. */
     static Optional<SpecialMove> next(PlayerPatch<?> patch) {
-        if (SpecialMoves.styleInHand(patch).filter(style -> style == FightingStyle.FOLDING).isEmpty()) {
+        if (SpecialMoves.styleInHand(patch).filter(ChaseRules::chases).isEmpty()) {
             return Optional.empty();
         }
         return patch.getOriginal() instanceof ServerPlayer player ? Optional.ofNullable(of(player).next())
@@ -76,7 +75,7 @@ public final class Chasing {
         ServerPlayer player = patch.getOriginal();
         // The player's own fist or foot: no arrow, no thorns.
         boolean ownBlow = event.getDamageSource().is(DamageTypes.PLAYER_ATTACK) && event.getDamageSource().getDirectEntity() == player;
-        if (!ownBlow || SpecialMoves.styleInHand(patch).filter(style -> style == FightingStyle.FOLDING).isEmpty()) {
+        if (!ownBlow || SpecialMoves.styleInHand(patch).filter(ChaseRules::chases).isEmpty()) {
             return;
         }
         // Null for a hit without a clip: Epic Fight's "no animation" has no name.

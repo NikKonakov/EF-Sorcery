@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import com.sorcery.epicfightsorcery.feat.Feat;
@@ -20,6 +22,7 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -85,9 +88,30 @@ class BookLangTest {
             keys.add("book.epicfight_sorcery.tab." + tab);
             keys.add("book.epicfight_sorcery.tab." + tab + ".hint");
         }
+        for (FightingStyle style : FightingStyle.values()) {
+            keys.add(BookText.nameKey(style));
+            keys.add(MovesPage.noteKey(style));
+            for (BookMove move : MovesPage.of(style)) {
+                keys.add(move.nameKey());
+                keys.add(move.descriptionKey());
+                keys.add(move.group().nameKey());
+                keys.add(move.press().sentenceKey());
+                if (move.when() != BookMove.When.ALWAYS) {
+                    keys.add(move.when().nameKey());
+                }
+                if (move.press() != BookMove.Press.TAP) {
+                    keys.add(move.press().nameKey());
+                }
+            }
+        }
+        // A special on a key of its own is pressed and not held (client/book/KeySign).
+        keys.add(BookMove.Press.TAP.sentenceKey());
+        keys.add("book.epicfight_sorcery.style.view.steps");
+        keys.add("book.epicfight_sorcery.style.view.moves");
         keys.add("item.epicfight_sorcery.cursed_relic.tooltip");
         keys.add("book.epicfight_sorcery.style.title");
-        keys.add("book.epicfight_sorcery.technique.divergent_fist");
+        keys.add("book.epicfight_sorcery.style.steps_note");
+        keys.add("book.epicfight_sorcery.style.moves_note");
         keys.add("book.epicfight_sorcery.sorcerer_only");
         keys.add("book.epicfight_sorcery.sorcerer_only.chosen");
 
@@ -111,6 +135,24 @@ class BookLangTest {
 
         assertEquals("Kills by the second impact: 0 of 5", goal);
         assertEquals("Or minutes in real fights: 0 of 60", minutes);
+    }
+
+    /** Until Dec 24 the page said "Divergent Fist" whatever style the player had chosen. */
+    @Test
+    void theStylePageNamesTheChosenStyle() throws IOException {
+        JsonObject lang = lang();
+        Map<FightingStyle, String> titles = Map.of(
+            FightingStyle.DIVERGENT, "Style: Divergent Fist", FightingStyle.STEP_IN, "Style: Itadori",
+            FightingStyle.BRACED, "Style: Todo", FightingStyle.FOLDING, "Style: Mahito");
+        assertEquals(FightingStyle.values().length, titles.size());
+        SorceryData data = new SorceryData();
+        for (Map.Entry<FightingStyle, String> title : titles.entrySet()) {
+            data.setFightingStyle(title.getKey());
+            BookState book = BookState.fromView(data.toView(true));
+            assertEquals(title.getValue(), String.format(lang.get("book.epicfight_sorcery.style.title").getAsString(),
+                lang.get("book.epicfight_sorcery.tab.style").getAsString(),
+                lang.get(BookText.nameKey(book.fightingStyle())).getAsString()));
+        }
     }
 
     @Test

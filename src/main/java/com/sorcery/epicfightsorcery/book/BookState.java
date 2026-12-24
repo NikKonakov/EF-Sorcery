@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Set;
 
 import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.feat.Feat;
@@ -24,6 +25,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param pathChosen true once the one-time choice on the Path tab was used
  * @param ceSteps    the CE track steps that are open
  * @param style      how far the player is on the style ladder, for the Style tab
+ * @param fightingStyle the fighting style of the bare hands, for the guide to its moves
  * @param feats      every feat the book lists, done or not, in display order
  * @param hasNew     true while there is progress the player has not looked at;
  *                   it shows the "!" icon
@@ -34,6 +36,7 @@ public record BookState(
         boolean pathChosen,
         Set<CeStep> ceSteps,
         StyleProgress style,
+        FightingStyle fightingStyle,
         List<BookFeat> feats,
         boolean hasNew,
         boolean awakeningUnseen
@@ -41,7 +44,8 @@ public record BookState(
 
     /** What a client shows before the server has sent anything. */
     public static final BookState EMPTY =
-            new BookState(SorceryPath.HUMAN, false, Set.of(), StyleProgress.EMPTY, List.of(), false, false);
+            new BookState(SorceryPath.HUMAN, false, Set.of(), StyleProgress.EMPTY, FightingStyle.DEFAULT, List.of(), false,
+                    false);
 
     public BookState {
         // Defensive copies, so a snapshot can never change after it was made.
@@ -87,7 +91,7 @@ public record BookState(
                 feats.add(new BookFeat(feat.id(), doneFeats.contains(feat.id())));
             }
         }
-        return new BookState(view.path(), pathChosen, steps, style, feats, hasNew, awakeningUnseen);
+        return new BookState(view.path(), pathChosen, steps, style, view.fightingStyle(), feats, hasNew, awakeningUnseen);
     }
 
     public boolean isSorcerer() {
