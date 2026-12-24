@@ -474,6 +474,37 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
+    /** While he brakes he can turn to somebody beside his way, and stops in front of him too. */
+    @GameTest(template = "empty")
+    public static void theSlideStopsAtWhomHeHasTurnedTo(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_slide_turn", FightingStyle.STEP_IN);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        patch.preTick();
+        SpecialMoves.start(patch, SpecialMove.SLIDE);
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE && (playing.getAnimation().get().isLinkAnimation() || playing.getPrevElapsedTime() < 0.45F); tick++) {
+            patch.preTick();
+            SpecialMoves.tick(patch);
+        }
+        float now = playing.getPrevElapsedTime();
+        // He has walked straight on and now looks to the side, where somebody stands a step and a half away.
+        player.setPos(FIELD.x, FIELD.y, FIELD.z + wayOf(patch, SorcerySpecials.SLIDE, now));
+        float yaw = 45.0F;
+        patch.setModelYRot(yaw, false);
+        float touches = SorcerySpecials.SLIDE.get().phases[0].preDelay;
+        float alone = wayOf(patch, SorcerySpecials.SLIDE, touches) - wayOf(patch, SorcerySpecials.SLIDE, now);
+        Mob zombie = put(helper, EntityType.ZOMBIE, 0.0);
+        Vec3 place = player.position().add(SpecialPaths.ahead(yaw).scale(1.5));
+        zombie.setPos(place.x, place.y, place.z);
+        float left = wayOf(patch, SorcerySpecials.SLIDE, touches) - wayOf(patch, SorcerySpecials.SLIDE, now);
+        zombie.discard();
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(now > 0.4F && alone > 1.0F, "at " + now + " s he still has " + alone + " blocks to go");
+        // The sole reaches 0.95 further than he goes.
+        helper.assertTrue(Math.abs(left - 0.55F) < 0.03F, "with somebody 1.5 blocks away he goes " + left + " more");
+        helper.succeed();
+    }
+
     /** The touch, then the kick at the same one and at nobody else. With nobody there only the slide plays. */
     @GameTest(template = "empty")
     public static void theSlideKicksWhomItTouched(GameTestHelper helper) {
