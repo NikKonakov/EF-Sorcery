@@ -35,7 +35,7 @@ import yesman.epicfight.world.damagesource.StunType;
  *       comes from the config at the moment of the hit, and what it does to the enemy is done by
  *       {@link SpecialMoves}, not by Epic Fight's stun.</li>
  *   <li>Its {@link Aim} says who is hit: whoever the limb touches, as in every attack, or for a
- *       slam whoever stands near the spot.</li>
+ *       blow on the ground whoever stands near the spot.</li>
  *   <li>It runs on a {@link PhaseClock}: wind-up, attack and endlag last as long as the config says, and the
  *       endlag depends on what the blow has come to. Attack speed changes none of that.</li>
  *   <li>Nothing else starts before the endlag is over: a dodge out of the middle of a dropkick would leave
@@ -156,7 +156,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     public EpicFightDamageSource getEpicFightDamageSource(LivingEntityPatch<?> patch, Entity target, Phase phase) {
         EpicFightDamageSource source = super.getEpicFightDamageSource(patch, target, phase)
             .attachDamageModifier(ValueModifier.multiplier(SpecialMoves.damageOfBlow()));
-        // The wave of a slam is a blow of its own, in the same phase.
+        // The splash of a blow on the ground is a blow of its own, in the same phase.
         SpecialHit hit = SpecialMoves.hitOfBlow().orElse(hitOf(phase));
         // The setting is a multiple of an ordinary punch, and that one has this impact.
         source.attachImpactModifier(ValueModifier.multiplier(SorceryAnimations.COMBO_IMPACT_MULTIPLIER * SorceryConfig.specialBlockDamage(hit)));

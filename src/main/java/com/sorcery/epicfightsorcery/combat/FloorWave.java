@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.combat;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,17 +40,30 @@ public final class FloorWave {
 
     /** It runs along the floor: nobody this much higher or lower feels it. */
     private static final double HEIGHT = 1.5;
+    /** Blocks above its middle from which a wave "sees" whom it can reach, so that a low step does not stop it. */
+    private static final double LOOKS_FROM = 1.0;
 
     /**
      * Everybody the wave touches, whoever it is, the nearest first: at most {@code radius} blocks from the
      * middle to the edge of the body, near the floor, and in the player's sight, so not behind a wall.
      */
     public static List<LivingEntity> touched(ServerPlayer player, Vec3 middle, double radius) {
+        return touched(player, middle, radius, player::hasLineOfSight);
+    }
+
+    /** The same for a wave that runs on without the player: a wall stops it, but it does not matter where he is by now. */
+    public static List<LivingEntity> touchedFromTheMiddle(ServerPlayer player, Vec3 middle, double radius) {
+        Vec3 from = middle.add(0.0, LOOKS_FROM, 0.0);
+        return touched(player, middle, radius, other -> player.level().clip(new ClipContext(from, other.getEyePosition(),
+            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS);
+    }
+
+    private static List<LivingEntity> touched(ServerPlayer player, Vec3 middle, double radius, Predicate<LivingEntity> reaches) {
         // Two blocks more on each side: the box is asked for the edge of a wide body, the rule for its middle.
         double box = (radius + 2.0) * 2.0;
         List<LivingEntity> near = player.level().getEntitiesOfClass(LivingEntity.class,
             AABB.ofSize(middle, box, HEIGHT * 2.0 + 2.0, box), other -> other != player && other.isAlive()
-                && distance(middle, other) <= radius && Math.abs(other.getY() - middle.y) <= HEIGHT && player.hasLineOfSight(other));
+                && distance(middle, other) <= radius && Math.abs(other.getY() - middle.y) <= HEIGHT && reaches.test(other));
         near.sort(Comparator.comparingDouble(other -> other.distanceToSqr(middle)));
         return near;
     }

@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.HashSet;
 import java.util.List;
@@ -66,7 +67,7 @@ final class GroundWave {
     }
 
     private static List<LivingEntity> enemiesWithin(ServerPlayer player, Vec3 middle, double reach) {
-        return FloorWave.touched(player, middle, reach).stream().filter(other -> FloorWave.isEnemyOf(player, other)).toList();
+        return FloorWave.touchedFromTheMiddle(player, middle, reach).stream().filter(other -> FloorWave.isEnemyOf(player, other)).toList();
     }
 
     boolean wouldMeetSomebody(ServerPlayer player) {
@@ -106,7 +107,7 @@ final class GroundWave {
     /** The parts are fixed now: whoever walks into the wave later gets only what is left. */
     private void leave(ServerPlayer player) {
         int others = (int) enemiesWithin(player, middle, reach).stream().filter(other -> other != main).count();
-        shareOfEach = SpecialRules.shareOfOthers(others, SorceryConfig.SPECIAL_CHARGED_OTHERS_SHARE.get().floatValue());
+        shareOfEach = SpecialRules.shareOfOthers(Math.max(1, others), SorceryConfig.SPECIAL_CHARGED_OTHERS_SHARE.get().floatValue());
         FloorWave.crack(player, middle, reach);
     }
 
@@ -121,9 +122,10 @@ final class GroundWave {
         }
         // Whoever lies already takes the damage and stays down.
         boolean lies = Stuns.isKnockedDown(other);
-        // However many it kills, one wave is one kill for the style ladder.
+        // However many it kills, one wave is one kill for the style ladder. One that counts for nothing does not use it up.
+        boolean counts = FeatGrants.mayEarn(player) && FeatGrants.counts(player, other);
         DivergentFist.Impact impact = DivergentFist.strikeInAWave(player, other, step, energy * share, !killed);
-        killed |= impact.killed();
+        killed |= impact.killed() && counts;
         if (impact.landed() && other.isAlive() && !lies) {
             SpecialMoves.push(other, SorceryConfig.SPECIAL_CHARGED_PUSH_BLOCKS.get().floatValue(), middle);
         }

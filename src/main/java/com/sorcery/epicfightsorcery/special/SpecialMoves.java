@@ -495,7 +495,8 @@ public final class SpecialMoves {
         if (cast.charged && cast.move == SpecialMove.GROUND_BLOW) {
             // He tears the wave out next, and whoever the blow has met is to wait for it.
             SpecialAnimation wave = SorcerySpecials.GROUND_WAVE.get();
-            return clip.clock(patch).secondsBetween(time, SorcerySpecials.GROUND_BLOW_ENDS) + wave.clock(patch).secondsUntil(wave.phases[0].contact);
+            return clip.clock(patch).secondsBetween(time, SorcerySpecials.GROUND_BLOW_ENDS) + wave.clock(patch).secondsUntil(wave.phases[0].contact)
+                + SorceryConfig.SPECIAL_CHARGED_WAVE_SECONDS.get().floatValue();
         }
         return clip.untilNextBlow(patch, time);
     }

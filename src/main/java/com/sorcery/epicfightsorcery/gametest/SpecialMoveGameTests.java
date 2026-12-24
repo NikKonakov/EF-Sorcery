@@ -476,6 +476,38 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
+    /** A wave that runs on by itself asks from its own middle: a wall beside the player is no matter, one before the enemy is. */
+    @GameTest(template = "empty")
+    public static void aWaveLooksFromItsOwnMiddle(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_wave_sight", FightingStyle.BRACED);
+        Mob zombie = put(helper, EntityType.ZOMBIE, 4.0);
+        Vec3 middle = player.position().add(0.0, 0.0, 2.5);
+        BlockPos wall = BlockPos.containing(player.position().add(0.0, 0.0, 1.5));
+        List<String> wrong = new ArrayList<>();
+        for (boolean atHisSide : new boolean[] {true, false}) {
+            BlockPos lower = atHisSide ? wall : wall.offset(0, 0, 1);
+            Vec3 from = atHisSide ? middle : player.position();
+            for (int side = -2; side <= 2; side++) {
+                for (int up = 0; up < 3; up++) {
+                    helper.getLevel().setBlockAndUpdate(lower.offset(side, up, 0), Blocks.STONE.defaultBlockState());
+                }
+            }
+            boolean touched = FloorWave.touchedFromTheMiddle(player, from, 5.0).contains(zombie);
+            if (touched != atHisSide) {
+                wrong.add("wall " + (atHisSide ? "beside the player" : "before the enemy") + ": touched " + touched);
+            }
+            for (int side = -2; side <= 2; side++) {
+                for (int up = 0; up < 3; up++) {
+                    helper.getLevel().setBlockAndUpdate(lower.offset(side, up, 0), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+        zombie.discard();
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
     /** While he brakes he can turn to somebody beside his way, and stops in front of him too. */
     @GameTest(template = "empty")
     public static void theSlideStopsAtWhomHeHasTurnedTo(GameTestHelper helper) {
@@ -612,7 +644,10 @@ public final class SpecialMoveGameTests {
         SorceryData data = SorceryPlayers.get(player);
         SpecialCharge.toggleForTest(player);
         List<String> wrong = new ArrayList<>();
-        for (boolean stopped : new boolean[] {false, true}) {
+        float leaves = SorcerySpecials.GROUND_WAVE.get().phases[0].contact;
+        // Never, before he has torn it out, and when it already runs by itself.
+        for (float stopsAt : new float[] {Float.POSITIVE_INFINITY, 0.1F, leaves + 0.06F}) {
+            boolean stopped = stopsAt < leaves;
             Mob near = put(helper, EntityType.ZOMBIE, 1.4);
             near.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
             near.setHealth(200.0F);
@@ -624,7 +659,7 @@ public final class SpecialMoveGameTests {
             play(patch, SpecialMove.GROUND_BLOW, time -> {
                 boolean tearing = plays(patch, SorcerySpecials.GROUND_WAVE);
                 waved[0] |= tearing;
-                if (stopped && tearing && time > 0.1) {
+                if (tearing && time > stopsAt) {
                     patch.playAnimationInstantly(Animations.BIPED_HIT_LONG);
                 }
                 if (far.getHealth() < health[0]) {
@@ -636,7 +671,7 @@ public final class SpecialMoveGameTests {
             near.discard();
             far.discard();
             if (!waved[0] || losses.size() != (stopped ? 0 : 1) || !stopped && !(push > 0.1)) {
-                wrong.add("stopped " + stopped + ": second movement " + waved[0] + ", the husk lost " + losses + ", push " + push);
+                wrong.add("stopped at " + stopsAt + ": second movement " + waved[0] + ", the husk lost " + losses + ", push " + push);
             }
         }
         // Nobody in reach: he does not tear anything out.

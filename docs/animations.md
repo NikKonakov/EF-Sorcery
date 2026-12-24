@@ -128,7 +128,7 @@ Four of them are second versions, `_follow` in the name: hips and chest now go i
 
 ### The special moves
 
-**Eighteen clips on one key, for four styles. Nobody has seen them in the game yet.**
+**Twenty-one clips on one key, for four styles. Nobody has seen them in the game yet.**
 
 Drawn in December 2026 and picked by the author from drawings. The numbers are in `registry/SorcerySpecials.java`; which move the key gives is in `special/SpecialRules.java`. Attack speed does not change them. The numbers below are seconds on the clip's own timeline; how long wind-up, attack and endlag really last is a setting, see [the phases](#the-phases-of-a-special-and-of-the-sprint-hit). All under `biped/skill/`.
 
