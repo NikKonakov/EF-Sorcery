@@ -437,7 +437,7 @@ public final class SpecialMoveGameTests {
             float before = zombie.getHealth();
             play(patch, SpecialMove.GUARD_CRASH, time -> {
                 if (plays(patch, SorcerySpecials.GUARD_CRASH)) {
-                    player.setPos(FIELD.x, FIELD.y, FIELD.z + wayOf(patch, SorcerySpecials.GUARD_CRASH, time));
+                    player.setPos(FIELD.x, FIELD.y, FIELD.z + wayOf(patch, SorcerySpecials.GUARD_CRASH, (float) time));
                 }
             });
             if (zombie.getHealth() >= before) {
