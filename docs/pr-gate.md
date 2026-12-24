@@ -5,10 +5,11 @@ As of: 2026-12-24
 1. [Start here](#1-start-here): the rule and the order
 2. [The five checks](#2-the-five-checks): what has to be shown
 3. [Systems to go through](#3-systems-to-go-through): for check 3
-4. [Verdict](#4-verdict): pass, back, or a question to the author
-5. [The report](#5-the-report): one page for each pull request
-6. [What the gate cannot prove](#6-what-the-gate-cannot-prove): left for the game
-7. [Sources](#7-sources): the author's words
+4. [Joined builds](#4-joined-builds): the standard check before he plays
+5. [Verdict](#5-verdict): pass, back, or a question to the author
+6. [The report](#6-the-report): one page for each pull request
+7. [What the gate cannot prove](#7-what-the-gate-cannot-prove): left for the game
+8. [Sources](#8-sources): the author's words
 
 Related: [AGENTS.md](../AGENTS.md) (rules of the code), [ci.md](ci.md) (the automatic checks)
 
@@ -20,7 +21,7 @@ Related: [AGENTS.md](../AGENTS.md) (rules of the code), [ci.md](ci.md) (the auto
 - [ ] Another agent, the gate, goes through the five checks on that exact commit and writes a report
 - [ ] A fault goes back to the agent that wrote it. The gate looks at the repaired commit again
 - [ ] On a pass the agent that wrote it marks the pull request ready, and the author is told
-- [ ] When several pull requests go into one test build, checks 1 and 3 run once more on the merged branch
+- [ ] When several pull requests go into one test build, the joined commit gets the standard check of [section 4](#4-joined-builds) before the author plays it
 
 A new commit after a pass needs a new look at what changed. A pass is not a merge: merging stays the author's word. With no second agent at hand the pull request stays a draft and says "Not gated".
 
@@ -69,7 +70,41 @@ A new commit after a pass needs a new look at what changed. A pass is not a merg
 
 What each pair should do is listed in the project files, `ef-sorcery/reviews/gate/expected-interactions.md`. A session that cannot read them takes it from the code and its tests.
 
-## 4. Verdict
+## 4. Joined builds
+
+**Every joined build gets check 1 and these three parts on the joined commit, before the author plays it.** Passes of the single pull requests do not replace them.
+
+| Part | What is checked | How |
+|---|---|---|
+| Animations | No joint twists, nobody floats, no strong jiggling | The clip check over **every clip in play in all four styles**, not only the changed ones. Then look, looped and from the player's camera, at each changed clip and at the stance, walk and run of each style |
+| Posture | Nobody slouches | The posture limit of the same clip check, and the same look at stance, walk and run |
+| Systems together | Each system notices when another one changes | Every "Must" row of the table named in section 3 that the build touches, and always the pass over a change of style below |
+
+The clip check is `clips/check.py` and `clips/look.py` in the project files, `ef-sorcery/reviews/gate/`.
+
+**The pass over a change of style.** Change the style in the middle of play, to each of the four, and follow the change into each of these:
+
+1. Hits, stance, walk and run
+2. The special, and its icon in the slot
+3. The bars: energy, Focus, step, number of punches
+4. The book: its title, the Style page and the guide to the moves
+5. What stays: energy, Focus and the step
+6. What was still running: a chase, a late hit, a held block
+7. The same after a death and after joining the world again
+
+A new command, key or screen that changes a state goes through the same pass.
+
+**What stops the build**
+
+| Fault | What happens |
+|---|---|
+| New in this build | It stops the build |
+| Named by the author before, and still there or back again | It stops the build |
+| Known before the build, and not named by him | It goes on a list in the report with its owner, and stops nothing |
+
+What the author accepted is no fault. It is written down with the date, and the limit stays as it is.
+
+## 5. Verdict
 
 **One serious fault sends the pull request back.**
 
@@ -83,7 +118,7 @@ What each pair should do is listed in the project files, `ef-sorcery/reviews/gat
 - After two rounds that did not solve it, the author is told what is stuck.
 - The gate repairs nothing itself, so that nobody checks his own work.
 
-## 5. The report
+## 6. The report
 
 **One page for each pull request, `pr-<number>.md`, in the project files under `ef-sorcery/reviews/gate/`. Nothing is posted on GitHub in the author's name.**
 
@@ -94,11 +129,12 @@ What each pair should do is listed in the project files, `ef-sorcery/reviews/gat
 5. What the author tries in the game, five steps at most
 6. What was run, what was only read, what was not checked
 
-## 6. What the gate cannot prove
+## 7. What the gate cannot prove
 
 **No agent plays the game.** How a move feels, whether an animation looks alive, balance, and what only shows on a real screen or beside other mods stay with the author. The report names them and never calls them checked.
 
-## 7. Sources
+## 8. Sources
 
 - The author, 2026-12-24: before he looks at a pull request, all of its functions work, its parts work together as intended, there are no obvious bugs, and the code follows the guides and the structure and can be reused. No full duplicates; what can be reused gets a fitting type of its own.
+- The author, 2026-12-24, on joined builds: check all joints, they must not twist, the character must not float or jiggle too much; check that he does not slouch; check that the systems work with each other, as the interface once did not change with the style.
 - The first two reports, on #65 and #66, gave the trap about clips and the question about lists written by hand.
