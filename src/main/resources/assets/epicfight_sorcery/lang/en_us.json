@@ -20,7 +20,7 @@
   "hud.epicfight_sorcery.focus": "Focus %s%%",
   "key.epicfight_sorcery.move_hud": "Arrange the interface",
   "ui.epicfight_sorcery.arrange.title": "Arrange the interface",
-  "ui.epicfight_sorcery.arrange.help": "Drag a part. Wheel: its size. %s: back.",
+  "ui.epicfight_sorcery.arrange.help": "Drag a part or this title. Wheel: size. %s: back.",
   "ui.epicfight_sorcery.arrange.percent": "%s%%",
   "ui.epicfight_sorcery.arrange.smaller": "Smaller",
   "ui.epicfight_sorcery.arrange.larger": "Larger",

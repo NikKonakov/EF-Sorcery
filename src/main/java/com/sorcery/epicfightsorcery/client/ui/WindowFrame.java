@@ -31,6 +31,8 @@ record WindowFrame(HudBox box, float scale, boolean minimized, List<WindowButton
 
     static final List<WindowButton> ALL_BUTTONS = List.of(WindowButton.values());
     static final List<WindowButton> WITHOUT_VIEW = List.of(WindowButton.MINIMIZE, WindowButton.HIDE);
+    /** On the bar that the arranging screen shows of a hidden window: only the button that brings it back. */
+    static final List<WindowButton> WHILE_HIDDEN = List.of(WindowButton.HIDE);
 
     /**
      * The size the bar is drawn at: about half of Minecraft's own letters where the "GUI
@@ -59,11 +61,6 @@ record WindowFrame(HudBox box, float scale, boolean minimized, List<WindowButton
         int narrowest = HudSpots.scaled(titleWidth + 2 * PAD + buttons * BAR, scale);
         // A minimized window keeps its width, so its buttons stay where they were.
         return new UiSize(Math.max(content.width(), narrowest), barHeight(scale) + (minimized ? 0 : content.height()));
-    }
-
-    /** What the arranging screen shows of it while it is hidden: the title bar with the button that brings it back. */
-    WindowFrame whileHidden() {
-        return new WindowFrame(this.bar(), this.scale, true, List.of(WindowButton.HIDE));
     }
 
     /** The title bar, which is the handle of the window. */

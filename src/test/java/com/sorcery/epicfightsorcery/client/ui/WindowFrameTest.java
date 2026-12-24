@@ -67,8 +67,7 @@ class WindowFrameTest {
     void theButtonThatBringsAHiddenWindowBackIsWhereTheOneToHideItWas() {
         for (boolean minimized : new boolean[] {false, true}) {
             WindowFrame window = frame(4, new UiSize(163, 40), minimized);
-            WindowFrame hidden = window.whileHidden();
-            assertEquals(window.bar(), hidden.box());
+            WindowFrame hidden = new WindowFrame(window.bar(), window.scale(), true, WindowFrame.WHILE_HIDDEN);
             assertEquals(WindowButton.HIDE, hidden.buttonAt(middle(window, window.buttons().size() - 1), hidden.box().y() + 1.0));
             assertNull(hidden.buttonAt(middle(window, 0), hidden.box().y() + 1.0), "the other buttons are gone");
         }

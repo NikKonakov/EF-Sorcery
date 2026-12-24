@@ -94,6 +94,8 @@ public final class ArrangeScreen extends Screen {
     private int firstRow;
     /** How the list stands now: as the player left it, or where it stepped aside to by itself. */
     private ListPlace listPlace = playersListPlace;
+    /** The player opened the list, or moved the open one, while this screen is open: then it may lie on the title bars. */
+    private boolean openedByPlayer;
     private int resetTicksLeft;
     /** Counts down after a button changed what is under the mouse; until 0 the screen takes no clicks. */
     private int calmTicksLeft;
@@ -141,8 +143,6 @@ public final class ArrangeScreen extends Screen {
         this.done = this.addRenderableWidget(UiButton.text(DONE_WIDTH, () -> Component.translatable("gui.done"), () -> true, this::onClose));
         this.placeButtons();
         this.comeBack();
-        // The way to a window's buttons is free when the screen opens. Later the player may open the list over them.
-        this.stepAside(this.titleBars());
         this.calmTicksLeft = 0;
     }
 
@@ -162,10 +162,7 @@ public final class ArrangeScreen extends Screen {
             () -> HudPositions.isHidden(id) ? UiIcon.HIDDEN : UiIcon.SHOWN,
             () -> Component.translatable(HudPositions.isHidden(id)
                 ? "ui.epicfight_sorcery.arrange.show" : "ui.epicfight_sorcery.arrange.hide"),
-            () -> true, () -> {
-                HudPositions.setHidden(id, !HudPositions.isHidden(id));
-                HudPositions.save();
-            }));
+            () -> true, () -> element.press(WindowButton.HIDE, this.screen())));
         // The same buttons as on the window's own title bar.
         UiButton minimize = element.isWindow() ? this.windowButton(WindowButton.MINIMIZE, element) : null;
         UiButton view = element.hasShortView() ? this.windowButton(WindowButton.VIEW, element) : null;
@@ -241,6 +238,7 @@ public final class ArrangeScreen extends Screen {
         // The player's own word: the list opens where it was before it stepped aside.
         playersListPlace = new ListPlace(nowFolded, playersListPlace.x(), playersListPlace.y());
         this.listPlace = playersListPlace;
+        this.openedByPlayer = !nowFolded;
         this.calm(null);
     }
 
@@ -344,25 +342,31 @@ public final class ArrangeScreen extends Screen {
     }
 
     /**
-     * The element a press at this point takes hold of, or null. The picked one comes first; then
-     * what is shown before what is hidden, and the smallest, so a small element that lies on a
-     * large one can always be reached. Of two windows only the one on top counts.
+     * The element a press at this point takes hold of, or null. The picked one comes first, then
+     * a title bar, which is the handle of its window. Otherwise it is what is shown before what is
+     * hidden, and the smallest, so a small element that lies on a large one can always be reached.
+     * Of two windows only the one on top counts.
      */
     private UiElement elementAt(double mouseX, double mouseY) {
+        UiElement named = this.lookNamedAt(mouseX, mouseY);
+        if (named != null) {
+            return named;
+        }
         UiElement window = this.windows.at(mouseX, mouseY, this.screen());
+        boolean onTitle = window != null && window.window(this.screen()).bar().contains(mouseX, mouseY);
         UiElement best = null;
         int bestArea = Integer.MAX_VALUE;
         boolean bestHidden = false;
         for (Row row : this.rows) {
             UiElement element = row.element();
-            HudBox box = this.seenBox(element);
+            HudBox box = element.hasPlace() ? element.box(this.screen()) : null;
             if (box == null || !box.contains(mouseX, mouseY)) {
                 continue;
             }
             if (element.id().equals(this.picked)) {
                 return element;
             }
-            if (element.isWindow() && element != window) {
+            if (onTitle || element.isWindow() && element != window) {
                 continue;
             }
             boolean hidden = !element.isWindow() && HudPositions.isHidden(element.id());
@@ -373,16 +377,18 @@ public final class ArrangeScreen extends Screen {
                 bestHidden = hidden;
             }
         }
-        return best;
+        return onTitle ? window : best;
     }
 
-    /** What the player sees of an element, or null when it has no place or nothing to draw: of a hidden window only its title bar. */
-    private HudBox seenBox(UiElement element) {
-        if (element.isWindow()) {
-            WindowFrame window = element.window(this.screen());
-            return window == null ? null : window.box();
+    /** The element whose arrows and name are at this point, or null. They lie over the windows. */
+    private UiElement lookNamedAt(double mouseX, double mouseY) {
+        for (Row row : this.rows) {
+            LookStrip strip = this.lookStrip(row.element());
+            if (strip != null && strip.box().contains(mouseX, mouseY)) {
+                return row.element();
+            }
         }
-        return element.hasPlace() ? element.box(this.screen()) : null;
+        return null;
     }
 
     /** The element the mouse points at, in the list or on the screen, or null. */
@@ -394,16 +400,10 @@ public final class ArrangeScreen extends Screen {
         return this.elementAt(mouseX, mouseY);
     }
 
-    /** The button of a window the player sees at this point, or null: the list and the arrows of a look lie over the windows. */
+    /** The button of a window the player sees at this point, or null: the list and the names of the looks lie over the windows. */
     private WindowButton windowButtonAt(UiElement window, double mouseX, double mouseY) {
-        if (window == null || this.layout.contains(mouseX, mouseY)) {
+        if (window == null || this.layout.contains(mouseX, mouseY) || this.lookNamedAt(mouseX, mouseY) != null) {
             return null;
-        }
-        for (Row row : this.rows) {
-            LookStrip strip = this.lookStrip(row.element());
-            if (strip != null && strip.arrows().contains(mouseX, mouseY)) {
-                return null;
-            }
         }
         return window.window(this.screen()).buttonAt(mouseX, mouseY);
     }
@@ -461,7 +461,7 @@ public final class ArrangeScreen extends Screen {
     private void drawFrames(GuiGraphics graphics, UiElement active, boolean fromTheList) {
         for (Row row : this.rows) {
             UiElement element = row.element();
-            HudBox box = this.seenBox(element);
+            HudBox box = element.hasPlace() ? element.box(this.screen()) : null;
             if (box != null && element != active && !element.isWindow()) {
                 UiTheme.frame(graphics, box, HudPositions.isHidden(element.id()) ? UiTheme.Frame.HIDDEN : UiTheme.Frame.PLAIN);
             }
@@ -471,7 +471,7 @@ public final class ArrangeScreen extends Screen {
             this.drawLookNames(graphics, row.element(), row.element() == active);
         }
         // The active one last, so its frame and its name lie over the others.
-        HudBox box = active == null ? null : this.seenBox(active);
+        HudBox box = active == null || !active.hasPlace() ? null : active.box(this.screen());
         if (box == null || active.isWindow() && !fromTheList) {
             return;
         }
@@ -650,7 +650,9 @@ public final class ArrangeScreen extends Screen {
         this.placeButtons();
         // What is kept is a place on the screen, so the list follows at once when the mouse comes back.
         this.listPlace = new ListPlace(this.listPlace.folded(), this.layout.x(), this.layout.y());
-        playersListPlace = this.listPlace;
+        // A list that folded up by itself does not count as folded by the player.
+        playersListPlace = new ListPlace(playersListPlace.folded(), this.layout.x(), this.layout.y());
+        this.openedByPlayer = !this.listPlace.folded();
         return true;
     }
 
@@ -690,7 +692,8 @@ public final class ArrangeScreen extends Screen {
 
     /**
      * Puts the list back where the player had it, if it stepped aside, and has it step aside
-     * again only if the arrows of a look still need it: they are the only way to another look.
+     * again only if something still needs it: the arrows of a look, which are the only way to
+     * another look, and the title bars of the windows unless the player opened the list over them.
      */
     private void comeBack() {
         int oldY = this.layout.y();
@@ -698,6 +701,9 @@ public final class ArrangeScreen extends Screen {
         this.listPlace = playersListPlace;
         this.placeButtons();
         this.stepAside(this.looksAndArrows());
+        if (!this.openedByPlayer) {
+            this.stepAside(this.titleBars());
+        }
         if (this.layout.y() != oldY || this.listPlace.folded() != wasFolded) {
             this.calm(null);
         }

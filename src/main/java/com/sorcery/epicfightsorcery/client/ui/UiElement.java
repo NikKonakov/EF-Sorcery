@@ -100,9 +100,12 @@ public final class UiElement {
         return this.made.window;
     }
 
-    /** True while only its title bar is seen. */
-    boolean isMinimized() {
-        return this.made.window && HudPositions.isMinimized(this.id());
+    /**
+     * True for a window of which only the title bar is there: a minimized one, and on the
+     * arranging screen a hidden one, so that it can be brought back at its place.
+     */
+    private boolean isOnlyTitleBar() {
+        return this.made.window && (HudPositions.isMinimized(this.id()) || HudPositions.isHidden(this.id()));
     }
 
     public boolean isTestPart() {
@@ -159,17 +162,11 @@ public final class UiElement {
         return this.made.shortView ? WindowFrame.ALL_BUTTONS : WindowFrame.WITHOUT_VIEW;
     }
 
-    /**
-     * Its window on this screen, or null when it has none or has nothing to draw. Of a hidden one
-     * it is the title bar that the arranging screen shows, so that it can be brought back there.
-     */
+    /** Its window on this screen, or null when it has none or has nothing to draw. */
     WindowFrame window(UiSize screen) {
         HudBox box = this.made.window ? this.box(screen) : null;
-        if (box == null) {
-            return null;
-        }
-        WindowFrame window = new WindowFrame(box, barScale(), this.isMinimized(), this.windowButtons());
-        return HudPositions.isHidden(this.id()) ? window.whileHidden() : window;
+        return box == null ? null : new WindowFrame(box, barScale(), this.isOnlyTitleBar(),
+            HudPositions.isHidden(this.id()) ? WindowFrame.WHILE_HIDDEN : this.windowButtons());
     }
 
     /** What a place the player gives it is saved under. Each look has its own. */
@@ -234,7 +231,7 @@ public final class UiElement {
         UiSize drawn = fit.drawn();
         if (this.made.window) {
             drawn = WindowFrame.outer(drawn, barScale(), Minecraft.getInstance().font.width(this.name()),
-                this.windowButtons().size(), this.isMinimized());
+                this.windowButtons().size(), this.isOnlyTitleBar());
         }
         UiPlace.Corner usual = this.usualPlace(look).on(screen, drawn);
         // The player's place wins over the usual one, and neither is ever off the screen.
