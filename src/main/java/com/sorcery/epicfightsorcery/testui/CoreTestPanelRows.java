@@ -1,5 +1,10 @@
 package com.sorcery.epicfightsorcery.testui;
 
+import static com.sorcery.epicfightsorcery.testui.TestPanel.percent;
+import static com.sorcery.epicfightsorcery.text.NumberText.inSeconds;
+import static com.sorcery.epicfightsorcery.text.NumberText.oneDecimal;
+import static com.sorcery.epicfightsorcery.text.NumberText.twoDecimals;
+
 import com.sorcery.epicfightsorcery.awakening.Reinforcement;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.ce.CeModel;
@@ -13,7 +18,6 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
@@ -95,7 +99,7 @@ final class CoreTestPanelRows {
             inCombat = "yes, " + opponents + (opponents == 1 ? " mob" : " mobs");
         } else if (CombatTracker.isInCombat(player)) {
             // No open fight: a mob they were fighting just died, or one that is after them is still near.
-            inCombat = "yes, " + oneDecimal(CombatTracker.lingerTicksLeft(player) / 20.0F) + " s left";
+            inCombat = "yes, " + oneDecimal(inSeconds(CombatTracker.lingerTicksLeft(player))) + " s left";
         }
         panel.section("Cursed energy")
             .fightRow("CE", oneDecimal(data.getCursedEnergy()) + " / " + oneDecimal(SorceryConfig.CE_CAPACITY.get().floatValue()))
@@ -196,29 +200,16 @@ final class CoreTestPanelRows {
             .row("Flow", percent(data.getFlow()))
             .row("Spark", percent(data.getSpark()))
             .row("Zone", data.isInZone()
-                ? oneDecimal(data.getZoneTicksLeft() / 20.0F) + " s left, chains " + data.getZoneChains()
+                ? oneDecimal(inSeconds(data.getZoneTicksLeft())) + " s left, chains " + data.getZoneChains()
                 : "not active")
             .row("Combat minutes", minutes.isEmpty() ? "none yet" : String.join(", ", minutes));
     }
 
     private static String secondsAgo(long now, long then) {
-        return oneDecimal(Math.max(0L, now - then) / 20.0F) + " s ago";
+        return oneDecimal(inSeconds(Math.max(0L, now - then))) + " s ago";
     }
 
     private static String yesNo(boolean value) {
         return value ? "yes" : "no";
-    }
-
-    private static String oneDecimal(float value) {
-        // Locale.ROOT keeps the decimal point a point on every computer.
-        return String.format(Locale.ROOT, "%.1f", value);
-    }
-
-    private static String twoDecimals(float value) {
-        return String.format(Locale.ROOT, "%.2f", value);
-    }
-
-    private static String percent(float share) {
-        return TestPanel.percent(share);
     }
 }

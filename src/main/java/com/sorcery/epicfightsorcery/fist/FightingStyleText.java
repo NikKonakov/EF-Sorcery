@@ -1,7 +1,9 @@
 package com.sorcery.epicfightsorcery.fist;
 
+import static com.sorcery.epicfightsorcery.text.NumberText.oneDecimal;
+import static com.sorcery.epicfightsorcery.text.NumberText.twoDecimals;
+
 import com.sorcery.epicfightsorcery.data.FightingStyle;
-import java.util.Locale;
 
 /**
  * The sentences {@code /sorcery melee} and {@code /sorcery stats} print about a fighting
@@ -82,14 +84,5 @@ public final class FightingStyleText {
             }
         }
         return line.append('.').toString();
-    }
-
-    private static String oneDecimal(float value) {
-        return String.format(Locale.ROOT, "%.1f", value);
-    }
-
-    private static String twoDecimals(float value) {
-        // Locale.ROOT keeps the decimal point a point on every computer.
-        return String.format(Locale.ROOT, "%.2f", value);
     }
 }

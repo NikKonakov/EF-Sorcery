@@ -1,5 +1,9 @@
 package com.sorcery.epicfightsorcery.ce;
 
+import static com.sorcery.epicfightsorcery.text.NumberText.oneDecimal;
+import static com.sorcery.epicfightsorcery.text.NumberText.percent;
+import static com.sorcery.epicfightsorcery.text.NumberText.twoDecimals;
+
 import com.sorcery.epicfightsorcery.awakening.Reinforcement;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -8,7 +12,6 @@ import com.sorcery.epicfightsorcery.fightlog.AttackClip;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
@@ -182,18 +185,5 @@ public final class HitReport {
             case WEAPON -> "weapon";
             case UNBREAKABLE_WEAPON -> "unbreakable weapon";
         };
-    }
-
-    private static String oneDecimal(float value) {
-        // Locale.ROOT keeps the decimal point a point on every computer.
-        return String.format(Locale.ROOT, "%.1f", value);
-    }
-
-    private static String twoDecimals(float value) {
-        return String.format(Locale.ROOT, "%.2f", value);
-    }
-
-    private static int percent(float fraction) {
-        return Math.round(Math.max(0.0F, Math.min(1.0F, fraction)) * 100.0F);
     }
 }

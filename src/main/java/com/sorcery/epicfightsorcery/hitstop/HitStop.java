@@ -1,5 +1,7 @@
 package com.sorcery.epicfightsorcery.hitstop;
 
+import static com.sorcery.epicfightsorcery.text.NumberText.twoDecimals;
+
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -12,7 +14,6 @@ import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
@@ -235,10 +236,5 @@ public final class HitStop {
 
     private static String scale(HitStopRules.Tuning tuning, HitKind kind) {
         return twoDecimals(tuning.seconds().getOrDefault(kind, 0.0F)) + " s";
-    }
-
-    private static String twoDecimals(float value) {
-        // Locale.ROOT keeps the decimal point a point on every computer.
-        return String.format(Locale.ROOT, "%.2f", value);
     }
 }

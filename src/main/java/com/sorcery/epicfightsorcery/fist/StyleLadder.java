@@ -1,5 +1,7 @@
 package com.sorcery.epicfightsorcery.fist;
 
+import static com.sorcery.epicfightsorcery.text.NumberText.oneDecimal;
+
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
@@ -20,7 +22,6 @@ import com.sorcery.epicfightsorcery.registry.SorceryTags;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
-import java.util.Locale;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -350,10 +351,5 @@ public final class StyleLadder {
             case RHYTHM -> "clean kills of a Cursed mob";
             case MASTERY -> "";
         };
-    }
-
-    private static String oneDecimal(float value) {
-        // Locale.ROOT keeps the decimal point a point on every computer.
-        return String.format(Locale.ROOT, "%.1f", value);
     }
 }
