@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.client.ui.ArrangeScreen;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import java.lang.ref.WeakReference;
 import net.minecraft.Util;
@@ -29,9 +30,12 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * @param chargePrice the cursed energy that charges an empty Focus to full; 0 while the config is not there yet
  * @param awake    the player is in Epic Fight's battle mode, or is arranging the interface: a look that
  *                 rests outside a fight shows itself now
+ * @param step     the step of the style ladder the player is on, also with a weapon in hand, which does not use it
+ * @param stepNews 1 when the step changed just now, falling to 0 within a moment
  */
 public record EnergyStatus(float energy, float capacity, float reserve, float focus, FocusBlows blows,
-                           EnergyMotion.Now motion, long millis, boolean calm, float chargePrice, boolean awake) {
+                           EnergyMotion.Now motion, long millis, boolean calm, float chargePrice, boolean awake,
+                           StyleStep step, float stepNews) {
 
     private static final EnergyMotion MOTION = new EnergyMotion();
     /** Whose Focus {@link #MOTION} has seen. After a respawn or in another world it is a new object. */
@@ -60,7 +64,9 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
             millis,
             minecraft.options.hideLightningFlash().get(),
             configReady ? SorceryConfig.FOCUS_CE_COST_FULL.get().floatValue() : 0.0F,
-            minecraft.screen instanceof ArrangeScreen || inBattleMode(player));
+            minecraft.screen instanceof ArrangeScreen || inBattleMode(player),
+            view.styleStep(),
+            MOTION.stepNews(view.styleStep(), millis));
     }
 
     private static boolean inBattleMode(LocalPlayer player) {

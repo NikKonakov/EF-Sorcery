@@ -1,5 +1,8 @@
 package com.sorcery.epicfightsorcery.command;
 
+import static com.sorcery.epicfightsorcery.text.NumberText.inSeconds;
+import static com.sorcery.epicfightsorcery.text.NumberText.oneDecimal;
+
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -32,9 +35,9 @@ import com.sorcery.epicfightsorcery.hint.LastWords;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import com.sorcery.epicfightsorcery.testui.TestUi;
+import com.sorcery.epicfightsorcery.text.NumberText;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.commands.CommandSourceStack;
@@ -347,7 +350,7 @@ public final class SorceryCommand {
             + " (focus.holdSeconds = " + oneDecimal(SorceryConfig.FOCUS_HOLD_SECONDS.get().floatValue()) + ")");
         lines.add("Hidden meters: Flow " + percent(data.getFlow()) + ", Spark " + percent(data.getSpark()));
         lines.add(data.isInZone()
-            ? "Zone: " + oneDecimal(data.getZoneTicksLeft() / 20.0F) + " s left, chains " + data.getZoneChains()
+            ? "Zone: " + oneDecimal(inSeconds(data.getZoneTicksLeft())) + " s left, chains " + data.getZoneChains()
             : "Zone: not active");
 
         tell(context, String.join("\n", lines));
@@ -616,7 +619,7 @@ public final class SorceryCommand {
             + " health. It never moves or attacks. Your hit on it starts a real fight with it, so hits and kills on it count "
             + "for the steps of the style ladder"
             + (kind == TrainingDummy.Kind.CURSED ? ", also the clean kill of a Cursed mob that Mastery asks for" : "")
-            + "; not in creative mode. " + oneDecimal(TrainingDummy.RESPAWN_TICKS / 20.0F) + " seconds after it dies a new one stands at the same place. "
+            + "; not in creative mode. " + oneDecimal(inSeconds(TrainingDummy.RESPAWN_TICKS)) + " seconds after it dies a new one stands at the same place. "
             + "Remove it with /sorcery debug dummy remove.");
         return 1;
     }
@@ -686,12 +689,7 @@ public final class SorceryCommand {
         return player.getGameProfile().getName();
     }
 
-    /** Locale.ROOT keeps the decimal point a point on every computer. */
-    private static String oneDecimal(float value) {
-        return String.format(Locale.ROOT, "%.1f", value);
-    }
-
     private static String percent(float fraction) {
-        return Math.round(fraction * 100.0F) + "%";
+        return NumberText.percent(fraction) + "%";
     }
 }

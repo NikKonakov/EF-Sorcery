@@ -1,6 +1,5 @@
 package com.sorcery.epicfightsorcery.gametest;
 
-import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.awakening.Reinforcement;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
@@ -10,6 +9,7 @@ import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.ce.StanceWindup;
 import com.sorcery.epicfightsorcery.ce.WeaponTuning;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -27,6 +28,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -35,14 +37,20 @@ import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Silverfish;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.Unbreakable;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.api.utils.math.ValueModifier;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.damagesource.EpicFightDamageSource;
+import yesman.epicfight.world.damagesource.EpicFightDamageSources;
 
 /**
  * GameTests of roadmap milestone M2, "Fight rules and Cursed Energy". They run inside the real
@@ -58,19 +66,6 @@ import yesman.epicfight.api.utils.math.ValueModifier;
 public final class FightRulesGameTests {
 
     private FightRulesGameTests() {
-    }
-
-    /**
-     * A stand-in player for a test. NeoForge's "fake player" is a real server-side player object
-     * with no client behind it: packets sent to it go nowhere. Each test asks for its own name,
-     * and resets the Sorcery data first, because NeoForge keeps a fake player between tests.
-     */
-    private static ServerPlayer testPlayer(GameTestHelper helper, String name) {
-        // nameUUIDFromBytes gives the same id for the same name every time.
-        ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
-            new GameProfile(UUID.nameUUIDFromBytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8)), name));
-        SorceryPlayers.get(player).reset();
-        return player;
     }
 
     /**
@@ -141,7 +136,7 @@ public final class FightRulesGameTests {
      */
     @GameTest(template = "empty")
     public static void aFeatIsGrantedOnceAndOpensItsStep(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-feat-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-feat-test");
         SorceryData data = SorceryPlayers.get(player);
 
         helper.assertTrue(!FeatGrants.mayEarn(player), "a Human may earn feats");
@@ -176,7 +171,7 @@ public final class FightRulesGameTests {
      */
     @GameTest(template = "empty")
     public static void aSorcererGainsCursedEnergyFromRealFights(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-ce-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-ce-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning tuning = SorceryConfig.ceTuning();
         BlockPos middle = new BlockPos(1, 1, 1);
@@ -237,6 +232,39 @@ public final class FightRulesGameTests {
     }
 
     /**
+     * Roadmap question 32: an arrow or another projectile gives nothing. The hits are real ones
+     * with Epic Fight's own damage class, as its battle mode deals them, so this fails when the
+     * rule listens to Epic Fight's hooks without asking {@link MeleeHits}. A punch still gives.
+     */
+    @GameTest(template = "empty")
+    public static void onlyABlowGivesCursedEnergy(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-arrow-ce-test");
+        SorceryData data = SorceryPlayers.get(player);
+        data.awaken();
+        Arrow arrow = new Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), null);
+        ThrownTrident trident = new ThrownTrident(helper.getLevel(), player, new ItemStack(Items.TRIDENT));
+
+        for (DamageSource shot : List.of(player.damageSources().arrow(arrow, player), player.damageSources().trident(trident, player))) {
+            helper.assertTrue(energyFromHit(helper, data, shot) == 0.0F, shot.type().msgId() + " gave cursed energy");
+        }
+        helper.assertTrue(energyFromHit(helper, data, player.damageSources().playerAttack(player)) > 0.0F, "a punch gave no cursed energy");
+
+        data.reset();
+        helper.succeed();
+    }
+
+    /** Deals 4 damage of battle mode to a fresh zombie and returns the cursed energy the player got for it. */
+    private static float energyFromHit(GameTestHelper helper, SorceryData data, DamageSource source) {
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        float health = zombie.getHealth();
+        data.setCursedEnergy(10.0F);
+        zombie.hurt(EpicFightDamageSources.fromVanillaDamageSource(source), 4.0F);
+        helper.assertTrue(zombie.getHealth() < health, source.type().msgId() + " took no health in the test");
+        zombie.discard();
+        return data.getCursedEnergy() - 10.0F;
+    }
+
+    /**
      * The Focus in a running server (step 2.6): holding the Charge key fills it from the
      * cursed energy pool, a Human cannot charge, a Focus left alone leaks, a fist hit that
      * fires no technique keeps it (plan decision 1.12), and one weapon hit spends all of it for
@@ -248,7 +276,7 @@ public final class FightRulesGameTests {
      */
     @GameTest(template = "empty")
     public static void theFocusChargesLeaksAndIsSpentOnOneHit(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-focus-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-focus-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning tuning = SorceryConfig.ceTuning();
         helper.assertTrue(tuning.chargedHitDamage() == SorceryConfig.FOCUS_CHARGED_HIT_DAMAGE.get().floatValue(),
@@ -333,7 +361,7 @@ public final class FightRulesGameTests {
      */
     @GameTest(template = "empty")
     public static void aChargedWeaponHitIsWeakerAndCostsMoreThanAFist(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-weapon-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-weapon-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning tuning = SorceryConfig.ceTuning();
         WeaponTuning weapon = SorceryConfig.weaponTuning();
@@ -428,7 +456,7 @@ public final class FightRulesGameTests {
      */
     @GameTest(template = "empty")
     public static void theBattleModeStanceSlowsThenChargesTheFocus(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-stance-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-stance-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning tuning = SorceryConfig.ceTuning();
         float level = SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get().floatValue();
@@ -508,7 +536,7 @@ public final class FightRulesGameTests {
      */
     @GameTest(template = "empty")
     public static void aMobThatIsAfterThePlayerIsAThreat(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-threat-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-threat-test");
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
         player.setPos(zombie.getX(), zombie.getY(), zombie.getZ());
 
@@ -546,7 +574,7 @@ public final class FightRulesGameTests {
      */
     @GameTest(template = "empty")
     public static void aSorcerersBareFistHitsHarderThanAHumans(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-fist-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-fist-test");
         SorceryData data = SorceryPlayers.get(player);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
@@ -581,7 +609,7 @@ public final class FightRulesGameTests {
      */
     @GameTest(template = "empty")
     public static void theClientIsToldWhenAFightStartsAndEnds(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-combat-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-combat-test");
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
         player.setData(SorceryAttachments.COMBAT_STATE_SENT, false);
 
@@ -596,6 +624,39 @@ public final class FightRulesGameTests {
         helper.assertTrue(CombatTracker.tellClient(player), "the end of a fight was not sent to the client");
         helper.assertTrue(!CombatTracker.tellClient(player), "the same answer was sent twice");
 
+        helper.succeed();
+    }
+
+    /**
+     * Every rule about a player's hit asks {@link MeleeHits} whose blow it was. A punch is the
+     * player's own on both ways a hit can come; his arrow, his thorns and the blow of a mob are not.
+     */
+    @GameTest(template = "empty")
+    public static void onlyWhatThePlayerTouchedIsHisBlow(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-blow-test");
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        Arrow arrow = helper.spawn(EntityType.ARROW, new BlockPos(1, 2, 1));
+        DamageSource punch = player.damageSources().playerAttack(player);
+        DamageSource shot = player.damageSources().arrow(arrow, player);
+
+        helper.assertTrue(MeleeHits.isBlowOf(punch, player), "a punch is not the player's blow");
+        helper.assertTrue(MeleeHits.vanillaAttacker(punch) == player, "nobody is behind a vanilla punch");
+        for (DamageSource other : List.of(shot, player.damageSources().thorns(player), player.damageSources().mobAttack(zombie))) {
+            helper.assertTrue(!MeleeHits.isBlowOf(other, player), other.type().msgId() + " counts as the player's blow");
+            helper.assertTrue(MeleeHits.vanillaAttacker(other) == null, other.type().msgId() + " has a player behind it");
+        }
+
+        // The other way: Epic Fight's hooks, with Epic Fight's own damage class.
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        EpicFightDamageSource battlePunch = EpicFightDamageSources.fromVanillaDamageSource(punch);
+        helper.assertTrue(MeleeHits.vanillaAttacker(battlePunch) == null, "a hit of battle mode would be counted twice");
+        helper.assertTrue(MeleeHits.epicFightAttacker(new DealDamageEvent.Post(patch, zombie, battlePunch, 1.0F)) == player,
+            "nobody is behind a punch of battle mode");
+        helper.assertTrue(MeleeHits.epicFightAttacker(new DealDamageEvent.Post(
+            patch, zombie, EpicFightDamageSources.fromVanillaDamageSource(shot), 1.0F)) == null, "an arrow counts as a blow of battle mode");
+
+        arrow.discard();
+        zombie.discard();
         helper.succeed();
     }
 }

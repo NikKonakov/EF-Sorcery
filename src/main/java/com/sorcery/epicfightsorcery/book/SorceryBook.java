@@ -1,6 +1,5 @@
 package com.sorcery.epicfightsorcery.book;
 
-import com.sorcery.epicfightsorcery.book.network.BookNetwork;
 import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.book.network.ChoosePathPayload;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
@@ -9,8 +8,8 @@ import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * The server side of the Sorcery book: it answers the book's two packets.
@@ -26,16 +25,20 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public final class SorceryBook {
 
     /** Called once from the mod constructor. */
-    public static void init(IEventBus modEventBus) {
-        // Mod bus: events about setting the mod up.
-        modEventBus.addListener(BookNetwork::register);
+    public static void init() {
         // The "!" flag has its row in the panel's group "Player".
         TestPanelSources.register((player, panel) -> panel.section("Book")
                 .row("Awakening not shown yet", SorceryPlayers.get(player).isAwakeningUnseen() ? "yes" : "no"));
     }
 
+    /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
+    public static void registerPayloads(PayloadRegistrar registrar) {
+        registrar.playToServer(ChoosePathPayload.TYPE, ChoosePathPayload.STREAM_CODEC, SorceryBook::onChoosePath);
+        registrar.playToServer(BookOpenedPayload.TYPE, BookOpenedPayload.STREAM_CODEC, SorceryBook::onBookOpened);
+    }
+
     /** A client asked to take a path. The client's word is never trusted: check, then store. */
-    public static void onChoosePath(ChoosePathPayload payload, IPayloadContext context) {
+    private static void onChoosePath(ChoosePathPayload payload, IPayloadContext context) {
         if (!(context.player() instanceof ServerPlayer player)) {
             return;
         }
@@ -58,7 +61,7 @@ public final class SorceryBook {
     }
 
     /** A client opened the book: whatever was new has now been seen, which hides the "!" icon. */
-    public static void onBookOpened(BookOpenedPayload payload, IPayloadContext context) {
+    private static void onBookOpened(BookOpenedPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
             SorceryPlayers.get(player).markBookSeen();
         }

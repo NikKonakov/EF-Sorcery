@@ -1,9 +1,13 @@
 package com.sorcery.epicfightsorcery.hitstop;
 
+import static com.sorcery.epicfightsorcery.text.NumberText.twoDecimals;
+
+import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
@@ -11,7 +15,6 @@ import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
@@ -19,10 +22,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.types.AttackAnimation;
@@ -51,9 +53,6 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
 public final class HitStop {
     private HitStop() {}
 
-    /** A set of packets of its own, so its version can change without touching the others. */
-    private static final String PROTOCOL_VERSION = "1";
-
     /** What a client does with a hold. Set by the client-only code; on a dedicated server nobody sets it. */
     private static volatile Consumer<HitStopPayload> clientSide = payload -> {};
 
@@ -69,18 +68,17 @@ public final class HitStop {
      */
     public record LastHitStop(HitKind kind, boolean charged, boolean attackerHeld, float seconds, long gameTime) {}
 
-    /** Called once from the mod constructor with the mod's event bus. */
-    public static void init(IEventBus modEventBus) {
-        modEventBus.addListener(HitStop::registerPayloads);
+    /** Called once from the mod constructor. */
+    public static void init() {
         // The other direction: a mob's blow reached a player. A player's own hits come in through playerHitLanded.
         EpicFightEventHooks.Entity.TAKE_DAMAGE_POST.registerEvent(HitStop::afterDamageTaken);
         // The hit-stop's own group on the test panel. The panel only reads; nothing here depends on it.
         TestPanelSources.register(HitStop::panelRows);
     }
 
-    private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        // playToClient: this packet only ever travels from the server to a client.
-        event.registrar(PROTOCOL_VERSION).playToClient(HitStopPayload.TYPE, HitStopPayload.STREAM_CODEC, HitStop::onPayload);
+    /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
+    public static void registerPayloads(PayloadRegistrar registrar) {
+        registrar.playToClient(HitStopPayload.TYPE, HitStopPayload.STREAM_CODEC, HitStop::onPayload);
     }
 
     /** Runs on the client. It names no client-only class, so a dedicated server can load it. */
@@ -121,7 +119,8 @@ public final class HitStop {
             return;
         }
         CapabilityItem weapon = patch.getHoldingItemCapability(patch.getPrimaryHand());
-        HitKind kind = player.isPassenger() ? HitKind.COMBO : kindOf(clip, weapon.getAutoAttackMotion(patch));
+        // The splash of Todo's last hit is played with that hit's clip, but it is a light one.
+        HitKind kind = player.isPassenger() || HitSplash.isStriking() ? HitKind.COMBO : kindOf(clip, weapon.getAutoAttackMotion(patch));
         if (SpecialMoves.laysDown(player)) {
             // The last leap of Mahito's chase is played with the same clip as the lighter ones.
             kind = HitKind.SPECIAL;
@@ -195,11 +194,9 @@ public final class HitStop {
     /** Which kind of hit this clip is, by its place in the combo list of the weapon that swings. */
     static HitKind kindOf(AssetAccessor<? extends StaticAnimation> clip,
                           @Nullable List<AnimationAccessor<? extends AttackAnimation>> combo) {
-        for (int index = 0; combo != null && index < combo.size(); index++) {
-            // By name: Epic Fight may hand out more than one accessor object for one clip.
-            if (combo.get(index).registryName().equals(clip.registryName())) {
-                return HitStopRules.kindOf(index, combo.size());
-            }
+        int place = MeleeHits.placeInCombo(clip, combo);
+        if (place >= 0) {
+            return HitStopRules.kindOf(place, combo.size());
         }
         if (clip.get() instanceof SpecialAnimation special) {
             return special.hitStopKind();
@@ -236,10 +233,5 @@ public final class HitStop {
 
     private static String scale(HitStopRules.Tuning tuning, HitKind kind) {
         return twoDecimals(tuning.seconds().getOrDefault(kind, 0.0F)) + " s";
-    }
-
-    private static String twoDecimals(float value) {
-        // Locale.ROOT keeps the decimal point a point on every computer.
-        return String.format(Locale.ROOT, "%.2f", value);
     }
 }

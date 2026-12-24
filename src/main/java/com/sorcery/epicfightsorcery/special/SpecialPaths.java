@@ -117,7 +117,7 @@ public final class SpecialPaths {
      * The horizontal direction of a yaw. For a player ask {@code patch.getYRot()}, the way the body
      * faces: the camera can turn away from it while a move plays.
      */
-    static Vec3 ahead(float yaw) {
+    public static Vec3 ahead(float yaw) {
         float radians = yaw * Mth.DEG_TO_RAD;
         return new Vec3(-Mth.sin(radians), 0.0, Mth.cos(radians));
     }

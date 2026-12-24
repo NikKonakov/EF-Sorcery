@@ -1,16 +1,17 @@
 package com.sorcery.epicfightsorcery.book;
 
 import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
 
 /**
- * The lang keys of the texts for a path, a CE step and a technique stage. The
- * book shows the first two; the line above the hotbar names the stage. A
+ * The lang keys of the texts for a path, a CE step, a fighting style and a technique stage. The
+ * book shows the first three; the line above the hotbar names the stage. A
  * stage's description is on no page since the Style tab took the place of the old ladder. The
  * keys of a style step are in {@link BookStep}.
  * <p>
- * The three enums live in the {@code data} package and know nothing about the
+ * The four enums live in the {@code data} package and know nothing about the
  * book, so the key names are built here. Every key is in
  * {@code assets/epicfight_sorcery/lang/en_us.json}; {@code BookLangTest}
  * fails if one is missing.
@@ -47,6 +48,11 @@ public final class BookText {
 
     public static String descriptionKey(TechniqueStage stage) {
         return nameKey(stage) + ".desc";
+    }
+
+    /** For example "book.epicfight_sorcery.fighting_style.todo". The book names a fighting style only with this. */
+    public static String nameKey(FightingStyle style) {
+        return "book.epicfight_sorcery.fighting_style." + style.id();
     }
 
     private BookText() {
