@@ -376,8 +376,9 @@ public final class BlowPauseGameTests {
                 player.setOnGround(true);
             }
             player.setOnGround(false);
-            playUntilHeIsFree(helper, patch, hits.air());
-            for (int tick = 0; tick < TICKS_PER_SECOND; tick++) {
+            patch.playAnimationInstantly(hits.air());
+            // Longer than any of these clips lasts without the floor to wait for.
+            for (int tick = 0; tick < 2 * MORE_TICKS_THAN_ANY_CLIP; tick++) {
                 patch.preTick();
             }
             boolean waited = BlowPause.isStandingFree(patch);
