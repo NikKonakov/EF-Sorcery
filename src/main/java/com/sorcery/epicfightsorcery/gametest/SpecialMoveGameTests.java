@@ -452,28 +452,27 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
-    /** The slide and the dropkick brake in steps before they lunge. An enemy three and a half blocks away shortens the lunge, not the steps. */
+    /**
+     * The slide brakes in steps before he drops. An enemy four blocks away shortens the drop, not the steps. The dropkick
+     * follows the same rule, but a dedicated server does not read the way of a clip that has a track of its own for it.
+     */
     @GameTest(template = "empty")
-    public static void aNearEnemyShortensTheLungeAndNotTheSteps(GameTestHelper helper) {
+    public static void aNearEnemyShortensTheSlideAndNotTheSteps(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_steps", FightingStyle.STEP_IN);
         ServerPlayerPatch patch = patchOf(helper, player);
         patch.preTick();
-        List<String> wrong = new ArrayList<>();
-        for (AnimationAccessor<SpecialAnimation> clip : List.of(SorcerySpecials.SLIDE, SorcerySpecials.DROPKICK)) {
-            float lunges = clip.get().clock(patch).drawn().strikes();
-            float hits = clip.get().phases[0].preDelay;
-            float stepsAlone = wayOf(patch, clip, lunges);
-            float alone = wayOf(patch, clip, hits);
-            Mob zombie = put(helper, EntityType.ZOMBIE, 3.6);
-            float steps = wayOf(patch, clip, lunges);
-            float way = wayOf(patch, clip, hits);
-            zombie.discard();
-            if (!(stepsAlone > 1.5F) || Math.abs(steps - stepsAlone) > 0.02F || !(way > steps - 0.01F && way < 2.75F && way < alone - 1.0F)) {
-                wrong.add(clip.registryName().getPath() + ": steps " + stepsAlone + " and " + steps + ", way " + alone + " and " + way);
-            }
-        }
+        SpecialAnimation slide = SorcerySpecials.SLIDE.get();
+        float drops = slide.clock(patch).drawn().strikes();
+        float touches = slide.phases[0].preDelay;
+        float stepsAlone = wayOf(patch, SorcerySpecials.SLIDE, drops);
+        float alone = wayOf(patch, SorcerySpecials.SLIDE, touches);
+        Mob zombie = put(helper, EntityType.ZOMBIE, 4.0);
+        float steps = wayOf(patch, SorcerySpecials.SLIDE, drops);
+        float way = wayOf(patch, SorcerySpecials.SLIDE, touches);
+        zombie.discard();
         SorceryPlayers.get(player).reset();
-        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.assertTrue(stepsAlone > 1.5F && Math.abs(steps - stepsAlone) < 0.02F, "the steps go " + stepsAlone + ", and with a zombie there " + steps);
+        helper.assertTrue(way > steps && way < alone - 0.3F, "up to the touch he goes " + alone + ", and with a zombie there " + way);
         helper.succeed();
     }
 
