@@ -180,6 +180,7 @@ Folding's chase has `gametest/ChaseGameTests.java`, which presses the key throug
 
 - `aHitThatLandedOpensTheLeapThatFits`: each of the six hits, at Lag. `aHitThatMissedOpensNothing`, `tooLateGivesTheSlowLeap`.
 - `threeLeapsWithFocusAndTheLastOneThrows`: a whole chase out of one combo hit; the enemy staggers twice, then lies. `withTooLittleFocusOnlyOneLeapFollows`, `aLeapAtNobodyEndsTheChase`, `aBlowTakenEndsTheChase`.
+- `aHeldKeyPicksTheLeap`: each movement key its clip; without a floor behind the enemy, and at a spider, the leap forward. `roundTheEnemyHeEndsTurnedRound`: the heel lands, and the drawn chest does not jump when the body turns. `theLowSweepHitsEverybodyOnce`: four enemies, one hit each, nobody falls.
 - `everyLeapTakesAThirdOfTheFocus`, at every step of the ladder. `theStaggerIsEpicFightsOwnClip`.
 
 The world's clock stands still inside a test, so the pause between two chases is proved by the unit test `ChaseRulesTest`.

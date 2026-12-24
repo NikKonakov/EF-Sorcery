@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -177,6 +178,31 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
+    /** The slot shows the move a press would begin; in the air, where most styles have none, the one from standing. */
+    @GameTest(template = "empty")
+    public static void theSlotShowsTheMoveAPressWouldBegin(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_special_icon", FightingStyle.DIVERGENT);
+        SorceryData data = SorceryPlayers.get(player);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        for (FightingStyle style : FightingStyle.values()) {
+            data.setFightingStyle(style);
+            player.setOnGround(true);
+            SpecialMove standing = SpecialMoves.moveNow(patch).orElse(null);
+            helper.assertTrue(standing != null && SpecialMoves.moveShown(patch, ChaseRules.Held.NONE).orElse(null) == standing,
+                style.id() + " standing shows " + SpecialMoves.moveShown(patch, ChaseRules.Held.NONE) + ", a press gives " + standing);
+            player.setOnGround(false);
+            SpecialMove inTheAir = SpecialMoves.moveNow(patch).orElse(standing);
+            helper.assertTrue(SpecialMoves.moveShown(patch, ChaseRules.Held.NONE).orElse(null) == inTheAir,
+                style.id() + " in the air shows " + SpecialMoves.moveShown(patch, ChaseRules.Held.NONE) + " and not " + inTheAir);
+        }
+        player.setOnGround(true);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        helper.assertTrue(SpecialMoves.moveShown(patch, ChaseRules.Held.NONE).isEmpty(), "with a sword in hand the slot still shows a special of the bare hands");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        data.reset();
+        helper.succeed();
+    }
+
     /** The press goes the way of a real one: Epic Fight asks the skill, and the right clip begins. */
     @GameTest(template = "empty")
     public static void aPressBeginsTheMoveThatFits(GameTestHelper helper) {
@@ -211,10 +237,11 @@ public final class SpecialMoveGameTests {
     @GameTest(template = "empty")
     public static void everySpecialFitsIntoItsClip(GameTestHelper helper) {
         List<AnimationAccessor<SpecialAnimation>> lifting = List.of(SorcerySpecials.DROPKICK, SorcerySpecials.CHASE_START,
-            SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_UP, SorcerySpecials.CHASE_DOWN);
+            SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_UP, SorcerySpecials.CHASE_DOWN, SorcerySpecials.CHASE_OFF);
         List<AnimationAccessor<SpecialAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH,
             SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.LIFT_SLAM,
-            SorcerySpecials.SMASH, SorcerySpecials.ELBOW_DROP));
+            SorcerySpecials.SMASH, SorcerySpecials.ELBOW_DROP, SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
+            SorcerySpecials.CHASE_LOW));
         clips.addAll(lifting);
         for (AnimationAccessor<SpecialAnimation> accessor : clips) {
             SpecialAnimation clip = accessor.get();

@@ -194,6 +194,7 @@ public final class SorceryConfig {
     private static final ModConfigSpec.DoubleValue SPECIAL_CHASE_FOCUS_SHARE;
     private static final ModConfigSpec.DoubleValue SPECIAL_CHASE_PAUSE_SECONDS;
     private static final ModConfigSpec.DoubleValue SPECIAL_CHASE_CATCH_UP;
+    private static final ModConfigSpec.BooleanValue SPECIAL_CHASE_STEERED;
 
     // ---- technique ladder gates ----
     public static final ModConfigSpec.IntValue LADDER_CONTROL_SPARK_KILLS;
@@ -641,8 +642,12 @@ public final class SorceryConfig {
                 "a blow you take), a new one can begin this many seconds after its last leap began.")
             .defineInRange("pauseSeconds", 2.0, 0.0, 60.0));
         SPECIAL_CHASE_CATCH_UP = track(builder
-            .comment("Blocks the leaps up and down travel at most to reach an enemy the last leap has pushed away.")
+            .comment("Blocks a leap travels at most further than drawn to reach an enemy who has been pushed away.")
             .defineInRange("catchUpBlocks", 2.5, 0.0, 10.0));
+        SPECIAL_CHASE_STEERED = track(builder
+            .comment("After a combo hit the movement key held with the special picks the leap: left or right goes round the enemy,",
+                "back pushes off him, sneak sweeps everybody near. false = always the leap forward.")
+            .define("movementKeys", true));
         builder.pop();
         builder.pop();
 
@@ -922,7 +927,8 @@ public final class SorceryConfig {
     /** The numbers of Mahito's chase, for {@link ChaseRules}. */
     public static ChaseRules.Limits chaseLimits() {
         return new ChaseRules.Limits(SPECIAL_CHASE_LEAPS.get(), SPECIAL_CHASE_LEAPS_UNCHARGED.get(),
-            SPECIAL_CHASE_FOCUS_SHARE.get().floatValue(), (int) Math.round(SPECIAL_CHASE_PAUSE_SECONDS.get() * 20.0));
+            SPECIAL_CHASE_FOCUS_SHARE.get().floatValue(), (int) Math.round(SPECIAL_CHASE_PAUSE_SECONDS.get() * 20.0),
+            SPECIAL_CHASE_STEERED.get());
     }
 
     /** How many blocks further than drawn a leap of the chase goes after the enemy. Asked on the player's client too. */

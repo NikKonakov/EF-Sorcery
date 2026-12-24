@@ -29,6 +29,35 @@ public final class ChaseRules {
     }
 
     /**
+     * The movement key held together with the special. Only the player's own client knows it, so the
+     * client sends it with the press ({@link StyleSpecialSkill}).
+     */
+    public enum Held {
+        /** None, or "forward", also together with a side: whoever runs in and strafes wants the leap forward. */
+        NONE,
+        LEFT,
+        RIGHT,
+        BACK,
+        SNEAK;
+
+        /** What the five keys together mean. Two that cancel each other count as none. */
+        public static Held of(boolean ahead, boolean back, boolean left, boolean right, boolean sneak) {
+            if (sneak) {
+                return SNEAK;
+            }
+            if (ahead != back) {
+                return ahead ? NONE : BACK;
+            }
+            return left == right ? NONE : left ? LEFT : RIGHT;
+        }
+
+        /** The value the client sent as a number; anything unknown is {@link #NONE}. */
+        static Held read(int sent) {
+            return sent >= 0 && sent < values().length ? values()[sent] : NONE;
+        }
+    }
+
+    /**
      * The numbers of a chase, from the config section {@code special.chase}.
      *
      * @param leaps          leaps in one chase when the Focus was charged; the last of them lays the enemy down
@@ -36,8 +65,9 @@ public final class ChaseRules {
      * @param focusShare     the part of a full Focus each leap that lands takes, 0 to 1
      * @param pauseTicks     without a landed hit for this long a chase is over; and from the start
      *                       of its last leap it takes this long until a new one can begin
+     * @param movementKeys   may a held movement key choose the leap after a combo hit?
      */
-    public record Limits(int leaps, int leapsUncharged, float focusShare, int pauseTicks) {}
+    public record Limits(int leaps, int leapsUncharged, float focusShare, int pauseTicks, boolean movementKeys) {}
 
     /** The leap that fits the hit that landed: after the enemy, under his chin, down on him. */
     public static SpecialMove after(Opening landed) {
@@ -48,7 +78,21 @@ public final class ChaseRules {
         };
     }
 
-    /** The leap that follows a leap: forward, up, down, forward. */
+    /**
+     * The leap a held movement key asks for after a combo hit (the author's pick of Dec 23): round
+     * the enemy, off him, or low round himself. Null when no key says anything.
+     */
+    @Nullable
+    public static SpecialMove towards(Held held) {
+        return switch (held) {
+            case NONE -> null;
+            case LEFT, RIGHT -> SpecialMove.CHASE_ROUND;
+            case BACK -> SpecialMove.CHASE_OFF;
+            case SNEAK -> SpecialMove.CHASE_LOW;
+        };
+    }
+
+    /** The leap that follows a leap: forward, up, down, forward. After the three with a movement key: forward. */
     public static SpecialMove after(SpecialMove leap) {
         return switch (leap) {
             case CHASE_START, CHASE_FORWARD -> SpecialMove.CHASE_UP;
@@ -58,10 +102,8 @@ public final class ChaseRules {
     }
 
     /**
-     * The leap the key gives after an ordinary hit: the one that fits it, but never the same one
-     * twice in a row. This is the one place that chooses. A leap that depends on a movement key
-     * (round the enemy, back from him, a low sweep: drawn, not in the game yet) becomes a second
-     * question here.
+     * The leap the key gives after an ordinary hit when no movement key is held: the one that fits
+     * it, but never the same one twice in a row. {@link LeapChoice} asks for the movement key.
      *
      * @param last the leap before, or null when this chase has none yet
      */

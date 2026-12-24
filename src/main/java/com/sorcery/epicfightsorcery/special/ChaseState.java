@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import java.util.Optional;
 import javax.annotation.Nullable;
 
 /**
@@ -22,11 +23,11 @@ public final class ChaseState {
     private long lastHitAt;
     private long lastLeapAt;
     /** What the key gives now; null = no leap may follow. */
-    @Nullable private SpecialMove next;
+    @Nullable private LeapChoice next;
 
     // For Chasing only: the clip in which the hit landed, and what the player's client knows.
     @Nullable String openInClip;
-    @Nullable SpecialMove sentToClient;
+    @Nullable LeapChoice sentToClient;
 
     /** An ordinary hit of the style landed. */
     void hitLanded(ChaseRules.Opening opening, boolean sentEnergy, float focusLeft, long now, ChaseRules.Limits limits) {
@@ -36,7 +37,9 @@ public final class ChaseState {
         }
         lastHitAt = now;
         charged |= ChaseRules.isCharged(sentEnergy, focusLeft, limits);
-        next = ChaseRules.goesOn(leaps, charged, limits) ? ChaseRules.pick(opening, last) : null;
+        boolean byKey = limits.movementKeys() && opening == ChaseRules.Opening.COMBO;
+        next = ChaseRules.goesOn(leaps, charged, limits)
+            ? new LeapChoice(ChaseRules.pick(opening, last), byKey, Optional.ofNullable(last)) : null;
     }
 
     /**
@@ -66,7 +69,7 @@ public final class ChaseState {
         lastHitAt = now;
         // Not "charged" by the energy it sent: a leap takes also the last scrap of the Focus.
         if (ChaseRules.goesOn(leaps, charged, limits)) {
-            next = ChaseRules.after(last);
+            next = new LeapChoice(ChaseRules.after(last), false, Optional.of(last));
         } else {
             end();
         }
@@ -108,9 +111,15 @@ public final class ChaseState {
         next = null;
     }
 
-    /** What the key gives now, or null when no leap may follow. */
+    /** What the key gives now without a movement key, or null when no leap may follow. */
     @Nullable
     public SpecialMove next() {
+        return next == null ? null : next.fits();
+    }
+
+    /** What the key gives now, for whichever movement key is held; null when no leap may follow. */
+    @Nullable
+    LeapChoice choice() {
         return next;
     }
 

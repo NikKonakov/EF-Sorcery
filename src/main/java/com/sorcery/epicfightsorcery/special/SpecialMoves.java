@@ -90,12 +90,22 @@ public final class SpecialMoves {
             : SorcererFist.styleOf(patch.getHoldingItemCapability(InteractionHand.MAIN_HAND));
     }
 
-    /** The special the key would give now, whether or not the player is free to start it. */
+    /** The special the key would give now without a movement key, whether or not the player is free to start it. */
     public static Optional<SpecialMove> moveNow(PlayerPatch<?> patch) {
+        return moveNow(patch, ChaseRules.Held.NONE);
+    }
+
+    /** The same with this movement key held. */
+    public static Optional<SpecialMove> moveNow(PlayerPatch<?> patch, ChaseRules.Held held) {
         SpecialRules.Situation situation = situation(patch);
         // Mahito's hit has just landed: the leap that fits it, on the ground and in the air.
-        Optional<SpecialMove> leap = situation == SpecialRules.Situation.NONE ? Optional.empty() : Chasing.next(patch);
+        Optional<SpecialMove> leap = situation == SpecialRules.Situation.NONE ? Optional.empty() : Chasing.next(patch, held);
         return leap.isPresent() ? leap : styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation));
+    }
+
+    /** The special whose icon the slot shows ({@link SpecialRules#shown}); empty for a Human and with a weapon in hand. */
+    public static Optional<SpecialMove> moveShown(PlayerPatch<?> patch, ChaseRules.Held held) {
+        return styleInHand(patch).flatMap(style -> SpecialRules.shown(style, moveNow(patch, held)));
     }
 
     /** True when the punch, dodge or other clip the player is in lets a special follow. */
@@ -110,7 +120,17 @@ public final class SpecialMoves {
             && (player.onGround() || !player.isInWater());
         boolean floorNear = player.onGround()
             || !player.level().noCollision(player, player.getBoundingBox().move(0.0, -SpecialRules.AIR_FROM_BLOCKS, 0.0));
-        return SpecialRules.situation(canAct, floorNear, player.isSprinting() ? patch.getSprintTickCount() : 0);
+        return SpecialRules.situation(canAct, floorNear, player.isSprinting() ? sprintTicks(patch) : 0);
+    }
+
+    /**
+     * For how many ticks the player has been sprinting. Epic Fight counts them on the server only:
+     * on a client its count is always 0, so the player's own client keeps one itself. That one does
+     * not begin anew when a special starts, which nobody sees: the move plays longer than
+     * {@link SpecialRules#SPRINT_TICKS}.
+     */
+    private static int sprintTicks(PlayerPatch<?> patch) {
+        return patch.isLogicalClient() ? patch.getOriginal().getData(SorceryAttachments.CLIENT_SPRINT_TICKS) : patch.getSprintTickCount();
     }
 
     // =====================================================================
@@ -121,18 +141,18 @@ public final class SpecialMoves {
         return player.getData(SorceryAttachments.SPECIAL_CAST);
     }
 
-    /** Server. Begins the move that fits. False when there is none. */
-    public static boolean start(ServerPlayerPatch patch) {
-        SpecialMove move = moveNow(patch).orElse(null);
-        if (move == null) {
-            return false;
-        }
-        start(patch, move);
-        return true;
+    /** Server. Begins the move that fits. Nothing happens when there is none. */
+    static void start(ServerPlayerPatch patch, ChaseRules.Held held) {
+        moveNow(patch, held).ifPresent(move -> start(patch, move, held == ChaseRules.Held.LEFT));
     }
 
     /** Server. Begins this move, whatever the player is doing. Public for the GameTests. */
     public static void start(ServerPlayerPatch patch, SpecialMove move) {
+        start(patch, move, false);
+    }
+
+    /** @param toTheLeft only for the way round an enemy: on which side of him */
+    public static void start(ServerPlayerPatch patch, SpecialMove move, boolean toTheLeft) {
         ServerPlayer player = patch.getOriginal();
         SpecialCast cast = new SpecialCast(move, move == SpecialMove.LIFT_SLAM ? SpecialCast.Part.GRAB : SpecialCast.Part.MOVE,
             player.getY());
@@ -141,9 +161,13 @@ public final class SpecialMoves {
             // He leaves the ground, or the enemy he stood on, anew: only the fall from here on counts.
             player.resetFallDistance();
         }
+        if (move == SpecialMove.CHASE_ROUND) {
+            cast.toTheLeft = toTheLeft;
+            holdWhoeverWasHit(patch);
+        }
         player.setData(SorceryAttachments.SPECIAL_CAST, cast);
         // A negative time lets a clip begin later on its own timeline: in the air he has left the floor already.
-        patch.playAnimationSynchronized(SorcerySpecials.of(move), move == SpecialMove.ELBOW_DROP ? -SorcerySpecials.ELBOW_SKIPS : 0.0F);
+        patch.playAnimationSynchronized(clipOf(cast), move == SpecialMove.ELBOW_DROP ? -SorcerySpecials.ELBOW_SKIPS : 0.0F);
         if (move != SpecialMove.SLIDE) {
             // As after Epic Fight's own sprint attack. A slide goes on as a run when it meets nobody.
             player.setSprinting(false);
@@ -154,7 +178,25 @@ public final class SpecialMoves {
         FightLog.note(player, "Special move: " + move.id() + ".");
     }
 
+    /**
+     * The hit that opened the way round the enemy stuns him for a third of a second, the heel comes
+     * after half a second. Until then he must not turn round, so his stun begins anew.
+     */
+    private static void holdWhoeverWasHit(ServerPlayerPatch patch) {
+        for (LivingEntity target : patch.getCurrentlyActuallyHitEntities()) {
+            if (target.isAlive() && !Stuns.isKnockedDown(target)) {
+                Stuns.apply(target, SorcerySpecials.ROUND_HEEL_ARRIVES);
+            }
+        }
+    }
+
     private static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (event.getEntity().isLocalPlayer()) {
+            Player player = event.getEntity();
+            player.setData(SorceryAttachments.CLIENT_SPRINT_TICKS,
+                player.isSprinting() ? player.getData(SorceryAttachments.CLIENT_SPRINT_TICKS) + 1 : 0);
+            return;
+        }
         if (event.getEntity() instanceof ServerPlayer player
                 && (castOf(player).part != SpecialCast.Part.OVER || Chasing.of(player).next() != null)) {
             ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
@@ -223,7 +265,7 @@ public final class SpecialMoves {
             case KICK -> SorcerySpecials.SLIDE_KICK;
             case LIFT -> SorcerySpecials.LIFT_SLAM;
             case SMASH -> SorcerySpecials.SMASH;
-            default -> SorcerySpecials.of(cast.move);
+            default -> cast.toTheLeft ? SorcerySpecials.CHASE_ROUND_LEFT : SorcerySpecials.of(cast.move);
         };
     }
 
@@ -334,7 +376,7 @@ public final class SpecialMoves {
         cast.hits++;
         cast.damage += damage;
         if (cast.move != null && cast.move.isLeap()) {
-            Chasing.leapLanded(now.player(), cast.move);
+            Chasing.leapLanded(now.player(), clipOf(cast).registryName());
         }
         if (event.getTarget().isAlive()) {
             effect(cast, event.getTarget(), now.hit(), now.from() != null ? now.from() : now.player().position());

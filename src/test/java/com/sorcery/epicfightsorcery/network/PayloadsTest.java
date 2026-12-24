@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.feat.FeatEarnedPayload;
 import com.sorcery.epicfightsorcery.fightlog.FightLogPayload;
 import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
 import com.sorcery.epicfightsorcery.special.ChasePayload;
+import com.sorcery.epicfightsorcery.special.LeapChoice;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.stance.StancePosePayload;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
@@ -59,7 +60,10 @@ class PayloadsTest {
         new Sent<>(new StancePosePayload(12, true), StancePosePayload.STREAM_CODEC),
         new Sent<>(new HitStopPayload(HitStopPayload.NOBODY, 34, 150), HitStopPayload.STREAM_CODEC),
         new Sent<>(new ChasePayload(Optional.empty()), ChasePayload.STREAM_CODEC),
-        new Sent<>(new ChasePayload(Optional.of(SpecialMove.SLIDE)), ChasePayload.STREAM_CODEC),
+        new Sent<>(new ChasePayload(Optional.of(new LeapChoice(SpecialMove.CHASE_FORWARD, true, Optional.empty()))),
+            ChasePayload.STREAM_CODEC),
+        new Sent<>(new ChasePayload(Optional.of(new LeapChoice(SpecialMove.CHASE_UP, false, Optional.of(SpecialMove.CHASE_ROUND)))),
+            ChasePayload.STREAM_CODEC),
         new Sent<>(new TestPanelPayload(new TestPanel.Builder().section("Focus").row("Focus", "85%").build()),
             TestPanelPayload.STREAM_CODEC),
         new Sent<>(new FightLogPayload("Zombie hit you: 3.0"), FightLogPayload.STREAM_CODEC),

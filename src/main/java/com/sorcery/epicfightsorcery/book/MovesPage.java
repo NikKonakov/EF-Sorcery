@@ -52,6 +52,13 @@ public final class MovesPage {
             for (ChaseRules.Opening landed : ChaseRules.Opening.values()) {
                 specials.add(special(ChaseRules.after(landed), whenAfter(landed)));
             }
+            for (ChaseRules.Held held : ChaseRules.Held.values()) {
+                SpecialMove move = ChaseRules.towards(held);
+                // Left and right are one move.
+                if (move != null && specials.stream().noneMatch(other -> other.id().equals(move.id()))) {
+                    specials.add(special(move, whenHeld(held)));
+                }
+            }
         }
         for (Situation situation : Situation.values()) {
             // For a style that chases, standing or running matters less than that no hit has landed.
@@ -68,6 +75,15 @@ public final class MovesPage {
             case COMBO -> When.AFTER_COMBO;
             case SPRINT -> When.AFTER_SPRINT;
             case AIR -> When.AFTER_AIR;
+        };
+    }
+
+    private static When whenHeld(ChaseRules.Held held) {
+        return switch (held) {
+            case LEFT, RIGHT -> When.COMBO_AND_SIDE;
+            case BACK -> When.COMBO_AND_BACK;
+            case SNEAK -> When.COMBO_AND_SNEAK;
+            case NONE -> When.AFTER_COMBO;
         };
     }
 

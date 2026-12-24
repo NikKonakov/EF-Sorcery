@@ -14,8 +14,8 @@ import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.hint.LastWordsState;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.LeapChoice;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import java.util.Optional;
@@ -190,11 +190,19 @@ public final class SorceryAttachments {
         REGISTRY.register("chase", () -> AttachmentType.builder(() -> new ChaseState()).build());
 
     /**
-     * {@code epicfight_sorcery:client_chase_next}: on a client, the leap the server last said may
+     * {@code epicfight_sorcery:client_chase_next}: on a client, the leaps the server last said may
      * follow now. Unsaved; a new player entity starts with none.
      */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<SpecialMove>>> CLIENT_CHASE_NEXT =
-        REGISTRY.register("client_chase_next", () -> AttachmentType.builder(() -> Optional.<SpecialMove>empty()).build());
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<LeapChoice>>> CLIENT_CHASE_NEXT =
+        REGISTRY.register("client_chase_next", () -> AttachmentType.builder(() -> Optional.<LeapChoice>empty()).build());
+
+    /**
+     * {@code epicfight_sorcery:client_sprint_ticks}: on a client, for how many ticks its own player
+     * has been sprinting ({@code special/SpecialMoves}). Epic Fight keeps this count on the server
+     * only. Unsaved; a new player entity starts at 0.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> CLIENT_SPRINT_TICKS =
+        REGISTRY.register("client_sprint_ticks", () -> AttachmentType.builder(() -> 0).build());
 
     /**
      * {@code epicfight_sorcery:debug_mode}: on the server, whether debug mode is on for this
