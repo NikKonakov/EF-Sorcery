@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.client.dig;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.command.SorceryCommand;
+import com.sorcery.epicfightsorcery.fist.StruckPose;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
@@ -88,7 +89,7 @@ public final class BattleDig {
 
     private static boolean isActing(LocalPlayerPatch patch) {
         // "Inaction" is Epic Fight's word for "an action clip has the body": hits, dodges, staggers.
-        return patch.getEntityState().inaction() || patch.isHoldingAny();
+        return patch.getEntityState().inaction() || patch.isHoldingAny() || StruckPose.isStandingFree(patch);
     }
 
     /**

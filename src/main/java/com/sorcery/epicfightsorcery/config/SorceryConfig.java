@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.WeaponTuning;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.fist.StruckPoseRules;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
@@ -157,6 +158,8 @@ public final class SorceryConfig {
         "Blocks the last hit of this style's ground combo pushes a zombie-weight target over flat ground. 0 = no push.";
 
     public static final ModConfigSpec.DoubleValue STYLE_SERIES_POSE_SECONDS;
+    public static final ModConfigSpec.DoubleValue STYLE_LAST_POSE_SECONDS;
+    public static final ModConfigSpec.DoubleValue STYLE_POSE_HOLDS_THE_LEGS_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_DIVERGENT_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_DIVERGENT_FINISHER_KNOCKBACK;
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_ATTACK_SPEED;
@@ -545,9 +548,15 @@ public final class SorceryConfig {
             "All numbers are first guesses for the playtest, and what each style means is the author's to change.",
             "The finisher numbers were proposed to the author on 2026-12-21 and are not confirmed by him.").push("style");
         STYLE_SERIES_POSE_SECONDS = track(builder.comment("After hits 1 to 3 of every style's ground combo the fighter stands in the struck pose while the series can go on.",
-            "How many seconds, counted from the moment the next hit may start. A step, a jump, a block or a dodge ends it at once.",
+            "How many seconds, counted from the moment the next hit may start. A dodge, a block or a jump ends it at once.",
             "Epic Fight remembers a series for 0.8 seconds by itself, longer when this number is higher. 0 = the arm comes back at once.")
-            .defineInRange("seriesPoseSeconds", 1.0, 0.0, 3.0));
+            .defineInRange("seriesPoseSeconds", 1.0, 0.0, StruckPoseRules.LONGEST));
+        STYLE_LAST_POSE_SECONDS = track(builder.comment("The same after a blow with which no series goes on: the fourth hit, the hit out of a sprint and the hit in the air.",
+            "How many seconds he stands. 0 = only until he may do something else.")
+            .defineInRange("lastPoseSeconds", 0.7, 0.0, StruckPoseRules.LONGEST));
+        STYLE_POSE_HOLDS_THE_LEGS_SECONDS = track(builder.comment("For the first seconds of these poses a held movement key does nothing, so that the pose is seen in a fight, where the forward key is nearly always down.",
+            "The next hit, a special, a dodge, a block, a jump and crouching end the pose at any time. 0 = walking ends it at once.")
+            .defineInRange("poseHoldsTheLegsSeconds", 0.5, 0.0, StruckPoseRules.LONGEST));
         builder.comment("Divergent Fist, the default style: holds its ground. A middling stun and a one-block push.").push("divergent");
         STYLE_DIVERGENT_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.6, 0.0, 5.0));
         STYLE_DIVERGENT_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 1.0, 0.0, 10.0));

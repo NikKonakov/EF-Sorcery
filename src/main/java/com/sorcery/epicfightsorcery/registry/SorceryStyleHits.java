@@ -1,7 +1,9 @@
 package com.sorcery.epicfightsorcery.registry;
 
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.fist.SeriesHit;
+import com.sorcery.epicfightsorcery.fist.StruckPose;
+import com.sorcery.epicfightsorcery.fist.StruckPoseRules;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import java.util.EnumMap;
 import java.util.List;
@@ -48,10 +50,10 @@ import yesman.epicfight.world.damagesource.StunType;
  *       number: there it is the moment the window closes, as in Epic Fight's own fist combo. The arm
  *       comes back while the body blends into the next hit. Until Dec 24 the next hit had to wait until
  *       the arm was back, and the series stopped for a moment after every hit (the author's remark).</li>
- *   <li><b>stands</b>: hits 1 to 3 only. Here he stops and stands in the struck pose while the series can
- *       still go on, about a second ({@code fist/SeriesHit}). It is the moment the window closes, with the
- *       limb out and the body behind it, and a later one only where that is no pose to stand in. The last hit
- *       has no such moment: nothing follows it, and an arm that comes back at once says so.</li>
+ *   <li><b>stands</b>: here he stops and stands in the struck pose before the arm comes back
+ *       ({@link StruckPose}, the author's rule of Dec 24). For hits 1 to 3 it is the moment the window closes,
+ *       and he stands for about a second, as long as the series can go on; it is given only where that is no
+ *       pose to stand in. The other hits have a number of their own: the limb still out, both feet down.</li>
  * </ul>
  * A click that comes before "next" is kept until then ({@code fist/KeptClick}).
  * <p>
@@ -164,11 +166,11 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/divergent_fist_b_auto_1", clip -> series(clip, 0.170F, 0.260F, LEFT_FIST)),
             builder.nextAccessor("biped/combat/divergent_fist_b_auto_2", clip -> series(clip, 0.150F, 0.255F, RIGHT_FIST)),
             builder.nextAccessor("biped/combat/divergent_fist_b_auto_3_follow", clip -> series(clip, 0.135F, 0.240F, LEFT_FIST)),
-            builder.nextAccessor("biped/combat/divergent_fist_b_auto_4_follow", clip -> combo(clip, 0.200F, 0.330F, 0.383F, RIGHT_FIST))),
+            builder.nextAccessor("biped/combat/divergent_fist_b_auto_4_follow", clip -> last(clip, 0.200F, 0.330F, 0.383F, 0.383F, RIGHT_FIST))),
             // The front leg brakes, the running mass goes into a lead straight.
-            builder.nextAccessor("biped/combat/divergent_fist_b_dash_follow", clip -> sprint(clip, 0.270F, 0.450F, 0.560F, LEFT_FIST)),
+            builder.nextAccessor("biped/combat/divergent_fist_b_dash_follow", clip -> sprint(clip, 0.270F, 0.450F, 0.480F, 0.560F, LEFT_FIST)),
             // Arches back, then a straight downward.
-            builder.nextAccessor("biped/combat/divergent_fist_b_air", clip -> air(clip, 0.275F, 0.370F, 0.600F, RIGHT_FIST))));
+            builder.nextAccessor("biped/combat/divergent_fist_b_air", clip -> air(clip, 0.275F, 0.370F, 0.400F, 0.600F, RIGHT_FIST))));
 
         // Step-in, the files' "compact": every hit is also a step into the enemy.
         HITS.put(FightingStyle.STEP_IN, new Hits(List.of(
@@ -176,11 +178,11 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/compact_b_auto_1", clip -> series(clip, 0.133F, 0.230F, LEFT_FIST)),
             builder.nextAccessor("biped/combat/compact_b_auto_2", clip -> series(clip, 0.107F, 0.203F, RIGHT_FIST)),
             builder.nextAccessor("biped/combat/compact_b_auto_3", clip -> series(clip, 0.127F, 0.223F, LEFT_FIST)),
-            builder.nextAccessor("biped/combat/compact_b_auto_4", clip -> combo(clip, 0.158F, 0.272F, 0.350F, RIGHT_FIST))),
+            builder.nextAccessor("biped/combat/compact_b_auto_4", clip -> last(clip, 0.158F, 0.272F, 0.395F, 0.350F, RIGHT_FIST))),
             // A long bound, the straight lands together with the front foot.
-            builder.nextAccessor("biped/combat/compact_b_dash", clip -> sprint(clip, 0.240F, 0.360F, 0.600F, RIGHT_FIST)),
+            builder.nextAccessor("biped/combat/compact_b_dash", clip -> sprint(clip, 0.240F, 0.360F, 0.420F, 0.600F, RIGHT_FIST)),
             // Knees up, a cross aimed at the ground in front.
-            builder.nextAccessor("biped/combat/compact_b_air", clip -> air(clip, 0.275F, 0.370F, 0.600F, RIGHT_FIST))));
+            builder.nextAccessor("biped/combat/compact_b_air", clip -> air(clip, 0.275F, 0.370F, 0.440F, 0.600F, RIGHT_FIST))));
 
         // Braced, the files' "planted": wide and heavy, the whole body behind each hit. His fists have bigger
         // boxes than anybody else's; the ram out of a sprint does not yet.
@@ -190,11 +192,11 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/planted_b_auto_1", clip -> wide(series(clip, 0.350F, 0.440F, BRACED_LEFT))),
             builder.nextAccessor("biped/combat/planted_b_auto_2", clip -> wide(series(clip, 0.267F, 0.357F, BRACED_RIGHT))),
             builder.nextAccessor("biped/combat/planted_b_auto_3_follow", clip -> wide(series(clip, 0.300F, 0.400F, 0.433F, BRACED_LEFT))),
-            builder.nextAccessor("biped/combat/planted_b_auto_4", clip -> wide(combo(clip, 0.415F, 0.500F, 0.750F, BRACED_RIGHT)))),
+            builder.nextAccessor("biped/combat/planted_b_auto_4", clip -> wide(last(clip, 0.415F, 0.500F, 0.750F, 0.750F, BRACED_RIGHT)))),
             // A ram with shoulder and elbow.
-            builder.nextAccessor("biped/combat/planted_b_dash", clip -> sprint(clip, 0.280F, 0.400F, 0.600F, LEFT_ELBOW)),
+            builder.nextAccessor("biped/combat/planted_b_dash", clip -> sprint(clip, 0.280F, 0.400F, 0.500F, 0.600F, LEFT_ELBOW)),
             // A hammer with both fists side by side.
-            builder.nextAccessor("biped/combat/planted_b_air", clip -> wide(air(clip, 0.360F, 0.450F, 0.650F, BRACED_BOTH)))));
+            builder.nextAccessor("biped/combat/planted_b_air", clip -> wide(air(clip, 0.360F, 0.450F, 0.550F, 0.650F, BRACED_BOTH)))));
 
         // Folding, the files' "chase" (the author's pick of 2026-12-23): one turn of the body runs through
         // all four hits, and every hit that lands leads into a leap (special/ChaseRules). So nobody falls:
@@ -205,24 +207,24 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/chase_b_auto_1", clip -> series(clip, 0.180F, 0.250F, LEFT_FIST)),
             builder.nextAccessor("biped/combat/chase_b_auto_2", clip -> series(clip, 0.283F, 0.367F, 0.540F, RIGHT_FOOT)),
             builder.nextAccessor("biped/combat/chase_b_auto_3", clip -> series(clip, 0.180F, 0.260F, RIGHT_FIST)),
-            builder.nextAccessor("biped/combat/chase_b_auto_4", clip -> combo(clip, 0.267F, 0.367F, 0.583F, BOTH_FEET))),
+            builder.nextAccessor("biped/combat/chase_b_auto_4", clip -> last(clip, 0.267F, 0.367F, 0.583F, 0.583F, BOTH_FEET))),
             // Bursts off one foot, the knee goes in with hips and chest behind it.
-            builder.nextAccessor("biped/combat/chase_b_dash", clip -> sprintStagger(clip, 0.220F, 0.250F, 0.330F, 0.467F, RIGHT_KNEE, 0.65F)),
+            builder.nextAccessor("biped/combat/chase_b_dash", clip -> sprintStagger(clip, 0.220F, 0.250F, 0.330F, 0.467F, 0.467F, RIGHT_KNEE, 0.65F)),
             // Knees to the chest, then both soles down.
-            builder.nextAccessor("biped/combat/chase_b_air", clip -> airStagger(clip, 0.240F, 0.340F, 0.360F, BOTH_FEET))));
+            builder.nextAccessor("biped/combat/chase_b_air", clip -> airStagger(clip, 0.240F, 0.340F, 0.360F, 0.360F, BOTH_FEET))));
 
         // The first drawing of Braced's third hit, in no moveset. It plays by command, to compare. To go
         // back to it, let this name and the "_follow" one above change places.
-        builder.<ComboAttackAnimation>nextAccessor("biped/combat/planted_b_auto_3", clip -> wide(combo(clip, 0.300F, 0.400F, 0.517F, BRACED_LEFT)));
+        builder.<ComboAttackAnimation>nextAccessor("biped/combat/planted_b_auto_3", clip -> wide(last(clip, 0.300F, 0.400F, 0.433F, 0.517F, BRACED_LEFT)));
 
         // Folding's six hits before the chase, the files' "loose", in no moveset. The author keeps them for
         // Mahito's cursed technique in a later release. They play by command.
-        builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_1", clip -> combo(clip, 0.230F, 0.310F, 0.417F, LEFT_FIST));
-        builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_2", clip -> combo(clip, 0.303F, 0.383F, 0.483F, RIGHT_FIST));
-        builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_3", clip -> combo(clip, 0.130F, 0.210F, 0.533F, RIGHT_FOOT));
-        builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_4", clip -> combo(clip, 0.390F, 0.490F, 0.600F, RIGHT_FIST));
-        builder.<DashAttackAnimation>nextAccessor("biped/combat/loose_b_dash", clip -> sprintPast(clip, 0.230F, 0.345F, 0.500F, LEFT_FIST));
-        builder.<AirSlashAnimation>nextAccessor("biped/combat/loose_b_airslash", clip -> air(clip, 0.250F, 0.360F, 0.550F, RIGHT_FOOT));
+        builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_1", clip -> last(clip, 0.230F, 0.310F, 0.417F, 0.417F, LEFT_FIST));
+        builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_2", clip -> last(clip, 0.303F, 0.383F, 0.483F, 0.483F, RIGHT_FIST));
+        builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_3", clip -> last(clip, 0.130F, 0.210F, 0.533F, 0.533F, RIGHT_FOOT));
+        builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_4", clip -> last(clip, 0.390F, 0.490F, 0.600F, 0.600F, RIGHT_FIST));
+        builder.<DashAttackAnimation>nextAccessor("biped/combat/loose_b_dash", clip -> sprintPast(clip, 0.230F, 0.345F, 0.500F, 0.500F, LEFT_FIST));
+        builder.<AirSlashAnimation>nextAccessor("biped/combat/loose_b_airslash", clip -> air(clip, 0.250F, 0.360F, 0.550F, 0.550F, RIGHT_FOOT));
     }
 
     /** Is this a hit of a style's ground combo? By name: Epic Fight may hand out more than one accessor object for one clip. */
@@ -239,7 +241,7 @@ public final class SorceryStyleHits {
 
     /**
      * One of the first three hits of a ground combo. The next one may start as soon as the window closes, and
-     * from that moment he stands in the struck pose for as long as it may ({@link SeriesHit}).
+     * from that moment he stands in the struck pose for as long as it may.
      */
     private static ComboAttackAnimation series(AnimationAccessor<ComboAttackAnimation> clip, float opens, float closes, Limb limb) {
         return series(clip, opens, closes, closes, limb);
@@ -247,12 +249,24 @@ public final class SorceryStyleHits {
 
     /** The same for a hit that is no pose to stand in when the window closes: a kick has to land first. */
     private static ComboAttackAnimation series(AnimationAccessor<ComboAttackAnimation> clip, float opens, float closes, float stands, Limb limb) {
-        return struck(new SeriesHit(COMBO_BLEND, clip, stands, strike(opens, opens, closes, closes, limb)));
+        ComboAttackAnimation hit = combo(clip, opens, closes, stands, closes, limb);
+        return StruckPose.hold(hit, closes, stands, closes, (at, next, speed) ->
+            StruckPoseRules.secondsInASeries(SorceryConfig.STYLE_SERIES_POSE_SECONDS.get().floatValue(), at, next, speed));
     }
 
-    /** The last hit of a ground combo, and the clips in no moveset: the arm comes back at once, as drawn. */
-    private static ComboAttackAnimation combo(AnimationAccessor<ComboAttackAnimation> clip, float opens, float closes, float next, Limb limb) {
-        return struck(new ComboAttackAnimation(COMBO_BLEND, clip, Armatures.BIPED, strike(opens, opens, closes, next, limb)));
+    /** The last hit of a ground combo. He stands a little shorter, because nothing goes on. */
+    private static ComboAttackAnimation last(AnimationAccessor<ComboAttackAnimation> clip, float opens, float closes, float stands, float next, Limb limb) {
+        return standsAfter(combo(clip, opens, closes, stands, next, limb), closes, stands, next);
+    }
+
+    /** Every hit that is not one of the first three of a series. */
+    private static <A extends AttackAnimation> A standsAfter(A hit, float turnsUntil, float stands, float next) {
+        return StruckPose.hold(hit, turnsUntil, stands, next, (at, free, speed) ->
+            StruckPoseRules.secondsAfterABlow(SorceryConfig.STYLE_LAST_POSE_SECONDS.get().floatValue(), at, free));
+    }
+
+    private static ComboAttackAnimation combo(AnimationAccessor<ComboAttackAnimation> clip, float opens, float closes, float stands, float next, Limb limb) {
+        return struck(new ComboAttackAnimation(COMBO_BLEND, clip, Armatures.BIPED, strike(opens, opens, closes, stands, next, limb)));
     }
 
     /**
@@ -277,20 +291,20 @@ public final class SorceryStyleHits {
      * The attack out of a sprint. It knocks down and plays at a fixed speed, as the dash punch it
      * replaces. With a target in front Epic Fight shortens the way so that he stops at the target.
      */
-    private static DashAttackAnimation sprint(AnimationAccessor<DashAttackAnimation> clip, float opens, float closes, float next, Limb limb) {
-        DashAttackAnimation hit = new DashAttackAnimation(SPRINT_BLEND, clip, Armatures.BIPED, strike(SPRINT_COMMITS, opens, closes, next, limb)
+    private static DashAttackAnimation sprint(AnimationAccessor<DashAttackAnimation> clip, float opens, float closes, float stands, float next, Limb limb) {
+        DashAttackAnimation hit = new DashAttackAnimation(SPRINT_BLEND, clip, Armatures.BIPED, strike(SPRINT_COMMITS, opens, closes, stands, next, limb)
             .addProperty(AttackPhaseProperty.STUN_TYPE, StunType.KNOCKDOWN)
             .addProperty(AttackPhaseProperty.SWING_SOUND, EpicFightSounds.ROCKET_JUMP.get()));
         hit.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, Animations.ReusableSources.CONSTANT_ONE);
-        return hit;
+        return standsAfter(hit, SPRINT_COMMITS, stands, next);
     }
 
     /**
      * A sprint attack that goes past the target. Its way is never shortened: he would stop in front
      * of the enemy, where this swing does not reach, and hit nobody who is more than 1.6 blocks away.
      */
-    private static DashAttackAnimation sprintPast(AnimationAccessor<DashAttackAnimation> clip, float opens, float closes, float next, Limb limb) {
-        DashAttackAnimation hit = sprint(clip, opens, closes, next, limb);
+    private static DashAttackAnimation sprintPast(AnimationAccessor<DashAttackAnimation> clip, float opens, float closes, float stands, float next, Limb limb) {
+        DashAttackAnimation hit = sprint(clip, opens, closes, stands, next, limb);
         hit.addProperty(AttackAnimationProperty.FIXED_MOVE_DISTANCE, true);
         return hit;
     }
@@ -304,8 +318,8 @@ public final class SorceryStyleHits {
      * @param standOff blocks between the player and the enemy's middle then
      */
     private static DashAttackAnimation sprintStagger(AnimationAccessor<DashAttackAnimation> clip, float opens, float arrives, float closes,
-                                                     float next, Limb limb, float standOff) {
-        DashAttackAnimation hit = sprint(clip, opens, closes, next, limb);
+                                                     float stands, float next, Limb limb, float standOff) {
+        DashAttackAnimation hit = sprint(clip, opens, closes, stands, next, limb);
         hit.addProperty(AttackPhaseProperty.STUN_TYPE, StunType.LONG);
         hit.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.shortenedUpTo(arrives, standOff));
         hit.addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.shortenedUpTo(arrives, standOff));
@@ -313,8 +327,8 @@ public final class SorceryStyleHits {
     }
 
     /** An attack in the air with the same stagger. */
-    private static AirSlashAnimation airStagger(AnimationAccessor<AirSlashAnimation> clip, float opens, float closes, float next, Limb limb) {
-        AirSlashAnimation hit = air(clip, opens, closes, next, limb);
+    private static AirSlashAnimation airStagger(AnimationAccessor<AirSlashAnimation> clip, float opens, float closes, float stands, float next, Limb limb) {
+        AirSlashAnimation hit = air(clip, opens, closes, stands, next, limb);
         hit.addProperty(AttackPhaseProperty.STUN_TYPE, StunType.LONG);
         return hit;
     }
@@ -327,13 +341,13 @@ public final class SorceryStyleHits {
      * the clip, for example when he stands up from the landing. Jump and fall are the game's here,
      * so it is turned off again.
      */
-    private static AirSlashAnimation air(AnimationAccessor<AirSlashAnimation> clip, float opens, float closes, float next, Limb limb) {
-        AirSlashAnimation hit = new AirSlashAnimation(AIR_BLEND, clip, Armatures.BIPED, strike(opens, opens, closes, next, limb));
+    private static AirSlashAnimation air(AnimationAccessor<AirSlashAnimation> clip, float opens, float closes, float stands, float next, Limb limb) {
+        AirSlashAnimation hit = new AirSlashAnimation(AIR_BLEND, clip, Armatures.BIPED, strike(opens, opens, closes, stands, next, limb));
         hit.addProperty(ActionAnimationProperty.MOVE_VERTICAL, false);
         hit.addProperty(AttackAnimationProperty.BASIS_ATTACK_SPEED, SorceryAnimations.BARE_HAND_ATTACK_SPEED);
         // The chest follows the player's look up and down. The short constructors of Epic Fight's class do the same.
         hit.addProperty(StaticAnimationProperty.POSE_MODIFIER, Animations.ReusableSources.COMBO_ATTACK_DIRECTION_MODIFIER);
-        return hit;
+        return standsAfter(hit, opens, stands, next);
     }
 
     /**
@@ -343,8 +357,8 @@ public final class SorceryStyleHits {
      * @param commits from here on the player cannot turn. A combo hit ignores it: Epic Fight lets
      *                the player turn there until the window closes
      */
-    private static Phase strike(float commits, float opens, float closes, float next, Limb limb) {
-        return new Phase(0.0F, commits, opens, closes, next, Float.MAX_VALUE, InteractionHand.MAIN_HAND, limb.of(Armatures.BIPED.get()))
+    private static Phase strike(float commits, float opens, float closes, float stands, float next, Limb limb) {
+        return new Phase(0.0F, commits, opens, closes, StruckPoseRules.freeAt(stands, next), Float.MAX_VALUE, InteractionHand.MAIN_HAND, limb.of(Armatures.BIPED.get()))
             .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
             .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT.get());
     }

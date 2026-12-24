@@ -135,6 +135,8 @@ class SorceryConfigTest {
         keys.put("style.todo.hitStopStrength", null);
         // The struck pose between the hits of a series (the author's rule of Dec 24: about a second).
         keys.put("style.seriesPoseSeconds", 1.0);
+        keys.put("style.lastPoseSeconds", 0.7);
+        keys.put("style.poseHoldsTheLegsSeconds", 0.5);
         // The small splash of Braced's last ground hit (the author's wish of Dec 24). First guesses.
         keys.put("style.todo.splashRadius", null);
         keys.put("style.todo.splashDamage", null);
