@@ -69,6 +69,8 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
     public enum Press {
         TAP("tap"),
         HOLD("hold"),
+        /** A tap does one thing and holding another; the description says which. */
+        EITHER("either"),
         /** Just before a blow lands. */
         IN_TIME("in_time");
 

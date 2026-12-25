@@ -28,7 +28,7 @@ public final class MovesPage {
     private static final BookMove DASH = new BookMove("dash", Group.ENERGY, When.ALWAYS, Key.DODGE, Press.TAP);
     /** What every Sorcerer can do, whatever the style. */
     private static final List<BookMove> FOR_ALL = List.of(
-            new BookMove("charge", Group.ENERGY, When.ALWAYS, Key.CHARGE, Press.HOLD),
+            new BookMove("charge", Group.ENERGY, When.ALWAYS, Key.CHARGE, Press.EITHER),
             BLOCK,
             new BookMove("parry", Group.ENERGY, When.ALWAYS, Key.GUARD, Press.IN_TIME),
             DASH);
