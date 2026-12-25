@@ -130,7 +130,8 @@ class BlowPauseRulesTest {
         assertEquals(14, play(rules, 1.0F).size(), 1);
         assertFalse(rules.isStanding(0.260F));
         assertEquals(0.0F, rules.footing(0.300F));
-        assertEquals(0.0F, rules.lean(0.300F));
+        assertEquals(0.0F, rules.letsGo(0.300F));
+        assertEquals(0.0F, rules.stoodFor(0.300F));
     }
 
     @Test
@@ -146,15 +147,20 @@ class BlowPauseRulesTest {
     }
 
     @Test
-    void theChestFollowsThroughThenBreathesAndLetsGo() {
+    void theMovementOfThePauseKnowsHowLongHeStandsAndDiesAwayAfterIt() {
         BlowPauseRules rules = punch(1.0F);
-        assertEquals(0.0F, rules.lean(0.260F), EXACT);
-        // Most of the way in a tenth of a second, and then never still and never far.
-        assertTrue(rules.lean(0.2601F) > 2.5F);
-        for (float time = 0.2602F; time < 0.2610F; time += 0.0001F) {
-            assertTrue(rules.lean(time) > 2.0F && rules.lean(time) < 6.0F, "leans " + rules.lean(time));
+        assertEquals(0.0F, rules.letsGo(0.250F));
+        assertEquals(0.0F, rules.stoodFor(0.260F), EXACT);
+        assertEquals(1.0F, rules.letsGo(0.260F), EXACT);
+        assertEquals(0.4F, rules.stoodFor(0.2604F), 0.001F);
+        assertEquals(1.0F, rules.letsGo(0.2609F), EXACT);
+        // The arm comes back: he has stood for the whole pause, and what is left of the movement goes without a jump.
+        float before = 1.0F;
+        for (float time = 0.262F; time < 0.480F; time += TICK / 3.0F) {
+            assertEquals(1.0F, rules.stoodFor(time), EXACT);
+            assertTrue(rules.letsGo(time) <= before && before - rules.letsGo(time) < 0.15F, "at " + time);
+            before = rules.letsGo(time);
         }
-        assertTrue(Math.abs(rules.lean(0.2604F) - rules.lean(0.2609F)) > 0.5F);
-        assertEquals(0.0F, rules.lean(0.400F));
+        assertEquals(0.0F, rules.letsGo(0.470F));
     }
 }

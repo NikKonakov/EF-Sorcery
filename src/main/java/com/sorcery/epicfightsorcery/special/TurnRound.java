@@ -7,6 +7,7 @@ import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.animation.property.AnimationEvent;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
+import yesman.epicfight.api.animation.property.AnimationProperty.PoseModifier;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 import yesman.epicfight.api.animation.property.MoveCoordFunctions.MoveCoordGetter;
 import yesman.epicfight.api.animation.types.ActionAnimation;
@@ -62,9 +63,14 @@ public final class TurnRound {
     /** Adds the turn to a clip whose drawing ends the other way round. */
     public static void addTo(ActionAnimation clip, Turn turn) {
         clip.addProperty(OF_CLIP, turn);
+        // The pause of the clip works on the turned picture: there he faces the way his stance does.
+        PoseModifier pause = clip.getProperty(StaticAnimationProperty.POSE_MODIFIER).orElse(null);
         clip.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partialTick) -> {
             if (isTurned(self, patch, turn)) {
                 turn(pose, patch);
+            }
+            if (pause != null) {
+                pause.modify(self, pose, patch, time, partialTick);
             }
         });
         clip.addEvents(AnimationEvent.InTimeEvent.create(turn.bodyAt(), (AnimationEvent.E0) (patch, self, params) -> {

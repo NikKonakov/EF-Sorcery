@@ -9,9 +9,12 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.fist.BodySettles;
 import com.sorcery.epicfightsorcery.fist.FeetOnTheFloor;
+import com.sorcery.epicfightsorcery.fist.PauseMotion;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
+import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import java.util.ArrayList;
@@ -37,6 +40,7 @@ import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.ComboAttackAnimation;
 import yesman.epicfight.api.animation.types.EntityState;
+import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.asset.JsonAssetLoader;
 import yesman.epicfight.api.model.Armature;
 import yesman.epicfight.registry.entries.EpicFightSkills;
@@ -116,24 +120,36 @@ public final class BlowPauseGameTests {
     }
 
     /**
-     * How high the higher foot is above the floor in the pause, in blocks; a leg that is held up on purpose does not count
-     * while the other foot stands. A dedicated server loads only the
-     * joints on the way to the striking limb, so the whole drawing is read here as a client reads it.
+     * How high the higher foot is above the floor in the pause, in blocks: as he comes to stand, while his knees
+     * give and when he has gathered himself. A leg that is held up on purpose does not count while the other foot
+     * stands. A dedicated server loads only the joints on the way to the striking
+     * limb, so the whole drawing is read here as a client reads it.
      */
     private static float higherFoot(AnimationAccessor<? extends AttackAnimation> hit) {
-        AttackAnimation clip = hit.get();
-        ResourceLocation file = ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID,
-            "animmodels/animations/" + hit.registryName().getPath() + ".json");
-        Pose drawn = new JsonAssetLoader((ResourceManager) null, file).loadAllJointsClipForAnimation(clip)
-            .getPoseInTime(BlowPause.of(clip).orElseThrow().standsAt());
-        Armature body = clip.getArmature().get();
-        if (!drawn.hasTransform("Leg_R") || !drawn.hasTransform("Leg_L")) {
-            return Float.NaN;
+        FightingStyle style = PauseMotion.styleOf(hit.registryName().getPath());
+        Armature body = hit.get().getArmature().get();
+        Pose stance = wholePose(SorceryFightingStyles.living(style).idle(), 0.0F);
+        float highest = Float.NEGATIVE_INFINITY;
+        for (float stood : new float[] {0.0F, 0.1F, 0.6F}) {
+            Pose drawn = wholePose(hit, BlowPause.of(hit.get()).orElseThrow().standsAt());
+            if (!BodySettles.isWhole(drawn) || !BodySettles.isWhole(stance)) {
+                return Float.NaN;
+            }
+            boolean[] struck = BodySettles.struckArms(drawn, body);
+            FeetOnTheFloor.plant(drawn, body, 1.0F);
+            BodySettles.settle(drawn, stance, body, struck, PauseMotion.of(style), stood, 1.0F);
+            float right = FeetOnTheFloor.height(drawn, body, "Leg_R");
+            float left = FeetOnTheFloor.height(drawn, body, "Leg_L");
+            boolean oneIsHeldUp = Math.max(right, left) >= FeetOnTheFloor.ON_PURPOSE;
+            highest = Math.max(highest, oneIsHeldUp ? Math.min(right, left) : Math.max(right, left));
         }
-        FeetOnTheFloor.plant(drawn, body, 1.0F);
-        float right = FeetOnTheFloor.height(drawn, body, "Leg_R");
-        float left = FeetOnTheFloor.height(drawn, body, "Leg_L");
-        return Math.max(right, left) >= FeetOnTheFloor.ON_PURPOSE ? Math.min(right, left) : Math.max(right, left);
+        return highest;
+    }
+
+    private static Pose wholePose(AnimationAccessor<? extends StaticAnimation> clip, float seconds) {
+        ResourceLocation file = ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID,
+            "animmodels/animations/" + clip.registryName().getPath() + ".json");
+        return new JsonAssetLoader((ResourceManager) null, file).loadAllJointsClipForAnimation(clip.get()).getPoseInTime(seconds);
     }
 
     /** What one hit did, tick by tick, on the server. */

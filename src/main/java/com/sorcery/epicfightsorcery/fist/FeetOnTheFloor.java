@@ -20,7 +20,7 @@ public final class FeetOnTheFloor {
     private FeetOnTheFloor() {}
 
     /** The shoe's sole, in blocks on the shin's own axes: y runs from the knee down. */
-    private static final float SOLE_BELOW_KNEE = 0.386F;
+    static final float SOLE_BELOW_KNEE = 0.386F;
     private static final float[][] SOLE_CORNERS = {{-0.1F, -0.12F}, {-0.1F, 0.12F}, {0.1F, -0.12F}, {0.1F, 0.12F}};
 
     private static final float MOST_TURN = (float) Math.toRadians(30.0);
@@ -80,7 +80,7 @@ public final class FeetOnTheFloor {
     }
 
     /** Turns a joint around an axis of the body's space, on top of what is drawn. */
-    private static void turn(Pose pose, Armature body, String joint, Vector3f axis, float angle) {
+    static void turn(Pose pose, Armature body, String joint, Vector3f axis, float angle) {
         JointTransform drawn = pose.get(joint);
         Quaternionf toJoint = bound(pose, body, joint).getNormalizedRotation(new Quaternionf()).conjugate();
         Vector3f ownAxis = toJoint.transform(axis);
@@ -89,7 +89,12 @@ public final class FeetOnTheFloor {
         pose.putJointData(joint, new JointTransform(drawn.translation(), turned, drawn.scale()));
     }
 
-    private static Vector3f lowestCorner(Matrix4f shin) {
+    /** The middle of the sole. */
+    static Vector3f sole(Matrix4f shin) {
+        return shin.transformPosition(new Vector3f(0.0F, SOLE_BELOW_KNEE, 0.0F));
+    }
+
+    static Vector3f lowestCorner(Matrix4f shin) {
         Vector3f lowest = null;
         for (float[] corner : SOLE_CORNERS) {
             Vector3f point = shin.transformPosition(new Vector3f(corner[0], SOLE_BELOW_KNEE, corner[1]));
@@ -108,7 +113,7 @@ public final class FeetOnTheFloor {
     }
 
     /** Where the joint is in the body's space: y up, the floor at 0. */
-    private static Matrix4f bound(Pose pose, Armature body, String joint) {
+    static Matrix4f bound(Pose pose, Armature body, String joint) {
         OpenMatrix4f m = body.getBoundTransformFor(pose, body.searchJointByName(joint));
         // Epic Fight has a method for this, but it goes through one buffer that both sides of a single-player game share.
         return new Matrix4f(m.m00, m.m01, m.m02, m.m03, m.m10, m.m11, m.m12, m.m13, m.m20, m.m21, m.m22, m.m23, m.m30, m.m31, m.m32, m.m33);

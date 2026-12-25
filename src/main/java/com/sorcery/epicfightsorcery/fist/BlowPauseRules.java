@@ -11,7 +11,7 @@ package com.sorcery.epicfightsorcery.fist;
  * The clip is not stopped but runs {@value #SLOWER} times slower for that long. Its own time then tells how
  * long he has been standing, so nothing has to be stored for a player, and every computer that shows him
  * works it out alone. The pose moves by the thousandth part of a second, which nobody sees; what moves in
- * it on purpose is {@link #lean}.
+ * it on purpose is {@link PauseMotion}, which asks {@link #stoodFor}.
  * <p>
  * Plain Java without a Minecraft import, so {@code BlowPauseRulesTest} proves it without the game.
  * {@link BlowPause} puts it on a clip.
@@ -36,12 +36,8 @@ public record BlowPauseRules(float stands, float free, float length, float secon
     private static final float FOOT_COMES_DOWN = 0.15F;
     private static final float LEAVES = 0.1F;
 
-    /** The weight goes on a little after the fist has arrived: degrees the chest leans on, and how fast, in seconds. */
-    private static final float FOLLOWS_THROUGH = 4.0F;
-    private static final float FOLLOWS_WITHIN = 0.07F;
-    /** Then he breathes: degrees, and real seconds for one breath. */
-    private static final float BREATHES = 1.2F;
-    private static final float BREATH = 1.8F;
+    /** Clip seconds in which the movement of the pause ({@link PauseMotion}) dies away once the arm comes back. */
+    private static final float LETS_GO = 0.2F;
 
     /** Real seconds in which he may still slide a little: the way of the blow, or of a landing, runs out. */
     private static final float SETTLES = 0.2F;
@@ -124,27 +120,25 @@ public record BlowPauseRules(float stands, float free, float length, float secon
         return before < this.stands && after >= this.stands && isStanding(this.stands) ? this.stands : after;
     }
 
-    /** Real seconds he has been standing. */
-    private float stoodFor(float clipTime) {
+    /** Real seconds he has been standing. When the clip goes on it stays at the whole pause. */
+    public float stoodFor(float clipTime) {
         return Math.min(Math.max(0.0F, clipTime - this.stands) * SLOWER, this.seconds);
     }
 
-    /** 1 in the pose, then down to 0 while the arm begins to come back. */
-    private float leaving(float clipTime) {
+    /** 0 before the pose, 1 in it, then down to 0 in so many seconds of the clip while the arm begins to come back. */
+    private float leaving(float clipTime, float within) {
         return clipTime < this.stands || !(this.seconds > 0.0F) ? 0.0F
-            : Math.max(0.0F, 1.0F - Math.max(0.0F, clipTime - goesOnAt()) / LEAVES);
+            : Math.max(0.0F, 1.0F - Math.max(0.0F, clipTime - goesOnAt()) / within);
     }
 
     /** How firmly both feet are on the floor: 0 = as drawn, 1 = he stands on both. */
     public float footing(float clipTime) {
-        return Math.min(1.0F, stoodFor(clipTime) / FOOT_COMES_DOWN) * leaving(clipTime);
+        return Math.min(1.0F, stoodFor(clipTime) / FOOT_COMES_DOWN) * leaving(clipTime, LEAVES);
     }
 
-    /** Degrees the chest leans on after the blow. It follows through, then it breathes, so he is no statue. */
-    public float lean(float clipTime) {
-        double stood = stoodFor(clipTime);
-        double through = FOLLOWS_THROUGH * (1.0 - Math.exp(-stood / FOLLOWS_WITHIN));
-        double breath = BREATHES * Math.sin(2.0 * Math.PI * stood / BREATH);
-        return (float) (through + breath) * leaving(clipTime);
+    /** How much of the movement of the pause is left: 1 while he stands, then gently down to 0. */
+    public float letsGo(float clipTime) {
+        float left = leaving(clipTime, LETS_GO);
+        return left * left * (3.0F - 2.0F * left);
     }
 }

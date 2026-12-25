@@ -1,13 +1,14 @@
 package com.sorcery.epicfightsorcery.fist;
 
 import com.mojang.datafixers.util.Pair;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
 import java.util.Optional;
 import java.util.function.BiPredicate;
 import java.util.function.DoubleSupplier;
 import java.util.function.Function;
 import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationPlayer;
-import yesman.epicfight.api.animation.JointTransform;
 import yesman.epicfight.api.animation.LivingMotion;
 import yesman.epicfight.api.animation.LivingMotions;
 import yesman.epicfight.api.animation.Pose;
@@ -19,8 +20,7 @@ import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.api.animation.types.GuardAnimation;
 import yesman.epicfight.api.animation.types.MainFrameAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
-import yesman.epicfight.api.utils.math.OpenMatrix4f;
-import yesman.epicfight.api.utils.math.QuaternionUtils;
+import yesman.epicfight.api.model.Armature;
 import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
@@ -29,7 +29,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * The pause after a blow: the fighter stands in the struck pose for half a second, and only then the arm comes
  * back as drawn. The author's rule of 2026-12-24 for every attack of the mod. {@link #hold} puts it on a
  * clip; a new drawing needs no new key frames for it, only the moment at which he stops.
- * {@link BlowPauseRules} is the clock.
+ * {@link BlowPauseRules} is the clock, {@link PauseMotion} how he moves in it.
  * <p>
  * <b>It is a buffer for a decision, not a lock and not an endlag.</b> The player goes on with the series, or
  * ends it with a special, or dodges, or blocks. Whatever the clip allows after its "next" it allows in the
@@ -201,18 +201,33 @@ public final class BlowPause {
         return settled && !inTheAir && x * x + z * z > PUSHED * PUSHED;
     }
 
-    /** Nobody stands in the middle of a step, and nobody turns to stone: the raised foot comes down, the chest follows through and breathes. */
+    /**
+     * Nobody stands in the middle of a step, and nobody turns to stone: the raised foot comes down, the weight runs on into the
+     * blow and he gathers himself, as {@link PauseMotion} has it for the style whose name the clip carries.
+     */
     private void settle(DynamicAnimation playing, Pose body, LivingEntityPatch<?> patch, float time) {
         if (playing.isLinkAnimation() || time <= this.stands) {
             return;
         }
         BlowPauseRules rules = rules(patch);
-        if (this.onHisFeet) {
-            FeetOnTheFloor.plant(body, patch.getArmature(), rules.footing(time));
+        float stood = rules.stoodFor(time);
+        if (!(stood > 0.0F)) {
+            return;
         }
-        // The way Epic Fight itself bends the chest when the player looks up or down, and on top of that.
-        body.orElseEmpty("Chest").frontResult(JointTransform.rotation(QuaternionUtils.XP.rotationDegrees(-rules.lean(time))),
-            OpenMatrix4f::mulAsOriginInverse);
+        FightingStyle style = PauseMotion.styleOf(this.clip.getRegistryName().getPath());
+        PauseMotion motion = PauseMotion.of(style);
+        Armature armature = patch.getArmature();
+        if (this.onHisFeet) {
+            FeetOnTheFloor.plant(body, armature, rules.footing(time));
+            Pose stance = SorceryFightingStyles.living(style).idle().get().getRawPose(0.0F);
+            if (BodySettles.isWhole(body) && BodySettles.isWhole(stance)) {
+                BodySettles.settle(body, stance, armature, BodySettles.struckArms(this.clip.getRawPose(this.stands), armature),
+                    motion, stood, rules.letsGo(time));
+                return;
+            }
+        }
+        // Sitting, lying, or on a server that knows only the arm that strikes: the chest alone.
+        BodySettles.leanOn(body, motion.lean(stood) * rules.letsGo(time));
     }
 
     /** Client, the player himself. Do his legs wait although a movement key is held? */
