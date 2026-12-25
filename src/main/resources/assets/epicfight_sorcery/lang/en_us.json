@@ -536,6 +536,7 @@
   "epicfight_sorcery.configuration.slideRun": "Slide",
   "epicfight_sorcery.configuration.dropkickLeap": "Dropkick",
   "epicfight_sorcery.configuration.chaseStart": "Chase, the slow first leap",
+  "epicfight_sorcery.configuration.chaseRun": "Chase, the first leap out of a run",
   "epicfight_sorcery.configuration.chaseLeap": "Chase, the leaps forward, up and down",
   "epicfight_sorcery.configuration.waveRadius": "Todo's splash on the floor (blocks)",
   "epicfight_sorcery.configuration.elbowDamagePerBlock": "Elbow drop: damage per block of fall",

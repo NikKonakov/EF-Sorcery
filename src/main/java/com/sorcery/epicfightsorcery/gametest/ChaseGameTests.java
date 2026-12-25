@@ -512,12 +512,7 @@ public final class ChaseGameTests {
         ServerPlayer player = patch.getOriginal();
         SorceryPlayers.get(player).setFocus(1.0F);
         Mob zombie = toughZombie(helper);
-        player.setSprinting(true);
-        for (int tick = 0; tick <= SpecialRules.SPRINT_TICKS; tick++) {
-            patch.preTick();
-            patch.preTickServer();
-        }
-        SpecialMoves.start(patch, SpecialMove.CHASE_START);
+        beginsTheChaseOutOfARun(patch);
         boolean fromTheRun = plays(patch, SorcerySpecials.CHASE_RUN);
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && zombie.getHealth() == zombie.getMaxHealth(); tick++) {
             tick(patch);
@@ -541,7 +536,7 @@ public final class ChaseGameTests {
             }
             ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_miss");
             boolean[] past = {false};
-            SpecialMoveGameTests.play(patch, leap, time -> past[0] |= SorcerySpecials.missOf(leap).filter(miss -> plays(patch, miss.clip())).isPresent());
+            SpecialMoveGameTests.play(patch, leap, time -> past[0] |= SorcerySpecials.missOf(leap, false).filter(miss -> plays(patch, miss.clip())).isPresent());
             boolean expected = leap == SpecialMove.CHASE_START || leap == SpecialMove.CHASE_FORWARD;
             ChaseState chase = patch.getOriginal().getData(SorceryAttachments.CHASE);
             if (past[0] != expected || !chase.isOver() || chase.next() != null) {
@@ -551,6 +546,32 @@ public final class ChaseGameTests {
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /** The author, Dec 25: whoever misses out of a run loses his balance. After the leap from standing he flies past as before. */
+    @GameTest(template = "empty")
+    public static void aLeapOutOfARunAtNobodyThrowsHimOffBalance(GameTestHelper helper) {
+        ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_run_miss");
+        beginsTheChaseOutOfARun(patch);
+        boolean[] seen = {false, false};
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP; tick++) {
+            tick(patch);
+            seen[0] |= plays(patch, SorcerySpecials.CHASE_RUN_MISS);
+            seen[1] |= plays(patch, SorcerySpecials.CHASE_MISS);
+        }
+        patch.getOriginal().setSprinting(false);
+        leave(patch);
+        helper.assertTrue(seen[0] && !seen[1], "off balance: " + seen[0] + ", flies past: " + seen[1]);
+        helper.succeed();
+    }
+
+    private static void beginsTheChaseOutOfARun(ServerPlayerPatch patch) {
+        patch.getOriginal().setSprinting(true);
+        for (int tick = 0; tick <= SpecialRules.SPRINT_TICKS; tick++) {
+            patch.preTick();
+            patch.preTickServer();
+        }
+        SpecialMoves.start(patch, SpecialMove.CHASE_START);
     }
 
     /** Somebody's blow ends the chase; a fall and thorns do not. */

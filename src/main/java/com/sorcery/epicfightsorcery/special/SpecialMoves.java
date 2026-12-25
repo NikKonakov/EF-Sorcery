@@ -324,7 +324,7 @@ public final class SpecialMoves {
                 cast.held = null;
             }
         } else if (cast.part == SpecialCast.Part.MOVE && !cast.touched) {
-            SorcerySpecials.missOf(cast.move).filter(miss -> time >= miss.from() - 0.001F).ifPresent(miss -> {
+            SorcerySpecials.missOf(cast.move, cast.outOfARun).filter(miss -> time >= miss.from() - 0.001F).ifPresent(miss -> {
                 cast.part = SpecialCast.Part.MISSED;
                 patch.playAnimationInstantly(miss.clip());
                 FightLog.note(player, cast.move.words() + " met nobody.");
@@ -346,7 +346,7 @@ public final class SpecialMoves {
         return switch (cast.part) {
             case KICK -> SorcerySpecials.SLIDE_KICK;
             case WAVE -> SorcerySpecials.GROUND_WAVE;
-            case MISSED -> SorcerySpecials.missOf(cast.move).orElseThrow().clip();
+            case MISSED -> SorcerySpecials.missOf(cast.move, cast.outOfARun).orElseThrow().clip();
             default -> cast.outOfARun ? SorcerySpecials.CHASE_RUN : cast.toTheLeft ? SorcerySpecials.CHASE_ROUND_LEFT
                 : SorcerySpecials.of(cast.move);
         };

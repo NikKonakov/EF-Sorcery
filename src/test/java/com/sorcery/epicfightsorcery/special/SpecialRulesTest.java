@@ -195,6 +195,7 @@ class SpecialRulesTest {
         assertWorth(braced, secondsOfAHit(SpecialPhases.ELBOW_DROP), SpecialHit.ELBOW_DROP);
         double folding = 1.0 / 0.46;
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_START), SpecialHit.CHASE_START);
+        assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_RUN), SpecialHit.CHASE_START);
         assertWorth(folding, 3 * secondsOfAHit(SpecialPhases.CHASE_LEAP), SpecialHit.CHASE_FORWARD, SpecialHit.CHASE_UP, SpecialHit.CHASE_DOWN);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_ROUND), SpecialHit.CHASE_ROUND);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_OFF), SpecialHit.CHASE_OFF);
@@ -248,7 +249,8 @@ double share = damage / (punchesPerSecond * seconds);
         }
         // Every move out of a run is a dash.
         for (FightingStyle style : FightingStyle.values()) {
-            assertTrue(SpecialRules.pick(style, Situation.RUNNING).map(SpecialPhases::of).filter(SpecialPhases::isDash).isPresent(), style.id());
+            assertTrue(SpecialRules.pick(style, Situation.RUNNING).map(move -> move == SpecialMove.CHASE_START ? SpecialPhases.CHASE_RUN : SpecialPhases.of(move))
+                .filter(SpecialPhases::isDash).isPresent(), style.id());
         }
     }
 

@@ -536,7 +536,7 @@ public final class SpecialMoveGameTests {
         SLIDE(SpecialMove.SLIDE, SorcerySpecials.SLIDE, 5.9, 5.0, 8),
         RAM(SpecialMove.GUARD_CRASH, SorcerySpecials.GUARD_CRASH, 7.5, 5.8, 8),
         DROPKICK(SpecialMove.DROPKICK, SorcerySpecials.DROPKICK, 5.9, 8.6, 8),
-        LEAP(SpecialMove.CHASE_START, SorcerySpecials.CHASE_RUN, 4.9, 6.5, 6);
+        LEAP(SpecialMove.CHASE_START, SorcerySpecials.CHASE_RUN, 4.9, 6.2, 6);
 
         private final SpecialMove move;
         private final AnimationAccessor<SpecialAnimation> clip;
@@ -807,8 +807,8 @@ public final class SpecialMoveGameTests {
         ServerPlayerPatch patch = patchOf(helper, player);
         List<String> wrong = new ArrayList<>();
         runway(helper, Blocks.STONE, 18, null);
-        // The ram and the dropkick have a curve of their own: see the next test.
-        for (Running running : List.of(Running.SLIDE, Running.LEAP)) {
+        // The other three have a curve of their own: see the next test.
+        for (Running running : List.of(Running.SLIDE)) {
             int whole = run(patch, running).takesOff();
             for (double distance : new double[] {2.0, 4.2, 6.0}) {
                 Mob zombie = put(helper, EntityType.ZOMBIE, 0.0);
@@ -835,7 +835,7 @@ public final class SpecialMoveGameTests {
 
     /**
      * The author, Dec 25: the attacks out of a run shuffled their feet, then burst forward; the ram struck before one saw
-     * it, and the dropkick hung in the air on the spot. Now the way is one curve of speed, with somebody near too, and
+     * it, and the dropkick and Mahito's leap hung in the air on the spot. Now the way is one curve of speed, with somebody near too, and
      * the enemy is hit as the forearms or the soles arrive.
      */
     @GameTest(template = "empty")
@@ -847,6 +847,7 @@ public final class SpecialMoveGameTests {
         // How far the enemy is, and how many ticks after the press the hit window opens.
         checkTheCharge(helper, patch, Running.RAM, new double[][] {{2.5, 13}, {3.0, 13}, {4.4, 14}, {5.5, 14}, {6.5, 20}}, wrong);
         checkTheCharge(helper, patch, Running.DROPKICK, new double[][] {{2.0, 13.2}, {3.0, 13.2}, {4.0, 13.2}, {6.0, 14.6}, {8.0, 21}, {11.0, 29.6}}, wrong);
+        checkTheCharge(helper, patch, Running.LEAP, new double[][] {{2.0, 9.5}, {3.0, 9.5}, {4.4, 9.5}, {6.0, 11.7}, {7.5, 16.7}}, wrong);
         runway(helper, Blocks.AIR, 18, null);
         SorceryPlayers.get(player).reset();
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
@@ -883,7 +884,8 @@ public final class SpecialMoveGameTests {
     /** The author, Dec 25: whoever misses out of a sprint loses his balance, and that is forward, because he was going there. */
     @GameTest(template = "empty")
     public static void aMissOutOfASprintGoesOnForward(GameTestHelper helper) {
-        for (AnimationAccessor<MissAnimation> miss : List.of(SorcerySpecials.GUARD_CRASH_MISS, SorcerySpecials.DROPKICK_MISS)) {
+        for (AnimationAccessor<MissAnimation> miss : List.of(SorcerySpecials.GUARD_CRASH_MISS, SorcerySpecials.DROPKICK_MISS,
+                SorcerySpecials.CHASE_RUN_MISS)) {
             TransformSheet way = miss.get().getCoord();
             float end = miss.get().getTotalTime();
             float ahead = way.getInterpolatedTranslation(0.0F).z - way.getInterpolatedTranslation(end).z;

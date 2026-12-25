@@ -30,7 +30,9 @@ public enum SpecialPhases {
     DROPKICK("dropkickLeap", new Lengths(1.00F, 0.66F, 0.50F, 0.50F, 1.20F), 6.1F),
     /** The wind-up is that of a drop from a low hop; from higher up he waits for the floor. */
     ELBOW_DROP("elbowDrop", new Lengths(0.65F, 0.10F, 0.35F, 0.60F, 0.90F)),
-    CHASE_START("chaseStart", new Lengths(0.80F, 0.20F, 0.30F, 0.60F, 0.90F), 5.0F),
+    CHASE_START("chaseStart", new Lengths(0.80F, 0.20F, 0.30F, 0.60F, 0.90F)),
+    /** The same leap out of a run. Its attack begins with the crouch before the jump. */
+    CHASE_RUN("chaseRun", new Lengths(0.56F, 0.43F, 0.30F, 0.60F, 0.90F), 5.0F),
     CHASE_LEAP("chaseLeap", new Lengths(0.35F, 0.15F, 0.20F, 0.70F, 0.90F)),
     /** The three a movement key chooses. Each is a move of its own, and the push off the enemy is the safest of them. */
     CHASE_ROUND("chaseRound", new Lengths(0.60F, 0.12F, 0.20F, 0.70F, 0.90F)),
@@ -75,6 +77,7 @@ public enum SpecialPhases {
         return attackBlocks;
     }
 
+    /** The phases of a move; Mahito's first leap has others out of a run ({@link #CHASE_RUN}). */
     public static SpecialPhases of(SpecialMove move) {
         return switch (move) {
             case RETURN_BLOW -> RETURN_BLOW;
