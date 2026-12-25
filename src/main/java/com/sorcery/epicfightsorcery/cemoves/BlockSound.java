@@ -23,7 +23,7 @@ final class BlockSound {
     private static boolean holdsBack;
     private static boolean clashed;
 
-    /** Called once from the mod constructor, through {@link SorcererGuardSkill#init}. */
+    /** Called once from the mod constructor, through {@link SorcererSkills#init}. */
     static void init() {
         NeoForge.EVENT_BUS.addListener(BlockSound::onSound);
     }

@@ -12,18 +12,6 @@ import org.junit.jupiter.api.Test;
 class DashRulesTest {
 
     @Test
-    void aSorcererWithAnEmptyDodgeSlotGetsTheSkill() {
-        assertTrue(DashRules.shouldGiveDodgeSkill(true, true));
-    }
-
-    @Test
-    void aHumanAndAFilledSlotAreLeftAlone() {
-        assertFalse(DashRules.shouldGiveDodgeSkill(false, true));
-        assertFalse(DashRules.shouldGiveDodgeSkill(true, false));
-        assertFalse(DashRules.shouldGiveDodgeSkill(false, false));
-    }
-
-    @Test
     void outOfABlockWithNoKeyTheDashGoesBackward() {
         assertTrue(DashRules.goesBackwardWithNoKey(true, true, false));
     }

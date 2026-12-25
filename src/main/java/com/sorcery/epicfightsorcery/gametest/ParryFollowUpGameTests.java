@@ -4,7 +4,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.cemoves.ParryTimer;
 import com.sorcery.epicfightsorcery.cemoves.ParryTimer.Verdict;
-import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
+import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -76,7 +76,7 @@ public final class ParryFollowUpGameTests {
         player.setOnGround(true);
         player.setData(SorceryAttachments.CHASE, new ChaseState());
         player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
-        SorcererGuardSkill.settle(player);
+        SorcererSkills.settle(player);
         SpecialSlot.settle(player);
         return player;
     }
@@ -87,7 +87,7 @@ public final class ParryFollowUpGameTests {
         player.setData(SorceryAttachments.CHASE, new ChaseState());
         player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
         SorceryPlayers.get(player).reset();
-        SorcererGuardSkill.settle(player);
+        SorcererSkills.settle(player);
         SpecialSlot.settle(player);
     }
 

@@ -46,8 +46,13 @@ public final class SorceryData {
     private SorceryPath path = SorceryPath.HUMAN;
     private boolean pathChosen;
     /**
-     * The skill the player had in Epic Fight's guard slot before CE Guard took it, or null. It
-     * is not Sorcery progress but the player's own property, kept here until they are Human again.
+     * What a Sorcerer's Epic Fight skill slots held before, or null for a Human. It is not
+     * Sorcery progress but the player's own property, kept here until they are Human again.
+     */
+    private HumanSkills humanSkills;
+    /**
+     * Only in a save from before {@link #humanSkills} (December 2026): the guard skill, the one
+     * thing such a save remembers. Null otherwise, and as soon as {@link #setHumanSkills} was called.
      */
     private ResourceLocation guardBeforeCeGuard;
     private float cursedEnergy;
@@ -96,6 +101,7 @@ public final class SorceryData {
                         int techniqueKills, SavedStyle savedStyle) {
         this.path = savedPath.path();
         this.pathChosen = savedPath.chosen();
+        this.humanSkills = savedPath.humanSkills().orElse(null);
         // tryParse returns null instead of throwing when the text is not a valid id.
         this.guardBeforeCeGuard = savedPath.guardBefore().map(ResourceLocation::tryParse).orElse(null);
         this.cursedEnergy = atLeastZero(cursedEnergy);
@@ -208,15 +214,18 @@ public final class SorceryData {
 
     /**
      * What the save holds about the path: the path, whether it was chosen in the book, and the
-     * guard skill that waits for the player to be Human again.
+     * Epic Fight skills that wait for the player to be Human again.
+     *
+     * @param guardBefore how a save from before {@code human_skills} remembers one of them
      */
-    private record SavedPath(SorceryPath path, boolean chosen, Optional<String> guardBefore) {
+    private record SavedPath(SorceryPath path, boolean chosen, Optional<HumanSkills> humanSkills, Optional<String> guardBefore) {
     }
 
-    /** The three keys of the path as one entry of {@link #CODEC}, for the same reason as {@link #FOCUS_FIELDS}. */
+    /** The four keys of the path as one entry of {@link #CODEC}, for the same reason as {@link #FOCUS_FIELDS}. */
     private static final MapCodec<SavedPath> PATH_FIELDS = RecordCodecBuilder.mapCodec(instance -> instance.group(
         PATH_CODEC.lenientOptionalFieldOf("path", SorceryPath.HUMAN).forGetter(SavedPath::path),
         Codec.BOOL.lenientOptionalFieldOf("path_chosen", false).forGetter(SavedPath::chosen),
+        HumanSkills.CODEC.lenientOptionalFieldOf("human_skills").forGetter(SavedPath::humanSkills),
         MAYBE_TEXT.lenientOptionalFieldOf("guard_before_ce_guard", Optional.<String>empty()).forGetter(SavedPath::guardBefore)
     ).apply(instance, SavedPath::new));
 
@@ -264,7 +273,7 @@ public final class SorceryData {
      * takes the value from {@code "buffer"}; the next save writes {@code "focus"} only.
      */
     public static final Codec<SorceryData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-        PATH_FIELDS.forGetter(data -> new SavedPath(data.path, data.pathChosen,
+        PATH_FIELDS.forGetter(data -> new SavedPath(data.path, data.pathChosen, Optional.ofNullable(data.humanSkills),
             Optional.ofNullable(data.guardBeforeCeGuard).map(ResourceLocation::toString))),
         Codec.FLOAT.lenientOptionalFieldOf("cursed_energy", 0.0F).forGetter(data -> data.cursedEnergy),
         Codec.BOOL.lenientOptionalFieldOf("relic_eaten", false).forGetter(data -> data.relicEaten),
@@ -345,16 +354,23 @@ public final class SorceryData {
     }
 
     /**
-     * The skill that was in Epic Fight's guard slot before CE Guard took its place. Empty when
-     * there was none. {@code cemoves/SorcererGuardSkill} is the only code that uses it.
+     * What the Epic Fight skill slots of a Sorcerer held before. Empty for a Human, and for a
+     * Sorcerer whose slots were not looked at yet. {@code cemoves/SorcererSkills} is the only
+     * code that uses it.
      */
-    public Optional<ResourceLocation> getGuardBeforeCeGuard() {
-        return Optional.ofNullable(guardBeforeCeGuard);
+    public Optional<HumanSkills> getHumanSkills() {
+        return Optional.ofNullable(humanSkills);
     }
 
-    /** Remembers a guard skill, or forgets it with {@link Optional#empty}. Clients are not told: only the server uses it. */
-    public void setGuardBeforeCeGuard(Optional<ResourceLocation> skill) {
-        guardBeforeCeGuard = skill.orElse(null);
+    /** Writes the skills down, or forgets them with {@link Optional#empty}. Clients are not told: only the server uses it. */
+    public void setHumanSkills(Optional<HumanSkills> skills) {
+        humanSkills = skills.orElse(null);
+        guardBeforeCeGuard = null;
+    }
+
+    /** The guard skill a save from before {@link #getHumanSkills} remembers. Empty in every other case. */
+    public Optional<ResourceLocation> getGuardBeforeCeGuard() {
+        return Optional.ofNullable(guardBeforeCeGuard);
     }
 
     /**
@@ -712,8 +728,8 @@ public final class SorceryData {
 
     /**
      * Back to a brand new player: Human, nothing unlocked, empty meters. One value stays: the
-     * remembered guard skill. The player is Human now, so it is about to be given back, and
-     * forgetting it here would lose a skill that is not the mod's.
+     * Epic Fight skills from before. The player is Human now, so they are about to be given back,
+     * and forgetting them here would lose skills that are not the mod's.
      */
     public void reset() {
         path = SorceryPath.HUMAN;
@@ -749,7 +765,10 @@ public final class SorceryData {
     public void debugFill() {
         awaken();
         setPathChosen(true);
-        setGuardBeforeCeGuard(Optional.of(ResourceLocation.fromNamespaceAndPath("epicfight", "parrying")));
+        ResourceLocation parrying = ResourceLocation.fromNamespaceAndPath("epicfight", "parrying");
+        setHumanSkills(Optional.of(new HumanSkills(Map.of("guard", parrying), Set.of(ResourceLocation.fromNamespaceAndPath("epicfight", "step")))));
+        // Only an old save has it. Set here so that the test of the save sees it come back.
+        guardBeforeCeGuard = parrying;
         setCursedEnergy(42.0F);
         setRelicEaten(true);
         unlockCeStep(CeStep.CE_GUARD);

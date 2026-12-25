@@ -4,8 +4,7 @@ import com.sorcery.epicfightsorcery.book.SorceryBook;
 import com.sorcery.epicfightsorcery.cemoves.BareHandGuard;
 import com.sorcery.epicfightsorcery.cemoves.CeGuard;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
-import com.sorcery.epicfightsorcery.cemoves.SorcererDodgeSkill;
-import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
+import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.combat.Stuns;
@@ -104,9 +103,9 @@ public class EpicFightSorcery {
         // CE Guard as a skill of its own, with a parry in the first moment of the block. A Sorcerer
         // always has it in Epic Fight's guard slot and cannot swap it; a Human never has it.
         SorcerySkills.REGISTRY.register(modEventBus);
-        SorcererGuardSkill.init();
-        // A Sorcerer is given Epic Fight's Step skill, a short dash, when the dodge slot is empty: the way out of a block.
-        SorcererDodgeSkill.init();
+        // An empty dodge slot of a Sorcerer gets Epic Fight's Step, the way out of a block. A player who
+        // is Human again has the skills from before.
+        SorcererSkills.init();
         // Test help: the guard check of /sorcery debug guard, and what the test panel and the fight log say about blocks.
         GuardDebug.init();
 

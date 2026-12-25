@@ -69,7 +69,7 @@ import yesman.epicfight.world.capabilities.item.WeaponCategory;
  * block, and {@link #guard} looks for a parry before calling it.
  * <p>
  * The rules of the window are in {@link ParryTimer}. Who has this skill, and why it cannot be
- * swapped, is in {@link SorcererGuardSkill}. What the Focus pays is in {@link CeGuard}, which
+ * swapped, is in {@link SorcererSkills}. What the Focus pays is in {@link CeGuard}, which
  * listens to every guard skill and so to this one too.
  */
 public final class CeGuardSkill extends ParryingSkill {

@@ -8,6 +8,7 @@
   "skill.epicfight_sorcery.style_special": "Special Move",
   "skill.epicfight_sorcery.style_special.tooltip": "The special move of your fighting style. It changes with what you do: stand, run or jump. In Mahito's style it follows a hit that has landed. With enough Focus its energy follows as a second impact.",
   "message.epicfight_sorcery.guard_locked": "A Sorcerer always blocks with CE Guard. Only a Human can choose another guard skill.",
+  "message.epicfight_sorcery.skill_lent": "Every Sorcerer has this skill already. Keep the book: a Human can learn the skill from it.",
   "gui.epicfight_sorcery.guard_locked.parry": "Press and hold the block just before a hit lands to parry it: it costs nothing, the attacker staggers and your cursed energy fills the Focus. You can always do this; the CE Guard step in the book adds the Focus to a normal block.",
   "creative_tab.epicfight_sorcery.items": "Epic Fight: Sorcery",
   "item.epicfight_sorcery.sorcery_book": "Sorcery Book",

@@ -13,6 +13,8 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
@@ -552,26 +554,68 @@ class SorceryDataTest {
 
         SorceryData fresh = new SorceryData();
         for (Field field : stateFields()) {
-            if (field.getName().equals("guardBeforeCeGuard")) {
-                continue; // Not Sorcery progress: the Epic Fight skill that is given back to a Human. See the next test.
+            if (Set.of("humanSkills", "guardBeforeCeGuard").contains(field.getName())) {
+                continue; // Not Sorcery progress: the Epic Fight skills that are given back to a Human. See the next test.
             }
             assertEquals(field.get(fresh), field.get(data), "reset() leaves the field '" + field.getName() + "' set");
         }
     }
 
     @Test
-    void theGuardSkillFromBeforeIsKeptUntilItIsGivenBack() {
+    void theSkillsFromBeforeAreKeptUntilTheyAreGivenBack() {
         SorceryData data = new SorceryData();
-        ResourceLocation parrying = ResourceLocation.fromNamespaceAndPath("epicfight", "parrying");
-        assertTrue(data.getGuardBeforeCeGuard().isEmpty());
+        HumanSkills skills = new HumanSkills(Map.of("guard", ResourceLocation.fromNamespaceAndPath("epicfight", "parrying"),
+            "passive1", ResourceLocation.fromNamespaceAndPath("epicfight", "berserker")),
+            Set.of(ResourceLocation.fromNamespaceAndPath("epicfight", "step")));
+        assertTrue(data.getHumanSkills().isEmpty());
 
-        data.setGuardBeforeCeGuard(java.util.Optional.of(parrying));
+        data.setHumanSkills(Optional.of(skills));
         data.clearOnDeath();
         data.reset();
-        assertEquals(parrying, saveAndLoad(data).getGuardBeforeCeGuard().orElseThrow(), "death, reset and a save keep it");
+        assertEquals(skills, saveAndLoad(data).getHumanSkills().orElseThrow(), "death, reset and a save keep them");
 
-        data.setGuardBeforeCeGuard(java.util.Optional.empty());
-        assertTrue(saveAndLoad(data).getGuardBeforeCeGuard().isEmpty());
+        data.setHumanSkills(Optional.empty());
+        assertTrue(saveAndLoad(data).getHumanSkills().isEmpty());
+    }
+
+    /** "Nothing was equipped" is an answer too, and not the same as "not looked at yet". */
+    @Test
+    void emptySlotsAreWrittenDownToo() {
+        SorceryData data = new SorceryData();
+        data.setHumanSkills(Optional.of(new HumanSkills(Map.of(), Set.of())));
+
+        assertTrue(saveAndLoad(data).getHumanSkills().isPresent());
+    }
+
+    @Test
+    void aSaveThatRemembersOnlyTheGuardSkillLoads() {
+        JsonObject oldSave = new JsonObject();
+        oldSave.addProperty("path", "sorcerer");
+        oldSave.addProperty("guard_before_ce_guard", "epicfight:parrying");
+
+        SorceryData loaded = SorceryData.CODEC.parse(JsonOps.INSTANCE, oldSave).getOrThrow();
+        assertTrue(loaded.getHumanSkills().isEmpty());
+        assertEquals("epicfight:parrying", loaded.getGuardBeforeCeGuard().orElseThrow().toString());
+
+        loaded.setHumanSkills(Optional.empty());
+        assertTrue(loaded.getGuardBeforeCeGuard().isEmpty(), "taken over once");
+    }
+
+    @Test
+    void aBrokenSkillInTheSaveCostsOnlyItself() {
+        JsonObject equipped = new JsonObject();
+        equipped.addProperty("guard", "not a valid id!");
+        equipped.addProperty("dodge", "epicfight:roll");
+        JsonObject skills = new JsonObject();
+        skills.add("equipped", equipped);
+        JsonObject save = new JsonObject();
+        save.addProperty("path", "sorcerer");
+        save.add("human_skills", skills);
+
+        HumanSkills loaded = SorceryData.CODEC.parse(JsonOps.INSTANCE, save).getOrThrow().getHumanSkills().orElseThrow();
+
+        assertEquals(Map.of("dodge", ResourceLocation.fromNamespaceAndPath("epicfight", "roll")), loaded.equipped());
+        assertTrue(loaded.lent().isEmpty());
     }
 
     @Test
@@ -585,6 +629,7 @@ class SorceryDataTest {
         assertTrue(loaded.isSorcerer());
         assertTrue(loaded.hasChosenPath());
         assertTrue(loaded.getGuardBeforeCeGuard().isEmpty());
+        assertTrue(loaded.getHumanSkills().isEmpty());
     }
 
     // ---------------------------------------------------------------

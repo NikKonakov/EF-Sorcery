@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.mixin.client;
 
 import com.sorcery.epicfightsorcery.client.GuardSkillLock;
+import com.sorcery.epicfightsorcery.client.SkillLocks;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
@@ -36,16 +37,14 @@ public abstract class SkillSlotButtonMixin extends Button {
 
     @Inject(method = "renderWidget", at = @At("TAIL"))
     private void sorcery$closedForASorcerer(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo callback) {
-        if (GuardSkillLock.closes(this.skillContainer)) {
-            // The square is switched on again at the start of its next drawing.
-            GuardSkillLock.drawClosed(graphics, this);
-        }
+        // The square is switched on again at the start of its next drawing.
+        SkillLocks.whyClosed(this.skillContainer).ifPresent(why -> GuardSkillLock.drawClosed(graphics, this, why));
     }
 
     /** New in this class: opens the list of skills only for a slot that is not closed. */
     @Override
     public void onPress() {
-        if (!GuardSkillLock.closes(this.skillContainer)) {
+        if (SkillLocks.whyClosed(this.skillContainer).isEmpty()) {
             super.onPress();
         }
     }

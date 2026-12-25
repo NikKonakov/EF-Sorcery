@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.gametest;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
-import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
+import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -114,7 +114,7 @@ public final class SoundGameTests {
         ServerPlayer player = CeGuardGameTests.testPlayer(helper, "sorcery_sound_block");
         SorceryData data = SorceryPlayers.get(player);
         data.awaken();
-        SorcererGuardSkill.settle(player);
+        SorcererSkills.settle(player);
         ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
 
@@ -136,7 +136,7 @@ public final class SoundGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         zombie.discard();
         data.reset();
-        SorcererGuardSkill.settle(player);
+        SorcererSkills.settle(player);
         helper.succeed();
     }
 
