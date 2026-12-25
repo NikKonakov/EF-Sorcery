@@ -233,7 +233,7 @@ class SpecialRulesTest {
         assertWorth(plain, secondsOfAHit(SpecialPhases.TWO_HAND_PUSH), SpecialHit.TWO_HAND_PUSH);
         assertWorth(plain, secondsOfAHit(SpecialPhases.FLYING_KICK) + 0.9 * 0.32 * SpecialHit.FLYING_KICK.impactShare(), SpecialHit.FLYING_KICK);
         assertWorth(plain, secondsOfAHit(SpecialPhases.AXE_KICK), SpecialHit.AXE_KICK);
-        assertWorth(plain, secondsOfAHit(SpecialPhases.RETURN_BLOW), SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_HOOK);
+        assertWorth(plain, secondsOfAHit(SpecialPhases.RETURN_BLOW), SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_STRAIGHT);
         // Three quarters of a second of wind-up with an enemy within six blocks. Further away nobody could punch him either.
         SpecialPhases ram = SpecialPhases.GUARD_CRASH;
         assertWorth(plain, 0.75 + ram.defaults().attack() + ram.defaults().endlagHit(), SpecialHit.CRASH_RAM);

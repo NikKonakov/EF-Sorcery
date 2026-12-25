@@ -345,9 +345,9 @@ public final class SpecialMoveGameTests {
     // The moves
     // =====================================================================
 
-    /** Two jabs that leave him where he stands, then the hook, which throws by the player's way of looking and not by the zombie's. */
+    /** Two jabs that leave him where he stands, then the straight: he folds over it and goes a little way back, wherever he looked. */
     @GameTest(template = "empty")
-    public static void returnBlowHitsThreeTimesAndThrowsToThePlayersLeft(GameTestHelper helper) {
+    public static void returnBlowHitsThreeTimesAndTheLastOneFoldsHim(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_return_blow", FightingStyle.DIVERGENT);
         ServerPlayerPatch patch = patchOf(helper, player);
         List<String> wrong = new ArrayList<>();
@@ -358,19 +358,22 @@ public final class SpecialMoveGameTests {
             List<Float> losses = new ArrayList<>();
             float[] health = {zombie.getHealth()};
             Vec3[] pushed = {Vec3.ZERO, Vec3.ZERO, Vec3.ZERO};
+            boolean[] folds = {false, false, false};
+            LivingEntityPatch<?> hurt = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
             play(patch, SpecialMove.RETURN_BLOW, time -> {
                 if (zombie.getHealth() < health[0]) {
                     pushed[Math.min(losses.size(), 2)] = zombie.getDeltaMovement();
+                    folds[Math.min(losses.size(), 2)] = plays(hurt, SorcerySpecials.BENT_OVER);
                     losses.add(health[0] - zombie.getHealth());
                     health[0] = zombie.getHealth();
                 }
             });
             zombie.discard();
-            // He looks along +z, so his left is +x.
-            boolean thrown = pushed[2].x > 0.3 && pushed[2].z > 0.0 && pushed[2].z < 0.5 * pushed[2].x;
+            boolean back = pushed[2].z > 0.05 && pushed[2].horizontalDistance() < 0.3;
             boolean held = Math.max(pushed[0].horizontalDistance(), pushed[1].horizontalDistance()) < 0.05;
-            if (losses.size() != 3 || !(losses.get(2) > losses.get(0)) || !thrown || !held) {
-                wrong.add("zombie at " + zombieStands[0] + ", turned " + zombieStands[1] + ": lost " + losses + ", pushed " + List.of(pushed));
+            if (losses.size() != 3 || !(losses.get(2) > losses.get(0)) || !back || !held || folds[0] || folds[1] || !folds[2]) {
+                wrong.add("zombie at " + zombieStands[0] + ", turned " + zombieStands[1] + ": lost " + losses + ", pushed " + List.of(pushed)
+                    + ", folded " + Arrays.toString(folds));
             }
         }
         SorceryPlayers.get(player).reset();

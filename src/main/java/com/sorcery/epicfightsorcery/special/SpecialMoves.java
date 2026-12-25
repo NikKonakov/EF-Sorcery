@@ -86,8 +86,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 public final class SpecialMoves {
     private SpecialMoves() {}
 
-    /** The part of a throw to the left that goes ahead, so that the target does not graze the player. */
-    private static final double HOOK_GOES_AHEAD = 0.3;
+    /** The part of a throw to the side that does not go to the side. */
+    private static final double RUSH_GOES_BACK = 0.3;
 
     /** How far ahead somebody may stand for the long rush, when the push-off has left nobody to go back to. */
     private static final double RUSH_LOOKS = 11.0;
@@ -992,6 +992,8 @@ public final class SpecialMoves {
                 Stuns.kickOver(target, cast.toTheLeft);
             } else if (hit.knocksDown() || cast.laysDown && !hit.leadsOn()) {
                 fallsOver(target, hit);
+            } else if (hit.bendsOver()) {
+                Stuns.bendOver(target, hit.stunSeconds());
             } else if (hit.bounces()) {
                 Stuns.bounce(target, BOUNCES_SECONDS);
             } else if (hit.stopsWhereThePushEnds() || (cast.flipsFar || hit.leadsOn()) && hit.staggers()) {
@@ -1052,13 +1054,13 @@ public final class SpecialMoves {
 
     /** Where a push of this blow comes from. One to the side goes by the way the player faces, wherever the target stands or looks. */
     private static Vec3 pushesFrom(ServerPlayerPatch patch, LivingEntity target, SpecialHit hit) {
-        if (!hit.throwsToTheLeft() && !hit.throwsToTheRight()) {
+        if (!hit.throwsToTheRight()) {
             return patch.getOriginal().position();
         }
         Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
-        Vec3 left = new Vec3(ahead.z, 0.0, -ahead.x);
-        // To the right it is the rush, and that one goes back: he is about to stand behind the enemy.
-        Vec3 goes = left.add(ahead.scale(HOOK_GOES_AHEAD)).scale(hit.throwsToTheLeft() ? 1.0 : -1.0);
+        Vec3 right = new Vec3(-ahead.z, 0.0, ahead.x);
+        // It is the rush, and that one goes back too: he is about to stand behind the enemy.
+        Vec3 goes = right.subtract(ahead.scale(RUSH_GOES_BACK));
         return target.position().subtract(goes);
     }
 

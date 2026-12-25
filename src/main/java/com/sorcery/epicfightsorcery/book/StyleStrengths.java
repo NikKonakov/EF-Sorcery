@@ -182,7 +182,7 @@ public record StyleStrengths(double damage, double reach, double enemies) {
             case TWO_HAND_PUSH -> List.of(SpecialHit.TWO_HAND_PUSH);
             case FLYING_KICK -> List.of(SpecialHit.FLYING_KICK);
             case AXE_KICK -> List.of(SpecialHit.AXE_KICK);
-            case RETURN_BLOW -> List.of(SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_HOOK);
+            case RETURN_BLOW -> List.of(SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_STRAIGHT);
             case GUARD_CRASH -> List.of(SpecialHit.CRASH_RAM);
             case FINAL_BLOW -> List.of(SpecialHit.FINAL_BLOW);
             case SLIDE -> List.of(SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);

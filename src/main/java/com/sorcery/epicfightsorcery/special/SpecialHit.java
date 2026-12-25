@@ -26,11 +26,14 @@ public enum SpecialHit {
     AXE_KICK("axeKick", 2.8, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** The floor around it, 0.4 of the kick, also when the heel has met nobody ({@link #countsAsAHit}). */
     AXE_SPLASH("axeSplash", 1.1, 1.0, 0.5F),
-    /** Return Blow, right out of the block. The two jabs push nobody, or the hook would come too short. */
+    /** Return Blow, right out of the block. The two jabs push nobody, or the last blow would come too short. */
     RETURN_RIGHT_JAB("returnRightJab", 1.2, 0.0, 0.5F),
     RETURN_LEFT_JAB("returnLeftJab", 1.2, 0.0, 0.5F),
-    /** Ends the series: the target flies to the player's left ({@link #throwsToTheLeft}). */
-    RETURN_HOOK("returnHook", 2.4, 3.0, 0.8F, 1.5),
+    /**
+     * Ends the series: a straight from the hip into the belly, and the target folds over it ({@link #bendsOver}). He steps back half a
+     * block himself, so the push is small. Not "returnHook": a file with the three blocks of that throw would send him too far.
+     */
+    RETURN_STRAIGHT("returnStraight", 2.4, 0.5, 0.8F, 1.5),
     /**
      * Guard Crash, the crossed forearms: one collision. The target is carried in front of them for a
      * few steps; the push is how far he then flies ({@link Ramming}). Not "crashRam": that was the shorter ram of before.
@@ -162,7 +165,7 @@ public enum SpecialHit {
     /** Whose special it belongs to. */
     public FightingStyle style() {
         return switch (this) {
-            case TWO_HAND_PUSH, FLYING_KICK, AXE_KICK, AXE_SPLASH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_HOOK, CRASH_RAM -> FightingStyle.DIVERGENT;
+            case TWO_HAND_PUSH, FLYING_KICK, AXE_KICK, AXE_SPLASH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_STRAIGHT, CRASH_RAM -> FightingStyle.DIVERGENT;
             case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_HOOK, COUNTER_PUNCH, COUNTER_LAST,
                  RISING_UPPERCUT, AIR_KICK -> FightingStyle.STEP_IN;
             case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_STOMP, ELBOW_DROP, ELBOW_SPLASH, SHOULDER_SHOVE,
@@ -313,9 +316,9 @@ public enum SpecialHit {
         return this == CHASE_STOMP || this == CHASE_STOMP_SPLASH || this == CHASE_TOP_KICK || this == CHASE_TOP;
     }
 
-    /** The push goes to the left of the player, and not away from him. */
-    public boolean throwsToTheLeft() {
-        return this == RETURN_HOOK;
+    /** Into the belly: the target folds over the fist, holds himself there and gives half a block ({@code combat/Stuns.bendOver}). */
+    public boolean bendsOver() {
+        return this == RETURN_STRAIGHT;
     }
 
     /** The push goes to the right of the player and a little back: he flies past on the left, and stands behind the enemy at the end. */

@@ -18,8 +18,8 @@ public enum SpecialPhases {
     FLYING_KICK("flyingKick", new Lengths(0.75F, 0.40F, 0.35F, 0.60F, 1.10F), 5.0F),
     /** Its wind-up is that of a jump. Out of a deeper fall he waits with the leg up until the floor is near. */
     AXE_KICK("axeKick", new Lengths(0.55F, 0.12F, 0.40F, 0.60F, 0.95F)),
-    /** Not named "returnBlow" in the config: a file with the times of its two punches of before would play the three too fast. */
-    RETURN_BLOW("returnSeries", new Lengths(0.60F, 0.90F, 0.30F, 0.50F, 0.80F)),
+    /** Not named "returnBlow" or "returnSeries" in the config: a file with the times of before would play its last wind-up too fast. */
+    RETURN_BLOW("returnHeavy", new Lengths(0.60F, 1.00F, 0.30F, 0.50F, 0.80F)),
     /** Not "guardCrash": a file with the times of the shorter one of before would play this too fast. */
     GUARD_CRASH("guardCharge", new Lengths(1.05F, 0.80F, 0.30F, 0.60F, 0.90F), 7.2F),
     /** Not "finalBlow" and "finalBlowLong": a file with the times of the shorter ones of before would play this too fast. */

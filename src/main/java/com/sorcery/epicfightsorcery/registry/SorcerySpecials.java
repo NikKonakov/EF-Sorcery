@@ -214,7 +214,7 @@ public final class SorcerySpecials {
     /** Whoever that heel has met: he hits the floor, comes up half a block, lands and gets up. A stagger to Epic Fight, and no knockdown. */
     public static AnimationAccessor<LongHitAnimation> BOUNCED;
 
-    /** Whoever Itadori's last hit has met in the body: folds over the fist, holds his belly and gives half a block. */
+    /** Whoever Itadori's last hit or Return Blow's has met in the body: folds over the fist, holds his belly and gives half a block. */
     public static AnimationAccessor<LongHitAnimation> BENT_OVER;
 
     /** In {@link #CHASE_OFF_FAR}: {@link #CHASE_RUSH} begins with this picture. */
@@ -535,18 +535,18 @@ public final class SorcerySpecials {
     /** Called once, after every other clip of the mod, so that none of their ids moves. */
     static void build(AnimationBuilder builder) {
         // --- Plain style ---
-        // Forearms up from 0.15 to 0.50 (SpecialMove), then right jab, left jab, right hook. He steps with every blow,
+        // Forearms up from 0.15 to 0.50 (SpecialMove), then right jab, left jab, and a straight from the hip. He steps with every blow,
         // and his way ends in front of the enemy, or he would stand inside one who was a step away. It follows a hit that has pushed
         // the enemy away, so the first step goes after him.
         RETURN_BLOW = builder.nextAccessor("biped/skill/divergent_fist_b_three_blows", clip -> {
-            SpecialTiming timing = SpecialTiming.of(SpecialPhases.RETURN_BLOW, 0.500F, 0.600F, 1.483F, 1.550F, 1.800F);
+            SpecialTiming timing = SpecialTiming.of(SpecialPhases.RETURN_BLOW, 0.500F, 0.600F, 1.600F, 1.700F, 1.950F);
             MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.catchesUpAndEndsInFront(new SpecialPaths.OffTheFloor(0.440F, 0.650F),
                 0.700F, 1.20F, timing.stands(), 0.95F, SorceryConfig::returnCatchUp);
             return new SpecialAnimation(BLEND, clip, timing,
-                List.of(SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_HOOK), null,
+                List.of(SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_STRAIGHT), null,
                 new Phase(0.0F, 0.60F, 0.667F, 0.780F, 0.800F, 0.800F, InteractionHand.MAIN_HAND, fist(body().toolR)),
                 new Phase(0.800F, 0.800F, 0.967F, 1.080F, 1.100F, 1.100F, InteractionHand.MAIN_HAND, fist(body().toolL)),
-                strike(timing, 1.100F, 1.100F, 1.383F, fist(body().toolR)))
+                strike(timing, 1.100F, 1.100F, 1.500F, fist(body().toolR)))
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
