@@ -48,11 +48,12 @@ public final class HeavyImpactGameTests {
      * Blocks, and ticks counted from the hit.
      *
      * @param inTheImpact how far he was from where he was hit just before he flew
+     * @param between     from the player's middle to his, when they were nearest
      * @param fliesAfter  the first tick in which he moved away; -1 = never
      * @param waited      in how many ticks the player's clip only crept on
      * @param went        every tick from the hit on: the player's place, the enemy's place, and the enemy's speed
      */
-    private record Seen(boolean hit, double inTheImpact, int fliesAfter, double back, double up, int waited, List<String> went) {}
+    private record Seen(boolean hit, double inTheImpact, double between, int fliesAfter, double back, double up, int waited, List<String> went) {}
 
     /** He is held where the fist has met him, and when the impact is over he flies about four blocks: alive, dead, near and far. */
     @GameTest(template = "empty")
@@ -68,7 +69,9 @@ public final class HeavyImpactGameTests {
                 boolean atTheRightTime = broken ? seen.fliesAfter() >= 1 && seen.fliesAfter() <= 4
                     : seen.fliesAfter() >= impact - 1 && seen.fliesAfter() <= impact + 4;
                 boolean waits = broken || seen.waited() >= impact - 1 && seen.waited() <= impact + 1;
-                if (!seen.hit() || seen.inTheImpact() > 0.1 || !atTheRightTime || !waits || seen.back() < 3.0 || seen.back() > 5.0
+                // Whoever dies plays Epic Fight's own death for one tick, and it moves him a little.
+                boolean stays = seen.inTheImpact() < (enemy == Enemy.IS_KILLED ? 0.2 : 0.1) && seen.between() > 0.5;
+                if (!seen.hit() || !stays || !atTheRightTime || !waits || seen.back() < 3.0 || seen.back() > 5.0
                         || seen.up() < 0.2 || seen.up() > 0.45) {
                     wrong.add(enemy + " at " + away + " blocks: " + seen);
                 }
@@ -99,6 +102,7 @@ public final class HeavyImpactGameTests {
         int fliesAfter = -1;
         int waited = 0;
         double inTheImpact = 0.0;
+        double between = Double.POSITIVE_INFINITY;
         double back = 0.0;
         double up = 0.0;
         List<String> went = new ArrayList<>();
@@ -124,6 +128,7 @@ public final class HeavyImpactGameTests {
             EventHooks.fireEntityTickPost(husk);
             if (stood != null) {
                 sinceTheHit++;
+                between = Math.min(between, husk.getZ() - player.getZ());
                 went.add(String.format(Locale.ROOT, "%.2f/%.2f/%.2f%s", player.getZ() - SpecialMoveGameTests.RUNWAY.z,
                     husk.getZ() - SpecialMoveGameTests.RUNWAY.z, husk.getDeltaMovement().z, husk.onGround() ? "" : " in the air"));
                 back = husk.getZ() - stood.z;
@@ -137,7 +142,7 @@ public final class HeavyImpactGameTests {
         }
         husk.discard();
         SorceryPlayers.get(player).reset();
-        return new Seen(stood != null, inTheImpact, fliesAfter, back, up, waited, went);
+        return new Seen(stood != null, inTheImpact, between, fliesAfter, back, up, waited, went);
     }
 
     /** A blow that meets nobody waits for nothing: the clip runs from the end of the attack to the struck pose as it was drawn. */

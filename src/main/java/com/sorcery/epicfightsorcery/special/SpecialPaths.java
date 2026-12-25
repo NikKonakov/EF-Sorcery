@@ -263,7 +263,10 @@ public final class SpecialPaths {
                     .getOrDefault(ActionAnimation.BEGINNING_LOCATION, self.getRealAnimation());
                 float further = most.get();
                 Vec3 from = start == null ? patch.getOriginal().position() : start;
-                double distance = distanceToFirst(patch.getOriginal(), from, patch.getYRot(), way + standOff, other -> true);
+                // Whoever the blow has killed is still in the way: he folds over the fist, and the player must not slide into him.
+                Ahead somebody = first(patch.getOriginal(), from, patch.getYRot(), way + standOff,
+                    other -> other.isAlive() || keepsTheStepBack);
+                double distance = somebody == null ? Double.POSITIVE_INFINITY : somebody.blocks();
                 float share = SpecialRules.shareOfTheWay((float) distance, way, standOff);
                 float extra = share < 1.0F || !(further > 0.0F) ? 0.0F : SpecialRules.extraWay((float) distanceToFirst(patch.getOriginal(), from,
                     patch.getYRot(), way + standOff + further, other -> isWorthAChase(patch, other)), way, standOff, further);
@@ -302,7 +305,7 @@ public final class SpecialPaths {
      * @param left on the enemy's side that is the player's left
      */
     public static boolean mayGoRound(LivingEntity mover, float yaw, boolean left) {
-        Ahead enemy = first(mover, mover.position(), yaw, ROUND_REACH, other -> true);
+        Ahead enemy = first(mover, mover.position(), yaw, ROUND_REACH, LivingEntity::isAlive);
         if (enemy == null || enemy.who().getBbWidth() > ROUND_WIDEST || enemy.who().getBbHeight() < ROUND_LOWEST) {
             return false;
         }
@@ -327,7 +330,7 @@ public final class SpecialPaths {
 
     /** Blocks along the line to the nearest living thing on it that counts; infinite when nobody is there. */
     public static double distanceToFirst(LivingEntity mover, Vec3 start, float yaw, double reach, Predicate<LivingEntity> counts) {
-        Ahead first = first(mover, start, yaw, reach, counts);
+        Ahead first = first(mover, start, yaw, reach, other -> other.isAlive() && counts.test(other));
         return first == null ? Double.POSITIVE_INFINITY : first.blocks();
     }
 
@@ -341,7 +344,7 @@ public final class SpecialPaths {
             // In a leap he is higher than a wolf, and it is in his way all the same.
             .expandTowards(0.0, mover.onGround() ? 0.0 : -LEAP, 0.0);
         List<LivingEntity> there = mover.level().getEntitiesOfClass(LivingEntity.class, corridor,
-            other -> other != mover && other.isAlive() && other.isPickable() && counts.test(other));
+            other -> other != mover && other.isPickable() && counts.test(other));
         Ahead nearest = null;
         for (LivingEntity other : there) {
             Vec3 to = other.position().subtract(start);
