@@ -347,6 +347,7 @@ public final class StyleLadder {
         String clean = fights == 0 ? "no open fight" : CombatTracker.cleanFights(player) + " of " + fights + " open";
         panel.section("Style ladder")
             .row("Step", step.id() + ", " + StyleLadderRules.impacts(step, tuning) + " per Focus")
+            .row("Style chosen in the book", data.isStyleChosen() ? "yes" : StyleChoiceRules.calls(true, step, false) ? "no, the book calls" : "not yet")
             .row("Next step", next)
             .row("Combat minutes here", clock)
             .row("Clean fights now", clean);

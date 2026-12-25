@@ -37,7 +37,7 @@ public final class SorceryPayloads {
      * when a packet is added or its layout changes, and when an enum that a packet sends gains,
      * loses or reorders a value (enums travel as their place in the list).
      */
-    private static final String PROTOCOL_VERSION = "12";
+    private static final String PROTOCOL_VERSION = "13";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -56,7 +56,7 @@ public final class SorceryPayloads {
         // From a client to the server (playToServer).
         FocusCharge.registerPayloads(registrar); // the Charge key went down or came up
         CeGuardSkill.registerPayloads(registrar); // was the guard button pressed for this block
-        SorceryBook.registerPayloads(registrar); // the book was opened, a path card was confirmed
+        SorceryBook.registerPayloads(registrar); // the book was opened, a path or a style was confirmed
     }
 
     /**

@@ -68,7 +68,7 @@ class SorceryStatePayloadTest {
         SorceryView received = throughTheWire(new SorceryStatePayload(7, data.toView(6, 60, true))).view();
 
         assertEquals(StyleStep.RHYTHM, received.styleStep());
-        assertEquals(new SorceryView.Style(4, 6, 7, 60, true), received.progress().orElseThrow().style());
+        assertEquals(new SorceryView.Style(4, 6, 7, 60, true, false), received.progress().orElseThrow().style());
 
         // Another player sees the step, and none of the numbers.
         SorceryView forOthers = throughTheWire(new SorceryStatePayload(7, data.toUpdate().forWatchers())).view();

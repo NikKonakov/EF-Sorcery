@@ -25,7 +25,7 @@ class FightingStyleTextTest {
     @Test
     void theDefaultStyleSaysThatItChangesNothing() {
         assertEquals(
-            "Divergent Fist (divergent). Four hits: lead straight, low rear straight, hook, a full step with a rear straight. It changes no numbers. "
+            "Base (divergent). Four hits: lead straight, low rear straight, hook, a full step with a rear straight. It changes no numbers. "
                 + "Last hit of the combo: stuns 0.6 s, pushes 1.0 blocks.",
             FightingStyleText.describe(FightingStyle.DIVERGENT, Modifiers.PLAIN, new Finisher(0.6F, 1.0F)));
     }

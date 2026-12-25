@@ -23,7 +23,7 @@ class StylePageTest {
     private static final int UNKNOWN = 4;
 
     private static StyleProgress at(int step, int count, int goal, boolean showAll) {
-        return new StyleProgress(step, count, goal, 12, 60, showAll);
+        return new StyleProgress(step, count, goal, 12, 60, showAll, false);
     }
 
     private static List<State> states(List<StepNode> nodes) {
@@ -195,12 +195,12 @@ class StylePageTest {
 
     @Test
     void numbersOutOfRangeArePulledIn() {
-        StyleProgress progress = new StyleProgress(-1, 7, 5, 99, 60, false);
+        StyleProgress progress = new StyleProgress(-1, 7, 5, 99, 60, false, false);
 
         assertEquals(0, progress.step());
         assertEquals(5, progress.count());
         assertEquals(60, progress.combatMinutes());
-        assertEquals(new StyleProgress(0, 0, 0, 0, 0, false), new StyleProgress(0, 3, -5, 3, -5, false));
+        assertEquals(new StyleProgress(0, 0, 0, 0, 0, false, false), new StyleProgress(0, 3, -5, 3, -5, false, false));
     }
 
     @Test

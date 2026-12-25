@@ -436,11 +436,11 @@ class SorceryDataTest {
 
         assertEquals(StyleStep.ECHO, forSelf.styleStep());
         assertEquals(StyleStep.ECHO, forOthers.styleStep());
-        assertEquals(new SorceryView.Style(3, 6, 12, 60, false), forSelf.progress().orElseThrow().style(),
+        assertEquals(new SorceryView.Style(3, 6, 12, 60, false, false), forSelf.progress().orElseThrow().style(),
             "the minutes are those of the step the player is on, rounded down");
         assertTrue(forOthers.progress().isEmpty());
         // The short form, for code that does not show the ladder: no goals.
-        assertEquals(new SorceryView.Style(3, 0, 12, 0, false), data.toView().progress().orElseThrow().style());
+        assertEquals(new SorceryView.Style(3, 0, 12, 0, false, false), data.toView().progress().orElseThrow().style());
     }
 
     @Test
@@ -488,6 +488,59 @@ class SorceryDataTest {
         data.clearOnDeath();
         assertEquals(FightingStyle.STEP_IN, data.getFightingStyle(), "death keeps the style");
         assertEquals(FightingStyle.STEP_IN, saveAndLoad(data).getFightingStyle());
+    }
+
+    @Test
+    void theChoiceOfAStyleIsSavedKeptOnDeathAndToldToTheOwnClientOnly() {
+        SorceryData data = new SorceryData();
+        data.setStyleStep(StyleStep.RHYTHM);
+        assertFalse(data.isStyleChosen());
+        data.clearSyncFlags();
+
+        data.setStyleChosen(true);
+        assertTrue(data.needsProgressSync());
+        assertTrue(data.toUpdate().progress().isEmpty(), "nobody else is told");
+        assertTrue(data.toView().progress().get().style().chosen());
+
+        data.clearOnDeath();
+        assertTrue(data.isStyleChosen());
+        assertTrue(saveAndLoad(data).isStyleChosen());
+        assertFalse(saveAndLoad(new SorceryData()).isStyleChosen());
+    }
+
+    @Test
+    void belowRhythmTheChoiceIsOpenAgain() {
+        SorceryData data = new SorceryData();
+        data.setStyleStep(StyleStep.RHYTHM);
+        data.setStyleChosen(true);
+        data.setStyleStep(StyleStep.MASTERY);
+        assertTrue(data.isStyleChosen());
+        data.setStyleStep(StyleStep.RHYTHM);
+        assertTrue(data.isStyleChosen());
+        data.setStyleStep(StyleStep.ECHO);
+        assertFalse(data.isStyleChosen());
+        data.setStyleStep(StyleStep.RHYTHM);
+        assertFalse(data.isStyleChosen());
+    }
+
+    @Test
+    void aSaveFromBeforeTheChoiceKeepsItsStyleAndMayStillChoose() {
+        for (StyleStep step : StyleStep.values()) {
+            JsonObject save = new JsonObject();
+            save.addProperty("path", "sorcerer");
+            save.addProperty("style_step", step.id());
+            save.addProperty("fighting_style", FightingStyle.STEP_IN.id());
+            save.addProperty("unseen_progress", false);
+
+            SorceryData loaded = SorceryData.CODEC.parse(JsonOps.INSTANCE, save).getOrThrow();
+
+            assertEquals(FightingStyle.STEP_IN, loaded.getFightingStyle());
+            assertFalse(loaded.isStyleChosen());
+            assertEquals(step.isAtLeast(StyleStep.RHYTHM), loaded.hasUnseenProgress(), "the \"!\" at " + step.id());
+            // Asked once: the key is written from now on, and the book stays read.
+            loaded.markBookSeen();
+            assertFalse(saveAndLoad(loaded).hasUnseenProgress());
+        }
     }
 
     @Test

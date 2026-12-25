@@ -212,6 +212,12 @@ public final class SpecialMoves {
         return player.getData(SorceryAttachments.SPECIAL_CAST);
     }
 
+    /** Server. True from the start of a special until its clip, or a wave it sent out, is over. */
+    public static boolean isUnderWay(ServerPlayer player) {
+        SpecialCast cast = castOf(player);
+        return cast.part != SpecialCast.Part.OVER || !cast.waves.isEmpty();
+    }
+
     /** Server. Begins the move that fits. Nothing happens when there is none. */
     static void start(ServerPlayerPatch patch, ChaseRules.Held held) {
         moveNow(patch, held).ifPresent(move -> start(patch, move, held == ChaseRules.Held.LEFT));
@@ -259,7 +265,7 @@ public final class SpecialMoves {
             return;
         }
         if (event.getEntity() instanceof ServerPlayer player
-                && (castOf(player).part != SpecialCast.Part.OVER || !castOf(player).waves.isEmpty() || Chasing.isOpen(player))) {
+                && (isUnderWay(player) || Chasing.isOpen(player))) {
             ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
             if (patch != null) {
                 tick(patch);

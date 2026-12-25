@@ -13,11 +13,13 @@ package com.sorcery.epicfightsorcery.book;
  * @param combatMinutes     minutes of real fighting at this step, the second way to the next one
  * @param combatMinutesGoal how many minutes open the next step
  * @param showAll           true shows the words of every goal at once, for testing
+ * @param chosen            true once the player has chosen a fighting style in the book
  */
-public record StyleProgress(int step, int count, int goal, int combatMinutes, int combatMinutesGoal, boolean showAll) {
+public record StyleProgress(int step, int count, int goal, int combatMinutes, int combatMinutesGoal, boolean showAll,
+                            boolean chosen) {
 
     /** Before the server has sent anything: the first step, and no numbers. */
-    public static final StyleProgress EMPTY = new StyleProgress(0, 0, 0, 0, 0, false);
+    public static final StyleProgress EMPTY = new StyleProgress(0, 0, 0, 0, 0, false, false);
 
     /** Numbers that make no sense are pulled into range, so the page can never read "7 of 5". */
     public StyleProgress {

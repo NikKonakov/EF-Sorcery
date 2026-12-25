@@ -55,6 +55,11 @@ public final class BookText {
         return "book.epicfight_sorcery.fighting_style." + style.id();
     }
 
+    /** How the style fights, for its card in the window where a style is chosen. */
+    public static String descriptionKey(FightingStyle style) {
+        return nameKey(style) + ".desc";
+    }
+
     private BookText() {
     }
 }

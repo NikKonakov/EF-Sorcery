@@ -169,6 +169,7 @@ public final class SorceryConfig {
         "Blocks the last hit of this style's ground combo pushes a zombie-weight target over flat ground. 0 = no push.";
 
     public static final ModConfigSpec.DoubleValue STYLE_HIT_PAUSE_SECONDS;
+    public static final ModConfigSpec.IntValue STYLE_CHANGE_RELICS;
     public static final ModConfigSpec.DoubleValue STYLE_SPRINT_WIND_UP_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_SPRINT_NEXT_HIT_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_SPRINT_BLOCKS;
@@ -611,6 +612,9 @@ public final class SorceryConfig {
             "In it the next hit, a special, a dodge, a block, a jump and crouching start at once; walking waits until it is over.",
             "It is not an endlag, the punishment for a special that missed. 0 = the arm comes back as soon as the next hit may start; a special and a sprint hit still stand for half a second.")
             .defineInRange("hitPauseSeconds", 0.5, 0.0, BlowPauseRules.LONGEST));
+        STYLE_CHANGE_RELICS = track(builder.comment("Cursed Relics that a change of the fighting style in the book uses up. The first choice, at the step Rhythm, is free.",
+            "0 = a change costs nothing and is always open.")
+            .defineInRange("changeRelics", 1, 0, 64));
         builder.comment("The hit out of a sprint, the same for every style: it closes the distance and opens no series at once.").push("sprint");
         STYLE_SPRINT_WIND_UP_SECONDS = track(builder.comment("Seconds from the click until the hit can land. As drawn it is 0.22 to 0.28.")
             .defineInRange("windUpSeconds", 0.45, 0.05, BlowPauseRules.LONGEST));
@@ -620,7 +624,7 @@ public final class SorceryConfig {
             "The dashing specials travel a multiple of it (special.phases, dashTimes).")
             .defineInRange("sprintBlocks", 3.0, 0.5, 10.0));
         builder.pop();
-        builder.comment("Divergent Fist, the default style: holds its ground. A middling stun and a one-block push.").push("divergent");
+        builder.comment("Base, the default style: holds its ground. A middling stun and a one-block push.").push("divergent");
         STYLE_DIVERGENT_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.6, 0.0, 5.0));
         STYLE_DIVERGENT_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 1.0, 0.0, 10.0));
         builder.pop();

@@ -16,7 +16,7 @@ import java.util.Optional;
  * config section {@code style}.
  */
 public enum FightingStyle {
-    /** The plain Divergent Fist moveset. Every Sorcerer starts with it. */
+    /** The plain Divergent Fist moveset. Every Sorcerer starts with it. The book calls it Base, because all four use the Divergent Fist. */
     DIVERGENT("divergent"),
     /** Close-range pressure: faster hits, each a little weaker. */
     STEP_IN("itadori"),

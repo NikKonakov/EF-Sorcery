@@ -17,7 +17,7 @@ public final class FightingStyleText {
     /** The name shown to the tester, for example "Step-in (itadori)". */
     public static String name(FightingStyle style) {
         return switch (style) {
-            case DIVERGENT -> "Divergent Fist (divergent)";
+            case DIVERGENT -> "Base (divergent)";
             case STEP_IN -> "Step-in (itadori)";
             case BRACED -> "Braced (todo)";
             case FOLDING -> "Folding (mahito)";

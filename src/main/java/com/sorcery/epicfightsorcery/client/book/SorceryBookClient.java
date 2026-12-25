@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -27,6 +28,7 @@ public final class SorceryBookClient {
 
         // Game bus: things that happen while playing.
         NeoForge.EVENT_BUS.addListener(SorceryBookClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(SorceryBookClient::onLoggingOut);
         NeoForge.EVENT_BUS.addListener(InventoryBookButton::onScreenInit);
         NeoForge.EVENT_BUS.addListener(CrackCommand::register);
         NeoForge.EVENT_BUS.addListener(CrackCommand::onClientTick);
@@ -34,6 +36,10 @@ public final class SorceryBookClient {
 
     private static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(BookKeys.OPEN_BOOK);
+    }
+
+    private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        SorceryBookScreen.forgetWorld();
     }
 
     private static void onClientTick(ClientTickEvent.Post event) {

@@ -10,8 +10,10 @@ import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.feat.Feat;
 import com.sorcery.epicfightsorcery.feat.Feats;
+import com.sorcery.epicfightsorcery.fist.StyleChoiceRules;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -24,7 +26,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param path       the player's path; Human until they choose or awaken
  * @param pathChosen true once the one-time choice on the Path tab was used
  * @param ceSteps    the CE track steps that are open
- * @param style      how far the player is on the style ladder, for the Style tab
+ * @param style      how far the player is on the style ladder, and whether the style was chosen, for the Style tab
  * @param fightingStyle the fighting style of the bare hands, for the guide to its moves
  * @param feats      every feat the book lists, done or not, in display order
  * @param hasNew     true while there is progress the player has not looked at;
@@ -80,7 +82,7 @@ public record BookState(
             // (data/SorceryPlayers). A step's place in the StyleStep enum is its place on StylePage.LADDER.
             SorceryView.Style numbers = progress.style();
             style = new StyleProgress(view.styleStep().place(), numbers.count(), numbers.goal(),
-                numbers.combatMinutes(), numbers.combatMinutesGoal(), numbers.showAll());
+                numbers.combatMinutes(), numbers.combatMinutesGoal(), numbers.showAll(), numbers.chosen());
         }
 
         List<BookFeat> feats = new ArrayList<>();
@@ -96,6 +98,15 @@ public record BookState(
 
     public boolean isSorcerer() {
         return this.path == SorceryPath.SORCERER;
+    }
+
+    /** True while the step Rhythm calls the player to choose a fighting style. */
+    public boolean styleCalls() {
+        return StyleChoiceRules.calls(this.isSorcerer(), this.styleStep(), this.style.chosen());
+    }
+
+    public StyleStep styleStep() {
+        return StyleStep.values()[Math.min(this.style.step(), StyleStep.values().length - 1)];
     }
 
     public int doneFeatCount() {

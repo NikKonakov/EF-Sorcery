@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.book.StepNode;
 import com.sorcery.epicfightsorcery.client.book.window.FrameShape;
 import com.sorcery.epicfightsorcery.client.book.window.WindowArea;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -39,6 +40,12 @@ final class BookPictures {
     private static final int CARD_HEIGHT = 122;
     private static final int CARD_EDGE = 4;
 
+    /** The narrow cards of the fighting styles: open, hovered, selected, selected and hovered; a row for each style. */
+    private static final ResourceLocation STYLE_CARDS = picture("textures/gui/book/style_cards.png");
+    private static final int STYLE_CARD_WIDTH = StyleCardButton.WIDTH + 2 * CARD_EDGE;
+    private static final int STYLE_CARD_HEIGHT = StyleCardButton.HEIGHT + 2 * CARD_EDGE;
+    private static final int STYLE_CARD_LOOKS = 4;
+
     private static final ResourceLocation NODES = picture("textures/gui/book/nodes.png");
     private static final int NODES_WIDTH = 128;
     private static final int NODES_HEIGHT = 58;
@@ -70,6 +77,12 @@ final class BookPictures {
     static void card(GuiGraphics graphics, int x, int y, SorceryPath path, Card look) {
         graphics.blit(CARDS, x - CARD_EDGE, y - CARD_EDGE, look.ordinal() * (float) CARD_WIDTH, path.ordinal() * (float) CARD_HEIGHT,
                 CARD_WIDTH, CARD_HEIGHT, Card.values().length * CARD_WIDTH, SorceryPath.values().length * CARD_HEIGHT);
+    }
+
+    static void styleCard(GuiGraphics graphics, int x, int y, FightingStyle style, boolean selected, boolean hovered) {
+        int look = (selected ? 2 : 0) + (hovered ? 1 : 0);
+        graphics.blit(STYLE_CARDS, x - CARD_EDGE, y - CARD_EDGE, look * (float) STYLE_CARD_WIDTH, style.ordinal() * (float) STYLE_CARD_HEIGHT,
+                STYLE_CARD_WIDTH, STYLE_CARD_HEIGHT, STYLE_CARD_LOOKS * STYLE_CARD_WIDTH, FightingStyle.values().length * STYLE_CARD_HEIGHT);
     }
 
     /** @param x the middle of the pane */

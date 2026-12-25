@@ -60,6 +60,8 @@ public final class SorceryData {
     private int techniqueKills;
     /** The fighting style of the bare hands. Chosen once in a while, kept on death like the path. */
     private FightingStyle fightingStyle = FightingStyle.DEFAULT;
+    /** True once the player has chosen a style in the book. Until then the step Rhythm calls for it. */
+    private boolean styleChosen;
     /** The step on the style ladder. One for all fighting styles. Every Sorcerer starts at Lag. */
     private StyleStep styleStep = StyleStep.LAG;
     /** How much of the next step's goal is done: kills, hits of a clean series, clean kills. 0 again after each step. */
@@ -129,6 +131,12 @@ public final class SorceryData {
         // A save from before the style ladder has no step: it is worked out from the old stage.
         // So is a step with a name this version does not know.
         this.styleStep = savedStyle.stepId().flatMap(StyleStep::byId).orElseGet(() -> StyleStep.fromOldStage(techniqueStage));
+        this.styleChosen = savedStyle.chosen().orElse(false);
+        if (savedStyle.chosen().isEmpty() && this.styleStep.isAtLeast(StyleStep.RHYTHM)) {
+            // A save from before styles were chosen in the book (December 2026): the player keeps the
+            // style, the first choice is still open, and the book says that it has something new.
+            this.unseenProgress = true;
+        }
         this.styleCount = Math.max(0, savedStyle.count());
         savedStyle.combatTicksByStepId().forEach((id, ticks) -> {
             Optional<StyleStep> step = StyleStep.byId(id);
@@ -195,6 +203,9 @@ public final class SorceryData {
     /** A text that may be missing from the save, like {@link #MAYBE_FLOAT}. */
     private static final Codec<Optional<String>> MAYBE_TEXT = Codec.STRING.xmap(Optional::of, value -> value.orElse(""));
 
+    /** A yes or no that may be missing from the save, like {@link #MAYBE_FLOAT}. */
+    private static final Codec<Optional<Boolean>> MAYBE_BOOL = Codec.BOOL.xmap(Optional::of, value -> value.orElse(false));
+
     /**
      * What the save holds about the path: the path, whether it was chosen in the book, and the
      * guard skill that waits for the player to be Human again.
@@ -211,23 +222,26 @@ public final class SorceryData {
 
     /**
      * What the save holds about the bare-hand style: the fighting style, the step on the style
-     * ladder, the counter toward the next step and the combat time at each step.
+     * ladder, the counter toward the next step, the combat time at each step, and whether the
+     * player has chosen the style in the book.
      *
      * @param stepId empty in a save written before the style ladder existed (December 2026)
+     * @param chosen empty in a save written before the book offered the choice (December 2026)
      */
     private record SavedStyle(FightingStyle fightingStyle, Optional<String> stepId, int count,
-                              Map<String, Integer> combatTicksByStepId) {
+                              Map<String, Integer> combatTicksByStepId, Optional<Boolean> chosen) {
     }
 
     /**
-     * The four keys of the style as one entry of {@link #CODEC}, for the same reason as
+     * The five keys of the style as one entry of {@link #CODEC}, for the same reason as
      * {@link #FOCUS_FIELDS}: a group holds at most 16 entries.
      */
     private static final MapCodec<SavedStyle> STYLE_FIELDS = RecordCodecBuilder.mapCodec(instance -> instance.group(
         STYLE_CODEC.lenientOptionalFieldOf("fighting_style", FightingStyle.DEFAULT).forGetter(SavedStyle::fightingStyle),
         MAYBE_TEXT.lenientOptionalFieldOf("style_step", Optional.<String>empty()).forGetter(SavedStyle::stepId),
         Codec.INT.lenientOptionalFieldOf("style_count", 0).forGetter(SavedStyle::count),
-        Codec.unboundedMap(Codec.STRING, Codec.INT).lenientOptionalFieldOf("style_combat_ticks", Map.of()).forGetter(SavedStyle::combatTicksByStepId)
+        Codec.unboundedMap(Codec.STRING, Codec.INT).lenientOptionalFieldOf("style_combat_ticks", Map.of()).forGetter(SavedStyle::combatTicksByStepId),
+        MAYBE_BOOL.lenientOptionalFieldOf("style_chosen", Optional.<Boolean>empty()).forGetter(SavedStyle::chosen)
     ).apply(instance, SavedStyle::new));
 
     /**
@@ -266,7 +280,7 @@ public final class SorceryData {
         Codec.INT.lenientOptionalFieldOf("zone_chains", 0).forGetter(data -> data.zoneChains),
         Codec.INT.lenientOptionalFieldOf("technique_kills", 0).forGetter(data -> data.techniqueKills),
         STYLE_FIELDS.forGetter(data -> new SavedStyle(data.fightingStyle, Optional.of(data.styleStep.id()), data.styleCount,
-            data.styleCombatTicksByStepId()))
+            data.styleCombatTicksByStepId(), Optional.of(data.styleChosen)))
     ).apply(instance, SorceryData::new));
 
     private List<String> ceStepIds() {
@@ -382,6 +396,21 @@ public final class SorceryData {
         fightingStyle = Objects.requireNonNull(style, "style");
     }
 
+    /**
+     * True once the player has chosen a fighting style in the book, also when they stayed with the
+     * one they had. {@code fist/StyleChoice} is the only game code that sets it.
+     */
+    public boolean isStyleChosen() {
+        return styleChosen;
+    }
+
+    public void setStyleChosen(boolean chosen) {
+        if (styleChosen != chosen) {
+            styleChosen = chosen;
+            progressDirty = true;
+        }
+    }
+
     // ---- The style ladder ----
 
     /** The step on the style ladder: how many second impacts one full Focus holds. One for all fighting styles. */
@@ -392,6 +421,7 @@ public final class SorceryData {
     /**
      * Sets the step. The counter toward the next step starts from zero, because each goal
      * counts only while it is the next one. Going up is something new to read in the book.
+     * Below Rhythm no style was chosen yet, so whoever is set back there is called again later.
      */
     public void setStyleStep(StyleStep newStep) {
         Objects.requireNonNull(newStep, "newStep");
@@ -400,6 +430,7 @@ public final class SorceryData {
                 unseenProgress = true;
             }
             styleStep = newStep;
+            styleChosen &= newStep.isAtLeast(StyleStep.RHYTHM);
             styleCount = 0;
             progressDirty = true;
         }
@@ -696,6 +727,7 @@ public final class SorceryData {
         techniqueKills = 0;
         fightingStyle = FightingStyle.DEFAULT;
         styleStep = StyleStep.LAG;
+        styleChosen = false;
         styleCount = 0;
         styleCombatTicks.clear();
         unseenProgress = true;
@@ -728,6 +760,7 @@ public final class SorceryData {
         setTechniqueKills(3);
         setFightingStyle(FightingStyle.BRACED);
         setStyleStep(StyleStep.RHYTHM);
+        setStyleChosen(true);
         setStyleCount(4);
         setStyleCombatTicks(StyleStep.LAG, 7 * TICKS_PER_MINUTE);
         setStyleCombatTicks(StyleStep.RHYTHM, 9 * TICKS_PER_MINUTE);
@@ -791,7 +824,7 @@ public final class SorceryData {
         // Only the numbers of the next goal travel. What the steps after it ask for has no
         // place in the view, so a client cannot be told by accident.
         SorceryView.Style style = new SorceryView.Style(styleCount, styleGoal,
-            getStyleCombatTicks(styleStep) / TICKS_PER_MINUTE, styleMinutesGoal, showAllStyleGoals);
+            getStyleCombatTicks(styleStep) / TICKS_PER_MINUTE, styleMinutesGoal, showAllStyleGoals, styleChosen);
         return toUpdate().withProgress(Optional.of(new SorceryView.Progress(ceSteps, feats, relicEaten, pathChosen, unseenProgress,
             awakeningUnseen, style)));
     }

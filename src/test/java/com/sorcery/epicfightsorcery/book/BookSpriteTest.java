@@ -39,6 +39,8 @@ class BookSpriteTest {
         assertSize("tabs", 3 * 36, 4 * 34);
         assertSize("path_cards", 6 * 97, 3 * 122);
         assertSize("nodes", 128, 58);
+        // Four looks side by side, a row for each fighting style.
+        assertSize("style_cards", 4 * 76, 4 * 146);
     }
 
     private static void assertSize(String name, int width, int height) throws IOException {

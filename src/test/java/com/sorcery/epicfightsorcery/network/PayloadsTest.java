@@ -5,8 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.book.network.ChoosePathPayload;
+import com.sorcery.epicfightsorcery.book.network.ChooseStylePayload;
 import com.sorcery.epicfightsorcery.ce.ChargeKeyPayload;
 import com.sorcery.epicfightsorcery.cemoves.GuardPressPayload;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.feat.FeatEarnedPayload;
@@ -75,6 +77,7 @@ class PayloadsTest {
         new Sent<>(new ChargeKeyPayload(true), ChargeKeyPayload.STREAM_CODEC),
         new Sent<>(new GuardPressPayload(true), GuardPressPayload.STREAM_CODEC),
         new Sent<>(new ChoosePathPayload(SorceryPath.SORCERER), ChoosePathPayload.STREAM_CODEC),
+        new Sent<>(new ChooseStylePayload(FightingStyle.BRACED), ChooseStylePayload.STREAM_CODEC),
         new Sent<>(new BookOpenedPayload(), BookOpenedPayload.STREAM_CODEC));
 
     @Test

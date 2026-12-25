@@ -2,17 +2,19 @@ package com.sorcery.epicfightsorcery.book;
 
 import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.book.network.ChoosePathPayload;
+import com.sorcery.epicfightsorcery.book.network.ChooseStylePayload;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fist.StyleChoice;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
- * The server side of the Sorcery book: it answers the book's two packets.
+ * The server side of the Sorcery book: it answers the book's packets.
  * <p>
  * The book has no data of its own. Everything it shows is in the player data
  * ({@link SorceryData}), and the client learns about a change through the
@@ -34,6 +36,7 @@ public final class SorceryBook {
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
     public static void registerPayloads(PayloadRegistrar registrar) {
         registrar.playToServer(ChoosePathPayload.TYPE, ChoosePathPayload.STREAM_CODEC, SorceryBook::onChoosePath);
+        registrar.playToServer(ChooseStylePayload.TYPE, ChooseStylePayload.STREAM_CODEC, SorceryBook::onChooseStyle);
         registrar.playToServer(BookOpenedPayload.TYPE, BookOpenedPayload.STREAM_CODEC, SorceryBook::onBookOpened);
     }
 
@@ -58,6 +61,13 @@ public final class SorceryBook {
         data.setPathChosen(true);
         // The player is looking at the book right now, so the new step is not "unseen".
         data.markBookSeen();
+    }
+
+    /** A client asked for a fighting style. The rules and what it costs are in {@code fist/StyleChoice}. */
+    private static void onChooseStyle(ChooseStylePayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player && player.isAlive()) {
+            StyleChoice.choose(player, payload.style());
+        }
     }
 
     /** A client opened the book: whatever was new has now been seen, which hides the "!" icon. */

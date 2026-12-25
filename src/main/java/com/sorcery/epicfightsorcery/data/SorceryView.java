@@ -63,10 +63,11 @@ public record SorceryView(SorceryPath path, TechniqueStage techniqueStage, boole
      * @param combatMinutes     whole minutes of real combat at the step the player is on
      * @param combatMinutesGoal how many such minutes also open the next step
      * @param showAll           true lets the book show the words of every goal at once, for testing
+     * @param chosen            true once the player has chosen a fighting style in the book
      */
-    public record Style(int count, int goal, int combatMinutes, int combatMinutesGoal, boolean showAll) {
+    public record Style(int count, int goal, int combatMinutes, int combatMinutesGoal, boolean showAll, boolean chosen) {
         /** Nothing known: no count and no goal. */
-        public static final Style NONE = new Style(0, 0, 0, 0, false);
+        public static final Style NONE = new Style(0, 0, 0, 0, false, false);
     }
 
     /**
@@ -78,7 +79,7 @@ public record SorceryView(SorceryPath path, TechniqueStage techniqueStage, boole
      * @param pathChosen true once the player has used the book's one-time path choice
      * @param unseenProgress true while the book has progress the player has not looked at (the "!" icon)
      * @param awakeningUnseen true from the awakening until the book is opened, which then shows it once
-     * @param style      the numbers of the style ladder's next goal
+     * @param style      the numbers of the style ladder's next goal, and whether the style was chosen
      */
     public record Progress(Set<CeStep> ceSteps, Set<ResourceLocation> feats, boolean relicEaten, boolean pathChosen,
                            boolean unseenProgress, boolean awakeningUnseen, Style style) {

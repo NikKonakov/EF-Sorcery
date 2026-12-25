@@ -49,6 +49,24 @@ class BookStateTest {
         assertEquals(LISTED, bookOf(data).feats().stream().map(BookFeat::id).toList());
     }
 
+    @Test
+    void theStepRhythmCallsUntilAStyleIsChosen() {
+        SorceryData data = new SorceryData();
+        data.awaken();
+        data.setStyleStep(StyleStep.ECHO);
+        assertFalse(bookOf(data).styleCalls());
+        data.setStyleStep(StyleStep.RHYTHM);
+        assertTrue(bookOf(data).styleCalls());
+        // The test command changes the style, and that is not the player's choice.
+        data.setFightingStyle(FightingStyle.BRACED);
+        assertTrue(bookOf(data).styleCalls());
+        data.setStyleChosen(true);
+        assertFalse(bookOf(data).styleCalls());
+        assertTrue(bookOf(data).style().chosen());
+        data.setStyleStep(StyleStep.MASTERY);
+        assertFalse(bookOf(data).styleCalls());
+    }
+
     /** What the player's own client would show for this data. */
     private static BookState bookOf(SorceryData data) {
         return BookState.fromView(data.toView());
@@ -88,7 +106,7 @@ class BookStateTest {
         data.setStyleCombatTicks(StyleStep.ECHO, 12 * 60 * 20);
         // goal 6, 60 combat minutes, and the goals of the later steps stay hidden.
         BookState book = BookState.fromView(data.toView(6, 60, false));
-        assertEquals(new StyleProgress(1, 4, 6, 12, 60, false), book.style());
+        assertEquals(new StyleProgress(1, 4, 6, 12, 60, false, false), book.style());
         assertTrue(BookState.fromView(data.toView(6, 60, true)).style().showAll());
     }
 

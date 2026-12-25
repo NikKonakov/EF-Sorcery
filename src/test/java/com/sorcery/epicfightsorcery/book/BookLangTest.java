@@ -90,6 +90,7 @@ class BookLangTest {
         }
         for (FightingStyle style : FightingStyle.values()) {
             keys.add(BookText.nameKey(style));
+            keys.add(BookText.descriptionKey(style));
             keys.add(MovesPage.noteKey(style));
             for (BookMove move : MovesPage.of(style)) {
                 keys.add(move.nameKey());
@@ -108,6 +109,13 @@ class BookLangTest {
         keys.add(BookMove.Press.TAP.sentenceKey());
         keys.add("book.epicfight_sorcery.style.view.steps");
         keys.add("book.epicfight_sorcery.style.view.moves");
+        keys.add("book.epicfight_sorcery.style.view.styles");
+        for (String text : List.of("title", "title.change", "calls", "click", "select", "selected", "back", "yes", "first", "free",
+                "cost", "closed", "price.none", "price.one", "price.many", "ask.keep", "ask.take", "ask.cost")) {
+            keys.add("book.epicfight_sorcery.styles." + text);
+        }
+        keys.add("message.epicfight_sorcery.style.no_relic");
+        keys.add("message.epicfight_sorcery.style.in_a_fight");
         keys.add("item.epicfight_sorcery.cursed_relic.tooltip");
         keys.add("book.epicfight_sorcery.style.title");
         keys.add("book.epicfight_sorcery.style.steps_note");
@@ -125,7 +133,7 @@ class BookLangTest {
     @Test
     void theNextGoalReadsLikeAQuest() throws IOException {
         JsonObject lang = lang();
-        StepNode next = StylePage.nodes(new StyleProgress(0, 0, 5, 0, 60, false)).get(1);
+        StepNode next = StylePage.nodes(new StyleProgress(0, 0, 5, 0, 60, false, false)).get(1);
 
         String count = String.format(lang.get("book.epicfight_sorcery.style.count").getAsString(), next.count(), next.goal());
         String goal = String.format(lang.get("book.epicfight_sorcery.style.goal_and_count").getAsString(),
@@ -142,7 +150,7 @@ class BookLangTest {
     void theStylePageNamesTheChosenStyle() throws IOException {
         JsonObject lang = lang();
         Map<FightingStyle, String> titles = Map.of(
-            FightingStyle.DIVERGENT, "Style: Divergent Fist", FightingStyle.STEP_IN, "Style: Itadori",
+            FightingStyle.DIVERGENT, "Style: Base", FightingStyle.STEP_IN, "Style: Itadori",
             FightingStyle.BRACED, "Style: Todo", FightingStyle.FOLDING, "Style: Mahito");
         assertEquals(FightingStyle.values().length, titles.size());
         SorceryData data = new SorceryData();
