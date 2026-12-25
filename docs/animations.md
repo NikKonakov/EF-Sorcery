@@ -60,6 +60,7 @@ In the previews the right side of the body is red and the left side is blue. The
   - **Braced** rolls his weight from one leg to the other, the open arms follow. **Plain** shifts its weight and tightens the guard. **Folding** sways, and the head hangs after the shoulders.
   - **The first picture is the one of before,** and every blow, parry and landing begins and ends in it. Keep it, and keep the hips within 0.07 blocks of it, or he jumps when a blow begins.
   - In the block only the trunk and the arms move: the legs come from the stance below it.
+  - **Redrawn later on Dec 25** after the author's word that the figures looked like plastic, legs moving under a trunk that did not: in all four stances the hips start, the chest follows, then the shoulders, the head and the hands. Half the size of the first try, which he found too much. **Folding** jerked from right to left: his hips, trunk and head go sideways less than half as far and half as fast, and the right knee no longer snaps out of the straight leg he begins with.
 - **Size:** 20 to 60 keys per second, 53 to 225 KB a clip.
 - **Not in these twelve:** crouch, crouched step, jump, fall and landing have clips of their own (further down in this section, since #55); swimming stays Epic Fight's.
 
