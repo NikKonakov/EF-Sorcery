@@ -157,6 +157,7 @@ class SorceryConfigTest {
             keys.put("special." + hit.key() + ".breaksBlock", hit.breaksBlockByDefault());
         }
         // The phases of the specials: the proposal the author took as a start on Dec 24.
+        keys.put("special.phases.runUpSpeed", null);
         for (SpecialPhases phases : SpecialPhases.values()) {
             String section = "special.phases." + phases.key() + ".";
             keys.put(section + "windUpSeconds", null);
@@ -167,7 +168,7 @@ class SorceryConfigTest {
                 keys.put(section + "endlagMissSeconds", null);
             }
             if (phases.isDash()) {
-                keys.put(section + "dashTimes", null);
+                keys.put(section + "attackBlocks", null);
             }
         }
         keys.put("special.chargedFrom", null);

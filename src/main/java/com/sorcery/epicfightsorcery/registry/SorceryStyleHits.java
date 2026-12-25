@@ -218,10 +218,6 @@ public final class SorceryStyleHits {
             // of the body, which the two soles of the first drawing did not (the author's test of 2026-12-24).
             builder.nextAccessor("biped/combat/chase_b_air", clip -> airStagger(clip, 0.233F, 0.367F, 0.700F, 0.420F, RIGHT_FOOT))));
 
-        // The first drawing of Braced's third hit, in no moveset. It plays by command, to compare. To go
-        // back to it, let this name and the "_follow" one above change places.
-        builder.<ComboAttackAnimation>nextAccessor("biped/combat/planted_b_auto_3", clip -> wide(combo(clip, 0.300F, 0.400F, 0.433F, 0.517F, BRACED_LEFT)));
-
         // Folding's six hits before the chase, the files' "loose", in no moveset. The author keeps them for
         // Mahito's cursed technique in a later release. They play by command.
         builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_1", clip -> combo(clip, 0.230F, 0.310F, 0.417F, 0.417F, LEFT_FIST));

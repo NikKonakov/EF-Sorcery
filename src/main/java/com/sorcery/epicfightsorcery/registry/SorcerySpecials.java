@@ -8,7 +8,6 @@ import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
-import com.sorcery.epicfightsorcery.special.SpecialPaths.Dash;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.special.SpecialTiming;
 import com.sorcery.epicfightsorcery.special.TurnRound;
@@ -193,15 +192,15 @@ public final class SorcerySpecials {
         });
         // Runs behind both forearms (shut from 0.40 to the end) and meets everybody in the way once. The
         // drawing meets a far enemy at 1.105; the window opens at 0.60 with the burst, before the attack
-        // proper, or he would run through one who stands a step away. His way is never shortened: whoever
-        // is hit goes along.
+        // proper, or he would run through one who stands a step away. Only the run-up stops in front of somebody.
+        // The burst is never shortened: whoever is hit goes along.
         GUARD_CRASH = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_long", clip -> {
             SpecialTiming timing = SpecialTiming.of(SpecialPhases.GUARD_CRASH, 0.600F, 0.750F, CRASH_MISSED, 1.300F, 1.450F);
             return new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.CRASH_RAM), null,
                 strike(timing, 0.0F, timing.loads(), timing.loads(), fist(body().handR), fist(body().handL))
                     .addProperty(AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.setter(3.0F)))
-                .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.dashes(dash(SpecialPhases.GUARD_CRASH, CRASH_MISSED)))
-                .addProperty(ActionAnimationProperty.COORD_SET_TICK, null)
+                .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.runsUpTo(SpecialPhases.GUARD_CRASH, timing.loads(), 1.0F))
+                .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.runsUpTo(SpecialPhases.GUARD_CRASH, timing.loads(), 1.0F))
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         });
         GUARD_CRASH_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_miss", clip ->
@@ -244,8 +243,6 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, null);
         });
-        // Its blow is that of planted_b_dropkick_follow. That file and the version before it, planted_b_dropkick, play
-        // nowhere and are kept until the author has picked between the two blows.
         DROPKICK = builder.nextAccessor("biped/skill/planted_b_dropkick_long", clip -> dropkick(clip));
         ELBOW_DROP = builder.nextAccessor("biped/skill/planted_b_elbow_drop_heavy", clip -> elbowDrop(clip));
         ELBOW_DROP_MISS = builder.nextAccessor("biped/skill/planted_b_elbow_drop_heavy_miss", clip ->
@@ -257,7 +254,7 @@ public final class SorcerySpecials {
         // run. The numbers in the last line: when the heel arrives, and how far he is from the enemy's middle then.
         CHASE_START = builder.nextAccessor("biped/skill/chase_b_forward_start", clip ->
             leap(clip, SpecialHit.CHASE_FORWARD, startsTheChase(), 0.40F, 0.727F,
-                SpecialPaths.brakesUpTo(null, 0.40F, 0.760F, 1.05F), foot(body().legR)));
+                SpecialPaths.runsUpTo(null, 0.760F, 1.05F), foot(body().legR)));
         CHASE_FORWARD = builder.nextAccessor("biped/skill/chase_b_forward", clip ->
             leap(clip, SpecialHit.CHASE_FORWARD, SpecialTiming.of(SpecialPhases.CHASE_LEAP, 0.100F, 0.317F, FORWARD_KICKED, 0.600F, 0.650F), 0.10F, 0.367F,
                 SpecialPaths.fittedTo(0.400F, 1.05F, SorceryConfig::chaseCatchUp), foot(body().legR)));
@@ -289,16 +286,11 @@ public final class SorcerySpecials {
         // At the end, so that no id of the clips above has moved.
         CHASE_RUN = builder.nextAccessor(CHASE_RUN_ID, clip -> {
             SpecialAnimation leap = leap(clip, SpecialHit.CHASE_FORWARD, startsTheChase(), 0.40F, 0.727F,
-                SpecialPaths.brakesUpTo(dash(SpecialPhases.CHASE_START, START_KICKED), 0.40F, 0.760F, 1.05F), foot(body().legR));
+                SpecialPaths.runsUpTo(SpecialPhases.CHASE_START, 0.760F, 1.05F), foot(body().legR));
             return leap.setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_START_FILE);
         });
         CHASE_FORWARD_MISS = builder.nextAccessor(CHASE_FORWARD_MISS_ID, clip ->
             fliesPast(clip, SpecialPhases.CHASE_LEAP).setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_MISS_FILE));
-    }
-
-    /** How far a move out of a run carries him by the end of its attack. */
-    private static Dash dash(SpecialPhases phases, float closes) {
-        return new Dash(closes, () -> SorceryConfig.specialDashBlocks(phases));
     }
 
     private static MissAnimation fliesPast(AnimationAccessor<MissAnimation> clip, SpecialPhases phases) {
@@ -322,7 +314,7 @@ public final class SorcerySpecials {
         float end = 1.483F;
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.SLIDE, 0.600F, 0.750F, 1.100F, 1.117F, 1.250F).down();
         SpecialAnimation slide = new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.SLIDE_TOUCH), null,
-            // He can still aim while he brakes.
+            // He can still aim while he runs on.
             strike(timing, 0.0F, timing.loads(), opens, foot(body().legR))
                 // One enemy: the sole stops at him.
                 .addProperty(AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.setter(1.0F))) {
@@ -330,7 +322,7 @@ public final class SorcerySpecials {
                 this.stateSpectrumBlueprint.newTimePair(timing.next(), end).addState(EntityState.MOVEMENT_LOCKED, true);
             }
         };
-        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.brakesUpTo(dash(SpecialPhases.SLIDE, timing.closes()), timing.strikes(), opens, 0.95F);
+        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.runsUpTo(SpecialPhases.SLIDE, opens, 0.95F);
         slide.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
         slide.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
         slide.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtABlock(SpecialPaths.stopsAtEdges(0.0F, 2.5)));
@@ -364,7 +356,7 @@ public final class SorcerySpecials {
 
     /**
      * The one clip that lifts the player: its file has a track of its own for the way ("Coord"),
-     * with a hop of 0.6 blocks. After the hit he slides on his hip, but not over an edge.
+     * with a hop of 0.6 blocks. He runs, flies and slides on his hip as far as there is a floor, never over an edge.
      */
     private static SpecialAnimation dropkick(AnimationAccessor<SpecialAnimation> clip) {
         float opens = 1.220F;
@@ -372,11 +364,11 @@ public final class SorcerySpecials {
         SpecialAnimation kick = new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.DROPKICK), null,
             strike(timing, 0.0F, timing.strikes(), opens, foot(body().legR), foot(body().legL))
                 .addProperty(AttackPhaseProperty.SWING_SOUND, EpicFightSounds.ROCKET_JUMP.get()));
-        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.brakesUpTo(dash(SpecialPhases.DROPKICK, timing.closes()), timing.strikes(), opens, 1.05F);
+        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.runsUpTo(SpecialPhases.DROPKICK, opens, 1.05F);
         kick.addProperty(ActionAnimationProperty.MOVE_VERTICAL, true);
         kick.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
         kick.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
-        kick.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(1.34F, 2.5));
+        kick.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         return kick;
     }
 

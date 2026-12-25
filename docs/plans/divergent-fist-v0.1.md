@@ -451,7 +451,7 @@ Block 3:
 | 3.9 | The server measures the window | D | The packet holds no time | Not built. It is a step of its own |
 | 3.10 | ~~Stand-in is the old heavy punch clip~~ The new clips are there, no stand-in was needed | P | `SorceryAnimations` unchanged | Struck Dec 23 |
 | 3.11 | A tap also counts up to 0.2 s before the hit | D | Unit test | Not built. It is a step of its own |
-| 3.12 | Added on Dec 24, the author: every special has a wind-up, an attack and an endlag, the endlag long after a miss; the running ones go 1.5 to 2 times as far as a sprint hit; heavy ones break a block | A | Unit and server test; every length a setting | Built Dec 24: `fist/PhaseClock`, `special/SpecialPhases`, `special/SpecialHit`; tests `PhaseClockTest`, `everySpecialStandsForHalfASecondAndOnlyAHitFreesHimInThePose`. Roadmap questions 143 to 145. In game: the author's check |
+| 3.12 | Added on Dec 24, the author: every special has a wind-up, an attack and an endlag, the endlag long after a miss; the running ones go far (since Dec 25 five blocks after a run-up); heavy ones break a block | A | Unit and server test; every length a setting | Built Dec 24: `fist/PhaseClock`, `special/SpecialPhases`, `special/SpecialHit`; tests `PhaseClockTest`, `everySpecialStandsForHalfASecondAndOnlyAHitFreesHimInThePose`. Roadmap questions 143 to 145. In game: the author's check |
 
 Block 4:
 

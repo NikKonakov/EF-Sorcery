@@ -14,19 +14,19 @@ import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
 public enum SpecialPhases {
     /** Not named "returnBlow" in the config: a file with the times of its two punches of before would play the three too fast. */
     RETURN_BLOW("returnSeries", new Lengths(0.60F, 0.90F, 0.30F, 0.50F, 0.80F)),
-    GUARD_CRASH("guardCrash", new Lengths(0.80F, 0.60F, 0.30F, 0.60F, 0.90F), 1.75F),
+    GUARD_CRASH("guardCrash", new Lengths(0.80F, 0.60F, 0.30F, 0.60F, 0.90F), 5.0F),
     FINAL_BLOW("finalBlow", new Lengths(1.00F, 0.15F, 0.40F, 0.40F, 1.10F)),
-    SLIDE("slide", new Lengths(0.80F, 0.50F, 0.25F, 0.80F, 0.80F), 1.5F),
+    SLIDE("slide", new Lengths(0.80F, 0.50F, 0.25F, 0.80F, 0.80F), 5.0F),
     GROUND_BLOW("groundBlow", new Lengths(1.00F, 0.20F, 0.50F, 0.50F, 1.10F)),
     /**
      * The second movement of a charged blow on the ground, in place of its endlag: he tears the wave out. He makes it
      * only with an enemy in the wave's reach, so it has no endlag for a block or a miss.
      */
     GROUND_WAVE("groundWave", new Lengths(0.375F, 0.10F, 0.40F, 0.40F, 0.40F)),
-    DROPKICK("dropkick", new Lengths(1.00F, 0.50F, 0.50F, 0.50F, 1.20F), 1.5F),
+    DROPKICK("dropkick", new Lengths(1.00F, 0.50F, 0.50F, 0.50F, 1.20F), 5.0F),
     /** The wind-up is that of a drop from a low hop; from higher up he waits for the floor. */
     ELBOW_DROP("elbowDrop", new Lengths(0.65F, 0.10F, 0.35F, 0.60F, 0.90F)),
-    CHASE_START("chaseStart", new Lengths(0.80F, 0.20F, 0.30F, 0.60F, 0.90F), 1.75F),
+    CHASE_START("chaseStart", new Lengths(0.80F, 0.20F, 0.30F, 0.60F, 0.90F), 5.0F),
     CHASE_LEAP("chaseLeap", new Lengths(0.35F, 0.15F, 0.20F, 0.70F, 0.90F)),
     /** The three a movement key chooses. Each is a move of its own, and the push off the enemy is the safest of them. */
     CHASE_ROUND("chaseRound", new Lengths(0.60F, 0.12F, 0.20F, 0.70F, 0.90F)),
@@ -35,16 +35,16 @@ public enum SpecialPhases {
 
     private final String key;
     private final Lengths defaults;
-    private final float dashTimes;
+    private final float attackBlocks;
 
     SpecialPhases(String key, Lengths defaults) {
         this(key, defaults, 0.0F);
     }
 
-    SpecialPhases(String key, Lengths defaults, float dashTimes) {
+    SpecialPhases(String key, Lengths defaults, float attackBlocks) {
         this.key = key;
         this.defaults = defaults;
-        this.dashTimes = dashTimes;
+        this.attackBlocks = attackBlocks;
     }
 
     /** The name of its part of the config: {@code special.phases.<key>}. */
@@ -61,14 +61,14 @@ public enum SpecialPhases {
         return this != GROUND_WAVE;
     }
 
-    /** True for a move out of a sprint that covers ground ({@code dashTimes} in the config). */
+    /** True for a move out of a sprint that covers ground ({@code attackBlocks} in the config). */
     public boolean isDash() {
-        return dashTimes > 0.0F;
+        return attackBlocks > 0.0F;
     }
 
-    /** How many times as far as an ordinary attack out of a sprint it carries him. */
-    public float defaultDashTimes() {
-        return dashTimes;
+    /** Blocks from the take-off to the end of the attack. The run-up before it comes on top. */
+    public float defaultAttackBlocks() {
+        return attackBlocks;
     }
 
     public static SpecialPhases of(SpecialMove move) {

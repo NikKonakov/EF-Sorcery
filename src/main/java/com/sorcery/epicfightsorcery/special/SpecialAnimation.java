@@ -104,6 +104,13 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         return super.getState(factor, patch, clock(patch).askedAt(time, timing.opens()));
     }
 
+    /** Blocks from the press to the end of the attack for a move out of a sprint, 0 for every other one. */
+    public float blocksOfItsRun(LivingEntityPatch<?> patch) {
+        SpecialPhases phases = timing.phases();
+        return !phases.isDash() ? 0.0F
+            : SorceryConfig.specialRunUpSpeed() * clock(patch).secondsUntil(timing.loads()) + SorceryConfig.specialAttackBlocks(phases);
+    }
+
     /** Which blow this phase is. */
     public SpecialHit hitOf(Phase phase) {
         for (int index = 0; index < phases.length; index++) {
