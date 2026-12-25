@@ -15,6 +15,7 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import com.sorcery.epicfightsorcery.client.book.backdrop.TrialsLight;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 
 /**
@@ -38,7 +39,7 @@ class LivingEdgeTest {
         EDGES.put("path", new MoonEdge(UiAccent.MOON));
         EDGES.put("ce", new FireEdge(UiAccent.ENERGY, shape("ce"), GHOST_X));
         EDGES.put("style", new StrikeEdge(UiAccent.STRIKE, shape("style"), () -> false));
-        EDGES.put("feats", new EmberEdge(UiAccent.DEEDS));
+        EDGES.put("feats", new EmberEdge(UiAccent.DEEDS, millis -> TrialsLight.NONE));
         for (String page : EDGES.keySet()) {
             BufferedImage picture = picture("window_" + page + "_light");
             double[] answers = new double[WIDTH * HEIGHT];
@@ -185,6 +186,18 @@ class LivingEdgeTest {
             }
         }
         return total;
+    }
+
+    /** On the Trials page a finished branch lights the frame on its side. */
+    @Test
+    void aFinishedBranchLightsItsSideOfTheFrame() {
+        double[] dark = paint("feats", EDGES.get("feats"), 900);
+        double[] left = paint("feats", new EmberEdge(UiAccent.DEEDS, millis -> new TrialsLight(1.0, 1.0, 0.0, 0.0)), 900);
+        double[] all = paint("feats", new EmberEdge(UiAccent.DEEDS, millis -> new TrialsLight(1.0, 1.0, 1.0, 1.0)), 900);
+        int half = WIDTH / 2;
+        assertTrue(total(left, 0, 60, 14, 200) > 1.5 * total(dark, 0, 60, 14, 200), "the left side stays dark");
+        assertEquals(total(dark, half, 0, WIDTH, HEIGHT), total(left, half, 0, WIDTH, HEIGHT), 1.0E-6, "the right side stays as it was");
+        assertTrue(total(all, WIDTH - 14, 60, WIDTH, 200) > 1.5 * total(dark, WIDTH - 14, 60, WIDTH, 200), "the right side stays dark");
     }
 
     @Test

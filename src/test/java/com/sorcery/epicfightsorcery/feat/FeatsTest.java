@@ -37,9 +37,9 @@ class FeatsTest {
     // =====================================================================
 
     @Test
-    void theBookListsTheThreeFeatsThatCanBeEarnedInBookOrder() {
+    void theThreeFeatsThatCanBeEarnedAreListedInOrder() {
         // Plan decision 2.15: the four feats of the old technique ladder cannot be earned in
-        // v0.1, so they are not in the list the book's Feats tab is built from.
+        // v0.1, so they are not in the list of feats a player can get.
         assertEquals(List.of(id("ce_guard"), id("ce_rush"), id("black_flash")), Feats.ids());
         assertEquals(3, Feats.ALL.size());
     }

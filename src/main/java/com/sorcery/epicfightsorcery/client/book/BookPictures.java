@@ -44,6 +44,8 @@ final class BookPictures {
     private static final int NODES_HEIGHT = 58;
     private static final int PANE = 29;
     private static final int GLOW = 41;
+    /** The small panes lie under the glow, the hovered one to the right. */
+    private static final int SMALL_PANE = 17;
 
     static ResourceLocation picture(String file) {
         return ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, file);
@@ -81,6 +83,17 @@ final class BookPictures {
         };
         graphics.blit(NODES, x - PANE / 2, y - PANE / 2, column * (float) PANE, hovered ? PANE : 0.0F, PANE, PANE,
                 NODES_WIDTH, NODES_HEIGHT);
+    }
+
+    /** The small pane of a goal nobody can work on yet. {@code x} and {@code y} are its middle. */
+    static void smallPane(GuiGraphics graphics, int x, int y, boolean hovered, float strength) {
+        // Drawn at once and not collected, like the glow, so the blend mode set here is the one it uses.
+        RenderSystem.enableBlend();
+        graphics.setColor(1.0F, 1.0F, 1.0F, strength);
+        graphics.blit(NODES, x - SMALL_PANE / 2, y - SMALL_PANE / 2, 3.0F * PANE + (hovered ? SMALL_PANE : 0), GLOW,
+                SMALL_PANE, SMALL_PANE, NODES_WIDTH, NODES_HEIGHT);
+        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.disableBlend();
     }
 
     /** The golden light behind the step the player is working on. */

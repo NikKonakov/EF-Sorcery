@@ -13,7 +13,7 @@ import com.sorcery.epicfightsorcery.data.CeStep;
  * <p>
  * Only what works in the game is named: the steps in {@link #BUILT}. {@link CeStep} knows two more,
  * CE Rush and Black Flash. When one of them is built, add it to that list: it then comes back to this
- * page, and its feat to the Feats page. It also needs a text for its goal and room in the diagram;
+ * page, and its deed to the Trials page. It also needs a text for its goal and its deed, and room in the diagram;
  * {@code BookLangTest} and {@code SunArmsTest} fail until it has both.
  * <p>
  * The other arms are branches of the future. Nothing about them is decided, so nothing is written

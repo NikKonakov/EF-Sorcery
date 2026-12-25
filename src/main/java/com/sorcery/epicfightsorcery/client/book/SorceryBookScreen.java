@@ -2,7 +2,6 @@ package com.sorcery.epicfightsorcery.client.book;
 
 import java.util.List;
 
-import com.sorcery.epicfightsorcery.book.BookFeat;
 import com.sorcery.epicfightsorcery.book.BookRules;
 import com.sorcery.epicfightsorcery.book.BookState;
 import com.sorcery.epicfightsorcery.book.BookText;
@@ -29,7 +28,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The Sorcery book: the mod's own screen with the tabs Path, CE, Style
- * and Feats (design doc section 11). It is a plain Minecraft screen, so an
+ * and Trials (design doc section 11). It is a plain Minecraft screen, so an
  * Epic Fight update cannot break it.
  * <p>
  * The screen only draws {@link ClientBookState}. The one thing it can ask
@@ -82,10 +81,6 @@ public class SorceryBookScreen extends Screen {
     /** The line at the foot of the Style page. */
     private static final int STYLE_NOTE_Y = MovesView.BOTTOM + 4;
 
-    private static final int FEAT_COLUMNS = 2;
-    private static final int FEAT_ROW_HEIGHT = 40;
-    private static final int FEAT_COLUMN_GAP = 8;
-
     /** The tab that was open last time, so the book reopens where the player left it. */
     private static BookTab lastTab = BookTab.PATH;
 
@@ -107,6 +102,8 @@ public class SorceryBookScreen extends Screen {
     private StepDiagramView diagram;
     /** The guide to the moves; null while the Style page shows its steps, on the other tabs and for a Human. */
     private MovesView moves;
+    /** The tree of the Trials page; null on the other tabs. A Human has one too. */
+    private TrialsView trials;
     /** The tab the widgets and the diagram were made for. A click changes the tab at once and these at the next tick. */
     private BookTab widgetsTab;
     /** The black lightning of the Style page. */
@@ -175,6 +172,8 @@ public class SorceryBookScreen extends Screen {
         this.moves = stylePage && lastShowsMoves
                 ? new MovesView(this.font, this.tab.accent(), this.shown.fightingStyle(), this.left, this.top) : null;
         this.diagram = this.shown.isSorcerer() && this.moves == null ? this.createDiagram() : null;
+        this.trials = this.tab == BookTab.FEATS
+                ? new TrialsView(this.font, this.tab.accent(), this.shown, this.left, this.top) : null;
         this.widgetsTab = this.tab;
     }
 
@@ -365,7 +364,11 @@ public class SorceryBookScreen extends Screen {
             case PATH -> this.drawPathTab(graphics);
             case CE -> this.drawCeTab(graphics, mouseX, mouseY);
             case STYLE -> this.drawStyleTab(graphics, mouseX, mouseY);
-            case FEATS -> this.drawFeatsTab(graphics);
+            case FEATS -> {
+                if (this.trials != null && this.widgetsTab == this.tab) {
+                    this.trials.draw(graphics, mouseX, mouseY);
+                }
+            }
         }
     }
 
@@ -381,6 +384,9 @@ public class SorceryBookScreen extends Screen {
         if (this.widgetsTab == this.tab) {
             if (this.diagram != null) {
                 this.diagram.drawHint(graphics, mouseX, mouseY, this.width, this.height);
+            }
+            if (this.trials != null) {
+                this.trials.drawHint(graphics, mouseX, mouseY, this.width, this.height);
             }
             if (this.moves != null) {
                 this.moves.drawHint(graphics, mouseX, mouseY, this.width, this.height);
@@ -409,9 +415,8 @@ public class SorceryBookScreen extends Screen {
                     this.showsMoves() ? Component.translatable("book.epicfight_sorcery.style.view.moves") : title,
                     Component.translatable(BookText.nameKey(this.shown.fightingStyle())));
         }
-        if (this.tab == BookTab.FEATS) {
-            return Component.translatable("book.epicfight_sorcery.feats.count", title,
-                    this.shown.doneFeatCount(), this.shown.feats().size());
+        if (this.trials != null && this.widgetsTab == this.tab) {
+            return this.trials.title(title);
         }
         return title;
     }
@@ -527,38 +532,6 @@ public class SorceryBookScreen extends Screen {
     /** False for the one tick after a click on another tab, until init() has made that tab's page. */
     private boolean showsMoves() {
         return this.moves != null && this.widgetsTab == this.tab;
-    }
-
-    // ------------------------------------------------------------------ Feats tab
-
-    private void drawFeatsTab(GuiGraphics graphics) {
-        List<BookFeat> feats = this.shown.feats();
-        if (feats.isEmpty()) {
-            Component none = Component.translatable("book.epicfight_sorcery.feats.none");
-            this.plate(graphics, this.left + MARGIN, this.top + BODY_Y + 4, this.font.width(none), 1);
-            this.drawWrapped(graphics, none, this.left + MARGIN, this.top + BODY_Y + 4, CONTENT_WIDTH, BookColors.TEXT_DIM, 3);
-            return;
-        }
-
-        int columnWidth = (CONTENT_WIDTH - FEAT_COLUMN_GAP) / FEAT_COLUMNS;
-        int rows = (PANEL_HEIGHT - BODY_Y - MARGIN / 2) / FEAT_ROW_HEIGHT;
-        // Feats fill the left column top to bottom, then the right one. Extra feats are not drawn yet.
-        for (int i = 0; i < Math.min(feats.size(), rows * FEAT_COLUMNS); i++) {
-            BookFeat feat = feats.get(i);
-            int x = this.left + MARGIN + (i / rows) * (columnWidth + FEAT_COLUMN_GAP);
-            int y = this.top + BODY_Y + 2 + (i % rows) * FEAT_ROW_HEIGHT;
-            if (feat.done()) {
-                Component what = Component.translatable(feat.descriptionKey());
-                this.plate(graphics, x, y, columnWidth, 1 + this.linesOf(what, columnWidth, 3));
-                graphics.drawString(this.font, Component.translatable(feat.nameKey()), x, y, BookColors.GOLD, false);
-                this.drawWrapped(graphics, what, x, y + 10,
-                        columnWidth, BookColors.TEXT_DIM, 3);
-            } else {
-                // A feat that is not found yet keeps its secret.
-                this.plate(graphics, x, y, this.font.width("???"), 1);
-                graphics.drawString(this.font, "???", x, y, BookColors.TEXT_DIM, false);
-            }
-        }
     }
 
     // ------------------------------------------------------------------ Shared helpers

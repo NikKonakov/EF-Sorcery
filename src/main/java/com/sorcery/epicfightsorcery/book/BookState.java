@@ -1,18 +1,13 @@
 package com.sorcery.epicfightsorcery.book;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
-import java.util.List;
 import java.util.Set;
 
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryView;
-import com.sorcery.epicfightsorcery.feat.Feat;
-import com.sorcery.epicfightsorcery.feat.Feats;
-import net.minecraft.resources.ResourceLocation;
 
 /**
  * Everything the book shows for one player, as one read-only snapshot.
@@ -26,7 +21,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param ceSteps    the CE track steps that are open
  * @param style      how far the player is on the style ladder, for the Style tab
  * @param fightingStyle the fighting style of the bare hands, for the guide to its moves
- * @param feats      every feat the book lists, done or not, in display order
+ * @param relicEaten true once the player has eaten a Cursed Relic, for the Trials page
  * @param hasNew     true while there is progress the player has not looked at;
  *                   it shows the "!" icon
  * @param awakeningUnseen true from the awakening until the book is opened the first time after it
@@ -37,34 +32,33 @@ public record BookState(
         Set<CeStep> ceSteps,
         StyleProgress style,
         FightingStyle fightingStyle,
-        List<BookFeat> feats,
+        boolean relicEaten,
         boolean hasNew,
         boolean awakeningUnseen
 ) {
 
     /** What a client shows before the server has sent anything. */
     public static final BookState EMPTY =
-            new BookState(SorceryPath.HUMAN, false, Set.of(), StyleProgress.EMPTY, FightingStyle.DEFAULT, List.of(), false,
+            new BookState(SorceryPath.HUMAN, false, Set.of(), StyleProgress.EMPTY, FightingStyle.DEFAULT, false, false,
                     false);
 
     public BookState {
-        // Defensive copies, so a snapshot can never change after it was made.
+        // A copy, so a snapshot can never change after it was made.
         ceSteps = ceSteps.isEmpty() ? Set.of() : Collections.unmodifiableSet(EnumSet.copyOf(ceSteps));
-        feats = List.copyOf(feats);
     }
 
     /**
      * Builds the book's snapshot from what this client knows about its own player.
      * <p>
-     * The path is in every view. CE steps, done feats, the path choice
+     * The path is in every view. CE steps, the relic, the path choice
      * flag and the "something new" flag are in the view's progress part, which
      * the server sends only to the player they belong to. Until that part has
      * arrived, the book shows them as "nothing yet".
      */
     public static BookState fromView(SorceryView view) {
         Set<CeStep> steps = Set.of();
-        Set<ResourceLocation> doneFeats = Set.of();
         boolean pathChosen = false;
+        boolean relicEaten = false;
         boolean hasNew = false;
         boolean awakeningUnseen = false;
         // Another player's view has no progress part: their book would show the first step and no numbers.
@@ -72,8 +66,8 @@ public record BookState(
         if (view.progress().isPresent()) {
             SorceryView.Progress progress = view.progress().get();
             steps = progress.ceSteps();
-            doneFeats = progress.feats();
             pathChosen = progress.pathChosen();
+            relicEaten = progress.relicEaten();
             hasNew = progress.unseenProgress();
             awakeningUnseen = progress.awakeningUnseen();
             // The step, and the numbers of the next goal only: the server sends no others
@@ -83,28 +77,10 @@ public record BookState(
                 numbers.combatMinutes(), numbers.combatMinutesGoal(), numbers.showAll());
         }
 
-        List<BookFeat> feats = new ArrayList<>();
-        // The feat registry of step 2.3 is the full list; the player data holds only the done ones.
-        for (Feat feat : Feats.ALL) {
-            // A feat for a move that is not in the game yet is not listed and not counted.
-            if (feat.ceStep().isEmpty() || EnergyPage.BUILT.contains(feat.ceStep().get())) {
-                feats.add(new BookFeat(feat.id(), doneFeats.contains(feat.id())));
-            }
-        }
-        return new BookState(view.path(), pathChosen, steps, style, view.fightingStyle(), feats, hasNew, awakeningUnseen);
+        return new BookState(view.path(), pathChosen, steps, style, view.fightingStyle(), relicEaten, hasNew, awakeningUnseen);
     }
 
     public boolean isSorcerer() {
         return this.path == SorceryPath.SORCERER;
-    }
-
-    public int doneFeatCount() {
-        int count = 0;
-        for (BookFeat feat : this.feats) {
-            if (feat.done()) {
-                count++;
-            }
-        }
-        return count;
     }
 }

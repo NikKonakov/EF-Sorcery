@@ -3,8 +3,6 @@ package com.sorcery.epicfightsorcery.client.book;
 import java.util.Arrays;
 import java.util.List;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import com.sorcery.epicfightsorcery.book.StepNode;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 import net.minecraft.Util;
@@ -24,22 +22,9 @@ final class StepDiagramView {
     private static final int NAME_Y = TILE + 3;
     private static final int LINE_HEIGHT = 9;
 
-    /** Pixels per second that light travels along a link, and the gap between two sparks. */
-    private static final double SPARK_SPEED = 22.0;
+    /** The gap between two sparks on a way that is walked, and the length of one. */
     private static final int SPARK_GAP = 30;
     private static final int SPARK_TAIL = 7;
-
-    private static final String MARK = "?";
-    private static final int MARK_STEP = 11;
-    private static final int MARKS_IN_A_NAME = 3;
-    private static final int MARKS_IN_A_GOAL = 5;
-    /** Room above the text line for the hop of a mark. */
-    private static final int MARK_HEADROOM = 5;
-
-    // Each group of marks starts at its own number, so that no two marks on the screen share a rhythm.
-    private static final int HINT_NAME_MARKS = 0;
-    private static final int HINT_GOAL_MARKS = HINT_NAME_MARKS + MARKS_IN_A_NAME;
-    private static final int NODE_MARKS = HINT_GOAL_MARKS + MARKS_IN_A_GOAL;
 
     private final Font font;
     private final UiAccent accent;
@@ -58,11 +43,11 @@ final class StepDiagramView {
         this.nodes = nodes;
         this.diagram = diagram;
         this.firstMark = new int[nodes.size()];
-        int next = NODE_MARKS;
+        int next = LivingMarks.FIRST_ON_THE_PAGE;
         for (int i = 0; i < this.firstMark.length; i++) {
             this.firstMark[i] = next;
             if (nodes.get(i).nameHidden()) {
-                next += MARKS_IN_A_NAME;
+                next += LivingMarks.IN_A_NAME;
             }
         }
     }
@@ -97,13 +82,12 @@ final class StepDiagramView {
         });
         // The panes are pictures. A picture is drawn at once, so the lines above had to be sent off before.
         for (int i = 0; i < this.nodes.size(); i++) {
-            drawPane(graphics, this.nodes.get(i), this.diagram.x()[i], this.diagram.y()[i], i == hovered, now);
+            StepArt.pane(graphics, this.nodes.get(i).state(), this.diagram.x()[i], this.diagram.y()[i], i == hovered, now);
         }
         graphics.drawManaged(() -> {
             for (int i = 0; i < this.nodes.size(); i++) {
                 StepNode node = this.nodes.get(i);
-                PixelIcon icon = PixelIcon.of(node.state());
-                icon.draw(graphics, this.diagram.x()[i] - icon.width() / 2, this.diagram.y()[i] - icon.height() / 2, colorOf(node.state()));
+                StepArt.icon(graphics, PixelIcon.of(node.state()), node.state(), this.diagram.x()[i], this.diagram.y()[i]);
             }
         });
         for (int i = 0; i < this.nodes.size(); i++) {
@@ -111,55 +95,34 @@ final class StepDiagramView {
         }
     }
 
-    /**
-     * The way to a step. Behind an earned step it is a line of violet light, to the next step golden
-     * dashes that run towards it, and to a locked step only dots.
-     */
+    /** The way to a step. Behind an earned step it is a line of violet light. */
     private void drawLink(GuiGraphics graphics, Diagram.Link link, long now) {
-        StepNode.State end = this.nodes.get(link.to()).state();
-        double run = now / 1000.0 * SPARK_SPEED;
+        switch (this.nodes.get(link.to()).state()) {
+            case EARNED -> drawWalkedWay(graphics, link, now);
+            case NEXT -> StepArt.wayToNext(graphics, link, now);
+            case LOCKED -> StepArt.wayToLocked(graphics, link);
+        }
+    }
+
+    private static void drawWalkedWay(GuiGraphics graphics, Diagram.Link link, long now) {
+        long run = (long) (now / 1000.0 * StepArt.SPARK_SPEED);
         for (int i = 0; i < link.length(); i++) {
             int x = link.x()[i];
             int y = link.y()[i];
-            switch (end) {
-                case EARNED -> {
-                    graphics.fill(x - 1, y - 1, x + 2, y + 2, 0x30000000 | BookColors.LINK & 0xFFFFFF);
-                    graphics.fill(x, y, x + 1, y + 1, BookColors.LINK);
-                    double behind = Math.floorMod((long) run - i, (long) SPARK_GAP);
-                    if (behind < SPARK_TAIL) {
-                        int alpha = (int) (255.0 * (1.0 - behind / SPARK_TAIL));
-                        graphics.fill(x, y, x + 1, y + 1, alpha << 24 | BookColors.TEXT & 0xFFFFFF);
-                    }
-                }
-                case NEXT -> {
-                    boolean dash = Math.floorMod(i - (long) (run * 0.6), 9L) < 5;
-                    if (dash) {
-                        graphics.fill(x - 1, y - 1, x + 2, y + 2, 0x28000000 | BookColors.GOLD & 0xFFFFFF);
-                    }
-                    graphics.fill(x, y, x + 1, y + 1, dash ? BookColors.GOLD : 0x50000000 | BookColors.GOLD & 0xFFFFFF);
-                }
-                case LOCKED -> {
-                    if (i % 5 < 2) {
-                        graphics.fill(x, y, x + 1, y + 1, BookColors.LINK_CLOSED);
-                    }
-                }
+            graphics.fill(x - 1, y - 1, x + 2, y + 2, 0x30000000 | BookColors.LINK & 0xFFFFFF);
+            graphics.fill(x, y, x + 1, y + 1, BookColors.LINK);
+            double behind = Math.floorMod(run - i, (long) SPARK_GAP);
+            if (behind < SPARK_TAIL) {
+                int alpha = (int) (255.0 * (1.0 - behind / SPARK_TAIL));
+                graphics.fill(x, y, x + 1, y + 1, alpha << 24 | BookColors.TEXT & 0xFFFFFF);
             }
         }
     }
 
-    private static void drawPane(GuiGraphics graphics, StepNode node, int x, int y, boolean hovered, long now) {
-        if (node.state() == StepNode.State.NEXT) {
-            // A slow golden breath around the step the player is working on.
-            double breath = 0.5 - 0.5 * Math.cos(now % 2600 / 2600.0 * 2.0 * Math.PI);
-            BookPictures.paneGlow(graphics, x, y, (float) (0.4 + 0.6 * breath));
-        }
-        BookPictures.pane(graphics, x, y, node.state(), hovered);
-    }
-
     private void drawName(GuiGraphics graphics, StepNode node, int x, int y, int firstMark) {
         if (node.nameHidden()) {
-            int width = MARKS_IN_A_NAME * MARK_STEP;
-            this.drawMarks(graphics, x - width / 2 + 2, y + NAME_Y + 1, MARKS_IN_A_NAME, firstMark);
+            int width = LivingMarks.IN_A_NAME * LivingMarks.STEP;
+            LivingMarks.draw(graphics, this.font, x - width / 2 + 2, y + NAME_Y + 1, LivingMarks.IN_A_NAME, firstMark);
             return;
         }
         Component name = Component.translatable(node.nameKey());
@@ -184,109 +147,14 @@ final class StepDiagramView {
     }
 
     private int nameWidth(StepNode node) {
-        return node.nameHidden() ? MARKS_IN_A_NAME * MARK_STEP : this.font.width(Component.translatable(node.nameKey()));
-    }
-
-    private static int colorOf(StepNode.State state) {
-        return switch (state) {
-            case EARNED -> BookColors.GREEN;
-            case NEXT -> BookColors.GOLD;
-            case LOCKED -> BookColors.TEXT_DIM;
-        };
+        return node.nameHidden() ? LivingMarks.IN_A_NAME * LivingMarks.STEP : this.font.width(Component.translatable(node.nameKey()));
     }
 
     /** Draws the hint of the step under the cursor. Call it last, after the page's buttons. */
     void drawHint(GuiGraphics graphics, int mouseX, int mouseY, int screenWidth, int screenHeight) {
         int hovered = this.nodeAt(mouseX, mouseY);
         if (hovered >= 0) {
-            this.hintOf(this.nodes.get(hovered)).draw(graphics, mouseX, mouseY, screenWidth, screenHeight);
-        }
-    }
-
-    private HintBox hintOf(StepNode node) {
-        HintBox hint = new HintBox(this.font, this.accent);
-        if (node.nameHidden()) {
-            hint.add(new Marks(MARKS_IN_A_NAME, HINT_NAME_MARKS), 0);
-        } else {
-            hint.add(Component.translatable(node.nameKey()), colorOf(node.state()), 0);
-        }
-        if (node.descriptionKey() != null) {
-            hint.add(Component.translatable(node.descriptionKey()), BookColors.TEXT, HintBox.GAP);
-        }
-        switch (node.goalView()) {
-            case NONE -> {
-            }
-            case COUNTED -> this.addCountedGoal(hint, node);
-            case WORDS -> hint.add(Component.translatable(node.goalKey()), BookColors.TEXT_DIM, HintBox.GAP);
-            case MARKS -> hint.add(new Marks(MARKS_IN_A_GOAL, HINT_GOAL_MARKS), 0);
-        }
-        if (node.showsMinutes()) {
-            hint.add(Component.translatable("book.epicfight_sorcery.style.minutes",
-                    node.minutes(), node.minutesGoal()), BookColors.TEXT_DIM, HintBox.GAP);
-        }
-        return hint;
-    }
-
-    /** "Kills by the second impact: 0 of 5". A goal too long for one line gets its count on a line of its own. */
-    private void addCountedGoal(HintBox hint, StepNode node) {
-        Component words = Component.translatable(node.goalKey());
-        Component count = Component.translatable("book.epicfight_sorcery.style.count", node.count(), node.goal());
-        Component both = Component.translatable("book.epicfight_sorcery.style.goal_and_count", words, count);
-        if (this.font.width(both) <= HintBox.TEXT_WIDTH) {
-            hint.add(both, BookColors.TEXT, HintBox.GAP);
-        } else {
-            hint.add(words, BookColors.TEXT, HintBox.GAP);
-            hint.add(count, BookColors.TEXT, 0);
-        }
-    }
-
-    /** A line of living question marks in a hint. */
-    private final class Marks implements HintBox.Part {
-        private final int count;
-        private final int first;
-
-        /** @param first the number of the first one, see {@link #HINT_NAME_MARKS} */
-        Marks(int count, int first) {
-            this.count = count;
-            this.first = first;
-        }
-
-        @Override
-        public int width() {
-            return this.count * MARK_STEP;
-        }
-
-        @Override
-        public int height() {
-            return StepDiagramView.this.font.lineHeight + MARK_HEADROOM;
-        }
-
-        @Override
-        public void draw(GuiGraphics graphics, int x, int y) {
-            StepDiagramView.this.drawMarks(graphics, x, y + MARK_HEADROOM, this.count, this.first);
-        }
-    }
-
-    /**
-     * Living question marks: each one hops and leans by {@link MarkMotion}, in a violet that no
-     * text of the book uses, with a dark twin behind it.
-     */
-    private void drawMarks(GuiGraphics graphics, int x, int y, int marks, int firstMark) {
-        long now = Util.getMillis();
-        float halfWidth = this.font.width(MARK) / 2.0F;
-        // A letter is 7 pixels high. The mark turns around its foot, so it stands on the line.
-        float foot = 7.0F;
-        PoseStack pose = graphics.pose();
-        for (int i = 0; i < marks; i++) {
-            MarkMotion motion = MarkMotion.at(firstMark + i, now);
-            pose.pushPose();
-            pose.translate(x + i * MARK_STEP + halfWidth, y + foot - motion.lift(), 0.0F);
-            pose.mulPose(Axis.ZP.rotationDegrees(motion.tilt()));
-            pose.scale(motion.scale(), motion.scale(), 1.0F);
-            pose.translate(-halfWidth, -foot, 0.0F);
-            graphics.drawString(this.font, MARK, 1, 1, BookColors.MARK_SHADE, false);
-            graphics.drawString(this.font, MARK, 0, 0, BookColors.MARK, false);
-            pose.popPose();
+            StepHint.of(this.font, this.accent, this.nodes.get(hovered)).draw(graphics, mouseX, mouseY, screenWidth, screenHeight);
         }
     }
 }
