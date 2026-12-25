@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -19,7 +20,8 @@ import net.minecraft.util.FormattedCharSequence;
  * hits and what every Sorcerer can do, on the right the specials. The list is
  * {@link MovesPage}'s; the key of a part stands once, at its head.
  * <p>
- * The words on the page are short. The whole description of a move shows on the cursor.
+ * The words on the page are short. On the cursor stand whole sentences: when the move comes, what to
+ * press, and what it does.
  */
 final class MovesView {
 
@@ -42,6 +44,7 @@ final class MovesView {
     private static final int SPACE = 5;
 
     private static final int SOLID = 0xFF000000;
+    private static final String LEAPS_BEFORE = "book.epicfight_sorcery.moves.at.leap";
 
     /** Where a move stands on the screen, for the hint on the cursor. */
     private record Row(BookMove move, int x, int y, int width, int height) {
@@ -52,6 +55,7 @@ final class MovesView {
 
     private final Font font;
     private final UiAccent accent;
+    private final FightingStyle style;
     private final List<BookMove> moves;
     private final Component note;
     private final int left;
@@ -63,6 +67,7 @@ final class MovesView {
     MovesView(Font font, UiAccent accent, FightingStyle style, int left, int top) {
         this.font = font;
         this.accent = accent;
+        this.style = style;
         this.moves = MovesPage.of(style);
         this.note = noteOf(style);
         this.left = left;
@@ -72,9 +77,15 @@ final class MovesView {
     private static Component noteOf(FightingStyle style) {
         if (ChaseRules.chases(style)) {
             ChaseRules.Limits limits = SorceryConfig.chaseLimits();
-            return Component.translatable(MovesPage.noteKey(style), limits.leaps(), Math.min(limits.leaps(), limits.leapsUncharged()));
+            return Component.translatable(MovesPage.noteKey(style), limits.leaps(), Math.min(limits.leaps(), limits.leapsUncharged()),
+                    listOf(MovesPage.chain()));
         }
         return Component.translatable(MovesPage.noteKey(style));
+    }
+
+    /** These names with a comma between them. */
+    private static String listOf(List<String> nameKeys) {
+        return nameKeys.stream().map(key -> Component.translatable(key).getString()).collect(Collectors.joining(", "));
     }
 
     void draw(GuiGraphics graphics) {
@@ -188,9 +199,16 @@ final class MovesView {
     private HintBox hintOf(BookMove move) {
         // "Hold Right Button": here the key's whole name has room, also one that is cut on the page.
         Component how = Component.translatable(KeySign.pressOf(move).sentenceKey(), KeySign.of(move.key()).name());
-        return new HintBox(this.font, this.accent)
-                .add(Component.translatable(move.nameKey()), BookColors.GOLD, 0)
-                .add(how, BookColors.TEXT_DIM, HintBox.GAP)
-                .add(Component.translatable(move.descriptionKey()), BookColors.TEXT, HintBox.GAP);
+        HintBox hint = new HintBox(this.font, this.accent).add(Component.translatable(move.nameKey()), BookColors.GOLD, 0);
+        if (move.when() != BookMove.When.ALWAYS) {
+            hint.add(Component.translatable(move.when().sentenceKey(), KeySign.movementNames()), SOLID | this.accent.light(), HintBox.GAP);
+        }
+        List<String> leapsBefore = MovesPage.leapsBefore(move);
+        if (!leapsBefore.isEmpty()) {
+            hint.add(Component.translatable(LEAPS_BEFORE, listOf(leapsBefore)), SOLID | this.accent.light(), 0);
+        }
+        hint.add(how, BookColors.TEXT_DIM, HintBox.GAP).add(Component.translatable(move.descriptionKey()), BookColors.TEXT, HintBox.GAP);
+        MovesPage.styleKey(this.style, move).ifPresent(own -> hint.add(Component.translatable(own), BookColors.TEXT, HintBox.GAP));
+        return hint;
     }
 }

@@ -102,16 +102,19 @@ class BookLangTest {
             for (BookMove move : MovesPage.of(style)) {
                 keys.add(move.nameKey());
                 keys.add(move.descriptionKey());
+                MovesPage.styleKey(style, move).ifPresent(keys::add);
                 keys.add(move.group().nameKey());
                 keys.add(move.press().sentenceKey());
                 if (move.when() != BookMove.When.ALWAYS) {
                     keys.add(move.when().nameKey());
+                    keys.add(move.when().sentenceKey());
                 }
                 if (move.press() != BookMove.Press.TAP) {
                     keys.add(move.press().nameKey());
                 }
             }
         }
+        keys.add("book.epicfight_sorcery.moves.at.leap"); // client/book/MovesView
         // A special on a key of its own is pressed and not held (client/book/KeySign).
         keys.add(BookMove.Press.TAP.sentenceKey());
         keys.add("book.epicfight_sorcery.style.view.steps");

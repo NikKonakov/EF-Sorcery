@@ -10,7 +10,9 @@ import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * The guide to the moves on the Style page (the author's request of Dec 24: "a guide for the
@@ -22,12 +24,16 @@ import java.util.List;
  */
 public final class MovesPage {
 
+    private static final BookMove BLOCK = new BookMove("block", Group.ENERGY, When.ALWAYS, Key.GUARD, Press.HOLD);
+    private static final BookMove DASH = new BookMove("dash", Group.ENERGY, When.ALWAYS, Key.DODGE, Press.TAP);
     /** What every Sorcerer can do, whatever the style. */
     private static final List<BookMove> FOR_ALL = List.of(
             new BookMove("charge", Group.ENERGY, When.ALWAYS, Key.CHARGE, Press.HOLD),
-            new BookMove("block", Group.ENERGY, When.ALWAYS, Key.GUARD, Press.HOLD),
+            BLOCK,
             new BookMove("parry", Group.ENERGY, When.ALWAYS, Key.GUARD, Press.IN_TIME),
-            new BookMove("dash", Group.ENERGY, When.ALWAYS, Key.DODGE, Press.TAP));
+            DASH);
+    /** Those of them that every style does in its own way ({@link #styleKey}). */
+    private static final List<BookMove> OWN_IN_EVERY_STYLE = List.of(BLOCK, DASH);
 
     /** Every move of a style, in the order of the page. */
     public static List<BookMove> of(FightingStyle style) {
@@ -51,12 +57,8 @@ public final class MovesPage {
         if (chases) {
             for (ChaseRules.Opening landed : ChaseRules.Opening.values()) {
                 specials.add(special(ChaseRules.after(landed), whenAfter(landed)));
-            }
-            for (ChaseRules.Held held : ChaseRules.Held.values()) {
-                SpecialMove move = ChaseRules.towards(held);
-                // Left and right are one move.
-                if (move != null && specials.stream().noneMatch(other -> other.id().equals(move.id()))) {
-                    specials.add(special(move, whenHeld(held)));
+                if (landed == ChaseRules.Opening.COMBO) {
+                    addLeapsByKey(specials);
                 }
             }
         }
@@ -68,6 +70,46 @@ public final class MovesPage {
                     .ifPresent(specials::add);
         }
         return specials;
+    }
+
+    /** What a held movement key makes of the leap after a combo hit. */
+    private static void addLeapsByKey(List<BookMove> specials) {
+        for (ChaseRules.Held held : ChaseRules.Held.values()) {
+            SpecialMove move = ChaseRules.towards(held);
+            // Left and right are one move.
+            if (move != null && specials.stream().noneMatch(other -> other.id().equals(move.id()))) {
+                specials.add(special(move, whenHeld(held)));
+            }
+        }
+    }
+
+    /**
+     * The names of the leaps after which the key gives this move too, besides its own moment
+     * ({@link BookMove#when}). Empty for every move that is no leap.
+     */
+    public static List<String> leapsBefore(BookMove move) {
+        return Arrays.stream(SpecialMove.values())
+                .filter(leap -> leap.isLeap() && ChaseRules.after(leap).id().equals(move.id()))
+                .map(leap -> BookMove.nameKey(leap.id())).toList();
+    }
+
+    /** The names of the leaps in the order in which one leads to the next, from the leap after a combo hit on. */
+    public static List<String> chain() {
+        List<String> names = new ArrayList<>();
+        SpecialMove leap = ChaseRules.after(ChaseRules.Opening.COMBO);
+        while (!names.contains(BookMove.nameKey(leap.id()))) {
+            names.add(BookMove.nameKey(leap.id()));
+            leap = ChaseRules.after(leap);
+        }
+        return names;
+    }
+
+    /**
+     * What this style does with a move that every Sorcerer has: its block and its dash are its own
+     * ({@code defense/StyleDefense}). Empty for the other moves.
+     */
+    public static Optional<String> styleKey(FightingStyle style, BookMove move) {
+        return OWN_IN_EVERY_STYLE.contains(move) ? Optional.of(move.nameKey() + "." + style.id()) : Optional.empty();
     }
 
     private static When whenAfter(ChaseRules.Opening landed) {
@@ -103,8 +145,8 @@ public final class MovesPage {
     }
 
     /**
-     * The line under the specials. For a style that chases it holds two numbers: how many leaps one chase has
-     * with a charged Focus, and how many without.
+     * The line under the specials. For a style that chases it is given how many leaps one chase has with a
+     * charged Focus, how many without, and the leaps in their order ({@link #chain}).
      */
     public static String noteKey(FightingStyle style) {
         return "book.epicfight_sorcery.moves.note." + (ChaseRules.chases(style) ? "chase" : "after_punch");

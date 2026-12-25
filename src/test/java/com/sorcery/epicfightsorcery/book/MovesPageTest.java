@@ -51,6 +51,20 @@ class MovesPageTest {
         }
     }
 
+    /** A leap may lead to the next one: the cursor names those before, the line under the list the whole order. */
+    @Test
+    void everyLeapIsNamedWhereItLeads() {
+        List<BookMove> leaps = specials(FightingStyle.FOLDING);
+        for (SpecialMove leap : SpecialMove.values()) {
+            String next = ChaseRules.after(leap).id();
+            boolean named = leaps.stream().filter(line -> line.id().equals(next))
+                .anyMatch(line -> MovesPage.leapsBefore(line).contains(BookMove.nameKey(leap.id())));
+            assertEquals(leap.isLeap(), named, leap + " leads to " + next);
+        }
+        assertEquals(new HashSet<>(MovesPage.chain()).size(), MovesPage.chain().size());
+        assertEquals(BookMove.nameKey(ChaseRules.after(ChaseRules.Opening.COMBO).id()), MovesPage.chain().get(0));
+    }
+
     /** Standing, running, in the air, or for a chase: after the hits, then without one. That is the order of {@link When}. */
     @Test
     void everySpecialHasItsMomentAndTheyComeInOrder() {

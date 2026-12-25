@@ -34,14 +34,14 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
         STANDING("standing"),
         RUNNING("running"),
         IN_THE_AIR("in_the_air"),
-        /** Right after a hit of the ground combo has landed; the next two the same for the other hits. */
+        /** Right after a hit of the ground combo has landed; the next three with this movement key held. */
         AFTER_COMBO("after_combo"),
-        AFTER_SPRINT("after_sprint"),
-        AFTER_AIR("after_air"),
-        /** Right after a hit of the ground combo has landed, with this movement key held. */
         COMBO_AND_SIDE("combo_and_side"),
         COMBO_AND_BACK("combo_and_back"),
         COMBO_AND_SNEAK("combo_and_sneak"),
+        /** Right after the hit out of a run has landed, and right after the one in the air. */
+        AFTER_SPRINT("after_sprint"),
+        AFTER_AIR("after_air"),
         /** On the floor, and no hit has landed just now. */
         NO_HIT("no_hit"),
         /** Nothing has to be said about it. */
@@ -53,8 +53,14 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
             this.id = id;
         }
 
+        /** A few words beside the move's name. */
         public String nameKey() {
             return "book.epicfight_sorcery.moves.when." + this.id;
+        }
+
+        /** The same as a sentence for the cursor. It may name the keys for left, right, back and sneak, in this order. */
+        public String sentenceKey() {
+            return "book.epicfight_sorcery.moves.at." + this.id;
         }
     }
 
@@ -84,7 +90,11 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
     }
 
     public String nameKey() {
-        return "book.epicfight_sorcery.move." + this.id;
+        return nameKey(this.id);
+    }
+
+    static String nameKey(String id) {
+        return "book.epicfight_sorcery.move." + id;
     }
 
     public String descriptionKey() {
