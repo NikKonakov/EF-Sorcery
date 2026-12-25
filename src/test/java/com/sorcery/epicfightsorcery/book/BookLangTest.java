@@ -21,8 +21,12 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -72,12 +76,15 @@ class BookLangTest {
             }
         }
         for (Feat feat : Feats.ALL) {
-            // The book builds its keys from the id (BookFeat); the toast uses the feat's own. Both must exist.
-            BookFeat line = new BookFeat(feat.id(), true);
-            keys.add(line.nameKey());
-            keys.add(line.descriptionKey());
             keys.add(feat.nameKey());
             keys.add(feat.descriptionKey());
+        }
+        for (TreeNode node : TrialsPageTest.everyNode()) {
+            keys.addAll(Stream.of(node.step().nameKey(), node.step().goalKey(), node.branchKey(), node.opensKey(), node.pageKey())
+                .filter(Objects::nonNull).toList());
+        }
+        for (String line : List.of("count", "next", "next_counted", "all_done", "or_choose", "opens", "beyond")) {
+            keys.add("book.epicfight_sorcery.trials." + line); // client/book/TrialsView and GoalTreeView
         }
         keys.add("toast.epicfight_sorcery.feat");
         for (RelicOutcome outcome : RelicOutcome.values()) {
@@ -161,6 +168,34 @@ class BookLangTest {
                 lang.get("book.epicfight_sorcery.tab.style").getAsString(),
                 lang.get(BookText.nameKey(book.fightingStyle())).getAsString()));
         }
+    }
+
+    /** The author's wish of 2026-12-22: a trial must not be mistaken for a step or a stage. */
+    @Test
+    void noTrialIsNamedLikeAStepOrAStage() throws IOException {
+        JsonObject lang = lang();
+        Set<String> taken = new HashSet<>();
+        for (BookStep step : StylePage.LADDER) {
+            if (!step.nameless()) {
+                taken.add(lang.get(step.nameKey()).getAsString());
+            }
+        }
+        for (CeStep step : CeStep.values()) {
+            taken.add(lang.get(BookText.nameKey(step)).getAsString());
+        }
+        for (TechniqueStage stage : TechniqueStage.values()) {
+            taken.add(lang.get(BookText.nameKey(stage)).getAsString());
+        }
+        Set<String> names = new HashSet<>();
+        for (TreeNode node : TrialsPageTest.everyNode()) {
+            if (!node.step().nameHidden()) {
+                String name = lang.get(node.step().nameKey()).getAsString();
+                assertFalse(taken.contains(name), name + " is also a step or a stage");
+                names.add(name);
+            }
+        }
+        assertEquals(Set.of("Cursed Meal", "Back from the Brink", "Chosen Path", "Second Knock", "No Reply", "Untouched",
+            "Unbroken"), names);
     }
 
     @Test

@@ -38,7 +38,7 @@ class LivingEdgeTest {
         EDGES.put("path", new MoonEdge(UiAccent.MOON));
         EDGES.put("ce", new FireEdge(UiAccent.ENERGY, shape("ce"), GHOST_X));
         EDGES.put("style", struckEdge());
-        EDGES.put("feats", new EmberEdge(UiAccent.DEEDS));
+        EDGES.put("feats", trials(TrialsLight.NONE));
         for (String page : EDGES.keySet()) {
             BufferedImage picture = picture("window_" + page + "_light");
             double[] answers = new double[WIDTH * HEIGHT];
@@ -200,6 +200,96 @@ class LivingEdgeTest {
             }
         }
         return total;
+    }
+
+    private static LivingEdge trials(TrialsLight light) throws IOException {
+        return new EmberEdge(UiAccent.DEEDS, shape("feats"), GHOST_X, millis -> light);
+    }
+
+    /** The light on one side beam from one height to another. */
+    private static double side(double[] light, boolean left, int fromY, int toY) {
+        return left ? total(light, 0, fromY, 24, toY) : total(light, WIDTH - 24, fromY, WIDTH, toY);
+    }
+
+    /** The author's wish of 2026-12-25: the gold is on the frame. It climbs a side deed by deed. */
+    @Test
+    void theGoldClimbsTheSideOfTheBranch() throws IOException {
+        double[] before = paint("feats", trials(TrialsLight.of(1.0, 0.0, 0.0, false)), 900);
+        for (int deeds = 1; deeds <= 3; deeds++) {
+            double[] now = paint("feats", trials(TrialsLight.of(1.0, deeds / 3.0, 0.0, false)), 900);
+            int top = WindowArea.BOTTOM - deeds * 68;
+            assertTrue(side(now, true, top, top + 68) > 1.3 * side(before, true, top, top + 68), "deed " + deeds + " is not seen");
+            if (deeds < 3) {
+                assertEquals(side(before, true, 40, top - 24), side(now, true, 40, top - 24), 1.0E-6, "the gold is too high after " + deeds);
+            }
+            assertEquals(side(before, false, 0, HEIGHT), side(now, false, 0, HEIGHT), 1.0E-6, "the other side stays as it was");
+            before = now;
+        }
+    }
+
+    /** The corner stones belong to the lower beam: the light of the trunk must not end in the middle of one. */
+    @Test
+    void theFootOfTheFrameIsLitFromCornerToCorner() throws IOException {
+        double[] strengths = new double[WIDTH];
+        trials(TrialsLight.of(1.0, 0.0, 0.0, false)).shine((x0, y0, x1, y1, strength) -> {
+            for (int x = x0; x < x1 && y1 == HEIGHT - WindowArea.AIR; x++) {
+                strengths[x] = strength;
+            }
+        }, 900);
+        for (int x = WindowArea.AIR; x < WIDTH - WindowArea.AIR; x++) {
+            assertTrue(strengths[x] > 0.4, "dark at " + x + ": " + strengths[x]);
+        }
+    }
+
+    @Test
+    void theFirstGoldOfABranchComesUpSoftly() throws IOException {
+        double[] dark = paint("feats", trials(TrialsLight.of(1.0, 0.0, 0.0, false)), 900);
+        double[] first = paint("feats", trials(TrialsLight.of(1.0, 0.01, 0.0, false)), 900);
+        assertEquals(total(dark, 0, 0, WIDTH, HEIGHT), total(first, 0, 0, WIDTH, HEIGHT), 20.0);
+    }
+
+    /** Only a finished branch burns, on its own side, and the arch burns when everything is done. */
+    @Test
+    void theFrameBurnsWhereABranchIsFinished() throws IOException {
+        assertEquals(0, flames(TrialsLight.of(1.0, 2.0 / 3.0, 0.0, false), 0, 0, WIDTH, HEIGHT));
+        TrialsLight left = TrialsLight.of(1.0, 1.0, 0.0, false);
+        assertTrue(flames(left, 0, 44, 22, HEIGHT) > 100, "no fire on the left");
+        assertEquals(0, flames(left, 22, 0, WIDTH, HEIGHT));
+        TrialsLight all = TrialsLight.of(1.0, 1.0, 1.0, true);
+        assertTrue(flames(all, WIDTH - 22, 44, WIDTH, HEIGHT) > 100, "no fire on the right");
+        assertTrue(flames(all, 225, 0, 330, 40) > 100, "no fire on the arch");
+        assertEquals(0, flames(all, GHOST_X, 0, GHOST_X + 30, 42), "the ghost of the Technique tab burns");
+    }
+
+    /** How many pixels of a part of the window burn in some moments, compared with the frame where nothing is done. */
+    private static int flames(TrialsLight light, int x0, int y0, int x1, int y1) throws IOException {
+        LivingEdge edge = trials(light);
+        int burning = 0;
+        for (long time = 0; time < 3000; time += 500) {
+            double[] now = new double[WIDTH * HEIGHT];
+            double[] dark = new double[WIDTH * HEIGHT];
+            edge.behind((a, b, c, d, color) -> fill("feats", now, a, b, c, d, color), time);
+            EDGES.get("feats").behind((a, b, c, d, color) -> fill("feats", dark, a, b, c, d, color), time);
+            for (int y = y0; y < y1; y++) {
+                for (int x = x0; x < x1; x++) {
+                    burning += now[y * WIDTH + x] != dark[y * WIDTH + x] ? 1 : 0;
+                }
+            }
+        }
+        return burning;
+    }
+
+    /** The first drawings had a golden page, and the author took it back: the sky stays black. */
+    @Test
+    void theBurningFrameLeavesThePageDarkAndDoesNotFlash() throws IOException {
+        LivingEdge burning = trials(TrialsLight.of(1.0, 1.0, 1.0, true));
+        double before = average(paint("feats", burning, 0));
+        for (long time = 50; time < 15_000; time += 50) {
+            double[] now = paint("feats", burning, time);
+            assertEquals(0.0, total(now, WindowArea.PAGE_X + 6, WindowArea.PAGE_Y + 8, WIDTH - WindowArea.PAGE_X - 6, WindowArea.PAGE_Y + 190));
+            assertTrue(Math.abs(average(now) - before) < 0.006, "flashes at " + time);
+            before = average(now);
+        }
     }
 
     /** The author, 2026-12-25: a crack comes only from a lightning, never by itself. */

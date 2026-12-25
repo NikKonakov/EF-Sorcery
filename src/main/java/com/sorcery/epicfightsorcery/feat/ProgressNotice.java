@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.feat;
 
+import com.sorcery.epicfightsorcery.book.BookText;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
@@ -33,19 +34,20 @@ public final class ProgressNotice {
     private static final int TITLE_FADE_OUT_TICKS = 20;
 
     /**
-     * A feat was granted just now: says what it opened. A feat opens a CE step or a technique
-     * stage, and both carry the feat's own name.
+     * A feat was granted just now: says what it opened, a CE step or a technique stage. The feat has a
+     * name of its own since December 2026, after what the player did; the toast shows that one.
      */
     public static void featEarned(ServerPlayer player, Feat feat) {
-        Component kind;
+        Component name = Component.translatable(feat.nameKey());
+        Component kind = Component.translatable("notice.epicfight_sorcery.feat");
         if (feat.stage().isPresent()) {
+            name = Component.translatable(BookText.nameKey(feat.stage().get()));
             kind = Component.translatable("notice.epicfight_sorcery.stage");
         } else if (feat.ceStep().isPresent()) {
+            name = Component.translatable(BookText.nameKey(feat.ceStep().get()));
             kind = Component.translatable("notice.epicfight_sorcery.ce_step");
-        } else {
-            kind = Component.translatable("notice.epicfight_sorcery.feat");
         }
-        show(player, Component.translatable(feat.nameKey()), kind);
+        show(player, name, kind);
     }
 
     /**

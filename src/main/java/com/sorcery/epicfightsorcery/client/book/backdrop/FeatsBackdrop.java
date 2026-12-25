@@ -2,7 +2,7 @@ package com.sorcery.epicfightsorcery.client.book.backdrop;
 
 import java.util.Random;
 
-/** The Feats page: a night of falling stars. Golden dust sinks slowly, and comets cross the sky. */
+/** The Trials page: a night of falling stars. Golden dust sinks slowly, and comets cross the sky. */
 public final class FeatsBackdrop extends Backdrop {
 
     private static final int GOLD = 0xE8B95A;

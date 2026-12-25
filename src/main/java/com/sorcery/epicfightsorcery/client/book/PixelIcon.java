@@ -31,6 +31,19 @@ enum PixelIcon {
             "### ###  ",
             "#######  ",
             "#######  "),
+    /** The next goal of the Trials page: the star on the page's own charm. */
+    STAR(
+            "     #     ",
+            "     #     ",
+            "     #     ",
+            "    ###    ",
+            "   #####   ",
+            "###########",
+            "   #####   ",
+            "    ###    ",
+            "     #     ",
+            "     #     ",
+            "     #     "),
     /** A later step. */
     PADLOCK(
             "  ###  ",

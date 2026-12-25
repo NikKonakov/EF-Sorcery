@@ -39,7 +39,7 @@ public final class Feats {
     public static final Feat MASTERY = opensStage("mastery", TechniqueStage.MASTERY);
     public static final Feat MAXIMUM = opensStage("maximum", TechniqueStage.MAXIMUM);
 
-    /** Every feat a player can earn in v0.1, in the order of the book's Feats tab. */
+    /** Every feat a player can earn in v0.1, in the order of the ladder they open. */
     public static final List<Feat> ALL = List.of(CE_GUARD, CE_RUSH, BLACK_FLASH);
 
     /** The feats of the old technique ladder: kept in the code and in saves, earned by nothing, shown nowhere. */

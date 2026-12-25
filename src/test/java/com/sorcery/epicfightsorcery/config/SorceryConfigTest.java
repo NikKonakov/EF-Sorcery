@@ -212,7 +212,9 @@ class SorceryConfigTest {
         // The hints at the future (the author's request of Dec 23). Not in the design doc.
         keys.put("hints.enabled", true);
         keys.put("hints.lastWordsChance", null);
-        keys.put("awakening.hpFraction", null);
+        // The book says "at half your health or less" (feat.epicfight_sorcery.back_from_the_brink.desc), as it says
+        // "over half your health" for guard.feat.hpFraction.
+        keys.put("awakening.hpFraction", 0.5);
         // Added after the author's play-test of milestone M2: a Sorcerer's plain fist hits harder.
         keys.put("reinforcement.fistDamageBonus", null);
         keys.put("reinforcement.fistDamageMultiplier", null);

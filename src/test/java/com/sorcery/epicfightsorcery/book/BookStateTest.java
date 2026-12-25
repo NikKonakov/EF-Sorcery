@@ -11,12 +11,9 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.data.StyleStep;
-import com.sorcery.epicfightsorcery.feat.Feat;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import java.util.EnumSet;
-import java.util.List;
 import java.util.Set;
-import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
@@ -28,26 +25,6 @@ class BookStateTest {
 
     private static final ResourceLocation CE_GUARD_FEAT =
         ResourceLocation.fromNamespaceAndPath("epicfight_sorcery", "ce_guard");
-
-    /**
-     * What the Feats tab lists, in its order: only CE Guard for now. The feats of CE Rush and Black
-     * Flash wait for their moves, and the four feats of the old technique ladder left the book
-     * with the style ladder (build plan decision 2.15); they stay in the code.
-     */
-    private static final List<ResourceLocation> LISTED = Stream.of(Feats.CE_GUARD).map(Feat::id).toList();
-
-    @Test
-    void theFeatsOfTheOldTechniqueLadderAreNotListedInTheBook() {
-        List<ResourceLocation> listed = bookOf(new SorceryData()).feats().stream().map(BookFeat::id).toList();
-        for (Feat old : Feats.OLD_TECHNIQUE) {
-            assertFalse(listed.contains(old.id()), old.id() + " is listed on the Feats tab");
-        }
-        // Not even for a player who was granted one of them, for example by a command.
-        SorceryData data = new SorceryData();
-        data.awaken();
-        Feats.award(data, Feats.SPARK);
-        assertEquals(LISTED, bookOf(data).feats().stream().map(BookFeat::id).toList());
-    }
 
     @Test
     void theStepRhythmCallsUntilAStyleIsChosen() {
@@ -73,15 +50,14 @@ class BookStateTest {
     }
 
     @Test
-    void aNewPlayerSeesAHumanWithEveryFeatHidden() {
+    void aNewPlayerSeesAHumanWhoHasDoneNothing() {
         BookState book = bookOf(new SorceryData());
 
         assertEquals(SorceryPath.HUMAN, book.path());
         assertFalse(book.pathChosen());
         assertFalse(book.isSorcerer());
         assertTrue(book.ceSteps().isEmpty());
-        assertEquals(LISTED.size(), book.feats().size());
-        assertEquals(0, book.doneFeatCount());
+        assertFalse(book.relicEaten());
         assertTrue(book.hasNew(), "a new player gets the \"!\" icon until they open the book once");
     }
 
@@ -133,32 +109,10 @@ class BookStateTest {
     }
 
     @Test
-    void theFeatsTabListsTheFeatsInOrderAndMarksTheDoneOnes() {
+    void theBookKnowsThatTheRelicWasEaten() {
         SorceryData data = new SorceryData();
-        data.grantFeat(CE_GUARD_FEAT);
-        // A feat the book does not list, as the test data of SorceryData.debugFill has. It is not shown.
-        data.grantFeat(ResourceLocation.fromNamespaceAndPath("epicfight_sorcery", "debug_feat"));
-
-        BookState book = bookOf(data);
-
-        assertEquals(LISTED, book.feats().stream().map(BookFeat::id).toList());
-        assertEquals(1, book.doneFeatCount());
-        assertTrue(book.feats().get(LISTED.indexOf(CE_GUARD_FEAT)).done());
-    }
-
-    /** CE Rush and Black Flash are not in the game yet. An operator's command can still give their feats. */
-    @Test
-    void aFeatForAMoveThatIsNotBuiltIsNeitherListedNorCounted() {
-        SorceryData data = new SorceryData();
-        data.awaken();
-        Feats.award(data, Feats.CE_RUSH);
-        Feats.award(data, Feats.BLACK_FLASH);
-
-        BookState book = bookOf(data);
-
-        assertEquals(LISTED, book.feats().stream().map(BookFeat::id).toList());
-        assertEquals(0, book.doneFeatCount());
-        assertTrue(data.getFeats().contains(Feats.CE_RUSH.id()), "the saved data keeps it");
+        data.setRelicEaten(true);
+        assertTrue(bookOf(data).relicEaten());
     }
 
     @Test
@@ -201,7 +155,7 @@ class BookStateTest {
 
         assertTrue(book.isSorcerer());
         assertTrue(book.ceSteps().isEmpty());
-        assertEquals(0, book.doneFeatCount());
+        assertFalse(book.relicEaten());
         assertFalse(book.pathChosen());
         assertFalse(book.hasNew());
     }
@@ -209,7 +163,8 @@ class BookStateTest {
     @Test
     void aSnapshotDoesNotChangeWhenTheSetItWasBuiltFromChanges() {
         Set<CeStep> steps = EnumSet.of(CeStep.REINFORCEMENT);
-        BookState book = new BookState(SorceryPath.SORCERER, true, steps, StyleProgress.EMPTY, FightingStyle.DEFAULT, List.of(), false, false);
+        BookState book = new BookState(SorceryPath.SORCERER, true, steps, StyleProgress.EMPTY, FightingStyle.DEFAULT,
+            false, false, false);
 
         steps.add(CeStep.CE_GUARD);
 
