@@ -200,6 +200,7 @@ public final class SorcerySpecials {
     // written inside nextAccessor(...): tools/ci/check_repo.py takes a name there for a file of ours.
     private static final String THROWN_ID = "biped/skill/thrown_down";
     private static final String STAGGERED_ID = "biped/skill/staggered";
+    private static final String STAGGERED_NEAR_ID = "biped/skill/staggered_near";
     private static final String THROWN_AFTER_ID = "biped/skill/thrown_after_an_impact";
     private static final String DIES_THROWN_ID = "biped/skill/dies_thrown";
     // And a file of ours that two clips play.
@@ -451,7 +452,7 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 4.0)));
         BOUNCED = builder.nextAccessor("biped/skill/bounced_off_the_floor", clip -> staysAtTheFist(bounced(clip)));
         // --- Folding, off the enemy and back at him ---
-        STAGGERED_NEAR = builder.nextAccessor("biped/skill/staggered_near", clip -> staysAtTheFist(staggered(clip)));
+        STAGGERED_NEAR = builder.nextAccessor(STAGGERED_NEAR_ID, clip -> staysAtTheFist(staggered(clip)));
         CHASE_OFF_FAR = builder.nextAccessor("biped/skill/chase_b_off_far", clip ->
             leap(clip, SpecialHit.CHASE_OFF, SpecialTiming.of(SpecialPhases.CHASE_OFF, 0.100F, 0.200F, 0.280F, 0.860F, 0.940F), 0.10F, 0.200F,
                 SpecialPaths.fittedTo(0.200F, 0.69F, SorceryConfig::chaseCatchUp), foot(body().legR), foot(body().legL)));
