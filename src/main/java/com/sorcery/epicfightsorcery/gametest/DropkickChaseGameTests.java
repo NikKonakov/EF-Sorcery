@@ -91,6 +91,9 @@ public final class DropkickChaseGameTests {
         husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
         husk.setHealth(400.0F);
         husk.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+        // Nor does he look round: a shield only stops what comes from where he looks.
+        husk.goalSelector.removeAllGoals(goal -> true);
+        husk.targetSelector.removeAllGoals(goal -> true);
         husk.setPos(RUNWAY.add(0.0, 0.0, ahead));
         husk.setOnGround(true);
         return husk;
