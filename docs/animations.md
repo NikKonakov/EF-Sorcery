@@ -105,6 +105,7 @@ Four of them are second versions, `_follow` in the name: hips and chest now go i
 | `planted_b_auto_3_follow` | Braced 3: steps in, rising forearm | 0.98 s | 0.300 to 0.400 s | 0.400 | 0.433 | Left fist | 2.6 |
 | `planted_b_auto_4` | Braced 4: a hop that falls into the fist | 1.28 s | 0.415 to 0.500 s | 0.750 | 0.750 | Right fist | 2.4 |
 | `planted_b_dash_charge` | Braced sprint: a ram with shoulder and elbow, one charge from the run on | 1.10 s | 0.390 to 0.510 s | 0.740* | 0.640 | Left elbow | 3.5 |
+| `planted_b_dash_charge_miss` | The ram with nobody hit: the shoulder goes to the floor, half a roll with the knees on the chest, up over the side onto a knee and a fist. 3.2 blocks further | 1.40 s | none; follows at 0.510 s, and never stands still | 0.900, before he is up | - | - | - |
 | `planted_b_air` | Braced air: a hammer with both fists | 0.93 s | 0.360 to 0.450* s | 0.650* | 0.550 | Both fists | 2.1 |
 | `chase_b_auto_1` | Folding 1: a long step, left hook | 0.72 s | 0.180 to 0.250 s | 0.250 | 0.250 | Left fist | 2.5 |
 | `chase_b_auto_2` | Folding 2: turns on, the straight right leg comes round from the left | 0.88 s | 0.283 to 0.367 s | 0.367 | 0.540 | Right foot | 2.4 |
@@ -297,7 +298,7 @@ The defaults, in seconds. They come from the proposal the author took as a start
 | Plain, Step-in, Folding | 0.65 s, contact at 0.70 s | 3.8, 4.0 | contact at 0.5 to 0.6 s; he still gathers first |
 | Braced | 0.45 s, contact at 0.50 s | 3.0, 3.3 | contact at 0.25 to 0.35 s |
 
-- **Settings:** `style.<name>.sprint.windUpSeconds` and `sprintBlocks`, one pair per style; the start values are what the clip was drawn with. After the contact it is 0.45 s for all until the next hit, a special or a step (`style.sprint.nextHitSeconds`). Then comes the pause.
+- **Settings:** `style.<name>.sprint.windUpSeconds` and `sprintBlocks`, one pair per style; the start values are what the clip was drawn with. After the contact it is 0.45 s for all until the next hit, a special or a step (`style.sprint.nextHitSeconds`). Then comes the pause. Only Braced has an ending of its own for a miss: he rolls and can do nothing for 0.9 s (`style.todo.ramMissSeconds`; 0 = no roll). Somebody who dodges the ram counts as met.
 - **Folding holds the knee up** in the pause and stands on the other foot. In every other pause a raised foot comes down (`fist/FeetOnTheFloor`).
 - **Very near** (closer than about 2 blocks, or 3.5 when the enemy walks towards him) there is no room to run: he gathers nearly on the spot and strikes.
 - **The three drawings of before,** `divergent_fist_b_dash_follow`, `compact_b_dash` and `chase_b_dash`, are in the repo's history at `b0a8fb0`.

@@ -2,14 +2,17 @@ package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.BlowPauseRules;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
+import com.sorcery.epicfightsorcery.fist.PhaseClock;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.fist.RunUp;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
+import com.sorcery.epicfightsorcery.special.MissAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import java.util.EnumMap;
 import java.util.List;
@@ -157,6 +160,9 @@ public final class SorceryStyleHits {
 
     private static final Map<FightingStyle, Hits> HITS = new EnumMap<>(FightingStyle.class);
 
+    /** Braced's ram met nobody: half a roll over the shoulder that hit nothing (the author, Dec 25). */
+    public static AnimationAccessor<MissAnimation> RAM_MISS;
+
     /** The six hits of a style. Filled while mods are constructed, long before a moveset is built. */
     public static Hits of(FightingStyle style) {
         return HITS.get(style);
@@ -221,9 +227,10 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/planted_b_auto_2", clip -> wide(series(clip, 0.267F, 0.357F, BRACED_RIGHT))),
             builder.nextAccessor("biped/combat/planted_b_auto_3_follow", clip -> wide(series(clip, 0.300F, 0.400F, 0.433F, BRACED_LEFT))),
             builder.nextAccessor("biped/combat/planted_b_auto_4", clip -> wide(combo(clip, 0.415F, 0.500F, 0.750F, 0.750F, BRACED_RIGHT)))),
-            // A ram with shoulder and elbow, drawn as one charge from the run on.
+            // A ram with shoulder and elbow, drawn as one charge from the run on. With nobody there it becomes RAM_MISS.
             builder.nextAccessor("biped/combat/planted_b_dash_charge", clip -> sprintCharge(clip, FightingStyle.BRACED,
-                0.390F, 0.440F, 0.510F, 0.640F, 0.740F, LEFT_ELBOW, 1.10F, 0.67F, new RunUp.Later(2.45F, 0.270F, 0.400F), new RunUp.Later(3.1F, 0.150F, 0.667F))),
+                0.390F, 0.440F, 0.510F, 0.640F, 0.740F, LEFT_ELBOW, 1.10F, 0.67F, new RunUp.Later(2.45F, 0.270F, 0.400F), new RunUp.Later(3.1F, 0.150F, 0.667F))
+                .missesInto(() -> SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.get() > 0.0 ? Optional.of(RAM_MISS) : Optional.empty())),
             // A hammer with both fists side by side. The floor cracks where they come down.
             builder.nextAccessor("biped/combat/planted_b_air", clip ->
                 HitSplash.cracksTheFloor(wide(air(clip, 0.360F, 0.450F, 0.550F, 0.650F, BRACED_BOTH)), 0.450F, 0.85))));
@@ -253,6 +260,21 @@ public final class SorceryStyleHits {
         builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_4", clip -> combo(clip, 0.390F, 0.490F, 0.600F, 0.600F, RIGHT_FIST));
         builder.<DashAttackAnimation>nextAccessor("biped/combat/loose_b_dash", clip -> sprintPast(clip, 0.230F, 0.345F, 0.500F, 0.850F, LEFT_FIST));
         builder.<AirSlashAnimation>nextAccessor("biped/combat/loose_b_airslash", clip -> air(clip, 0.250F, 0.360F, 0.550F, 0.550F, RIGHT_FOOT));
+    }
+
+    /** Called once, after every other clip of the mod, so that none of their ids moves. */
+    static void buildEndings(AnimationBuilder builder) {
+        // Goes on from the picture in which the ram's hit window closes. He is on one knee and a fist at 0.76 and free
+        // while he gets up from there; the clip moves all the time.
+        RAM_MISS = builder.nextAccessor("biped/combat/planted_b_dash_charge_miss", clip -> {
+            float caught = 0.880F;
+            PhaseClock.Moments drawn = new PhaseClock.Moments(PhaseClock.Start.AT_ONCE, 0.0F, 0.0F, 0.0F, caught, 0.900F, true);
+            return new MissAnimation(clip, caught, true, patch -> {
+                float endlag = SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.get().floatValue();
+                return new PhaseClock(drawn, new PhaseClock.Lengths(0.0F, 0.0F, endlag, endlag, endlag), BlowOutcome.MISSED,
+                    SorceryConfig.STYLE_HIT_PAUSE_SECONDS.get().floatValue());
+            }).addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        });
     }
 
     /** Is this a hit of a style's ground combo? By name: Epic Fight may hand out more than one accessor object for one clip. */

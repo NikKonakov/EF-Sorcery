@@ -324,14 +324,85 @@ public final class StyleHitGameTests {
             SorceryPlayers.get(player).setFightingStyle(charge.style());
             List<String> faults = new ArrayList<>();
             SpecialMoveGameTests.runway(helper, Blocks.STONE, 8, null);
-            checkTheWay(helper, patch, charge, faults);
-            SpecialMoveGameTests.runway(helper, Blocks.AIR, 8, null);
-            checkTheEnds(helper, patch, charge, faults);
+            SpecialMoveGameTests.withoutTheRoll(() -> {
+                checkTheWay(helper, patch, charge, faults);
+                SpecialMoveGameTests.runway(helper, Blocks.AIR, 8, null);
+                checkTheEnds(helper, patch, charge, faults);
+                return null;
+            });
             faults.forEach(fault -> wrong.add(charge.style().id() + ": " + fault));
         }
         SorceryPlayers.get(player).reset();
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /**
+     * The author, Dec 25: after a ram that met nobody Todo rolls over his shoulder. It carries him on, he can do nothing until
+     * he is on his knee again, and it stops at an edge. Whoever he hits, or blocks with a shield, stops him as before.
+     */
+    @GameTest(template = "empty")
+    public static void aRamThatMeetsNobodyBecomesARoll(GameTestHelper helper) {
+        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_ram_roll", FightingStyle.BRACED);
+        ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 8, null);
+        Roll open = roll(patch);
+        if (Math.abs(open.busy() - SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.get()) > 0.11 || open.blocks() < 2.6 || open.blocks() > 3.6) {
+            wrong.add("with nobody there he " + open);
+        }
+        for (boolean shield : new boolean[] {false, true}) {
+            Mob husk = SpecialMoveGameTests.put(helper, EntityType.HUSK, 0.0);
+            husk.goalSelector.removeAllGoals(goal -> true);
+            husk.targetSelector.removeAllGoals(goal -> true);
+            husk.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, 2.4));
+            if (shield) {
+                DropkickChaseGameTests.raisesAShield(helper, husk, 2.4);
+            }
+            Roll met = roll(patch);
+            husk.discard();
+            if (met.busy() >= 0.0) {
+                wrong.add("with somebody there, shield " + shield + ", he " + met);
+            }
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 8, null);
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 4, null);
+        Roll edge = roll(patch);
+        double at = player.getZ() - SpecialMoveGameTests.RUNWAY.z;
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 4, null);
+        // The last floor block ends half a block further, and his feet are 0.3 to each side.
+        if (edge.busy() < 0.0 || at > 4.85) {
+            wrong.add("with an edge at 4.5 he " + edge + " and ends at " + at);
+        }
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
+     * What came after the ram.
+     *
+     * @param busy   seconds of the roll in which he could not punch; -1 = no roll
+     * @param blocks how far it carried him
+     */
+    private record Roll(double busy, double blocks) {}
+
+    private static Roll roll(ServerPlayerPatch patch) {
+        charge(patch, FightingStyle.BRACED, null);
+        if (!SpecialMoveGameTests.plays(patch, SorceryStyleHits.RAM_MISS)) {
+            return new Roll(-1.0, 0.0);
+        }
+        double from = patch.getOriginal().getZ();
+        int busy = 0;
+        SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && SpecialMoveGameTests.plays(patch, SorceryStyleHits.RAM_MISS); tick++) {
+            busy += patch.getEntityState().canBasicAttack() ? 0 : 1;
+            patch.preTick();
+            if (SpecialMoveGameTests.plays(patch, SorceryStyleHits.RAM_MISS)) {
+                traveller.go(patch, SorceryStyleHits.RAM_MISS.get());
+            }
+        }
+        return new Roll(busy / 20.0, patch.getOriginal().getZ() - from);
     }
 
     /** With nobody there, at somebody who stands, and at somebody who walks towards him. */

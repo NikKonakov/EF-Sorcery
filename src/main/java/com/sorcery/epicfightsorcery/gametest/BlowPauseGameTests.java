@@ -103,10 +103,13 @@ public final class BlowPauseGameTests {
 
     /** Plays the hit until he stands. */
     private static void playUntilHeStands(GameTestHelper helper, ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit) {
-        patch.playAnimationInstantly(hit);
-        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, hit) && !stands(patch); tick++) {
-            patch.preTick();
-        }
+        SpecialMoveGameTests.withoutTheRoll(() -> {
+            patch.playAnimationInstantly(hit);
+            for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, hit) && !stands(patch); tick++) {
+                patch.preTick();
+            }
+            return null;
+        });
         helper.assertTrue(plays(patch, hit) && stands(patch), hit.registryName() + ": he never stood");
     }
 
@@ -216,7 +219,7 @@ public final class BlowPauseGameTests {
             ServerPlayerPatch patch = fighter(helper, "sorcery_test_pause_length", style);
             for (AnimationAccessor<? extends AttackAnimation> hit : SorceryStyleHits.of(style).inEpicFightsOrder()) {
                 hits++;
-                String faults = faultsOf(patch, hit);
+                String faults = SpecialMoveGameTests.withoutTheRoll(() -> faultsOf(patch, hit));
                 if (!faults.isEmpty()) {
                     wrong.add(faults);
                 }

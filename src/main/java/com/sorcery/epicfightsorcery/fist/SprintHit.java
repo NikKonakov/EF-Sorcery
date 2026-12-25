@@ -1,14 +1,18 @@
 package com.sorcery.epicfightsorcery.fist;
 
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Moments;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Start;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.special.MissAnimation;
+import java.util.Optional;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.types.DashAttackAnimation;
@@ -35,6 +39,7 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
     private final Supplier<Float> windUp;
     @Nullable
     private RunUp run;
+    private Supplier<Optional<AnimationAccessor<MissAnimation>>> miss = Optional::empty;
 
     /**
      * @param stands seconds in the clip at which he stands in the struck pose
@@ -59,6 +64,34 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
         this.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way.begins());
         this.addProperty(ActionAnimationProperty.COORD_SET_TICK, way.way());
         return this;
+    }
+
+    /**
+     * For a hit that has a clip of its own for a miss. That one goes on when the hit window closes and nobody was met.
+     *
+     * @param ending asked at that moment; empty = he comes to stand in the pose of the blow, as after a hit
+     */
+    public SprintHit missesInto(Supplier<Optional<AnimationAccessor<MissAnimation>>> ending) {
+        this.miss = ending;
+        return this;
+    }
+
+    @Override
+    public void tick(LivingEntityPatch<?> patch) {
+        super.tick(patch);
+        // The hits of this tick are dealt by now.
+        if (patch instanceof ServerPlayerPatch player && windowHasJustClosed(player) && player.getCurrentlyAttackTriedEntities().isEmpty()) {
+            this.miss.get().ifPresent(ending -> {
+                player.playAnimationInstantly(ending);
+                FightLog.note(player.getOriginal(), "The hit out of a sprint met nobody.");
+            });
+        }
+    }
+
+    private boolean windowHasJustClosed(ServerPlayerPatch patch) {
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(getAccessor());
+        float closes = this.phases[0].contact;
+        return playing != null && playing.getPrevElapsedTime() < closes && playing.getElapsedTime() >= closes;
     }
 
     @Override

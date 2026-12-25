@@ -166,6 +166,17 @@ public final class SpecialMoveGameTests {
         return clip.registryName().equals(patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName());
     }
 
+    /** As if every blow met somebody: a ram of Todo's that hits nobody ends in its own pose and not in a roll. */
+    static <T> T withoutTheRoll(Supplier<T> what) {
+        double before = SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.get();
+        SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.set(0.0);
+        try {
+            return what.get();
+        } finally {
+            SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.set(before);
+        }
+    }
+
     /** Begins a move and plays it to its end; {@code eachTick} hears the time in the clip that is playing. */
     static void play(ServerPlayerPatch patch, SpecialMove move, DoubleConsumer eachTick) {
         // Epic Fight remembers where the player was a tick ago and looks for targets along the way from there.

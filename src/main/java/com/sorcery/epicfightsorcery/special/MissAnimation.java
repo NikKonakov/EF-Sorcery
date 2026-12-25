@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.fist.PhaseClock;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
+import java.util.function.Function;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.EntityState.StateFactor;
@@ -9,30 +10,43 @@ import yesman.epicfight.api.utils.datastructure.ParameterizedHashMap;
 import yesman.epicfight.gameasset.Armatures;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
-/** The ending of a special that met nobody, where that has a clip of its own: nothing but the endlag. */
+/** The ending of a blow that met nobody, where that has a clip of its own: nothing but the endlag. For specials and for the hit out of a sprint. */
 public class MissAnimation extends ActionAnimation implements PhasedClip {
 
-    private final SpecialTiming timing;
+    private final float opens;
+    private final Function<LivingEntityPatch<?>, PhaseClock> clock;
 
     /** @param timing its struck pose is the one in which he has caught himself and stands open; the attack is over at 0 */
     public MissAnimation(AnimationAccessor<? extends MissAnimation> accessor, SpecialTiming timing) {
-        super(0.0F, timing.opens(), accessor, Armatures.BIPED);
-        this.timing = timing;
-        PhasedClip.hold(this, 0.0F, timing.stands(), timing.onHisFeet(), null);
+        this(accessor, timing.stands(), timing.onHisFeet(), timing::clock);
+    }
+
+    /**
+     * For a blow that is no special.
+     *
+     * @param stands    seconds in the clip at which he has caught himself
+     * @param onHisFeet false when he sits or lies there
+     * @param clock     how long it lasts for this fighter now; asked while the clip plays
+     */
+    public MissAnimation(AnimationAccessor<? extends MissAnimation> accessor, float stands, boolean onHisFeet, Function<LivingEntityPatch<?>, PhaseClock> clock) {
+        super(0.0F, PhasedClip.opensAt(stands), accessor, Armatures.BIPED);
+        this.opens = PhasedClip.opensAt(stands);
+        this.clock = clock;
+        PhasedClip.hold(this, 0.0F, stands, onHisFeet, null);
     }
 
     @Override
     public PhaseClock clock(LivingEntityPatch<?> patch) {
-        return timing.clock(patch);
+        return clock.apply(patch);
     }
 
     @Override
     public ParameterizedHashMap<StateFactor<?>> getStatesMap(LivingEntityPatch<?> patch, float time) {
-        return super.getStatesMap(patch, clock(patch).askedAt(time, timing.opens()));
+        return super.getStatesMap(patch, clock(patch).askedAt(time, opens));
     }
 
     @Override
     public <T> T getState(StateFactor<T> factor, LivingEntityPatch<?> patch, float time) {
-        return super.getState(factor, patch, clock(patch).askedAt(time, timing.opens()));
+        return super.getState(factor, patch, clock(patch).askedAt(time, opens));
     }
 }

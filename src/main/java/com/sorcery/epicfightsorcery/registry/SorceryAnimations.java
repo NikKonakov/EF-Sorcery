@@ -109,6 +109,7 @@ public final class SorceryAnimations {
             // Block, parry, answer, dash and dodges of the styles.
             SorceryDefense.build(builder);
             SorceryGestures.build(builder);
+            SorceryStyleHits.buildEndings(builder);
         });
     }
 

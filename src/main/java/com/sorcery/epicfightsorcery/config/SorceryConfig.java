@@ -220,6 +220,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_TODO_SHOVE_BLOCKS;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_SHOVE_REST_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_BARGE_BLOCKS;
+    public static final ModConfigSpec.DoubleValue STYLE_TODO_RAM_MISS_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_ATTACK_SPEED;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FINISHER_KNOCKBACK;
@@ -713,6 +714,9 @@ public final class SorceryConfig {
             .defineInRange("shoveRestSeconds", 2.0, 0.0, 60.0));
         STYLE_TODO_BARGE_BLOCKS = track(builder.comment("His dash pushes whoever stands in its way aside: how many blocks. 0 = no push.")
             .defineInRange("bargeBlocks", 1.5, 0.0, 10.0));
+        STYLE_TODO_RAM_MISS_SECONDS = track(builder.comment("His hit out of a sprint met nobody: he rolls over his shoulder and can do nothing for so many seconds.",
+                "0 = no roll, he stops in the pose of the blow as after a hit.")
+            .defineInRange("ramMissSeconds", 0.9, 0.0, BlowPauseRules.LONGEST));
         sprint(builder, FightingStyle.BRACED, 0.45, 3.0);
         defense(builder, FightingStyle.BRACED);
         builder.pop();
