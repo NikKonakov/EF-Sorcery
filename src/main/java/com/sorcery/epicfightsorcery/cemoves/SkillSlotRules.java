@@ -3,7 +3,9 @@ package com.sorcery.epicfightsorcery.cemoves;
 import com.sorcery.epicfightsorcery.data.HumanSkills;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
@@ -119,6 +121,25 @@ public final class SkillSlotRules {
             }
         });
         return next;
+    }
+
+    /**
+     * Keeps a Human within a limit for some slots, such as Epic Fight's for passive skills. What a
+     * Sorcerer had put into empty slots goes, last slot first; what comes back from before stays,
+     * even if that alone is more.
+     *
+     * @param counted the slots the limit is about, first to last
+     * @param next    the answer of {@link #asHuman}
+     */
+    public static Map<String, ResourceLocation> atMost(int limit, List<String> counted, Map<String, ResourceLocation> next, HumanSkills before) {
+        Map<String, ResourceLocation> kept = new HashMap<>(next);
+        for (int i = counted.size() - 1; i >= 0; i--) {
+            String slot = counted.get(i);
+            if (counted.stream().filter(kept::containsKey).count() > limit && !Objects.equals(kept.get(slot), before.equipped().get(slot))) {
+                kept.remove(slot);
+            }
+        }
+        return kept;
     }
 
     /** The skills that go off the list of learned ones when the player turns Human. */

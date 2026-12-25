@@ -224,12 +224,12 @@ What comes and goes with the path in Epic Fight's skill slots has `gametest/Skil
 
 - `aHumanKeepsNothingTheModGave`: a player with empty slots has CE Guard and the dash as a Sorcerer and neither of them as a Human again.
 - `everySkillFromBeforeComesBackWithTheHumanPath`: guard, dodge and passive skill are back in their places, also after he swapped and moved them as a Sorcerer, and also the second time; a Sorcerer who has Roll keeps Roll.
-- `whatThePlayerLearnedHimselfStaysHis`: a dash he knew before stays learned, or equipped if it was; a skill he put into an empty slot as a Sorcerer stays.
+- `whatThePlayerLearnedHimselfStaysHis`: a dash he knew before stays learned, or equipped if it was; a skill he put into an empty slot as a Sorcerer stays (`SkillSlotRulesTest`: as long as Epic Fight's `maxPassiveSkills` allows).
 - `whatADeathTookStaysLost`: with the rule that takes skills away, the Sorcerer gets the mod's skills again and the Human nothing.
 - `theSkillsFromBeforeSurviveASave`, `anOldSaveGivesTheGuardSkillBackAndFreesTheDodgeSlot`: a save and a load in between, and a save from before all slots were written down.
 - `aForbiddenSkillWaitsForTheHuman`: each of the three passive skills the config forbids leaves the slot of a Sorcerer, cannot be put in again, and is back as a Human; other passive skills stay.
 - `aSaveWithAForbiddenSkillLoads`: a Sorcerer's save with such a skill in a slot loads while the player is not connected yet; the skill leaves the slot, and the Human has it back.
-- `theSkillOfAWeaponIsClosedToASorcerer`: with an iron sword in the hand the slot for its skill is empty and the key begins nothing; the skill is back as soon as he is Human, and stays with `skills.weaponSkills` on.
+- `theSkillOfAWeaponIsClosedToASorcerer`: with an iron sword in the hand the slot for its skill is empty and the key begins nothing; an orb of Death Harvest that arrives then does no harm; the skill is back as soon as he is Human, and stays with `skills.weaponSkills` on.
 - `thePathWaitsForARaisedGuard`: nothing changes while a skill is held.
 
 They do not see that the player's client is told or that its open skill screen follows (`mixin/client/SkillEditScreenMixin`; no check starts a client), and a stand-in player has no ticks, so that a slot is looked at in the tick after a change of path is not proved either.
