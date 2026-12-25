@@ -56,7 +56,7 @@ class PayloadsTest {
 
     /** At least one of every kind. Neighbours of one type get different values, so a swap shows. */
     private static final List<Sent<?>> ALL = List.of(
-        new Sent<>(new SorceryStatePayload(7, new SorceryData().toView(true)), SorceryStatePayload.STREAM_CODEC),
+        new Sent<>(new SorceryStatePayload(7, new SorceryData().toView()), SorceryStatePayload.STREAM_CODEC),
         new Sent<>(new FeatEarnedPayload(ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "ce_guard")),
             FeatEarnedPayload.STREAM_CODEC),
         new Sent<>(new HitStopPayload(HitStopPayload.NOBODY, 34, 150), HitStopPayload.STREAM_CODEC),

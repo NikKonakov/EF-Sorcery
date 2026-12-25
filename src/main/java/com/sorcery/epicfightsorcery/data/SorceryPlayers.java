@@ -64,7 +64,7 @@ public final class SorceryPlayers {
         SorceryData data = get(player);
         StyleLadderRules.Tuning ladder = SorceryConfig.styleLadderTuning();
         StyleStep step = data.getStyleStep();
-        return withUnsaved(player, data.toView(true, StyleLadderRules.goal(step, ladder),
+        return withUnsaved(player, data.toView(StyleLadderRules.goal(step, ladder),
             StyleLadderRules.combatMinutesGoal(step, ladder), player.getData(SorceryAttachments.SHOW_ALL_STYLE_GOALS)));
     }
 

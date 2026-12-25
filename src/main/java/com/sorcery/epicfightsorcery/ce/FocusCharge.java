@@ -164,7 +164,6 @@ public final class FocusCharge {
 
     /** Writes what a charge left behind and starts the hold before the leak again. */
     private static void store(ServerPlayer player, SorceryData data, CeModel.Charge charged) {
-        // Both setters do nothing when the value did not change, so a full Focus sends no updates.
         data.setFocus(charged.focus());
         data.setCursedEnergy(charged.cursedEnergy());
         if (charged.focus() > 0.0F) {

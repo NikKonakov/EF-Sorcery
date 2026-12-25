@@ -53,6 +53,8 @@ import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
+import yesman.epicfight.api.event.EpicFightEventHooks;
+import yesman.epicfight.api.event.IdentifierProvider;
 import yesman.epicfight.api.utils.math.ValueModifier;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
@@ -69,12 +71,12 @@ import yesman.epicfight.world.damagesource.EpicFightDamageSource;
  * <p>
  * Here nothing of the mod is called to make a thing happen. A real survival player
  * ({@link TestPlayers}) punches, is bitten, logs in, respawns and "sends" packets, and the test
- * then looks at what the mod did about it. If a listener were removed from the mod's set-up, or
- * registered for the wrong event, one of these tests would fail.
+ * then looks at what the mod did about it. If a listener for punches, damage taken, the player tick,
+ * respawn, coming into view or a kill were removed from the mod's set-up, or registered for the
+ * wrong event, one of these tests would fail. Portals and the way back from the End are not covered.
  * <p>
- * What is still not real: there is no client and no second machine. That a label shows on a
- * screen, that a pose plays, and that the game's own tracker picks the right watchers is seen
- * only in game.
+ * What is still not real: there is no client and no second machine. That an icon shows on a
+ * screen and that a pose plays is seen only in game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
 // Without this line NeoForge would look for the structure "realeventgametests.empty" instead of "empty".
@@ -83,6 +85,12 @@ public final class RealEventGameTests {
 
     private RealEventGameTests() {
     }
+
+    /**
+     * These tests run by themselves, after or before all others: a real player can be hit by a mob
+     * of a test next door.
+     */
+    private static final String BATCH = "sorcery_real_players";
 
     private static final BlockPos MIDDLE = new BlockPos(1, 1, 1);
 
@@ -108,7 +116,7 @@ public final class RealEventGameTests {
      * The battle mode punch waits until the second impact of the first punch is over, because
      * one swing brings only one. A husk and not a zombie: a zombie burns in daylight.
      */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = BATCH)
     public static void aPunchGivesCursedEnergyAndAShotDoesNot(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.join(helper);
         SorceryData data = SorceryPlayers.get(player);
@@ -168,7 +176,7 @@ public final class RealEventGameTests {
      * The same player makes every hit as a Human first and then as a Sorcerer in every style, on
      * a pig, which has no armor, so the health the pig loses is the damage of the hit.
      */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = BATCH)
     public static void reinforcementMakesOnlyThePunchStronger(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.join(helper);
         SorceryData data = SorceryPlayers.get(player);
@@ -200,6 +208,15 @@ public final class RealEventGameTests {
                 assertDamage(helper, style.id() + ": " + name, damageDealt(pig, () -> pig.hurt(source.get(), 3.0F)), human.get(name)));
         }
 
+        // A skill like Epic Fight's Berserker multiplies the whole fist, bonus included.
+        float before = damageDealt(pig, () -> battleModePunch(helper, player, pig));
+        ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+        patch.getEventListener().registerEvent(EpicFightEventHooks.Entity.MODIFY_ATTACK_DAMAGE,
+            event -> event.attachValueModifier(ValueModifier.multiplier(1.5F)),
+            IdentifierProvider.constant("epicfight_sorcery:test_berserker"));
+        assertDamage(helper, "with a skill that makes hits 1.5 times as strong, a battle mode punch",
+            damageDealt(pig, () -> battleModePunch(helper, player, pig)), before * 1.5F);
+
         arrow.discard();
         trident.discard();
         pig.discard();
@@ -226,7 +243,7 @@ public final class RealEventGameTests {
      * goal makes. A husk and not a zombie, because the test has to wait out the player's spawn
      * protection and a zombie burns in daylight.
      */
-    @GameTest(template = "empty", timeoutTicks = 200)
+    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 200)
     public static void aMobsHitStartsAFightAndThePlayersClientIsTold(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.join(helper);
         SorceryData data = SorceryPlayers.get(player);
@@ -270,7 +287,7 @@ public final class RealEventGameTests {
      * the watcher gets: the stance flag is set, and the other player's cursed energy, Focus
      * and progress are not in it.
      */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = BATCH)
     public static void aPlayerWhoComesIntoViewLearnsTheStanceAndNoNumbers(GameTestHelper helper) {
         ServerPlayer inStance = TestPlayers.join(helper);
         ServerPlayer watcher = TestPlayers.join(helper);
@@ -304,6 +321,36 @@ public final class RealEventGameTests {
     }
 
     /**
+     * The same news for somebody who is watching already: when a stance begins, nothing in the test
+     * sends it, and the watcher's client is told by the next player tick. Who is a watcher is
+     * decided by the game's own tracker; two players who stand together see each other.
+     */
+    @GameTest(template = "empty", batch = BATCH)
+    public static void whoIsWatchingIsToldWhenAStanceBegins(GameTestHelper helper) {
+        ServerPlayer inStance = TestPlayers.join(helper);
+        ServerPlayer watcher = TestPlayers.join(helper);
+        SorceryPlayers.get(inStance).awaken();
+        SorceryPlayers.get(inStance).setCursedEnergy(SorceryConfig.ceTuning().capacity());
+
+        // The game needs a moment to send the watcher the ground and then the other player.
+        helper.runAfterDelay(20, () -> {
+            TestPlayers.forgetReceived(watcher);
+            if (!FocusCharge.beginStance(inStance)) {
+                helper.succeed(); // Switched off in the config.
+                return;
+            }
+            helper.runAfterDelay(3, () -> {
+                boolean told = false;
+                for (SorceryStatePayload payload : TestPlayers.received(watcher, SorceryStatePayload.class)) {
+                    told |= payload.entityId() == inStance.getId() && payload.view().inStance() && payload.view().own().isEmpty();
+                }
+                helper.assertTrue(told, "a player who was watching was not told that a stance began");
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
      * A respawn after death, made with the call the server makes: the new player entity keeps
      * the path and the cursed energy, has an empty Focus, has forgotten the held Charge key,
      * and its client is sent the whole state again.
@@ -311,7 +358,7 @@ public final class RealEventGameTests {
      * The player is not actually killed first; the server's respawn call treats the old entity
      * as dead either way, and that is the part the mod listens to.
      */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = BATCH)
     public static void aRespawnKeepsThePathEmptiesTheFocusAndTellsTheClient(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.join(helper);
         SorceryData data = SorceryPlayers.get(player);
@@ -357,7 +404,7 @@ public final class RealEventGameTests {
      * client sends reach their handlers: the Charge key, the book's path choice and "I opened
      * the book". After the path choice the server tells the client by itself.
      */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = BATCH)
     public static void thePacketsAreRegisteredAndReachTheirHandlers(GameTestHelper helper) {
         // CLIENTBOUND: a client receives it. SERVERBOUND: the server receives it.
         List.of(SorceryStatePayload.TYPE, FeatEarnedPayload.TYPE, HitStopPayload.TYPE, ChasePayload.TYPE, OutcomePayload.TYPE,
@@ -416,7 +463,7 @@ public final class RealEventGameTests {
      * Sorcerer by killing a zombie with a punch, and not by killing one with an arrow. After
      * it, the player's client is told the new path.
      */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = BATCH)
     public static void aLowHealthPunchKillAwakensAndAnArrowKillDoesNot(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.join(helper);
         SorceryData data = SorceryPlayers.get(player);

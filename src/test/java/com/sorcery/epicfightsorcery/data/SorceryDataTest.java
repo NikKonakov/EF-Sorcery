@@ -369,7 +369,7 @@ class SorceryDataTest {
         assertEquals(StyleStep.ECHO, data.getStyleStep());
         assertEquals(0, data.getStyleCount(), "each goal counts only while it is the next one");
         assertTrue(data.hasUnseenProgress());
-        assertEquals(StyleStep.ECHO, data.toView(false).styleStep(), "everyone who sees the player is told the step");
+        assertEquals(StyleStep.ECHO, data.toUpdate().forWatchers().styleStep(), "everyone who sees the player is told the step");
         assertTrue(data.needsProgressSync());
     }
 
@@ -392,8 +392,8 @@ class SorceryDataTest {
         data.setStyleCount(2);
 
         assertTrue(data.needsProgressSync());
-        assertEquals(new SorceryData().toView(false), data.toView(false), "other players are not told how far someone is");
-        assertEquals(2, data.toView(true, 5, 60, false).progress().orElseThrow().style().count());
+        assertEquals(new SorceryData().toUpdate().forWatchers(), data.toUpdate().forWatchers(), "other players are not told how far someone is");
+        assertEquals(2, data.toView(5, 60, false).progress().orElseThrow().style().count());
 
         data.clearSyncFlags();
         data.setStyleCount(2);
@@ -431,8 +431,8 @@ class SorceryDataTest {
         data.setStyleCombatTicks(StyleStep.ECHO, 12 * SorceryData.TICKS_PER_MINUTE + 700);
         data.setStyleCombatTicks(StyleStep.LAG, 44 * SorceryData.TICKS_PER_MINUTE);
 
-        SorceryView forSelf = data.toView(true, 6, 60, false);
-        SorceryView forOthers = data.toView(false, 6, 60, false);
+        SorceryView forSelf = data.toView(6, 60, false);
+        SorceryView forOthers = data.toUpdate().forWatchers();
 
         assertEquals(StyleStep.ECHO, forSelf.styleStep());
         assertEquals(StyleStep.ECHO, forOthers.styleStep());
@@ -440,7 +440,7 @@ class SorceryDataTest {
             "the minutes are those of the step the player is on, rounded down");
         assertTrue(forOthers.progress().isEmpty());
         // The short form, for code that does not show the ladder: no goals.
-        assertEquals(new SorceryView.Style(3, 0, 12, 0, false), data.toView(true).progress().orElseThrow().style());
+        assertEquals(new SorceryView.Style(3, 0, 12, 0, false), data.toView().progress().orElseThrow().style());
     }
 
     @Test
@@ -466,7 +466,7 @@ class SorceryDataTest {
         data.setTechniqueKills(4);
         assertEquals(4, data.getTechniqueKills());
         assertFalse(data.needsProgressSync());
-        assertEquals(new SorceryData().toView(true), data.toView(true), "the kill count is hidden from clients, like combat time");
+        assertEquals(new SorceryData().toView(), data.toView(), "the kill count is hidden from clients, like combat time");
 
         data.clearOnDeath();
         assertEquals(4, data.getTechniqueKills(), "death keeps all progress");
@@ -483,7 +483,7 @@ class SorceryDataTest {
 
         data.setFightingStyle(FightingStyle.STEP_IN);
         assertFalse(data.needsProgressSync());
-        assertEquals(FightingStyle.STEP_IN, data.toView(false).fightingStyle(), "other players see the moves, so every watcher is told");
+        assertEquals(FightingStyle.STEP_IN, data.toUpdate().forWatchers().fightingStyle(), "other players see the moves, so every watcher is told");
 
         data.clearOnDeath();
         assertEquals(FightingStyle.STEP_IN, data.getFightingStyle(), "death keeps the style");
@@ -557,20 +557,20 @@ class SorceryDataTest {
         data.grantFeat(FEAT);
 
         assertTrue(data.needsProgressSync());
-        assertEquals(new SorceryData().toView(false), data.toView(false), "other players do not get the feat list");
+        assertEquals(new SorceryData().toUpdate().forWatchers(), data.toUpdate().forWatchers(), "other players do not get the feat list");
     }
 
     @Test
     void hiddenMetersAreInNoView() {
         SorceryData data = new SorceryData();
-        SorceryView before = data.toView(true);
+        SorceryView before = data.toView();
 
         data.setFlow(0.9F);
         data.setSpark(0.9F);
         data.addCombatTicks(TechniqueStage.NONE, 100);
 
         assertFalse(data.needsProgressSync());
-        assertEquals(before, data.toView(true), "Flow, Spark and combat time are hidden from clients");
+        assertEquals(before, data.toView(), "Flow, Spark and combat time are hidden from clients");
     }
 
     @Test
@@ -578,8 +578,8 @@ class SorceryDataTest {
         SorceryData data = new SorceryData();
         data.debugFill();
 
-        SorceryView forOthers = data.toView(false);
-        SorceryView forSelf = data.toView(true);
+        SorceryView forOthers = data.toUpdate().forWatchers();
+        SorceryView forSelf = data.toView();
 
         assertTrue(forOthers.progress().isEmpty());
         assertTrue(forOthers.own().isEmpty(), "how much energy and Focus somebody has is not for other players");
@@ -599,7 +599,7 @@ class SorceryDataTest {
     @Test
     void aViewIsASnapshot() {
         SorceryData data = new SorceryData();
-        SorceryView before = data.toView(true);
+        SorceryView before = data.toView();
 
         data.grantFeat(FEAT);
 
@@ -610,7 +610,7 @@ class SorceryDataTest {
     void anUpdateWithoutProgressKeepsTheProgressTheClientHas() {
         SorceryData data = new SorceryData();
         data.debugFill();
-        SorceryView full = data.toView(true);
+        SorceryView full = data.toView();
         data.setCursedEnergy(1.0F);
         SorceryView update = data.toUpdate();
 
@@ -638,7 +638,7 @@ class SorceryDataTest {
         assertFalse(loaded.hasEatenRelic());
         assertFalse(loaded.hasUnseenProgress());
 
-        SorceryView.Progress progress = data.toView(true).progress().get();
+        SorceryView.Progress progress = data.toView().progress().get();
         assertTrue(progress.pathChosen());
         assertFalse(progress.relicEaten());
         assertFalse(progress.unseenProgress());
@@ -653,7 +653,7 @@ class SorceryDataTest {
         assertTrue(otherLoaded.hasEatenRelic());
         assertTrue(otherLoaded.hasUnseenProgress());
 
-        SorceryView.Progress otherProgress = other.toView(true).progress().get();
+        SorceryView.Progress otherProgress = other.toView().progress().get();
         assertFalse(otherProgress.pathChosen());
         assertTrue(otherProgress.relicEaten());
         assertTrue(otherProgress.unseenProgress());

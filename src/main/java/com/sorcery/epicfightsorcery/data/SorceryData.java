@@ -22,9 +22,8 @@ import net.minecraft.resources.ResourceLocation;
  * or progress.
  * <p>
  * It lives on the server as a NeoForge data attachment (see {@code SorceryAttachments}). Other
- * code reaches it through {@link SorceryPlayers#get} and changes it with the setters here. A
- * setter that changes something a client draws marks the data as "needs sync", and the player
- * tick sends the update, so callers never send packets themselves.
+ * code reaches it through {@link SorceryPlayers#get} and changes it with the setters here. The
+ * player tick notices what changed and sends the update, so callers never send packets themselves.
  * <p>
  * Two groups of values:
  * <ul>
@@ -771,28 +770,24 @@ public final class SorceryData {
     }
 
     /**
-     * Builds the read-only copy that is sent to clients, without the goals of the style ladder.
-     * They are numbers of the config, which this class does not know; the game uses the version
-     * below. Tests and code that does not show the ladder use this one.
+     * The whole view for the player's own client, without the goals of the style ladder. They are
+     * numbers of the config, which this class does not know; the game uses the version below.
+     * Tests and code that does not show the ladder use this one.
      */
-    public SorceryView toView(boolean forOwner) {
-        return toView(forOwner, 0, 0, false);
+    public SorceryView toView() {
+        return toView(0, 0, false);
     }
 
     /**
-     * Builds the read-only copy that is sent to clients.
+     * The whole view for the player's own client: {@link #toUpdate} with the progress part, which
+     * holds CE steps, feats, the book's flags and the numbers of the style ladder. What other
+     * players get is {@link SorceryView#forWatchers}.
      *
-     * @param forOwner true for the player's own client, which also gets cursed energy, Focus and the
-     *                 progress part: CE steps, feats, the book's flags and the numbers of the style
-     *                 ladder. Other players get what they can see ({@link SorceryView#forWatchers}).
      * @param styleGoal           what the next step of the style ladder asks for, 0 at the last step
      * @param styleMinutesGoal    how many minutes of real combat at this step also open the next one
      * @param showAllStyleGoals   true lets the book show the words of every goal, for testing
      */
-    public SorceryView toView(boolean forOwner, int styleGoal, int styleMinutesGoal, boolean showAllStyleGoals) {
-        if (!forOwner) {
-            return toUpdate().forWatchers();
-        }
+    public SorceryView toView(int styleGoal, int styleMinutesGoal, boolean showAllStyleGoals) {
         // Only the numbers of the next goal travel. What the steps after it ask for has no
         // place in the view, so a client cannot be told by accident.
         SorceryView.Style style = new SorceryView.Style(styleCount, styleGoal,

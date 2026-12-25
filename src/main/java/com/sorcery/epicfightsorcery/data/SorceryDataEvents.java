@@ -26,7 +26,8 @@ public final class SorceryDataEvents {
         gameBus.addListener(SorceryDataEvents::onRespawn);
         gameBus.addListener(SorceryDataEvents::onChangedDimension);
         gameBus.addListener(SorceryDataEvents::onStartTracking);
-        gameBus.addListener(SorceryDataEvents::onPlayerTick);
+        // LOWEST = after the ticks of the rules, so what they change goes out in the same tick.
+        gameBus.addListener(EventPriority.LOWEST, SorceryDataEvents::onPlayerTick);
     }
 
     /**
