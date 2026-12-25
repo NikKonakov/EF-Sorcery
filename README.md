@@ -112,6 +112,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── fightlog/                    # the fight log: what a fight did, on the HUD and in a file, debug mode only
 ├── text/                        # one way to write a number in chat, the fight log and the test panel
 ├── hitstop/                     # hit-stop: which hit holds the picture, and for how long
+├── sound/                       # the mod's own sounds: which blow sounds how
 ├── mixin/                       # the few changes made inside Epic Fight's own classes (client/: only on a game client)
 ├── book/                        # the Sorcery book: path choice rule, what the tabs show
 ├── item/                        # the Cursed Relic, the Sorcery Book as an item

@@ -2,24 +2,34 @@
 
 An addon for Epic Fight on Minecraft 1.21.1 (NeoForge, Java 21). Mod id `epicfight_sorcery`, package `com.sorcery.epicfightsorcery`. Every version is pinned in `gradle.properties`.
 
-The author is a junior developer who builds this mod with AI agents and is learning to direct them. He decides the design, reviews every pull request, tests it in game and merges it. Your work is finished when he can review and test it, which is later than when it compiles.
+The author is a junior developer who builds this mod with AI agents and is learning to direct them. He decides the design, reviews the pull request, tests it in game and merges it. Your work is finished when he can review and test it, which is later than when it compiles.
 
-**Before you touch a file, read `docs/agent-coordination.md`.** Several agents work on this repo at once. That file says which agent owns which area, on which branch and pull request. Stay out of another agent's area, and update your own row when you hand work over. The same file lists the paths reserved for the presentation side (animations, particles, sounds) and the one exception, an intake pull request.
+**Before you touch a file, read `docs/agent-coordination.md`.** Several agents work on this repo at once. That file says which agent owns which area and which commit brought its work in. Stay out of another agent's area, and update your own row when you hand work over. The same file lists the paths reserved for the presentation side (animations, particles, sounds) and the one exception, an intake pull request.
 
-## One step, one pull request
+## One pull request at a time
 
-**Since Dec 20, by the author's decision, a milestone is delivered as one pull request.** Build the steps in order, each as its own commit or commits with its own row in the status table, and open the pull request for the whole milestone. Its description says where each step is and holds one "Test on your PC" list for all of it. The author looks at it before anything is merged. The numbered list below still describes how one step is built.
+**The author's rule of Dec 25: there is one pull request with functionality at a time, now [#36](https://github.com/NikKonakov/EF-Sorcery/pull/36) on the branch `claude/step-3-3-divergent-fist-stages`. Several agents work in parallel and put their changes onto that branch as commits. Nobody opens a pull request or keeps a branch of their own, however small the feature.** His reason: many small pull requests clutter the Git history and make it hard to read.
+
+- **A feature arrives as one finished commit** with a clear English message that says what the player gets. No merge commits.
+- **Before a push:** `git pull --rebase`, then the static checks (`python3 tools/ci/check_repo.py`).
+- **After a push:** watch the three checks of the pull request. Whoever made them red repairs or reverts at once.
+- **Nobody force-pushes.** Other agents stand on what is pushed.
+- **The check for joined builds (the gate) looks at the branch.** The author is told to pull only when it has passed.
+- **Merging into `main` is the author's.** He looks at the whole pull request and plays it first.
+- **After the merge one lead agent checks the quality of the whole:** the code and the commit messages. As a critic it tells the agents what to repair. When all is repaired, the same lead agent opens the next single pull request, and work goes on there.
+
+The pull request's description says where each step is and holds one "Test on your PC" list for all of it. The numbered list below still describes how one step is built.
 
 Work arrives as one step of `docs/roadmap-v0.1.md`, for example "step 1.2". The step's table row is your brief: goal, code and APIs, done when, test on your PC.
 
 1. Read the step's row and the bullets under its table.
-2. Branch from the latest `main`, named `<your tool>/step-<number>-<slug>`, for example `claude/step-1-2-player-data`.
-3. Build the step and only the step. An idea outside it goes into the pull request under "Not done".
+2. Work on the branch of the open pull request. Do not push a branch of your own.
+3. Build the step and only the step. An idea outside it goes into your report under "Not done".
 4. Run `./gradlew build` (`gradlew.bat build` on Windows). It compiles the mod and runs the tests. Then run `python3 tools/ci/check_repo.py`, which reads the resource and data files for mistakes the build cannot see.
-5. Open a draft pull request against `main`.
-6. In the same pull request, add or update your step's row in the status table under its milestone in `docs/roadmap-v0.1.md`: the pull request number and every gap to the step's row. A design choice you made that section 14 does not list becomes a new question there, with what your code does as the default. Then stop. The author merges.
+5. Pull with rebase, push your commit onto the open pull request's branch, and watch its three checks.
+6. In the same commit, add or update your step's row in the status table under its milestone in `docs/roadmap-v0.1.md`: every gap to the step's row. A design choice you made that section 14 does not list becomes a new question there, with what your code does as the default. Then stop. The author merges.
 
-The step is done when every "Done when" item of its row is met or named as unmet in the pull request, and the description has these four parts:
+The step is done when every "Done when" item of its row is met or named as unmet in your report, and the report has these four parts, which go into the open pull request's description:
 
 - **What changed:** two sentences the author can repeat in his own words.
 - **How it was checked:** the commands you ran and what they printed. If the build did not run in your session, the first words are "Not built".
@@ -35,7 +45,7 @@ Cloud sessions cannot reach the NeoForge and Modrinth Maven hosts, so `./gradlew
 - **Design is his.** The game design doc lives outside the repo; the roadmap carries what a step needs from it. When a step leaves a design choice open, take the default from section 14 of `docs/roadmap-v0.1.md`. With no default there, stop and offer two or three options with your pick.
 - **He must be able to explain every line.** Give each new class a short Javadoc that says why it exists. Put a comment where an Epic Fight or NeoForge call behaves in a way its name does not suggest. In the pull request, explain any API the repo uses for the first time.
 - **Small beats complete.** If the step does not fit one session or one readable diff, propose the split before you write code.
-- **One milestone, one pull request (the author's decision, 2026-12-20).** He cannot check a half-finished feature by hand, so work is delivered by whole milestones. The steps of a milestone are commits on one branch with one draft pull request. When the whole milestone is written and its checks are green, the agent reports it as ready; he looks at it and tests it in game once, and it is merged on his word, never by an agent on its own and not step by step. This replaces "one step, one pull request" above for how work is delivered; a step is still the unit of a brief, of a commit and of a row in the roadmap's status table. Work that belongs to another milestone stays in that milestone's pull request: connect it in yours once it is in `main`, and until then name each missing part and what it waits for under "Not done".
+- **One pull request at a time (the author's decisions of 2026-12-20 and 2026-12-25).** He cannot check a half-finished feature by hand, and many small pull requests clutter the history. So all work goes as commits onto the one open pull request, as the section above says. He looks at it and tests it in game, and it is merged on his word, never by an agent on its own and not step by step. A step is still the unit of a brief and of a row in the roadmap's status table. What is not built yet is named, with what it waits for, under "Not done".
 - **Ready for review means: not a draft, and the author is the reviewer (the author's rule, 2026-12-21).** When a pull request is ready for him to look at (the whole milestone is written and its checks are green), the agent moves it from draft to "Ready for review" and requests `NikKonakov` as reviewer. GitHub refuses a review request to a pull request's own author, and a pull request opened from a cloud session is opened in his name (seen on #36: "Review cannot be requested from pull request author"); then the agent says so in its report and he is told through the chat. A pull request whose feature lacks parts stays a draft. Merging is still only on his word.
 - **Language.** Everything committed is English: code, comments, commits, pull requests, docs.
 
@@ -58,7 +68,7 @@ Cloud sessions cannot reach the NeoForge and Modrinth Maven hosts, so `./gradlew
 - **A step is not a stage, and Divergent Fist is not a technique.** A *step* is one of Lag, Echo, Rhythm and Mastery on the style ladder of the bare hands (`data/StyleStep`, rules in `fist/StyleLadderRules`, the game side in `fist/StyleLadder`). A *stage* is one of the old technique ladder (`data/TechniqueStage`), which stays in the code for a later release and is read by nothing in v0.1. Texts for the player and the tester say "Divergent Fist", "second impact" and "step". The numbers of the next goal reach the book through `SorceryView.Style`, filled in `data/SorceryPlayers.fullView`: a new page that shows them reads that record and asks for nothing else.
 - **The resource is cursed energy, "CE".** Older code calls it mana; new code and text say cursed energy.
 - **Ids use the `epicfight_sorcery` namespace.** The reference code under `docs/research/vfx/` uses the placeholders `efsorcery` and `com.example.efsorcery`; rename them when code moves into `src/`.
-- **A new dependency is the author's call.** Propose it in the pull request; its version goes in `gradle.properties`.
+- **A new dependency is the author's call.** Propose it to the author first; its version goes in `gradle.properties`.
 - **Generated resources** in `src/generated/resources/` come from `./gradlew runData`. Change the generator and run it again.
 - **Ship only original assets.** Epic Fight's animation and model files, edits of them, and Jujutsu Kaisen art or audio stay out of the repo.
 
@@ -73,7 +83,7 @@ Everything under `docs/research/` is notes: unbuilt and untested in game. Check 
 
 ## Known traps
 
-This is the working list. When a new trap costs a session, add one line here in the same pull request.
+This is the working list. When a new trap costs a session, add one line here in the same commit.
 
 From Epic Fight 21.17.3:
 
@@ -137,7 +147,7 @@ From the first version of this mod (2025), as checks for any player-data code:
 | `ROADMAP.md` | Questions about who does what in the step loop |
 | `docs/research/epic-fight-guide.md` | Using an Epic Fight API: skills, movesets, damage hooks, entity patches |
 | `docs/checks.md` | Registering a key, adding anything to an Epic Fight menu, testing beside Great Swordsman |
-| `docs/ci.md` | A check on your pull request is red, or you add a GameTest or change the workflow |
+| `docs/ci.md` | A check on the pull request is red, or you add a GameTest or change the workflow |
 | `docs/ai-notes.md` | Any step: the author's notes on what worked with agents. Read only |
 | `docs/research/bare-hand-divergent-fist.md` | Changing the bare-hand mixin of step 3.1: why there is no API route, and what was built |
 | `docs/research/breaking-blocks-in-battle-mode.md` | Changing what the left mouse button does in battle mode |

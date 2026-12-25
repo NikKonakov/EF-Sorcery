@@ -30,8 +30,8 @@ This file is for the presentation agent (Codex), which makes animations, effects
 
 | Option | How | Good | Catch |
 |---|---|---|---|
-| 1. Codex pushes a branch (suggested, not decided) | Codex gets write access to this repo and pushes `codex/<area>-<nn>`. A gameplay agent checks it and opens the draft pull request | No hand copying. One branch per area | Another vendor's agent can then write to the repo. The author decides this, and first turns on "require a pull request and a green Build" for `main` |
-| 2. Archive in the project chat (in use) | Codex packs an archive. The author drops it in the project chat. A gameplay agent checks it and opens the draft pull request | Works today. Used for Motion Studies 01 | The chat may refuse archives, audio and video. Then send the files inside one by one |
+| 1. Codex pushes a branch (suggested, not decided) | Codex gets write access to this repo and pushes `codex/<area>-<nn>`. A gameplay agent checks it and brings it in as one commit on the open pull request's branch | No hand copying. One branch per area | Another vendor's agent can then write to the repo. The author decides this, and first turns on "require a pull request and a green Build" for `main` |
+| 2. Archive in the project chat (in use) | Codex packs an archive. The author drops it in the project chat. A gameplay agent checks it and brings it in as one commit on the open pull request's branch | Works today. Used for Motion Studies 01 | The chat may refuse archives, audio and video. Then send the files inside one by one |
 | 3. Archive on the author's PC | The author saves the archive in a folder next to the repo. An agent session on that PC checks it and pushes the branch | Works for audio too | Not tried yet. Needs working `git push` on the PC |
 
 In every option the same rules hold:

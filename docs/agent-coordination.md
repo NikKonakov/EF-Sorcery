@@ -5,13 +5,13 @@ This register records ownership and handoffs; it does not change the v0.1 roadma
 ## Before touching a file
 
 1. Fetch current GitHub refs, read this file from the shared branch, and check open PRs. Work that is only local is not visible until reported.
-2. Claim one work area. Record the agent, exact paths or interfaces, branch, PR (or "not pushed"), base commit, state, and next handoff. Do not claim someone else's area. If paths overlap, keep working in an isolated lab or stop the overlapping edits and flag the dependency.
-3. Work on separate branches. An agent may push its branch and open a draft PR without asking each time (decided by Nikita on 2026-12-19). Update your row at handoff with a commit, verification performed, and any remaining gameplay checks. Never merge into main on an agent's behalf: a merge happens only on Nikita's word.
+2. Claim one work area. Record the agent, exact paths or interfaces, the commit that brought the work in (or "not pushed"), state, and next handoff. Do not claim someone else's area. If paths overlap, keep working in an isolated lab or stop the overlapping edits and flag the dependency.
+3. One pull request with functionality at a time (Nikita's rule of 2026-12-25; it replaces the rule of 2026-12-19 that an agent may open a draft PR of its own). Now it is [#36](https://github.com/NikKonakov/EF-Sorcery/pull/36), branch `claude/step-3-3-divergent-fist-stages`. Every agent puts its work onto that branch as one finished commit per feature; nobody opens a PR or keeps a branch of their own. Pull with rebase before a push, never force-push, and whoever made the three checks red repairs or reverts at once. After Nikita has merged it, one lead agent reviews the whole (code and commit messages), says what to repair, and then opens the next single PR. The steps are in `AGENTS.md`, "One pull request at a time". Update your row at handoff with a commit, verification performed, and any remaining gameplay checks. Never merge into main on an agent's behalf: a merge happens only on Nikita's word.
 4. At the combat boundary, the gameplay side owns server verdicts, timings and synchronization; the presentation side consumes confirmed events and owns ~~animation, VFX and SFX assets~~ the animation and sound assets. Since 2026-12-22 particles, visual effects and textures are made by the Claude agents (section "Who does what"). Agree on the event and asset IDs before either side changes their shared contract.
 
 ## Current ownership and evidence
 
-| Area | Owner / evidence | Branch or PR | State and handoff |
+| Area | Owner / evidence | Where the work is (since 2026-12-25 a commit on the open PR's branch; older rows name their branch or PR) | State and handoff |
 | --- | --- | --- | --- |
 | Mahito, Todo, Yuji animation prototypes | Codex | Not pushed | Three signature probes exist. Next: 4-hit chains, heavy fourth strike, sprint and aerial. Work in the isolated motion lab; no gameplay registration. |
 | Existing Divergent Fist animation rework | Codex prototype; original clips already in main | Not pushed | Ten reworked clips and seven additional studies. Runtime collisions and transitions pending. |
