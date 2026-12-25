@@ -230,7 +230,8 @@ public final class FightingStyleEffects {
             float held = HoldStun.beforeLastHit(noted.attacker(), noted.target());
             finisher = new FightingStyleRules.Finisher(Math.max(finisher.stunSeconds(), held), finisher.knockbackBlocks());
         }
-        Finished done = finish(noted.target(), finisher, from != null ? from : noted.attacker().position());
+        boolean bends = !noted.isAnswer() && FightingStyleRules.lastHitBends(noted.style());
+        Finished done = finish(noted.target(), finisher, bends, from != null ? from : noted.attacker().position());
         HoldStun.afterLastHit(noted.attacker(), noted.target());
         // Remembered for the test panel; the rules are done with this hit.
         noted.attacker().setData(SorceryAttachments.LAST_FINISHER, Optional.of(new LastFinisher(
@@ -302,12 +303,13 @@ public final class FightingStyleEffects {
      * ({@link HoldStun#mustGetHisTurn}) is only pushed. A style with no stun of its own (0 seconds) pushes
      * on top of whatever Epic Fight did for the clip.
      *
-     * @param from where the push comes from, normally the attacker's position
+     * @param bends the stun bends him over, his feet stay; that takes about 0.8 seconds, also when the stun is set to less
+     * @param from  where the push comes from, normally the attacker's position
      */
-    public static Finished finish(LivingEntity target, FightingStyleRules.Finisher finisher, Vec3 from) {
+    public static Finished finish(LivingEntity target, FightingStyleRules.Finisher finisher, boolean bends, Vec3 from) {
         boolean stunned = false;
         if (finisher.stuns()) {
-            stunned = Stuns.apply(target, finisher.stunSeconds());
+            stunned = bends ? Stuns.staggerNear(target, finisher.stunSeconds()) : Stuns.apply(target, finisher.stunSeconds());
             if (!stunned && !HoldStun.mustGetHisTurn(target)) {
                 return Finished.NOTHING;
             }

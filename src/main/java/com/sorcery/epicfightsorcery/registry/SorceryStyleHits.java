@@ -219,7 +219,7 @@ public final class SorceryStyleHits {
 
         // Step-in, the files' "compact": every hit is also a step into the enemy.
         HITS.put(FightingStyle.STEP_IN, new Hits(List.of(
-            // Lunging straight, cross, hook across the ribs, leaping uppercut.
+            // Lunging straight, cross, hook across the ribs, a heavy blow to the body, which bends the enemy.
             builder.nextAccessor("biped/combat/compact_b_auto_1", clip -> series(clip, 0.133F, 0.230F, LEFT_FIST)),
             builder.nextAccessor("biped/combat/compact_b_auto_2", clip -> series(clip, 0.107F, 0.203F, RIGHT_FIST)),
             builder.nextAccessor("biped/combat/compact_b_auto_3", clip -> series(clip, 0.127F, 0.223F, LEFT_FIST)),

@@ -16,7 +16,7 @@ class FightingStyleTextTest {
     @Test
     void theLineNamesTheStyleItsHitsAndItsNumbers() {
         assertEquals(
-            "Brawler. Four hits, each a step forward: straight, cross, hook to the ribs, leaping uppercut. "
+            "Brawler. Four hits, each a step forward: straight, cross, hook to the ribs, a heavy blow to the body. "
                 + "Attack speed x1.15, fist damage x0.90, second impact x1.00. "
                 + "Last hit of the combo: stuns 0.5 s, pushes 0.2 blocks.",
             FightingStyleText.describe(FightingStyle.STEP_IN, new Modifiers(1.15F, 0.9F, 1.0F), new Finisher(0.5F, 0.2F)));

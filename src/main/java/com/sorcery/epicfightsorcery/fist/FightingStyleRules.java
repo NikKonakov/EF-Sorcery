@@ -157,6 +157,14 @@ public final class FightingStyleRules {
     }
 
     /**
+     * Does the last hit of this style's series bend the enemy over, where the others only make him flinch? Itadori's heavy blow
+     * to the body does (the author, Dec 25): the uppercut that may follow takes him from there.
+     */
+    public static boolean lastHitBends(FightingStyle style) {
+        return style == FightingStyle.STEP_IN;
+    }
+
+    /**
      * The push strength to hand to Epic Fight so that a target slides about {@code blocks}
      * blocks. Epic Fight has no "push this many blocks"; it has a strength, which is the speed
      * in blocks per tick the target starts with. The target then slides over the ground and

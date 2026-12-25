@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import java.util.HashSet;
 import java.util.List;
@@ -307,7 +308,7 @@ public final class BareHandGameTests {
         helper.assertTrue(directPatch != null, "Epic Fight does not animate a plain zombie");
         FightingStyleRules.Finisher heavy = new FightingStyleRules.Finisher(1.0F, 3.0F);
         Vec3 from = direct.position().add(0.0, 0.0, -1.0);
-        FightingStyleEffects.Finished done = FightingStyleEffects.finish(direct, heavy, from);
+        FightingStyleEffects.Finished done = FightingStyleEffects.finish(direct, heavy, false, from);
         float expected = FightingStyleRules.pushStrength(3.0F, directPatch.getWeight());
         helper.assertTrue(done.stunned() && TrainingDummy.isStunned(direct), "the finisher did not stun a plain zombie");
         helper.assertTrue(Math.abs(done.pushStrength() - expected) < 0.0001F, "the finisher pushed with " + done.pushStrength()
@@ -321,7 +322,7 @@ public final class BareHandGameTests {
         // 2. A target that cannot be stunned is not pushed either.
         Zombie immune = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
         immune.addEffect(new MobEffectInstance(EpicFightMobEffects.STUN_IMMUNITY, 200));
-        FightingStyleEffects.Finished nothing = FightingStyleEffects.finish(immune, heavy, immune.position().add(0.0, 0.0, -1.0));
+        FightingStyleEffects.Finished nothing = FightingStyleEffects.finish(immune, heavy, false, immune.position().add(0.0, 0.0, -1.0));
         helper.assertTrue(!nothing.stunned() && nothing.pushStrength() == 0.0F && !TrainingDummy.isStunned(immune),
             "a stun-immune zombie was stunned or pushed by the finisher");
         immune.discard();
@@ -352,6 +353,31 @@ public final class BareHandGameTests {
             plain.discard();
         }
 
+        data.reset();
+        helper.succeed();
+    }
+
+    /** The author, Dec 25: Itadori's fourth hit goes into the body. The enemy bends over and keeps his feet; the hit before it only makes him flinch. */
+    @GameTest(template = "empty")
+    public static void theLastHitOfTheStepInSeriesBendsTheEnemy(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery_test_body_blow");
+        SorceryData data = SorceryPlayers.get(player);
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        data.awaken();
+        data.setFightingStyle(FightingStyle.STEP_IN);
+        List<AnimationAccessor<? extends AttackAnimation>> combo =
+            patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).getAutoAttackMotion(patch);
+        int last = FightingStyleRules.finisherIndex(combo.size());
+        for (int place : new int[] {last - 1, last}) {
+            Zombie hit = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+            hit.hurt(patch.getDamageSource(combo.get(place), InteractionHand.MAIN_HAND), 4.0F);
+            HurtableEntityPatch<?> hitPatch = EpicFightCapabilities.getEntityPatch(hit, HurtableEntityPatch.class);
+            boolean bends = hitPatch != null && SpecialMoveGameTests.plays(hitPatch, SorcerySpecials.STAGGERED_NEAR);
+            helper.assertTrue(bends == (place == last), "hit " + (place + 1) + " of the Step-in series " + (bends ? "bends" : "does not bend") + " the zombie");
+            helper.assertTrue(hit.getDeltaMovement().y < 0.05, "hit " + (place + 1) + " of the Step-in series lifts the zombie");
+            hit.discard();
+        }
         data.reset();
         helper.succeed();
     }

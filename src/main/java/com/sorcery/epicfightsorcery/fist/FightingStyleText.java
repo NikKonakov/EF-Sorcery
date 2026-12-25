@@ -18,7 +18,7 @@ public final class FightingStyleText {
     public static String moves(FightingStyle style) {
         return switch (style) {
             case DIVERGENT -> "Four hits: left straight, right straight, a wide swing of the forearm through up to three, a side kick.";
-            case STEP_IN -> "Four hits, each a step forward: straight, cross, hook to the ribs, leaping uppercut.";
+            case STEP_IN -> "Four hits, each a step forward: straight, cross, hook to the ribs, a heavy blow to the body.";
             case BRACED -> "Four wide hits: body hook, sweep, rising forearm, a hop that falls into the fist.";
             case FOLDING -> "Four hits in one turn: hook, heel, fist from above, both heels over the hands. A hit that lands opens a leap (the special move key).";
         };

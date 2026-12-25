@@ -97,6 +97,13 @@ class FightingStyleRulesTest {
     }
 
     @Test
+    void onlyItadorisLastHitBendsTheEnemy() {
+        for (FightingStyle style : FightingStyle.values()) {
+            assertEquals(style == FightingStyle.STEP_IN, FightingStyleRules.lastHitBends(style), style.name());
+        }
+    }
+
+    @Test
     void aFinisherWithBrokenNumbersDoesNothing() {
         Finisher broken = new Finisher(Float.NaN, -3.0F);
         assertEquals(0.0F, broken.stunSeconds(), TINY);
