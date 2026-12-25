@@ -67,6 +67,17 @@ class FollowUpsTest {
         assertEquals(SpecialMove.CHASE_OFF, onlyKeys.with(Held.BACK));
     }
 
+    /** The Powerhouse between two hits of the series. */
+    @Test
+    void theShoulderFollowsAComboHit() {
+        for (Held held : Held.values()) {
+            assertEquals(held == Held.NONE ? Optional.of(SpecialMove.SHOULDER_SHOVE) : Optional.empty(), FollowUps.of(FightingStyle.BRACED, Opening.COMBO, held)
+                .filter(move -> move == SpecialMove.SHOULDER_SHOVE), held.name());
+        }
+        assertTrue(FollowUps.gives(FightingStyle.BRACED, SpecialMove.SHOULDER_SHOVE));
+        assertTrue(FollowUps.TABLE.stream().noneMatch(row -> row.move() == SpecialMove.GROUND_BLOW));
+    }
+
     /** One hit opens one follow-up, for as long as its clip plays, and a blow taken closes it. */
     @Test
     void aHitOfAnyStyleOpensWhatTheTableSays() {

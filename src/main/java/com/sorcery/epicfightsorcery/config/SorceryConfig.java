@@ -280,6 +280,10 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_HEIGHT;
     public static final ModConfigSpec.DoubleValue SPECIAL_HEADBUTT_CRACK;
     public static final ModConfigSpec.DoubleValue SPECIAL_HEADBUTT_BROKEN_CRACK;
+    // What follows a hit of Todo's series (special/FollowUps).
+    public static final ModConfigSpec.DoubleValue SPECIAL_FOLLOW_UP_CATCH_UP;
+    public static final ModConfigSpec.DoubleValue SPECIAL_SHOVE_WALL_SECONDS;
+    public static final ModConfigSpec.DoubleValue SPECIAL_SHOVE_WALL_WITHIN_SECONDS;
     // A charged blow of Todo on the floor (special/SpecialCharge, special/GroundWave).
     public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_SPLASH_BLOCKS;
     public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_WAVE_BLOCKS;
@@ -835,6 +839,16 @@ public final class SorceryConfig {
         SPECIAL_HEADBUTT_BROKEN_CRACK = track(builder
             .comment("The same round an enemy whose block the headbutt has broken. He falls over there.")
             .defineInRange("headbuttBrokenCrackBlocks", 3.0, 0.0, 8.0));
+        SPECIAL_FOLLOW_UP_CATCH_UP = track(builder
+            .comment("Blocks the Powerhouse's special after a hit goes further than drawn, to reach an enemy whom the hit has pushed away.")
+            .defineInRange("followUpCatchUpBlocks", 1.0, 0.0, 5.0));
+        SPECIAL_SHOVE_WALL_SECONDS = track(builder
+            .comment("Seconds an enemy is stunned when the Powerhouse's shoulder shove sends him into a wall. Once for each shove.",
+                "The limit hold.mostInARowSeconds still counts, so late in a long series it is shorter.")
+            .defineInRange("shoveWallSeconds", 2.0, 0.1, 10.0));
+        SPECIAL_SHOVE_WALL_WITHIN_SECONDS = track(builder
+            .comment("For so many seconds after the shove a wall counts. 0 = never.")
+            .defineInRange("shoveWallWithinSeconds", 0.6, 0.0, 5.0));
         builder.comment("What a charged blow of the Powerhouse on the floor adds. NOT SWITCHED ON YET, and then only from the step special.energyFrom on.",
             "Until then only /sorcery debug charged (development run) charges one. All of these are first guesses.").push("charged");
         SPECIAL_CHARGED_SPLASH_BLOCKS = track(builder
@@ -1226,6 +1240,11 @@ public final class SorceryConfig {
     public static float specialLift(SpecialHit hit) {
         ModConfigSpec.DoubleValue lift = SPECIAL_LIFT.get(hit);
         return lift == null ? 0.0F : lift.get().floatValue();
+    }
+
+    /** Blocks a special after a hit of the Powerhouse goes further than drawn. */
+    public static float followUpCatchUp() {
+        return SPECIAL_FOLLOW_UP_CATCH_UP.get().floatValue();
     }
 
     /** What a block of this blow costs the blocker, as a multiplier of what a punch costs him. */

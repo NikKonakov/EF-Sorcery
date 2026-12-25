@@ -55,6 +55,8 @@ public enum SpecialHit {
     /** Grows with the fall, see {@link SpecialRules#elbowDamage}. */
     ELBOW_DROP("elbowDrop", 2.0, 0.0, SpecialHit.KNOCKDOWN, 2.0),
     ELBOW_SPLASH("elbowSplash", 0.75, 1.5, 0.5F),
+    /** The shoulder: far away and still on his feet. A wall behind him stops him, and then he stands stunned ({@link #stunsAtAWall}). */
+    SHOULDER_SHOVE("shoulderShove", 1.3, 4.5, SpecialHit.STAGGER_SECONDS, 1.5),
     /**
      * The three kicks of Mahito's chase. Each one is weak; three of them do about as much as one big blow
      * of another style. The enemy stumbles but keeps his feet, so that the next one can
@@ -126,7 +128,7 @@ public enum SpecialHit {
         return switch (this) {
             case RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_HOOK, CRASH_RAM -> FightingStyle.DIVERGENT;
             case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK -> FightingStyle.STEP_IN;
-            case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_DROP, ELBOW_SPLASH -> FightingStyle.BRACED;
+            case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_DROP, ELBOW_SPLASH, SHOULDER_SHOVE -> FightingStyle.BRACED;
             case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_RUSH, CHASE_LOW, CHASE_START, CHASE_HEADBUTT,
                  CHASE_STOMP, CHASE_STOMP_SPLASH, CHASE_STORM_KICK, CHASE_STORM_HEEL -> FightingStyle.FOLDING;
         };
@@ -226,6 +228,19 @@ public enum SpecialHit {
      */
     public boolean bounces() {
         return this == CHASE_STORM_HEEL;
+    }
+
+    /**
+     * Whoever staggers from it goes as far as the push says and no further. After the others he glides, which is good for a leap
+     * after him and too far for a style that walks.
+     */
+    public boolean stopsWhereThePushEnds() {
+        return this == SHOULDER_SHOVE;
+    }
+
+    /** A wall in the way of the push holds the target there for {@code special.shoveWallSeconds} ({@link AgainstTheWall}). */
+    public boolean stunsAtAWall() {
+        return this == SHOULDER_SHOVE;
     }
 
     /** The push goes to the left of the player, and not away from him. */

@@ -58,6 +58,8 @@ public final class SpecialCast {
     @Nullable GroundWave held;
     /** The waves that have left or will leave by themselves. They run on through the next special. */
     final List<GroundWave> waves = new ArrayList<>();
+    /** Whom the shoulder has sent away and who may still meet a wall. Like a wave this runs on through the next special. */
+    final List<AgainstTheWall> sentAway = new ArrayList<>();
     /** The move began with energy ({@link SpecialCharge#carriesEnergy}): its blow may take from the Focus. Letting the key go later changes nothing. */
     boolean withEnergy;
     boolean focusSpent;

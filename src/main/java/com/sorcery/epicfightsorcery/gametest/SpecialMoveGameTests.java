@@ -298,6 +298,7 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.GROUND_BLOW,
             SorcerySpecials.GROUND_WAVE, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER, SorcerySpecials.ELBOW_DROP,
             SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
+            SorcerySpecials.SHOULDER_SHOVE,
             SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_RUSH));
         clips.addAll(lifting);
         for (AnimationAccessor<SpecialAnimation> accessor : clips) {
@@ -1258,6 +1259,66 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
+    /** Between two hits of the series the key gives the shoulder; before a hit and without one it gives the blow on the ground. */
+    @GameTest(template = "empty")
+    public static void aHitOfTheSeriesOpensTheSpecialAfterIt(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_after_a_hit", FightingStyle.BRACED);
+        player.setData(SorceryAttachments.CHASE, new ChaseState());
+        SpecialSlot.settle(player);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        Mob zombie = put(helper, EntityType.ZOMBIE, 0.9);
+        zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+        zombie.setHealth(200.0F);
+        SpecialMove before = SpecialMoves.moveNow(patch).orElse(null);
+        AnimationAccessor<ComboAttackAnimation> hit = SorceryStyleHits.of(FightingStyle.BRACED).combo().getFirst();
+        patch.preTick();
+        patch.playAnimationInstantly(hit);
+        SkillContainer slot = patch.getSkill(SkillSlots.WEAPON_INNATE);
+        boolean pressed = false;
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE && !pressed && plays(patch, hit); tick++) {
+            patch.preTick();
+            SpecialMoves.tick(patch);
+            pressed = zombie.getHealth() < 200.0F && slot.requestCasting(patch, new CompoundTag());
+        }
+        boolean shoves = plays(patch, SorcerySpecials.SHOULDER_SHOVE);
+        SpecialMove after = SpecialMoves.moveNow(patch).orElse(null);
+        zombie.discard();
+        player.setData(SorceryAttachments.CHASE, new ChaseState());
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(before == SpecialMove.GROUND_BLOW && pressed && shoves, "before a hit " + before + ", after it pressed " + pressed + ", shoves " + shoves);
+        helper.assertTrue(after == SpecialMove.GROUND_BLOW, "one hit opened a second special: " + after);
+        helper.succeed();
+    }
+
+    /** In the open he flies back on his feet. With a wall right behind him he is stunned there for about two seconds. */
+    @GameTest(template = "empty")
+    public static void theShoulderShovesAwayAndAWallStuns(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_shove", FightingStyle.BRACED);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        List<String> wrong = new ArrayList<>();
+        for (boolean wall : new boolean[] {false, true}) {
+            // He stands with his back against it: nobody is moved here between the ticks.
+            BlockPos behind = BlockPos.containing(FIELD.x, FIELD.y, FIELD.z + 1.5);
+            for (int up = 0; up < 2; up++) {
+                helper.getLevel().setBlockAndUpdate(behind.above(up), (wall ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+            }
+            Mob zombie = put(helper, EntityType.ZOMBIE, 1.2);
+            List<Float> losses = lossesOf(patch, SpecialMove.SHOULDER_SHOVE, zombie);
+            int stunned = HoldStun.stunLeft(zombie);
+            double push = zombie.getDeltaMovement().z;
+            if (losses.size() != 1 || Stuns.isKnockedDown(zombie) || wall && stunned < 34 || !wall && (stunned > 25 || !(push > 0.5))) {
+                wrong.add("wall " + wall + ": took " + losses + ", down " + Stuns.isKnockedDown(zombie) + ", stunned for " + stunned + " ticks, push " + push);
+            }
+            zombie.discard();
+            for (int up = 0; up < 2; up++) {
+                helper.getLevel().setBlockAndUpdate(behind.above(up), Blocks.AIR.defaultBlockState());
+            }
+        }
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
     /** Thrown again as soon as he is up, he would never get to strike: the second throw in a row only makes him stagger. */
     @GameTest(template = "empty")
     public static void aSecondThrowInARowOnlyStaggers(GameTestHelper helper) {
@@ -1422,7 +1483,8 @@ public final class SpecialMoveGameTests {
         }
         // Only an ending in which he loses his balance has no pose: it moves all the time.
         boolean staggersOn = expected == BlowOutcome.MISSED && (move == SpecialMove.GUARD_CRASH || move == SpecialMove.DROPKICK
-            || move == SpecialMove.SLIDE || move == SpecialMove.HAMMER || move == SpecialMove.CHASE_HEADBUTT || move == SpecialMove.CHASE_STOMP);
+            || move == SpecialMove.SLIDE || move == SpecialMove.HAMMER || move == SpecialMove.CHASE_HEADBUTT || move == SpecialMove.CHASE_STOMP
+            || move == SpecialMove.SHOULDER_SHOVE);
         if (staggersOn ? stood[0] > 0 : stood[0] * TICK < SHORTEST_POSE - 0.001F) {
             faults.add("stood for " + stood[0] * TICK + " s");
         }
@@ -1521,6 +1583,7 @@ public final class SpecialMoveGameTests {
         List<AnimationAccessor<SpecialAnimation>> clips = List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH, SorcerySpecials.FINAL_BLOW,
             SorcerySpecials.SLIDE, SorcerySpecials.GROUND_BLOW, SorcerySpecials.DROPKICK, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER,
             SorcerySpecials.ELBOW_DROP, SorcerySpecials.CHASE_FORWARD,
+            SorcerySpecials.SHOULDER_SHOVE,
             SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP);
         AnimationAccessor<ComboAttackAnimation> punch = SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(0);
         float punched = punch.get().getEpicFightDamageSource(striker, blocker, punch.get().phases[0]).calculateImpact();

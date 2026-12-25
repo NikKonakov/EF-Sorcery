@@ -85,6 +85,10 @@ public final class SorcerySpecials {
     public static AnimationAccessor<MissAnimation> HAMMER_MISS;
     public static AnimationAccessor<SpecialAnimation> ELBOW_DROP;
     public static AnimationAccessor<MissAnimation> ELBOW_DROP_MISS;
+    /** Todo's shoulder after a combo hit. */
+    public static AnimationAccessor<SpecialAnimation> SHOULDER_SHOVE;
+    /** Nobody was there: the shoulder pulls him on over the front foot, two heavy steps catch him. */
+    public static AnimationAccessor<MissAnimation> SHOULDER_SHOVE_MISS;
     /**
      * Mahito's chase: the slow leap from standing, and the three that follow a hit that landed.
      */
@@ -209,6 +213,8 @@ public final class SorcerySpecials {
     public static final float GROUND_BLOW_ENDS = 1.200F;
     /** In {@link #ELBOW_DROP}: the whole body lies flat; both its endings begin in this picture. */
     private static final float ELBOW_DROP_ENDS = 0.800F;
+    /** In {@link #SHOULDER_SHOVE}: the shoulder has gone through; with nobody hit, {@link #SHOULDER_SHOVE_MISS} goes on from here. */
+    private static final float SHOVE_THROUGH = 0.460F;
     /** In {@link #ELBOW_DROP}: what is left out when the key is pressed in the air, the crouch before a jump. */
     private static final float ELBOW_SKIPS = 0.12F;
 
@@ -240,6 +246,9 @@ public final class SorcerySpecials {
     /** The same foot as in {@code SorceryStyleHits}: a leg's joint is the knee, the foot is 0.39 blocks further down. */
     private static final Collider FOOT = new MultiOBBCollider(3, 0.4D, 0.4D, 0.4D, 0.0D, 0.3D, 0.0D);
 
+    /** The shoulder and the upper arm: the joint is the shoulder, and the arm hangs down along the body when he shoves. */
+    private static final Collider SHOULDER = new MultiOBBCollider(3, 0.45D, 0.45D, 0.45D, 0.0D, 0.1D, 0.0D);
+
     /** The head: its joint is the neck, and the box reaches a little over the forehead. As big as a fist's. */
     private static final Collider HEAD = new MultiOBBCollider(3, 0.4D, 0.4D, 0.4D, 0.0D, 0.25D, 0.0D);
 
@@ -261,6 +270,7 @@ public final class SorcerySpecials {
             case DROPKICK -> DROPKICK;
             case ELBOW_DROP -> ELBOW_DROP;
             case HAMMER -> HAMMER;
+            case SHOULDER_SHOVE -> SHOULDER_SHOVE;
             case CHASE_START -> CHASE_START;
             case CHASE_FORWARD -> CHASE_FORWARD;
             case CHASE_UP -> CHASE_UP;
@@ -309,6 +319,7 @@ public final class SorcerySpecials {
             case GROUND_BLOW -> new Miss(GROUND_BLOW_MISS, GROUND_BLOW_ENDS);
             case ELBOW_DROP -> new Miss(ELBOW_DROP_MISS, ELBOW_DROP_ENDS);
             case HAMMER -> new Miss(HAMMER_MISS, HAMMER_STRUCK);
+            case SHOULDER_SHOVE -> new Miss(SHOULDER_SHOVE_MISS, SHOVE_THROUGH);
             case CHASE_FORWARD -> new Miss(CHASE_FORWARD_MISS, FORWARD_KICKED);
             case CHASE_HEADBUTT -> new Miss(CHASE_HEADBUTT_MISS, HEADBUTT_SWUNG);
             case CHASE_STOMP -> new Miss(CHASE_STOMP_MISS, STOMP_LANDED);
@@ -519,6 +530,22 @@ public final class SorcerySpecials {
                 SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.200F, 0.500F), 0.600F, HAMMER_STAND_OFF, SorceryConfig::hammerCatchUp));
         });
         HAMMER_MISS = builder.nextAccessor(HAMMER_MISS_FILE, clip -> hammerMissed(clip, SpecialPhases.HAMMER));
+        // --- Braced, after a hit ---
+        // Winds up the other way, and from 0.15 to 0.355 the right foot is in the air: the step goes in between the enemy's feet,
+        // further when the hit has pushed him away. The shoulder arrives with the foot.
+        SHOULDER_SHOVE = builder.nextAccessor("biped/skill/planted_b_shove", clip -> {
+            SpecialTiming timing = SpecialTiming.of(SpecialPhases.SHOULDER_SHOVE, 0.150F, 0.335F, SHOVE_THROUGH, 0.620F, 1.050F);
+            MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.150F, 0.355F), 0.370F, 0.95F,
+                SorceryConfig::followUpCatchUp);
+            return new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.SHOULDER_SHOVE), null,
+                strike(timing, 0.0F, timing.loads(), 0.355F, JointColliderPair.of(body().armR, SHOULDER)))
+                .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
+                .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        });
+        SHOULDER_SHOVE_MISS = builder.nextAccessor("biped/skill/planted_b_shove_miss", clip ->
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.SHOULDER_SHOVE, 0.880F, 0.900F).movingOn())
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
     }
 
     /**

@@ -25,6 +25,8 @@ public enum SpecialMove {
     ELBOW_DROP("elbow_drop", 0.0F, 0.0F),
     /** Braced, after the last hit of the combo: both arms go round at his sides, meet over the enemy and drive him into the floor. */
     HAMMER("hammer", 0.0F, 0.0F),
+    /** Braced, after a combo hit: steps in between the enemy's feet and goes through him with the back of the shoulder. */
+    SHOULDER_SHOVE("shoulder_shove", 0.0F, 0.0F),
     /** Folding, standing or running, no hit has landed: a wind-up the enemy can see, then the same leap as {@link #CHASE_FORWARD}. */
     CHASE_START("chase_start", 0.0F, 0.0F),
     /** Folding, after a combo hit before the last: he leaps after the enemy, turns once in the air and kicks his chest. */

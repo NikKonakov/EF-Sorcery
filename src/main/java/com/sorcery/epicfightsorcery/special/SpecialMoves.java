@@ -234,10 +234,10 @@ public final class SpecialMoves {
         return player.getData(SorceryAttachments.SPECIAL_CAST);
     }
 
-    /** Server. True from the start of a special until its clip, or a wave it sent out, is over. */
+    /** Server. True from the start of a special until its clip, a wave it sent out, or the flight of whom it sent away is over. */
     public static boolean isUnderWay(ServerPlayer player) {
         SpecialCast cast = castOf(player);
-        return cast.part != SpecialCast.Part.OVER || !cast.waves.isEmpty();
+        return cast.part != SpecialCast.Part.OVER || !cast.waves.isEmpty() || !cast.sentAway.isEmpty();
     }
 
     /** Server. The special that is running; empty when none is. */
@@ -300,6 +300,7 @@ public final class SpecialMoves {
         ServerPlayer player = patch.getOriginal();
         SpecialCast cast = new SpecialCast(move, SpecialCast.Part.MOVE, player.getY());
         cast.waves.addAll(castOf(player).waves);
+        cast.sentAway.addAll(castOf(player).sentAway);
         cast.outOfARun = move == SpecialMove.CHASE_START && situation(patch) == SpecialRules.Situation.RUNNING;
         cast.hopsUp = move == SpecialMove.CHASE_STORM && player.onGround();
         // A special asks for energy when it begins: its picture has to be true from the start.
@@ -370,6 +371,7 @@ public final class SpecialMoves {
         SpecialCast cast = castOf(player);
         Chasing.tick(patch);
         cast.waves.removeIf(wave -> !wave.runsOn(player));
+        cast.sentAway.removeIf(enemy -> !enemy.mayStillHit(player));
         if (cast.part == SpecialCast.Part.OVER) {
             return;
         }
@@ -854,8 +856,9 @@ public final class SpecialMoves {
                 fallsOver(target, hit);
             } else if (hit.bounces()) {
                 Stuns.bounce(target, BOUNCES_SECONDS);
-            } else if (cast.flipsFar && hit.staggers()) {
-                Stuns.staggerNear(target, hit.stunSeconds()); // The rush is drawn for somebody who is still about there.
+            } else if (hit.stopsWhereThePushEnds() || cast.flipsFar && hit.staggers()) {
+                // After the push-off the rush is drawn for somebody who is still about there.
+                Stuns.staggerNear(target, hit.stunSeconds());
             } else if (hit.staggers()) {
                 Stuns.stagger(target, hit.stunSeconds());
             } else if (Stuns.apply(target, hit.stunSeconds())) {
@@ -871,6 +874,9 @@ public final class SpecialMoves {
         }
         if (!hit.isHeavy()) {
             throwAway(target, patch, hit, from);
+        }
+        if (hit.stunsAtAWall()) {
+            cast.sentAway.add(new AgainstTheWall(target, from, Math.round(SorceryConfig.SPECIAL_SHOVE_WALL_WITHIN_SECONDS.get().floatValue() * 20.0F)));
         }
     }
 

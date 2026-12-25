@@ -52,7 +52,12 @@ class SpecialRulesTest {
         // What needs a hit first is not among them (FollowUps).
         assertEquals(EnumSet.complementOf(EnumSet.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN,
             SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF, SpecialMove.CHASE_LOW, SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STORM,
-            SpecialMove.CHASE_STOMP, SpecialMove.HAMMER)), given);
+            SpecialMove.CHASE_STOMP, SpecialMove.HAMMER, SpecialMove.SHOULDER_SHOVE)), given);
+        // Every other one has a row of its own, or it could never be begun. The second and third leap follow a leap.
+        for (SpecialMove move : EnumSet.complementOf(EnumSet.copyOf(given))) {
+            assertTrue(Arrays.stream(FightingStyle.values()).anyMatch(style -> FollowUps.gives(style, move)) || move == SpecialMove.CHASE_STOMP
+                || move == SpecialMove.CHASE_UP || move == SpecialMove.CHASE_DOWN, move + " can never be begun");
+        }
     }
 
     /** The author's words of Dec 25: the stomp comes only out of the crouch, with the jump key. */
@@ -226,6 +231,7 @@ class SpecialRulesTest {
         assertWorth(braced, secondsOfAHit(SpecialPhases.DROPKICK_CHASE), SpecialHit.DROPKICK_CHASE);
         assertWorth(braced, secondsOfAHit(SpecialPhases.HAMMER), SpecialHit.HAMMER);
         assertWorth(braced, secondsOfAHit(SpecialPhases.ELBOW_DROP), SpecialHit.ELBOW_DROP);
+        assertWorth(braced, secondsOfAHit(SpecialPhases.SHOULDER_SHOVE), SpecialHit.SHOULDER_SHOVE);
         double folding = 1.0 / 0.46;
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_START), SpecialHit.CHASE_START);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_RUN), SpecialHit.CHASE_START);
@@ -280,6 +286,15 @@ double share = damage / (punchesPerSecond * seconds);
         // Knocked down he would be out of reach of the next punch, and the energy goes with the blow that counts.
         assertTrue(SpecialHit.CHASE_STORM_HEEL.bounces() && !SpecialHit.CHASE_STORM_HEEL.knocksDown() && SpecialHit.CHASE_STORM_HEEL.carriesFocus());
         assertTrue(SpecialHit.CHASE_STORM_KICK.leadsOn() && !SpecialHit.CHASE_STORM_KICK.carriesFocus());
+    }
+
+    /** The shoulder sends its target away on his feet, and exactly as far as the config says, or no wall would be in reach by plan. */
+    @Test
+    void theShoulderShovesAndDoesNotThrow() {
+        SpecialHit shove = SpecialHit.SHOULDER_SHOVE;
+        assertTrue(shove.staggers() && !shove.knocksDown() && shove.stopsWhereThePushEnds() && shove.stunsAtAWall());
+        assertFalse(shove.breaksBlockByDefault());
+        assertTrue(shove.defaultPush() >= 4.0 && shove.defaultPush() <= 5.0);
     }
 
     /** The author's rule of Dec 24: whoever fails stands open longer than whoever hits. */

@@ -32,6 +32,8 @@ public final class FollowUps {
     static final List<Row> TABLE = List.of(
         // Both hands from above, on whom the last hit has driven back.
         new Row(FightingStyle.BRACED, Opening.LAST, Held.NONE, SpecialMove.HAMMER),
+        // Between two hits of the series: the shoulder, which sends one enemy away.
+        new Row(FightingStyle.BRACED, Opening.COMBO, Held.NONE, SpecialMove.SHOULDER_SHOVE),
         // The chase: after the enemy, round him, off him, low round himself.
         new Row(FightingStyle.FOLDING, Opening.COMBO, Held.NONE, SpecialMove.CHASE_FORWARD),
         new Row(FightingStyle.FOLDING, Opening.COMBO, Held.LEFT, SpecialMove.CHASE_ROUND),
