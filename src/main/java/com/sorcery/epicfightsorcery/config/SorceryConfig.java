@@ -283,6 +283,7 @@ public final class SorceryConfig {
     // What follows a hit of Todo's series (special/FollowUps).
     public static final ModConfigSpec.DoubleValue SPECIAL_FOLLOW_UP_CATCH_UP;
     public static final ModConfigSpec.DoubleValue SPECIAL_SHOVE_WALL_SECONDS;
+    public static final ModConfigSpec.DoubleValue SPECIAL_SWEEP_REACH;
     public static final ModConfigSpec.DoubleValue SPECIAL_SHOVE_WALL_WITHIN_SECONDS;
     // A charged blow of Todo on the floor (special/SpecialCharge, special/GroundWave).
     public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_SPLASH_BLOCKS;
@@ -846,6 +847,10 @@ public final class SorceryConfig {
             .comment("Seconds an enemy is stunned when the Powerhouse's shoulder shove sends him into a wall. Once for each shove.",
                 "The limit hold.mostInARowSeconds still counts, so late in a long series it is shorter.")
             .defineInRange("shoveWallSeconds", 2.0, 0.1, 10.0));
+        SPECIAL_SWEEP_REACH = track(builder
+            .comment("Blocks from the middle of the Powerhouse to the edge of a body that his side sweep still reaches.",
+                "Everybody there is hit, from straight ahead round one side to a little behind him.")
+            .defineInRange("sweepReachBlocks", 2.1, 0.5, 8.0));
         SPECIAL_SHOVE_WALL_WITHIN_SECONDS = track(builder
             .comment("For so many seconds after the shove a wall counts. 0 = never.")
             .defineInRange("shoveWallWithinSeconds", 0.6, 0.0, 5.0));

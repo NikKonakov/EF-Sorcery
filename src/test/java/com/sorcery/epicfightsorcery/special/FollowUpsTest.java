@@ -76,6 +76,9 @@ class FollowUpsTest {
         }
         assertTrue(FollowUps.gives(FightingStyle.BRACED, SpecialMove.SHOULDER_SHOVE));
         assertTrue(FollowUps.TABLE.stream().noneMatch(row -> row.move() == SpecialMove.GROUND_BLOW));
+        for (Held side : new Held[] {Held.LEFT, Held.RIGHT}) {
+            assertEquals(Optional.of(SpecialMove.SIDE_SWEEP), FollowUps.of(FightingStyle.BRACED, Opening.COMBO, side));
+        }
     }
 
     /** One hit opens one follow-up, for as long as its clip plays, and a blow taken closes it. */

@@ -194,6 +194,8 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
             case CRASH_RAM -> HitKind.SPRINT;
             // The next leap follows at once. The last one of a chase counts as a full special (HitStop asks).
             case CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_LOW -> HitKind.SPRINT;
+            // It meets several, one after the other, and must not stop at each of them.
+            case SIDE_SWEEP -> HitKind.SPRINT;
             default -> hit.isHeavy() ? HitKind.HEAVY : HitKind.SPECIAL;
         };
     }

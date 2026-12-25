@@ -52,7 +52,7 @@ class SpecialRulesTest {
         // What needs a hit first is not among them (FollowUps).
         assertEquals(EnumSet.complementOf(EnumSet.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN,
             SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF, SpecialMove.CHASE_LOW, SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STORM,
-            SpecialMove.CHASE_STOMP, SpecialMove.HAMMER, SpecialMove.SHOULDER_SHOVE)), given);
+            SpecialMove.CHASE_STOMP, SpecialMove.HAMMER, SpecialMove.SHOULDER_SHOVE, SpecialMove.SIDE_SWEEP)), given);
         // Every other one has a row of its own, or it could never be begun. The second and third leap follow a leap.
         for (SpecialMove move : EnumSet.complementOf(EnumSet.copyOf(given))) {
             assertTrue(Arrays.stream(FightingStyle.values()).anyMatch(style -> FollowUps.gives(style, move)) || move == SpecialMove.CHASE_STOMP
@@ -232,6 +232,8 @@ class SpecialRulesTest {
         assertWorth(braced, secondsOfAHit(SpecialPhases.HAMMER), SpecialHit.HAMMER);
         assertWorth(braced, secondsOfAHit(SpecialPhases.ELBOW_DROP), SpecialHit.ELBOW_DROP);
         assertWorth(braced, secondsOfAHit(SpecialPhases.SHOULDER_SHOVE), SpecialHit.SHOULDER_SHOVE);
+        // Against one enemy. It is his move for a crowd: each of them gets as much.
+        assertWorth(braced, secondsOfAHit(SpecialPhases.SIDE_SWEEP), SpecialHit.SIDE_SWEEP);
         double folding = 1.0 / 0.46;
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_START), SpecialHit.CHASE_START);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_RUN), SpecialHit.CHASE_START);
@@ -286,6 +288,30 @@ double share = damage / (punchesPerSecond * seconds);
         // Knocked down he would be out of reach of the next punch, and the energy goes with the blow that counts.
         assertTrue(SpecialHit.CHASE_STORM_HEEL.bounces() && !SpecialHit.CHASE_STORM_HEEL.knocksDown() && SpecialHit.CHASE_STORM_HEEL.carriesFocus());
         assertTrue(SpecialHit.CHASE_STORM_KICK.leadsOn() && !SpecialHit.CHASE_STORM_KICK.carriesFocus());
+    }
+
+    /** From straight ahead round one side to a little behind him; the other side and his back are left out. */
+    @Test
+    void theSweepPassesEverybodyAtOneSide() {
+        // Blocks ahead and to the side, and whether the arm passes there at all.
+        assertTrue(SpecialRules.hasSweptOver(1.5, 0.0, 0.0), "straight ahead at once");
+        assertTrue(SpecialRules.hasSweptOver(1.5, 1.5, 0.0));
+        assertFalse(SpecialRules.hasSweptOver(0.0, 1.5, 0.0), "beside him it comes later");
+        assertTrue(SpecialRules.hasSweptOver(0.0, 1.5, 0.5));
+        assertFalse(SpecialRules.hasSweptOver(-0.9, 1.5, 0.5));
+        assertTrue(SpecialRules.hasSweptOver(-0.9, 1.5, 1.0));
+        assertFalse(SpecialRules.hasSweptOver(-1.5, 0.0, 1.0), "right behind him");
+        assertFalse(SpecialRules.hasSweptOver(0.0, -1.5, 1.0), "at the other side");
+        assertFalse(SpecialRules.hasSweptOver(1.0, -1.0, 1.0));
+        // Whoever it has passed stays passed.
+        for (double angle = 0.0; angle < 180.0; angle += 5.0) {
+            boolean before = false;
+            for (double share = 0.0; share <= 1.0; share += 0.1) {
+                boolean now = SpecialRules.hasSweptOver(Math.cos(Math.toRadians(angle)), Math.sin(Math.toRadians(angle)), share);
+                assertTrue(now || !before, angle + " degrees");
+                before = now;
+            }
+        }
     }
 
     /** The shoulder sends its target away on his feet, and exactly as far as the config says, or no wall would be in reach by plan. */

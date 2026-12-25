@@ -18,7 +18,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The blows of the specials that do not simply hit whomever a limb touches: the kick that only goes to the enemy
- * the slide has touched, the storm of kicks, the long rush, Todo's two blows against the floor, and Mahito's one. Each {@code strike...} method is a
+ * the slide has touched, the storm of kicks, the long rush, Todo's sweep through a crowd and his two blows against the floor, and Mahito's one. Each {@code strike...} method is a
  * {@link SpecialAnimation.Aim}, asked on the server in every tick of the hit window.
  */
 public final class SpecialAims {
@@ -104,6 +104,30 @@ public final class SpecialAims {
         LivingEntity target = castOf(patch).target;
         if (target != null && target.level() == patch.getOriginal().level() && target.distanceTo(patch.getOriginal()) <= KICK_REACH) {
             SpecialMoves.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, target));
+        }
+    }
+
+    /**
+     * Todo's arm: everybody on its way, one after the other, however many they are. His own hit box is not asked, because it takes
+     * whoever it meets between two ticks: in a crowd some would be left standing. A wall still protects whoever is behind it.
+     */
+    public static void sweepTheSide(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+        ServerPlayer player = patch.getOriginal();
+        SpecialCast cast = castOf(patch);
+        Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
+        Vec3 aside = new Vec3(-ahead.z, 0.0, ahead.x).scale(cast.toTheLeft ? -1.0 : 1.0);
+        float now = patch.getAnimator().getPlayerFor(null).getElapsedTime();
+        // In its last tick the window is asked for the whole way, or the ones behind him would depend on how the ticks fall.
+        double share = now >= phase.contact - ONE_TICK ? 1.0 : (now - phase.preDelay) / (phase.contact - phase.preDelay);
+        for (LivingEntity other : FloorWave.touched(player, player.position(), SorceryConfig.SPECIAL_SWEEP_REACH.get())) {
+            Vec3 to = other.position().subtract(player.position());
+            if (SpecialRules.hasSweptOver(to.dot(ahead), to.dot(aside), share)) {
+                // Only the first one gives cursed energy, or a crowd would pay for the next blow.
+                boolean first = cast.target == null || cast.target == other;
+                cast.target = first ? other : cast.target;
+                SpecialMoves.during(patch, clip.hitOf(phase), SorceryConfig.specialDamage(clip.hitOf(phase)), null, first,
+                    () -> hit(patch, clip, phase, other));
+            }
         }
     }
 

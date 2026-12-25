@@ -299,6 +299,7 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.GROUND_WAVE, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER, SorcerySpecials.ELBOW_DROP,
             SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
             SorcerySpecials.SHOULDER_SHOVE,
+            SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.SIDE_SWEEP_LEFT,
             SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_RUSH));
         clips.addAll(lifting);
         for (AnimationAccessor<SpecialAnimation> accessor : clips) {
@@ -1319,6 +1320,61 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
+    /** Seven around him: the six on the way of the arm are hit once each and go away from him, whichever side it is. The one behind him is not. */
+    @GameTest(template = "empty")
+    public static void theSweepHitsEverybodyAtItsSide(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_sweep", FightingStyle.BRACED);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        List<String> wrong = new ArrayList<>();
+        // Degrees from straight ahead to the side of the blow, and blocks away.
+        double[][] places = {{0, 1.3}, {30, 1.9}, {50, 1.3}, {75, 2.2}, {95, 1.4}, {118, 1.8}, {180, 1.3}, {-80, 1.4}, {60, 3.4}};
+        for (boolean left : new boolean[] {false, true}) {
+            List<Mob> crowd = new ArrayList<>();
+            for (double[] place : places) {
+                // He looks along +z, so his left is +x.
+                double angle = Math.toRadians(place[0]);
+                Mob zombie = put(helper, EntityType.ZOMBIE, Math.cos(angle) * place[1]);
+                zombie.setPos(FIELD.x + Math.sin(angle) * place[1] * (left ? 1.0 : -1.0), FIELD.y, zombie.getZ());
+                crowd.add(zombie);
+            }
+            patch.preTick();
+            SpecialMoves.start(patch, SpecialMove.SIDE_SWEEP, left);
+            boolean side = plays(patch, left ? SorcerySpecials.SIDE_SWEEP_LEFT : SorcerySpecials.SIDE_SWEEP_RIGHT);
+            for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE; tick++) {
+                patch.preTick();
+                SpecialMoves.tick(patch);
+            }
+            float once = crowd.getFirst().getMaxHealth() - crowd.getFirst().getHealth();
+            for (int index = 0; index < places.length; index++) {
+                Mob zombie = crowd.get(index);
+                boolean inTheWay = index < 6;
+                float lost = zombie.getMaxHealth() - zombie.getHealth();
+                double away = zombie.getDeltaMovement().dot(zombie.position().subtract(player.position()).normalize());
+                if (inTheWay ? !(lost > 0.0F) || Math.abs(lost - once) > 0.01F || !(away > 0.2) : lost > 0.0F) {
+                    wrong.add((left ? "left, " : "right, ") + places[index][0] + " degrees: lost " + lost + ", goes away with " + away);
+                }
+                zombie.discard();
+            }
+            if (!side) {
+                wrong.add("the wrong clip for " + (left ? "left" : "right"));
+            }
+            // Nobody there: each side has its own ending.
+            boolean[] round = {false};
+            SpecialMoves.start(patch, SpecialMove.SIDE_SWEEP, left);
+            for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE; tick++) {
+                patch.preTick();
+                SpecialMoves.tick(patch);
+                round[0] |= plays(patch, left ? SorcerySpecials.SIDE_SWEEP_LEFT_MISS : SorcerySpecials.SIDE_SWEEP_RIGHT_MISS);
+            }
+            if (!round[0]) {
+                wrong.add("no ending of its own for a miss to the " + (left ? "left" : "right"));
+            }
+        }
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
     /** Thrown again as soon as he is up, he would never get to strike: the second throw in a row only makes him stagger. */
     @GameTest(template = "empty")
     public static void aSecondThrowInARowOnlyStaggers(GameTestHelper helper) {
@@ -1484,7 +1540,8 @@ public final class SpecialMoveGameTests {
         // Only an ending in which he loses his balance has no pose: it moves all the time.
         boolean staggersOn = expected == BlowOutcome.MISSED && (move == SpecialMove.GUARD_CRASH || move == SpecialMove.DROPKICK
             || move == SpecialMove.SLIDE || move == SpecialMove.HAMMER || move == SpecialMove.CHASE_HEADBUTT || move == SpecialMove.CHASE_STOMP
-            || move == SpecialMove.SHOULDER_SHOVE);
+            || move == SpecialMove.SHOULDER_SHOVE
+            || move == SpecialMove.SIDE_SWEEP);
         if (staggersOn ? stood[0] > 0 : stood[0] * TICK < SHORTEST_POSE - 0.001F) {
             faults.add("stood for " + stood[0] * TICK + " s");
         }
@@ -1584,6 +1641,7 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.SLIDE, SorcerySpecials.GROUND_BLOW, SorcerySpecials.DROPKICK, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER,
             SorcerySpecials.ELBOW_DROP, SorcerySpecials.CHASE_FORWARD,
             SorcerySpecials.SHOULDER_SHOVE,
+            SorcerySpecials.SIDE_SWEEP_RIGHT,
             SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP);
         AnimationAccessor<ComboAttackAnimation> punch = SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(0);
         float punched = punch.get().getEpicFightDamageSource(striker, blocker, punch.get().phases[0]).calculateImpact();

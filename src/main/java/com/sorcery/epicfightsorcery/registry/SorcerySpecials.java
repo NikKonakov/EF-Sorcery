@@ -89,6 +89,11 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> SHOULDER_SHOVE;
     /** Nobody was there: the shoulder pulls him on over the front foot, two heavy steps catch him. */
     public static AnimationAccessor<MissAnimation> SHOULDER_SHOVE_MISS;
+    /** Todo's arm to one side after a combo hit, with its two endings when nobody was there: it drags him once round himself. */
+    public static AnimationAccessor<SpecialAnimation> SIDE_SWEEP_RIGHT;
+    public static AnimationAccessor<SpecialAnimation> SIDE_SWEEP_LEFT;
+    public static AnimationAccessor<MissAnimation> SIDE_SWEEP_RIGHT_MISS;
+    public static AnimationAccessor<MissAnimation> SIDE_SWEEP_LEFT_MISS;
     /**
      * Mahito's chase: the slow leap from standing, and the three that follow a hit that landed.
      */
@@ -215,6 +220,8 @@ public final class SorcerySpecials {
     private static final float ELBOW_DROP_ENDS = 0.800F;
     /** In {@link #SHOULDER_SHOVE}: the shoulder has gone through; with nobody hit, {@link #SHOULDER_SHOVE_MISS} goes on from here. */
     private static final float SHOVE_THROUGH = 0.460F;
+    /** In {@link #SIDE_SWEEP_RIGHT} and {@link #SIDE_SWEEP_LEFT}: the arm is behind him; with nobody hit, the ending goes on from here. */
+    private static final float SWEPT = 0.580F;
     /** In {@link #ELBOW_DROP}: what is left out when the key is pressed in the air, the crouch before a jump. */
     private static final float ELBOW_SKIPS = 0.12F;
 
@@ -259,7 +266,7 @@ public final class SorcerySpecials {
      */
     private static final Collider SWEEPING_LEG = new MultiOBBCollider(5, 0.35D, 0.75D, 0.35D, 0.0D, 0.5D, 0.0D);
 
-    /** The clip a move begins with. Round an enemy it is the one for the right side. */
+    /** The clip a move begins with. Of two for two sides it is the one for the right side. */
     public static AnimationAccessor<? extends StaticAnimation> of(SpecialMove move) {
         return switch (move) {
             case RETURN_BLOW -> RETURN_BLOW;
@@ -271,6 +278,7 @@ public final class SorcerySpecials {
             case ELBOW_DROP -> ELBOW_DROP;
             case HAMMER -> HAMMER;
             case SHOULDER_SHOVE -> SHOULDER_SHOVE;
+            case SIDE_SWEEP -> SIDE_SWEEP_RIGHT;
             case CHASE_START -> CHASE_START;
             case CHASE_FORWARD -> CHASE_FORWARD;
             case CHASE_UP -> CHASE_UP;
@@ -282,6 +290,15 @@ public final class SorcerySpecials {
             case CHASE_HEADBUTT -> CHASE_HEADBUTT;
             case CHASE_STOMP -> CHASE_STOMP;
         };
+    }
+
+    /** The clip for the left side; empty for a move that has only one. */
+    public static Optional<AnimationAccessor<SpecialAnimation>> leftOf(SpecialMove move) {
+        return Optional.ofNullable(switch (move) {
+            case CHASE_ROUND -> CHASE_ROUND_LEFT;
+            case SIDE_SWEEP -> SIDE_SWEEP_LEFT;
+            default -> null;
+        });
     }
 
     /**
@@ -306,6 +323,11 @@ public final class SorcerySpecials {
         return new Miss(CHASE_STORM_MISS, STORM_MISSED + STORM_HOP_TAKES);
     }
 
+    /** The end of {@link #SIDE_SWEEP_LEFT} when it met nobody. */
+    public static Miss missOfTheLeftSweep() {
+        return new Miss(SIDE_SWEEP_LEFT_MISS, SWEPT);
+    }
+
     /**
      * Empty for a move without a clip of its own for a miss: he stands in the pose of the blow then.
      *
@@ -320,6 +342,7 @@ public final class SorcerySpecials {
             case ELBOW_DROP -> new Miss(ELBOW_DROP_MISS, ELBOW_DROP_ENDS);
             case HAMMER -> new Miss(HAMMER_MISS, HAMMER_STRUCK);
             case SHOULDER_SHOVE -> new Miss(SHOULDER_SHOVE_MISS, SHOVE_THROUGH);
+            case SIDE_SWEEP -> new Miss(SIDE_SWEEP_RIGHT_MISS, SWEPT);
             case CHASE_FORWARD -> new Miss(CHASE_FORWARD_MISS, FORWARD_KICKED);
             case CHASE_HEADBUTT -> new Miss(CHASE_HEADBUTT_MISS, HEADBUTT_SWUNG);
             case CHASE_STOMP -> new Miss(CHASE_STOMP_MISS, STOMP_LANDED);
@@ -546,6 +569,10 @@ public final class SorcerySpecials {
         SHOULDER_SHOVE_MISS = builder.nextAccessor("biped/skill/planted_b_shove_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.SHOULDER_SHOVE, 0.880F, 0.900F).movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
+        SIDE_SWEEP_RIGHT = builder.nextAccessor("biped/skill/planted_b_clear_r", clip -> sweepsOneSide(clip, body().toolR));
+        SIDE_SWEEP_LEFT = builder.nextAccessor("biped/skill/planted_b_clear_l", clip -> sweepsOneSide(clip, body().toolL));
+        SIDE_SWEEP_RIGHT_MISS = builder.nextAccessor("biped/skill/planted_b_clear_r_miss", clip -> dragsHimRound(clip));
+        SIDE_SWEEP_LEFT_MISS = builder.nextAccessor("biped/skill/planted_b_clear_l_miss", clip -> dragsHimRound(clip));
     }
 
     /**
@@ -792,6 +819,26 @@ public final class SorcerySpecials {
         // Gone before one sees it: the sound comes as he leaves, not when the heel lands.
         round.addEvents(AnimationEvent.InTimeEvent.create(timing.loads(), Animations.ReusableSources.PLAY_SOUND, AnimationEvent.Side.SERVER)
             .params(SorcerySounds.DASH_SWIFT.get()));
+        return round;
+    }
+
+    /**
+     * Winds up to the other side, steps out from 0.16 s on, and the arm goes from in front of him to behind him in a sixth of a
+     * second. Whoever stands there is hit as it passes ({@link SpecialAims#sweepTheSide}). He goes half a block to that side, as drawn.
+     */
+    private static SpecialAnimation sweepsOneSide(AnimationAccessor<SpecialAnimation> clip, Joint hand) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.SIDE_SWEEP, 0.150F, 0.400F, SWEPT, 0.620F, 1.070F);
+        return new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.SIDE_SWEEP), SpecialAims::sweepTheSide,
+            strike(timing, 0.0F, timing.loads(), 0.420F, fist(hand)))
+            .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
+            .addProperty(ActionAnimationProperty.COORD_SET_TICK, null)
+            .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+    }
+
+    /** The arm has met nobody and pulls him once round himself, over the other foot. */
+    private static MissAnimation dragsHimRound(AnimationAccessor<MissAnimation> clip) {
+        MissAnimation round = new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.SIDE_SWEEP, 0.930F, 0.950F).movingOn());
+        round.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         return round;
     }
 

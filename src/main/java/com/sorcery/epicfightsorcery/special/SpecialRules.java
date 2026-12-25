@@ -114,6 +114,24 @@ public final class SpecialRules {
         return hasSpecials(style) && !ChaseRules.chases(style) && step.isAtLeast(from);
     }
 
+    /** Degrees from straight ahead, towards the side he strikes to: where the sweep has come when its window opens and when it closes. */
+    private static final double SWEEP_BEGINS = 60.0;
+    private static final double SWEEP_ENDS = 130.0;
+    /** So far on the other side he still stands in it: the step to the side leaves an enemy who was straight ahead there. */
+    private static final double SWEEP_BEFORE = -35.0;
+
+    /**
+     * Has the arm that sweeps round to one side passed this place?
+     *
+     * @param ahead blocks in front of him, negative behind him
+     * @param aside blocks to the side he strikes to, negative on the other
+     * @param share how much of the hit window is over, 0 to 1
+     */
+    public static boolean hasSweptOver(double ahead, double aside, double share) {
+        double angle = Math.toDegrees(Math.atan2(aside, ahead));
+        return angle >= SWEEP_BEFORE && angle <= SWEEP_BEGINS + (SWEEP_ENDS - SWEEP_BEGINS) * Math.min(1.0, Math.max(0.0, share));
+    }
+
     /** How far a wave has come after so many of its ticks: it is at its edge in the last one. */
     public static double frontOfWave(double reach, int ticks, int lasts) {
         return reach * Math.min(1.0, (ticks + 1.0) / Math.max(1, lasts));

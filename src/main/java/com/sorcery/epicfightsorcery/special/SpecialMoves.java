@@ -295,7 +295,7 @@ public final class SpecialMoves {
         start(patch, move, false);
     }
 
-    /** @param toTheLeft only for the way round an enemy: on which side of him */
+    /** @param toTheLeft only for a move with a clip for each side: the way round an enemy, and the sweep */
     public static void start(ServerPlayerPatch patch, SpecialMove move, boolean toTheLeft) {
         ServerPlayer player = patch.getOriginal();
         SpecialCast cast = new SpecialCast(move, SpecialCast.Part.MOVE, player.getY());
@@ -313,9 +313,7 @@ public final class SpecialMoves {
         if (!move.isLeap()) {
             Chasing.followUpBegins(player);
         }
-        if (move == SpecialMove.CHASE_ROUND) {
-            cast.toTheLeft = toTheLeft;
-        }
+        cast.toTheLeft = toTheLeft && SorcerySpecials.leftOf(move).isPresent();
         player.setData(SorceryAttachments.SPECIAL_CAST, cast);
         // Before the clip: the clock of both sides begins with "nobody hit yet".
         tellOutcome(player, BlowOutcome.MISSED);
@@ -486,7 +484,9 @@ public final class SpecialMoves {
     private static Optional<SorcerySpecials.Miss> missOf(SpecialCast cast) {
         return cast.ran ? Optional.of(SorcerySpecials.missOfTheChase())
             : cast.flipsFar ? Optional.of(SorcerySpecials.missOfTheRush()).filter(miss -> cast.part != SpecialCast.Part.MOVE)
-            : cast.hopsUp ? Optional.of(SorcerySpecials.missOfTheHop()) : SorcerySpecials.missOf(cast.move, cast.outOfARun);
+            : cast.hopsUp ? Optional.of(SorcerySpecials.missOfTheHop())
+            : cast.toTheLeft && cast.move == SpecialMove.SIDE_SWEEP ? Optional.of(SorcerySpecials.missOfTheLeftSweep())
+            : SorcerySpecials.missOf(cast.move, cast.outOfARun);
     }
 
     private static AnimationAccessor<? extends StaticAnimation> clipOf(SpecialCast cast) {
@@ -496,7 +496,8 @@ public final class SpecialMoves {
             case RUSH -> SorcerySpecials.CHASE_RUSH;
             case RUN -> SorcerySpecials.DROPKICK_CHASE;
             case MISSED -> missOf(cast).orElseThrow().clip();
-            default -> cast.flipsFar ? SorcerySpecials.CHASE_OFF_FAR : cast.outOfARun ? SorcerySpecials.CHASE_RUN : cast.toTheLeft ? SorcerySpecials.CHASE_ROUND_LEFT
+            default -> cast.flipsFar ? SorcerySpecials.CHASE_OFF_FAR : cast.outOfARun ? SorcerySpecials.CHASE_RUN
+                : cast.toTheLeft ? SorcerySpecials.leftOf(cast.move).orElseThrow()
                 : cast.hopsUp ? SorcerySpecials.CHASE_STORM_HOP : SorcerySpecials.of(cast.move);
         };
     }
