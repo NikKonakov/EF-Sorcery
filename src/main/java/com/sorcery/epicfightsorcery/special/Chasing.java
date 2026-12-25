@@ -10,10 +10,13 @@ import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -71,7 +74,7 @@ public final class Chasing {
         return choice(patch).map(choice -> {
             SpecialMove wanted = choice.with(held);
             boolean blocked = wanted == SpecialMove.CHASE_ROUND
-                && !SpecialPaths.mayGoRound(patch.getOriginal(), held == ChaseRules.Held.LEFT);
+                && !SpecialPaths.mayGoRound(patch.getOriginal(), patch.getOriginal().getYRot(), held == ChaseRules.Held.LEFT);
             return blocked ? choice.fits() : wanted;
         });
     }
@@ -132,6 +135,7 @@ public final class Chasing {
             return;
         }
         ChaseState chase = of(player);
+        chase.strikerId = OptionalInt.empty();
         chase.hitLanded(opening, DivergentFist.sentEnergyNow(player), SorceryPlayers.get(player).getFocus(), now(player),
             SorceryConfig.chaseLimits());
         chase.openInClip = clip.toString();
@@ -140,13 +144,24 @@ public final class Chasing {
 
     /**
      * Server. This player, who has the style of the chase, has just dodged a blow with this clip: until it is over,
-     * the special key leaps back at the enemy.
+     * the special key leaps back at whoever struck.
      */
-    public static void dodged(ServerPlayer player, ResourceLocation clip) {
+    public static void dodged(ServerPlayer player, ResourceLocation clip, LivingEntity striker) {
         ChaseState chase = of(player);
+        chase.strikerId = OptionalInt.of(striker.getId());
         chase.enemyMissed(now(player), SorceryConfig.chaseLimits());
         chase.openInClip = clip.toString();
         tellClient(player, chase);
+    }
+
+    /**
+     * Server. Whose blow this leap answers, when it follows a dodge: the dodge has taken him aside or away, so the leap has to turn to
+     * the enemy first. Asked before {@link #leapBegins}, which forgets it.
+     */
+    static Optional<Entity> strikerOf(ServerPlayer player) {
+        ChaseState chase = of(player);
+        return chase.next() == null || chase.strikerId.isEmpty() ? Optional.empty()
+            : Optional.ofNullable(player.level().getEntity(chase.strikerId.getAsInt())).filter(Entity::isAlive);
     }
 
     /** Which kind of ordinary hit this clip is, by its place in the list of the bare hands; null when it is none. */
@@ -172,6 +187,7 @@ public final class Chasing {
     static boolean leapBegins(ServerPlayer player, SpecialMove leap) {
         ChaseRules.Limits limits = SorceryConfig.chaseLimits();
         ChaseState chase = of(player);
+        chase.strikerId = OptionalInt.empty();
         int number = chase.leapBegins(leap, SorceryPlayers.get(player).getFocus(), now(player), limits);
         tellClient(player, chase);
         FightLog.note(player, number == 0 ? "This leap belongs to no chase: the last one ended a moment ago."

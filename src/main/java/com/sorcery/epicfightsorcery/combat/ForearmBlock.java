@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.combat;
 
+import java.lang.ref.WeakReference;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -26,8 +27,7 @@ public final class ForearmBlock {
     private ForearmBlock() {}
 
     /** The blow that was stopped last. Compared by identity, so that {@link #stopped} answers for this one blow only. */
-    @Nullable
-    private static TakeDamageEvent.Income last;
+    private static WeakReference<TakeDamageEvent.Income> last = new WeakReference<>(null);
 
     /**
      * Stops this blow if it comes from the front and Epic Fight's guard could stop it too.
@@ -41,7 +41,7 @@ public final class ForearmBlock {
             return null;
         }
         ServerPlayer player = patch.getOriginal();
-        last = event;
+        last = new WeakReference<>(event);
         event.cancel();
         event.setResult(AttackResult.ResultType.BLOCKED);
         patch.playSound(EpicFightSounds.CLASH.get(), -0.05F, 0.1F);
@@ -58,7 +58,7 @@ public final class ForearmBlock {
 
     /** Was this blow stopped here, and so by no guard? It then earns no feat of the guard and has its own line in the fight log. */
     public static boolean stopped(TakeDamageEvent.Income event) {
-        return event == last;
+        return last.get() == event;
     }
 
     /** The same list as Epic Fight's plain guard. */

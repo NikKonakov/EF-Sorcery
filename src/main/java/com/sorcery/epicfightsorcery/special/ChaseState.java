@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.special;
 
 import java.util.Optional;
+import java.util.OptionalInt;
 import javax.annotation.Nullable;
 
 /**
@@ -26,8 +27,9 @@ public final class ChaseState {
     /** What the key gives now; null = no leap may follow. */
     @Nullable private LeapChoice next;
 
-    // For Chasing only: the clip in which the hit landed, the recoil clip of a parry that has just
+    // For Chasing only: whose blow has just been dodged, the clip in which the hit landed, the recoil clip of a parry that has just
     // been made (in any style; it belongs to no chase), and what the player's client knows of both.
+    OptionalInt strikerId = OptionalInt.empty();
     @Nullable String openInClip;
     @Nullable String parryClip;
     @Nullable LeapChoice sentNext;

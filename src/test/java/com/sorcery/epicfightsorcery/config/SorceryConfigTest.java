@@ -140,9 +140,12 @@ class SorceryConfigTest {
         keys.put("style.answerSeconds", null);
         for (String style : List.of("divergent", "itadori", "todo", "mahito")) {
             for (String key : List.of("blockCost", "guardWalk", "dashStamina", "dodgeStamina", "dashProtectedSeconds",
-                "dodgeProtectedSeconds", "answerStunSeconds", "answerPushBlocks")) {
+                "dodgeProtectedSeconds", "dodgeRestSeconds", "answerStunSeconds", "answerPushBlocks")) {
                 keys.put("style." + style + ".defense." + key, null);
             }
+        }
+        for (String key : List.of("todo.shoveBlocks", "todo.shoveRestSeconds", "todo.bargeBlocks", "mahito.giveWayBlocks")) {
+            keys.put("style." + key, null);
         }
         // The hit out of a sprint (his words of Dec 24: a dash goes several blocks and opens no series at once). First guesses.
         keys.put("style.sprint.windUpSeconds", null);

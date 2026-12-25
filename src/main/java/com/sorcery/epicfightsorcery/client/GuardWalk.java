@@ -18,7 +18,7 @@ import yesman.epicfight.skill.guard.GuardSkill;
  * one, Braced not at all.
  * <p>
  * Epic Fight's guard cuts the movement keys in half on the player's own client, and has no number for it. This
- * listener comes after the guard and changes the half into the share of the style.
+ * listener comes after the guard and puts the share of the style in place of the half.
  * <p>
  * Client only. {@code dist = Dist.CLIENT} makes NeoForge load this class only on a game client.
  */
@@ -36,12 +36,12 @@ public final class GuardWalk {
             return;
         }
         StyleDodgeSkill.styleOf(patch).ifPresent(style -> {
-            float correction = SorceryConfig.defense(style).walkCorrection();
-            // Not the event's own state: that one is from before the guard's change.
-            PlayerInputState now = InputManager.getInputState(patch.getOriginal().input);
-            InputManager.setInputState(now
-                .withForwardImpulse(now.forwardImpulse() * correction)
-                .withLeftImpulse(now.leftImpulse() * correction));
+            float walk = SorceryConfig.defense(style).guardWalk();
+            // The event still holds the keys from before the guard's change.
+            PlayerInputState keys = event.getInputState();
+            InputManager.setInputState(keys
+                .withForwardImpulse(keys.forwardImpulse() * walk)
+                .withLeftImpulse(keys.leftImpulse() * walk));
         });
     }
 }

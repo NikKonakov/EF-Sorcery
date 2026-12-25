@@ -35,9 +35,8 @@ class DefenseRulesTest {
             assertTrue(numbers.stamina(DefenseMove.DASH) <= 5.0F && numbers.stamina(DefenseMove.BACK) <= 5.0F,
                 "a full bar of 15 has to pay for three moves: " + style.id());
         }
-        assertEquals(2.0F, stepIn.walkCorrection(), "Epic Fight halves the keys, and Step-in walks on as if there were no guard");
-        assertEquals(0.0F, braced.walkCorrection(), "the rock stands");
-        assertEquals(1.0F, plain.walkCorrection());
+        assertEquals(1.0F, stepIn.guardWalk(), "Step-in walks on as if there were no guard");
+        assertEquals(0.0F, braced.guardWalk(), "the rock stands");
         assertEquals(folding.dashProtectedSeconds(), folding.protectedSeconds(DefenseMove.DASH));
         assertEquals(folding.dodgeProtectedSeconds(), folding.protectedSeconds(DefenseMove.LEFT));
         assertTrue(stepIn.answer().isNone(), "the counter of Step-in hits like any punch");
@@ -56,6 +55,16 @@ class DefenseRulesTest {
         assertFalse(state.isOpen(101));
         state.open(200, 0, "switched off in the config");
         assertFalse(state.isOpen(200));
+    }
+
+    @Test
+    void aDodgeMayHaveToWait() {
+        DefenseState state = new DefenseState();
+        assertTrue(state.mayDodge(0, 1.5F));
+        state.dodged(100);
+        assertFalse(state.mayDodge(129, 1.5F));
+        assertTrue(state.mayDodge(130, 1.5F));
+        assertTrue(state.mayDodge(101, 0.0F), "a style without a rest");
     }
 
     @Test

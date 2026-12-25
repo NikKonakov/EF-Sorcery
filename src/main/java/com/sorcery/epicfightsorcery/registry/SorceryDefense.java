@@ -68,8 +68,11 @@ public final class SorceryDefense {
     /** Every parry: the forearm is out here, and he stays in that pose like after a blow. */
     private static final float PARRY_STANDS = 0.24F;
 
-    /** Braced pushes his arms out in the recoil at this moment, and runs with the shoulder ahead between these. */
-    private static final float SHOVES = 0.53F;
+    /**
+     * Braced pushes his arms out in the recoil at this moment: before the next blow of a crowd can land (half a
+     * second after this one) and begin the recoil anew. And he runs with the shoulder ahead between these.
+     */
+    private static final float SHOVES = 0.36F;
     private static final float BARGES_FROM = 0.40F;
     private static final float BARGES_UNTIL = 0.74F;
 
@@ -110,7 +113,7 @@ public final class SorceryDefense {
             builder.nextAccessor("biped/skill/divergent_fist_b_counter", clip ->
                 SorceryStyleHits.answer(clip, 0.500F, 0.600F, 0.660F, SorceryStyleHits.LEFT_FIST)),
             new Free(0.50F, 0.36F, 0.36F), SpecialPaths.endsInFront(0.55F, 1.1F));
-        // Never a step back: the longest dash; the dodge goes forward and does not break the series.
+        // Never a step back: the longest dash; the dodge aside goes forward, and no dodge breaks the series.
         put(builder, FightingStyle.STEP_IN,
             builder.nextAccessor("biped/skill/compact_b_counter", clip ->
                 SorceryStyleHits.answer(clip, 0.460F, 0.560F, 0.620F, SorceryStyleHits.RIGHT_FIST)),

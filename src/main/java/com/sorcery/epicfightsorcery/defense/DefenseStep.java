@@ -34,12 +34,14 @@ public final class DefenseStep extends DodgeAnimation {
 
     private final FightingStyle style;
     private final DefenseMove move;
+    private final float free;
 
     /** @param free seconds in the clip from which he can punch, block, walk and dodge again; the way is done by then */
     public DefenseStep(AnimationAccessor<? extends DefenseStep> accessor, FightingStyle style, DefenseMove move, float free) {
         super(BLEND, free, accessor, WIDTH, HEIGHT, Armatures.BIPED);
         this.style = style;
         this.move = move;
+        this.free = free;
         this.addProperty(ActionAnimationProperty.AFFECT_SPEED, false);
         this.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         this.addEvents(InTimeEvent.create(0.0F, Animations.ReusableSources.PLAY_STEPPING_SOUND, AnimationEvent.Side.CLIENT));
@@ -51,6 +53,11 @@ public final class DefenseStep extends DodgeAnimation {
 
     public DefenseMove move() {
         return this.move;
+    }
+
+    /** Seconds in the clip from which he can do something else. */
+    public float free() {
+        return this.free;
     }
 
     /** Do blows still miss him at this moment of the clip? Asked on both sides. */

@@ -224,6 +224,7 @@ public final class SpecialMoves {
         SpecialCast cast = new SpecialCast(move, SpecialCast.Part.MOVE, player.getY());
         cast.waves.addAll(castOf(player).waves);
         cast.outOfARun = move == SpecialMove.CHASE_START && situation(patch) == SpecialRules.Situation.RUNNING;
+        Optional<Entity> striker = move.isLeap() ? Chasing.strikerOf(player) : Optional.empty();
         if (move.isLeap()) {
             cast.laysDown = Chasing.leapBegins(player, move);
             // He leaves the ground, or the enemy he stood on, anew: only the fall from here on counts.
@@ -237,6 +238,9 @@ public final class SpecialMoves {
         tellOutcome(player, BlowOutcome.MISSED);
         // A negative time lets a clip begin later on its own timeline: in the air he has left the floor already.
         patch.playAnimationSynchronized(clipOf(cast), move == SpecialMove.ELBOW_DROP ? -SorcerySpecials.ELBOW_SKIPS : 0.0F);
+        striker.ifPresent(enemy -> patch.setModelYRot(SpecialPaths.yawTo(player, enemy), true));
+        // Whatever opened the counter of the style: this move is the answer now.
+        player.getData(SorceryAttachments.DEFENSE_STATE).close();
         if (move != SpecialMove.SLIDE) {
             // As after Epic Fight's own sprint attack. A slide goes on as a run when it meets nobody.
             player.setSprinting(false);

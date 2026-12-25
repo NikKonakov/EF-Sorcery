@@ -58,12 +58,15 @@ public final class StyleDodgeSkill extends DodgeSkill {
         return DefenseMove.of(arguments.getInt("direction") == 1, arguments.getFloat(WAY));
     }
 
-    /** Both sides: every move has its own price. */
+    /** Both sides: every move has its own price. The server also refuses a dodge too soon after the last one. */
     @Override
     public boolean resourcePredicate(PlayerPatch<?> patch, SkillCastEvent event) {
         Optional<FightingStyle> style = styleOf(patch);
         if (style.isEmpty() || event.getArguments() == null) {
             return super.resourcePredicate(patch, event);
+        }
+        if (patch instanceof ServerPlayerPatch player && moveOf(event.getArguments()).isDodge() && !StyleDefense.mayDodge(player, style.get())) {
+            return false;
         }
         float price = SorceryConfig.defense(style.get()).stamina(moveOf(event.getArguments()));
         // As Epic Fight does it for its own price: heavy armor makes a dodge dearer.
@@ -75,7 +78,10 @@ public final class StyleDodgeSkill extends DodgeSkill {
         ServerPlayerPatch patch = container.getServerExecutor();
         styleOf(patch).ifPresent(style -> {
             DefenseMove move = moveOf(arguments);
-            this.animations[OF_THE_STYLE] = StyleDefense.clipOf(patch, style, move);
+            this.animations[OF_THE_STYLE] = StyleDefense.clipOf(patch, style, move, arguments.getFloat("yRot"));
+            if (move.isDodge()) {
+                StyleDefense.dodgeBegins(patch);
+            }
             if (move == DefenseMove.LEFT || move == DefenseMove.RIGHT) {
                 arguments.putFloat("yRot", Mth.wrapDegrees(arguments.getFloat("yRot") - arguments.getFloat(WAY)));
             }

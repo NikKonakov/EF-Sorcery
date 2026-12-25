@@ -135,7 +135,7 @@ Drawn in December 2026; the author picked the four ideas on Dec 24. The numbers 
 | Clip | What it is | Plain | Step-in | Braced | Folding |
 |---|---|---:|---:|---:|---:|
 | `guard` | The held block, a loop over the walk; mask in `biped/skill/data/` | loop | loop | loop | loop |
-| `guard_hit` | A blow is blocked. Braced shoves at 0.53 s, Folding skids back | 0.42 s | 0.50 s | 0.98 s | 0.77 s |
+| `guard_hit` | A blow is blocked. Braced shoves at 0.36 s, before the next blow of a crowd can land, Folding skids back | 0.42 s | 0.50 s | 0.81 s | 0.77 s |
 | `parry_r`, `parry_l` | A blow is parried, one arm and the other in turn | 0.66 s | 0.66 s | 0.66 s | 0.66 s |
 | `counter` | The next punch after a stopped or dodged blow; the fist is there at | 0.54 s, left | 0.50 s, right | 0.575 s, right | 0.56 s, right |
 | `burst` | The dash; how far as drawn | 1.4 blocks | 3.0 | 2.6 | 2.8 |

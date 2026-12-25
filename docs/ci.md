@@ -239,6 +239,7 @@ Block, dash and dodge of the four fighting styles have `gametest/DefenseGameTest
 - `everyStyleBlocksParriesAndAnswersItsOwnWay`: a blocked and a parried blow play the clip of the style, the next punch is its counter, and the one after that the first of the series.
 - `everyAnswerLandsOnce`: the counter hurts a zombie 1.2 blocks ahead once and holds him; where the config pushes, he slides.
 - `theDodgeKeyFollowsStyleAndDirection`: four styles, four directions: the clip, the price, how long no blow hurts him, and that he may punch before the clip is over.
+- `everyStylePaysItsOwnPriceForABlock`, `onlyStepInKeepsTheSeriesThroughADodge`, `aHeavyDodgeNeedsARest`: what the settings of each style do.
 - `withAWeaponTheKeyIsEpicFightsStep`, `thePlainStyleDashesBehindItsGuard`, `bracedMakesRoom`, `foldingGoesRoundAndComesBack`: what only one style does.
 
 They do not see how far he goes or how fast he walks behind the guard: the player's own client does both.
