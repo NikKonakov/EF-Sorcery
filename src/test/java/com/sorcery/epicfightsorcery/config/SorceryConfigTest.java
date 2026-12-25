@@ -193,6 +193,7 @@ class SorceryConfigTest {
         keys.put("special.hammerRadius", null);
         keys.put("special.hammerCatchUpBlocks", null);
         keys.put("special.stompRadius", null);
+        keys.put("special.crowdShare", null);
         keys.put("special.stompHeight", null);
         keys.put("special.topRadius", null);
         keys.put("special.cartwheelReach", null);

@@ -622,9 +622,14 @@ public final class SpecialMoves {
         }
     }
 
-    /** The multiplier of the blow that is landing; 1 when none is. */
-    static float damageOfBlow() {
-        return blow == null ? 1.0F : blow.damage();
+    /** The multiplier of the blow that is landing on him; 1 when none is. */
+    static float damageOfBlow(Entity target) {
+        return blow == null ? 1.0F : blow.damage() * shareOf(castOf(blow.player()), blow.hit(), target);
+    }
+
+    /** How much of this blow he gets: all of it, or less when it weakens in a crowd and somebody was there before him. */
+    private static float shareOf(SpecialCast cast, SpecialHit hit, Entity target) {
+        return hit.weakensInACrowd() && cast.isOneMore(target) ? SorceryConfig.crowdShare() : 1.0F;
     }
 
     /** Which blow is landing. */
@@ -715,6 +720,7 @@ public final class SpecialMoves {
             // The elbow has come: whatever it does to him takes the place of the hold.
             cast.pressed = null;
         }
+        float share = shareOf(cast, now.hit(), event.getTarget());
         boolean blockBroken = SorceryConfig.specialBreaksBlock(now.hit()) && isGuardingAgainst(event.getTarget(), now.player());
         if (blockBroken) {
             blockBroken(now.player(), event.getTarget());
@@ -727,7 +733,7 @@ public final class SpecialMoves {
                 staggers || ChaseRules.leavesHimStanding(cast.move) && cast.part != SpecialCast.Part.RUSH);
         }
         if (now.hit().isHeavy()) {
-            HeavyImpact.lands(patch, cast, event.getTarget(), now.hit(), !staggers && !falls);
+            HeavyImpact.lands(patch, cast, event.getTarget(), now.hit(), !staggers && !falls && share == 1.0F);
         }
         if (blockBroken && now.hit() == SpecialHit.DROPKICK && cast.runsAfter == null && event.getTarget().isAlive()) {
             cast.runsAfter = event.getTarget();
@@ -738,11 +744,11 @@ public final class SpecialMoves {
             // Before the blow's own stun, so that it lasts until the next one.
             if (now.hit() == SpecialHit.SLIDE_TOUCH || now.hit() == SpecialHit.ELBOW_STOMP || heRunsAfterHim) {
                 HoldStun.halfABlow(now.player(), event.getTarget(), next);
-            } else if (next > 0.0F) {
+            } else if (next > 0.0F && share == 1.0F) {
                 HoldStun.goesOn(now.player(), event.getTarget(), next);
             }
             if (staggers || falls) {
-                staysOnTheSpot(event.getTarget(), now.hit());
+                staysOnTheSpot(event.getTarget(), now.hit(), share);
                 if (now.hit().drivesBackWhoeverBlocks()) {
                     push(event.getTarget(), SorceryConfig.SPECIAL_DROPKICK_BROKEN_PUSH.get().floatValue() / STAGGER_GLIDES, now.player().position());
                 }
@@ -750,7 +756,12 @@ public final class SpecialMoves {
                     FloorWave.crack(now.player(), event.getTarget().position(), SorceryConfig.SPECIAL_HEADBUTT_BROKEN_CRACK.get());
                 }
             } else {
-                effect(cast, event.getTarget(), now.hit(), now.from() != null ? now.from() : pushesFrom(patch, event.getTarget(), now.hit()));
+                Vec3 from = now.from() != null ? now.from() : pushesFrom(patch, event.getTarget(), now.hit());
+                if (share < 1.0F) {
+                    weakEffect(event.getTarget(), now.hit(), share, from);
+                } else {
+                    effect(cast, event.getTarget(), now.hit(), from);
+                }
             }
             if (now.hit().isHeavy()) {
                 HeavyImpact.turns(patch, event.getTarget(), now.hit());
@@ -884,6 +895,11 @@ public final class SpecialMoves {
      * for the GameTests, whose stand-in players cannot be hit.
      */
     public static void staysOnTheSpot(LivingEntity target, SpecialHit hit) {
+        staysOnTheSpot(target, hit, 1.0F);
+    }
+
+    /** @param share of the time he staggers, see {@link #shareOf} */
+    private static void staysOnTheSpot(LivingEntity target, SpecialHit hit, float share) {
         target.stopUsingItem();
         if (target instanceof ServerPlayer player && EpicFightCapabilities.getServerPlayerPatch(player) instanceof ServerPlayerPatch patch
                 && patch.getHoldingSkill() instanceof GuardSkill guard) {
@@ -899,7 +915,7 @@ public final class SpecialMoves {
             if (hit.fellsWhoeverBlocks()) {
                 fallsOver(target, hit);
             } else {
-                Stuns.stagger(target, SorceryConfig.brokenBlockSeconds(hit));
+                staggersFor(target, SorceryConfig.brokenBlockSeconds(hit) * share);
             }
         }
     }
@@ -953,6 +969,24 @@ public final class SpecialMoves {
         }
         if (hit.stunsAtAWall()) {
             cast.sentAway.add(new AgainstTheWall(target, from, Math.round(SorceryConfig.SPECIAL_SHOVE_WALL_WITHIN_SECONDS.get().floatValue() * 20.0F)));
+        }
+    }
+
+    /** One more in the crowd ({@link #shareOf}): he keeps his feet, and stagger and push are as much smaller as the damage. */
+    private static void weakEffect(LivingEntity target, SpecialHit hit, float share, Vec3 from) {
+        HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
+        if (patch != null && !Stuns.isKnockedDown(target) && patch.getStunShield() <= 0.0F) {
+            staggersFor(target, share * (hit.knocksDown() ? SpecialHit.STAGGER_SECONDS : hit.stunSeconds()));
+        }
+        push(target, share * SorceryConfig.specialPush(hit), from);
+    }
+
+    /** The clip of the stagger cannot be shorter than it is drawn; a shorter one is Epic Fight's flinch. */
+    private static void staggersFor(LivingEntity target, float seconds) {
+        if (seconds < SpecialHit.STAGGER_SECONDS) {
+            Stuns.apply(target, seconds);
+        } else {
+            Stuns.stagger(target, seconds);
         }
     }
 

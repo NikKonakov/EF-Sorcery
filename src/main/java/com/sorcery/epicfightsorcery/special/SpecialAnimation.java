@@ -288,7 +288,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     @Override
     public EpicFightDamageSource getEpicFightDamageSource(LivingEntityPatch<?> patch, Entity target, Phase phase) {
         EpicFightDamageSource source = super.getEpicFightDamageSource(patch, target, phase)
-            .attachDamageModifier(ValueModifier.multiplier(SpecialMoves.damageOfBlow()));
+            .attachDamageModifier(ValueModifier.multiplier(SpecialMoves.damageOfBlow(target)));
         // The splash of a blow on the ground is a blow of its own, in the same phase.
         SpecialHit hit = SpecialMoves.hitOfBlow().orElse(hitOf(phase));
         // The setting is a multiple of an ordinary punch, and that one has this impact.

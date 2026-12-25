@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
@@ -55,6 +56,8 @@ public final class SpecialCast {
     final List<LivingEntity> carried = new ArrayList<>();
     /** Whom a heavy blow has met: they fly when its impact is over ({@link HeavyImpact}). */
     final List<HeavyImpact.Struck> struck = new ArrayList<>();
+    /** Whom the blows of this move that weaken in a crowd have reached, in that order ({@link SpecialHit#weakensInACrowd}). */
+    private final List<Entity> crowd = new ArrayList<>();
     /** The sound of that impact has been played. */
     boolean weightHeard;
     /** The blow against the floor has happened. */
@@ -138,6 +141,14 @@ public final class SpecialCast {
         touched = false;
         blockers.clear();
         hitsBefore = hits;
+    }
+
+    /** Has this move reached somebody else before him? */
+    boolean isOneMore(Entity target) {
+        if (!crowd.contains(target)) {
+            crowd.add(target);
+        }
+        return crowd.get(0) != target;
     }
 
     /**

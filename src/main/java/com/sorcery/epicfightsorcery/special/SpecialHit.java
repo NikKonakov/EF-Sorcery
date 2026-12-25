@@ -271,6 +271,14 @@ public enum SpecialHit {
         return this == SHOULDER_SHOVE;
     }
 
+    /**
+     * Only the first enemy of the move gets it in full: the others get a share ({@code special.crowdShare}) and are not thrown.
+     * Mahito's round blows reach everybody near him, but a crowd is Todo's work (the author, Dec 25).
+     */
+    public boolean weakensInACrowd() {
+        return this == CHASE_STOMP || this == CHASE_STOMP_SPLASH || this == CHASE_TOP_KICK || this == CHASE_TOP;
+    }
+
     /** The push goes to the left of the player, and not away from him. */
     public boolean throwsToTheLeft() {
         return this == RETURN_HOOK;

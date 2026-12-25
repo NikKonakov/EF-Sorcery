@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
+import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
@@ -984,17 +985,18 @@ public final class ChaseGameTests {
 
     /**
      * The spinning top meets everybody round him, in front, behind and at his side: five quick kicks, which leave them where they
-     * are, and one that throws each of them away from him. Whoever stands further off feels nothing, and no leap follows.
+     * are, and one that drives each of them away from him. Only the nearest gets all of it and is thrown (the author, Dec 25: a crowd
+     * is Todo's work). Whoever stands further off feels nothing, and no leap follows.
      */
     @GameTest(template = "empty")
-    public static void theSpinningTopThrowsEverybodyRoundHim(GameTestHelper helper) {
+    public static void theSpinningTopMeetsEverybodyAndThrowsTheNearest(GameTestHelper helper) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_top");
         Vec3 middle = patch.getOriginal().position();
         List<Vec3> ways = List.of(new Vec3(0.0, 0.0, 1.0), new Vec3(0.0, 0.0, -1.0), new Vec3(1.0, 0.0, 0.0));
         List<Mob> round = new ArrayList<>();
         for (Vec3 way : ways) {
             Mob husk = SpecialMoveGameTests.put(helper, EntityType.HUSK, 0.0);
-            husk.setPos(middle.add(way.scale(1.2)));
+            husk.setPos(middle.add(way.scale(round.isEmpty() ? 1.0 : 1.2)));
             husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
             husk.setHealth(200.0F);
             round.add(husk);
@@ -1016,8 +1018,12 @@ public final class ChaseGameTests {
         for (int index = 0; index < round.size(); index++) {
             Vec3 speed = round.get(index).getDeltaMovement();
             boolean falls = plays(EpicFightCapabilities.getEntityPatch(round.get(index), LivingEntityPatch.class), SorcerySpecials.THROWN_AFTER);
-            if (kicks[index] != 6 || !falls || speed.dot(ways.get(index)) < 0.3 || speed.y < 0.1) {
-                wrong.add(ways.get(index) + ": " + kicks[index] + " kicks, down " + falls + ", speed " + speed);
+            boolean nearest = index == 0;
+            float lost = (200.0F - health[index]) / (200.0F - health[0]);
+            boolean right = nearest ? falls && speed.dot(ways.get(index)) > 0.3 && speed.y > 0.1
+                : !falls && speed.dot(ways.get(index)) > 0.05 && Math.abs(lost - SorceryConfig.crowdShare()) < 0.1F;
+            if (kicks[index] != 6 || !right) {
+                wrong.add(ways.get(index) + ": " + kicks[index] + " kicks, " + lost + " of the health the nearest lost, down " + falls + ", speed " + speed);
             }
         }
         boolean farUnhurt = far.getHealth() == farBefore;
@@ -1028,6 +1034,50 @@ public final class ChaseGameTests {
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.assertTrue(!thrownEarly[0] && farUnhurt && next == null, "thrown by a quick kick: " + thrownEarly[0] + ", far away unhurt: " + farUnhurt + ", next leap: " + next);
         helper.succeed();
+    }
+
+    /**
+     * In a crowd only the nearest enemy gets the stomp in full. A second one under the fists and one beside them lose only the
+     * config's share of what each would alone, stagger shorter and keep their feet (the author, Dec 25: a crowd is Todo's work).
+     */
+    @GameTest(template = "empty")
+    public static void theStompIsWeakerInACrowd(GameTestHelper helper) {
+        // His fists come down 0.4 blocks ahead: the first two stand under them, the third in the splash.
+        List<Vec3> places = List.of(new Vec3(0.0, 0.0, 1.0), new Vec3(0.9, 0.0, 0.4), new Vec3(0.0, 0.0, 2.4));
+        List<Stomped> alone = places.stream().map(place -> stompAt(helper, List.of(place)).getFirst()).toList();
+        List<Stomped> together = stompAt(helper, places);
+        boolean right = together.get(0).down() && Math.abs(together.get(0).lost() / alone.get(0).lost() - 1.0F) < 0.05F;
+        for (int index = 1; index < places.size(); index++) {
+            Stomped one = alone.get(index);
+            Stomped amongOthers = together.get(index);
+            // The armor of a husk takes a little more of a weak hit than of a strong one.
+            right &= Math.abs(amongOthers.lost() / one.lost() - SorceryConfig.crowdShare()) < 0.1F && !amongOthers.down()
+                && amongOthers.stunTicks() > 0 && amongOthers.stunTicks() < one.stunTicks();
+        }
+        helper.assertTrue(right, "alone: " + alone + "; together: " + together);
+        helper.succeed();
+    }
+
+    /** What a stomp has done to somebody: health, the ticks he is stunned or lies, and whether he lies. */
+    private record Stomped(float lost, int stunTicks, boolean down) {}
+
+    /** Stomps with a husk at each of these places, seen from the player, who looks along z. */
+    private static List<Stomped> stompAt(GameTestHelper helper, List<Vec3> places) {
+        ServerPlayerPatch patch = mahito(helper, "sorcery_test_stomp_crowd");
+        Vec3 middle = patch.getOriginal().position();
+        List<Mob> husks = new ArrayList<>();
+        for (Vec3 place : places) {
+            Mob husk = SpecialMoveGameTests.put(helper, EntityType.HUSK, 0.0);
+            husk.setPos(middle.add(place));
+            husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+            husk.setHealth(200.0F);
+            husks.add(husk);
+        }
+        SpecialMoveGameTests.play(patch, SpecialMove.CHASE_STOMP, time -> { });
+        List<Stomped> stomped = husks.stream().map(husk -> new Stomped(200.0F - husk.getHealth(), HoldStun.stunLeft(husk), Stuns.isKnockedDown(husk))).toList();
+        husks.forEach(Mob::discard);
+        leave(patch);
+        return stomped;
     }
 
     /** The author, Dec 25: only while he crouches, stands still and holds the jump key. */

@@ -279,6 +279,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue SPECIAL_HAMMER_RADIUS;
     private static final ModConfigSpec.DoubleValue SPECIAL_HAMMER_CATCH_UP;
     public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_RADIUS;
+    public static final ModConfigSpec.DoubleValue SPECIAL_CROWD_SHARE;
     public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_HEIGHT;
     public static final ModConfigSpec.DoubleValue SPECIAL_TOP_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_CARTWHEEL_REACH;
@@ -833,6 +834,10 @@ public final class SorceryConfig {
             .comment("Blocks from where the Brawler begins his cartwheel to the edge of an enemy's body in front of him within which its kick reaches.",
                 "Drawn, the foot comes 1.1 blocks ahead.")
             .defineInRange("cartwheelReach", 1.5, 0.5, 6.0));
+        SPECIAL_CROWD_SHARE = track(builder
+            .comment("What every enemy after the first one gets of the Trickster's stomp and spinning top: this part of the damage,",
+                "the stagger and the push, and he is not thrown. 1.0 = as much as the first one, the throw too. A crowd is the Powerhouse's work.")
+            .defineInRange("crowdShare", 0.4, 0.0, 1.0));
         SPECIAL_BROKEN_BLOCK_SECONDS = track(builder
             .comment("Seconds whoever blocked staggers on the spot when the Trickster's stomp or spinning top breaks his block. Without a block it throws him.",
                 "Long enough for a leap or a hit that follows at once.")
@@ -1258,6 +1263,11 @@ public final class SorceryConfig {
     /** The damage of a special move's blow, as a multiplier of a plain punch. */
     public static float specialDamage(SpecialHit hit) {
         return damage(DamageKey.of(hit));
+    }
+
+    /** The part of a blow that weakens in a crowd which everybody after the first enemy gets ({@link SpecialHit#weakensInACrowd}). */
+    public static float crowdShare() {
+        return SPECIAL_CROWD_SHARE.get().floatValue();
     }
 
     /** The blocks a special move's blow pushes a zombie-weight target. */
