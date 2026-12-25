@@ -116,7 +116,8 @@ public final class BlowPauseGameTests {
     }
 
     /**
-     * How high the higher foot is above the floor in the pause, in blocks. A dedicated server loads only the
+     * How high the higher foot is above the floor in the pause, in blocks; a leg that is held up on purpose does not count
+     * while the other foot stands. A dedicated server loads only the
      * joints on the way to the striking limb, so the whole drawing is read here as a client reads it.
      */
     private static float higherFoot(AnimationAccessor<? extends AttackAnimation> hit) {
@@ -130,7 +131,9 @@ public final class BlowPauseGameTests {
             return Float.NaN;
         }
         FeetOnTheFloor.plant(drawn, body, 1.0F);
-        return Math.max(FeetOnTheFloor.height(drawn, body, "Leg_R"), FeetOnTheFloor.height(drawn, body, "Leg_L"));
+        float right = FeetOnTheFloor.height(drawn, body, "Leg_R");
+        float left = FeetOnTheFloor.height(drawn, body, "Leg_L");
+        return Math.max(right, left) >= FeetOnTheFloor.ON_PURPOSE ? Math.min(right, left) : Math.max(right, left);
     }
 
     /** What one hit did, tick by tick, on the server. */

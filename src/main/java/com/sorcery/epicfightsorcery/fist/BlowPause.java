@@ -201,7 +201,7 @@ public final class BlowPause {
         return settled && !inTheAir && x * x + z * z > PUSHED * PUSHED;
     }
 
-    /** Nobody stands on one leg, and nobody turns to stone: the raised foot comes down, the chest follows through and breathes. */
+    /** Nobody stands in the middle of a step, and nobody turns to stone: the raised foot comes down, the chest follows through and breathes. */
     private void settle(DynamicAnimation playing, Pose body, LivingEntityPatch<?> patch, float time) {
         if (playing.isLinkAnimation() || time <= this.stands) {
             return;

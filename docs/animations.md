@@ -248,10 +248,11 @@ The defaults, in seconds. They come from the proposal the author took as a start
 
 | Style | Wind-up | Blocks by the end of the blow, and all in all | With somebody near |
 |---|---:|---|---|
-| Plain, Step-in, Folding | 0.65 s, contact at 0.70 s | 3.8, 4.2 | contact at 0.5 to 0.6 s; he still gathers first |
-| Braced | 0.45 s, contact at 0.50 s | 3.0, 3.4 | contact at 0.25 to 0.35 s |
+| Plain, Step-in, Folding | 0.65 s, contact at 0.70 s | 3.8, 4.0 | contact at 0.5 to 0.6 s; he still gathers first |
+| Braced | 0.45 s, contact at 0.50 s | 3.0, 3.3 | contact at 0.25 to 0.35 s |
 
 - **Settings:** `style.<name>.sprint.windUpSeconds` and `sprintBlocks`, one pair per style; the start values are what the clip was drawn with. After the contact it is 0.45 s for all until the next hit, a special or a step (`style.sprint.nextHitSeconds`). Then comes the pause.
+- **Folding holds the knee up** in the pause and stands on the other foot. In every other pause a raised foot comes down (`fist/FeetOnTheFloor`).
 - **Very near** (closer than about 2 blocks, or 3.5 when the enemy walks towards him) there is no room to run: he gathers nearly on the spot and strikes.
 - **The three drawings of before,** `divergent_fist_b_dash_follow`, `compact_b_dash` and `chase_b_dash`, are in the repo's history at `b0a8fb0`.
 

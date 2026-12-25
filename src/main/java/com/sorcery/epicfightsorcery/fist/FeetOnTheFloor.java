@@ -13,7 +13,8 @@ import yesman.epicfight.api.utils.math.OpenMatrix4f;
  * seventh of a block in the air. In passing nobody sees that; held for half a second it looks like floating.
  * <p>
  * The leg is turned at the hip or at the knee, whichever moves the foot further down, by 30 degrees at most.
- * The rest of the body stays as drawn. A foot that is on the floor, or below it, is left alone.
+ * The rest of the body stays as drawn. A foot that is on the floor, or below it, is left alone, and so is a leg that is
+ * drawn up on purpose: the knee of Folding's hit out of a sprint, held in the struck pose while he stands on the other foot.
  */
 public final class FeetOnTheFloor {
     private FeetOnTheFloor() {}
@@ -27,6 +28,9 @@ public final class FeetOnTheFloor {
     private static final int ROUNDS = 3;
     /** Good enough, in blocks. */
     private static final float ON_THE_FLOOR = 0.005F;
+    /** A foot drawn this high, in blocks, is held up on purpose. A foot in the middle of a step is not above {@link #OF_A_STEP}. */
+    public static final float ON_PURPOSE = 0.35F;
+    private static final float OF_A_STEP = 0.2F;
     /** With the foot straight below the joint a turn does not lower it. */
     private static final float SHORTEST_LEVER = 0.1F;
 
@@ -47,7 +51,13 @@ public final class FeetOnTheFloor {
         if (!pose.hasTransform(thigh) || !pose.hasTransform(shin)) {
             return;
         }
-        float floor = height(pose, body, shin) * (1.0F - strength);
+        float drawn = height(pose, body, shin);
+        // Between the two it changes evenly, so that nothing jumps when the leg comes down on the way back.
+        float down = strength * (1.0F - Math.clamp((drawn - OF_A_STEP) / (ON_PURPOSE - OF_A_STEP), 0.0F, 1.0F));
+        if (down <= 0.0F) {
+            return;
+        }
+        float floor = drawn * (1.0F - down);
         float turnLeft = MOST_TURN;
         for (int round = 0; round < ROUNDS; round++) {
             Vector3f foot = lowestCorner(bound(pose, body, shin));
