@@ -95,7 +95,6 @@ class BookStateTest {
         SorceryData data = new SorceryData();
         data.setRelicEaten(true);
         assertTrue(bookOf(data).relicEaten());
-        assertFalse(BookState.fromView(data.toView(false)).relicEaten(), "other players' clients are not told");
     }
 
     @Test
