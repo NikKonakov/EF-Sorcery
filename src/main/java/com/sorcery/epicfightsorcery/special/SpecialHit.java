@@ -75,10 +75,10 @@ public enum SpecialHit {
     CHASE_START("chaseStart", 3.0, 2.0, SpecialHit.STAGGER_SECONDS),
     /**
      * Mahito's forehead, the end of his series: heavy as the kick of the slide, and with the lift he flies as far. It breaks a
-     * block, and then he does not fly ({@link #staggersWhoeverBlocks}).
+     * block, and then he falls where he stands ({@link #fellsWhoeverBlocks}).
      */
     CHASE_HEADBUTT("chaseHeadbutt", 3.6, 2.8, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
-    /** Mahito comes down on the floor with everything: whoever stands right there. A block breaks as under the headbutt. */
+    /** Mahito comes down on the floor with everything: whoever stands right there. A block breaks ({@link #staggersWhoeverBlocks}). */
     CHASE_STOMP("chaseStomp", 5.6, 2.8, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Its splash, all around. */
     CHASE_STOMP_SPLASH("chaseStompSplash", 1.5, 1.2, 0.5F, 2.0);
@@ -191,11 +191,16 @@ public enum SpecialHit {
     }
 
     /**
-     * Whoever has his guard up when this blow breaks it is not thrown: he staggers where he stands, open for the next hit (the
-     * author, Dec 25). For how long is {@code special.brokenBlockSeconds}.
+     * Whoever has his guard up when this blow breaks it is not thrown: he staggers where he stands, open for the next hit.
+     * For how long is {@code special.brokenBlockSeconds}.
      */
     public boolean staggersWhoeverBlocks() {
-        return this == CHASE_HEADBUTT || this == CHASE_STOMP;
+        return this == CHASE_STOMP;
+    }
+
+    /** The same, but he falls over on the spot, and the floor breaks further round him (the author, Dec 25). */
+    public boolean fellsWhoeverBlocks() {
+        return this == CHASE_HEADBUTT;
     }
 
     /** One of many quick blows before the one that counts: it carries no energy, fills nothing, and is no landed leap yet. */

@@ -269,6 +269,8 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_SAFE_FALL;
     public static final ModConfigSpec.DoubleValue SPECIAL_BROKEN_BLOCK_SECONDS;
     public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_RADIUS;
+    public static final ModConfigSpec.DoubleValue SPECIAL_HEADBUTT_CRACK;
+    public static final ModConfigSpec.DoubleValue SPECIAL_HEADBUTT_BROKEN_CRACK;
     // A charged blow of Todo on the floor (special/SpecialCharge, special/GroundWave).
     public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_SPLASH_BLOCKS;
     public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_WAVE_BLOCKS;
@@ -787,9 +789,15 @@ public final class SorceryConfig {
             .comment("Blocks from the middle of Mahito's stomp on the floor (standing) within which its splash reaches enemies.")
             .defineInRange("stompRadius", 2.5, 0.0, 16.0));
         SPECIAL_BROKEN_BLOCK_SECONDS = track(builder
-            .comment("Seconds whoever blocked staggers on the spot when Mahito's headbutt or his stomp breaks his block. Without a block both throw him.",
+            .comment("Seconds whoever blocked staggers on the spot when Mahito's stomp breaks his block. Without a block it throws him.",
                 "Long enough for a leap or a hit that follows at once.")
             .defineInRange("brokenBlockSeconds", 1.3, 0.1, 5.0));
+        SPECIAL_HEADBUTT_CRACK = track(builder
+            .comment("Blocks round Mahito's foot in which the floor breaks under his headbutt. Only a picture, no block changes. 0 = none.")
+            .defineInRange("headbuttCrackBlocks", 1.0, 0.0, 8.0));
+        SPECIAL_HEADBUTT_BROKEN_CRACK = track(builder
+            .comment("The same round an enemy whose block the headbutt has broken. He falls over there.")
+            .defineInRange("headbuttBrokenCrackBlocks", 3.0, 0.0, 8.0));
         builder.comment("What a charged blow of Todo on the floor adds. NOT SWITCHED ON YET, and then only from the step special.energyFrom on.",
             "Until then only /sorcery debug charged (development run) charges one. All of these are first guesses.").push("charged");
         SPECIAL_CHARGED_SPLASH_BLOCKS = track(builder

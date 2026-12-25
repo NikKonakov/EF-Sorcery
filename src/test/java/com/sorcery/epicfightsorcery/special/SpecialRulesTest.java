@@ -312,9 +312,10 @@ double share = damage / (punchesPerSecond * seconds);
         for (SpecialHit hit : SpecialHit.values()) {
             assertTrue(hit.defaultBlockDamage() >= 1.0, hit.key());
         }
-        // Whoever staggers on the spot behind his broken block would be thrown without it.
+        // Whoever stays on the spot behind his broken block would be thrown without it.
         for (SpecialHit hit : SpecialHit.values()) {
-            assertTrue(!hit.staggersWhoeverBlocks() || hit.breaksBlockByDefault() && hit.knocksDown(), hit.key());
+            assertTrue(!(hit.staggersWhoeverBlocks() || hit.fellsWhoeverBlocks()) || hit.breaksBlockByDefault() && hit.knocksDown(), hit.key());
+            assertFalse(hit.staggersWhoeverBlocks() && hit.fellsWhoeverBlocks(), hit.key());
         }
         assertEquals(1.5, SpecialHit.CRASH_RAM.defaultBlockDamage());
         assertEquals(2.0, SpecialHit.ELBOW_DROP.defaultBlockDamage());

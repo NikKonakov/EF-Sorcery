@@ -1,9 +1,12 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
+import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
+import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -18,6 +21,7 @@ import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
@@ -820,12 +824,35 @@ public final class ChaseGameTests {
         return zombie;
     }
 
+    /** Behind his broken guard a player falls over as well: the guard is down, and he lies. A stand-in cannot be hit, so only that part is played. */
+    @GameTest(template = "empty")
+    public static void aPlayerWhoseGuardTheHeadbuttBreaksFallsOver(GameTestHelper helper) {
+        ServerPlayer blocker = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_guard_falls", FightingStyle.DIVERGENT);
+        ServerPlayerPatch guard = SpecialMoveGameTests.patchOf(helper, blocker);
+        SorceryPlayers.get(blocker).unlockCeStep(CeStep.CE_GUARD);
+        SorcererSkills.settle(blocker);
+        blocker.getAbilities().invulnerable = false;
+        guard.toEpicFightMode(false);
+        guard.preTick();
+        CeGuardSkill.announce(blocker, true);
+        boolean up = guard.getSkill(SkillSlots.GUARD).requestHold(guard, null) && guard.isHoldingAny();
+        SpecialMoves.staysOnTheSpot(blocker, SpecialHit.CHASE_HEADBUTT);
+        guard.preTick();
+        boolean holds = guard.isHoldingAny();
+        boolean falls = plays(guard, SorcerySpecials.THROWN_AFTER);
+        SorceryPlayers.get(blocker).reset();
+        SorcererSkills.settle(blocker);
+        helper.assertTrue(up && !holds && falls, "guard up before: " + up + ", after: " + holds + ", he falls: " + falls);
+        helper.succeed();
+    }
+
     /**
-     * The headbutt that ends the series and the stomp out of standing (the author, Dec 25). Without a block it throws the enemy away, and no leap follows. A raised
-     * shield breaks: he keeps his place, staggers for the config's time, and Leap Forward follows.
+     * The headbutt that ends the series and the stomp (the author, Dec 25). Without a block they throw the enemy away, and no
+     * leap follows. A raised shield breaks, and he keeps his place: under the headbutt he falls over there, and the chase is
+     * over; the stomp lets him stagger for the config's time, and Leap Forward follows.
      */
     @GameTest(template = "empty")
-    public static void aHeavySpecialThrowsAndBehindABrokenBlockHeStaggersOnTheSpot(GameTestHelper helper) {
+    public static void aHeavySpecialThrowsAndBehindABrokenBlockHeKeepsHisPlace(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         for (SpecialMove blow : List.of(SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STOMP)) {
             for (boolean blocks : new boolean[] {false, true}) {
@@ -835,7 +862,9 @@ public final class ChaseGameTests {
                 FocusCharge.setKeyHeld(player, true);
                 Mob zombie = blocks ? zombieBehindAShield(helper) : toughZombie(helper);
                 LivingEntityPatch<?> hurt = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
+                boolean staysUp = blocks && blow == SpecialMove.CHASE_STOMP;
                 float before = zombie.getHealth();
+                Vec3 stood = zombie.position();
                 patch.preTick();
                 SpecialMoves.start(patch, blow);
                 AnimationAccessor<? extends StaticAnimation> clip = SorcerySpecials.of(blow);
@@ -847,15 +876,16 @@ public final class ChaseGameTests {
                     tick(patch);
                 }
                 boolean staggers = plays(hurt, SorcerySpecials.STAGGERED);
-                boolean thrown = plays(hurt, SorcerySpecials.THROWN_AFTER);
+                boolean falls = plays(hurt, SorcerySpecials.THROWN_AFTER);
                 Vec3 speed = zombie.getDeltaMovement();
                 SpecialMove next = pressUntilItLeaps(patch, clip) ? SpecialMoves.moveRunning(player).orElse(null) : null;
                 // With no leap to follow the key gives the special out of standing.
-                SpecialMove expected = blocks ? SpecialMove.CHASE_FORWARD : SpecialRules.pick(FightingStyle.FOLDING, SpecialRules.Situation.STANDING).orElseThrow();
-                String now = String.format(Locale.ROOT, "%s, blocks %s: lost %.1f, staggers %s, thrown %s, shield up %s, speed %s, then %s", blow.id(), blocks,
-                    before - zombie.getHealth(), staggers, thrown, zombie.isBlocking(), speed, next);
+                SpecialMove expected = staysUp ? SpecialMove.CHASE_FORWARD : SpecialRules.pick(FightingStyle.FOLDING, SpecialRules.Situation.STANDING).orElseThrow();
+                String now = String.format(Locale.ROOT, "%s, blocks %s: lost %.1f, staggers %s, falls %s, shield up %s, speed %s, then %s", blow.id(), blocks,
+                    before - zombie.getHealth(), staggers, falls, zombie.isBlocking(), speed, next);
                 boolean right = before - zombie.getHealth() > 3.0F && !zombie.isBlocking() && next == expected
-                    && (blocks ? staggers && speed.length() < 0.01 : thrown && speed.z > 0.3 && speed.y > 0.1);
+                    && (staysUp ? staggers : falls)
+                    && (blocks ? speed.horizontalDistance() < 0.01 && zombie.position().distanceTo(stood) < 0.05 : speed.z > 0.3 && speed.y > 0.1);
                 if (!right) {
                     wrong.add(now);
                 }

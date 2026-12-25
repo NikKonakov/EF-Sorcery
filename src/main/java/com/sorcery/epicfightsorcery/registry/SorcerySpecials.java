@@ -430,7 +430,7 @@ public final class SorcerySpecials {
             leap(clip, SpecialHit.CHASE_HEADBUTT, SpecialTiming.of(SpecialPhases.CHASE_HEADBUTT, 0.240F, 0.530F, HEADBUTT_SWUNG, 0.950F, 1.030F), 0.24F, 0.530F,
                 SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.285F, 0.455F), 0.560F, 0.87F, SorceryConfig::chaseCatchUp),
                 JointColliderPair.of(body().head, HEAD)),
-            0.460F, 0.2, () -> 1.0));
+            0.460F, 0.2, SorceryConfig.SPECIAL_HEADBUTT_CRACK::get));
         CHASE_HEADBUTT_MISS = builder.nextAccessor("biped/skill/chase_b_headbutt_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_HEADBUTT, 0.980F, 1.000F).movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));

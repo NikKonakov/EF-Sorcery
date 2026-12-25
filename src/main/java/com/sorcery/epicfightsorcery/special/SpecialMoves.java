@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.ForearmBlock;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
@@ -571,14 +572,15 @@ public final class SpecialMoves {
         if (blockBroken) {
             blockBroken(now.player(), event.getTarget());
         }
-        boolean staysOnTheSpot = blockBroken && now.hit().staggersWhoeverBlocks() && event.getTarget().isAlive();
+        boolean staggers = blockBroken && now.hit().staggersWhoeverBlocks() && event.getTarget().isAlive();
+        boolean falls = blockBroken && now.hit().fellsWhoeverBlocks() && event.getTarget().isAlive();
         // After the far flip the rush comes by itself, so the key gives nothing then, and the rush throws him out of reach.
         if (cast.move != null && cast.move.isLeap() && !now.hit().leadsOn() && !(cast.flipsFar && cast.part == SpecialCast.Part.MOVE)) {
             Chasing.leapLanded(now.player(), clipOf(cast).registryName(),
-                staysOnTheSpot || ChaseRules.leavesHimStanding(cast.move) && cast.part != SpecialCast.Part.RUSH);
+                staggers || ChaseRules.leavesHimStanding(cast.move) && cast.part != SpecialCast.Part.RUSH);
         }
         if (now.hit().isHeavy()) {
-            HeavyImpact.lands(patch, cast, event.getTarget(), now.hit(), !staysOnTheSpot);
+            HeavyImpact.lands(patch, cast, event.getTarget(), now.hit(), !staggers && !falls);
         }
         if (event.getTarget().isAlive()) {
             float next = untilNextBlow(patch, cast, now.hit());
@@ -588,8 +590,11 @@ public final class SpecialMoves {
             } else if (next > 0.0F) {
                 HoldStun.goesOn(now.player(), event.getTarget(), next);
             }
-            if (staysOnTheSpot) {
-                staggersOnTheSpot(event.getTarget());
+            if (staggers || falls) {
+                staysOnTheSpot(event.getTarget(), now.hit());
+                if (falls && SorceryConfig.SPECIAL_HEADBUTT_BROKEN_CRACK.get() > 0.0) {
+                    FloorWave.crack(now.player(), event.getTarget().position(), SorceryConfig.SPECIAL_HEADBUTT_BROKEN_CRACK.get());
+                }
             } else {
                 effect(cast, event.getTarget(), now.hit(), now.from() != null ? now.from() : pushesFrom(patch, event.getTarget(), now.hit()));
             }
@@ -711,10 +716,11 @@ public final class SpecialMoves {
     }
 
     /**
-     * His block broke under a blow that throws everybody else ({@link SpecialHit#staggersWhoeverBlocks}): the guard goes down and
-     * he staggers where he stands, without a push. Somebody who lies already or cannot be stunned only loses the guard.
+     * His block broke under a blow that throws everybody else: the guard goes down, and he falls over or staggers where he
+     * stands ({@link SpecialHit#fellsWhoeverBlocks}, {@link SpecialHit#staggersWhoeverBlocks}). Nothing pushes him. Public
+     * for the GameTests, whose stand-in players cannot be hit.
      */
-    private static void staggersOnTheSpot(LivingEntity target) {
+    public static void staysOnTheSpot(LivingEntity target, SpecialHit hit) {
         target.stopUsingItem();
         if (target instanceof ServerPlayer player && EpicFightCapabilities.getServerPlayerPatch(player) instanceof ServerPlayerPatch patch
                 && patch.getHoldingSkill() instanceof GuardSkill guard) {
@@ -727,7 +733,20 @@ public final class SpecialMoves {
         }
         HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
         if (patch != null && !Stuns.isKnockedDown(target) && patch.getStunShield() <= 0.0F) {
-            Stuns.stagger(target, SorceryConfig.SPECIAL_BROKEN_BLOCK_SECONDS.get().floatValue());
+            if (hit.fellsWhoeverBlocks()) {
+                fallsOver(target, hit);
+            } else {
+                Stuns.stagger(target, SorceryConfig.SPECIAL_BROKEN_BLOCK_SECONDS.get().floatValue());
+            }
+        }
+    }
+
+    /** Thrown down again as soon as he is up, he would never get to strike: then he only staggers. */
+    private static void fallsOver(LivingEntity target, SpecialHit hit) {
+        if (HoldStun.mayBeThrown(target)) {
+            Stuns.knockDown(target, hit.isHeavy());
+        } else {
+            Stuns.stagger(target, SpecialHit.STAGGER_SECONDS);
         }
     }
 
@@ -742,12 +761,7 @@ public final class SpecialMoves {
         }
         if (!Stuns.isKnockedDown(target) && patch.getStunShield() <= 0.0F) {
             if (hit.knocksDown() || cast.laysDown && !hit.leadsOn()) {
-                // Thrown again as soon as he is up, he would never get to strike.
-                if (HoldStun.mayBeThrown(target)) {
-                    Stuns.knockDown(target, hit.isHeavy());
-                } else {
-                    Stuns.stagger(target, SpecialHit.STAGGER_SECONDS);
-                }
+                fallsOver(target, hit);
             } else if (hit.bounces()) {
                 Stuns.bounce(target, BOUNCES_SECONDS);
             } else if (cast.flipsFar && hit.staggers()) {
