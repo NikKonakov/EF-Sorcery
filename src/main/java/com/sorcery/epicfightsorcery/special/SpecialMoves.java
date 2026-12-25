@@ -70,7 +70,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * <ol>
  *   <li>{@link #start}: the first clip begins.</li>
  *   <li>{@link #tick}: some moves have a second clip that depends on what happened: the slide's
- *       kick, the wave after a charged blow on the ground, the ending of a move that met nobody.</li>
+ *       kick, the run after a dropkick that has broken a block, the wave after a charged blow on the ground, the ending of a move that met nobody.</li>
  *   <li>{@link #during} and {@link #afterHitDealt}: a blow lands and does to the enemy what its
  *       {@link SpecialHit} says.</li>
  *   <li>{@link #tellOutcome}: hit, blocked or missed. How long the player stands open after the move depends
@@ -89,10 +89,16 @@ public final class SpecialMoves {
     /** How far ahead somebody may stand for the long rush, when the push-off has left nobody to go back to. */
     private static final double RUSH_LOOKS = 11.0;
 
+    /**
+     * Whoever staggers is not braked by the floor ({@link SorcerySpecials#STAGGERED}): in the two seconds after a broken block
+     * a push takes him so many times as far as it would slide him. Calculated, like every push.
+     */
+    private static final float STAGGER_GLIDES = 4.9F;
+
     /** For so long whoever bounces off the floor can do nothing: Mahito stands up in it, and his next punch still finds him. */
     private static final float BOUNCES_SECONDS = 1.2F;
 
-    /** Whoever lets go of the jump key too early gets up in so many seconds, on top of Epic Fight's own blend. */
+    /** Whoever lets go of the jump key too early, or runs after somebody who is gone, stands in so many seconds, on top of Epic Fight's own blend. */
     private static final float STANDS_UP_SECONDS = 0.1F;
     /** Less than this in a tick is no step: whoever sneaks goes 0.065. */
     private static final double STILL_BLOCKS = 0.05;
@@ -263,10 +269,15 @@ public final class SpecialMoves {
         if (cast.byTheJumpKey && cast.part == SpecialCast.Part.MOVE) {
             // He only gets up again. It was no leap yet, so the chase knows nothing of it.
             cast.byTheJumpKey = false;
-            cast.part = SpecialCast.Part.OVER;
-            patch.playAnimationSynchronized(Animations.BIPED_IDLE, STANDS_UP_SECONDS);
+            stops(patch, cast);
             FightLog.note(player, "He let go of the jump key too early.");
         }
+    }
+
+    /** He breaks the move off by himself and is free at once. */
+    private static void stops(ServerPlayerPatch patch, SpecialCast cast) {
+        cast.part = SpecialCast.Part.OVER;
+        patch.playAnimationSynchronized(Animations.BIPED_IDLE, STANDS_UP_SECONDS);
     }
 
     /** What he has moved since the last tick: his client has already told where he is. */
@@ -416,11 +427,17 @@ public final class SpecialMoves {
             if (enemy != null && Chasing.canPayTheRush(player)) {
                 beginRush(patch, cast, enemy);
             }
-        } else if ((cast.part == SpecialCast.Part.MOVE || cast.part == SpecialCast.Part.RUSH) && !cast.touched) {
+        } else if (cast.part == SpecialCast.Part.MOVE && cast.runsAfter != null && time >= SorcerySpecials.CHASE_FOLLOWS - 0.001F) {
+            RunsAfter.begins(patch, cast);
+        } else if (cast.part == SpecialCast.Part.RUN && !cast.touched && !RunsAfter.goesOn(patch, cast, time)) {
+            stops(patch, cast);
+            FightLog.note(player, "Nobody is there any more: he stops in the run.");
+            return;
+        } else if ((cast.part == SpecialCast.Part.MOVE || cast.part == SpecialCast.Part.RUSH || cast.part == SpecialCast.Part.RUN) && !cast.touched) {
             missOf(cast).filter(miss -> time >= miss.from() - 0.001F).ifPresent(miss -> {
                 cast.part = SpecialCast.Part.MISSED;
                 patch.playAnimationInstantly(miss.clip());
-                FightLog.note(player, (cast.flipsFar ? "The long rush" : cast.move.words()) + " met nobody.");
+                FightLog.note(player, (cast.flipsFar ? "The long rush" : cast.ran ? "The blow after the run" : cast.move.words()) + " met nobody.");
                 if (cast.move.isLeap()) {
                     Chasing.leapMissed(player);
                 }
@@ -465,7 +482,8 @@ public final class SpecialMoves {
 
     /** The clip that goes on when this part of the move has met nobody. */
     private static Optional<SorcerySpecials.Miss> missOf(SpecialCast cast) {
-        return cast.flipsFar ? Optional.of(SorcerySpecials.missOfTheRush()).filter(miss -> cast.part != SpecialCast.Part.MOVE)
+        return cast.ran ? Optional.of(SorcerySpecials.missOfTheChase())
+            : cast.flipsFar ? Optional.of(SorcerySpecials.missOfTheRush()).filter(miss -> cast.part != SpecialCast.Part.MOVE)
             : cast.hopsUp ? Optional.of(SorcerySpecials.missOfTheHop()) : SorcerySpecials.missOf(cast.move, cast.outOfARun);
     }
 
@@ -474,6 +492,7 @@ public final class SpecialMoves {
             case KICK -> SorcerySpecials.SLIDE_KICK;
             case WAVE -> SorcerySpecials.GROUND_WAVE;
             case RUSH -> SorcerySpecials.CHASE_RUSH;
+            case RUN -> SorcerySpecials.DROPKICK_CHASE;
             case MISSED -> missOf(cast).orElseThrow().clip();
             default -> cast.flipsFar ? SorcerySpecials.CHASE_OFF_FAR : cast.outOfARun ? SorcerySpecials.CHASE_RUN : cast.toTheLeft ? SorcerySpecials.CHASE_ROUND_LEFT
                 : cast.hopsUp ? SorcerySpecials.CHASE_STORM_HOP : SorcerySpecials.of(cast.move);
@@ -646,16 +665,23 @@ public final class SpecialMoves {
         if (now.hit().isHeavy()) {
             HeavyImpact.lands(patch, cast, event.getTarget(), now.hit(), !staggers && !falls);
         }
+        if (blockBroken && now.hit() == SpecialHit.DROPKICK && cast.runsAfter == null && event.getTarget().isAlive()) {
+            cast.runsAfter = event.getTarget();
+        }
         if (event.getTarget().isAlive()) {
-            float next = untilNextBlow(patch, cast, now.hit());
+            boolean heRunsAfterHim = event.getTarget() == cast.runsAfter;
+            float next = heRunsAfterHim ? RunsAfter.untilTheBlow(patch) : untilNextBlow(patch, cast, now.hit());
             // Before the blow's own stun, so that it lasts until the next one.
-            if (now.hit() == SpecialHit.SLIDE_TOUCH) {
+            if (now.hit() == SpecialHit.SLIDE_TOUCH || heRunsAfterHim) {
                 HoldStun.halfABlow(now.player(), event.getTarget(), next);
             } else if (next > 0.0F) {
                 HoldStun.goesOn(now.player(), event.getTarget(), next);
             }
             if (staggers || falls) {
                 staysOnTheSpot(event.getTarget(), now.hit());
+                if (now.hit().drivesBackWhoeverBlocks()) {
+                    push(event.getTarget(), SorceryConfig.SPECIAL_DROPKICK_BROKEN_PUSH.get().floatValue() / STAGGER_GLIDES, now.player().position());
+                }
                 if (falls && SorceryConfig.SPECIAL_HEADBUTT_BROKEN_CRACK.get() > 0.0) {
                     FloorWave.crack(now.player(), event.getTarget().position(), SorceryConfig.SPECIAL_HEADBUTT_BROKEN_CRACK.get());
                 }
@@ -781,7 +807,7 @@ public final class SpecialMoves {
 
     /**
      * His block broke under a blow that throws everybody else: the guard goes down, and he falls over or staggers where he
-     * stands ({@link SpecialHit#fellsWhoeverBlocks}, {@link SpecialHit#staggersWhoeverBlocks}). Nothing pushes him. Public
+     * stands ({@link SpecialHit#fellsWhoeverBlocks}, {@link SpecialHit#staggersWhoeverBlocks}). Nothing here pushes him. Public
      * for the GameTests, whose stand-in players cannot be hit.
      */
     public static void staysOnTheSpot(LivingEntity target, SpecialHit hit) {
@@ -800,7 +826,7 @@ public final class SpecialMoves {
             if (hit.fellsWhoeverBlocks()) {
                 fallsOver(target, hit);
             } else {
-                Stuns.stagger(target, SorceryConfig.SPECIAL_BROKEN_BLOCK_SECONDS.get().floatValue());
+                Stuns.stagger(target, SorceryConfig.brokenBlockSeconds(hit));
             }
         }
     }

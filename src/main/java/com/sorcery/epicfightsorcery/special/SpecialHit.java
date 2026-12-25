@@ -44,7 +44,12 @@ public enum SpecialHit {
     GROUND_BLOW("groundBlow", 3.0, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Its splash, all around. */
     GROUND_SPLASH("groundSplash", 1.0, 1.5, 0.5F, 2.0),
-    DROPKICK("dropkick", 3.2, 6.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
+    /** Both soles. When it breaks a block the enemy staggers far back on his feet, and Todo runs after him ({@link RunsAfter}). */
+    DROPKICK("dropkick", 3.6, 6.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
+    /** The end of that run: both hands from above, into the floor. */
+    DROPKICK_CHASE("dropkickChase", 2.0, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
+    /** The floor around such a blow with both hands ({@link SpecialAims#hammer}). */
+    HAMMER_SPLASH("hammerSplash", 0.6, 1.0, 0.5F, 2.0),
     /** Grows with the fall, see {@link SpecialRules#elbowDamage}. */
     ELBOW_DROP("elbowDrop", 2.0, 0.0, SpecialHit.KNOCKDOWN, 2.0),
     ELBOW_SPLASH("elbowSplash", 0.75, 1.5, 0.5F),
@@ -119,7 +124,7 @@ public enum SpecialHit {
         return switch (this) {
             case RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_HOOK, CRASH_RAM -> FightingStyle.DIVERGENT;
             case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK -> FightingStyle.STEP_IN;
-            case GROUND_BLOW, GROUND_SPLASH, DROPKICK, ELBOW_DROP, ELBOW_SPLASH -> FightingStyle.BRACED;
+            case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER_SPLASH, ELBOW_DROP, ELBOW_SPLASH -> FightingStyle.BRACED;
             case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_RUSH, CHASE_LOW, CHASE_START, CHASE_HEADBUTT,
                  CHASE_STOMP, CHASE_STOMP_SPLASH, CHASE_STORM_KICK, CHASE_STORM_HEEL -> FightingStyle.FOLDING;
         };
@@ -191,11 +196,16 @@ public enum SpecialHit {
     }
 
     /**
-     * Whoever has his guard up when this blow breaks it is not thrown: he staggers where he stands, open for the next hit.
-     * For how long is {@code special.brokenBlockSeconds}.
+     * Whoever has his guard up when this blow breaks it is not thrown: he staggers on his feet, open for the next hit.
+     * For how long is {@code SorceryConfig.brokenBlockSeconds}.
      */
     public boolean staggersWhoeverBlocks() {
-        return this == CHASE_STOMP;
+        return this == CHASE_STOMP || this == DROPKICK;
+    }
+
+    /** The same, and he does not keep his place: he staggers far back ({@code special.dropkickBrokenPushBlocks}). */
+    public boolean drivesBackWhoeverBlocks() {
+        return this == DROPKICK;
     }
 
     /** The same, but he falls over on the spot, and the floor breaks further round him (the author, Dec 25). */
@@ -228,7 +238,7 @@ public enum SpecialHit {
 
     /** What the floor around a blow does. It sounds like a light blow, because it can reach many at once. */
     public boolean isSplash() {
-        return this == GROUND_SPLASH || this == ELBOW_SPLASH || this == CHASE_STOMP_SPLASH;
+        return this == GROUND_SPLASH || this == HAMMER_SPLASH || this == ELBOW_SPLASH || this == CHASE_STOMP_SPLASH;
     }
 
     /** False for a splash, because the Focus goes into the enemy the move was meant for, and for a kick before the last one. */

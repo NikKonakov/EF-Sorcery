@@ -211,6 +211,74 @@ public final class SpecialPaths {
         };
     }
 
+    /** He runs so much faster than drawn at most, to be at somebody who is far away. */
+    private static final float RUNS_FASTER = 1.3F;
+
+    /**
+     * The way of a run at somebody who may still be moving: every step is as much longer or shorter than drawn as it takes to
+     * be in front of the first one ahead when the blow arrives. He runs through nobody. With nobody there it is as drawn.
+     *
+     * @param arrives  seconds in the clip when the blow arrives
+     * @param standOff blocks between the player and the enemy's middle at that moment, as drawn
+     */
+    public static MoveCoordSetter runsUpTo(float arrives, float standOff) {
+        return (self, patch, sheet) -> {
+            AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+            if (!(self.getRealAnimation().get() instanceof ActionAnimation clip)) {
+                return;
+            }
+            float from = playing.getPrevElapsedTime();
+            float to = playing.getElapsedTime();
+            float blocks = 0.0F;
+            if (!self.isLinkAnimation() && to > from) {
+                LivingEntity mover = patch.getOriginal();
+                blocks = drawn(clip, from, to);
+                float left = from < arrives ? drawn(clip, from, arrives) : 0.0F;
+                double room = distanceToFirst(mover, mover.position(), patch.getYRot(), left * RUNS_FASTER + standOff + 1.0, other -> true) - standOff;
+                if (left > 0.0F && !Double.isInfinite(room)) {
+                    blocks *= Mth.clamp((float) room / left, 0.0F, RUNS_FASTER);
+                }
+                blocks = (float) Math.min(blocks, Math.max(0.0, room));
+            }
+            sheet.readFrom(RunUp.oneTick(clip, self.isLinkAnimation(), from, to, blocks));
+        };
+    }
+
+    /** So wide is one look at the floor on the way to somebody. */
+    private static final double LOOKS_EVERY = 0.5;
+
+    /**
+     * Can he run straight to this place? No wall in between, nothing higher than a step, and nowhere a floor more than
+     * {@code depth} blocks lower than the one before.
+     */
+    public static boolean canRunTo(LivingEntity mover, Vec3 place, double depth) {
+        Vec3 way = place.subtract(mover.position()).multiply(1.0, 0.0, 1.0);
+        int looks = Math.max(1, (int) Math.ceil(way.length() / LOOKS_EVERY));
+        double height = mover.getY();
+        for (int look = 1; look <= looks; look++) {
+            Vec3 there = mover.position().add(way.scale((double) look / looks));
+            if (!fits(mover, there, height)) {
+                height += mover.maxUpStep();
+                if (!fits(mover, there, height)) {
+                    return false;
+                }
+            }
+            Vec3 above = new Vec3(there.x, height + 0.1, there.z);
+            BlockHitResult floor = mover.level().clip(new ClipContext(above, above.subtract(0.0, depth + 0.1, 0.0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mover));
+            if (floor.getType() == HitResult.Type.MISS) {
+                return false;
+            }
+            height = floor.getLocation().y;
+        }
+        return true;
+    }
+
+    private static boolean fits(LivingEntity mover, Vec3 place, double height) {
+        AABB body = mover.getDimensions(Pose.STANDING).makeBoundingBox(place.x, height, place.z).deflate(0.05, 0.0, 0.05).move(0.0, 0.05, 0.0);
+        return mover.level().noCollision(mover, body);
+    }
+
     /**
      * Where he is drawn at a moment of a move in the air round one enemy.
      *

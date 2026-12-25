@@ -295,7 +295,7 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.CHASE_STORM_HOP, SorcerySpecials.CHASE_OFF_FAR);
         List<AnimationAccessor<SpecialAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH,
             SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.GROUND_BLOW,
-            SorcerySpecials.GROUND_WAVE, SorcerySpecials.ELBOW_DROP, SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
+            SorcerySpecials.GROUND_WAVE, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.ELBOW_DROP, SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
             SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_RUSH));
         clips.addAll(lifting);
         for (AnimationAccessor<SpecialAnimation> accessor : clips) {
@@ -543,7 +543,7 @@ public final class SpecialMoveGameTests {
     private enum Running {
         SLIDE(SpecialMove.SLIDE, SorcerySpecials.SLIDE, 9.2),
         RAM(SpecialMove.GUARD_CRASH, SorcerySpecials.GUARD_CRASH, 7.5),
-        DROPKICK(SpecialMove.DROPKICK, SorcerySpecials.DROPKICK, 5.9),
+        DROPKICK(SpecialMove.DROPKICK, SorcerySpecials.DROPKICK, 5.6),
         LEAP(SpecialMove.CHASE_START, SorcerySpecials.CHASE_RUN, 4.9);
 
         private final SpecialMove move;
@@ -840,7 +840,7 @@ public final class SpecialMoveGameTests {
         runway(helper, Blocks.STONE, 18, null);
         // How far the enemy is, and how many ticks after the press the hit window opens.
         checkTheCharge(helper, patch, Running.RAM, new double[][] {{2.5, 13}, {3.0, 13}, {4.4, 14}, {5.5, 14}, {6.5, 20}}, wrong);
-        checkTheCharge(helper, patch, Running.DROPKICK, new double[][] {{2.0, 13.2}, {3.0, 13.2}, {4.0, 13.2}, {6.0, 14.6}, {8.0, 21}, {11.0, 29.6}}, wrong);
+        checkTheCharge(helper, patch, Running.DROPKICK, new double[][] {{2.0, 8}, {3.0, 8}, {4.0, 9}, {6.0, 11}, {8.0, 16.4}, {11.0, 25}}, wrong);
         checkTheCharge(helper, patch, Running.SLIDE, new double[][] {{2.5, 11}, {3.0, 11}, {4.5, 14}, {5.5, 14}, {6.5, 18}}, wrong);
         checkTheCharge(helper, patch, Running.LEAP, new double[][] {{2.0, 9.5}, {3.0, 9.5}, {4.4, 9.5}, {6.0, 11.7}, {7.5, 16.7}}, wrong);
         runway(helper, Blocks.AIR, 18, null);
@@ -1468,7 +1468,7 @@ public final class SpecialMoveGameTests {
     }
 
     /** Answers every blow the way Epic Fight's guard does. No stand-in player can be hit for real. */
-    private static void blocksEverything(Mob mob) {
+    static void blocksEverything(Mob mob) {
         EpicFightCapabilities.getEntityPatch(mob, LivingEntityPatch.class).getEventListener()
             .registerEvent(EpicFightEventHooks.Entity.TAKE_DAMAGE_INCOME, event -> {
                 event.cancel();
@@ -1514,7 +1514,8 @@ public final class SpecialMoveGameTests {
         ServerPlayerPatch striker = patchOf(helper, attacker);
         List<String> wrong = new ArrayList<>();
         List<AnimationAccessor<SpecialAnimation>> clips = List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH, SorcerySpecials.FINAL_BLOW,
-            SorcerySpecials.SLIDE, SorcerySpecials.GROUND_BLOW, SorcerySpecials.DROPKICK, SorcerySpecials.ELBOW_DROP, SorcerySpecials.CHASE_FORWARD,
+            SorcerySpecials.SLIDE, SorcerySpecials.GROUND_BLOW, SorcerySpecials.DROPKICK, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.ELBOW_DROP,
+            SorcerySpecials.CHASE_FORWARD,
             SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP);
         AnimationAccessor<ComboAttackAnimation> punch = SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(0);
         float punched = punch.get().getEpicFightDamageSource(striker, blocker, punch.get().phases[0]).calculateImpact();

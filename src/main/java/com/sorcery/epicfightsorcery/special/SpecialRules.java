@@ -210,6 +210,19 @@ public final class SpecialRules {
     }
 
     /**
+     * Blocks somebody still goes who staggers over the floor after a push and is not braked by it: in every tick he keeps
+     * 0.91 of his speed, a vanilla number.
+     *
+     * @param step  blocks he went in the last tick
+     * @param ticks how many ticks from now
+     */
+    public static double staggersOn(double step, int ticks) {
+        return step * AIR_KEEPS * (1.0 - Math.pow(AIR_KEEPS, ticks)) / (1.0 - AIR_KEEPS);
+    }
+
+    private static final double AIR_KEEPS = 0.91;
+
+    /**
      * Blocks he has to travel further than the clip does, so that the limb reaches an enemy who has
      * been pushed away: 0 for a near one and when nobody is there ({@code distance} infinite), never
      * more than {@code most}.

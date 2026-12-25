@@ -270,7 +270,11 @@ public final class SorceryConfig {
     private static final ModConfigSpec.DoubleValue SPECIAL_RUN_UP_SPEED;
     public static final ModConfigSpec.DoubleValue SPECIAL_WAVE_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_SAFE_FALL;
-    public static final ModConfigSpec.DoubleValue SPECIAL_BROKEN_BLOCK_SECONDS;
+    private static final ModConfigSpec.DoubleValue SPECIAL_BROKEN_BLOCK_SECONDS;
+    private static final ModConfigSpec.DoubleValue SPECIAL_DROPKICK_BROKEN_SECONDS;
+    public static final ModConfigSpec.DoubleValue SPECIAL_DROPKICK_BROKEN_PUSH;
+    public static final ModConfigSpec.DoubleValue SPECIAL_DROPKICK_CHASE_BLOCKS;
+    public static final ModConfigSpec.DoubleValue SPECIAL_HAMMER_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_HEIGHT;
     public static final ModConfigSpec.DoubleValue SPECIAL_HEADBUTT_CRACK;
@@ -807,6 +811,19 @@ public final class SorceryConfig {
             .comment("Seconds whoever blocked staggers on the spot when the Trickster's stomp breaks his block. Without a block it throws him.",
                 "Long enough for a leap or a hit that follows at once.")
             .defineInRange("brokenBlockSeconds", 1.3, 0.1, 5.0));
+        SPECIAL_DROPKICK_BROKEN_SECONDS = track(builder
+            .comment("Seconds whoever blocked staggers back when the Powerhouse's dropkick breaks his block. In this time he cannot block, and the",
+                "Powerhouse runs after him: the second blow lands about 1.8 seconds after the kick.")
+            .defineInRange("dropkickBrokenBlockSeconds", 2.0, 0.1, 5.0));
+        SPECIAL_DROPKICK_BROKEN_PUSH = track(builder
+            .comment("Blocks he staggers back in that time, a heavier one than a zombie less far.")
+            .defineInRange("dropkickBrokenPushBlocks", 8.5, 0.0, 20.0));
+        SPECIAL_DROPKICK_CHASE_BLOCKS = track(builder
+            .comment("The Powerhouse runs after him by himself when he will be no further away than this. 0 = he never does.")
+            .defineInRange("dropkickChaseBlocks", 7.0, 0.0, 10.0));
+        SPECIAL_HAMMER_RADIUS = track(builder
+            .comment("Blocks round the place where the Powerhouse's two hands come down from above within which the splash reaches enemies.")
+            .defineInRange("hammerRadius", 2.0, 0.0, 16.0));
         SPECIAL_HEADBUTT_CRACK = track(builder
             .comment("Blocks round the Trickster's foot in which the floor breaks under his headbutt. Only a picture, no block changes. 0 = none.")
             .defineInRange("headbuttCrackBlocks", 1.0, 0.0, 8.0));
@@ -1214,6 +1231,11 @@ public final class SorceryConfig {
     /** Does this blow go through a raised guard? */
     public static boolean specialBreaksBlock(SpecialHit hit) {
         return SPECIAL_BREAKS_BLOCK.get(hit).get();
+    }
+
+    /** How long whoever keeps his feet staggers when this blow has broken his block ({@link SpecialHit#staggersWhoeverBlocks}). */
+    public static float brokenBlockSeconds(SpecialHit hit) {
+        return (hit == SpecialHit.DROPKICK ? SPECIAL_DROPKICK_BROKEN_SECONDS : SPECIAL_BROKEN_BLOCK_SECONDS).get().floatValue();
     }
 
     /** How long the phases of a special last. */

@@ -101,8 +101,8 @@ class RunUpRulesTest {
     @Test
     void inTheAirTheSpeedStaysAsItWasAtTheTakeOff() {
         // The dropkick at 3, 4, 5, 6, 8.5 and 11 blocks: the room, and the seconds on the floor and in the air.
-        for (float[] way : new float[][] {{1.95F, 0.195F}, {2.95F, 0.195F}, {3.95F, 0.195F}, {4.95F, 0.265F}, {7.45F, 0.585F}, {9.95F, 1.015F}}) {
-            List<Float> speeds = leaps(way[0], way[1], 0.515F);
+        for (float[] way : new float[][] {{1.95F, 0.165F}, {2.95F, 0.165F}, {3.95F, 0.165F}, {4.95F, 0.315F}, {7.45F, 0.585F}, {9.95F, 1.015F}}) {
+            List<Float> speeds = leaps(way[0], way[1], 0.285F);
             String what = way[0] + " blocks: " + speeds;
             int inTheAir = (int) Math.ceil(way[1] / TICK);
             for (int tick = 1; tick < speeds.size(); tick++) {
@@ -118,10 +118,10 @@ class RunUpRulesTest {
 
     @Test
     void withHardlyAnyRoomHeStillGoesForwardInTheAir() {
-        List<Float> speeds = leaps(0.95F, 0.195F, 0.515F);
+        List<Float> speeds = leaps(0.95F, 0.165F, 0.285F);
         assertTrue(speeds.stream().allMatch(speed -> speed > 0.55F), speeds.toString());
-        assertTrue(leaps(0.3F, 0.195F, 0.515F).stream().allMatch(speed -> speed >= 0.0F));
-        assertTrue(leaps(0.0F, 0.195F, 0.515F).stream().allMatch(speed -> speed == 0.0F));
+        assertTrue(leaps(0.3F, 0.165F, 0.285F).stream().allMatch(speed -> speed >= 0.0F));
+        assertTrue(leaps(0.0F, 0.165F, 0.285F).stream().allMatch(speed -> speed == 0.0F));
         // Somebody who steps back in the last moment is not chased through the air.
         assertEquals(4.0F * TICK, RunUpRules.leaps(4.0F, 9.0F, 0.0F, 0.3F, TICK).blocks(), 0.0001F);
     }

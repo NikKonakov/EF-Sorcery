@@ -27,6 +27,8 @@ public final class SpecialCast {
         WAVE,
         /** Mahito has pushed off the enemy with energy, and the long rush carries him back. */
         RUSH,
+        /** Todo's dropkick has broken a block, and he runs after the enemy ({@link RunsAfter}). */
+        RUN,
         /** It met nobody and has an ending of its own for that. */
         MISSED,
         /** Over, or never begun. */
@@ -73,6 +75,12 @@ public final class SpecialCast {
     boolean flipsFar;
     /** The flip has come to the picture out of which the rush begins: it does or it does not, once. */
     boolean rushAsked;
+    /** Whose block the dropkick has broken: Todo runs after him out of his roll. Null once that has been decided. */
+    @Nullable LivingEntity runsAfter;
+    /** That run has begun; the way he was turned then; and he has raised his fists for the blow at its end. */
+    boolean ran;
+    float ranTowards;
+    boolean committed;
     /** Where he took off for that rush. */
     @Nullable Vec3 tookOff;
     /** Where the player stood a tick ago. */

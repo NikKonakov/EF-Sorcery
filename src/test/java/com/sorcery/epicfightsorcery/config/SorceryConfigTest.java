@@ -187,6 +187,10 @@ class SorceryConfigTest {
         keys.put("special.energyFrom", StyleStep.MASTERY);
         keys.put("special.phases.runUpSpeed", null);
         keys.put("special.brokenBlockSeconds", null);
+        keys.put("special.dropkickBrokenBlockSeconds", null);
+        keys.put("special.dropkickBrokenPushBlocks", null);
+        keys.put("special.dropkickChaseBlocks", null);
+        keys.put("special.hammerRadius", null);
         keys.put("special.stompRadius", null);
         keys.put("special.stompHeight", null);
         keys.put("special.headbuttCrackBlocks", null);

@@ -39,17 +39,23 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * @param arrives      seconds in the clip at which the limb arrives; the hit window is open then
  * @param later        the later beginnings, the one for the nearest enemy first
  * @param staysAtHim   from the arrival on he goes no further than up to the first one in the way
+ * @param keeps        what is left of his speed when he kicks somebody in the air, 0 to 1
  */
 public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float drawnBlocks, float standOff, float takesOff, float arrives,
-                    List<Later> later, boolean staysAtHim) {
+                    List<Later> later, boolean staysAtHim, float keeps) {
 
     public RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float drawnBlocks, float standOff, float takesOff, float arrives, List<Later> later) {
-        this(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, false);
+        this(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, false, AFTER_A_KICK);
     }
 
     /** The same for a limb that stays at the first one it meets, wherever on the way that is: the sole of the slide. */
     public RunUp stayingAtHim() {
-        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, true);
+        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, true, keeps);
+    }
+
+    /** The same for a kick into which he puts all of himself: more of his speed is left. */
+    public RunUp keeping(float share) {
+        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, staysAtHim, share);
     }
 
     /**
@@ -69,7 +75,7 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
     private static final float STRETCHES = 1.1F;
     /** An enemy who comes towards him this fast, in blocks per second, is still seen in time. */
     private static final float FASTEST_ENEMY = 6.0F;
-    /** What is left of his speed when he kicks somebody in the air. */
+    /** What is left of it in most kicks. */
     private static final float AFTER_A_KICK = 0.75F;
 
     /** Both sides: seconds at the beginning of the clip that are left out this time. */
@@ -131,7 +137,7 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
             blocks = step.blocks();
             now = step.speed();
             if (somebody && takesOff < arrives && !blends && to >= arrives) {
-                now *= AFTER_A_KICK;
+                now *= keeps;
             }
         }
         if (!blends && to > arrives) {

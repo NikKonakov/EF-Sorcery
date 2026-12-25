@@ -45,6 +45,7 @@ public final class SpecialAims {
     private static final double FISTS_AHEAD = 0.7;
     private static final double ELBOW_AHEAD = 0.8;
     private static final double STOMP_AHEAD = 0.4;
+    private static final double HAMMER_AHEAD = 0.85;
     /** The server may still see a falling player this far above the floor when he is down on his own screen. */
     private static final double MOST_ABOVE_FLOOR = 4.0;
 
@@ -118,6 +119,12 @@ public final class SpecialAims {
             SorceryConfig.SPECIAL_STOMP_RADIUS.get(), false);
     }
 
+    /** Todo's two hands from above, into the floor. No wave: what is around him feels a small splash. */
+    public static void hammer(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+        strikeFloor(patch, clip, phase, HAMMER_AHEAD, SorceryConfig.specialDamage(clip.hitOf(phase)), SpecialHit.HAMMER_SPLASH,
+            SorceryConfig.SPECIAL_HAMMER_RADIUS.get(), false);
+    }
+
     /**
      * The elbow: harder the further he has fallen. When it is charged the wave leaves by itself, as late as a second
      * impact: he lies on the floor and has no movement to send it with.
@@ -187,7 +194,7 @@ public final class SpecialAims {
             double distance = FloorWave.distance(middle, other);
             if (distance <= FULL_BLOW_REACH) {
                 // Only the first one gives cursed energy, or a crowd under the fists would pay for the next blow.
-                boolean first = cast.target == null;
+                boolean first = cast.target == null || cast.target == other;
                 if (first) {
                     cast.target = other;
                 }

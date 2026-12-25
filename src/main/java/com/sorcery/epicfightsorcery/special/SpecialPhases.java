@@ -26,8 +26,10 @@ public enum SpecialPhases {
      * only with an enemy in the wave's reach, so it has no endlag for a block or a miss.
      */
     GROUND_WAVE("groundWave", new Lengths(0.375F, 0.10F, 0.40F, 0.40F, 0.40F)),
-    /** Not "dropkickRun", for the same reason. */
-    DROPKICK("dropkickLeap", new Lengths(1.00F, 0.66F, 0.50F, 0.50F, 1.20F), 6.1F),
+    /** Not "dropkickRun" and "dropkickLeap", for the same reason. After a hit he rolls over his shoulder before he can do anything. */
+    DROPKICK("dropkickDrive", new Lengths(1.00F, 0.62F, 0.80F, 0.80F, 1.20F), 5.8F),
+    /** What follows a dropkick that has broken a block: he runs after the enemy and strikes from above. Its wind-up is the run. */
+    DROPKICK_CHASE("dropkickChase", new Lengths(0.95F, 0.10F, 0.30F, 0.50F, 0.90F)),
     /** The wind-up is that of a drop from a low hop; from higher up he waits for the floor. */
     ELBOW_DROP("elbowDrop", new Lengths(0.65F, 0.10F, 0.35F, 0.60F, 0.90F)),
     /** The slow leap from standing. */

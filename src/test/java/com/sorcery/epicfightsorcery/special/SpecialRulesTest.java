@@ -223,6 +223,7 @@ class SpecialRulesTest {
         double braced = 1.0 / 0.70;
         assertWorth(braced, secondsOfAHit(SpecialPhases.GROUND_BLOW), SpecialHit.GROUND_BLOW);
         assertWorth(braced, secondsOfAHit(SpecialPhases.DROPKICK), SpecialHit.DROPKICK);
+        assertWorth(braced, secondsOfAHit(SpecialPhases.DROPKICK_CHASE), SpecialHit.DROPKICK_CHASE);
         assertWorth(braced, secondsOfAHit(SpecialPhases.ELBOW_DROP), SpecialHit.ELBOW_DROP);
         double folding = 1.0 / 0.46;
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_START), SpecialHit.CHASE_START);
@@ -265,7 +266,7 @@ double share = damage / (punchesPerSecond * seconds);
             assertTrue(hit.defaultDamage() > 0.0, hit.key());
             assertTrue(hit.stunSeconds() >= 0.0F, hit.key());
         }
-        assertFalse(SpecialHit.GROUND_SPLASH.carriesFocus() || SpecialHit.CHASE_STOMP_SPLASH.carriesFocus());
+        assertFalse(SpecialHit.GROUND_SPLASH.carriesFocus() || SpecialHit.HAMMER_SPLASH.carriesFocus() || SpecialHit.CHASE_STOMP_SPLASH.carriesFocus());
         assertTrue(SpecialHit.GROUND_BLOW.carriesFocus());
         assertTrue(SpecialHit.DROPKICK.knocksDown());
         assertTrue(SpecialHit.FINAL_BLOW.knocksDown() && SpecialHit.FINAL_BLOW.isHeavy());
@@ -299,6 +300,15 @@ double share = damage / (punchesPerSecond * seconds);
         }
     }
 
+    /** Whoever staggers over the floor slows down by a tenth in every tick: he goes about ten times his last step at most. */
+    @Test
+    void whoeverStaggersComesToAnEnd() {
+        assertEquals(0.0, SpecialRules.staggersOn(0.5, 0), CLOSE);
+        assertEquals(0.455, SpecialRules.staggersOn(0.5, 1), CLOSE);
+        assertEquals(10.11 * 0.5, SpecialRules.staggersOn(0.5, 200), 0.01);
+        assertTrue(SpecialRules.staggersOn(0.5, 19) < SpecialRules.staggersOn(0.5, 30));
+    }
+
     @Test
     void aWaveReachesItsEdgeInItsLastTick() {
         assertEquals(0.875, SpecialRules.frontOfWave(7.0, 0, 8), CLOSE);
@@ -316,8 +326,8 @@ double share = damage / (punchesPerSecond * seconds);
 
     @Test
     void onlyTheHeaviestBlowsGoThroughABlock() {
-        assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.GROUND_BLOW, SpecialHit.DROPKICK, SpecialHit.CHASE_HEADBUTT,
-                SpecialHit.CHASE_STOMP),
+        assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.GROUND_BLOW, SpecialHit.DROPKICK, SpecialHit.DROPKICK_CHASE,
+                SpecialHit.CHASE_HEADBUTT, SpecialHit.CHASE_STOMP),
             Arrays.stream(SpecialHit.values()).filter(SpecialHit::breaksBlockByDefault).collect(Collectors.toCollection(() -> EnumSet.noneOf(SpecialHit.class))));
         for (SpecialHit hit : SpecialHit.values()) {
             assertTrue(hit.defaultBlockDamage() >= 1.0, hit.key());
@@ -326,6 +336,7 @@ double share = damage / (punchesPerSecond * seconds);
         for (SpecialHit hit : SpecialHit.values()) {
             assertTrue(!(hit.staggersWhoeverBlocks() || hit.fellsWhoeverBlocks()) || hit.breaksBlockByDefault() && hit.knocksDown(), hit.key());
             assertFalse(hit.staggersWhoeverBlocks() && hit.fellsWhoeverBlocks(), hit.key());
+            assertTrue(!hit.drivesBackWhoeverBlocks() || hit.staggersWhoeverBlocks(), hit.key());
         }
         assertEquals(1.5, SpecialHit.CRASH_RAM.defaultBlockDamage());
         assertEquals(2.0, SpecialHit.ELBOW_DROP.defaultBlockDamage());
