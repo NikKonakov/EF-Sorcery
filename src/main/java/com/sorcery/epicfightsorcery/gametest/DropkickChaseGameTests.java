@@ -6,6 +6,7 @@ import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.plays;
 import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.runway;
 import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.sorcerer;
 
+import com.mojang.logging.LogUtils;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
@@ -36,6 +37,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.slf4j.Logger;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.skill.SkillSlots;
@@ -50,6 +52,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 public final class DropkickChaseGameTests {
     private DropkickChaseGameTests() {}
 
+    /** What was measured stands in the log of the check, also when the test passes. */
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final int TICKS = 130;
     private static final int LENGTH = 24;
     /** Blocks between the two at the press. */
@@ -253,6 +257,7 @@ public final class DropkickChaseGameTests {
     @GameTest(template = "empty")
     public static void theDropkickThatBreaksABlockIsFollowedByARunAndABlow(GameTestHelper helper) {
         Seen seen = kick(helper, Guard.SHIELD, Meanwhile.NOTHING);
+        LOGGER.info("The dropkick through a block: {}", seen);
         helper.assertTrue(seen.ran && !seen.missed && seen.blows == 2 && seen.fell, "no second blow: " + seen);
         helper.assertTrue(seen.between >= 30 && seen.between <= 40, "the second blow comes too early or too late: " + seen);
         helper.assertTrue(seen.went > 6.5 && seen.went < 10.5, "he staggers too far or not far enough: " + seen);

@@ -7,6 +7,7 @@ import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.put;
 import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.runway;
 import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.sorcerer;
 
+import com.mojang.logging.LogUtils;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.combat.Stuns;
@@ -37,6 +38,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.slf4j.Logger;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.types.ActionAnimation;
@@ -52,6 +54,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 public final class HammerGameTests {
     private HammerGameTests() {}
 
+    /** What was measured stands in the log of the check, also when the test passes. */
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final int TICKS = 90;
     private static final int LENGTH = 12;
 
@@ -169,6 +173,11 @@ public final class HammerGameTests {
         }
         boolean energy = SpecialMoves.beganWithEnergy(player);
         enemy.discard();
+        // To the end of the clip: out of the middle of it the next hit of this stand-in would meet nobody.
+        for (int tick = 0; tick < TICKS; tick++) {
+            patch.preTick();
+            SpecialMoves.tick(patch);
+        }
         leave(player);
         runway(helper, Blocks.AIR, LENGTH, null);
         return new Seen(pressed, begins, lands, blows, thrown, gap, free, fell, energy);
@@ -184,6 +193,7 @@ public final class HammerGameTests {
         for (StyleStep step : List.of(StyleStep.LAG, StyleStep.MASTERY)) {
             for (int waits : new int[] {0, 7}) {
                 Seen seen = endsTheSeries(helper, waits, step);
+                LOGGER.info("The hammer after the last hit, {}, {} ticks later: {}", step.id(), waits, seen);
                 if (!seen.pressed || seen.blows != 2 || !seen.fell || seen.free > 0 || seen.thrown < 1.5 || seen.gap < 0.6 || seen.gap > 1.9
                         || seen.energy != (step == StyleStep.MASTERY)) {
                     wrong.add(step.id() + ", waits " + waits + ": " + seen);
