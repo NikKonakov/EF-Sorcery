@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.defense;
 
+import com.sorcery.epicfightsorcery.ce.FocusGain;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.ForearmBlock;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
@@ -198,6 +199,8 @@ public final class StyleDefense {
 
     /** Called by the clip when it begins. */
     static void stepBegins(ServerPlayerPatch patch, DefenseStep step) {
+        // Of the blows this dash or dodge slips, the first fills the Focus.
+        FocusGain.dodgeBegins(patch.getOriginal());
         if (step.style() == FightingStyle.BRACED && step.move() == DefenseMove.DASH) {
             // Blows hurt him, but none stops him until he is free again. Without particles and without an icon.
             patch.getOriginal().addEffect(new MobEffectInstance(EpicFightMobEffects.STUN_IMMUNITY, Math.round(step.free() * 20.0F) + 1, 0, false, false, false));
@@ -260,6 +263,7 @@ public final class StyleDefense {
             FightLog.add(player, "Dodged " + source.getEntity().getName().getString(), "The next punch is the answer.");
         }
         open(patch, "a dodge");
+        FocusGain.dodged(player, source.getEntity());
         if (step.style() == FightingStyle.FOLDING && step.move().isDodge() && source.getEntity() instanceof LivingEntity striker) {
             Chasing.dodged(player, step.getRegistryName(), striker);
         }

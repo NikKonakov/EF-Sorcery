@@ -2,6 +2,8 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.ce.FocusGain;
+import com.sorcery.epicfightsorcery.ce.FocusGainRules;
 import com.sorcery.epicfightsorcery.cemoves.ParryTimer;
 import com.sorcery.epicfightsorcery.cemoves.ParryTimer.Verdict;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
@@ -149,27 +151,33 @@ public final class ParryFollowUpGameTests {
     }
 
     /**
-     * As far as a charged special needs it, for the price of the Charge key: all of it at Lag, half
-     * from Echo on. A higher Focus stays, a poor pool pays what it can, and a sword in the hand
-     * changes nothing.
+     * A parry gives its piece of the bar and takes no cursed energy: a quarter of the piece for somebody who only
+     * defends, double after a blow of his own. The step, the pool and a sword in the hand change nothing.
      */
     @GameTest(template = "empty")
-    public static void aParryFillsTheFocusFromThePool(GameTestHelper helper) {
+    public static void aParryFillsTheFocusByItsPiece(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_parry_fills", FightingStyle.DIVERGENT, StyleStep.LAG);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
         DamageSource hit = player.damageSources().mobAttack(zombie);
-        float price = SorceryConfig.ceTuning().ceCostOfFullFocus();
+        FocusGainRules.Tuning gains = SorceryConfig.focusGainTuning();
+        float alone = gains.parry() * gains.defenceOnly();
         List<String> wrong = new ArrayList<>();
 
-        fills(helper, player, hit, wrong, "Lag, empty", StyleStep.LAG, 0.0F, 50.0F, 1.0F, 50.0F - price);
-        for (StyleStep step : List.of(StyleStep.ECHO, StyleStep.RHYTHM, StyleStep.MASTERY)) {
-            fills(helper, player, hit, wrong, step.id() + ", empty", step, 0.0F, 50.0F, 0.5F, 50.0F - price / 2.0F);
+        for (StyleStep step : StyleStep.values()) {
+            fills(helper, player, hit, wrong, step.id() + ", empty", step, 0.0F, 50.0F, alone, 50.0F);
         }
-        fills(helper, player, hit, wrong, "Mastery, 80%", StyleStep.MASTERY, 0.8F, 50.0F, 0.8F, 50.0F);
-        fills(helper, player, hit, wrong, "a poor pool", StyleStep.LAG, 0.0F, price / 4.0F, 0.25F, 0.0F);
-        fills(helper, player, hit, wrong, "an empty pool", StyleStep.LAG, 0.0F, 0.0F, 0.0F, 0.0F);
+        fills(helper, player, hit, wrong, "Mastery, 80%", StyleStep.MASTERY, 0.8F, 50.0F, 0.8F + alone, 50.0F);
+        fills(helper, player, hit, wrong, "nearly full", StyleStep.LAG, 0.99F, 50.0F, 1.0F, 50.0F);
+        fills(helper, player, hit, wrong, "an empty pool", StyleStep.LAG, 0.0F, 0.0F, alone, 0.0F);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
-        fills(helper, player, hit, wrong, "with a sword", StyleStep.LAG, 0.0F, 50.0F, 1.0F, 50.0F - price);
+        fills(helper, player, hit, wrong, "with a sword", StyleStep.LAG, 0.0F, 50.0F, alone, 50.0F);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
+        // He has struck a moment ago: attack and defence in turn count double.
+        if (!(FocusGain.blowLanded(player, zombie, 3.0F, ItemStack.EMPTY) > 0.0F)) {
+            wrong.add("a blow that took health from a zombie filled nothing");
+        }
+        fills(helper, player, hit, wrong, "after a blow of his own", StyleStep.LAG, 0.0F, 50.0F, gains.parry() * gains.mixed(), 50.0F);
 
         zombie.discard();
         leave(helper, player);
@@ -178,11 +186,11 @@ public final class ParryFollowUpGameTests {
     }
 
     /**
-     * An archer's arrow counts as his hit. A mob out of a spawner is parried like any other and fills
-     * nothing, and neither does a plain block or a parry with the switch in the config off.
+     * An archer's arrow counts as his hit, and a mob out of a spawner counts too while the setting for it is on.
+     * A parry with the switch in the config off fills nothing, and a plain block gives the small piece of a block.
      */
     @GameTest(template = "empty")
-    public static void onlyAParryOfARealOpponentFillsTheFocus(GameTestHelper helper) {
+    public static void whoseBlowAParryCountsFor(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_parry_opponent", FightingStyle.DIVERGENT, StyleStep.LAG);
         SorceryData data = SorceryPlayers.get(player);
         BlockPos place = new BlockPos(1, 1, 2);
@@ -193,15 +201,23 @@ public final class ParryFollowUpGameTests {
         EventHooks.finalizeMobSpawn(spawned, helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(helper.absolutePos(place)), MobSpawnType.SPAWNER, null);
         Arrow arrow = helper.spawn(EntityType.ARROW, new BlockPos(1, 2, 1));
         DamageSource blow = player.damageSources().mobAttack(zombie);
-        float price = SorceryConfig.ceTuning().ceCostOfFullFocus();
+        FocusGainRules.Tuning gains = SorceryConfig.focusGainTuning();
+        float alone = gains.parry() * gains.defenceOnly();
         List<String> wrong = new ArrayList<>();
 
         // The arrow's own owner counts: Epic Fight makes its own damage source for an arrow and does not hear the second argument.
         arrow.setOwner(zombie);
-        fills(helper, player, player.damageSources().arrow(arrow, zombie), wrong, "an archer's arrow", StyleStep.LAG, 0.0F, 50.0F, 1.0F, 50.0F - price);
-        arrow.setOwner(spawned);
-        fills(helper, player, player.damageSources().arrow(arrow, spawned), wrong, "an arrow of a spawner's mob", StyleStep.LAG, 0.0F, 50.0F, 0.0F, 50.0F);
-        fills(helper, player, player.damageSources().mobAttack(spawned), wrong, "a spawner's mob", StyleStep.LAG, 0.0F, 50.0F, 0.0F, 50.0F);
+        fills(helper, player, player.damageSources().arrow(arrow, zombie), wrong, "an archer's arrow", StyleStep.LAG, 0.0F, 50.0F, alone, 50.0F);
+        fills(helper, player, player.damageSources().mobAttack(spawned), wrong, "a spawner's mob", StyleStep.LAG, 0.0F, 50.0F, alone, 50.0F);
+        boolean spawnersBefore = SorceryConfig.FOCUS_GAIN_SPAWNER_MOBS.get();
+        SorceryConfig.FOCUS_GAIN_SPAWNER_MOBS.set(false);
+        try {
+            arrow.setOwner(spawned);
+            fills(helper, player, player.damageSources().arrow(arrow, spawned), wrong, "an arrow of a spawner's mob, setting off", StyleStep.LAG, 0.0F, 50.0F, 0.0F, 50.0F);
+            fills(helper, player, player.damageSources().mobAttack(spawned), wrong, "a spawner's mob, setting off", StyleStep.LAG, 0.0F, 50.0F, 0.0F, 50.0F);
+        } finally {
+            SorceryConfig.FOCUS_GAIN_SPAWNER_MOBS.set(spawnersBefore);
+        }
         boolean switchBefore = SorceryConfig.GUARD_PARRY_CHARGES_FOCUS.get();
         SorceryConfig.GUARD_PARRY_CHARGES_FOCUS.set(false);
         try {
@@ -210,8 +226,9 @@ public final class ParryFollowUpGameTests {
             SorceryConfig.GUARD_PARRY_CHARGES_FOCUS.set(switchBefore);
         }
         block(helper, player, blow);
-        if (data.getFocus() != 0.0F || data.getCursedEnergy() != 50.0F) {
-            wrong.add("a plain block: Focus " + data.getFocus() + ", pool " + data.getCursedEnergy());
+        float forABlock = gains.block() * gains.defenceOnly();
+        if (Math.abs(data.getFocus() - forABlock) > CLOSE || data.getCursedEnergy() != 50.0F) {
+            wrong.add("a plain block: Focus " + data.getFocus() + " and not " + forABlock + ", pool " + data.getCursedEnergy());
         }
 
         arrow.discard();
@@ -222,7 +239,7 @@ public final class ParryFollowUpGameTests {
         helper.succeed();
     }
 
-    /** The pause before the Focus leaks begins anew with a parry, also when the Focus was high enough and nothing was filled. */
+    /** The pause before the Focus leaks begins anew with a parry. */
     @GameTest(template = "empty")
     public static void aParryStartsTheHoldOfTheFocusAgain(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_parry_hold", FightingStyle.DIVERGENT, StyleStep.MASTERY);
@@ -241,7 +258,7 @@ public final class ParryFollowUpGameTests {
 
         zombie.discard();
         leave(helper, player);
-        helper.assertTrue(before == 0.0F && after == hold / 20.0F && focus == 0.8F,
+        helper.assertTrue(before == 0.0F && after == hold / 20.0F && focus > 0.8F,
             "seconds of hold before the parry: " + before + ", after it: " + after + ", Focus " + focus);
         helper.succeed();
     }

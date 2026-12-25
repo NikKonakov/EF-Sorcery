@@ -1,0 +1,238 @@
+package com.sorcery.epicfightsorcery.ce;
+
+import static com.sorcery.epicfightsorcery.text.NumberText.oneDecimal;
+import static com.sorcery.epicfightsorcery.text.NumberText.percent;
+
+import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.combat.ForearmBlock;
+import com.sorcery.epicfightsorcery.combat.MeleeHits;
+import com.sorcery.epicfightsorcery.combat.OncePerSwing;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fist.HitSplash;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import java.util.Map;
+import java.util.WeakHashMap;
+import javax.annotation.Nullable;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import yesman.epicfight.api.event.EpicFightEventHooks;
+import yesman.epicfight.api.event.EventContext;
+import yesman.epicfight.api.event.types.entity.DealDamageEvent;
+import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
+import yesman.epicfight.api.utils.AttackResult;
+import yesman.epicfight.skill.guard.GuardSkill;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * Good fighting fills the Focus (the author's idea of Dec 24 and 25, the first step of the new rules of the
+ * Focus): a blow that lands, a parry, a blow he slipped and a block each give a piece of the bar, more when he
+ * attacks and defends in turn.
+ * <p>
+ * This class only connects, like {@link FocusCharge}: how big a piece is comes from {@link FocusGainRules}.
+ * It decides who counts as an opponent and which blows are none: the second impact and every other late hit,
+ * a splash, a blow that carried energy itself, a second enemy of the same swing.
+ * <p>
+ * A blow is heard here. The defences are reported by who knows them: a parry and the raised guard by
+ * {@code cemoves/CeGuardSkill}, a slipped blow and the beginning of a dodge by {@code defense/StyleDefense}.
+ * Everything runs on the server.
+ */
+public final class FocusGain {
+    private FocusGain() {}
+
+    /** Epic Fight's guard listens at 1 and has decided by then, as {@code defense/StyleDefense} knows too. */
+    private static final int AFTER_THE_GUARD = -100;
+
+    /**
+     * One entry per player, used from the server thread only. A WeakHashMap forgets a player who left. A
+     * respawned player is handed the dead one's entry (the same id makes the two equal); it holds two moments
+     * and two yes or no, so that does no harm.
+     */
+    private static final Map<ServerPlayer, FocusGainRules.Memory> MEMORIES = new WeakHashMap<>();
+
+    /** A swing that meets several enemies fills once. */
+    private static final OncePerSwing FILLED_IN_SWING = new OncePerSwing();
+
+    /** The same outside battle mode and for two hits of one tick: the game time of each player's last blow that filled. */
+    private static final Map<ServerPlayer, Long> FILLED_AT = new WeakHashMap<>();
+
+    /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
+    public static void register(IEventBus gameBus) {
+        // Epic Fight posts this on the server after an attack of its battle mode has dealt its damage.
+        EpicFightEventHooks.Entity.DELIVER_DAMAGE_POST.registerEvent(FocusGain::afterHitDealt);
+        // A plain vanilla punch, made outside battle mode, never reaches that hook.
+        gameBus.addListener(FocusGain::afterVanillaHitDealt);
+        EpicFightEventHooks.Entity.TAKE_DAMAGE_INCOME.registerContextAwareEvent(
+            FocusGain::afterTheGuard, "epicfight_sorcery:focus_gain", AFTER_THE_GUARD);
+    }
+
+    private static FocusGainRules.Memory memoryOf(ServerPlayer player) {
+        return MEMORIES.computeIfAbsent(player, key -> new FocusGainRules.Memory());
+    }
+
+    /** Forgets this player's last seconds. For a GameTest: the game keeps a stand-in player between tests. */
+    public static void forget(ServerPlayer player) {
+        MEMORIES.remove(player);
+        blowIsOver(player);
+    }
+
+    /** The next hit is a new blow. For a GameTest that deals several blows within one tick of the world, and with no clip. */
+    public static void blowIsOver(ServerPlayer player) {
+        FILLED_AT.remove(player);
+        FILLED_IN_SWING.undo(player);
+    }
+
+    /** Has this player attacked and defended within the time of the mix? For the test panel, and for whatever shows it later. */
+    public static boolean isMixing(ServerPlayer player) {
+        return memoryOf(player).isMixing(player.level().getGameTime(), SorceryConfig.focusGainTuning());
+    }
+
+    // =====================================================================
+    // A blow that lands
+    // =====================================================================
+
+    private static void afterHitDealt(DealDamageEvent.Post event) {
+        ServerPlayer player = MeleeHits.epicFightAttacker(event);
+        if (player != null) {
+            // In the "post" event this is the final damage, after the target's armor.
+            blowLanded(player, event.getTarget(), event.getModifiedDamage(), event.getDamageSource().getUsedItem());
+        }
+    }
+
+    private static void afterVanillaHitDealt(LivingDamageEvent.Post event) {
+        // Null for everything but a vanilla punch or swing, also for the second impact: it has its own damage type.
+        ServerPlayer player = MeleeHits.vanillaAttacker(event.getSource());
+        if (player != null) {
+            blowLanded(player, event.getEntity(), event.getNewDamage(), player.getMainHandItem());
+        }
+    }
+
+    /**
+     * A melee hit of the player has dealt its damage. It fills the Focus when it took health from somebody who
+     * counts, and when it is the blow itself: not a splash, not a second enemy of the same swing, not a blow
+     * that carried energy (that was paid from the same bar), and of a special only the first.
+     * Public so that a GameTest can call it with a stand-in player.
+     *
+     * @param damage   the final damage of the hit
+     * @param usedItem the item the hit was made with; {@code ItemStack.EMPTY} for a bare hand
+     * @return how much the Focus grew, 0 to 1
+     */
+    public static float blowLanded(ServerPlayer player, LivingEntity target, float damage, ItemStack usedItem) {
+        if (!(damage > 0.0F) || !SorceryPlayers.get(player).isSorcerer() || !isOpponent(player, target)) {
+            return 0.0F;
+        }
+        // "Enemy" is vanilla's marker for mobs that are always hostile, like a zombie. A cow counts once it fights back.
+        if (!(target instanceof Enemy) && !CombatTracker.isFighting(player, target)) {
+            return 0.0F;
+        }
+        if (HitSplash.isStriking() || !SpecialMoves.mayGiveEnergy(player) || FocusCharge.spentInThisSwing(player)) {
+            return 0.0F;
+        }
+        long now = player.level().getGameTime();
+        Long filledAt = FILLED_AT.get(player);
+        if (filledAt != null && filledAt == now || FILLED_IN_SWING.isDone(player)) {
+            return 0.0F;
+        }
+        if (SpecialMoves.isStriking(player) && !SpecialMoves.fillsFocusNow(player)) {
+            return 0.0F;
+        }
+        FILLED_AT.put(player, now);
+        FILLED_IN_SWING.done(player);
+        boolean weapon = FocusCharge.carrierOf(usedItem) != CeModel.Carrier.FIST;
+        return give(player, FocusGainRules.Action.BLOW, weapon);
+    }
+
+    // =====================================================================
+    // The defences
+    // =====================================================================
+
+    /** Epic Fight's guard has had its say. A parry is reported by the guard skill itself; a guard that broke is no block. */
+    private static void afterTheGuard(TakeDamageEvent.Income event, EventContext context) {
+        if (event.getResult() != AttackResult.ResultType.BLOCKED || event.isParried() || ForearmBlock.stopped(event)
+                || !(event.getEntityPatch() instanceof ServerPlayerPatch patch)
+                || !(patch.getHoldingSkill() instanceof GuardSkill) || patch.getEntityState().hurt()) {
+            return;
+        }
+        blocked(patch.getOriginal(), event.getDamageSource().getEntity());
+    }
+
+    /** The guard of this player goes up: the first blow it stops counts again. */
+    public static void guardRaised(ServerPlayer player) {
+        memoryOf(player).guardRaised();
+    }
+
+    /** A dash or a dodge of this player begins: the first blow it slips counts again. */
+    public static void dodgeBegins(ServerPlayer player) {
+        memoryOf(player).dodgeBegins();
+    }
+
+    /**
+     * A blow was stopped by the raised guard, with no parry.
+     *
+     * @param opponent who dealt it: for an arrow the archer, not the arrow
+     * @return how much the Focus grew, 0 to 1
+     */
+    public static float blocked(ServerPlayer player, @Nullable Entity opponent) {
+        return defended(player, FocusGainRules.Action.BLOCK, opponent);
+    }
+
+    /** A blow was parried. @return how much the Focus grew, 0 to 1 */
+    public static float parried(ServerPlayer player, @Nullable Entity opponent) {
+        return defended(player, FocusGainRules.Action.PARRY, opponent);
+    }
+
+    /** A blow that would have hit him went past, because he had left the place. @return how much the Focus grew, 0 to 1 */
+    public static float dodged(ServerPlayer player, @Nullable Entity opponent) {
+        return defended(player, FocusGainRules.Action.DODGE, opponent);
+    }
+
+    /**
+     * "Can be an opponent" and not "is fought": the first blow of a fight comes here before the fight is open.
+     */
+    private static float defended(ServerPlayer player, FocusGainRules.Action action, @Nullable Entity opponent) {
+        if (opponent == null || !SorceryPlayers.get(player).isSorcerer() || !isOpponent(player, opponent)) {
+            return 0.0F;
+        }
+        return give(player, action, false);
+    }
+
+    // =====================================================================
+    // Shared
+    // =====================================================================
+
+    /**
+     * A mob, not a player, not on the exclusion tag. A mob out of a spawner counts while
+     * {@code focus.gain.spawnerMobs} is on: the Focus holds one bar at most and drains, so there is no farm to close.
+     */
+    private static boolean isOpponent(ServerPlayer player, Entity entity) {
+        return SorceryConfig.FOCUS_GAIN_SPAWNER_MOBS.get()
+            ? CombatTracker.canBeOpponentAlsoFromASpawner(player, entity)
+            : CombatTracker.canBeOpponent(player, entity);
+    }
+
+    private static float give(ServerPlayer player, FocusGainRules.Action action, boolean weapon) {
+        FocusGainRules.Gain gain = FocusGainRules.gain(action, weapon, memoryOf(player), player.level().getGameTime(),
+            SorceryConfig.focusGainTuning());
+        if (!(gain.amount() > 0.0F)) {
+            return 0.0F;
+        }
+        SorceryData data = SorceryPlayers.get(player);
+        float before = data.getFocus();
+        float after = FocusGainRules.after(before, gain);
+        data.setFocus(after);
+        // The time before the Focus drains is counted from the last gain, also when the bar was full already.
+        FocusCharge.heldFromNow(player);
+        FightLog.note(player, "Focus +" + oneDecimal(gain.amount() * 100.0F) + "% for a " + action.words()
+            + (gain.isDoubled() ? ", doubled: attack and defence within " + SorceryConfig.FOCUS_GAIN_MIX_SECONDS.get() + " s" : "")
+            + (gain.mix() == FocusGainRules.Mix.DEFENCE_ONLY ? ", a part only: no blow of his own landed before it" : "")
+            + ": " + percent(before) + "% -> " + percent(after) + "%.");
+        return after - before;
+    }
+}

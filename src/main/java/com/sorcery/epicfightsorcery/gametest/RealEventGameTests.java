@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.book.network.ChoosePathPayload;
 import com.sorcery.epicfightsorcery.ce.ChargeKeyPayload;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.ce.FocusGain;
 import com.sorcery.epicfightsorcery.cemoves.GuardPressPayload;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -15,6 +16,7 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.feat.FeatEarnedPayload;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
@@ -150,6 +152,48 @@ public final class RealEventGameTests {
             assertPunchCounts(helper, player, husk, half, "a battle mode punch", () -> battleModePunch(helper, player, husk));
             husk.discard();
             helper.succeed();
+        });
+    }
+
+    /**
+     * Good fighting fills the Focus: a punch that lands gives its piece, as a plain vanilla punch and as battle
+     * mode makes one. A punch that sent energy gives nothing, and neither does its second impact a second later.
+     */
+    @GameTest(template = "empty", batch = BATCH)
+    public static void aPunchFillsTheFocusAndALateHitDoesNot(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.join(helper);
+        SorceryData data = SorceryPlayers.get(player);
+        data.awaken();
+        FocusGain.forget(player);
+        Husk husk = helper.spawnWithNoFreeWill(EntityType.HUSK, MIDDLE);
+        float piece = SorceryConfig.focusGainTuning().blow();
+        // Half a Focus is below what Lag needs, also with the piece on top: the punch sends no energy and stays a plain blow.
+        float half = 0.5F;
+        helper.assertTrue(DivergentFistRules.focusNeeded(StyleStep.LAG, SorceryConfig.divergentTuning()) > half + piece,
+            "half a Focus fires Divergent Fist at Lag, so this test cannot see a plain punch");
+
+        data.setFocus(half);
+        helper.assertTrue(damageDealt(husk, () -> punch(player, husk)) > 0.0F, "a punch did no damage");
+        helper.assertTrue(Math.abs(data.getFocus() - (half + piece)) < SMALL, "a punch that landed left the Focus at " + data.getFocus());
+
+        // Two ticks later, so that it is a new blow. A full Focus: at Lag the punch sends all of it.
+        int impactOver = DivergentFistRules.delayTicks(SorceryConfig.divergentTuning()) + 5;
+        helper.runAfterDelay(2, () -> {
+            data.setFocus(1.0F);
+            helper.assertTrue(damageDealt(husk, () -> punch(player, husk)) > 0.0F, "a punch with a full Focus did no damage");
+            helper.assertTrue(data.getFocus() == 0.0F, "a punch that sent the whole Focus left " + data.getFocus());
+            float healthAfterThePunch = husk.getHealth();
+            helper.runAfterDelay(impactOver, () -> {
+                helper.assertTrue(husk.getHealth() < healthAfterThePunch, "no second impact came");
+                helper.assertTrue(data.getFocus() == 0.0F, "the second impact filled the Focus: " + data.getFocus());
+
+                data.setFocus(half);
+                helper.assertTrue(damageDealt(husk, () -> battleModePunch(helper, player, husk)) > 0.0F, "a battle mode punch did no damage");
+                helper.assertTrue(Math.abs(data.getFocus() - (half + piece)) < SMALL,
+                    "a battle mode punch that landed left the Focus at " + data.getFocus());
+                husk.discard();
+                helper.succeed();
+            });
         });
     }
 

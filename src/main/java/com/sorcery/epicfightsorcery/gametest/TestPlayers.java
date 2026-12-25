@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.mojang.authlib.GameProfile;
+import com.sorcery.epicfightsorcery.ce.FocusGain;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.testui.TestUi;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -65,6 +66,8 @@ final class TestPlayers {
         ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
             new GameProfile(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), name));
         SorceryPlayers.get(player).reset();
+        // What the Focus remembers of the last seconds of a fight belongs to the test before.
+        FocusGain.forget(player);
         ordinaryPlay(player);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);

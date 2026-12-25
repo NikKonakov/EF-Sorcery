@@ -51,6 +51,8 @@ public final class SpecialCast {
     /** The waves that have left or will leave by themselves. They run on through the next special. */
     final List<GroundWave> waves = new ArrayList<>();
     boolean focusSpent;
+    /** A blow of this special has filled the Focus: a plain special fills like one blow, however many it has. */
+    boolean filledFocus;
     /** The last leap of Mahito's chase: whoever it hits falls. */
     boolean laysDown;
     /** Mahito goes round the enemy on the left side: a clip of its own, and no mirrored one. */

@@ -463,6 +463,20 @@ public final class SpecialMoves {
         castOf(player).focusSpent = true;
     }
 
+    /**
+     * May the blow of this special that is landing fill the Focus? A plain special fills like one blow, so only
+     * its first blow that asks; one that carries energy fills nothing, because it was paid from the same bar.
+     * {@code FocusGain} asks while {@link #isStriking}, and the answer "yes" is used up by asking.
+     */
+    public static boolean fillsFocusNow(ServerPlayer player) {
+        SpecialCast cast = castOf(player);
+        if (cast.focusSpent || cast.charged || cast.filledFocus) {
+            return false;
+        }
+        cast.filledFocus = true;
+        return true;
+    }
+
     /** That blow took nothing or killed at once, and the Focus went back: the next one may carry it. */
     public static void focusGivenBack(ServerPlayer player) {
         castOf(player).focusSpent = false;

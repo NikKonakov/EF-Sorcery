@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.ce;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
+import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -41,8 +42,8 @@ import yesman.epicfight.world.capabilities.item.WeaponCategory;
  * the share of the style ladder's step the Sorcerer is on (see {@link #spendOnHit}).
  * <p>
  * A Sorcerer who enters battle mode also takes a stance: they are slowed for a moment, and then
- * the Focus gets a small charge for free ({@link #beginStance}, {@link #tickStance}). A parry moves
- * cursed energy into the Focus all at once ({@link #fillFromPool}).
+ * the Focus gets a small charge for free ({@link #beginStance}, {@link #tickStance}). What good fighting
+ * gives the Focus, a parry too, is in {@link FocusGain}.
  * <p>
  * Like {@link CursedEnergy}, this class only connects the game to {@link CeModel}. Everything
  * runs on the server. The client's part is one packet, "key down" or "key up".
@@ -62,6 +63,12 @@ public final class FocusCharge {
      * way to fill it again starts a new hold.
      */
     private static final Map<ServerPlayer, FocusHold> HOLDS = new WeakHashMap<>();
+
+    /** A swing of which one blow took from the Focus; see {@link #spentInThisSwing}. */
+    private static final OncePerSwing SPENT_IN_SWING = new OncePerSwing();
+
+    /** The same outside battle mode, where there are no swings: the game time of each player's last blow that took from the Focus. */
+    private static final Map<ServerPlayer, Long> SPENT_AT = new WeakHashMap<>();
 
     /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
     public static void register(IEventBus gameBus) {
@@ -140,26 +147,6 @@ public final class FocusCharge {
         store(player, data, charged);
         // What everybody sees: an aura while the Focus grows, a burst when it becomes full.
         ChargeEffects.charging(player, CeModel.chargeLook(before, charged.focus()));
-    }
-
-    /**
-     * Raises a Sorcerer's Focus to {@code upTo} at once, for the price the Charge key takes too: a
-     * parry does this. A pool that cannot pay for all of it pays for what it can, a Focus that is
-     * higher stays, and the hold before the leak starts again. Nothing is shown here, because what
-     * it looks like belongs to whatever filled it.
-     *
-     * @param upTo the level to reach, 0 to 1
-     * @return how much the Focus grew, 0 to 1; 0 for a Human too
-     */
-    public static float fillFromPool(ServerPlayer player, float upTo) {
-        SorceryData data = SorceryPlayers.get(player);
-        if (!data.isSorcerer()) {
-            return 0.0F;
-        }
-        float before = data.getFocus();
-        CeModel.Charge filled = CeModel.fillTo(before, data.getCursedEnergy(), upTo, SorceryConfig.ceTuning());
-        store(player, data, filled);
-        return filled.focus() - before;
     }
 
     /** Writes what a charge left behind and starts the hold before the leak again. */
@@ -451,6 +438,8 @@ public final class FocusCharge {
             focusSpent, data.getCursedEnergy(), strength, carrier, tuning, SorceryConfig.weaponTuning());
         // For the line the player reads once the hit has landed.
         HitReport.charged(player, focusSpent, hit.extraDamage(), carrier);
+        SPENT_AT.put(player, player.level().getGameTime());
+        SPENT_IN_SWING.done(player);
 
         data.setFocus(plan.focusLeft());
         data.setCursedEnergy(hit.cursedEnergy());
@@ -462,6 +451,15 @@ public final class FocusCharge {
             usedItem.hurtAndBreak(hit.extraDurabilityLoss(), player, slot);
         }
         return hit.extraDamage();
+    }
+
+    /**
+     * Has a blow of the swing this player is in taken from the Focus, or a blow of this very tick? Such a blow
+     * fills nothing ({@link FocusGain}): it was paid from the same bar.
+     */
+    public static boolean spentInThisSwing(ServerPlayer player) {
+        Long spentAt = SPENT_AT.get(player);
+        return spentAt != null && spentAt == player.level().getGameTime() || SPENT_IN_SWING.isDone(player);
     }
 
     /**

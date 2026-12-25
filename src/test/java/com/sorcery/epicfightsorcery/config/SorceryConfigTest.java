@@ -63,6 +63,16 @@ class SorceryConfigTest {
         keys.put("focus.battleModeCharge", null);
         keys.put("focus.battleModeWindupSeconds", null);
         keys.put("focus.battleModeSlow", null);
+        // The author's idea of Dec 24 and 25: good fighting fills the Focus. The numbers are first guesses.
+        keys.put("focus.gain.blow", null);
+        keys.put("focus.gain.parry", null);
+        keys.put("focus.gain.dodge", null);
+        keys.put("focus.gain.block", null);
+        keys.put("focus.gain.weaponShare", null);
+        keys.put("focus.gain.mixSeconds", null);
+        keys.put("focus.gain.mixed", null);
+        keys.put("focus.gain.defenceOnly", null);
+        keys.put("focus.gain.spawnerMobs", true);
         // Added by step 2.2 (combat tracker). Not in the design doc's section 12 yet; first guesses.
         keys.put("combat.nearRadius", null);
         keys.put("combat.memorySeconds", null);

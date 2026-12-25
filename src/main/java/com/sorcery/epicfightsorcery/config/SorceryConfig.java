@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.config;
 
 import com.sorcery.epicfightsorcery.ce.CeTuning;
+import com.sorcery.epicfightsorcery.ce.FocusGainRules;
 import com.sorcery.epicfightsorcery.ce.WeaponTuning;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.defense.DefenseNumbers;
@@ -87,6 +88,15 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue FOCUS_BATTLE_MODE_CHARGE;
     public static final ModConfigSpec.DoubleValue FOCUS_BATTLE_MODE_WINDUP_SECONDS;
     public static final ModConfigSpec.DoubleValue FOCUS_BATTLE_MODE_SLOW;
+    public static final ModConfigSpec.DoubleValue FOCUS_GAIN_BLOW;
+    public static final ModConfigSpec.DoubleValue FOCUS_GAIN_PARRY;
+    public static final ModConfigSpec.DoubleValue FOCUS_GAIN_DODGE;
+    public static final ModConfigSpec.DoubleValue FOCUS_GAIN_BLOCK;
+    public static final ModConfigSpec.DoubleValue FOCUS_GAIN_WEAPON_SHARE;
+    public static final ModConfigSpec.DoubleValue FOCUS_GAIN_MIX_SECONDS;
+    public static final ModConfigSpec.DoubleValue FOCUS_GAIN_MIXED;
+    public static final ModConfigSpec.DoubleValue FOCUS_GAIN_DEFENCE_ONLY;
+    public static final ModConfigSpec.BooleanValue FOCUS_GAIN_SPAWNER_MOBS;
     public static final ModConfigSpec.DoubleValue COMBAT_LINGER_AFTER_KILL_SECONDS;
     public static final ModConfigSpec.DoubleValue COMBAT_THREAT_RADIUS;
 
@@ -414,6 +424,39 @@ public final class SorceryConfig {
                 "1.0 holds the Sorcerer in place, 0 does not slow at all.",
                 "Not in the design doc; asked for by the author after the first play-test. Playtest value: first guess.")
             .defineInRange("battleModeSlow", 0.8, 0.0, 1.0));
+        builder.comment("Good fighting fills the Focus (the author's idea of Dec 24 and 25): every good action gives a piece of the bar.",
+            "All pieces are shares of a full Focus, 0 to 1. First guesses, not played yet.").push("gain");
+        FOCUS_GAIN_BLOW = track(builder
+            .comment("A blow of his own that lands and takes health. Once for a swing, however many enemies it meets, and once",
+                "for a special. A blow that carried energy itself gives nothing. 0.06 = 6% of the bar.")
+            .defineInRange("blow", 0.06, 0.0, 1.0));
+        FOCUS_GAIN_PARRY = track(builder
+            .comment("A parry of a real opponent's blow, an arrow too. The switch for it is guard.parry.chargesFocus.")
+            .defineInRange("parry", 0.15, 0.0, 1.0));
+        FOCUS_GAIN_DODGE = track(builder
+            .comment("A blow he slipped with a dash or a dodge: it would have hit the place he left. Once for each dodge.")
+            .defineInRange("dodge", 0.12, 0.0, 1.0));
+        FOCUS_GAIN_BLOCK = track(builder
+            .comment("A blow stopped by the raised guard. Only the first blow after the guard went up counts.")
+            .defineInRange("block", 0.04, 0.0, 1.0));
+        FOCUS_GAIN_WEAPON_SHARE = track(builder
+            .comment("The part of 'blow' a blow with a weapon gives. 0.5 = half: the bare hand stays the best carrier.")
+            .defineInRange("weaponShare", 0.5, 0.0, 1.0));
+        FOCUS_GAIN_MIX_SECONDS = track(builder
+            .comment("Seconds for which a blow remembers the last defence, and a defence the last blow. Whoever did both within",
+                "this time attacks and defends in turn, and gets more ('mixed').")
+            .defineInRange("mixSeconds", 6.0, 0.0, 600.0));
+        FOCUS_GAIN_MIXED = track(builder
+            .comment("The factor for every piece while he attacks and defends in turn. 2.0 = doubled.")
+            .defineInRange("mixed", 2.0, 0.0, 100.0));
+        FOCUS_GAIN_DEFENCE_ONLY = track(builder
+            .comment("The factor for a parry, dodge or block with no blow of his own before it. 0.25 = a quarter.")
+            .defineInRange("defenceOnly", 0.25, 0.0, 100.0));
+        FOCUS_GAIN_SPAWNER_MOBS = track(builder
+            .comment("true = mobs out of a spawner fill the Focus too. It holds one bar at most and drains, so nobody can store it.",
+                "Cursed energy and the steps of the style still get nothing from them.")
+            .define("spawnerMobs", true));
+        builder.pop();
         builder.pop();
 
         builder.comment("What counts as a real fight. A fight with a mob starts when that mob attacks the player.").push("combat");
@@ -480,8 +523,8 @@ public final class SorceryConfig {
                 "Keep it short, or the punch after the parry does not reach. Playtest value: first guess.")
             .defineInRange("pushBlocks", 0.5, 0.0, 20.0));
         GUARD_PARRY_CHARGES_FOCUS = track(builder
-            .comment("A parry of a real opponent's hit fills the Focus from the cursed energy pool, at the normal price, as far as",
-                "a charged special needs it (special.chargedFrom): full at Lag, half from Echo on. It never gives cursed energy. false = it does not.")
+            .comment("A parry of a real opponent's hit fills the Focus by the piece focus.gain.parry. It takes no cursed energy",
+                "and gives none. Until Dec 25 it moved cursed energy from the pool into the Focus. false = it fills nothing.")
             .define("chargesFocus", true));
         builder.pop();
         builder.push("feat");
@@ -1004,7 +1047,23 @@ public final class SorceryConfig {
     }
 
     /**
-     * The Divergent Fist numbers as plain values, for
+     * What good fighting gives the Focus, as plain values for {@link FocusGainRules}. Like {@link #ceTuning()},
+     * call it only while a world is running.
+     */
+    public static FocusGainRules.Tuning focusGainTuning() {
+        return new FocusGainRules.Tuning(
+            FOCUS_GAIN_BLOW.get().floatValue(),
+            FOCUS_GAIN_PARRY.get().floatValue(),
+            FOCUS_GAIN_DODGE.get().floatValue(),
+            FOCUS_GAIN_BLOCK.get().floatValue(),
+            FOCUS_GAIN_WEAPON_SHARE.get().floatValue(),
+            (int) Math.round(FOCUS_GAIN_MIX_SECONDS.get() * CeTuning.TICKS_PER_SECOND),
+            FOCUS_GAIN_MIXED.get().floatValue(),
+            FOCUS_GAIN_DEFENCE_ONLY.get().floatValue());
+    }
+
+    /**
+     * The numbers of Divergent Fist as plain values, for
      * {@link com.sorcery.epicfightsorcery.technique.DivergentFistRules}. Like {@link #ceTuning()},
      * call it only while a world is running.
      */

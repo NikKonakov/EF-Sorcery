@@ -1,8 +1,7 @@
 package com.sorcery.epicfightsorcery.cemoves;
 
-import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.ce.FocusGain;
 import com.sorcery.epicfightsorcery.client.GuardPress;
-import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -168,6 +167,8 @@ public final class CeGuardSkill extends ParryingSkill {
         container.runOnServer(patch -> {
             ServerPlayer player = patch.getOriginal();
             player.getData(SorceryAttachments.PARRY_TIMER).raisedAsAnnounced(player.level().getGameTime(), restTicks());
+            // Of the blows this guard stops, the first fills the Focus.
+            FocusGain.guardRaised(player);
         });
     }
 
@@ -250,33 +251,23 @@ public final class CeGuardSkill extends ParryingSkill {
     }
 
     /**
-     * Cursed energy moves from the pool into the Focus, as far as a charged special needs it on the
-     * player's step. It is paid like any other charge, so a parry never gives cursed energy; and it
-     * is done only for the hit of somebody who can be an opponent, or a mob spawner would charge the
-     * Focus for as long as one likes. "Can be" and not "is": the first blow of a fight comes here
-     * before the fight is open.
-     * <p>
-     * How much a parry gives and who pays for it is decided in this method and nowhere else.
+     * A parry is good fighting and fills the Focus by a piece of the bar ({@code ce/FocusGain}): more after a
+     * blow of his own, less for somebody who only defends. It takes no cursed energy and gives none. Who counts
+     * as an opponent is decided there.
      *
      * @param opponent who dealt the hit: for an arrow the archer, not the arrow
      * @param clip     the recoil that plays, for the picture
      */
     private static void fillFocus(ServerPlayer player, @Nullable Entity opponent, Optional<ResourceLocation> clip) {
-        if (!SorceryConfig.GUARD_PARRY_CHARGES_FOCUS.get() || opponent == null || !CombatTracker.canBeOpponent(player, opponent)) {
-            FightLog.note(player, "This parry does not charge the Focus: switched off, or no real opponent.");
+        if (!SorceryConfig.GUARD_PARRY_CHARGES_FOCUS.get()) {
+            FightLog.note(player, "This parry does not fill the Focus: switched off.");
             return;
         }
-        SorceryData data = SorceryPlayers.get(player);
-        float before = data.getFocus();
-        float energyBefore = data.getCursedEnergy();
-        float filled = FocusCharge.fillFromPool(player, SpecialMoves.chargedLevel(data.getStyleStep()));
+        float before = SorceryPlayers.get(player).getFocus();
+        float filled = FocusGain.parried(player, opponent);
         SpecialFx.focusFilled(player, clip, filled);
-        String detail = GuardDebugText.parryFilled(energyBefore, data.getCursedEnergy(),
-            SpecialMoves.enough(data.getStyleStep(), data.getFocus()));
         if (filled > 0.0F) {
-            FightLog.add(player, FightLogText.parryFilled(before, data.getFocus()), detail);
-        } else {
-            FightLog.note(player, detail);
+            FightLog.add(player, FightLogText.parryFilled(before, SorceryPlayers.get(player).getFocus()), "");
         }
     }
 

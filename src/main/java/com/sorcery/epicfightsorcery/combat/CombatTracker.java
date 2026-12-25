@@ -186,6 +186,16 @@ public final class CombatTracker {
         return FightVerdict.of(debugLifts(player), limitOfOpponent(entity)).counts();
     }
 
+    /**
+     * The same, but a mob out of a spawner counts too. The Focus asks this way ({@code ce/FocusGain}): it holds
+     * one bar at most and drains, so a spawner is no farm for it.
+     */
+    public static boolean canBeOpponentAlsoFromASpawner(ServerPlayer player, Entity entity) {
+        Limit limit = CombatRules.limitOfOpponent(entity instanceof Mob, entity instanceof Player,
+            entity.getType().is(SorceryTags.FEAT_EXCLUDED), false);
+        return FightVerdict.of(debugLifts(player), limit).counts();
+    }
+
     private static Limit limitOfOpponent(Entity entity) {
         return CombatRules.limitOfOpponent(
             entity instanceof Mob,

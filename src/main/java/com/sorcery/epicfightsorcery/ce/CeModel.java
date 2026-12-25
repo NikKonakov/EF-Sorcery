@@ -173,7 +173,7 @@ public final class CeModel {
      * as high already stays, and nothing is paid.
      * <p>
      * The one place with the price of the Focus. The Charge key goes through here a small step at a
-     * time ({@link #chargeTick}), a parry all at once ({@code FocusCharge.fillFromPool}).
+     * time ({@link #chargeTick}), and it is public for whoever fills the Focus to a level at once.
      *
      * @param level the level to reach, 0 to 1
      * @return the Focus and the pool afterwards; both unchanged when nothing could be filled

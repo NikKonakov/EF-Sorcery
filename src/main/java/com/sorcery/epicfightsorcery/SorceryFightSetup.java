@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery;
 
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.ce.FocusGain;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
@@ -23,6 +24,8 @@ final class SorceryFightSetup {
         CursedEnergy.register(NeoForge.EVENT_BUS);
         // Step 2.6: charging the Focus, its leak, and the charged hit.
         FocusCharge.register(NeoForge.EVENT_BUS);
+        // The new rules of the Focus, first step (the author, Dec 25): good fighting fills it.
+        FocusGain.register(NeoForge.EVENT_BUS);
         // Steps 3.2 and 3.3: Divergent Fist's second impact. It is switched on here, with the
         // fight rules, because the charged hit above asks it how much of the Focus a hit takes.
         DivergentFist.register(NeoForge.EVENT_BUS);
