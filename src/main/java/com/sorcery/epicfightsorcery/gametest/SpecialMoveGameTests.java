@@ -632,12 +632,20 @@ public final class SpecialMoveGameTests {
     /** Moves a stand-in along the way of the clip he plays, as the player's own client does. One object for one way. */
     static final class Traveller {
         private double falls = -0.05;
+        private DynamicAnimation begun;
 
         /** Call it once after each tick of the patch. */
         void go(ServerPlayerPatch patch, ActionAnimation clip) {
             ServerPlayer player = patch.getOriginal();
             AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
             DynamicAnimation now = playing.getAnimation().get();
+            if (now != begun) {
+                begun = now;
+                if (now == clip) {
+                    // Epic Fight notes the place where a clip begins only on the side that moves him (ActionAnimation.begin).
+                    patch.getAnimator().getVariables().put(ActionAnimation.BEGINNING_LOCATION, clip.getAccessor(), player.position());
+                }
+            }
             TransformSheet way = new TransformSheet();
             clip.getProperty(ActionAnimationProperty.COORD_SET_TICK).orElseThrow().set(now, patch, way);
             Vec3f step = clip.getProperty(ActionAnimationProperty.COORD_GET).orElseThrow()

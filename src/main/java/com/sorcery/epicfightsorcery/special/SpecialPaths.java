@@ -274,8 +274,11 @@ public final class SpecialPaths {
                 float further = most.get();
                 Vec3 from = start == null ? patch.getOriginal().position() : start;
                 // Whoever the blow has killed is still in the way: he folds over the fist, and the player must not slide into him.
+                // A jump is not cut short by somebody who was dead before it: he counts only when it is over.
+                AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+                boolean landed = jump != null && playing.getAnimation().get() == self && playing.getElapsedTime() >= jump.until();
                 Ahead somebody = first(patch.getOriginal(), from, patch.getYRot(), way + standOff,
-                    other -> other.isAlive() || keepsTheStepBack);
+                    other -> other.isAlive() || keepsTheStepBack || landed);
                 double distance = somebody == null ? Double.POSITIVE_INFINITY : somebody.blocks();
                 float share = SpecialRules.shareOfTheWay((float) distance, way, standOff);
                 float extra = share < 1.0F || !(further > 0.0F) ? 0.0F : SpecialRules.extraWay((float) distanceToFirst(patch.getOriginal(), from,
