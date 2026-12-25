@@ -414,10 +414,10 @@ public final class ChaseGameTests {
         return new Thrown(up, back, freeInTheAir, enemy.onGround(), hurtByTheFall, landed);
     }
 
-    /** What a storm of kicks did, and the punch right after it. */
-    private record Stormed(int blows, double aboveTheFloor, boolean bounced, boolean laidDown, boolean freeBefore, boolean punched) {
+    /** What a storm of kicks did, and the punch right after it. {@code from}: how far off he was at the press; {@code freeAt}: the first tick after it in which nothing held him, or -1. */
+    private record Stormed(double from, int freeAt, int blows, double aboveTheFloor, boolean bounced, boolean laidDown, boolean punched) {
         boolean asItShould() {
-            return blows == 8 && Math.abs(aboveTheFloor - 0.75) <= 0.3 && bounced && !laidDown && !freeBefore && punched;
+            return blows == 8 && Math.abs(aboveTheFloor - 0.75) <= 0.3 && bounced && !laidDown && freeAt < 0 && punched;
         }
     }
 
@@ -493,7 +493,9 @@ public final class ChaseGameTests {
         double aboveTheFloor = 0.0;
         boolean bounced = false;
         boolean laidDown = false;
-        boolean freeBefore = false;
+        int pressedAt = 0;
+        double from = patch.getOriginal().distanceTo(husk);
+        int freeAt = -1;
         boolean punches = false;
         boolean punched = false;
         boolean storms = waits == LEAPS_AT_ONCE;
@@ -513,6 +515,8 @@ public final class ChaseGameTests {
             if (!storms) {
                 sinceTheKnee += sinceTheKnee >= 0 || husk.getHealth() < health ? 1 : 0;
                 storms = sinceTheKnee >= waits && press(patch);
+                pressedAt = tick;
+                from = patch.getOriginal().distanceTo(husk);
             } else if (husk.getHealth() < health) {
                 aboveTheFloor = blows == 0 ? patch.getOriginal().getY() - husk.getY() : aboveTheFloor;
                 blows += punches ? 0 : 1;
@@ -527,9 +531,11 @@ public final class ChaseGameTests {
             EventHooks.fireEntityTickPost(husk);
             bounced |= plays(hurt, SorcerySpecials.BOUNCED);
             laidDown |= Stuns.isKnockedDown(husk);
-            freeBefore |= (blows > 0 || sinceTheKnee >= 0) && !TrainingDummy.isStunned(husk);
+            if (freeAt < 0 && (blows > 0 || sinceTheKnee >= 0) && !TrainingDummy.isStunned(husk)) {
+                freeAt = tick - pressedAt;
+            }
         }
-        return new Stormed(blows, aboveTheFloor, bounced, laidDown, freeBefore, punched);
+        return new Stormed(from, freeAt, blows, aboveTheFloor, bounced, laidDown, punched);
     }
 
     /** From here he pushes off, backwards to the beginning of the runway, and forward again to its end. */
