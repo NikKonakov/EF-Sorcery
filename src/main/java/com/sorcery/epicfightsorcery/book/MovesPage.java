@@ -63,6 +63,11 @@ public final class MovesPage {
                     addLeapsByKey(specials);
                 }
             }
+            for (SpecialMove leap : leapsInOrder()) {
+                if (specials.stream().noneMatch(other -> other.id().equals(leap.id()))) {
+                    specials.add(special(leap, When.AFTER_LEAP));
+                }
+            }
         }
         return specials;
     }
@@ -89,15 +94,15 @@ public final class MovesPage {
                 .map(leap -> BookMove.nameKey(leap.id())).toList();
     }
 
-    /** The names of the leaps in the order in which one leads to the next, from the leap after a combo hit on. */
-    public static List<String> chain() {
-        List<String> names = new ArrayList<>();
+    /** The leaps in the order in which one leads to the next, from the leap after a combo hit on. */
+    static List<SpecialMove> leapsInOrder() {
+        List<SpecialMove> leaps = new ArrayList<>();
         SpecialMove leap = ChaseRules.after(ChaseRules.Opening.COMBO);
-        while (!names.contains(BookMove.nameKey(leap.id()))) {
-            names.add(BookMove.nameKey(leap.id()));
+        while (!leaps.contains(leap)) {
+            leaps.add(leap);
             leap = ChaseRules.after(leap);
         }
-        return names;
+        return leaps;
     }
 
     /**
@@ -143,7 +148,7 @@ public final class MovesPage {
 
     /**
      * The line under the specials. For a style that chases it is given how many leaps one chase has with a
-     * charged Focus, how many without, and the leaps in their order ({@link #chain}).
+     * charged Focus, and how many without.
      */
     public static String noteKey(FightingStyle style) {
         return "book.epicfight_sorcery.moves.note." + (ChaseRules.chases(style) ? "chase" : "after_punch");

@@ -18,7 +18,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The blows of the specials that do not simply hit whomever a limb touches: the kick that only goes to the enemy
- * the slide has touched, Todo's two blows against the floor, and Mahito's one. Each {@code strike...} method is a
+ * the slide has touched, the storm of kicks, Todo's two blows against the floor, and Mahito's one. Each {@code strike...} method is a
  * {@link SpecialAnimation.Aim}, asked on the server in every tick of the hit window.
  */
 public final class SpecialAims {
@@ -29,6 +29,9 @@ public final class SpecialAims {
     /** Blocks from the middle of the slide to the middle of whom its sole touches, and how much further he may be. */
     public static final float SOLE_REACHES = 0.95F;
     private static final double NEARLY_THERE = 0.35;
+    /** The storm of kicks: how far ahead its enemy is looked for, and how far off he may be once the kicks run. */
+    private static final double STORM_FINDS = 1.9;
+    private static final double STORM_REACH = 3.0;
     /** Blocks from the middle of a blow on the floor to the edge of a body that still gets the full blow. */
     private static final double FULL_BLOW_REACH = 0.9;
     /** Blocks ahead of the player where the joined fists, and the elbow, meet the floor, as drawn. */
@@ -48,6 +51,24 @@ public final class SpecialAims {
         if (castOf(patch).blockers.isEmpty()) {
             SpecialPaths.whoIsAhead(patch.getOriginal(), patch.getYRot(), SOLE_REACHES + NEARLY_THERE).map(SpecialPaths.Ahead::who).filter(patch.getOriginal()::hasLineOfSight)
                 .ifPresent(target -> SpecialMoves.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, target)));
+        }
+    }
+
+    /**
+     * The storm of kicks: all of them meet the same enemy, whoever stands first in front of him at the first one. The leg is not
+     * asked: what the player's screen shows and where the server sees the two differ by more than a shoe with some lag, and
+     * then every second kick would go past. When he falls, the next one in front gets the rest.
+     */
+    public static void kickTheSameAgain(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+        SpecialCast cast = castOf(patch);
+        ServerPlayer player = patch.getOriginal();
+        if (cast.target == null || !cast.target.isAlive() || cast.target.level() != player.level() || cast.target.distanceTo(player) > STORM_REACH) {
+            cast.target = SpecialPaths.whoIsAhead(player, patch.getYRot(), STORM_FINDS).map(SpecialPaths.Ahead::who).filter(player::hasLineOfSight).orElse(null);
+        }
+        LivingEntity target = cast.target;
+        if (target != null) {
+            SpecialHit hit = clip.hitOf(phase);
+            SpecialMoves.during(patch, hit, SorceryConfig.specialDamage(hit), null, !hit.leadsOn(), () -> hit(patch, clip, phase, target));
         }
     }
 

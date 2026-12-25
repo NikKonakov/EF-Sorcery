@@ -289,7 +289,7 @@ public final class SpecialMoveGameTests {
     public static void everySpecialFitsIntoItsClip(GameTestHelper helper) {
         List<AnimationAccessor<SpecialAnimation>> lifting = List.of(SorcerySpecials.DROPKICK, SorcerySpecials.CHASE_START,
             SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_UP, SorcerySpecials.CHASE_DOWN, SorcerySpecials.CHASE_OFF,
-            SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP);
+            SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP, SorcerySpecials.CHASE_STORM);
         List<AnimationAccessor<SpecialAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH,
             SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.GROUND_BLOW,
             SorcerySpecials.GROUND_WAVE, SorcerySpecials.ELBOW_DROP, SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
@@ -644,8 +644,12 @@ public final class SpecialMoveGameTests {
             if (step.y > 0.0F) {
                 falls = Math.min(0.0, falls + 0.08);
             }
-            player.move(MoverType.SELF, new Vec3(step.x, Math.max(0.0, step.y) + falls, step.z));
-            falls = player.onGround() ? 0.0 : (falls - 0.08) * 0.98;
+            // In a time without gravity the drawing alone lifts and lowers him.
+            boolean floats = clip.getProperty(ActionAnimationProperty.NO_GRAVITY_TIME)
+                .filter(times -> times.isTimeInPairs(now.isLinkAnimation() ? 0.0F : playing.getElapsedTime())).isPresent();
+            falls = floats ? 0.0 : falls;
+            player.move(MoverType.SELF, new Vec3(step.x, floats ? step.y : Math.max(0.0, step.y) + falls, step.z));
+            falls = player.onGround() || floats ? 0.0 : (falls - 0.08) * 0.98;
         }
     }
 

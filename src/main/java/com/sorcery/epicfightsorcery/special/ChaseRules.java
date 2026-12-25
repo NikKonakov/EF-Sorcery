@@ -71,13 +71,16 @@ public final class ChaseRules {
      */
     public record Limits(int leaps, int leapsUncharged, float focusShare, int pauseTicks, boolean movementKeys) {}
 
-    /** The leap that fits the hit that landed: after the enemy, the blow that ends the series, under his chin, down on him. */
+    /**
+     * The leap that fits the hit that landed: after the enemy, the blow that ends the series, under his chin, and out of the
+     * air the storm of kicks.
+     */
     public static SpecialMove after(Opening landed) {
         return switch (landed) {
             case COMBO -> SpecialMove.CHASE_FORWARD;
             case LAST -> SpecialMove.CHASE_HEADBUTT;
             case SPRINT -> SpecialMove.CHASE_UP;
-            case AIR -> SpecialMove.CHASE_DOWN;
+            case AIR -> SpecialMove.CHASE_STORM;
         };
     }
 

@@ -83,6 +83,9 @@ public final class SpecialMoves {
     /** The part of a throw to the left that goes ahead, so that the target does not graze the player. */
     private static final double HOOK_GOES_AHEAD = 0.3;
 
+    /** For so long whoever bounces off the floor can do nothing: Mahito stands up in it, and his next punch still finds him. */
+    private static final float BOUNCES_SECONDS = 1.2F;
+
     /** The blow that is landing right now. */
     private record Blow(ServerPlayer player, SpecialHit hit, float damage, @Nullable Vec3 from, boolean givesEnergy) {}
 
@@ -518,7 +521,7 @@ public final class SpecialMoves {
             blockBroken(now.player(), event.getTarget());
         }
         boolean staysOnTheSpot = blockBroken && now.hit().staggersWhoeverBlocks() && event.getTarget().isAlive();
-        if (cast.move != null && cast.move.isLeap()) {
+        if (cast.move != null && cast.move.isLeap() && !now.hit().leadsOn()) {
             Chasing.leapLanded(now.player(), clipOf(cast).registryName(), staysOnTheSpot || ChaseRules.leavesHimStanding(cast.move));
         }
         if (now.hit().isHeavy()) {
@@ -563,10 +566,15 @@ public final class SpecialMoves {
             return 0.0F;
         }
         float time = Math.max(0.0F, timeIn(patch, clipOf(cast)));
+        if (hit.leadsOn()) {
+            return clip.untilNextBlow(patch, time);
+        }
         if (cast.move.isLeap()) {
             // The key gives the next one until this clip is over, and after a hit he stands a while in it.
-            return Chasing.of(patch.getOriginal()).next() == null ? 0.0F
+            float leap = Chasing.of(patch.getOriginal()).next() == null ? 0.0F
                 : clip.clock(patch).after(BlowOutcome.HIT).secondsBetween(time, clip.getTotalTime());
+            // Whoever bounces waits for the next punch as well: it is not his turn yet.
+            return hit.bounces() && !cast.laysDown ? Math.max(leap, BOUNCES_SECONDS) : leap;
         }
         if (cast.charged && cast.move == SpecialMove.GROUND_BLOW) {
             // He tears the wave out next, and whoever the blow has met is to wait for it.
@@ -675,13 +683,15 @@ public final class SpecialMoves {
             return; // Epic Fight does not animate this kind of entity.
         }
         if (!Stuns.isKnockedDown(target) && patch.getStunShield() <= 0.0F) {
-            if (hit.knocksDown() || cast.laysDown) {
+            if (hit.knocksDown() || cast.laysDown && !hit.leadsOn()) {
                 // Thrown again as soon as he is up, he would never get to strike.
                 if (HoldStun.mayBeThrown(target)) {
                     Stuns.knockDown(target, hit.isHeavy());
                 } else {
                     Stuns.stagger(target, SpecialHit.STAGGER_SECONDS);
                 }
+            } else if (hit.bounces()) {
+                Stuns.bounce(target, BOUNCES_SECONDS);
             } else if (hit.staggers()) {
                 Stuns.stagger(target, hit.stunSeconds());
             } else if (Stuns.apply(target, hit.stunSeconds())) {

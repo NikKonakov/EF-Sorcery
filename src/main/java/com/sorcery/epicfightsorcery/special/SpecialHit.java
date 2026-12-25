@@ -57,6 +57,12 @@ public enum SpecialHit {
     CHASE_UP("chaseUp", 1.6, 0.3, SpecialHit.STAGGER_SECONDS),
     CHASE_DOWN("chaseDown", 1.6, 0.3, SpecialHit.STAGGER_SECONDS),
     /**
+     * The storm of kicks out of the air: seven of these and one heel count as one special. The kicks only lead to the heel
+     * ({@link #leadsOn}); it drives the enemy into the floor, and he comes up again ({@link #bounces}).
+     */
+    CHASE_STORM_KICK("chaseStormKick", 0.3, 0.2, 0.4F),
+    CHASE_STORM_HEEL("chaseStormHeel", 2.3, 0.0, SpecialHit.STAGGER_SECONDS),
+    /**
      * The three a movement key chooses. The heel in the back pushes the enemy to where Mahito came from;
      * the push-off parts the two; the sweep hits everybody round him, each of them once.
      */
@@ -113,7 +119,7 @@ public enum SpecialHit {
             case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK -> FightingStyle.STEP_IN;
             case GROUND_BLOW, GROUND_SPLASH, DROPKICK, ELBOW_DROP, ELBOW_SPLASH -> FightingStyle.BRACED;
             case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_LOW, CHASE_START, CHASE_HEADBUTT,
-                 CHASE_STOMP, CHASE_STOMP_SPLASH -> FightingStyle.FOLDING;
+                 CHASE_STOMP, CHASE_STOMP_SPLASH, CHASE_STORM_KICK, CHASE_STORM_HEEL -> FightingStyle.FOLDING;
         };
     }
 
@@ -190,6 +196,19 @@ public enum SpecialHit {
         return this == CHASE_HEADBUTT || this == CHASE_STOMP;
     }
 
+    /** One of many quick blows before the one that counts: it carries no energy, fills nothing, and is no landed leap yet. */
+    public boolean leadsOn() {
+        return this == CHASE_STORM_KICK;
+    }
+
+    /**
+     * The target is driven into the floor and bounces off it ({@code combat/Stuns.bounce}). He lies for a moment, but not as
+     * after a knockdown: every ordinary hit reaches him, so this blow makes a series longer and does not end it.
+     */
+    public boolean bounces() {
+        return this == CHASE_STORM_HEEL;
+    }
+
     /** The push goes to the left of the player, and not away from him. */
     public boolean throwsToTheLeft() {
         return this == RETURN_HOOK;
@@ -200,8 +219,8 @@ public enum SpecialHit {
         return this == GROUND_SPLASH || this == ELBOW_SPLASH || this == CHASE_STOMP_SPLASH;
     }
 
-    /** False for a splash: the Focus goes into the enemy the move was meant for. */
+    /** False for a splash, because the Focus goes into the enemy the move was meant for, and for a kick before the last one. */
     public boolean carriesFocus() {
-        return !isSplash();
+        return !isSplash() && !leadsOn();
     }
 }

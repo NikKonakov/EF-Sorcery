@@ -44,6 +44,8 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
         /** Right after the hit out of a run has landed, and right after the one in the air. */
         AFTER_SPRINT("after_sprint"),
         AFTER_AIR("after_air"),
+        /** Only right after another leap of the chase has landed ({@link MovesPage#leapsBefore}). */
+        AFTER_LEAP("after_leap"),
         /** Nothing has to be said about it. */
         ALWAYS("always");
 
@@ -58,7 +60,10 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
             return "book.epicfight_sorcery.moves.when." + this.id;
         }
 
-        /** The same as a sentence for the cursor. It may name the keys for left, right, back and sneak, in this order. */
+        /**
+         * The same as a sentence for the cursor. It may name the keys for left, right, back and sneak, in this order;
+         * {@link #AFTER_LEAP} names the leaps before instead.
+         */
         public String sentenceKey() {
             return "book.epicfight_sorcery.moves.at." + this.id;
         }

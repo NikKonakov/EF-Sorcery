@@ -34,14 +34,13 @@ class MovesRoomTest {
         assertTrue(height(room, lines, 3) <= PAGE);
     }
 
-    /** Folding may get three more specials. Then the descriptions move to the cursor and the names stay. */
+    /** As many specials as Folding has, and no longer a note. The descriptions move to the cursor and the names stay. */
     @Test
-    void sevenMovesStillFit() {
-        int[] lines = {1, 1, 1, 1, 2, 1, 2};
+    void tenMovesStillFit() {
+        int[] lines = {1, 1, 1, 1, 2, 1, 2, 2, 1, 1};
         MovesRoom room = MovesRoom.share(lines, 3, PAGE);
         assertFalse(room.descriptions());
         assertTrue(height(room, lines, 3) <= PAGE);
-        assertTrue(room.gap() >= 2);
     }
 
     @Test

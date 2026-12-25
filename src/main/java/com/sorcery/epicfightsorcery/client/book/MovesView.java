@@ -77,8 +77,7 @@ final class MovesView {
     private static Component noteOf(FightingStyle style) {
         if (ChaseRules.chases(style)) {
             ChaseRules.Limits limits = SorceryConfig.chaseLimits();
-            return Component.translatable(MovesPage.noteKey(style), limits.leaps(), Math.min(limits.leaps(), limits.leapsUncharged()),
-                    listOf(MovesPage.chain()));
+            return Component.translatable(MovesPage.noteKey(style), limits.leaps(), Math.min(limits.leaps(), limits.leapsUncharged()));
         }
         return Component.translatable(MovesPage.noteKey(style));
     }
@@ -200,11 +199,13 @@ final class MovesView {
         // "Hold Right Button": here the key's whole name has room, also one that is cut on the page.
         Component how = Component.translatable(KeySign.pressOf(move).sentenceKey(), KeySign.of(move.key()).name());
         HintBox hint = new HintBox(this.font, this.accent).add(Component.translatable(move.nameKey()), BookColors.GOLD, 0);
-        if (move.when() != BookMove.When.ALWAYS) {
-            hint.add(Component.translatable(move.when().sentenceKey(), KeySign.movementNames()), SOLID | this.accent.light(), HintBox.GAP);
-        }
         List<String> leapsBefore = MovesPage.leapsBefore(move);
-        if (!leapsBefore.isEmpty()) {
+        boolean onlyAfterALeap = move.when() == BookMove.When.AFTER_LEAP;
+        if (move.when() != BookMove.When.ALWAYS) {
+            Object[] named = onlyAfterALeap ? new Object[] {listOf(leapsBefore)} : KeySign.movementNames();
+            hint.add(Component.translatable(move.when().sentenceKey(), named), SOLID | this.accent.light(), HintBox.GAP);
+        }
+        if (!leapsBefore.isEmpty() && !onlyAfterALeap) {
             hint.add(Component.translatable(LEAPS_BEFORE, listOf(leapsBefore)), SOLID | this.accent.light(), 0);
         }
         hint.add(how, BookColors.TEXT_DIM, HintBox.GAP).add(Component.translatable(move.descriptionKey()), BookColors.TEXT, HintBox.GAP);

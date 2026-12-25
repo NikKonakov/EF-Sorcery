@@ -51,7 +51,7 @@ class SpecialRulesTest {
         }
         // The leaps that need a hit first are not among them.
         assertEquals(EnumSet.complementOf(EnumSet.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN,
-            SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF, SpecialMove.CHASE_LOW, SpecialMove.CHASE_HEADBUTT)), given);
+            SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF, SpecialMove.CHASE_LOW, SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STORM)), given);
         assertTrue(SpecialRules.takesWholeFocus(FightingStyle.BRACED));
         assertFalse(SpecialRules.takesWholeFocus(FightingStyle.FOLDING));
     }
@@ -197,6 +197,11 @@ class SpecialRulesTest {
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_START), SpecialHit.CHASE_START);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_RUN), SpecialHit.CHASE_START);
         assertWorth(folding, 3 * secondsOfAHit(SpecialPhases.CHASE_LEAP), SpecialHit.CHASE_FORWARD, SpecialHit.CHASE_UP, SpecialHit.CHASE_DOWN);
+        // Seven kicks and the heel are one special.
+        SpecialHit[] storm = new SpecialHit[8];
+        Arrays.fill(storm, SpecialHit.CHASE_STORM_KICK);
+        storm[7] = SpecialHit.CHASE_STORM_HEEL;
+        assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_STORM), storm);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_ROUND), SpecialHit.CHASE_ROUND);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_OFF), SpecialHit.CHASE_OFF);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_LOW), SpecialHit.CHASE_LOW);
@@ -236,6 +241,9 @@ double share = damage / (punchesPerSecond * seconds);
         assertFalse(SpecialHit.DROPKICK.isHeavy());
         assertTrue(SpecialHit.CHASE_UP.defaultLift() > SpecialHit.FINAL_BLOW.defaultLift() && SpecialHit.FINAL_BLOW.defaultLift() > 0.0);
         assertEquals(0.0, SpecialHit.CHASE_FORWARD.defaultLift(), 0.0);
+        // Knocked down he would be out of reach of the next punch, and the energy goes with the blow that counts.
+        assertTrue(SpecialHit.CHASE_STORM_HEEL.bounces() && !SpecialHit.CHASE_STORM_HEEL.knocksDown() && SpecialHit.CHASE_STORM_HEEL.carriesFocus());
+        assertTrue(SpecialHit.CHASE_STORM_KICK.leadsOn() && !SpecialHit.CHASE_STORM_KICK.carriesFocus());
     }
 
     /** The author's rule of Dec 24: whoever fails stands open longer than whoever hits. */

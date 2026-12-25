@@ -191,7 +191,7 @@ public final class ChaseGameTests {
         List<AnimationAccessor<? extends AttackAnimation>> order = List.of(hits.inEpicFightsOrder());
         List<String> wrong = new ArrayList<>();
         for (AnimationAccessor<? extends AttackAnimation> hit : order) {
-            SpecialMove expected = hit == hits.sprint() ? SpecialMove.CHASE_UP : hit == hits.air() ? SpecialMove.CHASE_DOWN
+            SpecialMove expected = hit == hits.sprint() ? SpecialMove.CHASE_UP : hit == hits.air() ? SpecialMove.CHASE_STORM
                 : hit == hits.combo().getLast() ? SpecialMove.CHASE_HEADBUTT : SpecialMove.CHASE_FORWARD;
             String name = hit.registryName().getPath();
             Mob zombie = toughZombie(helper);
@@ -394,6 +394,85 @@ public final class ChaseGameTests {
             }
         }
         return new Thrown(up, back, freeInTheAir, enemy.onGround(), hurtByTheFall, landed);
+    }
+
+    /** What a storm of kicks did, and the punch right after it. */
+    private record Stormed(int blows, double aboveTheFloor, boolean bounced, boolean laidDown, boolean freeBefore, boolean punched) {}
+
+    /**
+     * After a low and a high jump alike the storm finds its height, and all eight blows meet the same husk. The heel makes him
+     * bounce off the floor and does not knock him down: he can do nothing until Mahito stands, and Mahito's next punch hits him.
+     */
+    @GameTest(template = "empty")
+    public static void theStormOfKicksBouncesHimAndTheNextPunchLands(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 12, null);
+        for (double jumped : new double[] {0.3, 1.2}) {
+            Stormed seen = stormAt(helper, jumped);
+            if (seen.blows() != 8 || Math.abs(seen.aboveTheFloor() - 0.75) > 0.3 || !seen.bounced() || seen.laidDown() || seen.freeBefore()
+                    || !seen.punched()) {
+                wrong.add("from " + jumped + " blocks up: " + seen);
+            }
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 12, null);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static Stormed stormAt(GameTestHelper helper, double jumped) {
+        ServerPlayerPatch patch = mahito(helper, "sorcery_test_storm");
+        ServerPlayer player = patch.getOriginal();
+        player.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, jumped, 0.0));
+        player.setOnGround(false);
+        patch.preTick();
+        Mob husk = SpecialMoveGameTests.put(helper, EntityType.HUSK, 0.0);
+        husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+        husk.setHealth(400.0F);
+        husk.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+        husk.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, 1.0));
+        husk.setOnGround(true);
+        Stormed seen = SpecialMoveGameTests.withItsWay(SorcerySpecials.CHASE_STORM, () -> stormAndPunch(patch, husk));
+        husk.discard();
+        leave(patch);
+        return seen;
+    }
+
+    private static Stormed stormAndPunch(ServerPlayerPatch patch, Mob husk) {
+        LivingEntityPatch<?> hurt = EpicFightCapabilities.getEntityPatch(husk, LivingEntityPatch.class);
+        AnimationAccessor<? extends AttackAnimation> punch = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
+        SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
+        int blows = 0;
+        double aboveTheFloor = 0.0;
+        boolean bounced = false;
+        boolean laidDown = false;
+        boolean freeBefore = false;
+        boolean punches = false;
+        boolean punched = false;
+        SpecialMoves.start(patch, SpecialMove.CHASE_STORM);
+        for (int tick = 0; tick < 2 * MORE_TICKS_THAN_ANY_CLIP && !punched; tick++) {
+            float health = husk.getHealth();
+            patch.preTick();
+            if (patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof SpecialAnimation clip) {
+                traveller.go(patch, clip);
+            }
+            SpecialMoves.tick(patch);
+            if (husk.getHealth() < health) {
+                aboveTheFloor = blows == 0 ? patch.getOriginal().getY() - husk.getY() : aboveTheFloor;
+                blows += punches ? 0 : 1;
+                punched = punches;
+            }
+            if (!punches && blows == 8 && patch.getEntityState().canBasicAttack()) {
+                patch.playAnimationInstantly(punch);
+                punches = true;
+            }
+            EventHooks.fireEntityTickPre(husk);
+            husk.tick();
+            EventHooks.fireEntityTickPost(husk);
+            bounced |= plays(hurt, SorcerySpecials.BOUNCED);
+            laidDown |= Stuns.isKnockedDown(husk);
+            freeBefore |= blows > 0 && !TrainingDummy.isStunned(husk);
+        }
+        return new Stormed(blows, aboveTheFloor, bounced, laidDown, freeBefore, punched);
     }
 
     /** Where the slow chase is played. It takes seconds, so it keeps away from the places of the tests that take one tick. */
@@ -651,7 +730,7 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
-    /** Forward he flies past and stands open; and whichever leap it was, the chase is over. */
+    /** Forward he flies past, out of the storm he drops, and both times he stands open; and whichever leap it was, the chase is over. */
     @GameTest(template = "empty")
     public static void aLeapAtNobodyEndsTheChase(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -663,7 +742,7 @@ public final class ChaseGameTests {
             boolean[] past = {false};
             SpecialMoveGameTests.play(patch, leap, time -> past[0] |= SorcerySpecials.missOf(leap, false).filter(miss -> plays(patch, miss.clip())).isPresent());
             boolean expected = leap == SpecialMove.CHASE_START || leap == SpecialMove.CHASE_FORWARD || leap == SpecialMove.CHASE_HEADBUTT
-                || leap == SpecialMove.CHASE_STOMP;
+                || leap == SpecialMove.CHASE_STOMP || leap == SpecialMove.CHASE_STORM;
             ChaseState chase = patch.getOriginal().getData(SorceryAttachments.CHASE);
             if (past[0] != expected || !chase.isOver() || chase.next() != null) {
                 wrong.add(leap + ": flies past " + past[0] + ", over " + chase.isOver() + ", next " + chase.next());

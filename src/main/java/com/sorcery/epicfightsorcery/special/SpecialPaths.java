@@ -21,6 +21,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.AnimationPlayer;
+import yesman.epicfight.api.animation.JointTransform;
 import yesman.epicfight.api.animation.Keyframe;
 import yesman.epicfight.api.animation.TransformSheet;
 import yesman.epicfight.api.animation.property.AnimationProperty.PlaybackSpeedModifier;
@@ -177,6 +178,83 @@ public final class SpecialPaths {
             }
             sheet.readFrom(RunUp.oneTick(clip, self.isLinkAnimation(), from, to, blocks));
         };
+    }
+
+    /**
+     * Where he is drawn at a moment of a move in the air round one enemy.
+     *
+     * @param time  seconds in the clip
+     * @param gap   blocks to the enemy's middle
+     * @param above blocks above the floor the enemy stands on
+     */
+    public record Beside(float time, float gap, float above) {}
+
+    /** Per tick he goes so much further or less far than drawn to stay with the enemy, and so much higher or lower. */
+    private static final float KEEPS_UP = 0.25F;
+    /** Up to the first kick he makes up for so much of a jump that was higher or lower than the drawn one. */
+    private static final float FINDS_HIS_HEIGHT = 1.2F;
+
+    /**
+     * The way of the storm of kicks: up to the first kick he finds the place and the height from which it is drawn, whatever the
+     * jump before, and then he stays with the enemy, who gives way a little at every kick. With nobody there it is as drawn.
+     *
+     * @param places in the order of time; the first one is the first kick
+     * @param most   blocks he goes further than drawn at most up to the first kick
+     */
+    public static MoveCoordSetter goesAlongWith(List<Beside> places, Supplier<Float> most) {
+        return (self, patch, sheet) -> {
+            AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+            if (!(self.getRealAnimation().get() instanceof ActionAnimation clip)) {
+                return;
+            }
+            float from = playing.getPrevElapsedTime();
+            float to = playing.getElapsedTime();
+            float blocks = 0.0F;
+            float up = 0.0F;
+            float aside = 0.0F;
+            if (!self.isLinkAnimation() && to > from) {
+                LivingEntity mover = patch.getOriginal();
+                Vec3f before = clip.getCoord().getInterpolatedTranslation(from);
+                Vec3f after = clip.getCoord().getInterpolatedTranslation(to);
+                blocks = before.z - after.z;
+                up = after.y - before.y;
+                aside = after.x - before.x;
+                float first = places.getFirst().time();
+                float left = from < first ? drawn(clip, from, first) : blocks;
+                Ahead enemy = first(mover, mover.position(), patch.getYRot(), Math.max(0.0F, left) + places.getFirst().gap() + most.get() + 1.0,
+                    LivingEntity::isAlive);
+                if (enemy != null) {
+                    Beside wanted = at(places, Math.max(to, first));
+                    float further = (float) enemy.blocks() - wanted.gap() - left;
+                    float higher = (float) (enemy.who().getY() - mover.getY()) + wanted.above();
+                    if (from < first) {
+                        float share = (Math.min(to, first) - from) / (first - from);
+                        float rises = clip.getCoord().getInterpolatedTranslation(first).y - before.y;
+                        blocks += Mth.clamp(further, -MAKES_ROOM, most.get()) * share;
+                        up += Mth.clamp(higher - rises, -FINDS_HIS_HEIGHT, FINDS_HIS_HEIGHT) * share;
+                    } else {
+                        blocks = Math.max(0.0F, blocks + Mth.clamp(further, -KEEPS_UP, KEEPS_UP));
+                        up += Mth.clamp(higher - up, -KEEPS_UP, KEEPS_UP);
+                    }
+                }
+            }
+            // In a loaded clip "forward" is minus z.
+            sheet.readFrom(new TransformSheet(List.of(new Keyframe(from, JointTransform.translation(new Vec3f())),
+                new Keyframe(to, JointTransform.translation(new Vec3f(aside, up, -blocks))))));
+        };
+    }
+
+    /** The drawn place at this moment, between two of the list, and the last one after it. */
+    private static Beside at(List<Beside> places, float time) {
+        for (int index = 1; index < places.size(); index++) {
+            Beside before = places.get(index - 1);
+            Beside after = places.get(index);
+            if (time <= after.time()) {
+                float share = Mth.clamp((time - before.time()) / (after.time() - before.time()), 0.0F, 1.0F);
+                return new Beside(time, Mth.lerp(share, before.gap(), after.gap()), Mth.lerp(share, before.above(), after.above()));
+            }
+        }
+        return places.getLast();
     }
 
     /** Blocks ahead between two moments of the clip, as drawn. */

@@ -36,7 +36,7 @@ class ChaseRulesTest {
         assertEquals(SpecialMove.CHASE_FORWARD, ChaseRules.pick(Opening.COMBO, null));
         assertEquals(SpecialMove.CHASE_HEADBUTT, ChaseRules.pick(Opening.LAST, null));
         assertEquals(SpecialMove.CHASE_UP, ChaseRules.pick(Opening.SPRINT, null));
-        assertEquals(SpecialMove.CHASE_DOWN, ChaseRules.pick(Opening.AIR, null));
+        assertEquals(SpecialMove.CHASE_STORM, ChaseRules.pick(Opening.AIR, null));
     }
 
     @Test
@@ -44,7 +44,8 @@ class ChaseRulesTest {
         assertEquals(SpecialMove.CHASE_UP, ChaseRules.pick(Opening.COMBO, SpecialMove.CHASE_FORWARD));
         assertEquals(SpecialMove.CHASE_UP, ChaseRules.pick(Opening.COMBO, SpecialMove.CHASE_START));
         assertEquals(SpecialMove.CHASE_DOWN, ChaseRules.pick(Opening.SPRINT, SpecialMove.CHASE_UP));
-        assertEquals(SpecialMove.CHASE_FORWARD, ChaseRules.pick(Opening.AIR, SpecialMove.CHASE_DOWN));
+        assertEquals(SpecialMove.CHASE_FORWARD, ChaseRules.pick(Opening.AIR, SpecialMove.CHASE_STORM));
+        assertEquals(SpecialMove.CHASE_STORM, ChaseRules.pick(Opening.AIR, SpecialMove.CHASE_DOWN));
         for (SpecialMove leap : SpecialMove.values()) {
             if (leap.isLeap()) {
                 assertTrue(ChaseRules.after(leap).isLeap() && ChaseRules.after(leap) != leap, leap.id());

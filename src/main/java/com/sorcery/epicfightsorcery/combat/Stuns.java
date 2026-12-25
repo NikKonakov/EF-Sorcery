@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.HeavyImpact;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.api.event.EpicFightEventHooks;
@@ -142,6 +143,19 @@ public final class Stuns {
      * as {@link #apply}.
      */
     public static boolean stagger(LivingEntity target, float seconds) {
+        return staggers(target, seconds, SorcerySpecials.STAGGERED);
+    }
+
+    /**
+     * Drives the target into the floor: he hits it with his back, comes up half a block, lands and gets up, all in about one
+     * and a half seconds. To Epic Fight this is a stagger and no knockdown, so ordinary hits reach him all the time; the next
+     * one puts him on his feet. A mob without a human's body gets the short flinch.
+     */
+    public static boolean bounce(LivingEntity target, float seconds) {
+        return staggers(target, seconds, SorcerySpecials.BOUNCED);
+    }
+
+    private static boolean staggers(LivingEntity target, float seconds, AnimationAccessor<? extends StaticAnimation> accessor) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         // The flinch first, for the bookkeeping: see knockDown.
         if (patch == null || !apply(target, seconds)) {
@@ -149,10 +163,10 @@ public final class Stuns {
         }
         AssetAccessor<? extends StaticAnimation> own = patch.getHitAnimation(StunType.LONG);
         if (own != null && own.registryName().equals(Animations.BIPED_HIT_LONG.registryName())) {
-            StaticAnimation clip = SorcerySpecials.STAGGERED.get();
+            StaticAnimation clip = accessor.get();
             // Just before his turn there may be too little time for the whole clip; then the short flinch stays.
             if (StunLength.ticks(0.0F, clip.getTransitionTime(), clip.getTotalTime()) <= HoldStun.mostTicks(target)) {
-                patch.playAnimationSynchronized(SorcerySpecials.STAGGERED,
+                patch.playAnimationSynchronized(accessor,
                     StunLength.extraBlend(HoldStun.ticksLeft(target), clip.getTransitionTime(), clip.getTotalTime()));
             }
         }

@@ -51,7 +51,17 @@ class MovesPageTest {
         }
     }
 
-    /** A leap may lead to the next one: the cursor names those before, the line under the list the whole order. */
+    /** A leap that no hit opens is listed all the same, with the leap it follows. */
+    @Test
+    void everyLeapOfTheChainIsListed() {
+        List<BookMove> leaps = specials(FightingStyle.FOLDING);
+        for (SpecialMove leap : MovesPage.leapsInOrder()) {
+            assertEquals(1, leaps.stream().filter(line -> line.id().equals(leap.id())).count(), leap.id());
+        }
+        assertTrue(leaps.stream().filter(line -> line.when() == When.AFTER_LEAP).noneMatch(line -> MovesPage.leapsBefore(line).isEmpty()));
+    }
+
+    /** A leap may lead to the next one: the cursor names those before. */
     @Test
     void everyLeapIsNamedWhereItLeads() {
         List<BookMove> leaps = specials(FightingStyle.FOLDING);
@@ -61,8 +71,7 @@ class MovesPageTest {
                 .anyMatch(line -> MovesPage.leapsBefore(line).contains(BookMove.nameKey(leap.id())));
             assertEquals(leap.isLeap() && ChaseRules.leavesHimStanding(leap), named, leap + " leads to " + next);
         }
-        assertEquals(new HashSet<>(MovesPage.chain()).size(), MovesPage.chain().size());
-        assertEquals(BookMove.nameKey(ChaseRules.after(ChaseRules.Opening.COMBO).id()), MovesPage.chain().get(0));
+        assertEquals(ChaseRules.after(ChaseRules.Opening.COMBO), MovesPage.leapsInOrder().getFirst());
     }
 
     /** Standing, running, in the air, and for a chase: after the hits. That is the order of {@link When}. */

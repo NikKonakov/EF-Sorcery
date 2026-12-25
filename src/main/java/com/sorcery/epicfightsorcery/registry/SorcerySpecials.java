@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.special.SpecialTiming;
 import com.sorcery.epicfightsorcery.special.TurnRound;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
@@ -86,6 +87,10 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> CHASE_FORWARD;
     public static AnimationAccessor<SpecialAnimation> CHASE_UP;
     public static AnimationAccessor<SpecialAnimation> CHASE_DOWN;
+    /** After the hit in the air: seven kicks, a somersault, and the heel drives the enemy into the floor. */
+    public static AnimationAccessor<SpecialAnimation> CHASE_STORM;
+    /** Nobody was there at the first two kicks: he drops and stands open. */
+    public static AnimationAccessor<MissAnimation> CHASE_STORM_MISS;
     /** The three a movement key chooses after a combo hit. Round the enemy there is a clip for each side. */
     public static AnimationAccessor<SpecialAnimation> CHASE_ROUND_RIGHT;
     public static AnimationAccessor<SpecialAnimation> CHASE_ROUND_LEFT;
@@ -113,6 +118,25 @@ public final class SorcerySpecials {
     public static AnimationAccessor<LongHitAnimation> DIES_THROWN;
     /** Epic Fight's long stagger, but only a push moves whoever staggers: see {@link #staggered}. */
     public static AnimationAccessor<LongHitAnimation> STAGGERED;
+
+    /** Whoever that heel has met: he hits the floor, comes up half a block, lands and gets up. A stagger to Epic Fight, and no knockdown. */
+    public static AnimationAccessor<LongHitAnimation> BOUNCED;
+
+    /** In {@link #CHASE_STORM}: seconds at which the seven kicks arrive, right leg first. */
+    private static final float[] STORM_KICKS = {0.270F, 0.400F, 0.520F, 0.630F, 0.730F, 0.820F, 0.955F};
+    /** Seconds before and after that in which a kick can meet somebody. */
+    private static final float STORM_KICK_WINDOW = 0.03F;
+    /** In {@link #CHASE_STORM}: the somersault has begun, the heel arrives, and he is down on the floor. */
+    private static final float STORM_TURNS_OVER = 1.050F;
+    private static final float STORM_HEEL = 1.340F;
+    private static final float STORM_FLOOR = 1.425F;
+    /** In {@link #CHASE_STORM}: two kicks have met nobody, {@link #CHASE_STORM_MISS} goes on from this picture. */
+    private static final float STORM_MISSED = 0.450F;
+    /** Where he is drawn round the enemy, from the first kick to the floor. */
+    private static final List<SpecialPaths.Beside> STORM_PLACES = List.of(new SpecialPaths.Beside(0.270F, 0.99F, 0.74F),
+        new SpecialPaths.Beside(0.520F, 1.01F, 0.86F), new SpecialPaths.Beside(0.820F, 1.03F, 1.02F), new SpecialPaths.Beside(0.955F, 1.07F, 1.02F),
+        new SpecialPaths.Beside(1.085F, 1.20F, 1.38F), new SpecialPaths.Beside(1.155F, 1.10F, 1.70F), new SpecialPaths.Beside(1.225F, 0.82F, 1.76F),
+        new SpecialPaths.Beside(1.290F, 0.75F, 1.58F), new SpecialPaths.Beside(1.360F, 0.52F, 1.04F), new SpecialPaths.Beside(STORM_FLOOR, 0.39F, 0.0F));
 
     /** In {@link #GUARD_CRASH}: with nobody hit by now, {@link #GUARD_CRASH_MISS} goes on from this picture. */
     public static final float CRASH_MISSED = 1.800F;
@@ -189,6 +213,7 @@ public final class SorcerySpecials {
             case CHASE_START -> CHASE_START;
             case CHASE_FORWARD -> CHASE_FORWARD;
             case CHASE_UP -> CHASE_UP;
+            case CHASE_STORM -> CHASE_STORM;
             case CHASE_DOWN -> CHASE_DOWN;
             case CHASE_ROUND -> CHASE_ROUND_RIGHT;
             case CHASE_OFF -> CHASE_OFF;
@@ -220,6 +245,7 @@ public final class SorcerySpecials {
             case CHASE_FORWARD -> new Miss(CHASE_FORWARD_MISS, FORWARD_KICKED);
             case CHASE_HEADBUTT -> new Miss(CHASE_HEADBUTT_MISS, HEADBUTT_SWUNG);
             case CHASE_STOMP -> new Miss(CHASE_STOMP_MISS, STOMP_LANDED);
+            case CHASE_STORM -> new Miss(CHASE_STORM_MISS, STORM_MISSED);
             case CHASE_START -> new Miss(outOfARun ? CHASE_RUN_MISS : CHASE_MISS, START_KICKED);
             default -> null;
         });
@@ -394,6 +420,12 @@ public final class SorcerySpecials {
                 fist(body().toolR), fist(body().toolL)));
         CHASE_STOMP_MISS = builder.nextAccessor("biped/skill/chase_b_ground_stomp_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_STOMP, 1.130F, 1.150F).down().movingOn()));
+        // --- Folding, out of the air ---
+        CHASE_STORM = builder.nextAccessor("biped/skill/chase_b_storm", SorcerySpecials::storm);
+        CHASE_STORM_MISS = builder.nextAccessor("biped/skill/chase_b_storm_miss", clip ->
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_STORM, 0.300F, 0.800F))
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 4.0)));
+        BOUNCED = builder.nextAccessor("biped/skill/bounced_off_the_floor", clip -> staysAtTheFist(bounced(clip)));
     }
 
     private static MissAnimation fliesPast(AnimationAccessor<MissAnimation> clip, SpecialPhases phases) {
@@ -507,12 +539,17 @@ public final class SorcerySpecials {
                                          float commits, float opens, MoveCoordFunctions.MoveCoordSetter way, JointColliderPair... limbs) {
         SpecialAnimation leap = new SpecialAnimation(LEAP_BLEND, clip, timing, List.of(hit), aim,
             strike(timing, 0.0F, commits, opens, limbs));
+        // The leap down begins in the air, about a jump above the floor, so for it an edge is that much deeper.
+        return offTheFloor(leap, way, hit == SpecialHit.CHASE_DOWN ? 4.0 : 2.5);
+    }
+
+    /** What all leaps have in common: the clip lifts him, and he goes this way. */
+    private static SpecialAnimation offTheFloor(SpecialAnimation leap, MoveCoordFunctions.MoveCoordSetter way, double depthOfAnEdge) {
         leap.addProperty(ActionAnimationProperty.MOVE_VERTICAL, true);
         leap.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
         leap.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
-        // Nobody leaps after an enemy over the edge he was kicked off. The leap down begins in the air,
-        // about a jump above the floor, so for it the edge is that much deeper.
-        leap.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, hit == SpecialHit.CHASE_DOWN ? 4.0 : 2.5));
+        // Nobody leaps after an enemy over the edge he was kicked off.
+        leap.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, depthOfAnEdge));
         // A leap out of a fall: Epic Fight stops the pull of the ground while a clip rises, but not the
         // speed he already falls with. Again in the first pictures, because gravity works during the blend.
         AnimationEvent.E0 stopFalling = (patch, self, params) -> {
@@ -525,6 +562,31 @@ public final class SorcerySpecials {
         leap.addEvents(StaticAnimationProperty.ON_BEGIN_EVENTS, AnimationEvent.SimpleEvent.create(stopFalling, AnimationEvent.Side.LOCAL_CLIENT));
         leap.addEvents(AnimationEvent.InPeriodEvent.create(0.0F, 0.15F, stopFalling, AnimationEvent.Side.LOCAL_CLIENT));
         return leap;
+    }
+
+    /**
+     * He hangs in front of the enemy and kicks him seven times, left and right, high and low, pushes off his face into a
+     * somersault and comes down on him with the heel. Nothing pulls him to the floor before that. All eight blows meet the same
+     * enemy ({@link SpecialAims#kickTheSameAgain}), and on his way he stays with him, however he gives way.
+     */
+    private static SpecialAnimation storm(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_STORM, 0.150F, 0.240F, 1.440F, 1.500F, 1.750F);
+        List<SpecialHit> hits = new ArrayList<>();
+        List<Phase> strikes = new ArrayList<>();
+        float begins = 0.0F;
+        for (int kick = 0; kick < STORM_KICKS.length; kick++) {
+            float at = STORM_KICKS[kick];
+            float ends = kick + 1 < STORM_KICKS.length ? (at + STORM_KICKS[kick + 1]) / 2.0F : STORM_TURNS_OVER;
+            strikes.add(new Phase(begins, kick == 0 ? timing.loads() : begins, at - STORM_KICK_WINDOW, at + STORM_KICK_WINDOW, ends, ends,
+                InteractionHand.MAIN_HAND, foot(kick % 2 == 0 ? body().legR : body().legL)));
+            hits.add(SpecialHit.CHASE_STORM_KICK);
+            begins = ends;
+        }
+        strikes.add(strike(timing, begins, begins, STORM_HEEL, foot(body().legR)));
+        hits.add(SpecialHit.CHASE_STORM_HEEL);
+        SpecialAnimation storm = new SpecialAnimation(LEAP_BLEND, clip, timing, List.copyOf(hits), SpecialAims::kickTheSameAgain, strikes.toArray(Phase[]::new));
+        storm.addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, STORM_FLOOR));
+        return offTheFloor(storm, SpecialPaths.goesAlongWith(STORM_PLACES, SorceryConfig::chaseCatchUp), 4.0);
     }
 
     /**
@@ -606,6 +668,14 @@ public final class SorcerySpecials {
         staggered.addProperty(ActionAnimationProperty.STOP_MOVEMENT, false);
         staggered.addProperty(ActionAnimationProperty.COORD_GET, (self, patch, sheet, before, now) -> new Vec3f());
         return staggered;
+    }
+
+    /** A clip of our own for the enemy, with the rules of {@link #staggered}. */
+    private static LongHitAnimation bounced(AnimationAccessor<LongHitAnimation> clip) {
+        LongHitAnimation bounced = new LongHitAnimation(BLEND, clip, Armatures.BIPED);
+        bounced.addProperty(ActionAnimationProperty.REMOVE_DELTA_MOVEMENT, false);
+        bounced.addProperty(ActionAnimationProperty.STOP_MOVEMENT, false);
+        return bounced;
     }
 
     /** Epic Fight's death, which begins like its knockdown, but a push still moves him. */
