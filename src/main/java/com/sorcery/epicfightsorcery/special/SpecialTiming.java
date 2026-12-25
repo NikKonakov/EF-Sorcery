@@ -59,7 +59,7 @@ public record SpecialTiming(SpecialPhases phases, float loads, float strikes, fl
         return new SpecialTiming(phases, loads, strikes, closes, stands, next, onHisFeet, true, start);
     }
 
-    /** The clip is begun later than at its first picture. */
+    /** The clip is begun later than at its first picture, and its wind-up is shorter by as much as these pictures last. */
     public SpecialTiming skipping(float seconds) {
         return new SpecialTiming(phases, loads, strikes, closes, stands, next, onHisFeet, staggersOn, start.skipping(seconds));
     }
@@ -79,8 +79,17 @@ public record SpecialTiming(SpecialPhases phases, float loads, float strikes, fl
         return patch.getOriginal().getData(SorceryAttachments.SPECIAL_OUTCOME);
     }
 
+    /** Seconds from the press to the attack when nothing is stretched. */
+    private float windUpAsDrawn(Start begins) {
+        return begins.lasts() + strikes - begins.enters();
+    }
+
     PhaseClock clock(LivingEntityPatch<?> patch) {
         Lengths wanted = SorceryConfig.specialLengths(phases);
+        if (start.skips() > 0.0F) {
+            wanted = new Lengths(wanted.windUp() * windUpAsDrawn(start) / windUpAsDrawn(start.skipping(0.0F)), wanted.attack(), wanted.endlagHit(),
+                wanted.endlagBlock(), wanted.endlagMiss());
+        }
         return new PhaseClock(new Moments(start, loads, strikes, closes, stands, next, staggersOn),
             strikes > 0.0F ? wanted : new Lengths(0.0F, closes, wanted.endlagHit(), wanted.endlagBlock(), wanted.endlagMiss()),
             outcomeOf(patch), SorceryConfig.STYLE_HIT_PAUSE_SECONDS.get().floatValue());

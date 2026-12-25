@@ -46,11 +46,13 @@ public final class SpecialAims {
     private static final double FULL_BLOW_REACH = 0.9;
     /** Blocks ahead of the player where the joined fists, and the elbow, meet the floor, as drawn. */
     private static final double FISTS_AHEAD = 0.7;
-    private static final double ELBOW_AHEAD = 0.8;
+    private static final double ELBOW_AHEAD = 0.66;
+    /** Out of a hop, with nobody to jump on, the floor breaks only so far round the elbow, as a share. */
+    private static final double OUT_OF_A_HOP = 0.7;
     private static final double STOMP_AHEAD = 0.4;
     private static final double HAMMER_AHEAD = 0.85;
     /** The server may still see a falling player this far above the floor when he is down on his own screen. */
-    private static final double MOST_ABOVE_FLOOR = 4.0;
+    static final double MOST_ABOVE_FLOOR = 4.0;
 
     /**
      * The sole of the slide: the first one in front of it, one enemy at a time. It asks along the same line as the rule that stops
@@ -208,10 +210,14 @@ public final class SpecialAims {
      */
     public static void strikeWithElbow(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         SpecialCast cast = castOf(patch);
-        double fallen = cast.highest - patch.getOriginal().getY();
-        float damage = SpecialRules.elbowDamage(SorceryConfig.specialDamage(clip.hitOf(phase)), (float) fallen,
+        if (cast.air == null) {
+            return; // Played by command.
+        }
+        float fallen = AirDropRules.countsAsFallen(cast.air, AirDrop.fallen(patch.getOriginal(), cast));
+        float damage = SpecialRules.elbowDamage(SorceryConfig.specialDamage(clip.hitOf(phase)), fallen,
             SorceryConfig.damage(DamageKey.ELBOW_PER_BLOCK), SorceryConfig.damage(DamageKey.ELBOW_MOST));
-        strikeFloor(patch, clip, phase, ELBOW_AHEAD, damage, SpecialHit.ELBOW_SPLASH, SorceryConfig.SPECIAL_WAVE_RADIUS.get(), true);
+        double wide = cast.air == AirDropRules.Way.SHORT_FALL ? OUT_OF_A_HOP : 1.0;
+        strikeFloor(patch, clip, phase, ELBOW_AHEAD, damage, SpecialHit.ELBOW_SPLASH, wide * SorceryConfig.SPECIAL_WAVE_RADIUS.get(), true);
         if (cast.held != null) {
             cast.waves.add(cast.held.leavingIn(DivergentFistRules.delayTicks(SorceryConfig.divergentTuning())));
             cast.held = null;

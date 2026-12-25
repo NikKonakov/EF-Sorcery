@@ -173,14 +173,28 @@ public final class Stuns {
         return staggers(target, seconds, SorcerySpecials.BOUNCED);
     }
 
+    /**
+     * Somebody stands on his head: he goes down to his knees under him and hangs there limp until something else happens to him,
+     * so many seconds at most. False as for {@link #apply}. Ask {@link #hasAHumansBody} first: everybody else only flinches.
+     */
+    public static boolean pressDown(LivingEntity target, float seconds) {
+        return staggers(target, seconds, SorcerySpecials.PRESSED_DOWN);
+    }
+
+    /** Does he move like a player or a zombie? Only then do the clips for whoever is hit fit him. */
+    public static boolean hasAHumansBody(LivingEntity target) {
+        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+        AssetAccessor<? extends StaticAnimation> own = patch == null ? null : patch.getHitAnimation(StunType.LONG);
+        return own != null && own.registryName().equals(Animations.BIPED_HIT_LONG.registryName());
+    }
+
     private static boolean staggers(LivingEntity target, float seconds, AnimationAccessor<? extends StaticAnimation> accessor) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         // The flinch first, for the bookkeeping: see knockDown.
         if (patch == null || !apply(target, seconds)) {
             return false;
         }
-        AssetAccessor<? extends StaticAnimation> own = patch.getHitAnimation(StunType.LONG);
-        if (own != null && own.registryName().equals(Animations.BIPED_HIT_LONG.registryName())) {
+        if (hasAHumansBody(target)) {
             StaticAnimation clip = accessor.get();
             // Just before his turn there may be too little time for the whole clip; then the short flinch stays.
             if (StunLength.ticks(0.0F, clip.getTransitionTime(), clip.getTotalTime()) <= HoldStun.mostTicks(target)) {

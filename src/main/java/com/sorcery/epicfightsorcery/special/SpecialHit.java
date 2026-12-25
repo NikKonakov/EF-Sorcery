@@ -57,7 +57,9 @@ public enum SpecialHit {
     HAMMER("hammer", 1.7, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** The floor around such a blow with both hands ({@link SpecialAims#hammer}). */
     HAMMER_SPLASH("hammerSplash", 0.6, 1.0, 0.5F, 2.0),
-    /** Grows with the fall, see {@link SpecialRules#elbowDamage}. */
+    /** Before the elbow, on an enemy close by: Todo lands on his head with both feet. It holds him for the elbow ({@link AirDrop}). */
+    ELBOW_STOMP("elbowStomp", 1.3, 0.0, SpecialHit.STAGGER_SECONDS),
+    /** Grows with the fall, see {@link SpecialRules#elbowDamage}. After the stomp it counts as a fall of four blocks. */
     ELBOW_DROP("elbowDrop", 2.0, 0.0, SpecialHit.KNOCKDOWN, 2.0),
     ELBOW_SPLASH("elbowSplash", 0.75, 1.5, 0.5F),
     /** The shoulder: far away and still on his feet. A wall behind him stops him, and then he stands stunned ({@link #stunsAtAWall}). */
@@ -143,7 +145,8 @@ public enum SpecialHit {
         return switch (this) {
             case RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_HOOK, CRASH_RAM -> FightingStyle.DIVERGENT;
             case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK, CARTWHEEL_KICK -> FightingStyle.STEP_IN;
-            case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_DROP, ELBOW_SPLASH, SHOULDER_SHOVE, SIDE_SWEEP, BRACE_ANSWER -> FightingStyle.BRACED;
+            case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_STOMP, ELBOW_DROP, ELBOW_SPLASH, SHOULDER_SHOVE,
+                 SIDE_SWEEP, BRACE_ANSWER -> FightingStyle.BRACED;
             case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_RUSH, CHASE_LOW, CHASE_START, CHASE_HEADBUTT,
                  CHASE_STOMP, CHASE_STOMP_SPLASH, CHASE_STORM_KICK, CHASE_STORM_HEEL, CHASE_TOP_KICK, CHASE_TOP -> FightingStyle.FOLDING;
         };
@@ -232,9 +235,9 @@ public enum SpecialHit {
         return this == CHASE_HEADBUTT;
     }
 
-    /** One of many quick blows before the one that counts: it carries no energy, fills nothing, and is no landed leap yet. */
+    /** A blow that only leads to the one that counts: it carries no energy, fills nothing, and is no landed leap yet. */
     public boolean leadsOn() {
-        return this == CHASE_STORM_KICK || this == CHASE_TOP_KICK;
+        return this == CHASE_STORM_KICK || this == CHASE_TOP_KICK || this == ELBOW_STOMP;
     }
 
     /** A blow that goes round him: everybody it meets flies away from him, and not the way he faces. */

@@ -31,6 +31,8 @@ public final class SpecialCast {
         RUSH,
         /** Todo's dropkick has broken a block, and he runs after the enemy ({@link RunsAfter}). */
         RUN,
+        /** Todo has jumped up from the enemy, or missed him: the elbow comes down ({@link AirDrop}). */
+        DROP,
         /** It met nobody and has an ending of its own for that. */
         MISSED,
         /** Over, or never begun. */
@@ -84,7 +86,7 @@ public final class SpecialCast {
     boolean rushAsked;
     /** Whose block the dropkick has broken: Todo runs after him out of his roll. Null once that has been decided. */
     @Nullable LivingEntity runsAfter;
-    /** That run has begun; the way he was turned then; and he has raised his fists for the blow at its end. */
+    /** That run has begun; the way he was turned then; and from here on he does it, whoever is there: the blow at its end, or the jump onto the enemy. */
     boolean ran;
     float ranTowards;
     boolean committed;
@@ -92,8 +94,20 @@ public final class SpecialCast {
     @Nullable Vec3 tookOff;
     /** Where the player stood a tick ago. */
     @Nullable Vec3 lastPlace;
-    /** The highest point of a jump or fall during the move. */
-    double highest;
+    /** Todo's special in the air: which way it goes, null for every other move; and whom he turns to at the press. */
+    @Nullable AirDropRules.Way air;
+    @Nullable LivingEntity turnsTo;
+    /** Blocks he rises from the enemy's head, and he has turned over up there. */
+    double rise;
+    boolean turnedOver;
+    /** Who hangs under him until the elbow comes. */
+    @Nullable LivingEntity pressed;
+    /** The feet have killed him already: no miss, whatever the elbow meets. */
+    boolean stompKilled;
+    /** The height from which his own fall counts; he is down; and he has paid for it. */
+    double fallsFrom;
+    boolean isDown;
+    boolean fallPaid;
 
     /** Mahito's leap out of a run: the same drawing, but it carries him as far as a dash. */
     boolean outOfARun;
@@ -109,15 +123,14 @@ public final class SpecialCast {
     /** For the test panel only. */
     float damage;
 
-    SpecialCast(@Nullable SpecialMove move, Part part, double height) {
+    SpecialCast(@Nullable SpecialMove move, Part part) {
         this.move = move;
         this.part = part;
-        this.highest = height;
     }
 
     /** The value of a player who has not used a special yet. */
     public static SpecialCast none() {
-        return new SpecialCast(null, Part.OVER, 0.0);
+        return new SpecialCast(null, Part.OVER);
     }
 
     void next(Part next) {
@@ -127,9 +140,12 @@ public final class SpecialCast {
         hitsBefore = hits;
     }
 
-    /** What the part that is playing has come to. The wave counts as a hit: he tears it out only when somebody is there. */
+    /**
+     * What the part that is playing has come to. The wave counts as a hit: he tears it out only when somebody is there. So does
+     * the elbow after a jump that has killed.
+     */
     BlowOutcome outcome() {
-        if (part == Part.WAVE) {
+        if (part == Part.WAVE || part == Part.DROP && stompKilled) {
             return BlowOutcome.HIT;
         }
         return hits > hitsBefore ? BlowOutcome.HIT : blockers.isEmpty() ? BlowOutcome.MISSED : BlowOutcome.BLOCKED;

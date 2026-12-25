@@ -32,8 +32,11 @@ public enum SpecialPhases {
     DROPKICK("dropkickDrive", new Lengths(1.00F, 0.62F, 0.80F, 0.80F, 1.20F), 5.8F),
     /** What follows a dropkick that has broken a block: he runs after the enemy and strikes from above. Its wind-up is the run. */
     DROPKICK_CHASE("dropkickChase", new Lengths(0.95F, 0.10F, 0.30F, 0.50F, 0.90F)),
-    /** The wind-up is that of a drop from a low hop; from higher up he waits for the floor. */
-    ELBOW_DROP("elbowDrop", new Lengths(0.65F, 0.10F, 0.35F, 0.60F, 0.90F)),
+    /**
+     * Not "elbowDrop": a file with the times of the drop of before would play this too slowly. The wind-up is that of a long
+     * fall, without the wait for the floor; the two other ways into it begin later ({@link AirDropRules.Way}) and take less.
+     */
+    ELBOW_DROP("elbowCrash", new Lengths(0.60F, 0.10F, 0.55F, 0.60F, 0.85F)),
     /** The end of Todo's series. It begins in the pose the last hit leaves him in. */
     HAMMER("hammer", new Lengths(0.53F, 0.10F, 0.30F, 0.50F, 0.90F)),
     SHOULDER_SHOVE("shoulderShove", new Lengths(0.40F, 0.12F, 0.35F, 0.55F, 0.95F)),

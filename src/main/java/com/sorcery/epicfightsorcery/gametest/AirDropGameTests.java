@@ -1,0 +1,374 @@
+package com.sorcery.epicfightsorcery.gametest;
+
+import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.RUNWAY;
+import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.patchOf;
+import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.plays;
+import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.put;
+import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.runway;
+import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.sorcerer;
+
+import com.mojang.logging.LogUtils;
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.special.SpecialCast;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.ServerLevelData;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.slf4j.Logger;
+import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * Todo's special in the air (the author, Dec 25): the drop after a long fall, the jump onto an enemy and up from him, and the
+ * drop with nobody near. Player and enemy both move here. The stand-in goes the way his own client would take him.
+ */
+@GameTestHolder(EpicFightSorcery.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class AirDropGameTests {
+    private AirDropGameTests() {}
+
+    /** What was measured stands in the log of the check, also when the test passes. */
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final int TICKS = 110;
+    private static final int LENGTH = 12;
+    private static final double ZOMBIE = 1.95;
+
+    /**
+     * What came of it.
+     *
+     * @param clips  the clips he played, in order
+     * @param losses what the enemy lost, blow by blow
+     * @param feet   the tick in which he lost health for the first time, and
+     * @param elbow  for the second time; -1 = never
+     * @param top    how high Todo's feet were at most, in blocks above the floor
+     * @param aside  blocks between the two at the last blow, over the floor
+     * @param free   ticks between the two blows in which the enemy could act
+     * @param freed  the first tick after the first blow in which he could; -1 = never
+     * @param struck the tick in which the elbow met the floor
+     * @param paid   blocks of a fall that hurt Todo; -1 = the game was never asked
+     */
+    private record Seen(List<String> clips, List<Float> losses, int feet, int elbow, double top, double aside, int free, int freed, int struck,
+                        boolean fell, float paid) {
+
+        boolean played(String... names) {
+            return clips.equals(List.of(names));
+        }
+    }
+
+    private static final String LONG = "drop";
+    private static final String SHORT = "drop_short";
+    private static final String TURNED = "drop_turned";
+    private static final String STOMP = "stomp";
+    private static final String MISS = "drop_miss";
+
+    /** Where he is, whom he meets, and what happens meanwhile. */
+    private static final class Scene {
+        private final double height;
+        private final float fallen;
+        @Nullable
+        private final Mob enemy;
+        private BiConsumer<Integer, ServerPlayerPatch> eachTick = (tick, patch) -> { };
+
+        /** @param height of his feet above the floor when he presses the key */
+        private Scene(double height, float fallen, @Nullable Mob enemy) {
+            this.height = height;
+            this.fallen = fallen;
+            this.enemy = enemy;
+        }
+
+        private Scene meanwhile(BiConsumer<Integer, ServerPlayerPatch> what) {
+            this.eachTick = what;
+            return this;
+        }
+    }
+
+    private static Seen play(GameTestHelper helper, Scene scene) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_air_drop", FightingStyle.BRACED);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        Mob enemy = scene.enemy;
+        player.setPos(RUNWAY.add(0.0, scene.height, 0.0));
+        player.setYRot(0.0F);
+        patch.setModelYRot(0.0F, false);
+        player.setOnGround(false);
+        patch.preTick();
+        player.fallDistance = scene.fallen;
+        float[] paid = {-1.0F};
+        Consumer<LivingFallEvent> listens = event -> {
+            if (event.getEntity() == player) {
+                paid[0] = event.getDistance();
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingFallEvent.class, listens);
+        // Within one test the clock of the world stands still, and the hold on the enemy counts by it.
+        ServerLevelData clock = (ServerLevelData) helper.getLevel().getLevelData();
+        long now = clock.getGameTime();
+        List<String> clips = new ArrayList<>();
+        List<Float> losses = new ArrayList<>();
+        SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
+        int feet = -1;
+        int elbow = -1;
+        int free = 0;
+        int freed = -1;
+        int struck = -1;
+        double top = scene.height;
+        double aside = -1.0;
+        boolean fell = false;
+        try {
+            SpecialMoves.start(patch, SpecialMove.ELBOW_DROP);
+            for (int tick = 1; tick <= TICKS && SpecialMoves.isUnderWay(player); tick++) {
+                clock.setGameTime(clock.getGameTime() + 1L);
+                float health = enemy == null ? 0.0F : enemy.getHealth();
+                patch.preTick();
+                String clip = patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName().getPath().replaceAll("^.*planted_b_air_", "");
+                if (clips.isEmpty() || !clips.getLast().equals(clip)) {
+                    clips.add(clip);
+                }
+                float time = patch.getAnimator().getPlayerFor(null).getElapsedTime();
+                if (patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof SpecialAnimation special) {
+                    traveller.go(patch, special);
+                    if (struck < 0 && special != SorcerySpecials.ELBOW_STOMP.get() && time >= special.phases[0].preDelay
+                            && !patch.getAnimator().getPlayerFor(null).getAnimation().get().isLinkAnimation()) {
+                        struck = tick;
+                    }
+                }
+                top = Math.max(top, player.getY() - RUNWAY.y);
+                SpecialMoves.tick(patch);
+                if (enemy != null && enemy.getHealth() < health) {
+                    losses.add(health - enemy.getHealth());
+                    feet = losses.size() == 1 ? tick : feet;
+                    elbow = losses.size() == 2 ? tick : elbow;
+                    aside = enemy.position().subtract(player.position()).horizontalDistance();
+                    fell = Stuns.isKnockedDown(enemy);
+                } else if (enemy != null && feet >= 0 && enemy.isAlive() && !enemy.isRemoved() && !TrainingDummy.isStunned(enemy)) {
+                    free += elbow < 0 ? 1 : 0;
+                    freed = freed < 0 ? tick : freed;
+                }
+                scene.eachTick.accept(tick, patch);
+                if (enemy != null && enemy.isAlive() && !enemy.isRemoved()) {
+                    DropkickChaseGameTests.tick(enemy);
+                }
+            }
+        } finally {
+            NeoForge.EVENT_BUS.unregister(listens);
+            // For everybody else no time has passed.
+            clock.setGameTime(now);
+        }
+        if (enemy != null) {
+            enemy.discard();
+        }
+        // To the end of the clip: out of the middle of it the next hit of this stand-in would meet nobody.
+        for (int tick = 0; tick < TICKS; tick++) {
+            patch.preTick();
+            SpecialMoves.tick(patch);
+        }
+        player.resetFallDistance();
+        player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
+        SorceryPlayers.get(player).reset();
+        return new Seen(clips, losses, feet, elbow, top, aside, free, freed, struck, fell, paid[0]);
+    }
+
+    private static Mob mob(GameTestHelper helper, EntityType<? extends Mob> type, double ahead) {
+        Mob mob = put(helper, type, 0.0);
+        mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+        mob.setHealth(400.0F);
+        mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+        mob.goalSelector.removeAllGoals(goal -> true);
+        mob.targetSelector.removeAllGoals(goal -> true);
+        mob.setPos(RUNWAY.add(0.0, 0.0, ahead));
+        mob.setOnGround(true);
+        return mob;
+    }
+
+    private static void ceiling(GameTestHelper helper, Block block, int above) {
+        BlockPos start = BlockPos.containing(RUNWAY).above(above);
+        for (int side = -2; side <= 2; side++) {
+            for (int ahead = -2; ahead <= 5; ahead++) {
+                helper.getLevel().setBlockAndUpdate(start.offset(side, 0, ahead), block.defaultBlockState());
+            }
+        }
+    }
+
+    private static void done(GameTestHelper helper, List<String> wrong) {
+        runway(helper, Blocks.AIR, LENGTH, null);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static void expect(List<String> wrong, String what, Seen seen, boolean asItShouldBe) {
+        LOGGER.info("In the air, {}: {}", what, seen);
+        if (!asItShouldBe) {
+            wrong.add(what + ": " + seen);
+        }
+    }
+
+    /**
+     * Out of a hop, near an enemy: both feet on his head, five and a half blocks up, over, and the elbow comes down on the same
+     * enemy, who can do nothing from the first blow to the second. Wherever he stands in front of him, also on a step.
+     */
+    @GameTest(template = "empty")
+    public static void nearAnEnemyHeJumpsOnHimAndComesDownOnHimAgain(GameTestHelper helper) {
+        runway(helper, Blocks.STONE, LENGTH, null);
+        List<String> wrong = new ArrayList<>();
+        for (double ahead : new double[] {0.9, 1.8, 2.8}) {
+            Seen seen = play(helper, new Scene(1.0, 0.0F, mob(helper, EntityType.HUSK, ahead)));
+            expect(wrong, "a husk " + ahead + " blocks ahead", seen, seen.played(STOMP, TURNED) && seen.losses.size() == 2
+                && seen.losses.get(1) > seen.losses.get(0) * 1.8F && seen.feet <= 11 && seen.elbow - seen.feet >= 26 && seen.elbow - seen.feet <= 40
+                && Math.abs(seen.top - ZOMBIE - 5.5) < 0.3 && seen.aside < 1.1 && seen.free == 0 && seen.fell && seen.paid <= 0.0F);
+        }
+        done(helper, wrong);
+    }
+
+    /** With nobody near he drops at once, and all of the little fall is his own. With somebody he cannot jump on he turns to him and strikes. */
+    @GameTest(template = "empty")
+    public static void withNobodyToJumpOnHeDropsAtOnce(GameTestHelper helper) {
+        runway(helper, Blocks.STONE, LENGTH, null);
+        List<String> wrong = new ArrayList<>();
+        Seen nobody = play(helper, new Scene(1.2, 0.0F, null));
+        expect(wrong, "nobody near", nobody, nobody.played(SHORT, MISS) && nobody.struck <= 11 && nobody.top < 1.4 && Math.abs(nobody.paid - 1.2F) < 0.1F);
+        Seen behind = play(helper, new Scene(1.0, 0.0F, mob(helper, EntityType.HUSK, -2.4)));
+        expect(wrong, "a husk behind him", behind, behind.played(SHORT, MISS));
+        // The boss of a raid has no flinch, and a spider is too low.
+        for (EntityType<? extends Mob> type : List.of(EntityType.RAVAGER, EntityType.SPIDER)) {
+            Mob enemy = mob(helper, type, type == EntityType.SPIDER ? 1.0 : 1.7);
+            enemy.setPos(RUNWAY.add(-0.8, 0.0, enemy.getZ() - RUNWAY.z));
+            Seen seen = play(helper, new Scene(1.0, 0.0F, enemy));
+            expect(wrong, type.toShortString(), seen, seen.played(SHORT) && seen.losses.size() == 1 && seen.feet <= 11);
+        }
+        done(helper, wrong);
+    }
+
+    /** After half a second of falling: the elbow at once, harder than out of a hop, and the fall costs him nothing. With nobody hit all of it does. */
+    @GameTest(template = "empty")
+    public static void afterALongFallHeDropsLikeAStone(GameTestHelper helper) {
+        runway(helper, Blocks.STONE, LENGTH, null);
+        List<String> wrong = new ArrayList<>();
+        Seen hop = play(helper, new Scene(1.0, 0.0F, mob(helper, EntityType.SPIDER, 0.9)));
+        Seen hit = play(helper, new Scene(6.0, 5.0F, mob(helper, EntityType.SPIDER, 0.9)));
+        expect(wrong, "a long fall onto a spider", hit, hit.played(LONG) && hit.losses.size() == 1 && hop.losses.size() == 1
+            && hit.losses.getFirst() > hop.losses.getFirst() * 1.5F && hit.paid <= 0.0F && hit.struck <= 16);
+        Seen miss = play(helper, new Scene(6.0, 5.0F, null));
+        expect(wrong, "a long fall onto nobody", miss, miss.played(LONG, MISS) && Math.abs(miss.paid - 11.0F) < 0.1F);
+        // An enemy at his feet changes nothing: he falls too fast to jump on him.
+        Seen fast = play(helper, new Scene(1.0, 5.0F, mob(helper, EntityType.HUSK, 1.5)));
+        expect(wrong, "a long fall past an enemy", fast, fast.clips.getFirst().equals(LONG));
+        done(helper, wrong);
+    }
+
+    /** Under a low ceiling he goes up as far as there is room, without the somersault; with hardly any he does not jump on the enemy. */
+    @GameTest(template = "empty")
+    public static void aLowCeilingStopsTheSomersaultOrTheJump(GameTestHelper helper) {
+        runway(helper, Blocks.STONE, LENGTH, null);
+        List<String> wrong = new ArrayList<>();
+        try {
+            ceiling(helper, Blocks.STONE, 6);
+            Seen low = play(helper, new Scene(1.0, 0.0F, mob(helper, EntityType.HUSK, 1.5)));
+            expect(wrong, "a ceiling at six blocks", low, low.played(STOMP, SHORT) && low.losses.size() == 2 && low.free == 0 && low.fell
+                && low.top > ZOMBIE + 1.0 && low.top < 4.25);
+            ceiling(helper, Blocks.AIR, 6);
+            ceiling(helper, Blocks.STONE, 4);
+            Seen none = play(helper, new Scene(1.0, 0.0F, mob(helper, EntityType.HUSK, 0.9)));
+            expect(wrong, "a ceiling at four blocks", none, none.played(SHORT) && none.losses.size() == 1);
+        } finally {
+            ceiling(helper, Blocks.AIR, 6);
+            ceiling(helper, Blocks.AIR, 4);
+        }
+        done(helper, wrong);
+    }
+
+    /**
+     * The enemy is not there any more. Before he has landed on him: he drops. While he is up there: the elbow meets nobody, the enemy
+     * has himself back soon after, and Todo pays only for the height of his own hop.
+     */
+    @GameTest(template = "empty")
+    public static void whoeverIsGoneMeanwhileIsNotHeld(GameTestHelper helper) {
+        runway(helper, Blocks.STONE, LENGTH, null);
+        List<String> wrong = new ArrayList<>();
+        Mob early = mob(helper, EntityType.HUSK, 2.0);
+        Seen before = play(helper, new Scene(1.0, 0.0F, early).meanwhile((tick, patch) -> {
+            if (tick == 4) {
+                early.discard();
+            }
+        }));
+        expect(wrong, "gone before he lands", before, before.played(STOMP, SHORT, MISS) && before.losses.isEmpty());
+        Mob moved = mob(helper, EntityType.HUSK, 1.8);
+        Seen meanwhile = play(helper, new Scene(1.0, 0.0F, moved).meanwhile((tick, patch) -> {
+            if (tick == 25) {
+                moved.setPos(RUNWAY.add(0.0, 0.0, 9.0));
+            }
+        }));
+        expect(wrong, "taken away while he is up there", meanwhile, meanwhile.played(STOMP, TURNED, MISS) && meanwhile.losses.size() == 1
+            && meanwhile.freed > meanwhile.struck && meanwhile.freed <= meanwhile.struck + 14 && Math.abs(meanwhile.paid - 1.0F) < 0.15F);
+        done(helper, wrong);
+    }
+
+    /** Something stops Todo in the air: the enemy has himself back a third of a second later. */
+    @GameTest(template = "empty")
+    public static void whenTodoIsStoppedTheEnemyIsFree(GameTestHelper helper) {
+        runway(helper, Blocks.STONE, LENGTH, null);
+        ServerPlayer player = sorcerer(helper, "sorcery_test_air_drop", FightingStyle.BRACED);
+        Mob enemy = mob(helper, EntityType.HUSK, 1.8);
+        int[] freeAfter = {-1};
+        play(helper, new Scene(1.0, 0.0F, enemy).meanwhile((tick, patch) -> {
+            if (tick == 24) {
+                patch.playAnimationInstantly(Animations.BIPED_HIT_SHORT);
+                boolean held = TrainingDummy.isStunned(enemy);
+                ServerLevelData clock = (ServerLevelData) helper.getLevel().getLevelData();
+                for (int after = 1; held && after < 40 && freeAfter[0] < 0; after++) {
+                    clock.setGameTime(clock.getGameTime() + 1L);
+                    patch.preTick();
+                    SpecialMoves.tick(patch);
+                    DropkickChaseGameTests.tick(enemy);
+                    freeAfter[0] = TrainingDummy.isStunned(enemy) ? -1 : after;
+                }
+            }
+        }));
+        LOGGER.info("In the air, stopped: the enemy is free after {} ticks", freeAfter[0]);
+        boolean over = !plays(patchOf(helper, player), SorcerySpecials.ELBOW_STOMP);
+        runway(helper, Blocks.AIR, LENGTH, null);
+        helper.assertTrue(over && freeAfter[0] > 2 && freeAfter[0] <= 10, "free after " + freeAfter[0] + " ticks, the special over " + over);
+        helper.succeed();
+    }
+
+    /** When his client says that he is down, the elbow has not struck yet: what the fall costs is asked only after it has. */
+    @GameTest(template = "empty")
+    public static void theFallWaitsForTheElbow(GameTestHelper helper) {
+        runway(helper, Blocks.STONE, LENGTH, null);
+        float[] atOnce = {-1.0F};
+        Seen seen = play(helper, new Scene(6.0, 5.0F, null).meanwhile((tick, patch) -> {
+            if (atOnce[0] < 0.0F && patch.getOriginal().onGround()) {
+                LivingFallEvent fall = new LivingFallEvent(patch.getOriginal(), 11.0F, 1.0F);
+                NeoForge.EVENT_BUS.post(fall);
+                atOnce[0] = fall.getDistance();
+            }
+        }));
+        runway(helper, Blocks.AIR, LENGTH, null);
+        helper.assertTrue(atOnce[0] == 0.0F && Math.abs(seen.paid - 11.0F) < 0.1F, "at once " + atOnce[0] + ", in the end " + seen);
+        helper.succeed();
+    }
+}

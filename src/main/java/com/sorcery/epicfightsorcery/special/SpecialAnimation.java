@@ -22,14 +22,19 @@ import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.PlaybackSpeedModifier;
+import yesman.epicfight.api.animation.property.MoveCoordFunctions;
+import yesman.epicfight.api.animation.property.MoveCoordFunctions.MoveCoordGetter;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.api.animation.types.EntityState.StateFactor;
 import yesman.epicfight.api.animation.types.LinkAnimation;
 import yesman.epicfight.api.asset.AssetAccessor;
+import yesman.epicfight.api.utils.TimePairList;
 import yesman.epicfight.api.utils.datastructure.ParameterizedHashMap;
+import yesman.epicfight.api.utils.math.OpenMatrix4f;
 import yesman.epicfight.api.utils.math.ValueModifier;
+import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.gameasset.Armatures;
 import yesman.epicfight.registry.entries.EpicFightParticles;
 import yesman.epicfight.registry.entries.EpicFightSounds;
@@ -69,6 +74,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     private final Aim aim;
     @Nullable
     private RunUp run;
+    private boolean movedByCode;
 
     /**
      * @param timing where wind-up, attack and struck pose lie in the clip
@@ -142,6 +148,42 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         return this;
     }
 
+    /**
+     * His way is worked out by code and not drawn, up and down too, and nothing pulls him to the floor meanwhile. The clip only
+     * moves his body around the place where he is.
+     *
+     * @param way   the step of one tick, in blocks of the world
+     * @param until seconds in the clip; after that the game's gravity has him back
+     */
+    public SpecialAnimation movedBy(MoveCoordGetter way, float until) {
+        this.movedByCode = true;
+        this.addProperty(ActionAnimationProperty.MOVE_VERTICAL, true);
+        this.addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, until));
+        this.addProperty(ActionAnimationProperty.REMOVE_DELTA_MOVEMENT, true);
+        this.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD);
+        this.addProperty(ActionAnimationProperty.COORD_SET_TICK, null);
+        this.addProperty(ActionAnimationProperty.COORD_GET, way);
+        return this;
+    }
+
+    /** Epic Fight takes hips that rise in a clip with {@code MOVE_VERTICAL} for the way up and leaves them where they were. Here they are the drawing. */
+    @Override
+    public void correctRootJoint(DynamicAnimation animation, Pose pose, LivingEntityPatch<?> patch, float time, float partialTicks) {
+        if (!movedByCode) {
+            super.correctRootJoint(animation, pose, patch, time, partialTicks);
+            return;
+        }
+        Vec3f at = pose.orElseEmpty("Root").translation();
+        OpenMatrix4f rest = patch.getArmature().searchJointByName("Root").getLocalTransform().removeTranslation();
+        Vec3f height = OpenMatrix4f.transform3v(rest, at, null);
+        height.x = 0.0F;
+        height.z = 0.0F;
+        OpenMatrix4f.transform3v(OpenMatrix4f.invert(rest, null), height, height);
+        at.x = height.x;
+        at.y = height.y;
+        at.z = height.z;
+    }
+
     /** Blocks from the press to the end of the attack for a move out of a sprint, 0 for every other one. */
     public float blocksOfItsRun(LivingEntityPatch<?> patch) {
         return run == null ? 0.0F : run.blocks(clock(patch));
@@ -189,7 +231,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     private static HitKind kindOf(SpecialHit hit) {
         return switch (hit) {
             // These only lead into the next blow.
-            case SLIDE_TOUCH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, CHASE_STORM_KICK, CHASE_TOP_KICK -> HitKind.COMBO;
+            case SLIDE_TOUCH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, CHASE_STORM_KICK, CHASE_TOP_KICK, ELBOW_STOMP -> HitKind.COMBO;
             // The enemy rides on the forearms right after the hit; a long hold would hide that.
             case CRASH_RAM -> HitKind.SPRINT;
             // The next leap follows at once. The last one of a chase counts as a full special (HitStop asks).

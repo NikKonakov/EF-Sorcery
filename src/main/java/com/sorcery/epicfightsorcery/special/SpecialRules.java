@@ -198,29 +198,14 @@ public final class SpecialRules {
     /**
      * The damage of the elbow drop, as a multiplier of a punch.
      *
-     * @param base     the damage of a drop from a plain jump
-     * @param fallen   blocks between the highest point and the floor
+     * @param base     the damage of a drop out of a hop
+     * @param fallen   blocks he counts as fallen ({@link AirDropRules#countsAsFallen})
      * @param perBlock what each block adds
      * @param most     the damage never gets above this
      */
     public static float elbowDamage(float base, float fallen, float perBlock, float most) {
         float grown = base + Math.max(0.0F, fallen) * Math.max(0.0F, perBlock);
         return Math.max(base, Math.min(grown, most));
-    }
-
-    /**
-     * Ticks until a falling player reaches the floor.
-     *
-     * @param height    blocks between the feet and the floor
-     * @param fallSpeed blocks per tick downward now; 0 or less while he still rises
-     */
-    public static float ticksToFloor(float height, float fallSpeed) {
-        if (!(height > 0.0F)) {
-            return 0.0F;
-        }
-        // height = speed * t + gravity / 2 * t * t, with vanilla's 0.08 blocks per tick and tick.
-        float gravity = 0.08F;
-        return (float) ((-fallSpeed + Math.sqrt((double) fallSpeed * fallSpeed + 2.0 * gravity * height)) / gravity);
     }
 
     /**

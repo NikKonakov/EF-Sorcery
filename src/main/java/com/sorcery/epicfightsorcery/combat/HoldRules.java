@@ -149,6 +149,12 @@ public final class HoldRules {
         this.mayEndIt = null;
     }
 
+    /** What he was held for does not come any more: he is free in so many ticks, and then it is his turn. */
+    public void letGo(long now, int ticks, Limits limits) {
+        beginTurnAt(now, now + Math.min(ticks, ticksLeft(now)), limits);
+        this.mayEndIt = null;
+    }
+
     /** Something else stunned him. That is no chance to act; and if it is his turn, the turn waits until he can move. */
     public void stunnedByOther(long now, int ticks, Limits limits) {
         forgetTheThrowIfHeStood(now, limits);

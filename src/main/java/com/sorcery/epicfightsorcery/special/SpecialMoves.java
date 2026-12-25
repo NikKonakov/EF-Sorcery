@@ -70,7 +70,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * <ol>
  *   <li>{@link #start}: the first clip begins.</li>
  *   <li>{@link #tick}: some moves have a second clip that depends on what happened: the slide's
- *       kick, the run after a dropkick that has broken a block, the wave after a charged blow on the ground, the ending of a move that met nobody.</li>
+ *       kick, the elbow after the jump onto an enemy, the run after a dropkick that has broken a block, the wave after a charged
+ *       blow on the ground, the ending of a move that met nobody.</li>
  *   <li>{@link #during} and {@link #afterHitDealt}: a blow lands and does to the enemy what its
  *       {@link SpecialHit} says.</li>
  *   <li>{@link #tellOutcome}: hit, blocked or missed. How long the player stands open after the move depends
@@ -301,7 +302,7 @@ public final class SpecialMoves {
     /** @param toTheLeft only for a move with a clip for each side: the way round an enemy, the sweep, and the cartwheel */
     public static void start(ServerPlayerPatch patch, SpecialMove move, boolean toTheLeft) {
         ServerPlayer player = patch.getOriginal();
-        SpecialCast cast = new SpecialCast(move, SpecialCast.Part.MOVE, player.getY());
+        SpecialCast cast = new SpecialCast(move, SpecialCast.Part.MOVE);
         cast.waves.addAll(castOf(player).waves);
         cast.sentAway.addAll(castOf(player).sentAway);
         cast.outOfARun = move == SpecialMove.CHASE_START && situation(patch) == SpecialRules.Situation.RUNNING;
@@ -321,13 +322,17 @@ public final class SpecialMoves {
             cast.tookOff = player.position();
             cast.target = SpecialAims.inFrontOf(player, cast.tookOff, patch.getYRot()).stream().findFirst().orElse(null);
         }
+        if (move == SpecialMove.ELBOW_DROP) {
+            AirDrop.begins(player, cast);
+            AirDrop.tellsWhom(patch, cast);
+        }
         player.setData(SorceryAttachments.SPECIAL_CAST, cast);
         // Before the clip: the clock of both sides begins with "nobody hit yet".
         tellOutcome(player, BlowOutcome.MISSED);
         cast.leavesOut = clipOf(cast).get() instanceof SpecialAnimation clip ? clip.leavesOut(patch) : 0.0F;
         // A negative time lets a clip begin later on its own timeline.
         patch.playAnimationSynchronized(clipOf(cast), -cast.leavesOut);
-        striker.ifPresent(enemy -> patch.setModelYRot(SpecialPaths.yawTo(player, enemy), true));
+        striker.or(() -> Optional.ofNullable(cast.turnsTo)).ifPresent(enemy -> patch.setModelYRot(SpecialPaths.yawTo(player, enemy), true));
         if (move == SpecialMove.CARTWHEEL_KICK && cast.target != null) {
             // The wheel goes to the side of whom he kicks, so he looks at him first.
             patch.setModelYRot(SpecialPaths.yawTo(player, cast.target), true);
@@ -384,7 +389,6 @@ public final class SpecialMoves {
         if (cast.part == SpecialCast.Part.OVER) {
             return;
         }
-        cast.highest = Math.max(cast.highest, player.getY());
         float time = timeIn(patch, clipOf(cast));
         if (time < 0.0F) {
             // The clip is over, or a blow or another skill has ended it. Whoever was carried only staggers on, and a wave
@@ -394,6 +398,10 @@ public final class SpecialMoves {
                 Chasing.leapMissed(player);
             }
             cast.held = null;
+            if (cast.air != null) {
+                AirDrop.letsGo(cast);
+                AirDrop.paysForTheFall(player, cast);
+            }
             cast.part = SpecialCast.Part.OVER;
             return;
         }
@@ -422,6 +430,7 @@ public final class SpecialMoves {
             return;
         }
 
+        boolean jumpsOnSomebody = AirDrop.isJumping(cast);
         // The author, Dec 25: whoever was touched gets the kick. Only somebody who blocks stops the slide: no kick, and he sits
         // there in front of him. Whom the touch alone has killed he leaves behind and slides on.
         Optional<LivingEntity> kicked = cast.part == SpecialCast.Part.MOVE && cast.move == SpecialMove.SLIDE && cast.blockers.isEmpty()
@@ -451,6 +460,8 @@ public final class SpecialMoves {
             if (enemy != null && Chasing.canPayTheRush(player)) {
                 beginRush(patch, cast, enemy);
             }
+        } else if (jumpsOnSomebody) {
+            AirDrop.jumps(patch, cast, time);
         } else if (cast.part == SpecialCast.Part.MOVE && cast.runsAfter != null && time >= SorcerySpecials.CHASE_FOLLOWS - 0.001F) {
             RunsAfter.begins(patch, cast);
         } else if (cast.part == SpecialCast.Part.RUN && !cast.touched && !RunsAfter.goesOn(patch, cast, time)) {
@@ -458,7 +469,7 @@ public final class SpecialMoves {
             FightLog.note(player, "Nobody is there any more: he stops in the run.");
             return;
         } else if ((cast.part == SpecialCast.Part.MOVE || cast.part == SpecialCast.Part.RUSH || cast.part == SpecialCast.Part.RUN
-                || cast.part == SpecialCast.Part.ANSWER) && !cast.touched) {
+                || cast.part == SpecialCast.Part.ANSWER || cast.part == SpecialCast.Part.DROP) && !cast.touched && !cast.stompKilled) {
             missOf(cast).filter(miss -> time >= miss.from() - 0.001F).ifPresent(miss -> {
                 cast.part = SpecialCast.Part.MISSED;
                 patch.playAnimationInstantly(miss.clip());
@@ -469,6 +480,10 @@ public final class SpecialMoves {
             });
         }
         tellOutcome(player, cast.outcome());
+        if (cast.air != null && !jumpsOnSomebody && (cast.part == SpecialCast.Part.MISSED || time >= SorcerySpecials.ELBOW_DROP_ENDS - 0.001F)) {
+            AirDrop.letsGo(cast);
+            AirDrop.paysForTheFall(player, cast);
+        }
         HeavyImpact.holdTheDead(patch.getOriginal(), cast);
         // After the outcome is known: only then does the clip's clock know of the impact.
         if (!cast.struck.isEmpty() && clipOf(cast).get() instanceof SpecialAnimation clip && time >= clip.clock(patch).goesOnAt() - 0.001F) {
@@ -537,8 +552,10 @@ public final class SpecialMoves {
             case RUSH -> SorcerySpecials.CHASE_RUSH;
             case RUN -> SorcerySpecials.DROPKICK_CHASE;
             case ANSWER -> SorcerySpecials.BRACE_ANSWER_STRIKE;
+            case DROP -> AirDrop.clipOf(cast);
             case MISSED -> missOf(cast).orElseThrow().clip();
-            default -> cast.flipsFar ? SorcerySpecials.CHASE_OFF_FAR : cast.outOfARun ? SorcerySpecials.CHASE_RUN
+            default -> cast.air != null ? AirDrop.clipOf(cast)
+                : cast.flipsFar ? SorcerySpecials.CHASE_OFF_FAR : cast.outOfARun ? SorcerySpecials.CHASE_RUN
                 : cast.toTheLeft ? SorcerySpecials.leftOf(cast.move).orElseThrow()
                 : cast.hopsUp ? SorcerySpecials.CHASE_STORM_HOP : SorcerySpecials.of(cast.move);
         };
@@ -570,14 +587,11 @@ public final class SpecialMoves {
         return !playing.isEnd() && String.valueOf(playing.getRealAnimation().registryName()).equals(clip);
     }
 
-    /** Whoever falls on his elbow, or leaps up for the stomp, has landed as he wanted to; from very high it still hurts. */
+    /** Whoever leaps up for the stomp has landed as he wanted to; what a fall on the elbow costs is known a moment later ({@link AirDrop}). */
     private static void onFall(LivingFallEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && castOf(player).part != SpecialCast.Part.OVER) {
-            double safe = switch (castOf(player).move) {
-                case ELBOW_DROP -> SorceryConfig.SPECIAL_ELBOW_SAFE_FALL.get();
-                case CHASE_STOMP -> SorceryConfig.SPECIAL_STOMP_HEIGHT.get();
-                case null, default -> 0.0;
-            };
+            double safe = AirDrop.waitsWithTheFall(player, castOf(player)) ? event.getDistance()
+                : castOf(player).move == SpecialMove.CHASE_STOMP ? SorceryConfig.SPECIAL_STOMP_HEIGHT.get() : 0.0;
             event.setDistance((float) Math.max(0.0, event.getDistance() - safe));
         }
     }
@@ -696,6 +710,11 @@ public final class SpecialMoves {
         SpecialCast cast = castOf(now.player());
         cast.hits++;
         cast.damage += damage;
+        cast.stompKilled |= now.hit() == SpecialHit.ELBOW_STOMP && !event.getTarget().isAlive();
+        if (event.getTarget() == cast.pressed) {
+            // The elbow has come: whatever it does to him takes the place of the hold.
+            cast.pressed = null;
+        }
         boolean blockBroken = SorceryConfig.specialBreaksBlock(now.hit()) && isGuardingAgainst(event.getTarget(), now.player());
         if (blockBroken) {
             blockBroken(now.player(), event.getTarget());
@@ -717,7 +736,7 @@ public final class SpecialMoves {
             boolean heRunsAfterHim = event.getTarget() == cast.runsAfter;
             float next = heRunsAfterHim ? RunsAfter.untilTheBlow(patch) : untilNextBlow(patch, cast, now.hit());
             // Before the blow's own stun, so that it lasts until the next one.
-            if (now.hit() == SpecialHit.SLIDE_TOUCH || heRunsAfterHim) {
+            if (now.hit() == SpecialHit.SLIDE_TOUCH || now.hit() == SpecialHit.ELBOW_STOMP || heRunsAfterHim) {
                 HoldStun.halfABlow(now.player(), event.getTarget(), next);
             } else if (next > 0.0F) {
                 HoldStun.goesOn(now.player(), event.getTarget(), next);
@@ -754,6 +773,9 @@ public final class SpecialMoves {
             // The kick begins in this tick. The enemy waits a little longer than until its window closes.
             SpecialAnimation kick = SorcerySpecials.SLIDE_KICK.get();
             return kick.clock(patch).after(BlowOutcome.MISSED).secondsUntil(kick.phases[0].contact);
+        }
+        if (hit == SpecialHit.ELBOW_STOMP) {
+            return AirDrop.HOLDS;
         }
         if (!(clipOf(cast).get() instanceof SpecialAnimation clip)) {
             return 0.0F;
@@ -901,8 +923,10 @@ public final class SpecialMoves {
             return; // Epic Fight does not animate this kind of entity.
         }
         if (!Stuns.isKnockedDown(target) && patch.getStunShield() <= 0.0F) {
-            // To the player's right it is his own left, because he looks at the player.
-            if (hit.throwsToHisSide() && HoldStun.mayBeThrown(target)) {
+            if (hit == SpecialHit.ELBOW_STOMP) {
+                AirDrop.pressesDown(cast, target);
+            } else if (hit.throwsToHisSide() && HoldStun.mayBeThrown(target)) {
+                // To the player's right it is his own left, because he looks at the player.
                 Stuns.kickOver(target, cast.toTheLeft);
             } else if (hit.knocksDown() || cast.laysDown && !hit.leadsOn()) {
                 fallsOver(target, hit);

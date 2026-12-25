@@ -130,7 +130,7 @@ public final class SpecialPaths {
     }
 
     /** Blocks he can rise from this place before his head meets something, at most {@code most}. */
-    private static double roomAbove(LivingEntity mover, Vec3 place, double most) {
+    static double roomAbove(LivingEntity mover, Vec3 place, double most) {
         AABB there = mover.getDimensions(Pose.STANDING).makeBoundingBox(place).deflate(0.05, 0.0, 0.05).move(0.0, 0.05, 0.0);
         double room = most;
         while (room > 0.0 && !mover.level().noCollision(mover, there.expandTowards(0.0, room, 0.0))) {
@@ -550,8 +550,8 @@ public final class SpecialPaths {
 
     /**
      * Holds the clip at one picture until the floor is near, then lets it go on, so that the elbow
-     * meets the floor at the clip's own moment, after a hop and after a fall of twenty blocks.
-     * The server and every client work it out for themselves from the same fall.
+     * meets the floor at the clip's own moment, after a hop and after a fall of twenty blocks: he drops with one speed
+     * ({@link AirDropRules#DROPS}). The server and every client work it out for themselves from the same fall.
      *
      * For {@code fist/PhasedClip}, which asks it only while the clip itself plays.
      *
@@ -572,15 +572,14 @@ public final class SpecialPaths {
         };
     }
 
+    /** On the floor already, or in something that ends a fall. */
+    static boolean isCaught(LivingEntity faller) {
+        return faller.onGround() || faller.isInWater() || faller.isInLava() || faller.onClimbable() || faller.isFallFlying()
+            || faller instanceof Player player && player.getAbilities().flying;
+    }
+
     private static boolean floorIsNear(LivingEntity faller, float seconds) {
-        if (faller.onGround() || faller.isInWater() || faller.isInLava() || faller.onClimbable() || faller.isFallFlying()
-                || faller instanceof Player player && player.getAbilities().flying) {
-            return true;
-        }
-        // The game counts the fall on the server and on the player's own client. A client that
-        // watches somebody else only sees that he moves.
-        float speed = Math.max(SpecialRules.fallSpeed(faller.fallDistance), (float) (faller.yo - faller.getY()));
-        return SpecialRules.ticksToFloor((float) heightAboveFloor(faller, 16.0), speed) <= seconds / TICK;
+        return isCaught(faller) || heightAboveFloor(faller, 16.0) <= AirDropRules.DROPS * seconds / TICK;
     }
 
     /** Blocks between the feet and the floor or water below, at most {@code most}. */

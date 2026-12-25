@@ -277,6 +277,16 @@ public final class HoldStun {
         }
     }
 
+    /** The blow he was held for has missed, or whoever held him was stopped: in so many seconds he can act again. Mobs only. */
+    public static void letGo(LivingEntity target, float seconds) {
+        int ticks = Math.round(seconds * 20.0F);
+        if (target.hasData(SorceryAttachments.HOLD_RULES) && rulesOf(target).ticksLeft(now(target)) > ticks) {
+            rulesOf(target).letGo(now(target), ticks, limits());
+            // In place of the long clip he hangs in.
+            Stuns.apply(target, seconds);
+        }
+    }
+
     /** Told by {@link Stuns}: somebody is thrown on his back and gets up in so many ticks. */
     static void thrown(LivingEntity target, int ticks) {
         if (!(target instanceof Player)) {

@@ -298,16 +298,17 @@ public final class SpecialMoveGameTests {
     // The clips
     // =====================================================================
 
-    /** Each clip was loaded, holds its strikes in order, and only the dropkick and Mahito's leaps may lift the player. */
+    /** Each clip was loaded, holds its strikes in order, and only the dropkick, Todo's special in the air and Mahito's leaps may lift the player. */
     @GameTest(template = "empty")
     public static void everySpecialFitsIntoItsClip(GameTestHelper helper) {
         List<AnimationAccessor<SpecialAnimation>> lifting = List.of(SorcerySpecials.DROPKICK, SorcerySpecials.CHASE_START,
             SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_UP, SorcerySpecials.CHASE_DOWN, SorcerySpecials.CHASE_OFF,
             SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP, SorcerySpecials.CHASE_STORM,
-            SorcerySpecials.CHASE_STORM_HOP, SorcerySpecials.CHASE_OFF_FAR);
+            SorcerySpecials.CHASE_STORM_HOP, SorcerySpecials.CHASE_OFF_FAR,
+            SorcerySpecials.ELBOW_DROP, SorcerySpecials.ELBOW_DROP_SHORT, SorcerySpecials.ELBOW_DROP_TURNED, SorcerySpecials.ELBOW_STOMP);
         List<AnimationAccessor<SpecialAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH,
             SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.GROUND_BLOW,
-            SorcerySpecials.GROUND_WAVE, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER, SorcerySpecials.ELBOW_DROP,
+            SorcerySpecials.GROUND_WAVE, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER,
             SorcerySpecials.SHOULDER_SHOVE, SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.SIDE_SWEEP_LEFT, SorcerySpecials.BRACE_ANSWER_STRIKE,
             SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
             SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_RUSH, SorcerySpecials.CHASE_TOP));
@@ -1534,7 +1535,7 @@ public final class SpecialMoveGameTests {
         float lost = before - zombie.getHealth();
         zombie.discard();
         SorceryPlayers.get(player).reset();
-        helper.assertTrue(Math.abs(waitedAt - 0.45F) < 0.01F && unhurt, "it waited at " + waitedAt + " s, zombie unhurt: " + unhurt);
+        helper.assertTrue(Math.abs(waitedAt - 0.42F) < 0.01F && unhurt, "it waited at " + waitedAt + " s, zombie unhurt: " + unhurt);
         // Eight blocks add 2.0 to the damage of 2.0, which is also the most.
         float plain = 3.75F * SorceryConfig.styleModifiers(FightingStyle.BRACED).fistDamage() * 2.0F;
         helper.assertTrue(lost > plain * 1.4F, "after a fall of 8 blocks it took " + lost + ", a drop without a fall takes about " + plain);
@@ -1603,8 +1604,8 @@ public final class SpecialMoveGameTests {
         }
         // He stands on the floor here, so his storm of kicks begins with the hop.
         SpecialPhases phases = move == SpecialMove.CHASE_STORM ? SpecialPhases.CHASE_STORM_HOP : SpecialPhases.of(move);
-        // With somebody near a run-up begins in its middle.
-        float wanted = SorceryConfig.specialLengths(phases).windUp()
+        // With somebody near a run-up begins in its middle. The drop does so too, because here he has not fallen far.
+        float wanted = move == SpecialMove.ELBOW_DROP ? struck[0].clock(patch).wanted().windUp() : SorceryConfig.specialLengths(phases).windUp()
             - (SorcerySpecials.of(move).get() instanceof SpecialAnimation first ? SpecialMoves.shorterWindUp(patch, first) : 0.0F);
         if (Math.abs(windUp[0] * TICK - wanted) > 2.0F * TICK + 0.001F) {
             faults.add("wind-up " + windUp[0] * TICK + " s, not " + wanted);

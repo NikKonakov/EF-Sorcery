@@ -182,12 +182,7 @@ class SpecialRulesTest {
     }
 
     @Test
-    void theTimeToTheFloorIsThatOfAFall() {
-        assertEquals(0.0F, SpecialRules.ticksToFloor(0.0F, 0.5F), CLOSE);
-        // From rest, 1 block at 0.08 blocks per tick and tick: 5 ticks.
-        assertEquals(5.0F, SpecialRules.ticksToFloor(1.0F, 0.0F), CLOSE);
-        // The faster he falls already, the sooner.
-        assertTrue(SpecialRules.ticksToFloor(3.0F, 1.0F) < SpecialRules.ticksToFloor(3.0F, 0.2F));
+    void theSpeedOfAFallFollowsFromItsHeight() {
         // Somebody who has fallen 1 block falls at 0.4 blocks per tick.
         assertEquals(0.4F, SpecialRules.fallSpeed(1.0F), CLOSE);
         assertEquals(0.0F, SpecialRules.fallSpeed(-1.0F), CLOSE);
@@ -252,6 +247,11 @@ class SpecialRulesTest {
         assertWorth(braced, secondsOfAHit(SpecialPhases.SIDE_SWEEP), SpecialHit.SIDE_SWEEP);
         // He sets himself in 0.26, and the blow comes in the middle of the wait of 0.94.
         assertWorth(braced, 0.26 + 0.47 + secondsOfAHit(SpecialPhases.BRACE_ANSWER), SpecialHit.BRACE_ANSWER);
+        // With the jump onto the enemy first: about 2.25 seconds until the elbow is down, and that one is as hard as after four blocks.
+        double seconds = 2.25 + SpecialPhases.ELBOW_DROP.defaults().attack() + SpecialPhases.ELBOW_DROP.defaults().endlagHit();
+        double both = SpecialHit.ELBOW_STOMP.defaultDamage()
+            + SpecialRules.elbowDamage((float) SpecialHit.ELBOW_DROP.defaultDamage(), AirDropRules.LONG_FALL, 0.25F, 4.0F);
+        assertTrue(both >= braced * seconds && both <= braced * seconds * 4.0 / 3.0, "the jump and the elbow are worth " + both / (braced * seconds));
         double folding = 1.0 / 0.46;
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_START), SpecialHit.CHASE_START);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_RUN), SpecialHit.CHASE_START);

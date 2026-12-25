@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.RunUp;
+import com.sorcery.epicfightsorcery.special.AirDrop;
 import com.sorcery.epicfightsorcery.special.HeavyImpact;
 import com.sorcery.epicfightsorcery.special.BraceAnimation;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
@@ -85,6 +86,7 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> HAMMER;
     /** That blow met nobody: the floor throws his fists back over his head. */
     public static AnimationAccessor<MissAnimation> HAMMER_MISS;
+    /** Todo in the air after a long fall: he hangs, raises the elbow and drops ({@link AirDrop}). */
     public static AnimationAccessor<SpecialAnimation> ELBOW_DROP;
     public static AnimationAccessor<MissAnimation> ELBOW_DROP_MISS;
     /** Todo's shoulder after a combo hit. */
@@ -100,6 +102,13 @@ public final class SorcerySpecials {
     public static AnimationAccessor<BraceAnimation> BRACE;
     public static AnimationAccessor<SpecialAnimation> BRACE_ANSWER_STRIKE;
     public static AnimationAccessor<MissAnimation> BRACE_ANSWER_MISS;
+    /** The same drawing out of a hop, begun later; and out of the somersault above the enemy, later still. */
+    public static AnimationAccessor<SpecialAnimation> ELBOW_DROP_SHORT;
+    public static AnimationAccessor<SpecialAnimation> ELBOW_DROP_TURNED;
+    /** Before it: onto the enemy's head, down into the knees, up again and over. */
+    public static AnimationAccessor<SpecialAnimation> ELBOW_STOMP;
+    /** Whoever he stands on: down on his knees, limp, until the elbow comes. */
+    public static AnimationAccessor<LongHitAnimation> PRESSED_DOWN;
     /**
      * Mahito's chase: the slow leap from standing, which no key gives since the spinning top took its place, and the three that
      * follow a hit that landed.
@@ -265,15 +274,17 @@ public final class SorcerySpecials {
     /** In {@link #GROUND_BLOW}: he is still down on his fists, and all its endings begin in this picture. */
     public static final float GROUND_BLOW_ENDS = 1.200F;
     /** In {@link #ELBOW_DROP}: the whole body lies flat; both its endings begin in this picture. */
-    private static final float ELBOW_DROP_ENDS = 0.800F;
+    public static final float ELBOW_DROP_ENDS = 0.685F;
+    /** In {@link #ELBOW_STOMP}: he comes down on the head; he may go over into the drop without a somersault; and he has turned over. */
+    public static final float ELBOW_STOMP_COMES_DOWN = 0.290F;
+    public static final float ELBOW_STOMP_WITHOUT_A_TURN = 1.080F;
+    public static final float ELBOW_STOMP_TURNED_OVER = 1.560F;
     /** In {@link #SHOULDER_SHOVE}: the shoulder has gone through; with nobody hit, {@link #SHOULDER_SHOVE_MISS} goes on from here. */
     private static final float SHOVE_THROUGH = 0.460F;
     /** In {@link #SIDE_SWEEP_RIGHT} and {@link #SIDE_SWEEP_LEFT}: the arm is behind him; with nobody hit, the ending goes on from here. */
     private static final float SWEPT = 0.580F;
     /** In {@link #BRACE_ANSWER_STRIKE}: the fist is through; with nobody hit, the ending goes on from here. */
     private static final float ANSWERED = 0.740F;
-    /** In {@link #ELBOW_DROP}: what is left out when the key is pressed in the air, the crouch before a jump. */
-    private static final float ELBOW_SKIPS = 0.12F;
 
     /** Seconds the body takes to blend into a special, as into a combo hit and into a sprint attack. */
     private static final float BLEND = 0.08F;
@@ -283,11 +294,6 @@ public final class SorcerySpecials {
 
     /** The leaps begin in many poses, so the body gets a little longer. */
     private static final float LEAP_BLEND = 0.10F;
-
-    /** When the elbow drop leaves the floor, blocks per tick upward, and from how low it still pushes off. */
-    private static final float ELBOW_PUSH_AT = 0.20F;
-    private static final double ELBOW_PUSH = 0.34;
-    private static final double ELBOW_PUSH_BELOW = 2.0;
 
     // The clips that are Epic Fight's own files, played a second time with other rules. Not
     // written inside nextAccessor(...): tools/ci/check_repo.py takes a name there for a file of ours.
@@ -300,6 +306,9 @@ public final class SorcerySpecials {
     private static final String CHASE_MISS_FILE = "biped/skill/chase_b_forward_miss";
     private static final String CHASE_FORWARD_MISS_ID = "biped/skill/chase_b_forward_leap_miss";
     private static final String HAMMER_MISS_FILE = "biped/skill/planted_b_sledge_miss";
+    private static final String ELBOW_DROP_FILE = "biped/skill/planted_b_air_drop";
+    private static final String ELBOW_DROP_SHORT_ID = "biped/skill/planted_b_air_drop_short";
+    private static final String ELBOW_DROP_TURNED_ID = "biped/skill/planted_b_air_drop_turned";
     private static final String DROPKICK_CHASE_MISS_ID = "biped/skill/planted_b_dropkick_chase_miss";
 
     /** The same foot as in {@code SorceryStyleHits}: a leg's joint is the knee, the foot is 0.39 blocks further down. */
@@ -500,8 +509,8 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, null);
         });
         DROPKICK = builder.nextAccessor("biped/skill/planted_b_dropkick_drive", clip -> dropkick(clip));
-        ELBOW_DROP = builder.nextAccessor("biped/skill/planted_b_elbow_drop_heavy", clip -> elbowDrop(clip));
-        ELBOW_DROP_MISS = builder.nextAccessor("biped/skill/planted_b_elbow_drop_heavy_miss", clip ->
+        ELBOW_DROP = builder.nextAccessor(ELBOW_DROP_FILE, clip -> elbowDrop(clip, BLEND, 0.0F));
+        ELBOW_DROP_MISS = builder.nextAccessor("biped/skill/planted_b_air_drop_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.ELBOW_DROP, 0.100F, 0.750F).down()));
 
         // --- Folding (Mahito) ---
@@ -684,6 +693,24 @@ public final class SorcerySpecials {
         cartwheelLeft = cartwheel(builder, "biped/skill/compact_b_side_left", true);
         KICKED_OVER_RIGHT = builder.nextAccessor("biped/skill/kicked_over_right", clip -> kickedOver(clip));
         KICKED_OVER_LEFT = builder.nextAccessor("biped/skill/kicked_over_left", clip -> kickedOver(clip));
+        // --- Braced in the air ---
+        ELBOW_DROP_SHORT = builder.nextAccessor(ELBOW_DROP_SHORT_ID, clip ->
+            elbowDrop(clip, LEAP_BLEND, 0.130F).setResourceLocation(EpicFightSorcery.MOD_ID, ELBOW_DROP_FILE));
+        // The somersault ends in the very picture this one begins with.
+        ELBOW_DROP_TURNED = builder.nextAccessor(ELBOW_DROP_TURNED_ID, clip ->
+            elbowDrop(clip, 0.05F, 0.230F).setResourceLocation(EpicFightSorcery.MOD_ID, ELBOW_DROP_FILE));
+        // Its last picture waits for the drop, which comes from the server.
+        ELBOW_STOMP = builder.nextAccessor("biped/skill/planted_b_air_stomp", clip -> {
+            SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.ELBOW_DROP, 0.420F, 1.575F, 1.600F).down();
+            return new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.ELBOW_STOMP), AirDrop::stomps,
+                strike(timing, 0.0F, 0.0F, AirDrop.STANDS_ON_HIM, foot(body().legR), foot(body().legL)))
+                .movedBy((self, patch, sheet, before, now) -> AirDrop.jumpsOnHim(self, patch, before, now), timing.next() + 1.0F);
+        });
+        PRESSED_DOWN = builder.nextAccessor("biped/skill/planted_b_air_stomp_target", clip -> {
+            LongHitAnimation pressed = new LongHitAnimation(BLEND, clip, Armatures.BIPED);
+            pressed.addProperty(ActionAnimationProperty.COORD_GET, (self, patch, sheet, before, now) -> new Vec3f());
+            return pressed;
+        });
     }
 
     /**
@@ -1055,25 +1082,18 @@ public final class SorcerySpecials {
     }
 
     /**
-     * Falls with the game's own gravity: the clip waits with the elbow raised until the floor is
-     * near. From a low hop he first pushes himself up, or there would be no time to turn over.
+     * He stops in the air, raises the elbow and drops like a stone ({@link AirDrop#drops}). The clip waits in the dive until the
+     * floor is two ticks away, so the elbow meets it at the clip's own moment, from however high.
+     *
+     * @param skips seconds left out at the beginning
      */
-    private static SpecialAnimation elbowDrop(AnimationAccessor<SpecialAnimation> clip) {
-        float waitsAt = 0.450F;
-        float floor = 0.650F;
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.ELBOW_DROP, waitsAt, floor, 0.750F, ELBOW_DROP_ENDS, 1.100F).down().skipping(ELBOW_SKIPS);
-        SpecialAnimation drop = new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.ELBOW_DROP), SpecialAims::strikeWithElbow,
-            SpecialPaths.waitsForTheFloor(waitsAt, floor), strike(timing, 0.0F, 0.0F, floor, fist(body().elbowL)));
-        drop.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD);
-        drop.addProperty(ActionAnimationProperty.COORD_SET_TICK, null);
-        drop.addEvents(AnimationEvent.InTimeEvent.create(ELBOW_PUSH_AT, (AnimationEvent.E0) (patch, self, params) -> {
-            LivingEntity player = patch.getOriginal();
-            Vec3 motion = player.getDeltaMovement();
-            if (motion.y < ELBOW_PUSH && SpecialPaths.heightAboveFloor(player, ELBOW_PUSH_BELOW + 1.0) < ELBOW_PUSH_BELOW) {
-                player.setDeltaMovement(motion.x, ELBOW_PUSH, motion.z);
-            }
-        }, AnimationEvent.Side.LOCAL_CLIENT));
-        return drop;
+    private static SpecialAnimation elbowDrop(AnimationAccessor<SpecialAnimation> clip, float blend, float skips) {
+        float waitsAt = 0.420F;
+        float floor = 0.520F;
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.ELBOW_DROP, waitsAt, floor, 0.620F, ELBOW_DROP_ENDS, 1.100F).down().skipping(skips);
+        return new SpecialAnimation(blend, clip, timing, List.of(SpecialHit.ELBOW_DROP), SpecialAims::strikeWithElbow,
+            SpecialPaths.waitsForTheFloor(waitsAt, floor), strike(timing, 0.0F, 0.0F, floor, fist(body().elbowL)))
+            .movedBy((self, patch, sheet, before, now) -> AirDrop.drops(self, patch, before, now), floor + 0.01F);
     }
 
     /** Epic Fight stops a falling enemy where he stands, in every tick, so a push would do nothing. */

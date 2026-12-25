@@ -60,7 +60,7 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
         }
 
         /** Real seconds until the clip begins. */
-        float lasts() {
+        public float lasts() {
             return (float) Math.ceil(blend / TICK - 0.001F) * TICK;
         }
 
