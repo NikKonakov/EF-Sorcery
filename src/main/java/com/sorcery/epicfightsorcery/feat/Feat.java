@@ -25,7 +25,7 @@ public record Feat(ResourceLocation id, Optional<CeStep> ceStep, Optional<Techni
         return nameKey(id);
     }
 
-    /** The lang key of the one line that says what to do for it. */
+    /** The lang key of the one line about what the player does for it. */
     public String descriptionKey() {
         return nameKey(id) + ".desc";
     }

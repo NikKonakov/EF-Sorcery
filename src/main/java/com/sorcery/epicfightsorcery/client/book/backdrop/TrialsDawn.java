@@ -21,7 +21,7 @@ public final class TrialsDawn {
         if (light.equals(this.to) && this.from != null) {
             return;
         }
-        // The first look, another world or a progress that was taken back: there is nothing that grew.
+        // The first look, or a progress that was taken back or belongs to another world: there is nothing that grew.
         TrialsLight now = this.at(millis);
         this.from = this.from != null && light.isAtLeast(this.to) ? now : light;
         this.to = light;
