@@ -114,7 +114,8 @@ public final class HeavyImpactGameTests {
                 : seen.fliesAfter() >= impact - 1 && seen.fliesAfter() <= impact + 4;
             boolean waits = broken || seen.waited() >= impact - 1 && seen.waited() <= impact + 1;
             // Whoever dies plays Epic Fight's own death for one tick, and it moves him a little.
-            boolean stays = seen.inTheImpact() < (enemy == Enemy.IS_KILLED ? 0.2 : 0.1) && seen.between() > 0.5;
+            double sways = enemy == Enemy.IS_KILLED ? 0.1 : 0.0;
+            boolean stays = seen.inTheImpact() < 0.1 + sways && seen.between() > 0.5 - sways;
             if (!seen.hit() || !stays || !atTheRightTime || !waits || seen.back() < blow.least || seen.back() > blow.most
                     || seen.up() < 0.2 || seen.up() > 0.55) {
                 wrong.add(blow + ", " + enemy + " at " + away + " blocks, an impact of " + impact + " ticks: " + seen);

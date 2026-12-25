@@ -101,6 +101,13 @@ public final class ChaseGameTests {
         return SpecialMoveGameTests.patchOf(helper, player);
     }
 
+    /** A full Focus, at the step from which cursed energy goes into the specials (the author, Dec 25). */
+    private static void readyToPay(ServerPlayer player) {
+        SorceryData data = SorceryPlayers.get(player);
+        data.setStyleStep(StyleStep.MASTERY);
+        data.setFocus(1.0F);
+    }
+
     private static void leave(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
         DivergentFist.forgetAfterDeath(player);
@@ -265,7 +272,7 @@ public final class ChaseGameTests {
     @GameTest(template = "empty")
     public static void threeLeapsWithFocusAndTheLastOneThrows(GameTestHelper helper) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_three");
-        SorceryPlayers.get(patch.getOriginal()).setFocus(1.0F);
+        readyToPay(patch.getOriginal());
         Mob zombie = toughZombie(helper);
         LivingEntityPatch<?> hurt = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
         List<String> seen = new ArrayList<>();
@@ -337,7 +344,7 @@ public final class ChaseGameTests {
     private static Thrown leapUpAt(GameTestHelper helper, EntityType<? extends Mob> type, boolean floats, boolean late) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_leap_up");
         ServerPlayer player = patch.getOriginal();
-        SorceryPlayers.get(player).setFocus(1.0F);
+        readyToPay(player);
         player.setPos(SpecialMoveGameTests.RUNWAY);
         patch.preTick();
         Mob enemy = SpecialMoveGameTests.put(helper, type, 0.0);
@@ -638,7 +645,7 @@ public final class ChaseGameTests {
     private static void slowly(GameTestHelper helper, String name, Vec3 place, int opener, List<SpecialMove> leaps) {
         ServerPlayerPatch patch = mahito(helper, name);
         ServerPlayer player = patch.getOriginal();
-        SorceryPlayers.get(player).setFocus(1.0F);
+        readyToPay(player);
         ChunkPos field = new ChunkPos(BlockPos.containing(place));
         helper.getLevel().setChunkForced(field.x, field.z, true);
         helper.getLevel().getChunk(field.x, field.z);
@@ -793,7 +800,7 @@ public final class ChaseGameTests {
             for (boolean blocks : new boolean[] {false, true}) {
                 ServerPlayerPatch patch = mahito(helper, "sorcery_test_heavy_special");
                 ServerPlayer player = patch.getOriginal();
-                SorceryPlayers.get(player).setFocus(1.0F);
+                readyToPay(player);
                 FocusCharge.setKeyHeld(player, true);
                 Mob zombie = blocks ? zombieBehindAShield(helper) : toughZombie(helper);
                 LivingEntityPatch<?> hurt = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
@@ -863,7 +870,7 @@ public final class ChaseGameTests {
     public static void theLeapOutOfARunOpensTheChaseToo(GameTestHelper helper) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_run");
         ServerPlayer player = patch.getOriginal();
-        SorceryPlayers.get(player).setFocus(1.0F);
+        readyToPay(player);
         Mob zombie = toughZombie(helper);
         beginsTheChaseOutOfARun(patch);
         boolean fromTheRun = plays(patch, SorcerySpecials.CHASE_RUN);
@@ -933,7 +940,7 @@ public final class ChaseGameTests {
     public static void aBlowTakenEndsTheChase(GameTestHelper helper) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_hurt");
         ServerPlayer player = patch.getOriginal();
-        SorceryPlayers.get(player).setFocus(1.0F);
+        readyToPay(player);
         Mob zombie = toughZombie(helper);
         SpecialMoves.start(patch, SpecialMove.CHASE_FORWARD);
         ChaseState chase = player.getData(SorceryAttachments.CHASE);
@@ -1016,7 +1023,7 @@ public final class ChaseGameTests {
         List<String> wrong = new ArrayList<>();
         for (boolean left : new boolean[] {false, true}) {
             ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_round");
-            SorceryPlayers.get(patch.getOriginal()).setFocus(1.0F);
+            readyToPay(patch.getOriginal());
             // A stand-in is not moved, so the enemy stands where he would be when the heel arrives.
             Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, -SpecialPaths.BEHIND_THE_ENEMY);
             float before = zombie.getHealth();
@@ -1064,7 +1071,7 @@ public final class ChaseGameTests {
     @GameTest(template = "empty")
     public static void theLowSweepHitsEverybodyOnce(GameTestHelper helper) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_low");
-        SorceryPlayers.get(patch.getOriginal()).setFocus(1.0F);
+        readyToPay(patch.getOriginal());
         String everybodyOnce = "[1, 1, 1, 1], somebody fell: false";
         String nobody = "[0, 0, 0, 0], somebody fell: false";
         String near = sweepAt(helper, patch, 1.1);
@@ -1163,7 +1170,7 @@ public final class ChaseGameTests {
         ServerPlayer player = patch.getOriginal();
         SorceryData data = SorceryPlayers.get(player);
         TestPlayers.letTheEnergyKeyGo(player);
-        data.setFocus(1.0F);
+        readyToPay(player);
         Mob zombie = toughZombie(helper);
         AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
         boolean landed = hitLands(patch, hit, zombie);
@@ -1202,31 +1209,28 @@ public final class ChaseGameTests {
     // The Focus
     // =====================================================================
 
-    /** Three leaps share one full Focus, at every step of the ladder: each sends an impact with a third of it. */
+    /** Three leaps share one full Focus: each sends an impact with a third of it. */
     @GameTest(template = "empty")
     public static void everyLeapTakesAThirdOfTheFocus(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        for (StyleStep step : StyleStep.values()) {
-            ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_focus");
-            ServerPlayer player = patch.getOriginal();
-            SorceryData data = SorceryPlayers.get(player);
-            data.setStyleStep(step);
-            data.setFocus(1.0F);
-            Mob zombie = toughZombie(helper);
-            int done = 0;
-            for (SpecialMove leap : List.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN)) {
-                SpecialMoveGameTests.play(patch, leap, time -> { });
-                int waiting = DivergentFist.waiting(player);
-                float expected = 1.0F - ++done / 3.0F;
-                if (waiting != 1 || Math.abs(data.getFocus() - expected) > 0.002F) {
-                    wrong.add(step.id() + ", " + leap + ": " + waiting + " impacts on their way, Focus left " + data.getFocus());
-                }
-                // So that the next leap's impact is counted alone.
-                DivergentFist.forgetAfterDeath(player);
+        ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_focus");
+        ServerPlayer player = patch.getOriginal();
+        readyToPay(player);
+        Mob zombie = toughZombie(helper);
+        int done = 0;
+        for (SpecialMove leap : List.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN)) {
+            SpecialMoveGameTests.play(patch, leap, time -> { });
+            int waiting = DivergentFist.waiting(player);
+            float left = SorceryPlayers.get(player).getFocus();
+            float expected = 1.0F - ++done / 3.0F;
+            if (waiting != 1 || Math.abs(left - expected) > 0.002F) {
+                wrong.add(leap + ": " + waiting + " impacts on their way, Focus left " + left);
             }
-            zombie.discard();
-            leave(patch);
+            // So that the next leap's impact is counted alone.
+            DivergentFist.forgetAfterDeath(player);
         }
+        zombie.discard();
+        leave(patch);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
