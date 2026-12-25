@@ -32,8 +32,8 @@ class SpecialRulesTest {
         assertEquals(Optional.of(SpecialMove.GROUND_BLOW), SpecialRules.pick(FightingStyle.BRACED, Situation.STANDING));
         assertEquals(Optional.of(SpecialMove.DROPKICK), SpecialRules.pick(FightingStyle.BRACED, Situation.RUNNING));
         assertEquals(Optional.of(SpecialMove.ELBOW_DROP), SpecialRules.pick(FightingStyle.BRACED, Situation.AIR));
-        // Mahito's others follow a hit that landed (ChaseRulesTest).
-        assertEquals(Optional.of(SpecialMove.CHASE_STOMP), SpecialRules.pick(FightingStyle.FOLDING, Situation.STANDING));
+        // Mahito's slow leap, standing or running; his others follow a hit that landed (ChaseRulesTest).
+        assertEquals(Optional.of(SpecialMove.CHASE_START), SpecialRules.pick(FightingStyle.FOLDING, Situation.STANDING));
         assertEquals(Optional.of(SpecialMove.CHASE_START), SpecialRules.pick(FightingStyle.FOLDING, Situation.RUNNING));
         assertEquals(Optional.empty(), SpecialRules.pick(FightingStyle.FOLDING, Situation.AIR));
     }
@@ -44,14 +44,23 @@ class SpecialRulesTest {
         for (FightingStyle style : FightingStyle.values()) {
             for (Situation situation : Situation.values()) {
                 SpecialRules.pick(style, situation)
-                    .ifPresent(move -> assertTrue(given.add(move), move + " is given twice"));
+                    .ifPresent(move -> assertTrue(given.add(move) || move == SpecialMove.CHASE_START, move + " is given twice"));
             }
             assertEquals(Optional.empty(), SpecialRules.pick(style, Situation.NONE));
             assertTrue(SpecialRules.hasSpecials(style), style.id());
         }
         // The leaps that need a hit first are not among them.
         assertEquals(EnumSet.complementOf(EnumSet.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN,
-            SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF, SpecialMove.CHASE_LOW, SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STORM)), given);
+            SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF, SpecialMove.CHASE_LOW, SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STORM,
+            SpecialMove.CHASE_STOMP)), given);
+    }
+
+    /** The author's words of Dec 25: the stomp comes only out of the crouch, with the jump key. */
+    @Test
+    void theStompBelongsToTheJumpKeyAlone() {
+        for (FightingStyle style : FightingStyle.values()) {
+            assertEquals(style == FightingStyle.FOLDING ? Optional.of(SpecialMove.CHASE_STOMP) : Optional.empty(), SpecialRules.ofTheJumpKey(style));
+        }
     }
 
     /** The author's rule of Dec 25: every special with cursed energy belongs to the step Mastery. */

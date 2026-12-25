@@ -188,6 +188,7 @@ class SorceryConfigTest {
         keys.put("special.phases.runUpSpeed", null);
         keys.put("special.brokenBlockSeconds", null);
         keys.put("special.stompRadius", null);
+        keys.put("special.stompHeight", null);
         keys.put("special.headbuttCrackBlocks", null);
         keys.put("special.headbuttBrokenCrackBlocks", null);
         for (SpecialPhases phases : SpecialPhases.values()) {

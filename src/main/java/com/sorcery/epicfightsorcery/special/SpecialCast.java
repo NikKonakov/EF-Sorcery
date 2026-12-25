@@ -63,6 +63,10 @@ public final class SpecialCast {
     boolean filledFocus;
     /** The last leap of Mahito's chase: whoever it hits falls. */
     boolean laysDown;
+    /** The leap counts in the chase. The stomp does only from the moment he leaves the floor: before it the key may be let go. */
+    boolean inTheChase;
+    /** The jump key began this move, and he is still on the floor: when it is let go he stops. */
+    boolean byTheJumpKey;
     /** Mahito goes round the enemy on the left side: a clip of its own, and no mirrored one. */
     boolean toTheLeft;
     /** Mahito pushes off with energy, and the Focus holds a second share: the flip goes further, a clip of its own, and the rush follows. */

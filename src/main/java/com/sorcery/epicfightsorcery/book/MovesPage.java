@@ -47,14 +47,18 @@ public final class MovesPage {
     }
 
     /**
-     * The specials as the rules give them: first what the key gives standing, running and in the air, then the
-     * leaps out of a hit that landed, for a style that has them. {@code special/} is asked, so this list cannot
-     * say anything else than the game does.
+     * The specials as the rules give them: first what the key gives standing, running and in the air, with the one
+     * out of the crouch among them, then the leaps out of a hit that landed, for a style that has them. {@code special/}
+     * is asked, so this list cannot say anything else than the game does.
      */
     private static List<BookMove> specials(FightingStyle style) {
         List<BookMove> specials = new ArrayList<>();
         for (Situation situation : Situation.values()) {
             SpecialRules.pick(style, situation).map(move -> special(move, whenIn(situation))).ifPresent(specials::add);
+            if (situation == Situation.STANDING) {
+                SpecialRules.ofTheJumpKey(style)
+                    .map(move -> new BookMove(move.id(), Group.SPECIALS, When.CROUCHING, Key.JUMP, Press.HOLD)).ifPresent(specials::add);
+            }
         }
         if (ChaseRules.chases(style)) {
             for (ChaseRules.Opening landed : ChaseRules.Opening.values()) {

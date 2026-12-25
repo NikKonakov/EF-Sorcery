@@ -34,6 +34,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.function.DoubleConsumer;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -52,7 +54,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -240,7 +244,7 @@ public final class ChaseGameTests {
         // Until the pause after the hit: out of it a special may start whatever the hit met.
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, hit) && !BlowPause.hasBegun(patch); tick++) {
             followed |= SpecialMoves.mayFollow(patch);
-            leapOffered |= SpecialMoves.moveNow(patch).orElse(null) != SpecialMove.CHASE_STOMP;
+            leapOffered |= SpecialMoves.moveNow(patch).orElse(null) != SpecialMove.CHASE_START;
             tick(patch);
         }
         leave(patch);
@@ -250,7 +254,7 @@ public final class ChaseGameTests {
 
     /** The hit landed, but the key was not pressed while its clip lasted. */
     @GameTest(template = "empty")
-    public static void tooLateGivesTheStomp(GameTestHelper helper) {
+    public static void tooLateGivesTheSlowLeap(GameTestHelper helper) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_late");
         AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
         Mob zombie = toughZombie(helper);
@@ -261,7 +265,7 @@ public final class ChaseGameTests {
         SpecialMove now = SpecialMoves.moveNow(patch).orElse(null);
         zombie.discard();
         leave(patch);
-        helper.assertTrue(landed && now == SpecialMove.CHASE_STOMP, "landed: " + landed + ", the key gives " + now);
+        helper.assertTrue(landed && now == SpecialMove.CHASE_START, "landed: " + landed + ", the key gives " + now);
         helper.succeed();
     }
 
@@ -964,6 +968,119 @@ public final class ChaseGameTests {
         helper.assertTrue(othersUnhurt, "a villager or somebody far away was hurt");
         helper.assertTrue(next == null, "the splash opened " + next);
         helper.succeed();
+    }
+
+    /** The author, Dec 25: only while he crouches, stands still and holds the jump key. */
+    @GameTest(template = "empty")
+    public static void theStompComesOnlyOutOfTheCrouchWithTheJumpKey(GameTestHelper helper) {
+        ServerPlayerPatch patch = mahito(helper, "sorcery_test_stomp_key");
+        Optional<SpecialMove> crouching = pressesJump(patch, true, 0.0);
+        leave(patch);
+        patch = mahito(helper, "sorcery_test_stomp_key");
+        Optional<SpecialMove> upright = pressesJump(patch, false, 0.0);
+        Optional<SpecialMove> walking = pressesJump(patch, true, 0.065);
+        leave(patch);
+        ServerPlayerPatch other = SpecialMoveGameTests.patchOf(helper,
+            SpecialMoveGameTests.sorcerer(helper, "sorcery_test_stomp_key_other", FightingStyle.STEP_IN));
+        Optional<SpecialMove> itadori = pressesJump(other, true, 0.0);
+        leave(other);
+        helper.assertTrue(crouching.equals(Optional.of(SpecialMove.CHASE_STOMP)), "crouching: " + crouching);
+        helper.assertTrue(upright.isEmpty() && walking.isEmpty() && itadori.isEmpty(),
+            "upright: " + upright + ", walking: " + walking + ", another style: " + itadori);
+        helper.succeed();
+    }
+
+    /** The jump key goes down, and what begins. @param step blocks he has moved since the last tick */
+    private static Optional<SpecialMove> pressesJump(ServerPlayerPatch patch, boolean crouches, double step) {
+        ServerPlayer player = patch.getOriginal();
+        patch.toEpicFightMode(false);
+        patch.preTick();
+        player.setShiftKeyDown(crouches);
+        player.xo = player.getX() - step;
+        player.zo = player.getZ();
+        SpecialMoves.jumpKey(patch, true);
+        player.setShiftKeyDown(false);
+        return SpecialMoves.moveRunning(player);
+    }
+
+    /** Letting go before he leaves the floor: he gets up, it was no leap of the chase, and he can begin anew. Later it changes nothing. */
+    @GameTest(template = "empty")
+    public static void lettingGoOfTheJumpKeyTooEarlyStopsTheStomp(GameTestHelper helper) {
+        ServerPlayerPatch patch = mahito(helper, "sorcery_test_stomp_let_go");
+        ServerPlayer player = patch.getOriginal();
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        pressesJump(patch, true, 0.0);
+        for (int tick = 0; tick < 10; tick++) {
+            tick(patch);
+        }
+        SpecialMoves.jumpKey(patch, false);
+        boolean stopped = SpecialMoves.moveRunning(player).isEmpty();
+        int leaps = player.getData(SorceryAttachments.CHASE).leaps();
+        for (int tick = 0; tick < 5; tick++) {
+            tick(patch);
+        }
+        boolean up = !plays(patch, SorcerySpecials.CHASE_STOMP);
+        boolean again = pressesJump(patch, true, 0.0).isPresent();
+        int ticks = 0;
+        while (ticks++ < MORE_TICKS_THAN_ANY_CLIP && !(plays(patch, SorcerySpecials.CHASE_STOMP) && !playing.getAnimation().get().isLinkAnimation()
+                && playing.getElapsedTime() >= SorcerySpecials.STOMP_TAKES_OFF)) {
+            tick(patch);
+        }
+        SpecialMoves.jumpKey(patch, false);
+        boolean leapsAnyway = SpecialMoves.moveRunning(player).equals(Optional.of(SpecialMove.CHASE_STOMP));
+        leave(patch);
+        helper.assertTrue(stopped && up && leaps == 0, "let go early: stopped " + stopped + ", up again " + up + ", leaps " + leaps);
+        helper.assertTrue(again && leapsAnyway, "begins again " + again + ", let go in the air: goes on " + leapsAnyway);
+        // He holds the key for about a second, not for the whole wind-up.
+        helper.assertTrue(ticks >= 18 && ticks <= 24, "he leaves the floor after " + ticks + " ticks");
+        helper.succeed();
+    }
+
+    /** About three blocks up and down again, under a ceiling only as far as there is room, and the fall does not hurt. */
+    @GameTest(template = "empty")
+    public static void theStompLeapsThreeBlocksHighAndLandsUnhurt(GameTestHelper helper) {
+        ServerPlayerPatch patch = mahito(helper, "sorcery_test_stomp_height");
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 6, null);
+        LivingFallEvent[] fall = {null};
+        double free = highestOfTheStomp(patch, high -> {
+            if (high > 2.0) {
+                fall[0] = new LivingFallEvent(patch.getOriginal(), 3.4F, 1.0F);
+                NeoForge.EVENT_BUS.post(fall[0]);
+            }
+        });
+        boolean down = patch.getOriginal().onGround();
+        // Three blocks of air above the floor: his head has 1.2 to rise.
+        BlockPos ceiling = BlockPos.containing(SpecialMoveGameTests.RUNWAY).above(3);
+        BlockPos.betweenClosed(ceiling.offset(-1, 0, -1), ceiling.offset(1, 0, 3)).forEach(at -> helper.getLevel().setBlockAndUpdate(at, Blocks.STONE.defaultBlockState()));
+        double low = highestOfTheStomp(patch, high -> { });
+        BlockPos.betweenClosed(ceiling.offset(-1, 0, -1), ceiling.offset(1, 0, 3)).forEach(at -> helper.getLevel().setBlockAndUpdate(at, Blocks.AIR.defaultBlockState()));
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 6, null);
+        leave(patch);
+        helper.assertTrue(free > 2.7 && free < 3.1 && down, "he leapt " + free + " blocks high, down again: " + down);
+        helper.assertTrue(low > 0.7 && low < 1.25, "under a ceiling he leapt " + low + " blocks high");
+        helper.assertTrue(fall[0] != null && fall[0].getDistance() <= 3.0F, "the fall counts " + (fall[0] == null ? "nothing" : fall[0].getDistance()));
+        helper.succeed();
+    }
+
+    /** Plays the stomp with its way; {@code eachTick} hears how high he is above the floor. */
+    private static double highestOfTheStomp(ServerPlayerPatch patch, DoubleConsumer eachTick) {
+        ServerPlayer player = patch.getOriginal();
+        player.setPos(SpecialMoveGameTests.RUNWAY);
+        player.setOnGround(true);
+        return SpecialMoveGameTests.withItsWay(SorcerySpecials.CHASE_STOMP, () -> {
+            SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
+            AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+            double[] highest = {0.0};
+            SpecialMoveGameTests.play(patch, SpecialMove.CHASE_STOMP, time -> {
+                if (playing.getRealAnimation().get() instanceof SpecialAnimation clip) {
+                    traveller.go(patch, clip);
+                }
+                double high = player.getY() - SpecialMoveGameTests.RUNWAY.y;
+                highest[0] = Math.max(highest[0], high);
+                eachTick.accept(high);
+            });
+            return highest[0];
+        });
     }
 
     /** Out of a run the slow leap is a clip of its own, which goes further. The chase goes on out of it as well. */

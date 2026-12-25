@@ -32,6 +32,8 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
     public enum When {
         IN_A_ROW("in_a_row"),
         STANDING("standing"),
+        /** In the crouch, without a step. */
+        CROUCHING("crouching"),
         RUNNING("running"),
         IN_THE_AIR("in_the_air"),
         /** Right after a hit of the ground combo has landed; the next three with this movement key held. */
@@ -68,7 +70,7 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
         }
     }
 
-    public enum Key { ATTACK, SPECIAL, CHARGE, GUARD, DODGE }
+    public enum Key { ATTACK, SPECIAL, CHARGE, GUARD, DODGE, JUMP }
 
     public enum Press {
         TAP("tap"),

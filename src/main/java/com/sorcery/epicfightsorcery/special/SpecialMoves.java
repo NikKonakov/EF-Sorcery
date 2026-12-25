@@ -51,6 +51,7 @@ import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.api.event.types.entity.StunnedEvent;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
 import yesman.epicfight.api.utils.AttackResult;
+import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.network.EpicFightNetworkManager;
 import yesman.epicfight.network.server.SPSkillFeedback;
 import yesman.epicfight.registry.entries.EpicFightParticles;
@@ -91,6 +92,11 @@ public final class SpecialMoves {
     /** For so long whoever bounces off the floor can do nothing: Mahito stands up in it, and his next punch still finds him. */
     private static final float BOUNCES_SECONDS = 1.2F;
 
+    /** Whoever lets go of the jump key too early gets up in so many seconds, on top of Epic Fight's own blend. */
+    private static final float STANDS_UP_SECONDS = 0.1F;
+    /** Less than this in a tick is no step: whoever sneaks goes 0.065. */
+    private static final double STILL_BLOCKS = 0.05;
+
     /** The blow that is landing right now. */
     private record Blow(ServerPlayer player, SpecialHit hit, float damage, @Nullable Vec3 from, boolean givesEnergy) {}
 
@@ -119,6 +125,11 @@ public final class SpecialMoves {
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
     public static void registerPayloads(PayloadRegistrar registrar) {
         registrar.playToClient(OutcomePayload.TYPE, OutcomePayload.STREAM_CODEC, SpecialMoves::onOutcome);
+        registrar.playToServer(CrouchJumpPayload.TYPE, CrouchJumpPayload.STREAM_CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer player && EpicFightCapabilities.getServerPlayerPatch(player) instanceof ServerPlayerPatch patch) {
+                jumpKey(patch, payload.held());
+            }
+        });
     }
 
     /** Client. No client-only class is used, so a dedicated server may load this. */
@@ -228,6 +239,40 @@ public final class SpecialMoves {
         return cast.part == SpecialCast.Part.OVER ? Optional.empty() : Optional.ofNullable(cast.move);
     }
 
+    /**
+     * Both sides. Would the jump key, held now, begin the special out of the crouch? Only in Epic Fight's fight mode with the
+     * bare hands of a style that has one. Whether he stands still each side asks in its own way.
+     */
+    public static boolean mayGatherToJump(PlayerPatch<?> patch) {
+        return patch.isEpicFightMode() && patch.getOriginal().isShiftKeyDown() && !patch.isHoldingAny()
+            && situation(patch) == SpecialRules.Situation.STANDING && styleInHand(patch).flatMap(SpecialRules::ofTheJumpKey).isPresent();
+    }
+
+    /** Server. His client says that the jump key went down out of the crouch, or that it was let go. Public for the GameTests. */
+    public static void jumpKey(ServerPlayerPatch patch, boolean held) {
+        ServerPlayer player = patch.getOriginal();
+        if (held) {
+            if (mayGatherToJump(patch) && mayFollow(patch) && standsStill(player)) {
+                styleInHand(patch).flatMap(SpecialRules::ofTheJumpKey).ifPresent(move -> start(patch, move));
+                castOf(player).byTheJumpKey = true;
+            }
+            return;
+        }
+        SpecialCast cast = castOf(player);
+        if (cast.byTheJumpKey && cast.part == SpecialCast.Part.MOVE) {
+            // He only gets up again. It was no leap yet, so the chase knows nothing of it.
+            cast.byTheJumpKey = false;
+            cast.part = SpecialCast.Part.OVER;
+            patch.playAnimationSynchronized(Animations.BIPED_IDLE, STANDS_UP_SECONDS);
+            FightLog.note(player, "He let go of the jump key too early.");
+        }
+    }
+
+    /** What he has moved since the last tick: his client has already told where he is. */
+    private static boolean standsStill(ServerPlayer player) {
+        return Math.hypot(player.getX() - player.xo, player.getZ() - player.zo) < STILL_BLOCKS;
+    }
+
     /** Server. Begins the move that fits. Nothing happens when there is none. */
     static void start(ServerPlayerPatch patch, ChaseRules.Held held) {
         moveNow(patch, held).ifPresent(move -> start(patch, move, held == ChaseRules.Held.LEFT));
@@ -248,11 +293,9 @@ public final class SpecialMoves {
         // A special asks for energy when it begins: its picture has to be true from the start.
         cast.withEnergy = SpecialCharge.carriesEnergy(player, move);
         Optional<Entity> striker = move.isLeap() ? Chasing.strikerOf(player) : Optional.empty();
-        if (move.isLeap()) {
-            cast.laysDown = Chasing.leapBegins(player, move, cast.withEnergy);
+        if (move.isLeap() && move != SpecialMove.CHASE_STOMP) {
+            joinsTheChase(player, cast);
             cast.flipsFar = Chasing.rushFollows(player, move, cast.withEnergy, cast.laysDown);
-            // He leaves the ground, or the enemy he stood on, anew: only the fall from here on counts.
-            player.resetFallDistance();
         }
         if (move == SpecialMove.CHASE_ROUND) {
             cast.toTheLeft = toTheLeft;
@@ -277,6 +320,14 @@ public final class SpecialMoves {
         if (!cast.withEnergy && FocusCharge.asksEnergy(player)) {
             FightLog.note(player, SpecialCharge.whyPlain(player));
         }
+    }
+
+    /** From here on it is a leap of the chase, with its number and its price. */
+    private static void joinsTheChase(ServerPlayer player, SpecialCast cast) {
+        cast.inTheChase = true;
+        cast.laysDown = Chasing.leapBegins(player, cast.move, cast.withEnergy);
+        // He leaves the ground, or the enemy he stood on, anew: only the fall from here on counts.
+        player.resetFallDistance();
     }
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
@@ -313,12 +364,16 @@ public final class SpecialMoves {
             // The clip is over, or a blow or another skill has ended it. Whoever was carried only staggers on, and a wave
             // that has not left yet never does. Whom a heavy blow has met flies at once.
             HeavyImpact.throwThem(patch, cast);
-            if (cast.move.isLeap() && cast.hits == 0 && cast.part != SpecialCast.Part.MISSED) {
+            if (cast.inTheChase && cast.hits == 0 && cast.part != SpecialCast.Part.MISSED) {
                 Chasing.leapMissed(player);
             }
             cast.held = null;
             cast.part = SpecialCast.Part.OVER;
             return;
+        }
+        if (cast.move == SpecialMove.CHASE_STOMP && !cast.inTheChase && time >= SorcerySpecials.STOMP_TAKES_OFF) {
+            cast.byTheJumpKey = false;
+            joinsTheChase(player, cast);
         }
         // Epic Fight empties this list when the next strike of the clip begins, so it is read every tick.
         List<LivingEntity> hit = patch.getCurrentlyActuallyHitEntities();
@@ -447,11 +502,15 @@ public final class SpecialMoves {
         return !playing.isEnd() && String.valueOf(playing.getRealAnimation().registryName()).equals(clip);
     }
 
-    /** Whoever falls on his elbow has landed as he wanted to; from very high it still hurts. */
+    /** Whoever falls on his elbow, or leaps up for the stomp, has landed as he wanted to; from very high it still hurts. */
     private static void onFall(LivingFallEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && castOf(player).move == SpecialMove.ELBOW_DROP
-                && castOf(player).part != SpecialCast.Part.OVER) {
-            event.setDistance(Math.max(0.0F, event.getDistance() - SorceryConfig.SPECIAL_ELBOW_SAFE_FALL.get().floatValue()));
+        if (event.getEntity() instanceof ServerPlayer player && castOf(player).part != SpecialCast.Part.OVER) {
+            double safe = switch (castOf(player).move) {
+                case ELBOW_DROP -> SorceryConfig.SPECIAL_ELBOW_SAFE_FALL.get();
+                case CHASE_STOMP -> SorceryConfig.SPECIAL_STOMP_HEIGHT.get();
+                case null, default -> 0.0;
+            };
+            event.setDistance((float) Math.max(0.0, event.getDistance() - safe));
         }
     }
 

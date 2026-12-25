@@ -13,6 +13,7 @@ import javax.annotation.Nullable;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -97,6 +98,36 @@ public final class SpecialPaths {
      */
     public static MoveCoordSetter jumpsAfter(OffTheFloor jump, float hitTime, float standOff, Supplier<Float> most) {
         return way(hitTime, standOff, most, false, false, jump);
+    }
+
+    /**
+     * The same way, but as high as the config says and no higher than there is room above the place where he begins. The
+     * drawing's own times stay.
+     *
+     * @param drawn blocks the clip lifts him at most
+     */
+    public static MoveCoordSetter asHighAs(MoveCoordSetter way, float drawn, Supplier<Double> blocks) {
+        return (self, patch, sheet) -> {
+            way.set(self, patch, sheet);
+            if (self.isLinkAnimation()) {
+                return;
+            }
+            Vec3 start = patch.getAnimator().getVariables().getOrDefault(ActionAnimation.BEGINNING_LOCATION, self.getRealAnimation());
+            float share = (float) roomAbove(patch.getOriginal(), start == null ? patch.getOriginal().position() : start, blocks.get()) / drawn;
+            for (Keyframe key : sheet.getKeyframes()) {
+                key.transform().translation().y *= share;
+            }
+        };
+    }
+
+    /** Blocks he can rise from this place before his head meets something, at most {@code most}. */
+    private static double roomAbove(LivingEntity mover, Vec3 place, double most) {
+        AABB there = mover.getDimensions(Pose.STANDING).makeBoundingBox(place).deflate(0.05, 0.0, 0.05).move(0.0, 0.05, 0.0);
+        double room = most;
+        while (room > 0.0 && !mover.level().noCollision(mover, there.expandTowards(0.0, room, 0.0))) {
+            room -= 0.25;
+        }
+        return Math.max(0.0, room);
     }
 
     /**

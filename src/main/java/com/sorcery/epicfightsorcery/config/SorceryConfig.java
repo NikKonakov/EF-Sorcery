@@ -269,6 +269,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_SAFE_FALL;
     public static final ModConfigSpec.DoubleValue SPECIAL_BROKEN_BLOCK_SECONDS;
     public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_RADIUS;
+    public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_HEIGHT;
     public static final ModConfigSpec.DoubleValue SPECIAL_HEADBUTT_CRACK;
     public static final ModConfigSpec.DoubleValue SPECIAL_HEADBUTT_BROKEN_CRACK;
     // A charged blow of Todo on the floor (special/SpecialCharge, special/GroundWave).
@@ -786,8 +787,12 @@ public final class SorceryConfig {
             .comment("Blocks of a fall that do not hurt whoever lands on his elbow. What is above that hurts as always.")
             .defineInRange("elbowSafeFall", 12.0, 0.0, 1000.0));
         SPECIAL_STOMP_RADIUS = track(builder
-            .comment("Blocks from the middle of the Trickster's stomp on the floor (standing) within which its splash reaches enemies.")
+            .comment("Blocks from the middle of the Trickster's stomp on the floor within which its splash reaches enemies.")
             .defineInRange("stompRadius", 2.5, 0.0, 16.0));
+        SPECIAL_STOMP_HEIGHT = track(builder
+            .comment("Blocks the Trickster leaps up for the stomp, less under a low ceiling. This fall does not hurt him.",
+                "How long the jump key has to be held for it: phases.chaseStompLeap.windUpSeconds, without the 0.7 seconds of the flight.")
+            .defineInRange("stompHeight", 3.0, 0.5, 8.0));
         SPECIAL_BROKEN_BLOCK_SECONDS = track(builder
             .comment("Seconds whoever blocked staggers on the spot when the Trickster's stomp breaks his block. Without a block it throws him.",
                 "Long enough for a leap or a hit that follows at once.")

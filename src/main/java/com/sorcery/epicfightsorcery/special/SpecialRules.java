@@ -32,8 +32,8 @@ public final class SpecialRules {
     public static final float AIR_FROM_BLOCKS = 0.3F;
 
     /**
-     * The move of a style in a situation, or empty when it has none. Folding has two here, for
-     * a moment in which no hit has landed; its core is the leap out of a hit that did ({@link ChaseRules}).
+     * The move of a style in a situation, or empty when it has none. Folding has only one here, the
+     * slow leap for a moment in which no hit has landed; its core is the leap out of a hit that did ({@link ChaseRules}).
      */
     public static Optional<SpecialMove> pick(FightingStyle style, Situation situation) {
         SpecialMove move = switch (style) {
@@ -54,12 +54,16 @@ public final class SpecialRules {
                 default -> null;
             };
             case FOLDING -> switch (situation) {
-                case STANDING -> SpecialMove.CHASE_STOMP;
-                case RUNNING -> SpecialMove.CHASE_START;
+                case STANDING, RUNNING -> SpecialMove.CHASE_START;
                 default -> null;
             };
         };
         return Optional.ofNullable(move);
+    }
+
+    /** The special of a style that comes out of the crouch when the jump key is held ({@link CrouchJump}); the special key never gives it. */
+    public static Optional<SpecialMove> ofTheJumpKey(FightingStyle style) {
+        return style == FightingStyle.FOLDING ? Optional.of(SpecialMove.CHASE_STOMP) : Optional.empty();
     }
 
     /**
