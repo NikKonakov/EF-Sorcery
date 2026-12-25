@@ -34,8 +34,8 @@ public final class TurnRound {
      *
      * @param bodyAt        seconds in the clip: the drawing has gone round, and no other clip may follow yet
      * @param viewFrom      seconds in the clip at which the player's view begins to go round
-     * @param viewUntil     and at which it is done
-     * @param toTheRight he goes past on the right of the enemy, who is then to his left, so the view goes round to the left
+     * @param viewUntil     and at which it is done. Before he is free again: from then on Epic Fight turns the body to the view
+     * @param toTheRight    he goes past on the right of the enemy, who is then to his left, so the view goes round to the left
      */
     public record Turn(float bodyAt, float viewFrom, float viewUntil, boolean toTheRight) {
 

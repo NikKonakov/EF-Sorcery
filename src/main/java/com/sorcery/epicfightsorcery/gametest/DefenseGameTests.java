@@ -353,8 +353,8 @@ public final class DefenseGameTests {
     }
 
     /**
-     * Folding: with an enemy in the way and a floor behind him the dash goes round him, and the body has turned
-     * by half a circle at its end. A blow that misses in a dodge opens the leap back at the enemy.
+     * Folding: with an enemy in the way and a floor behind him the dash goes round him, and the body turns
+     * by half a circle. A blow that misses in a dodge opens the leap back at the enemy.
      */
     @GameTest(template = "empty")
     public static void foldingGoesRoundAndComesBack(GameTestHelper helper) {
@@ -365,10 +365,12 @@ public final class DefenseGameTests {
         float yaw = patch.getYRot();
         boolean round = dodgeKey(patch, DefenseMove.DASH) && plays(patch, SorceryDefense.dashRound());
         String played = playing(patch);
+        // The farthest, not the last: once he is free the body follows the player's view, which only his own client turns.
+        float turned = 0.0F;
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, SorceryDefense.dashRound()); tick++) {
             patch.preTick();
+            turned = Math.max(turned, Math.abs(Mth.wrapDegrees(patch.getYRot() - yaw)));
         }
-        float turned = Math.abs(Mth.wrapDegrees(patch.getYRot() - yaw));
         zombie.discard();
         floor(player, false);
         leave(patch);
@@ -381,7 +383,7 @@ public final class DefenseGameTests {
         striker.discard();
         leave(patch);
         helper.assertTrue(round, "with a zombie ahead the dash plays " + played);
-        helper.assertTrue(turned > 150.0F, "at the end of the dash round him the body has turned by " + turned);
+        helper.assertTrue(turned > 150.0F, "in the dash round him the body turns by " + turned);
         helper.assertTrue(next == SpecialMove.CHASE_FORWARD, "after a blow that missed the special key gives " + next);
         helper.succeed();
     }
