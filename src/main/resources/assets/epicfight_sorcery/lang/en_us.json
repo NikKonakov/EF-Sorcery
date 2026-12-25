@@ -467,5 +467,14 @@
   "epicfight_sorcery.configuration.pauseSeconds": "Pause between two chases (seconds)",
   "epicfight_sorcery.configuration.catchUpBlocks": "Leaps: blocks after the enemy",
   "epicfight_sorcery.configuration.movementKeys": "Movement keys pick the leap",
-  "epicfight_sorcery.configuration.zone": "Zone"
+  "epicfight_sorcery.configuration.zone": "Zone",
+  "subtitles.epicfight_sorcery.hit": "Fist lands",
+  "subtitles.epicfight_sorcery.swing": "Fist swings",
+  "subtitles.epicfight_sorcery.second_impact": "Second impact",
+  "subtitles.epicfight_sorcery.block.charged": "Cursed energy blocks",
+  "subtitles.epicfight_sorcery.block.plain": "Blow blocked",
+  "subtitles.epicfight_sorcery.dash.step": "Quick step",
+  "subtitles.epicfight_sorcery.dash.swift": "Sorcerer rushes past",
+  "subtitles.epicfight_sorcery.battle_mode.enter": "Stance taken",
+  "subtitles.epicfight_sorcery.battle_mode.ready": "Stance ready"
 }

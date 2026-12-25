@@ -4,7 +4,9 @@ import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.sound.BlowSounds;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,7 +16,6 @@ import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.animation.AttackPhaseEndEvent;
 import yesman.epicfight.api.utils.math.ValueModifier;
-import yesman.epicfight.registry.entries.EpicFightSounds;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
@@ -74,7 +75,7 @@ public final class HitSplash {
                 if (inFront && FloorWave.isEnemyOf(player, other)) {
                     EpicFightDamageSource source = clip.getEpicFightDamageSource(patch, other, phase);
                     source.attachDamageModifier(ValueModifier.multiplier(damage));
-                    FloorWave.hit(patch, source, other, EpicFightSounds.BLUNT_HIT.get());
+                    FloorWave.hit(patch, source, other, BlowSounds.hit(FightingStyle.BRACED, HitKind.COMBO));
                 }
             }
         } finally {

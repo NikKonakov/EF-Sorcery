@@ -62,6 +62,7 @@ public final class SorcererGuardSkill {
     /** Called once from the mod constructor. */
     public static void init() {
         NeoForge.EVENT_BUS.addListener(SorcererGuardSkill::onPlayerTick);
+        BlockSound.init();
     }
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {

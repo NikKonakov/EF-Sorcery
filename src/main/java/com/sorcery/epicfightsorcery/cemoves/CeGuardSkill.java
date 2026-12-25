@@ -200,12 +200,26 @@ public final class CeGuardSkill extends ParryingSkill {
                 return;
             }
         }
-        super.guard(container, item, patch, event, knockback, impact, advanced);
+        plainBlock(container, item, patch, event, knockback, impact, advanced);
         // Epic Fight cancels the hit when it was blocked. A guard that broke stops it too, but then the
         // player staggers, and nobody is held for him.
         if (event.isCanceled() && offender instanceof LivingEntity attacker && !patch.getEntityState().hurt()) {
             HoldStun.afterBlock(patch.getOriginal(), attacker);
         }
+    }
+
+    /** Epic Fight's own guard. With bare hands, or something that is no weapon in them, the block has a sound of its own. */
+    private void plainBlock(SkillContainer container, CapabilityItem item, ServerPlayerPatch patch, TakeDamageEvent.Income event,
+                            float knockback, float impact, boolean advanced) {
+        Runnable guard = () -> super.guard(container, item, patch, event, knockback, impact, advanced);
+        if (!BareHandGuard.fallbackCategories().contains(item.getWeaponCategory())) {
+            guard.run();
+            return;
+        }
+        // CeGuard takes the price out of the Focus while the guard runs, so a Focus that shrank has paid.
+        SorceryData data = SorceryPlayers.get(patch.getOriginal());
+        float before = data.getFocus();
+        BlockSound.during(patch.getOriginal(), guard, () -> data.getFocus() < before);
     }
 
     /** The hit is stopped, the player pays nothing, and an attacker within reach staggers. */

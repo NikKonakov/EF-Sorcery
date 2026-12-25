@@ -1,0 +1,63 @@
+package com.sorcery.epicfightsorcery.registry;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.sounds.SoundEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/**
+ * The mod's own sounds, the author's picks of Dec 25. Which files an event plays, one of them at random,
+ * is in {@code assets/epicfight_sorcery/sounds.json}.
+ * <p>
+ * Epic Fight plays a hit always at the same volume and pitch, so what varies has to be the files: an
+ * event that comes often has two or three. The files are as loud as Epic Fight's own, so they need no volume.
+ * <p>
+ * Every file was made from scratch, in code: no recording, no library, nothing out of the anime.
+ */
+public final class SorcerySounds {
+
+    public static final DeferredRegister<SoundEvent> REGISTRY = DeferredRegister.create(Registries.SOUND_EVENT, EpicFightSorcery.MOD_ID);
+
+    // Blows. "Quick" is the set of the light, fast styles and "massive" that of the heavy ones: sound/BlowSounds.
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_QUICK_LIGHT = sound("hit.quick_light");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_QUICK_HEAVY = sound("hit.quick_heavy");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_QUICK_SPECIAL = sound("hit.quick_special");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_LIGHT = sound("hit.massive_light");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_HEAVY = sound("hit.massive_heavy");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_SPECIAL = sound("hit.massive_special");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWING_QUICK_LIGHT = sound("swing.quick_light");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWING_QUICK_HEAVY = sound("swing.quick_heavy");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWING_MASSIVE_LIGHT = sound("swing.massive_light");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWING_MASSIVE_HEAVY = sound("swing.massive_heavy");
+
+    /** The second impact of a whole Focus: one drum with a long tail. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SECOND_IMPACT_WHOLE = sound("second_impact.whole");
+    /** The second impact of about half a Focus: a burst from inside. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SECOND_IMPACT_HALF = sound("second_impact.half");
+    /** The same burst, shorter, for a third or a quarter: several of them follow each other closely. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SECOND_IMPACT_PART = sound("second_impact.part");
+
+    /** Bare forearms stop a blow. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLOCK_PLAIN = sound("block.plain");
+    /** The same, and cursed energy pays for it. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLOCK_CHARGED = sound("block.charged");
+
+    /** The ordinary dash. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> DASH_STEP = sound("dash.step");
+    /** A movement too fast to follow, such as the leap that ends behind the enemy. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> DASH_SWIFT = sound("dash.swift");
+
+    /** The stance on entering battle mode begins. Drawn for its usual 1.5 seconds. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BATTLE_MODE_ENTER = sound("battle_mode.enter");
+    /** The stance is complete. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BATTLE_MODE_READY = sound("battle_mode.ready");
+
+    private SorcerySounds() {
+    }
+
+    /** "Variable range": heard for 16 blocks, the game's usual distance. */
+    private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {
+        return REGISTRY.register(name, SoundEvent::createVariableRangeEvent);
+    }
+}

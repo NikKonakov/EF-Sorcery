@@ -431,6 +431,9 @@ public final class SorcerySpecials {
         round.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
         round.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         TurnRound.addTo(round);
+        // Gone before one sees it: the sound comes as he leaves, not when the heel lands.
+        round.addEvents(AnimationEvent.InTimeEvent.create(timing.loads(), Animations.ReusableSources.PLAY_SOUND, AnimationEvent.Side.SERVER)
+            .params(SorcerySounds.DASH_SWIFT.get()));
         return round;
     }
 

@@ -13,7 +13,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
-import yesman.epicfight.registry.entries.EpicFightSounds;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -135,6 +134,6 @@ public final class SpecialAims {
     }
 
     private static void hit(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase, LivingEntity target) {
-        FloorWave.hit(patch, clip.getEpicFightDamageSource(patch, target, phase), target, EpicFightSounds.BLUNT_HIT_HARD.get());
+        FloorWave.hit(patch, clip.getEpicFightDamageSource(patch, target, phase), target, clip.getHitSound(patch, phase));
     }
 }

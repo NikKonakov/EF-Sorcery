@@ -1,15 +1,21 @@
 package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fist.PhaseClock;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
+import com.sorcery.epicfightsorcery.sound.BlowSounds;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import javax.annotation.Nullable;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
@@ -122,7 +128,11 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
 
     /** How long the picture is held when the blow that is landing hits: which kind of the hit-stop's list it is. */
     public HitKind hitStopKind() {
-        return switch (SpecialMoves.hitOfBlow().orElse(hits.get(0))) {
+        return kindOf(SpecialMoves.hitOfBlow().orElse(hits.get(0)));
+    }
+
+    private static HitKind kindOf(SpecialHit hit) {
+        return switch (hit) {
             // These only lead into the next blow.
             case SLIDE_TOUCH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB -> HitKind.COMBO;
             // The enemy rides on the forearms right after the hit; a long hold would hide that.
@@ -131,6 +141,30 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
             case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_LOW -> HitKind.SPRINT;
             default -> HitKind.SPECIAL;
         };
+    }
+
+    /**
+     * The sound of the player's fighting style. Asked for the blow that is landing: the splash of a blow on the
+     * floor can reach many at once, so for each of them it sounds like a light one.
+     */
+    @Override
+    public SoundEvent getHitSound(LivingEntityPatch<?> patch, Phase phase) {
+        SpecialHit hit = SpecialMoves.hitOfBlow().orElse(hitOf(phase));
+        HitKind kind = hit == SpecialHit.GROUND_SPLASH || hit == SpecialHit.ELBOW_SPLASH ? HitKind.COMBO : kindOf(hit);
+        return styleOf(patch).map(style -> BlowSounds.hit(style, kind)).orElseGet(() -> super.getHitSound(patch, phase));
+    }
+
+    /** The same for the swing, where the clip does not name one of its own. */
+    @Override
+    protected SoundEvent getSwingSound(LivingEntityPatch<?> patch, Phase phase) {
+        return phase.getProperty(AttackPhaseProperty.SWING_SOUND).or(() ->
+                styleOf(patch).map(style -> BlowSounds.swing(style, kindOf(hitOf(phase)))))
+            .orElseGet(() -> super.getSwingSound(patch, phase));
+    }
+
+    /** Empty for whoever plays the clip by command and is no Sorcerer. */
+    private static Optional<FightingStyle> styleOf(LivingEntityPatch<?> patch) {
+        return patch.getOriginal() instanceof Player player ? SorceryPlayers.fightingStyleInUse(player) : Optional.empty();
     }
 
     @Override

@@ -2,9 +2,14 @@ package com.sorcery.epicfightsorcery.cemoves;
 
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.registry.SorcerySounds;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import yesman.epicfight.api.event.EpicFightEventHooks;
+import yesman.epicfight.api.event.types.animation.AnimationBeginEvent;
+import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.registry.entries.EpicFightSkills;
 import yesman.epicfight.skill.SkillContainer;
 import yesman.epicfight.skill.SkillSlots;
@@ -32,6 +37,9 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * that already holds a skill (Roll or Step) and every Human. A Sorcerer who turns Human keeps
  * the skill. The charged dash punch (the dash attack of the combo, later CE Rush) is a different
  * thing and is not touched.
+ * <p>
+ * The dash also has a sound of the mod's (the author's pick of Dec 25). Epic Fight's own, a tap of the block
+ * underfoot, is part of its clip and still plays with it.
  */
 public final class SorcererDodgeSkill {
     private SorcererDodgeSkill() {}
@@ -42,12 +50,25 @@ public final class SorcererDodgeSkill {
     /** Called once from the mod constructor. */
     public static void init() {
         NeoForge.EVENT_BUS.addListener(SorcererDodgeSkill::onPlayerTick);
+        EpicFightEventHooks.Animation.BEGIN.registerEvent(SorcererDodgeSkill::onClipBegins);
     }
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player && player.tickCount % CHECK_EVERY_TICKS == 0) {
             giveIfMissing(player);
         }
+    }
+
+    /** The clip and not the key: a dash that Epic Fight refuses, for want of stamina, makes no sound. */
+    private static void onClipBegins(AnimationBeginEvent event) {
+        if (event.getEntityPatch() instanceof ServerPlayerPatch patch && isStep(event.getAnimation().registryName())
+                && SorceryPlayers.isSorcerer(patch.getOriginal())) {
+            patch.playSound(SorcerySounds.DASH_STEP.get(), 0.0F, 0.0F);
+        }
+    }
+
+    private static boolean isStep(ResourceLocation clip) {
+        return clip.equals(Animations.BIPED_STEP_FORWARD.registryName()) || clip.equals(Animations.BIPED_STEP_BACKWARD.registryName());
     }
 
     /**
