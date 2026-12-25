@@ -29,7 +29,7 @@ final class MovesView {
     private static final int LEFT_X = 10;
     private static final int LEFT_WIDTH = 124;
     private static final int RIGHT_X = 146;
-    private static final int RIGHT_WIDTH = 144;
+    static final int RIGHT_WIDTH = 144;
     private static final int TOP = 30;
     private static final int ENERGY_TOP = 96;
     /** Below it stands the line at the foot of the page, which the screen draws. */

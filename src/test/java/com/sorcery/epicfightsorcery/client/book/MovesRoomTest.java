@@ -4,6 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.sorcery.epicfightsorcery.book.BookMove;
+import com.sorcery.epicfightsorcery.book.MovesPage;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.special.ChaseRules;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
 class MovesRoomTest {
@@ -41,6 +50,27 @@ class MovesRoomTest {
         MovesRoom room = MovesRoom.share(lines, 3, PAGE);
         assertFalse(room.descriptions());
         assertTrue(height(room, lines, 3) <= PAGE);
+    }
+
+    /**
+     * The list of every style and its note end above the line at the foot of the page. A style without a chase has few
+     * specials, so their descriptions stand on the page too; one line too many would leave them all to the cursor.
+     */
+    @Test
+    void everyStyleFitsOnThePage() throws IOException {
+        JsonObject lang = JsonParser.parseString(Files.readString(
+            Path.of("src/main/resources/assets/epicfight_sorcery/lang/en_us.json"))).getAsJsonObject();
+        for (FightingStyle style : FightingStyle.values()) {
+            int[] lines = MovesPage.part(MovesPage.of(style), BookMove.Group.SPECIALS).stream()
+                .mapToInt(move -> StyleChoiceTextTest.lines(lang.get(move.descriptionKey()).getAsString(), MovesView.RIGHT_WIDTH)).toArray();
+            // Mastery is the longest name of a step the note can hold; its numbers have one digit.
+            String text = lang.get(MovesPage.noteKey(style)).getAsString()
+                .replace("%1$s", "3").replace("%2$s", "1").replace("%3$s", "Mastery").replace("%s", "Mastery");
+            int note = StyleChoiceTextTest.lines(text, MovesView.RIGHT_WIDTH);
+            MovesRoom room = MovesRoom.share(lines, note, PAGE);
+            assertTrue(height(room, lines, note) <= PAGE, style.shownName() + ": the note runs into the foot of the page");
+            assertTrue(room.descriptions() || ChaseRules.chases(style), style.shownName() + ": shorten a description or the note");
+        }
     }
 
     @Test

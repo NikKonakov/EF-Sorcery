@@ -29,12 +29,13 @@ class StyleChoiceTextTest {
         }
     }
 
-    private static int lines(String text, int room) {
+    /** The lines a text needs in this width, as Minecraft breaks it. */
+    static int lines(String text, int room) {
         int lines = 1;
         int used = 0;
         for (String word : text.split(" ")) {
             int width = word.chars().map(StyleChoiceTextTest::width).sum();
-            assertTrue(width <= room, "'" + word + "' is wider than the card");
+            assertTrue(width <= room, "'" + word + "' is wider than its place");
             int withSpace = used == 0 ? width : used + width(' ') + width;
             if (withSpace > room) {
                 lines++;
