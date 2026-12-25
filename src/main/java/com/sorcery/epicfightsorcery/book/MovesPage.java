@@ -56,6 +56,9 @@ public final class MovesPage {
         List<BookMove> specials = new ArrayList<>();
         for (Situation situation : Situation.values()) {
             SpecialRules.pick(style, situation).map(move -> special(move, whenIn(situation))).ifPresent(specials::add);
+            // A move of its own for the side.
+            SpecialRules.pick(style, situation, ChaseRules.Held.RIGHT).filter(move -> SpecialRules.pick(style, situation).filter(move::equals).isEmpty())
+                .map(move -> special(move, When.TO_THE_SIDE)).ifPresent(specials::add);
             if (situation == Situation.STANDING) {
                 SpecialRules.ofTheJumpKey(style)
                     .map(move -> new BookMove(move.id(), Group.SPECIALS, When.CROUCHING, Key.JUMP, Press.HOLD)).ifPresent(specials::add);

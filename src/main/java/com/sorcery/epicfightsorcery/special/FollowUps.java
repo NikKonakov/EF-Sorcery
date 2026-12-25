@@ -52,7 +52,12 @@ public final class FollowUps {
         new Row(FightingStyle.FOLDING, Opening.LAST, Held.SNEAK, SpecialMove.CHASE_LOW),
         // Out of a run and out of the air it is the same storm of kicks (the author, Dec 25).
         new Row(FightingStyle.FOLDING, Opening.SPRINT, Held.NONE, SpecialMove.CHASE_STORM),
-        new Row(FightingStyle.FOLDING, Opening.AIR, Held.NONE, SpecialMove.CHASE_STORM));
+        new Row(FightingStyle.FOLDING, Opening.AIR, Held.NONE, SpecialMove.CHASE_STORM),
+        // Itadori slips to that side and kicks him over, as out of standing.
+        new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.LEFT, SpecialMove.CARTWHEEL_KICK),
+        new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.RIGHT, SpecialMove.CARTWHEEL_KICK),
+        new Row(FightingStyle.STEP_IN, Opening.LAST, Held.LEFT, SpecialMove.CARTWHEEL_KICK),
+        new Row(FightingStyle.STEP_IN, Opening.LAST, Held.RIGHT, SpecialMove.CARTWHEEL_KICK));
 
     /** The row for exactly this key. Empty when the style has none for it. */
     public static Optional<SpecialMove> of(FightingStyle style, Opening hit, Held held) {

@@ -21,6 +21,21 @@ class SpecialRulesTest {
 
     private static final float CLOSE = 0.0001F;
 
+    /** A side key means something to Itadori alone, and only while he stands or walks. */
+    @Test
+    void aSideKeyGivesItadoriTheCartwheelAndNobodyElseAnything() {
+        for (FightingStyle style : FightingStyle.values()) {
+            for (Situation situation : Situation.values()) {
+                for (ChaseRules.Held held : ChaseRules.Held.values()) {
+                    boolean aside = style == FightingStyle.STEP_IN && situation == Situation.STANDING
+                        && (held == ChaseRules.Held.LEFT || held == ChaseRules.Held.RIGHT);
+                    assertEquals(aside ? Optional.of(SpecialMove.CARTWHEEL_KICK) : SpecialRules.pick(style, situation),
+                        SpecialRules.pick(style, situation, held), style + ", " + situation + ", " + held);
+                }
+            }
+        }
+    }
+
     @Test
     void whatTheKeyGivesDependsOnStyleAndSituation() {
         assertEquals(Optional.of(SpecialMove.RETURN_BLOW), SpecialRules.pick(FightingStyle.DIVERGENT, Situation.STANDING));
@@ -225,6 +240,7 @@ class SpecialRulesTest {
         // The slide touches as soon as its window opens. The kick needs 0.44 more, the landing 0.39, and its impact is shorter.
         assertWorth(stepIn, SpecialPhases.SLIDE.defaults().windUp() + 0.44 + 0.39 + 0.9 * 0.32 * SpecialHit.SLIDE_KICK.impactShare(),
             SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
+        assertWorth(stepIn, secondsOfAHit(SpecialPhases.CARTWHEEL_KICK) + 0.9 * 0.32 * SpecialHit.CARTWHEEL_KICK.impactShare(), SpecialHit.CARTWHEEL_KICK);
         double braced = 1.0 / 0.70;
         assertWorth(braced, secondsOfAHit(SpecialPhases.GROUND_BLOW), SpecialHit.GROUND_BLOW);
         assertWorth(braced, secondsOfAHit(SpecialPhases.DROPKICK), SpecialHit.DROPKICK);
@@ -295,6 +311,7 @@ double share = damage / (punchesPerSecond * seconds);
         // Knocked down he would be out of reach of the next punch, and the energy goes with the blow that counts.
         assertTrue(SpecialHit.CHASE_STORM_HEEL.bounces() && !SpecialHit.CHASE_STORM_HEEL.knocksDown() && SpecialHit.CHASE_STORM_HEEL.carriesFocus());
         assertTrue(SpecialHit.CHASE_STORM_KICK.leadsOn() && !SpecialHit.CHASE_STORM_KICK.carriesFocus());
+        assertTrue(SpecialHit.CARTWHEEL_KICK.throwsToHisSide() && SpecialHit.CARTWHEEL_KICK.knocksDown() && SpecialHit.CARTWHEEL_KICK.carriesFocus());
         // Pushed away by a quick kick nobody would be there for the last one.
         assertTrue(SpecialHit.CHASE_TOP_KICK.leadsOn() && !SpecialHit.CHASE_TOP_KICK.carriesFocus() && SpecialHit.CHASE_TOP_KICK.defaultPush() == 0.0);
         assertTrue(SpecialHit.CHASE_TOP.goesRound() && SpecialHit.CHASE_TOP.carriesFocus());
@@ -393,8 +410,8 @@ double share = damage / (punchesPerSecond * seconds);
 
     @Test
     void onlyTheHeaviestBlowsGoThroughABlock() {
-        assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.GROUND_BLOW, SpecialHit.DROPKICK, SpecialHit.DROPKICK_CHASE, SpecialHit.HAMMER, SpecialHit.BRACE_ANSWER,
-                SpecialHit.CHASE_HEADBUTT, SpecialHit.CHASE_STOMP, SpecialHit.CHASE_TOP),
+        assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.GROUND_BLOW, SpecialHit.DROPKICK, SpecialHit.DROPKICK_CHASE, SpecialHit.HAMMER,
+                SpecialHit.BRACE_ANSWER, SpecialHit.CHASE_HEADBUTT, SpecialHit.CHASE_STOMP, SpecialHit.CHASE_TOP),
             Arrays.stream(SpecialHit.values()).filter(SpecialHit::breaksBlockByDefault).collect(Collectors.toCollection(() -> EnumSet.noneOf(SpecialHit.class))));
         for (SpecialHit hit : SpecialHit.values()) {
             assertTrue(hit.defaultBlockDamage() >= 1.0, hit.key());

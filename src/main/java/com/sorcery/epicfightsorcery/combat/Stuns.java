@@ -116,6 +116,19 @@ public final class Stuns {
      *                      Whoever has no human's body falls at once
      */
     public static boolean knockDown(LivingEntity target, boolean afterAnImpact) {
+        return knockDown(target, afterAnImpact ? SorcerySpecials.THROWN_AFTER : SorcerySpecials.THROWN);
+    }
+
+    /**
+     * Kicked on the side of the head: he folds over sideways, and when the impact is over he falls that way.
+     *
+     * @param toHisRight as he sees it, who looks at the player
+     */
+    public static boolean kickOver(LivingEntity target, boolean toHisRight) {
+        return knockDown(target, toHisRight ? SorcerySpecials.KICKED_OVER_RIGHT : SorcerySpecials.KICKED_OVER_LEFT);
+    }
+
+    private static boolean knockDown(LivingEntity target, AnimationAccessor<? extends StaticAnimation> wanted) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         // The short flinch first: it does all of Epic Fight's own bookkeeping of a stun, asks the
         // other mods, and cancels vanilla's knockback of the same hit. The next clip replaces it.
@@ -129,7 +142,7 @@ public final class Stuns {
         }
         boolean human = own.registryName().equals(Animations.BIPED_KNOCKDOWN.registryName());
         // A spider or a ravager has a knockdown clip for its own body, or none.
-        AssetAccessor<? extends StaticAnimation> fall = !human ? own : afterAnImpact ? SorcerySpecials.THROWN_AFTER : SorcerySpecials.THROWN;
+        AssetAccessor<? extends StaticAnimation> fall = human ? wanted : own;
         patch.playAnimationSynchronized(fall, 0.0F);
         HoldStun.thrown(target, StunLength.ticks(HeavyImpact.adds(fall.get()), fall.get().getTransitionTime(), fall.get().getTotalTime()));
         return true;

@@ -40,6 +40,11 @@ public enum SpecialHit {
      * five and a half blocks. Not "slideKick": that was the lighter kick of before.
      */
     SLIDE_KICK("slideKip", 6.2, 2.8, SpecialHit.KNOCKDOWN),
+    /**
+     * The leg of the cartwheel at the side of the head: he tips over sideways and flies about three blocks the way Itadori went
+     * ({@link #throwsToHisSide}). A block stops it, because he comes at it out of a dodge.
+     */
+    CARTWHEEL_KICK("cartwheelKick", 4.0, 1.5, SpecialHit.KNOCKDOWN),
     /** Todo's joined fists on the floor: whoever stands right there. */
     GROUND_BLOW("groundBlow", 3.0, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Its splash, all around. */
@@ -137,7 +142,7 @@ public enum SpecialHit {
     public FightingStyle style() {
         return switch (this) {
             case RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_HOOK, CRASH_RAM -> FightingStyle.DIVERGENT;
-            case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK -> FightingStyle.STEP_IN;
+            case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK, CARTWHEEL_KICK -> FightingStyle.STEP_IN;
             case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_DROP, ELBOW_SPLASH, SHOULDER_SHOVE, SIDE_SWEEP, BRACE_ANSWER -> FightingStyle.BRACED;
             case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_RUSH, CHASE_LOW, CHASE_START, CHASE_HEADBUTT,
                  CHASE_STOMP, CHASE_STOMP_SPLASH, CHASE_STORM_KICK, CHASE_STORM_HEEL, CHASE_TOP_KICK, CHASE_TOP -> FightingStyle.FOLDING;
@@ -185,7 +190,7 @@ public enum SpecialHit {
         return switch (this) {
             case CHASE_UP -> 1.5;
             case FINAL_BLOW -> 0.3;
-            case SLIDE_KICK, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP, CHASE_RUSH -> 0.4;
+            case SLIDE_KICK, CARTWHEEL_KICK, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP, CHASE_RUSH -> 0.4;
             default -> 0.0;
         };
     }
@@ -204,7 +209,7 @@ public enum SpecialHit {
     public float impactShare() {
         return switch (this) {
             case FINAL_BLOW -> 1.0F;
-            case SLIDE_KICK, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP -> 0.75F;
+            case SLIDE_KICK, CARTWHEEL_KICK, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP -> 0.75F;
             default -> 0.0F;
         };
     }
@@ -243,6 +248,11 @@ public enum SpecialHit {
      */
     public boolean bounces() {
         return this == CHASE_STORM_HEEL;
+    }
+
+    /** The push goes ahead and to the side Itadori wheels to; the target tips over that way, in a fall drawn for it. */
+    public boolean throwsToHisSide() {
+        return this == CARTWHEEL_KICK;
     }
 
     /**

@@ -32,6 +32,7 @@ import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimation
 import yesman.epicfight.api.animation.property.MoveCoordFunctions;
 import yesman.epicfight.api.animation.types.AttackAnimation.JointColliderPair;
 import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
+import yesman.epicfight.api.animation.types.DodgeAnimation;
 import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.api.animation.types.KnockdownAnimation;
 import yesman.epicfight.api.animation.types.LongHitAnimation;
@@ -153,6 +154,12 @@ public final class SorcerySpecials {
     public static AnimationAccessor<MissAnimation> CHASE_ROUND_LEFT_MISS;
     /** Low: the leg pulls his hands away from under him and he lies flat on his belly. */
     public static AnimationAccessor<MissAnimation> CHASE_LOW_MISS;
+    /** Itadori to his right and to his left: slips the blow, wheels over one hand, and the leg comes over the enemy's shoulder. */
+    private static Cartwheel cartwheelRight;
+    private static Cartwheel cartwheelLeft;
+    /** Whoever that leg has met, by HIS side: tips over, lies and gets up. */
+    public static AnimationAccessor<KnockdownAnimation> KICKED_OVER_RIGHT;
+    public static AnimationAccessor<KnockdownAnimation> KICKED_OVER_LEFT;
     /** Epic Fight's knockdown, but a push still moves whoever falls: see {@link #thrown}. */
     public static AnimationAccessor<KnockdownAnimation> THROWN;
     /** {@link #THROWN} after a heavy blow: he folds over and falls when the impact is over ({@link HeavyImpact}). */
@@ -177,6 +184,16 @@ public final class SorcerySpecials {
     public static final float RUSH_TAKES_OFF = 0.420F;
     private static final float RUSH_ARRIVES = 0.680F;
     private static final float RUSH_PAST_HIM = 0.760F;
+
+    /**
+     * In the clip of the cartwheel: his head is out of the way of every blow from the first of these times to the second; and the
+     * leg has swung through.
+     */
+    private static final float WHEEL_SLIPS_FROM = 0.030F;
+    private static final float WHEEL_SLIPS_UNTIL = 0.240F;
+    private static final float WHEEL_KICKED = 0.450F;
+    /** In the clips of whoever that kick meets: up to here he is folded over the leg. */
+    private static final float FOLDED_OVER_THE_LEG = 0.240F;
 
     /** In {@link #CHASE_STORM}: seconds at which the seven kicks arrive, right leg first. */
     private static final float[] STORM_KICKS = {0.270F, 0.400F, 0.520F, 0.630F, 0.730F, 0.820F, 0.955F};
@@ -308,6 +325,7 @@ public final class SorcerySpecials {
             case GUARD_CRASH -> GUARD_CRASH;
             case FINAL_BLOW -> FINAL_BLOW;
             case SLIDE -> SLIDE;
+            case CARTWHEEL_KICK -> cartwheelRight.kick();
             case GROUND_BLOW -> GROUND_BLOW;
             case DROPKICK -> DROPKICK;
             case ELBOW_DROP -> ELBOW_DROP;
@@ -334,6 +352,7 @@ public final class SorcerySpecials {
         return Optional.ofNullable(switch (move) {
             case CHASE_ROUND -> CHASE_ROUND_LEFT;
             case SIDE_SWEEP -> SIDE_SWEEP_LEFT;
+            case CARTWHEEL_KICK -> cartwheelLeft.kick();
             default -> null;
         });
     }
@@ -344,6 +363,15 @@ public final class SorcerySpecials {
      * @param from seconds in the move's clip: its attack is over, and with nobody hit this clip goes on from there
      */
     public record Miss(AnimationAccessor<MissAnimation> clip, float from) {}
+
+    /**
+     * The clips of the cartwheel to one side. The two sides are drawn apart, because he begins and ends in his own stance.
+     */
+    public record Cartwheel(AnimationAccessor<SpecialAnimation> kick, Miss miss) {}
+
+    public static Cartwheel cartwheel(boolean toTheLeft) {
+        return toTheLeft ? cartwheelLeft : cartwheelRight;
+    }
 
     /** The end of {@link #CHASE_RUSH} when it met nobody. */
     public static Miss missOfTheRush() {
@@ -651,6 +679,11 @@ public final class SorcerySpecials {
         CHASE_TOP_MISS = builder.nextAccessor("biped/skill/chase_b_spinning_top_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_TOP, 1.320F, 1.360F).down().movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
+        // --- Step-in, to the side ---
+        cartwheelRight = cartwheel(builder, "biped/skill/compact_b_side_right", false);
+        cartwheelLeft = cartwheel(builder, "biped/skill/compact_b_side_left", true);
+        KICKED_OVER_RIGHT = builder.nextAccessor("biped/skill/kicked_over_right", clip -> kickedOver(clip));
+        KICKED_OVER_LEFT = builder.nextAccessor("biped/skill/kicked_over_left", clip -> kickedOver(clip));
     }
 
     /**
@@ -977,6 +1010,48 @@ public final class SorcerySpecials {
         top.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
         top.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         return top;
+    }
+
+    /**
+     * The two clips of the cartwheel to one side. He looks at the enemy when it begins and cannot turn after that; 1.8 blocks to
+     * the side are part of the drawing. After a miss he slides on, low, with a hand on the floor.
+     *
+     * @param file of the kick; the name of the other one begins with it
+     * @param toTheLeft then the right leg kicks, the one away from the side he goes to
+     */
+    private static Cartwheel cartwheel(AnimationBuilder builder, String file, boolean toTheLeft) {
+        AnimationAccessor<SpecialAnimation> kick = builder.nextAccessor(file, clip -> {
+            SpecialTiming timing = SpecialTiming.of(SpecialPhases.CARTWHEEL_KICK, 0.170F, 0.367F, WHEEL_KICKED, 0.900F, 0.940F);
+            return stopsAtEdges(new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.CARTWHEEL_KICK), SpecialAims::kickOver,
+                strike(timing, 0.0F, 0.0F, timing.strikes(), foot(toTheLeft ? body().legR : body().legL))) {
+                {
+                    // As in Epic Fight's own dodge.
+                    this.stateSpectrumBlueprint.newTimePair(WHEEL_SLIPS_FROM, WHEEL_SLIPS_UNTIL)
+                        .addState(EntityState.ATTACK_RESULT, DodgeAnimation.DODGEABLE_SOURCE_VALIDATOR)
+                        .addState(EntityState.PROJECTILE_IMPACT_RESULT, DodgeAnimation.IGNORE_ALL_PROJECTILES);
+                }
+            }, MoveCoordFunctions.RAW_COORD);
+        });
+        AnimationAccessor<MissAnimation> miss = builder.nextAccessor(file + "_miss", clip ->
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CARTWHEEL_KICK, 0.990F, 1.050F).movingOn())
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
+        return new Cartwheel(kick, new Miss(miss, WHEEL_KICKED));
+    }
+
+    /** He goes this way, and not over an edge. */
+    private static SpecialAnimation stopsAtEdges(SpecialAnimation clip, MoveCoordFunctions.MoveCoordSetter way) {
+        clip.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
+            .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
+            .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        return clip;
+    }
+
+    /** Whoever the leg has met: folded over sideways as long as the impact lasts, then he tips over, lies, and gets up. */
+    private static KnockdownAnimation kickedOver(AnimationAccessor<KnockdownAnimation> clip) {
+        KnockdownAnimation fall = new KnockdownAnimation(BLEND, clip, Armatures.BIPED);
+        fall.addProperty(ActionAnimationProperty.REMOVE_DELTA_MOVEMENT, false);
+        fall.addProperty(ActionAnimationProperty.STOP_MOVEMENT, false);
+        return HeavyImpact.foldsFirst(staysAtTheFist(fall), FOLDED_OVER_THE_LEG, SpecialHit.CARTWHEEL_KICK);
     }
 
     /**

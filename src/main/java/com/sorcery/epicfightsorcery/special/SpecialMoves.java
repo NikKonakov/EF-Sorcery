@@ -95,6 +95,8 @@ public final class SpecialMoves {
      * a push takes him so many times as far as it would slide him. Calculated, like every push.
      */
     private static final float STAGGER_GLIDES = 4.9F;
+    /** Whoever blocks the cartwheel is shoved aside with his guard up, by this part of the throw. */
+    private static final float SHOVES_A_GUARD = 0.4F;
 
     /** For so long whoever bounces off the floor can do nothing: Mahito stands up in it, and his next punch still finds him. */
     private static final float BOUNCES_SECONDS = 1.2F;
@@ -184,7 +186,7 @@ public final class SpecialMoves {
         // A hit has just landed: what follows it in this style. In the air only the leaps of the chase do.
         Optional<SpecialMove> followUp = situation == SpecialRules.Situation.NONE ? Optional.empty()
             : Chasing.next(patch, held).filter(move -> move.isLeap() || situation != SpecialRules.Situation.AIR);
-        return followUp.isPresent() ? followUp : styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation));
+        return followUp.isPresent() ? followUp : styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation, held));
     }
 
     /** The special whose icon the slot shows ({@link SpecialRules#shown}); empty for a Human and with a weapon in hand. */
@@ -296,7 +298,7 @@ public final class SpecialMoves {
         start(patch, move, false);
     }
 
-    /** @param toTheLeft only for a move with a clip for each side: the way round an enemy, and the sweep */
+    /** @param toTheLeft only for a move with a clip for each side: the way round an enemy, the sweep, and the cartwheel */
     public static void start(ServerPlayerPatch patch, SpecialMove move, boolean toTheLeft) {
         ServerPlayer player = patch.getOriginal();
         SpecialCast cast = new SpecialCast(move, SpecialCast.Part.MOVE, player.getY());
@@ -315,6 +317,10 @@ public final class SpecialMoves {
             Chasing.followUpBegins(player);
         }
         cast.toTheLeft = toTheLeft && SorcerySpecials.leftOf(move).isPresent();
+        if (move == SpecialMove.CARTWHEEL_KICK) {
+            cast.tookOff = player.position();
+            cast.target = SpecialAims.inFrontOf(player, cast.tookOff, patch.getYRot()).stream().findFirst().orElse(null);
+        }
         player.setData(SorceryAttachments.SPECIAL_CAST, cast);
         // Before the clip: the clock of both sides begins with "nobody hit yet".
         tellOutcome(player, BlowOutcome.MISSED);
@@ -322,6 +328,10 @@ public final class SpecialMoves {
         // A negative time lets a clip begin later on its own timeline.
         patch.playAnimationSynchronized(clipOf(cast), -cast.leavesOut);
         striker.ifPresent(enemy -> patch.setModelYRot(SpecialPaths.yawTo(player, enemy), true));
+        if (move == SpecialMove.CARTWHEEL_KICK && cast.target != null) {
+            // The wheel goes to the side of whom he kicks, so he looks at him first.
+            patch.setModelYRot(SpecialPaths.yawTo(player, cast.target), true);
+        }
         // Whatever opened the counter of the style: this move is the answer now.
         player.getData(SorceryAttachments.DEFENSE_STATE).close();
         if (move != SpecialMove.SLIDE) {
@@ -397,6 +407,11 @@ public final class SpecialMoves {
         cast.touched |= !hit.isEmpty() || !cast.blockers.isEmpty();
         if (cast.outcome() == BlowOutcome.BLOCKED && blockedOnlyNow && cast.move == SpecialMove.GUARD_CRASH) {
             Ramming.pushBack(patch, cast.blockers);
+        } else if (cast.outcome() == BlowOutcome.BLOCKED && blockedOnlyNow && cast.move == SpecialMove.CARTWHEEL_KICK) {
+            for (LivingEntity blocker : cast.blockers) {
+                push(blocker, SorceryConfig.specialPush(SpecialHit.CARTWHEEL_KICK) * SHOVES_A_GUARD,
+                    blocker.position().subtract(HeavyImpact.wayOf(patch, cast, blocker, SpecialHit.CARTWHEEL_KICK)));
+            }
         }
 
         if (cast.move == SpecialMove.BRACE_ANSWER && cast.part == SpecialCast.Part.MOVE) {
@@ -506,7 +521,8 @@ public final class SpecialMoves {
 
     /** The clip that goes on when this part of the move has met nobody. */
     private static Optional<SorcerySpecials.Miss> missOf(SpecialCast cast) {
-        return cast.ran ? Optional.of(SorcerySpecials.missOfTheChase())
+        return cast.move == SpecialMove.CARTWHEEL_KICK ? Optional.of(SorcerySpecials.cartwheel(cast.toTheLeft).miss())
+            : cast.ran ? Optional.of(SorcerySpecials.missOfTheChase())
             : cast.flipsFar ? Optional.of(SorcerySpecials.missOfTheRush()).filter(miss -> cast.part != SpecialCast.Part.MOVE)
             : cast.hopsUp ? Optional.of(SorcerySpecials.missOfTheHop())
             : cast.toTheLeft && cast.move == SpecialMove.SIDE_SWEEP ? Optional.of(SorcerySpecials.missOfTheLeftSweep())
@@ -718,7 +734,7 @@ public final class SpecialMoves {
                 effect(cast, event.getTarget(), now.hit(), now.from() != null ? now.from() : pushesFrom(patch, event.getTarget(), now.hit()));
             }
             if (now.hit().isHeavy()) {
-                HeavyImpact.turns(now.player(), event.getTarget());
+                HeavyImpact.turns(patch, event.getTarget(), now.hit());
             }
             if (!(next > 0.0F)) {
                 HoldStun.seriesOver(event.getTarget());
@@ -885,7 +901,10 @@ public final class SpecialMoves {
             return; // Epic Fight does not animate this kind of entity.
         }
         if (!Stuns.isKnockedDown(target) && patch.getStunShield() <= 0.0F) {
-            if (hit.knocksDown() || cast.laysDown && !hit.leadsOn()) {
+            // To the player's right it is his own left, because he looks at the player.
+            if (hit.throwsToHisSide() && HoldStun.mayBeThrown(target)) {
+                Stuns.kickOver(target, cast.toTheLeft);
+            } else if (hit.knocksDown() || cast.laysDown && !hit.leadsOn()) {
                 fallsOver(target, hit);
             } else if (hit.bounces()) {
                 Stuns.bounce(target, BOUNCES_SECONDS);

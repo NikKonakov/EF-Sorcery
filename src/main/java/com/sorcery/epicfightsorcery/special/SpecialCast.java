@@ -44,7 +44,10 @@ public final class SpecialCast {
     boolean touched;
     /** Who has blocked this part's blow, with a guard or a shield. */
     final List<LivingEntity> blockers = new ArrayList<>();
-    /** The one enemy this move is about: whom the slide touched, who stood right under a blow on the floor, or who struck him while he was braced. */
+    /**
+     * The one enemy this move is about: whom the slide touched, whom the cartwheel is meant for, who stood right under a blow on the floor, or
+     * who struck him while he was braced.
+     */
     @Nullable LivingEntity target;
     /** Guard Crash: who is in front of the forearms and goes along. */
     final List<LivingEntity> carried = new ArrayList<>();
@@ -73,7 +76,7 @@ public final class SpecialCast {
     boolean inTheChase;
     /** The jump key began this move, and he is still on the floor: when it is let go he stops. */
     boolean byTheJumpKey;
-    /** Mahito goes round the enemy on the left side, or Todo strikes to his left: a clip of its own, and no mirrored one. */
+    /** Mahito goes round the enemy on the left side, or Todo strikes or Itadori wheels to the left: a clip of its own, and no mirrored one. */
     boolean toTheLeft;
     /** Mahito pushes off with energy, and the Focus holds a second share: the flip goes further, a clip of its own, and the rush follows. */
     boolean flipsFar;
@@ -85,7 +88,7 @@ public final class SpecialCast {
     boolean ran;
     float ranTowards;
     boolean committed;
-    /** Where he took off for that rush. */
+    /** Where he took off for that rush; for the cartwheel, where he stood when it began. */
     @Nullable Vec3 tookOff;
     /** Where the player stood a tick ago. */
     @Nullable Vec3 lastPlace;

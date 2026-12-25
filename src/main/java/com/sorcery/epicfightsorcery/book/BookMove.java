@@ -32,6 +32,8 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
     public enum When {
         IN_A_ROW("in_a_row"),
         STANDING("standing"),
+        /** The same with "left" or "right" held, and after a hit of the ground combo too. */
+        TO_THE_SIDE("to_the_side"),
         /** In the crouch, without a step. */
         CROUCHING("crouching"),
         RUNNING("running"),

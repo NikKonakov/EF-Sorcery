@@ -280,6 +280,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_HEIGHT;
     public static final ModConfigSpec.DoubleValue SPECIAL_TOP_RADIUS;
+    public static final ModConfigSpec.DoubleValue SPECIAL_CARTWHEEL_REACH;
     public static final ModConfigSpec.DoubleValue SPECIAL_HEADBUTT_CRACK;
     public static final ModConfigSpec.DoubleValue SPECIAL_HEADBUTT_BROKEN_CRACK;
     // What follows a hit of Todo's series (special/FollowUps).
@@ -752,7 +753,7 @@ public final class SorceryConfig {
             .defineInRange("chargedExtraSeconds", 0.04, 0.0, 1.0));
         hitStopSeconds(builder, HitKind.SECOND_IMPACT, "secondImpactSeconds", 0.15, "The second impact of Divergent Fist. Only the target is held.");
         hitStopSeconds(builder, HitKind.SPECIAL, "specialSeconds", 0.22, "A special move, or the skill of an Epic Fight weapon.");
-        hitStopSeconds(builder, HitKind.HEAVY, "heavySeconds", 0.32, "A special that puts all its weight into one blow: Final Blow, and three quarters of it the kick of the slide and the Trickster's headbutt, stomp and spinning top. The style's hitStopStrength does not count for it.",
+        hitStopSeconds(builder, HitKind.HEAVY, "heavySeconds", 0.32, "A special that puts all its weight into one blow: Final Blow, and three quarters of it the kick of the slide, the Brawler's cartwheel and the Trickster's headbutt, stomp and spinning top. The style's hitStopStrength does not count for it.",
             "Here not only the picture waits: the attacker goes on, and the enemy flies away, when it is over.");
         builder.pop();
 
@@ -822,6 +823,10 @@ public final class SorceryConfig {
         SPECIAL_TOP_RADIUS = track(builder
             .comment("Blocks from the Trickster to the edge of an enemy's body within which his spinning top reaches. Drawn, his feet go round at 1.0 to 1.2.")
             .defineInRange("topRadius", 1.4, 0.5, 8.0));
+        SPECIAL_CARTWHEEL_REACH = track(builder
+            .comment("Blocks from where the Brawler begins his cartwheel to the edge of an enemy's body in front of him within which its kick reaches.",
+                "Drawn, the foot comes 1.1 blocks ahead.")
+            .defineInRange("cartwheelReach", 1.5, 0.5, 6.0));
         SPECIAL_BROKEN_BLOCK_SECONDS = track(builder
             .comment("Seconds whoever blocked staggers on the spot when the Trickster's stomp or spinning top breaks his block. Without a block it throws him.",
                 "Long enough for a leap or a hit that follows at once.")

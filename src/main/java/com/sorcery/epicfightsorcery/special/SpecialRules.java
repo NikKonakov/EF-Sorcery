@@ -62,6 +62,16 @@ public final class SpecialRules {
         return Optional.ofNullable(move);
     }
 
+    /**
+     * The same with a movement key held at the press. Itadori has one more move for the side, standing or walking; out of a
+     * run and in the air no key changes anything. What a key gives after a hit that landed is in {@link FollowUps}.
+     */
+    public static Optional<SpecialMove> pick(FightingStyle style, Situation situation, ChaseRules.Held held) {
+        boolean toTheSide = held == ChaseRules.Held.LEFT || held == ChaseRules.Held.RIGHT;
+        return style == FightingStyle.STEP_IN && situation == Situation.STANDING && toTheSide ? Optional.of(SpecialMove.CARTWHEEL_KICK)
+            : pick(style, situation);
+    }
+
     /** The special of a style that comes out of the crouch when the jump key is held ({@link CrouchJump}); the special key never gives it. */
     public static Optional<SpecialMove> ofTheJumpKey(FightingStyle style) {
         return style == FightingStyle.FOLDING ? Optional.of(SpecialMove.CHASE_STOMP) : Optional.empty();

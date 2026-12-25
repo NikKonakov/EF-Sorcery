@@ -17,6 +17,11 @@ public enum SpecialMove {
     FINAL_BLOW("final_blow", 0.0F, 0.0F),
     /** Step-in, running: a slide. Whoever the sole touches gets a kick with both feet. */
     SLIDE("slide", 0.0F, 0.0F),
+    /**
+     * Step-in, standing or after a combo hit, with "left" or "right" held, never out of a run: slips aside, and a cartwheel kicks
+     * the enemy over that way.
+     */
+    CARTWHEEL_KICK("cartwheel_kick", 0.0F, 0.0F),
     /** Braced, standing: the hands joined into one fist come down on the floor, and it bursts around them. */
     GROUND_BLOW("ground_blow", 0.0F, 0.0F),
     /** Braced, running: both soles first. */

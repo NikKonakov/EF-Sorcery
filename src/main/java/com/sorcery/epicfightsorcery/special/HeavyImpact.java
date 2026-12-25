@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.special;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
+import java.util.stream.Stream;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -49,6 +50,8 @@ public final class HeavyImpact {
     /** Up to here on the fall's own clip he is folded over, and that part passes slowly: hardly a move. */
     private static final float FOLDED = 0.05F;
     private static final float TICK = 0.05F;
+    /** Degrees from straight ahead in which the cartwheel throws: the way its leg goes, as the fall is drawn. */
+    private static final float TO_THE_SIDE = 49.0F;
 
     /**
      * Server. The blow has taken health. The sound of the weight comes once, however many it meets.
@@ -62,25 +65,37 @@ public final class HeavyImpact {
                 1.0F, BlowSounds.WEIGHT_PITCH / hit.impactShare());
         }
         if (flies) {
-            cast.struck.add(new Struck(target, hit, wayOf(patch, target, hit)));
+            cast.struck.add(new Struck(target, hit, wayOf(patch, cast, target, hit)));
         }
     }
 
-    /** Ahead of the player; away from him for a blow that goes round. Somebody right inside him has no way of his own, so he goes ahead too. */
-    private static Vec3 wayOf(ServerPlayerPatch patch, LivingEntity target, SpecialHit hit) {
+    /**
+     * Ahead of the player; away from him for a blow that goes round; between ahead and his side for the cartwheel. Somebody
+     * right inside him has no way of his own, so he goes ahead too.
+     */
+    static Vec3 wayOf(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target, SpecialHit hit) {
+        if (hit.throwsToHisSide()) {
+            return SpecialPaths.ahead(patch.getYRot() + (cast.toTheLeft ? -TO_THE_SIDE : TO_THE_SIDE));
+        }
         Vec3 away = target.position().subtract(patch.getOriginal().position()).multiply(1.0, 0.0, 1.0).normalize();
         return hit.goesRound() && away.lengthSqr() > 0.0 ? away : SpecialPaths.ahead(patch.getYRot());
     }
 
     /**
      * Server, once the fall has begun. He turns to the player, as Epic Fight turns whoever it stuns itself. Else somebody
-     * hit from behind would fall over backwards towards the fist, and fly the other way.
+     * hit from behind would fall over backwards towards the fist, and fly the other way. The falls to the side are drawn for
+     * somebody who looks against the way the player faces, wherever the wheel has taken him meanwhile.
      */
-    static void turns(ServerPlayer player, LivingEntity target) {
+    static void turns(ServerPlayerPatch player, LivingEntity target, SpecialHit hit) {
+        turnsTo(target, hit.throwsToHisSide() ? target.position().subtract(SpecialPaths.ahead(player.getYRot())) : player.getOriginal().position());
+    }
+
+    private static void turnsTo(LivingEntity target, Vec3 place) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
-        if (patch != null && !(target instanceof Player) && (SpecialMoves.isPlaying(patch, SorcerySpecials.THROWN_AFTER.registryName().toString())
-                || SpecialMoves.isPlaying(patch, SorcerySpecials.DIES_THROWN.registryName().toString()))) {
-            target.lookAt(EntityAnchorArgument.Anchor.FEET, player.position());
+        if (patch != null && !(target instanceof Player) && Stream.of(SorcerySpecials.THROWN_AFTER, SorcerySpecials.DIES_THROWN,
+                SorcerySpecials.KICKED_OVER_RIGHT, SorcerySpecials.KICKED_OVER_LEFT)
+                .anyMatch(fall -> SpecialMoves.isPlaying(patch, fall.registryName().toString()))) {
+            target.lookAt(EntityAnchorArgument.Anchor.FEET, place);
         }
     }
 
@@ -96,7 +111,8 @@ public final class HeavyImpact {
             if (patch != null && target.isDeadOrDying() && diesLikeAHuman(patch)
                     && !SpecialMoves.isPlaying(patch, SorcerySpecials.DIES_THROWN.registryName().toString())) {
                 patch.playAnimationSynchronized(SorcerySpecials.DIES_THROWN, 0.0F);
-                turns(player, target);
+                // Whoever dies falls over backwards, so he looks against the way he will fly.
+                turnsTo(target, struck.hit().throwsToHisSide() ? struck.pushedFrom() : player.position());
                 target.setDeltaMovement(Vec3.ZERO);
                 target.hurtMarked = true;
             }
@@ -126,6 +142,19 @@ public final class HeavyImpact {
             // The blend into it runs in real time. While Epic Fight works that blend out it asks with two different times.
             playing.isLinkAnimation() || before != now || before >= FOLDED ? speed
                 : Math.min(speed, (FOLDED - enters(fall)) / Math.max(0.001F, waits(fall))));
+        return fall;
+    }
+
+    /**
+     * The same for a fall of our own whose first pictures already show how he folds over: they last as long as the impact.
+     *
+     * @param folded seconds of those pictures in its clip
+     * @param hit    whose impact it is
+     */
+    public static <A extends LongHitAnimation> A foldsFirst(A fall, float folded, SpecialHit hit) {
+        fall.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (playing, patch, speed, before, now) ->
+            playing.isLinkAnimation() || before != now || before >= folded ? speed
+                : (folded - enters(fall)) / Math.max(TICK, SorceryConfig.heavyHoldSeconds() * hit.impactShare() - blend(fall)));
         return fall;
     }
 
