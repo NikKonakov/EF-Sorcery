@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery;
 
+import com.sorcery.epicfightsorcery.command.OldNames;
 import com.sorcery.epicfightsorcery.command.SorceryCommand;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryDataEvents;
@@ -36,5 +37,6 @@ final class SorceryPlayerDataSetup {
         SorceryDataEvents.register(NeoForge.EVENT_BUS);
         // /sorcery (step 1.4).
         NeoForge.EVENT_BUS.addListener(SorceryCommand::register);
+        NeoForge.EVENT_BUS.addListener(OldNames::onCommand);
     }
 }

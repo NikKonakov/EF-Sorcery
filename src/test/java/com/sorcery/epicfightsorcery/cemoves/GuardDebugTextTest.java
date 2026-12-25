@@ -63,11 +63,11 @@ class GuardDebugTextTest {
     @Test
     void anEmptyFocusOrAClosedStepMeansStaminaPays() {
         List<String> empty = GuardDebugText.checklist("Steve", true, SKILL, "nothing", null, true, true, 0.0F);
-        assertTrue(empty.contains("[NO] 6. Focus: 0%, nothing to pay with. Type /sorcery energy focus 100"));
+        assertTrue(empty.contains("[NO] 6. Focus: 0%, nothing to pay with. Type /sorcery focus 100"));
         assertTrue(empty.contains("=> CE Guard will not pay for a block yet. Stamina pays."));
 
         List<String> closed = GuardDebugText.checklist("Steve", true, SKILL, "nothing", null, true, false, 1.0F);
-        assertTrue(closed.contains("[NO] 5. CE Guard step: not open. Earn the feat, or type /sorcery feats grant ce_guard"));
+        assertTrue(closed.contains("[NO] 5. CE Guard step: not open. Earn the feat, or type /sorcery trial ce_guard"));
         assertTrue(closed.contains("=> CE Guard will not pay for a block yet. Stamina pays."));
     }
 

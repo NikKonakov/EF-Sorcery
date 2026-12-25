@@ -57,7 +57,7 @@ public final class Feats {
         return idsOf(ALL);
     }
 
-    /** The ids of every feat the code knows, the old technique ladder's too. The command offers these. */
+    /** The ids of every feat the code knows, the old technique ladder's too. A save may hold any of them. */
     public static List<ResourceLocation> everyId() {
         return idsOf(everyFeat());
     }

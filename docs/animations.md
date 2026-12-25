@@ -363,7 +363,7 @@ One file was not restored: `living/test.json`, an unused copy of the idle with a
    ```
    Replace the last part with any clip id from the table in section 2.
 3. Check 2, the combos (about 5 minutes). Become a Sorcerer (`/sorcery path sorcerer`), empty the main hand and switch battle mode on.
-   1. `/sorcery melee itadori` sets the style (`divergent` is Plain, `itadori` Step-in, `todo` Braced, `mahito` Folding), `/sorcery debug dummy` puts a target in front of you.
+   1. `/sorcery style itadori` sets the style (`base` is Plain, `itadori` Step-in, `todo` Braced, `mahito` Folding), `/sorcery dummy` puts a target in front of you.
    2. Left click four times for the combo. Sprint and left click for the sprint hit. Jump and left click for the air hit.
    3. Do the same for each of the four styles.
 4. Check 3, what to look at (about 5 minutes).

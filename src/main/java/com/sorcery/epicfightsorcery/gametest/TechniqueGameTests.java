@@ -23,12 +23,15 @@ import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
+import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -352,7 +355,7 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * The training dummy of {@code /sorcery debug dummy}: a second impact lands on it and stuns
+     * The training dummy of {@code /sorcery dummy}: a second impact lands on it and stuns
      * it like a real mob, and a few ticks later it is at full health again, alive and exactly
      * where it was put.
      */
@@ -398,7 +401,7 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * The dummy that can die ({@code /sorcery debug dummy mortal}, the author's request of
+     * The dummy that can die ({@code /sorcery dummy mortal}, the author's request of
      * 2026-12-22): it has a husk's ordinary health, a player's hit on it opens a real fight
      * although it never attacks, a kill of it by the second impact counts toward Echo, and
      * a second and a half after its death a new one stands at the same place. That time is
@@ -1042,26 +1045,32 @@ public final class TechniqueGameTests {
             "a word of the old technique ladder still sets something: step " + data.getStyleStep() + ", stage " + data.getTechniqueStage());
         helper.assertTrue(data.getFeats().isEmpty(), "/sorcery stage granted a feat");
 
-        server.getCommands().performPrefixedCommand(operator, "sorcery melee todo");
+        server.getCommands().performPrefixedCommand(operator, "sorcery style todo");
         helper.assertTrue(data.getFightingStyle() == FightingStyle.BRACED,
-            "/sorcery melee todo did not set the style: " + data.getFightingStyle());
+            "/sorcery style todo did not set the style: " + data.getFightingStyle());
 
         server.getCommands().performPrefixedCommand(operator, "sorcery energy 42");
         helper.assertTrue(Math.abs(data.getCursedEnergy() - 42.0F) < 0.001F, "/sorcery energy 42 left " + data.getCursedEnergy());
-        server.getCommands().performPrefixedCommand(operator, "sorcery energy focus 50");
-        helper.assertTrue(Math.abs(data.getFocus() - 0.5F) < 0.001F, "/sorcery energy focus 50 is not half a Focus: " + data.getFocus());
+        server.getCommands().performPrefixedCommand(operator, "sorcery focus 50");
+        helper.assertTrue(Math.abs(data.getFocus() - 0.5F) < 0.001F, "/sorcery focus 50 is not half a Focus: " + data.getFocus());
         helper.assertTrue(Math.abs(data.getCursedEnergy() - 42.0F) < 0.001F, "setting the Focus changed the cursed energy");
 
         // A feat by its short name; granting it opens its CE step, which is why "cestep" is gone.
         com.sorcery.epicfightsorcery.data.CeStep guard = com.sorcery.epicfightsorcery.data.CeStep.CE_GUARD;
         helper.assertTrue(!data.hasCeStep(guard), "a fresh Sorcerer already has CE Guard");
-        server.getCommands().performPrefixedCommand(operator, "sorcery feats grant ce_guard");
+        server.getCommands().performPrefixedCommand(operator, "sorcery trial ce_guard");
         helper.assertTrue(data.hasCeStep(guard) && data.getFeats().contains(Feats.CE_GUARD.id()),
-            "/sorcery feats grant ce_guard did not grant the feat and open its step");
-        server.getCommands().performPrefixedCommand(operator, "sorcery feats revoke ce_guard");
-        helper.assertTrue(!data.getFeats().contains(Feats.CE_GUARD.id()), "/sorcery feats revoke ce_guard left the feat");
+            "/sorcery trial ce_guard did not grant the feat and open its step");
+        // The path that nobody can pick yet is not among the names.
+        server.getCommands().performPrefixedCommand(operator, "sorcery path heavenly_restriction");
+        helper.assertTrue(data.isSorcerer(), "/sorcery path took a path that is locked in this version");
 
-        // The words of the old scheme are gone: none of these lines may change anything.
+        // The words of the older schemes are gone: none of these lines may change anything.
+        server.getCommands().performPrefixedCommand(operator, "sorcery melee mahito");
+        server.getCommands().performPrefixedCommand(operator, "sorcery energy focus 10");
+        server.getCommands().performPrefixedCommand(operator, "sorcery feats grant ce_rush");
+        helper.assertTrue(data.getFightingStyle() == FightingStyle.BRACED && Math.abs(data.getFocus() - 0.5F) < 0.001F,
+            "a command of the scheme of 2026-12-22 still does something");
         server.getCommands().performPrefixedCommand(operator, "sorcery set ce 99");
         server.getCommands().performPrefixedCommand(operator, "sorcery set stage control");
         server.getCommands().performPrefixedCommand(operator, "sorcery cestep unlock ce_rush");
@@ -1088,13 +1097,56 @@ public final class TechniqueGameTests {
         server.getCommands().performPrefixedCommand(operator, "sorcery debug steps");
         helper.assertTrue(!SorceryPlayers.view(player).progress().orElseThrow().style().showAll(),
             "/sorcery debug steps typed again did not hide the goals");
-        server.getCommands().performPrefixedCommand(operator, "sorcery debug off");
-        helper.assertTrue(!com.sorcery.epicfightsorcery.testui.TestUi.isOn(player), "/sorcery debug off left debug mode on");
+        boolean debugBefore = com.sorcery.epicfightsorcery.testui.TestUi.isOn(player);
+        server.getCommands().performPrefixedCommand(operator, "sorcery debug");
+        helper.assertTrue(com.sorcery.epicfightsorcery.testui.TestUi.isOn(player) != debugBefore, "/sorcery debug did not switch debug mode");
+        server.getCommands().performPrefixedCommand(operator, "sorcery debug");
+        helper.assertTrue(com.sorcery.epicfightsorcery.testui.TestUi.isOn(player) == debugBefore, "/sorcery debug typed again did not switch it back");
         player.removeData(SorceryAttachments.DEBUG_MODE);
 
         server.getCommands().performPrefixedCommand(operator, "sorcery stats reset");
         helper.assertTrue(!data.isSorcerer() && data.getStyleStep() == StyleStep.LAG && data.getTechniqueStage() == TechniqueStage.NONE,
             "/sorcery stats reset did not bring back a new player");
+        helper.succeed();
+    }
+
+    /**
+     * An old name of a command answers with the new one ({@code command/OldNames}): the server's own
+     * dispatcher knows no such command, so this also proves that NeoForge's event comes for a line
+     * that fits none. Someone without operator rights gets Minecraft's usual answer.
+     */
+    @GameTest(template = "empty")
+    public static void anOldCommandNameAnswersWithTheNewOne(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-old-names-test");
+        MinecraftServer server = helper.getLevel().getServer();
+        List<String> heard = new ArrayList<>();
+        CommandSource listener = new CommandSource() {
+            @Override
+            public void sendSystemMessage(Component message) {
+                heard.add(message.getString());
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+        CommandSourceStack typing = player.createCommandSourceStack().withSource(listener);
+        server.getCommands().performPrefixedCommand(typing.withPermission(2), "/sorcery melee todo");
+        helper.assertTrue(heard.equals(List.of("The command has a new name: /sorcery style todo")), "/sorcery melee todo was answered with " + heard);
+        heard.clear();
+        server.getCommands().performPrefixedCommand(typing.withPermission(0), "/sorcery melee todo");
+        helper.assertTrue(heard.stream().noneMatch(line -> line.contains("style todo")), "a player without operator rights is told about the command");
         helper.succeed();
     }
 

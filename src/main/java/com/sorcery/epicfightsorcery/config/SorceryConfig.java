@@ -629,7 +629,7 @@ public final class SorceryConfig {
             .defineInRange("turnSeconds", 1.2, 0.3, 30.0));
         builder.pop();
 
-        builder.comment("Bare-hand fighting styles of a Sorcerer: /sorcery melee <divergent|itadori|todo|mahito>.",
+        builder.comment("Bare-hand fighting styles of a Sorcerer: /sorcery style <base|itadori|todo|mahito>.",
             "Each style has three multipliers; 1.0 changes nothing. The style 'divergent' is the baseline and has none.",
             "attackSpeed: how fast the bare hands swing (only clips that follow attack speed change).",
             "fistDamage: the whole damage of a bare-fist hit: the fist and Reinforcement's bonus.",

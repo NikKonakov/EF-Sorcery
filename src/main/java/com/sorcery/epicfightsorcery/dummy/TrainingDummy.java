@@ -39,7 +39,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * The training dummy: a target that stands still, never fights back and, in its first kind, never dies, so that one
  * combo move or Divergent Fist's second impact can be tested alone (asked for by the author on
  * 2026-12-21). It is a testing tool. Only an operator can make one, with
- * {@code /sorcery debug dummy}; nothing in the game spawns it.
+ * {@code /sorcery dummy}; nothing in the game spawns it.
  * <p>
  * The dummy is a vanilla husk and not a new kind of entity, for three reasons. Epic Fight
  * already animates a husk, so it flinches and is stunned like a real opponent. A husk does not
@@ -64,8 +64,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * <p>
  * <b>The dummy that can die</b> (asked for by the author on 2026-12-22, after his test 1: the
  * steps of the style ladder are earned by kills, and a dummy that never dies cannot show that).
- * {@code /sorcery debug dummy mortal} makes a husk with a husk's ordinary health that is not
- * healed, and {@code /sorcery debug dummy cursed} the same as a Cursed husk, the kind of mob the
+ * {@code /sorcery dummy mortal} makes a husk with a husk's ordinary health that is not
+ * healed, and {@code /sorcery dummy cursed} the same as a Cursed husk, the kind of mob the
  * step Mastery asks for. Such a dummy still stands still and never attacks. Three things make
  * it useful for the ladder:
  * <ul>
@@ -75,7 +75,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  *       every mob ({@code combat/CombatTracker});</li>
  *   <li>it drops nothing when it dies;</li>
  *   <li>a moment after its death a new one stands at the same place
- *       ({@link #RESPAWN_TICKS}), until it is removed with {@code /sorcery debug dummy remove}.
+ *       ({@link #RESPAWN_TICKS}), until it is removed with {@code /sorcery dummy remove}.
  *       The list of dummies that are due to come back is not saved: one that was dead when the
  *       world was closed stays away.</li>
  * </ul>
@@ -100,7 +100,7 @@ public final class TrainingDummy {
      */
     public static final int RESPAWN_TICKS = 30;
 
-    /** The three dummies of {@code /sorcery debug dummy}. */
+    /** The three dummies of {@code /sorcery dummy}. */
     public enum Kind {
         /** Never dies: for combos, stuns and damage numbers. */
         ENDLESS("Training dummy"),

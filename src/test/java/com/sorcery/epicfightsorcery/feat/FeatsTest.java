@@ -47,7 +47,7 @@ class FeatsTest {
     @Test
     void theFourFeatsOfTheOldTechniqueLadderStayInTheCode() {
         assertEquals(List.of(Feats.SPARK, Feats.CONTROL, Feats.MASTERY, Feats.MAXIMUM), Feats.OLD_TECHNIQUE);
-        // The command still finds them, so an old save's feats can be granted and taken back.
+        // The command still finds them, so an old save's feats can be granted.
         assertEquals(
             List.of(id("ce_guard"), id("ce_rush"), id("black_flash"), id("spark"), id("control"), id("mastery"), id("maximum")),
             Feats.everyId());

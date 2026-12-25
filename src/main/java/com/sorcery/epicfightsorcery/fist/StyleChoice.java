@@ -20,7 +20,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * class makes the change and takes the relics, both in the same moment: whoever is refused pays
  * nothing, and whoever pays has the new style.
  * <p>
- * {@code /sorcery melee} does not come here. It is the tester's switch: it sets the style at any
+ * {@code /sorcery style} does not come here. It is the tester's switch: it sets the style at any
  * time, takes nothing and does not count as the player's choice.
  */
 public final class StyleChoice {

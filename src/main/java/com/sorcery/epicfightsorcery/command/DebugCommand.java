@@ -26,10 +26,9 @@ final class DebugCommand {
 
     static LiteralArgumentBuilder<CommandSourceStack> build() {
         return Commands.literal("debug")
-            .then(targeted(Commands.literal("on"), DebugCommand::debugOn))
-            .then(targeted(Commands.literal("off"), DebugCommand::debugOff))
+            // No player argument: the panel and the log are on the screen of whoever tests.
+            .executes(context -> toggle(context, context.getSource().getPlayerOrException()))
             .then(targeted(Commands.literal("guard"), DebugCommand::debugGuard))
-            .then(DummyCommand.build())
             .then(targeted(Commands.literal("steps"), DebugCommand::debugSteps))
             .then(targeted(Commands.literal("voice"), DebugCommand::debugVoice))
             .then(targeted(Commands.literal("charged"), DebugCommand::debugCharged));
@@ -39,21 +38,17 @@ final class DebugCommand {
      * Debug mode: the test panel with the mod's values on the HUD ({@code testui/TestUi}). It
      * starts on in the development run and off in a built jar; the switch is kept per player.
      */
-    private static int debugOn(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        TestUi.setOn(target, true);
-        say(context, "Debug mode is on for " + name(target) + ": the test panel shows the mod's values and the fight log shows every hit. "
-            + "Progress counts in creative and on Peaceful too, with any mob, also one from a spawner or one that never attacked. "
-            + "Each step still asks for its own goal, and the fight log says why a kill did not count. "
-            + "The \"Arrange the interface\" key (F7 unless changed) frees the mouse for the buttons on both windows, "
-            + "and arranges them, the bars and the combat icon. "
-            + "/sorcery debug off hides the panel and the log and brings the limits of a real fight back.");
-        return 1;
-    }
-
-    private static int debugOff(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        TestUi.setOn(target, false);
-        say(context, "Debug mode is off for " + name(target) + ": no test panel and no fight log, and only a real fight counts for progress again (a mob that attacked you, not in creative). "
-            + "Your arrangement of the screen is kept for when debug mode is on again.");
+    private static int toggle(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        boolean on = !TestUi.isOn(target);
+        TestUi.setOn(target, on);
+        say(context, on
+            ? "Debug mode is on for " + name(target) + ": the test panel shows the mod's values and the fight log shows every hit. "
+                + "Progress counts in creative and on Peaceful too, with any mob, also one from a spawner or one that never attacked. "
+                + "Each step still asks for its own goal, and the fight log says why a kill did not count. "
+                + "The \"Arrange the interface\" key (F7 unless changed) frees the mouse for the buttons on both windows, "
+                + "and arranges them, the bars and the combat icon. Type it again to switch it off and bring the limits of a real fight back."
+            : "Debug mode is off for " + name(target) + ": no test panel and no fight log, and only a real fight counts for progress again (a mob that attacked you, not in creative). "
+                + "Your arrangement of the screen is kept for when debug mode is on again.");
         return 1;
     }
 

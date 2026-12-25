@@ -43,7 +43,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * The commands that set one value of a player: path, stage, style, energy, Focus and feats.
+ * The commands that set one value of a player: path, stage, style, energy, Focus and trials.
  * <p>
  * They only change the stored value. They do not play effects or run the rules that normally lead to
  * it, which is what makes them useful for testing one feature alone. There is no command for the
@@ -59,17 +59,18 @@ final class PlayerCommands {
                 PlayerCommands::setPath),
             // The word is "stage" (the author's command scheme); what it sets is the step on the style ladder.
             choice("stage", named(StyleStep::id, List.of(StyleStep.values())), PlayerCommands::setStage),
-            choice("melee", named(FightingStyle::id, List.of(FightingStyle.values())), PlayerCommands::setStyle),
-            Commands.literal("energy")
-                .then(targeted(Commands.argument("amount", FloatArgumentType.floatArg(0.0F)), PlayerCommands::setCursedEnergy))
-                // The word "focus" is tried before a number, so the two cannot be mixed up.
-                .then(Commands.literal("focus").then(targeted(
-                    Commands.argument("percent", FloatArgumentType.floatArg(0.0F, 100.0F)), PlayerCommands::setFocus))),
-            Commands.literal("feats")
-                .then(Commands.literal("grant").then(targeted(
-                    Commands.argument("feat", ResourceLocationArgument.id()).suggests(FEAT_SUGGESTIONS), PlayerCommands::grantFeat)))
-                .then(Commands.literal("revoke").then(targeted(
-                    Commands.argument("feat", ResourceLocationArgument.id()).suggests(FEAT_SUGGESTIONS), PlayerCommands::revokeFeat))));
+            choice("style", styles(), PlayerCommands::setStyle),
+            Commands.literal("energy").then(targeted(
+                Commands.argument("amount", FloatArgumentType.floatArg(0.0F)), PlayerCommands::setCursedEnergy)),
+            Commands.literal("focus").then(targeted(
+                Commands.argument("percent", FloatArgumentType.floatArg(0.0F, 100.0F)), PlayerCommands::setFocus)),
+            Commands.literal("trial").then(targeted(
+                Commands.argument("trial", ResourceLocationArgument.id()).suggests(TRIAL_SUGGESTIONS), PlayerCommands::passTrial)));
+    }
+
+    /** The styles by their names in saves, but the first one is called "base", as the author calls it. */
+    private static Map<String, FightingStyle> styles() {
+        return named(style -> style == FightingStyle.DIVERGENT ? "base" : style.id(), List.of(FightingStyle.values()));
     }
 
     private static <T> Map<String, T> named(Function<T, String> name, List<T> values) {
@@ -79,12 +80,12 @@ final class PlayerCommands {
     }
 
     /**
-     * Offers the feats of the feat registry while typing, by their short names: "ce_guard" for
-     * {@code epicfight_sorcery:ce_guard}. A feat another mod added keeps its full id.
+     * Offers the trials while typing (in the code a trial is a feat, {@link Feats}), by their short names: "ce_guard" for
+     * {@code epicfight_sorcery:ce_guard}. A trial another mod added keeps its full id.
      */
-    private static final SuggestionProvider<CommandSourceStack> FEAT_SUGGESTIONS = (context, builder) -> {
+    private static final SuggestionProvider<CommandSourceStack> TRIAL_SUGGESTIONS = (context, builder) -> {
         List<String> names = new ArrayList<>();
-        for (ResourceLocation id : Feats.everyId()) {
+        for (ResourceLocation id : Feats.ids()) {
             names.add(shortName(id));
         }
         return SharedSuggestionProvider.suggest(names, builder);
@@ -159,27 +160,18 @@ final class PlayerCommands {
         return 1;
     }
 
-    private static int grantFeat(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        ResourceLocation id = featId(ResourceLocationArgument.getId(context, "feat"));
+    private static int passTrial(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        ResourceLocation id = featId(ResourceLocationArgument.getId(context, "trial"));
         Optional<Feat> feat = Feats.byId(id);
         if (feat.isEmpty()) {
-            return fail(context, "Unknown feat " + shortName(id) + ". The feats are: " + joinIds(Feats.everyId()) + ".");
+            return fail(context, "Unknown trial \"" + shortName(id) + "\". Use " + joinIds(Feats.ids()) + ".");
         }
-        // The same grant a real feat uses, without its rules: recorded once, opens its step or
+        // The same grant a real trial uses, without its rules: recorded once, opens its step or
         // stage, sets the book's "!" and shows the toast.
         if (!FeatGrants.grant(target, feat.get())) {
-            return fail(context, name(target) + " already has the feat " + shortName(id) + ".");
+            return fail(context, name(target) + " has passed the trial " + shortName(id) + " already.");
         }
-        say(context, "Granted the feat " + shortName(id) + " to " + name(target) + ". It opens " + whatItOpens(feat.get()) + ".");
-        return 1;
-    }
-
-    private static int revokeFeat(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        ResourceLocation feat = featId(ResourceLocationArgument.getId(context, "feat"));
-        if (!SorceryPlayers.get(target).revokeFeat(feat)) {
-            return fail(context, name(target) + " does not have the feat " + shortName(feat) + ".");
-        }
-        say(context, "Took the feat " + shortName(feat) + " back from " + name(target) + ". What it opened stays open; use /sorcery stats reset to start over.");
+        say(context, name(target) + " has passed the trial " + shortName(id) + ". It opens " + whatItOpens(feat.get()) + ".");
         return 1;
     }
 

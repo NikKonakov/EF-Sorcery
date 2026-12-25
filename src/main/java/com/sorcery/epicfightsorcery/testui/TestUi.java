@@ -13,11 +13,11 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /**
  * Debug mode and the server side of the test UI (the author's request of 2026-12-21).
  * <p>
- * <b>Debug mode</b> is one switch per player: {@code /sorcery debug on} and
- * {@code /sorcery debug off}. It starts on in the development run and off in a built jar
- * ({@link TestUiRules#startsOn}), where the two commands are not registered and the test UI never
- * shows ({@link TestUiRules#shows}). While it is on, the server sends that player the rows of the test panel a few times a second, and the client
- * draws them ({@code client/testui}).
+ * <b>Debug mode</b> is one switch per player: {@code /sorcery debug}. It starts on in the
+ * development run and off in a built jar ({@link TestUiRules#startsOn}), where the command is not
+ * registered and the test UI never shows ({@link TestUiRules#shows}). While it is on, the server
+ * sends that player the rows of the test panel a few times a second, and the client draws them
+ * ({@code client/testui}).
  * <p>
  * Debug mode also lifts the limits of a real fight, so that a tester's progress counts in
  * creative and with every mob (the author, 2026-12-25). That is the one rule of the mod that

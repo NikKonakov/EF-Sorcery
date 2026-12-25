@@ -174,7 +174,7 @@ public final class StyleChoiceGameTests {
         ServerPlayer player = sorcererAt(helper, "sorcery-style-command-test", StyleStep.RHYTHM);
         giveRelics(player, 1);
         CommandSourceStack operator = player.createCommandSourceStack().withPermission(2).withSuppressedOutput();
-        helper.getLevel().getServer().getCommands().performPrefixedCommand(operator, "sorcery melee todo");
+        helper.getLevel().getServer().getCommands().performPrefixedCommand(operator, "sorcery style todo");
         has(helper, player, FightingStyle.BRACED, false, 1);
         // Back to Lag and up again: the choice is open and free once more.
         SorceryPlayers.get(player).setStyleChosen(true);

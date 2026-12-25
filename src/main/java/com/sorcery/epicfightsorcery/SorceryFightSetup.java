@@ -31,7 +31,7 @@ final class SorceryFightSetup {
         StyleLadder.register(NeoForge.EVENT_BUS);
         // The styles' landing clip is for a player on foot; a rider keeps Epic Fight's reaction.
         MountedLanding.register(NeoForge.EVENT_BUS);
-        // A testing tool, not a game feature: the training dummy of /sorcery debug dummy reports
+        // A testing tool, not a game feature: the training dummy of /sorcery dummy reports
         // the hits, second impacts and stuns it takes.
         TrainingDummy.register(NeoForge.EVENT_BUS);
     }

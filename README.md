@@ -97,7 +97,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── data/                        # player data: path, cursed energy, progress, meters
 ├── network/                     # the packets that send player data to clients
 ├── config/                      # every tunable number (server config) and the balance profiles
-├── command/                     # the /sorcery command: stage, melee, energy, feats, stats, path, config
+├── command/                     # the /sorcery command: path, style, stage, energy, focus, trial, stats, config; dummy and debug for testing
 ├── ce/                          # cursed energy and the Focus: gain, charge, hold, the charged hit
 ├── combat/                      # what counts as a real fight; stuns
 ├── feat/                        # feats: the registry and how one is earned

@@ -581,18 +581,6 @@ public final class SorceryData {
         return added;
     }
 
-    /**
-     * Takes a feat back. Returns true when the player had it. Only {@code /sorcery feats revoke}
-     * uses this, to undo a test grant or a mistyped id.
-     */
-    public boolean revokeFeat(ResourceLocation feat) {
-        boolean removed = feats.remove(feat);
-        if (removed) {
-            progressDirty = true;
-        }
-        return removed;
-    }
-
     /** Ticks of real combat spent while the technique was at {@code stage}. 20 ticks are one second. */
     public int getCombatTicks(TechniqueStage stage) {
         return combatTicks.getOrDefault(stage, 0);

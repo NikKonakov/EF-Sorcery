@@ -49,8 +49,8 @@ final class DummyCommand {
         say(context, "A training dummy stands in front of " + name(target) + ". It never moves, attacks or dies. "
             + "The fight log on your screen shows every hit on it, and how long each stun lasted (stuns that overlap are "
             + "counted as one, so punch once and wait to measure one). With debug mode on, hits on it count for the steps of the style ladder; "
-            + "without it they do not, because it never attacks. For kills use /sorcery debug dummy mortal, or set a step "
-            + "with /sorcery stage echo. Remove it with /sorcery debug dummy remove.");
+            + "without it they do not, because it never attacks. For kills use /sorcery dummy mortal, or set a step "
+            + "with /sorcery stage echo. Remove it with /sorcery dummy remove.");
         return 1;
     }
 
@@ -71,7 +71,7 @@ final class DummyCommand {
             + "for the steps of the style ladder"
             + (kind == TrainingDummy.Kind.CURSED ? ", also the clean kill of a Cursed mob that Mastery asks for" : "")
             + "; in creative mode only while debug mode is on. " + oneDecimal(inSeconds(TrainingDummy.RESPAWN_TICKS)) + " seconds after it dies a new one stands at the same place. "
-            + "Remove it with /sorcery debug dummy remove.");
+            + "Remove it with /sorcery dummy remove.");
         return 1;
     }
 

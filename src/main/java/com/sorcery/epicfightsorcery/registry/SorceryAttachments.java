@@ -242,7 +242,7 @@ public final class SorceryAttachments {
 
     /**
      * {@code epicfight_sorcery:debug_mode}: on the server, whether debug mode is on for this
-     * player ({@code /sorcery debug on} and {@code off}). Use
+     * player ({@code /sorcery debug}). Use
      * {@link com.sorcery.epicfightsorcery.testui.TestUi} to read and set it: a player who never
      * switched it has no value here, and the starting value depends on how the game was started.
      * Saved with the player and kept after death, so a choice is made once.

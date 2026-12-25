@@ -6,7 +6,7 @@ import static com.sorcery.epicfightsorcery.text.NumberText.twoDecimals;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 
 /**
- * The sentences {@code /sorcery melee} and {@code /sorcery stats} print about a fighting
+ * The sentences {@code /sorcery style} and {@code /sorcery stats} print about a fighting
  * style, and the sentence the fight log's file gets for a combo's last hit. Plain Java, so a unit test reads them without a
  * running game. They are for the tester: what to look for in the combo, and the numbers as the
  * game uses them right now.

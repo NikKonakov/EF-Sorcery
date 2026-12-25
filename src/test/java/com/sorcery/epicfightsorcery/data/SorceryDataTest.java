@@ -811,18 +811,6 @@ class SorceryDataTest {
     }
 
     @Test
-    void aFeatCanBeTakenBack() {
-        SorceryData data = new SorceryData();
-        data.grantFeat(FEAT);
-        data.clearSyncFlags();
-
-        assertTrue(data.revokeFeat(FEAT));
-        assertFalse(data.hasFeat(FEAT));
-        assertTrue(data.needsProgressSync());
-        assertFalse(data.revokeFeat(FEAT), "there is nothing to take back the second time");
-    }
-
-    @Test
     void aMissingValueIsRefusedAtOnce() {
         // A null stored here would only fail later, when the player is saved, and the whole
         // attachment would be lost. Failing at the call shows the real culprit.
