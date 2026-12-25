@@ -14,6 +14,7 @@ import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -56,7 +57,7 @@ public final class HeavyImpact {
     static void holdTheDead(SpecialCast cast) {
         for (Struck struck : cast.struck) {
             LivingEntity target = struck.target();
-            HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
+            LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
             if (patch != null && target.isDeadOrDying() && diesLikeAHuman(patch)
                     && !SpecialMoves.isPlaying(patch, SorcerySpecials.DIES_THROWN.registryName().toString())) {
                 patch.playAnimationSynchronized(SorcerySpecials.DIES_THROWN, 0.0F);
@@ -66,7 +67,7 @@ public final class HeavyImpact {
         }
     }
 
-    private static boolean diesLikeAHuman(HurtableEntityPatch<?> patch) {
+    private static boolean diesLikeAHuman(LivingEntityPatch<?> patch) {
         AssetAccessor<? extends StaticAnimation> own = patch.getAnimator().getLivingAnimation(LivingMotions.DEATH, Animations.EMPTY_ANIMATION);
         return own != null && Animations.BIPED_DEATH.registryName().equals(own.registryName());
     }
