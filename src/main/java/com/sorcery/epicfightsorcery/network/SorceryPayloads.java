@@ -39,7 +39,7 @@ public final class SorceryPayloads {
      * when a packet is added or its layout changes, and when an enum that a packet sends gains,
      * loses or reorders a value (enums travel as their place in the list).
      */
-    private static final String PROTOCOL_VERSION = "18";
+    private static final String PROTOCOL_VERSION = "19";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {

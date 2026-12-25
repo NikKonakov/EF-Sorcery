@@ -4,6 +4,8 @@ import com.sorcery.epicfightsorcery.client.book.SorceryBookScreen;
 import com.sorcery.epicfightsorcery.client.dig.BattleDig;
 import com.sorcery.epicfightsorcery.client.hud.EnergyStatus;
 import com.sorcery.epicfightsorcery.client.ui.ButtonGrid;
+import com.sorcery.epicfightsorcery.client.ui.HudPositions;
+import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
@@ -55,6 +57,8 @@ final class TestTools {
                 button("Voices", "Every Cursed mob you kill says a line", TestTools::noVoices,
                     () -> TestSwitch.VOICES.isOnIn(TestPanelHud.received()), () -> press(TestSwitch.VOICES)),
                 serverSwitch("Charged", "The Powerhouse's blows on the ground are charged, for free", TestSwitch.CHARGED),
+                button("Enemy", "A window says whether the enemy you fight is stunned", TestTools::noCommands,
+                    () -> TestSwitch.ENEMY_STATUS.isOnIn(TestPanelHud.received()), TestTools::enemyStatus),
                 button("Dig blocks", "The left button breaks blocks in battle mode", TestTools::noCommands, BattleDig::isOn, BattleDig::flip)))
             .row("Book", List.of(
                 button("Lightning", "Opens the book: one black lightning after the other", SorceryBookScreen::whyNoCracks, () -> false,
@@ -80,6 +84,12 @@ final class TestTools {
 
     private static void press(TestSwitch which) {
         PacketDistributor.sendToServer(new TestSwitchPayload(which));
+    }
+
+    private static void enemyStatus() {
+        // Closed with its own X earlier: a button that lights up and shows nothing would look broken.
+        HudPositions.setHidden(HudSpots.ENEMY, false);
+        press(TestSwitch.ENEMY_STATUS);
     }
 
     /** Why the buttons do nothing in this world, or null when they work: the same right as for the commands. */

@@ -98,6 +98,7 @@ public final class TestUi {
             }
             return;
         }
+        EnemyWatch.tick(player);
         if (TestUiRules.sendsNow(player.tickCount, clientHasIt)) {
             PacketDistributor.sendToPlayer(player, new TestPanelPayload(TestPanelSources.snapshot(player)));
             if (!clientHasIt) {

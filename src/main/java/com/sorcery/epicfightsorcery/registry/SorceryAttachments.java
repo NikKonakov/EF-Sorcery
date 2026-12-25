@@ -23,6 +23,7 @@ import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.LeapChoice;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import com.sorcery.epicfightsorcery.testui.EnemyWatch;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import java.util.Optional;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -270,6 +271,21 @@ public final class SorceryAttachments {
             .serialize(Codec.BOOL)
             .copyOnDeath()
             .build());
+
+    /**
+     * {@code epicfight_sorcery:enemy_status}: on the server, whether this player switched the window
+     * "Enemy status" on ({@code testui/TestSwitch}). Saved and kept after death like debug mode, so that it
+     * does not go off in the middle of a test.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> ENEMY_STATUS =
+        REGISTRY.register("enemy_status", () -> AttachmentType.builder(() -> Boolean.FALSE)
+            .serialize(Codec.BOOL)
+            .copyOnDeath()
+            .build());
+
+    /** {@code epicfight_sorcery:enemy_watch}: on the server, the enemy that window is about and how long his last stun was. Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<EnemyWatch>> ENEMY_WATCH =
+        REGISTRY.register("enemy_watch", () -> AttachmentType.builder(() -> new EnemyWatch()).build());
 
     /**
      * {@code epicfight_sorcery:test_panel_sent}: on the server, whether the rows of the test

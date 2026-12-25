@@ -30,7 +30,6 @@ import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.animation.AnimationBeginEvent;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
-import yesman.epicfight.registry.entries.EpicFightMobEffects;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -263,7 +262,7 @@ public final class HoldStun {
     public static void afterLastHit(ServerPlayer player, LivingEntity target) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         if (patch != null && target.isAlive() && !(target instanceof Player)) {
-            rulesOf(target).lastHit(now(target), player.getUUID(), stunLeft(patch), limits());
+            rulesOf(target).lastHit(now(target), player.getUUID(), stunLeft(target), limits());
         }
     }
 
@@ -274,7 +273,7 @@ public final class HoldStun {
     public static void seriesOver(LivingEntity target) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         if (patch != null && target.isAlive() && !(target instanceof Player)) {
-            rulesOf(target).seriesOver(now(target), stunLeft(patch), limits());
+            rulesOf(target).seriesOver(now(target), stunLeft(target), limits());
         }
     }
 
@@ -290,9 +289,11 @@ public final class HoldStun {
         return !target.hasData(SorceryAttachments.HOLD_RULES) || rulesOf(target).mayBeThrown(now(target), limits());
     }
 
-    /** Ticks the stun or the fall he is in still lasts, 0 when he is in none. */
-    private static int stunLeft(LivingEntityPatch<?> patch) {
-        boolean stunned = patch.isStunned() || Stuns.isKnockedDown(patch.getOriginal());
+    /** Ticks the stun or the fall he is in still lasts, 0 when he is in none or Epic Fight has no flinch for him. */
+    public static int stunLeft(LivingEntity target) {
+        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+        boolean stunned = patch != null && patch.getHitAnimation(StunType.SHORT) != null
+            && (patch.isStunned() || Stuns.isKnockedDown(target));
         return stunned ? ticksOfClip(patch.getServerAnimator().animationPlayer) : 0;
     }
 
@@ -350,12 +351,8 @@ public final class HoldStun {
      */
     @Nullable
     private static LivingEntityPatch<?> holdable(LivingEntity enemy) {
-        if (enemy instanceof Player || !enemy.isAlive() || enemy.hasEffect(EpicFightMobEffects.STUN_IMMUNITY)) {
-            return null;
-        }
-        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(enemy, LivingEntityPatch.class);
-        return patch == null || patch.getStunShield() > 0.0F || patch.getHitAnimation(StunType.SHORT) == null
-            || Stuns.isKnockedDown(enemy) ? null : patch;
+        return enemy instanceof Player || !enemy.isAlive() || !Stuns.canBeStunned(enemy) || Stuns.isKnockedDown(enemy)
+            ? null : EpicFightCapabilities.getEntityPatch(enemy, LivingEntityPatch.class);
     }
 
     private static HoldRules rulesOf(LivingEntity enemy) {

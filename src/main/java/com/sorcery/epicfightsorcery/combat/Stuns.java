@@ -178,6 +178,13 @@ public final class Stuns {
         return true;
     }
 
+    /** False for whoever is immune to stuns, has a shield against them, or has no flinch at Epic Fight (golem, ravager, wither, dragon). */
+    public static boolean canBeStunned(LivingEntity target) {
+        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+        return patch != null && !target.hasEffect(EpicFightMobEffects.STUN_IMMUNITY) && patch.getStunShield() <= 0.0F
+            && patch.getHitAnimation(StunType.SHORT) != null;
+    }
+
     /**
      * True while the target lies knocked down: Epic Fight plays its knockdown clip, the target
      * is on the ground and can do nothing until it has got up. A stun given now would replace

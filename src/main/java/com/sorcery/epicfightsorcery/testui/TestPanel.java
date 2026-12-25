@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.testui;
 
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 
 /**
  * What the test panel shows, as plain data with no Minecraft in it: groups of "name: value"
@@ -64,10 +65,15 @@ public final class TestPanel {
      * @param on       false = debug mode is off for this player and the client draws no panel
      * @param sections the groups, in the order they are drawn
      * @param switches which switches for testing are on, one bit for each {@link TestSwitch}
+     * @param enemy    what the window "Enemy status" shows, or null while it is switched off
      */
-    public record Snapshot(boolean on, List<Section> sections, int switches) {
+    public record Snapshot(boolean on, List<Section> sections, int switches, @Nullable EnemyState enemy) {
         /** Debug mode off: nothing to draw. Also what a client has before the first packet. */
         public static final Snapshot OFF = new Snapshot(false, List.of(), 0);
+
+        public Snapshot(boolean on, List<Section> sections, int switches) {
+            this(on, sections, switches, null);
+        }
 
         public Snapshot {
             sections = sections == null ? List.of()
@@ -95,7 +101,7 @@ public final class TestPanel {
             if (rows.isEmpty()) {
                 rows.add(new Row("Short view", "no fight values yet"));
             }
-            return new Snapshot(true, List.of(new Section(SHORT_TITLE, rows)), switches);
+            return new Snapshot(true, List.of(new Section(SHORT_TITLE, rows)), switches, enemy);
         }
 
         /** How many rows all groups have together. */
@@ -123,6 +129,7 @@ public final class TestPanel {
         private int groupsCut;
         private int rowsCut;
         private int switches;
+        private EnemyState enemy;
 
         /** Starts a new group. */
         public Builder section(String newTitle) {
@@ -176,6 +183,12 @@ public final class TestPanel {
             return this;
         }
 
+        /** What the window "Enemy status" shows, see {@link Snapshot#enemy}. */
+        Builder enemy(@Nullable EnemyState seen) {
+            enemy = seen;
+            return this;
+        }
+
         public Snapshot build() {
             close();
             List<Section> all = new ArrayList<>(sections);
@@ -189,7 +202,7 @@ public final class TestPanel {
             if (!own.isEmpty()) {
                 all.add(new Section(NOTES_TITLE, own));
             }
-            return new Snapshot(true, all, switches);
+            return new Snapshot(true, all, switches, enemy);
         }
 
         private void close() {

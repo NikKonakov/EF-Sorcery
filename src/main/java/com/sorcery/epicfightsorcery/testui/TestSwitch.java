@@ -27,7 +27,10 @@ public enum TestSwitch {
     /** Every Cursed mob the player kills says a line. */
     VOICES(LastWords::isAlways, LastWords::toggleAlways),
     /** Todo's blows on the floor count as charged, at no price. */
-    CHARGED(SpecialCharge::isCharged, SpecialCharge::toggleForTest);
+    CHARGED(SpecialCharge::isCharged, SpecialCharge::toggleForTest),
+    /** The window "Enemy status" says what the enemy the player fights does right now, and whether he is stunned ({@link EnemyWatch}). */
+    ENEMY_STATUS(player -> player.getData(SorceryAttachments.ENEMY_STATUS),
+        player -> player.setData(SorceryAttachments.ENEMY_STATUS, !player.getData(SorceryAttachments.ENEMY_STATUS)));
 
     private final Predicate<ServerPlayer> state;
     private final Consumer<ServerPlayer> toggle;

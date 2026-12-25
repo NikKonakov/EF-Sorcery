@@ -12,12 +12,12 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * Client-only entry point for the test UI: it declares the test panel, the fight log and the
- * test tools as windows of the interface, which are there only in debug mode. {@code dist = Dist.CLIENT} makes
+ * Client-only entry point for the test UI: it declares the test panel, the fight log, the
+ * enemy status and the test tools as windows of the interface, which are there only in debug mode. {@code dist = Dist.CLIENT} makes
  * NeoForge load this class only on a game client, so a dedicated server never sees the drawing
  * code.
  * <p>
- * Both step aside for the F3 screen, which writes down both sides, until the player moved them
+ * The panel and the log step aside for the F3 screen, which writes down both sides, until the player moved them
  * somewhere else: then they stay, so both can be read together.
  */
 @Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
@@ -48,6 +48,16 @@ public final class TestUiClient {
                 .place(UiPlace.topLeft(4, 40))
                 .stepsAsideForF3()
                 .draw(FightLogHud::draw)
+                .register();
+        // In the middle under the crosshair, where the eyes are in a fight. The server says when it is switched on.
+        UiBuilder.element(HudSpots.ENEMY)
+                .name("ui.epicfight_sorcery.enemy")
+                .about("ui.epicfight_sorcery.enemy.about")
+                .testPart(EnemyStatusHud::isOn)
+                .window()
+                .size(EnemyStatusHud.WIDTH, EnemyStatusHud.HEIGHT)
+                .place(UiPlace.middle(0.68F))
+                .draw(EnemyStatusHud::draw)
                 .register();
         // On F7 only: in play the mouse is not free for its buttons, and it would cover the fight.
         UiBuilder.element(HudSpots.TOOLS)

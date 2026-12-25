@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.testui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.netty.buffer.Unpooled;
@@ -32,6 +33,17 @@ class TestPanelPayloadTest {
         // Which rows belong to the short view arrives too, so the client can build that view.
         assertEquals(snapshot.shortView(), received.shortView());
         assertEquals(1, received.shortView().rowCount());
+    }
+
+    @Test
+    void theEnemyOfTheWindowArrivesUnchanged() {
+        EnemyState enemy = new EnemyState("Husk", EnemyState.Kind.KNOCKED_DOWN, 17, EnemyState.Kind.STUNNED, 8, 12.5F, 20.0F, true);
+        TestPanel.Snapshot received = throughTheWire(
+            new TestPanelPayload(new TestPanel.Builder().section("Focus").row("Focus", "85%").enemy(enemy).build())).snapshot();
+        assertEquals(enemy, received.enemy());
+        // The panel's short view leaves out rows, not the other window.
+        assertEquals(enemy, received.shortView().enemy());
+        assertNull(throughTheWire(new TestPanelPayload(new TestPanel.Builder().build())).snapshot().enemy());
     }
 
     @Test
