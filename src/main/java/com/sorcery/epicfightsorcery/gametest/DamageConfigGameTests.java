@@ -132,10 +132,11 @@ public final class DamageConfigGameTests {
             // First as the config is: the start values deal what the formula says, with no factor of Epic Fight's on top.
             strikeAll(helper, patch, new Book("as it was, ", profileBefore, numbers, new HashSet<>()), wrong);
 
-            double next = 0.4;
+            // All below 1, the most some of them may be, however many there are.
+            double next = 0.3;
             for (ModConfigSpec.DoubleValue value : numbers.values()) {
                 value.set(next);
-                next += 0.007;
+                next += 0.69 / numbers.size();
             }
             for (BalanceProfile profile : BalanceProfile.values()) {
                 SorceryConfig.useProfile(profile);
