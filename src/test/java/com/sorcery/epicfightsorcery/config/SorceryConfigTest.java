@@ -166,6 +166,9 @@ class SorceryConfigTest {
         for (SpecialHit hit : SpecialHit.values()) {
             keys.put("special." + hit.key() + ".damageInPunches", hit.defaultDamage());
             keys.put("special." + hit.key() + ".pushBlocks", hit.defaultPush());
+            if (hit.defaultLift() > 0.0) {
+                keys.put("special." + hit.key() + ".liftBlocks", hit.defaultLift());
+            }
             keys.put("special." + hit.key() + ".blockDamage", hit.defaultBlockDamage());
             keys.put("special." + hit.key() + ".breaksBlock", hit.breaksBlockByDefault());
         }

@@ -223,6 +223,8 @@ public final class SorceryConfig {
     /** Damage, push and what it does to a block, for every blow. Read them through {@link #specialDamage} and the methods beside it. */
     private static final Map<SpecialHit, ModConfigSpec.DoubleValue> SPECIAL_DAMAGE = new EnumMap<>(SpecialHit.class);
     private static final Map<SpecialHit, ModConfigSpec.DoubleValue> SPECIAL_PUSH = new EnumMap<>(SpecialHit.class);
+    /** Only for a blow that throws its target up. */
+    private static final Map<SpecialHit, ModConfigSpec.DoubleValue> SPECIAL_LIFT = new EnumMap<>(SpecialHit.class);
     private static final Map<SpecialHit, ModConfigSpec.DoubleValue> SPECIAL_BLOCK_DAMAGE = new EnumMap<>(SpecialHit.class);
     private static final Map<SpecialHit, ModConfigSpec.BooleanValue> SPECIAL_BREAKS_BLOCK = new EnumMap<>(SpecialHit.class);
     /** How long the phases of every special last. Read them through {@link #specialLengths} and {@link #specialAttackBlocks}. */
@@ -743,6 +745,11 @@ public final class SorceryConfig {
                 .defineInRange("damageInPunches", hit.defaultDamage(), 0.0, 100.0)));
             SPECIAL_PUSH.put(hit, track(builder.comment("Blocks this blow pushes its target. 0 = no push.")
                 .defineInRange("pushBlocks", hit.defaultPush(), 0.0, 20.0)));
+            if (hit.defaultLift() > 0.0) {
+                SPECIAL_LIFT.put(hit, track(builder.comment("Blocks this blow throws its target up, a heavier one than a zombie less high. 0 = not at all.",
+                    "While it flies, the push carries it back three to four times as far as over the floor. A fall of more than 3 blocks hurts.")
+                    .defineInRange("liftBlocks", hit.defaultLift(), 0.0, 10.0)));
+            }
             SPECIAL_BLOCK_DAMAGE.put(hit, track(builder.comment("What a block of this blow costs the blocker, as a multiplier. 1.0 = like a punch.")
                 .defineInRange("blockDamage", hit.defaultBlockDamage(), 0.0, 20.0)));
             SPECIAL_BREAKS_BLOCK.put(hit, track(builder.comment("true = this blow goes through a raised guard as if it were not there, a parry included.")
@@ -1111,6 +1118,12 @@ public final class SorceryConfig {
     /** The blocks a special move's blow pushes a zombie-weight target. */
     public static float specialPush(SpecialHit hit) {
         return SPECIAL_PUSH.get(hit).get().floatValue();
+    }
+
+    /** The blocks a special move's blow throws a zombie-weight target up; 0 for most of them. */
+    public static float specialLift(SpecialHit hit) {
+        ModConfigSpec.DoubleValue lift = SPECIAL_LIFT.get(hit);
+        return lift == null ? 0.0F : lift.get().floatValue();
     }
 
     /** What a block of this blow costs the blocker, as a multiplier of what a punch costs him. */

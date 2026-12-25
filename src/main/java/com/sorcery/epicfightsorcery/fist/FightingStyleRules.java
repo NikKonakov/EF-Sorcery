@@ -189,6 +189,39 @@ public final class FightingStyleRules {
         return Math.min(strength, MAX_PUSH_STRENGTH);
     }
 
+    /** Nobody is thrown up faster than this, in blocks per tick: about 60 blocks high. */
+    private static final double MAX_LIFT_SPEED = 4.0;
+    /** Whoever flies keeps this share of the speed up or down in every tick, a vanilla number. */
+    private static final double AIR_KEEP = 0.98;
+
+    /**
+     * The speed upward, in blocks per tick, with which somebody rises {@code blocks} blocks. Every tick he moves, then
+     * gravity and the air slow him down, as vanilla does it.
+     *
+     * @param gravity blocks per tick he loses in each tick, 0.08 for most. Whoever has none is not thrown up at all: he
+     *                would not come down again
+     */
+    public static double liftSpeed(float blocks, double gravity) {
+        if (!(blocks > 0.0F) || !(gravity > 0.0)) {
+            return 0.0;
+        }
+        double tooLow = 0.0;
+        double enough = MAX_LIFT_SPEED;
+        for (int halving = 0; halving < 20; halving++) {
+            double middle = (tooLow + enough) / 2.0;
+            double rises = 0.0;
+            for (double speed = middle; speed > 0.0 && rises < blocks; speed = (speed - gravity) * AIR_KEEP) {
+                rises += speed;
+            }
+            if (rises < blocks) {
+                tooLow = middle;
+            } else {
+                enough = middle;
+            }
+        }
+        return enough;
+    }
+
     // =====================================================================
     // One speed rule for the clips of every style
     // =====================================================================

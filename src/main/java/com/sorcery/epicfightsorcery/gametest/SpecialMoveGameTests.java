@@ -49,6 +49,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.DoubleConsumer;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -482,10 +483,10 @@ public final class SpecialMoveGameTests {
     }
 
     /** Where a stand-in begins a long way, so that all of it lies in the chunk that is kept loaded. */
-    private static final Vec3 RUNWAY = FIELD.add(0.0, 0.0, -7.0);
+    static final Vec3 RUNWAY = FIELD.add(0.0, 0.0, -7.0);
 
     /** Stone under the runway up to this many blocks ahead, and a wall there if wanted; air takes both away again. */
-    private static void runway(GameTestHelper helper, Block floor, int blocks, @Nullable Integer wallAt) {
+    static void runway(GameTestHelper helper, Block floor, int blocks, @Nullable Integer wallAt) {
         BlockPos start = BlockPos.containing(RUNWAY).below();
         for (int side = -2; side <= 2; side++) {
             for (int ahead = -2; ahead <= blocks; ahead++) {
@@ -568,17 +569,41 @@ public final class SpecialMoveGameTests {
     /** The same for any move. The places are counted along the runway; with a yaw of 180 he has his back to it. */
     private static Way follow(ServerPlayerPatch patch, SpecialMove move, AnimationAccessor<SpecialAnimation> accessor, float yaw) {
         SpecialAnimation clip = accessor.get();
-        // A dedicated server leaves out the track that lifts him in the dropkick. Here it is read from the clip's file.
+        // Only a clip that lifts him has a track for it.
         boolean lifted = clip.getProperty(ActionAnimationProperty.MOVE_VERTICAL).orElse(false);
-        if (lifted) {
-            clip.addProperty(ActionAnimationProperty.COORD, wayInTheFile(accessor));
-        }
+        return lifted ? withItsWay(accessor, () -> walk(patch, move, clip, yaw)) : walk(patch, move, clip, yaw);
+    }
+
+    /** Does something while the clip has its way, which a dedicated server leaves out: here it is read from the clip's file. */
+    static <T> T withItsWay(AnimationAccessor<SpecialAnimation> clip, Supplier<T> what) {
+        clip.get().addProperty(ActionAnimationProperty.COORD, wayInTheFile(clip));
         try {
-            return walk(patch, move, clip, yaw);
+            return what.get();
         } finally {
-            if (lifted) {
-                clip.removeProperty(ActionAnimationProperty.COORD);
+            clip.get().removeProperty(ActionAnimationProperty.COORD);
+        }
+    }
+
+    /** Moves a stand-in along the way of the special he plays, as the player's own client does. One object for one way. */
+    static final class Traveller {
+        private double falls = -0.05;
+
+        /** Call it once after each tick of the patch. */
+        void go(ServerPlayerPatch patch, SpecialAnimation clip) {
+            ServerPlayer player = patch.getOriginal();
+            AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+            DynamicAnimation now = playing.getAnimation().get();
+            TransformSheet way = new TransformSheet();
+            clip.getProperty(ActionAnimationProperty.COORD_SET_TICK).orElseThrow().set(now, patch, way);
+            Vec3f step = clip.getProperty(ActionAnimationProperty.COORD_GET).orElseThrow()
+                .get(now, patch, way, playing.getPrevElapsedTime(), playing.getElapsedTime());
+            // The drawing lifts him, and the game's gravity brings him down. While he is lifted Epic Fight gives back
+            // what gravity takes in this tick (ActionAnimation.getCoordVector).
+            if (step.y > 0.0F) {
+                falls = Math.min(0.0, falls + 0.08);
             }
+            player.move(MoverType.SELF, new Vec3(step.x, Math.max(0.0, step.y) + falls, step.z));
+            falls = player.onGround() ? 0.0 : (falls - 0.08) * 0.98;
         }
     }
 
@@ -595,7 +620,7 @@ public final class SpecialMoveGameTests {
         List<Double> places = new ArrayList<>();
         int takesOff = -1;
         int closes = -1;
-        double falls = -0.05;
+        Traveller traveller = new Traveller();
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE; tick++) {
             patch.preTick();
             DynamicAnimation now = playing.getAnimation().get();
@@ -606,17 +631,7 @@ public final class SpecialMoveGameTests {
                 if (!now.isLinkAnimation() && closes < 0 && playing.getElapsedTime() >= clip.clock(patch).drawn().closes()) {
                     closes = places.size();
                 }
-                TransformSheet way = new TransformSheet();
-                clip.getProperty(ActionAnimationProperty.COORD_SET_TICK).orElseThrow().set(now, patch, way);
-                Vec3f step = clip.getProperty(ActionAnimationProperty.COORD_GET).orElseThrow()
-                    .get(now, patch, way, playing.getPrevElapsedTime(), playing.getElapsedTime());
-                // The drawing lifts him, and the game's gravity brings him down. While he is lifted Epic Fight gives back
-                // what gravity takes in this tick (ActionAnimation.getCoordVector).
-                if (step.y > 0.0F) {
-                    falls = Math.min(0.0, falls + 0.08);
-                }
-                player.move(MoverType.SELF, new Vec3(step.x, Math.max(0.0, step.y) + falls, step.z));
-                falls = player.onGround() ? 0.0 : (falls - 0.08) * 0.98;
+                traveller.go(patch, clip);
                 places.add(player.getZ() - RUNWAY.z);
             }
             // On a server the kick after the slide reaches the player a little later than the touch. Until then he must not

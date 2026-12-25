@@ -146,6 +146,25 @@ class FightingStyleRulesTest {
         assertEquals(FightingStyleRules.MAX_PUSH_STRENGTH, FightingStyleRules.pushStrength(10.0F, 1.0F), TINY);
     }
 
+    @Test
+    void theLiftIsTheSpeedThatRisesSoHigh() {
+        // A player's jump: 0.42 blocks per tick, a block and a quarter high.
+        assertEquals(0.42, FightingStyleRules.liftSpeed(1.2522F, 0.08), 0.001);
+        assertEquals(1.5, rises(FightingStyleRules.liftSpeed(1.5F, 0.08)), 0.001);
+        assertEquals(0.0, FightingStyleRules.liftSpeed(0.0F, 0.08), 0.0);
+        assertEquals(0.0, FightingStyleRules.liftSpeed(Float.NaN, 0.08), 0.0);
+        // Who has no gravity would fly on for ever.
+        assertEquals(0.0, FightingStyleRules.liftSpeed(1.5F, 0.0), 0.0);
+    }
+
+    private static double rises(double speed) {
+        double height = 0.0;
+        for (; speed > 0.0; speed = (speed - 0.08) * 0.98) {
+            height += speed;
+        }
+        return height;
+    }
+
     // ---- The speed rule ----
 
     @Test

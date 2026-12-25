@@ -258,8 +258,8 @@ double share = damage / (punchesPerSecond * seconds);
         // Whether a leap of the chase lays somebody down depends on its number, not on the blow.
         assertTrue(SpecialHit.CHASE_FORWARD.staggers() && !SpecialHit.CHASE_FORWARD.knocksDown());
         assertFalse(SpecialHit.FINAL_BLOW.staggers());
-        assertTrue(SpecialHit.CHASE_UP.lift() > 0.0F);
-        assertEquals(0.0F, SpecialHit.CHASE_FORWARD.lift(), CLOSE);
+        assertTrue(SpecialHit.CHASE_UP.defaultLift() > 0.0);
+        assertEquals(0.0, SpecialHit.CHASE_FORWARD.defaultLift(), 0.0);
     }
 
     /** The author's rule of Dec 24: whoever fails stands open longer than whoever hits. */

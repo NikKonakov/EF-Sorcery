@@ -118,9 +118,13 @@ public enum SpecialHit {
         return stunSeconds == STAGGER_SECONDS;
     }
 
-    /** Blocks per tick upward the target gets on top of the push: about a third of a block for a zombie. */
-    public float lift() {
-        return this == CHASE_UP ? 0.25F : 0.0F;
+    /**
+     * {@code special.<key>.liftBlocks}: how high the target flies on top of the push; 0 = this blow throws nobody up.
+     * A little higher than a player jumps. In the air the push carries three to four times as far as over the floor,
+     * so 0.3 blocks of it become about one block back.
+     */
+    public double defaultLift() {
+        return this == CHASE_UP ? 1.5 : 0.0;
     }
 
     /** The push goes to the left of the player, and not away from him. */

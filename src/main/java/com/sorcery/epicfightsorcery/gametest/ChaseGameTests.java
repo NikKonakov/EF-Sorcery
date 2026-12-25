@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
@@ -40,6 +41,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -262,7 +264,7 @@ public final class ChaseGameTests {
             pushes.add(zombie.getDeltaMovement().toString());
             seen.add(leap.id() + (zombie.getHealth() < before ? "" : " missed")
                 + (plays(hurt, SorcerySpecials.STAGGERED) ? " staggers" : plays(hurt, SorcerySpecials.THROWN) ? " throws" : " does nothing")
-                + (zombie.getDeltaMovement().z > 0.05 ? "" : " without a push") + (zombie.getDeltaMovement().y > 0.1 ? " upward" : ""));
+                + (zombie.getDeltaMovement().z > 0.05 ? "" : " without a push") + (zombie.getDeltaMovement().y > 0.4 ? " upward" : ""));
         }
         ChaseState chase = patch.getOriginal().getData(SorceryAttachments.CHASE);
         boolean over = chase.isOver() && chase.next() == null;
@@ -273,6 +275,103 @@ public final class ChaseGameTests {
         helper.assertTrue(seen.equals(expected), "landed " + landed + ", seen: " + seen + ", pushes " + pushes + ", weight " + hurt.getWeight());
         helper.assertTrue(over, "the chase goes on after its last leap");
         helper.succeed();
+    }
+
+    /** What became of an enemy whom Leap Up hit: how high and how far back he flew, and what else went on. */
+    private record Thrown(double up, double back, boolean freeInTheAir, boolean onTheFloor, float hurtByTheFall, boolean leapDownLanded) {}
+
+    /**
+     * Leap Up throws a husk up, higher than a player jumps, and about a block back. He is stunned until he is down, the
+     * fall does not hurt him, and Leap Down meets him, pressed at once or as late as it can be. Whoever cannot be pushed
+     * stays where he is, and so does, on his height, whoever has no gravity: he would not come down again.
+     */
+    @GameTest(template = "empty")
+    public static void leapUpThrowsHimUpAndLeapDownMeetsHim(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 12, null);
+        for (boolean late : new boolean[] {false, true}) {
+            Thrown husk = leapUpAt(helper, EntityType.HUSK, false, late);
+            if (husk.up() < 1.2 || husk.up() > 1.6 || husk.back() < 0.5 || husk.back() > 1.8 || husk.freeInTheAir() || !husk.onTheFloor()
+                    || husk.hurtByTheFall() > 0.0F || !husk.leapDownLanded()) {
+                wrong.add((late ? "a late" : "an early") + " Leap Down: " + husk);
+            }
+        }
+        Thrown golem = leapUpAt(helper, EntityType.IRON_GOLEM, false, false);
+        if (golem.up() > 0.05 || golem.back() > 0.05 || !golem.leapDownLanded()) {
+            wrong.add("a golem: " + golem);
+        }
+        Thrown floating = leapUpAt(helper, EntityType.HUSK, true, false);
+        if (floating.up() > 0.05) {
+            wrong.add("without gravity: " + floating);
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 12, null);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static Thrown leapUpAt(GameTestHelper helper, EntityType<? extends Mob> type, boolean floats, boolean late) {
+        ServerPlayerPatch patch = mahito(helper, "sorcery_test_leap_up");
+        ServerPlayer player = patch.getOriginal();
+        SorceryPlayers.get(player).setFocus(1.0F);
+        player.setPos(SpecialMoveGameTests.RUNWAY);
+        patch.preTick();
+        Mob enemy = SpecialMoveGameTests.put(helper, type, 0.0);
+        enemy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+        enemy.setHealth(400.0F);
+        // He would walk away between the leaps.
+        enemy.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+        enemy.setNoGravity(floats);
+        enemy.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, 1.0 + enemy.getBbWidth() / 2.0 - 0.3));
+        enemy.setOnGround(true);
+        Thrown thrown = SpecialMoveGameTests.withItsWay(SorcerySpecials.CHASE_UP,
+            () -> SpecialMoveGameTests.withItsWay(SorcerySpecials.CHASE_DOWN, () -> upAndDown(patch, enemy, late)));
+        enemy.discard();
+        leave(patch);
+        return thrown;
+    }
+
+    /** Both leaps, with the ticks of the player and of the enemy played here, one after the other. */
+    private static Thrown upAndDown(ServerPlayerPatch patch, Mob enemy, boolean late) {
+        ChaseState chase = patch.getOriginal().getData(SorceryAttachments.CHASE);
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
+        Vec3 stood = null;
+        double up = 0.0;
+        double back = 0.0;
+        boolean freeInTheAir = false;
+        boolean pressed = false;
+        boolean landed = false;
+        float health = enemy.getHealth();
+        float hurtByTheFall = 0.0F;
+        SpecialMoves.start(patch, SpecialMove.CHASE_UP);
+        for (int tick = 0; tick < 2 * MORE_TICKS_THAN_ANY_CLIP; tick++) {
+            Vec3 before = enemy.position();
+            patch.preTick();
+            if (playing.getRealAnimation().get() instanceof SpecialAnimation clip) {
+                traveller.go(patch, clip);
+            }
+            SpecialMoves.tick(patch);
+            if (enemy.getHealth() < health) {
+                landed = stood != null;
+                stood = stood == null ? before : stood;
+                health = enemy.getHealth();
+            }
+            float left = playing.getRealAnimation().get().getTotalTime() - playing.getElapsedTime();
+            if (stood != null && !pressed && chase.next() != null && (!late || left <= AT_THE_LAST_MOMENT)) {
+                pressed = press(patch);
+            }
+            EventHooks.fireEntityTickPre(enemy);
+            enemy.tick();
+            EventHooks.fireEntityTickPost(enemy);
+            hurtByTheFall += health - enemy.getHealth();
+            health = enemy.getHealth();
+            if (stood != null && !landed) {
+                up = Math.max(up, enemy.getY() - stood.y);
+                back = Math.max(back, enemy.getZ() - stood.z);
+                freeInTheAir |= enemy.getY() > stood.y + 0.1 && !TrainingDummy.isStunned(enemy);
+            }
+        }
+        return new Thrown(up, back, freeInTheAir, enemy.onGround(), hurtByTheFall, landed);
     }
 
     /** Where the slow chase is played. It takes seconds, so it keeps away from the places of the tests that take one tick. */
