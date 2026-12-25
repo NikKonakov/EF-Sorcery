@@ -510,6 +510,7 @@ public final class SpecialMoves {
             : cast.flipsFar ? Optional.of(SorcerySpecials.missOfTheRush()).filter(miss -> cast.part != SpecialCast.Part.MOVE)
             : cast.hopsUp ? Optional.of(SorcerySpecials.missOfTheHop())
             : cast.toTheLeft && cast.move == SpecialMove.SIDE_SWEEP ? Optional.of(SorcerySpecials.missOfTheLeftSweep())
+            : cast.toTheLeft ? Optional.of(SorcerySpecials.missOfTheWayLeft())
             : SorcerySpecials.missOf(cast.move, cast.outOfARun);
     }
 

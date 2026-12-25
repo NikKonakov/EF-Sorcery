@@ -112,7 +112,7 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> CHASE_STORM;
     /** The same with a foot on the floor: a hop out of the knee's pose, then the kicks, {@link #STORM_HOP_TAKES} later than there. */
     public static AnimationAccessor<SpecialAnimation> CHASE_STORM_HOP;
-    /** Nobody was there at the first two kicks: he drops and stands open. */
+    /** Nobody was there at the first two kicks: he drops on all fours like a cat. */
     public static AnimationAccessor<MissAnimation> CHASE_STORM_MISS;
     /** The three a movement key chooses after a combo hit. Round the enemy there is a clip for each side. */
     public static AnimationAccessor<SpecialAnimation> CHASE_ROUND_RIGHT;
@@ -133,12 +133,21 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> CHASE_STOMP;
     /** Nobody was near: the blow goes up his own arms, he hangs over his fists and gets up slowly. */
     public static AnimationAccessor<MissAnimation> CHASE_STOMP_MISS;
-    /** The end of the slow first leap when the kick met nobody: he flies past and stands open. */
+    /** The end of the slow first leap when the kick met nobody: he hops on after his own weight. */
     public static AnimationAccessor<MissAnimation> CHASE_MISS;
     /** The same after {@link #CHASE_RUN}: he comes down, falls forward over his foot and catches himself. */
     public static AnimationAccessor<MissAnimation> CHASE_RUN_MISS;
     /** The same drawing after a leap forward out of a hit, whose endlag is a setting of its own. */
     public static AnimationAccessor<MissAnimation> CHASE_FORWARD_MISS;
+    /** Mahito misses clumsily (the author, Dec 25). Up: he runs backwards after his somersault. */
+    public static AnimationAccessor<MissAnimation> CHASE_UP_MISS;
+    /** Down: the heel slides away and he sits in the splits. */
+    public static AnimationAccessor<MissAnimation> CHASE_DOWN_MISS;
+    /** Round the enemy: he spins on like a top and stands there giddy. */
+    public static AnimationAccessor<MissAnimation> CHASE_ROUND_RIGHT_MISS;
+    public static AnimationAccessor<MissAnimation> CHASE_ROUND_LEFT_MISS;
+    /** Low: the leg pulls his hands away from under him and he lies flat on his belly. */
+    public static AnimationAccessor<MissAnimation> CHASE_LOW_MISS;
     /** Epic Fight's knockdown, but a push still moves whoever falls: see {@link #thrown}. */
     public static AnimationAccessor<KnockdownAnimation> THROWN;
     /** {@link #THROWN} after a heavy blow: he folds over and falls when the impact is over ({@link HeavyImpact}). */
@@ -206,6 +215,11 @@ public final class SorcerySpecials {
     /** In {@link #CHASE_FORWARD} and {@link #CHASE_START}: the kick is over; with nobody hit, {@link #CHASE_MISS} goes on from here. */
     private static final float FORWARD_KICKED = 0.467F;
     private static final float START_KICKED = 0.827F;
+    /** The same in {@link #CHASE_UP}, {@link #CHASE_DOWN}, {@link #CHASE_ROUND_RIGHT}, {@link #CHASE_ROUND_LEFT} and {@link #CHASE_LOW}. */
+    private static final float UP_KICKED = 0.340F;
+    private static final float DOWN_KICKED = 0.450F;
+    private static final float ROUND_KICKED = 0.620F;
+    private static final float LOW_SWEPT = 0.540F;
     /** In {@link #CHASE_HEADBUTT}: the head has swung through; with nobody hit, {@link #CHASE_HEADBUTT_MISS} goes on from here. */
     private static final float HEADBUTT_SWUNG = 0.620F;
     /** In {@link #CHASE_STOMP}: feet and fists meet the floor; and what he does next begins in the second picture. */
@@ -338,6 +352,11 @@ public final class SorcerySpecials {
         return new Miss(SIDE_SWEEP_LEFT_MISS, SWEPT);
     }
 
+    /** The end of {@link #CHASE_ROUND_LEFT} when the heel met nobody. */
+    public static Miss missOfTheWayLeft() {
+        return new Miss(CHASE_ROUND_LEFT_MISS, ROUND_KICKED);
+    }
+
     /**
      * Empty for a move without a clip of its own for a miss: he stands in the pose of the blow then.
      *
@@ -355,6 +374,10 @@ public final class SorcerySpecials {
             case SIDE_SWEEP -> new Miss(SIDE_SWEEP_RIGHT_MISS, SWEPT);
             case BRACE_ANSWER -> new Miss(BRACE_ANSWER_MISS, ANSWERED);
             case CHASE_FORWARD -> new Miss(CHASE_FORWARD_MISS, FORWARD_KICKED);
+            case CHASE_UP -> new Miss(CHASE_UP_MISS, UP_KICKED);
+            case CHASE_DOWN -> new Miss(CHASE_DOWN_MISS, DOWN_KICKED);
+            case CHASE_ROUND -> new Miss(CHASE_ROUND_RIGHT_MISS, ROUND_KICKED);
+            case CHASE_LOW -> new Miss(CHASE_LOW_MISS, LOW_SWEPT);
             case CHASE_HEADBUTT -> new Miss(CHASE_HEADBUTT_MISS, HEADBUTT_SWUNG);
             case CHASE_STOMP -> new Miss(CHASE_STOMP_MISS, STOMP_LANDED);
             case CHASE_STORM -> new Miss(CHASE_STORM_MISS, STORM_MISSED);
@@ -453,10 +476,10 @@ public final class SorcerySpecials {
         // These two are drawn for an enemy who stands right there. After another leap he has been pushed
         // away, so they travel up to him. The one forward does it too: it follows the leap off the enemy.
         CHASE_UP = builder.nextAccessor("biped/skill/chase_b_up", clip ->
-            leap(clip, SpecialHit.CHASE_UP, SpecialTiming.of(SpecialPhases.CHASE_LEAP, 0.100F, 0.190F, 0.340F, 0.620F, 0.700F), 0.10F, 0.240F,
+            leap(clip, SpecialHit.CHASE_UP, SpecialTiming.of(SpecialPhases.CHASE_LEAP, 0.100F, 0.190F, UP_KICKED, 0.620F, 0.700F), 0.10F, 0.240F,
                 SpecialPaths.fittedTo(0.280F, 0.80F, SorceryConfig::chaseCatchUp), foot(body().legR)));
         CHASE_DOWN = builder.nextAccessor("biped/skill/chase_b_down", clip ->
-            leap(clip, SpecialHit.CHASE_DOWN, SpecialTiming.of(SpecialPhases.CHASE_LEAP, 0.100F, 0.300F, 0.450F, 0.600F, 0.700F), 0.10F, 0.333F,
+            leap(clip, SpecialHit.CHASE_DOWN, SpecialTiming.of(SpecialPhases.CHASE_LEAP, 0.100F, 0.300F, DOWN_KICKED, 0.600F, 0.700F), 0.10F, 0.333F,
                 SpecialPaths.fittedTo(0.383F, 0.95F, SorceryConfig::chaseCatchUp), foot(body().legR)));
         // The three with a movement key begin in the first picture of the leap forward.
         CHASE_ROUND_RIGHT = builder.nextAccessor("biped/skill/chase_b_round_right", clip -> round(clip, body().legR, true));
@@ -539,7 +562,7 @@ public final class SorcerySpecials {
         CHASE_STORM = builder.nextAccessor("biped/skill/chase_b_storm", clip ->
             storm(clip, SpecialTiming.of(SpecialPhases.CHASE_STORM, 0.150F, 0.240F, 1.440F, 1.500F, 1.750F), 0.0F, 0.0F));
         CHASE_STORM_MISS = builder.nextAccessor("biped/skill/chase_b_storm_miss", clip ->
-            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_STORM, 0.300F, 0.800F))
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_STORM, 0.800F, 0.820F).down().movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 4.0)));
         BOUNCED = builder.nextAccessor("biped/skill/bounced_off_the_floor", clip -> staysAtTheFist(bounced(clip)));
         // --- Folding, off the enemy and back at him ---
@@ -599,6 +622,16 @@ public final class SorcerySpecials {
         BRACE_ANSWER_MISS = builder.nextAccessor("biped/skill/planted_b_brace_answer_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.BRACE_ANSWER, 1.000F, 1.090F).movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
+        // --- Folding, clumsy after a miss ---
+        // Each goes on from the picture in which the attack is over. Out of the leaps up and down the game's gravity brings him down.
+        CHASE_UP_MISS = builder.nextAccessor("biped/skill/chase_b_up_miss", clip ->
+            staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_LEAP, 0.860F, 0.880F)));
+        CHASE_DOWN_MISS = builder.nextAccessor("biped/skill/chase_b_down_miss", clip ->
+            staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_LEAP, 0.860F, 0.880F).down()));
+        CHASE_ROUND_RIGHT_MISS = builder.nextAccessor("biped/skill/chase_b_round_right_miss", clip -> spinsOn(clip, true));
+        CHASE_ROUND_LEFT_MISS = builder.nextAccessor("biped/skill/chase_b_round_left_miss", clip -> spinsOn(clip, false));
+        CHASE_LOW_MISS = builder.nextAccessor("biped/skill/chase_b_low_circle_miss", clip ->
+            staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_LOW, 0.960F, 0.980F).down()));
     }
 
     /**
@@ -640,9 +673,14 @@ public final class SorcerySpecials {
     }
 
     private static MissAnimation fliesPast(AnimationAccessor<MissAnimation> clip, SpecialPhases phases) {
-        MissAnimation past = new MissAnimation(clip, SpecialTiming.missed(phases, 0.350F, 0.800F));
-        past.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
-        return past;
+        return staggers(clip, SpecialTiming.missed(phases, 0.860F, 0.880F));
+    }
+
+    /** An ending in which he loses his balance and catches himself. */
+    private static MissAnimation staggers(AnimationAccessor<MissAnimation> clip, SpecialTiming timing) {
+        MissAnimation ending = new MissAnimation(clip, timing.movingOn());
+        ending.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        return ending;
     }
 
     /** The leap that opens the chase, from standing and out of a run. */
@@ -833,7 +871,7 @@ public final class SorcerySpecials {
      */
     private static SpecialAnimation round(AnimationAccessor<SpecialAnimation> clip, Joint heel, boolean toTheRight) {
         // He stands only after TurnRound has turned the body.
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_ROUND, 0.100F, 0.500F, 0.620F, 0.765F, 1.100F);
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_ROUND, 0.100F, 0.500F, ROUND_KICKED, 0.765F, 1.100F);
         SpecialAnimation round = new SpecialAnimation(LEAP_BLEND, clip, timing, List.of(SpecialHit.CHASE_ROUND), null,
             strike(timing, 0.0F, 0.10F, timing.strikes(), foot(heel)));
         MoveCoordFunctions.MoveCoordSetter way =
@@ -841,7 +879,7 @@ public final class SorcerySpecials {
         round.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
         round.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
         round.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
-        TurnRound.addTo(round, new TurnRound.Turn(0.70F, 0.45F, 0.75F, toTheRight));
+        TurnRound.addTo(round, roundTurnsFrom(0.0F, toTheRight));
         // Gone before one sees it: the sound comes as he leaves, not when the heel lands.
         round.addEvents(AnimationEvent.InTimeEvent.create(timing.loads(), Animations.ReusableSources.PLAY_SOUND, AnimationEvent.Side.SERVER)
             .params(SorcerySounds.DASH_SWIFT.get()));
@@ -868,9 +906,21 @@ public final class SorcerySpecials {
         return round;
     }
 
+    /** When body and view turn in a clip that shows the way round from {@code seconds} on. */
+    private static TurnRound.Turn roundTurnsFrom(float seconds, boolean toTheRight) {
+        return new TurnRound.Turn(0.70F - seconds, 0.45F - seconds, 0.75F - seconds, toTheRight);
+    }
+
+    /** One more whole turn on the foot he stands on, and his head goes on turning. Body and view turn round at the moment they would have. */
+    private static MissAnimation spinsOn(AnimationAccessor<MissAnimation> clip, boolean toTheRight) {
+        MissAnimation spin = staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_ROUND, 0.860F, 0.880F));
+        TurnRound.addTo(spin, roundTurnsFrom(ROUND_KICKED, toTheRight));
+        return spin;
+    }
+
     /** Down on his hands, and the straight leg goes once round him. Each enemy is hit when it passes him, and only once. */
     private static SpecialAnimation sweep(AnimationAccessor<SpecialAnimation> clip) {
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_LOW, 0.100F, 0.150F, 0.540F, 0.670F, 1.033F);
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_LOW, 0.100F, 0.150F, LOW_SWEPT, 0.670F, 1.033F);
         SpecialAnimation sweep = new SpecialAnimation(LEAP_BLEND, clip, timing, List.of(SpecialHit.CHASE_LOW), null,
             strike(timing, 0.0F, 0.10F, timing.strikes(), JointColliderPair.of(body().legR, SWEEPING_LEG))
                 .addProperty(AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.setter(8.0F)));

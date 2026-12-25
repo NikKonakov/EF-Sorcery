@@ -1114,7 +1114,7 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
-    /** Forward he flies past, out of the storm he drops, and both times he stands open; and whichever leap it was, the chase is over. */
+    /** He misses clumsily, each leap with an ending of its own (the author, Dec 25); and whichever leap it was, the chase is over. */
     @GameTest(template = "empty")
     public static void aLeapAtNobodyEndsTheChase(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -1125,11 +1125,11 @@ public final class ChaseGameTests {
             ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_miss");
             boolean[] past = {false};
             SpecialMoveGameTests.play(patch, leap, time -> past[0] |= SorcerySpecials.missOf(leap, false).filter(miss -> plays(patch, miss.clip())).isPresent());
-            boolean expected = leap == SpecialMove.CHASE_START || leap == SpecialMove.CHASE_FORWARD || leap == SpecialMove.CHASE_HEADBUTT
-                || leap == SpecialMove.CHASE_STOMP || leap == SpecialMove.CHASE_STORM;
+            // The leap off the enemy carries him back all the same.
+            boolean expected = leap != SpecialMove.CHASE_OFF;
             ChaseState chase = patch.getOriginal().getData(SorceryAttachments.CHASE);
             if (past[0] != expected || !chase.isOver() || chase.next() != null) {
-                wrong.add(leap + ": flies past " + past[0] + ", over " + chase.isOver() + ", next " + chase.next());
+                wrong.add(leap + ": its own ending " + past[0] + ", over " + chase.isOver() + ", next " + chase.next());
             }
             leave(patch);
         }
@@ -1276,6 +1276,42 @@ public final class ChaseGameTests {
                     + ", health " + before + " to " + zombie.getHealth());
             }
             zombie.discard();
+            leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** With nobody there he spins on. His body turns in the clip of the miss then, once, and he ends as turned round as after a hit. */
+    @GameTest(template = "empty")
+    public static void roundNobodyHeEndsTurnedRoundToo(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (boolean left : new boolean[] {false, true}) {
+            ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_round_miss");
+            readyToPay(patch.getOriginal());
+            patch.preTick();
+            float yawBefore = patch.getYRot();
+            Vec3 facedBefore = chestFaces(patch);
+            SpecialMoves.start(patch, SpecialMove.CHASE_ROUND, left);
+            AnimationAccessor<? extends StaticAnimation> clip = left ? SorcerySpecials.CHASE_ROUND_LEFT : SorcerySpecials.CHASE_ROUND_RIGHT;
+            AnimationAccessor<? extends StaticAnimation> miss = left ? SorcerySpecials.CHASE_ROUND_LEFT_MISS : SorcerySpecials.CHASE_ROUND_RIGHT_MISS;
+            boolean missed = false;
+            int turns = 0;
+            Vec3 facesAtTheEnd = facedBefore;
+            for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && (plays(patch, clip) || plays(patch, miss)); tick++) {
+                float yaw = patch.getYRot();
+                tick(patch);
+                turns += Math.abs(Mth.wrapDegrees(patch.getYRot() - yaw)) > 90.0F ? 1 : 0;
+                if (plays(patch, miss)) {
+                    missed = true;
+                    facesAtTheEnd = chestFaces(patch);
+                }
+            }
+            float turned = Math.abs(Mth.wrapDegrees(patch.getYRot() - yawBefore));
+            if (!missed || turns != 1 || turned < 170.0F || facesAtTheEnd.dot(facedBefore) > -0.5) {
+                wrong.add(miss.registryName().getPath() + ": played " + missed + ", turned " + turns + " times, by " + turned
+                    + " degrees, the chest looked along " + facedBefore + " and looks along " + facesAtTheEnd);
+            }
             leave(patch);
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
