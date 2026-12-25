@@ -530,7 +530,8 @@ public final class SpecialMoveGameTests {
         for (SpecialMove move : List.of(SpecialMove.SLIDE, SpecialMove.GUARD_CRASH)) {
             AnimationAccessor<SpecialAnimation> clip = move == SpecialMove.SLIDE ? SorcerySpecials.SLIDE : SorcerySpecials.GUARD_CRASH;
             List<Double> places = run(patch, move, clip);
-            int runUp = ticksOfTheRunUp(patch, clip.get());
+            // He takes off somewhere inside the tick before: it is part run-up, part lunge, and counts as lunge.
+            int runUp = ticksOfTheRunUp(patch, clip.get()) - 1;
             for (int tick = 1; tick < runUp; tick++) {
                 double step = places.get(tick) - places.get(tick - 1);
                 // A sprint is 0.28 blocks in a tick.
