@@ -538,7 +538,7 @@ public final class RealEventGameTests {
 
     /**
      * Every packet of the mod is registered, in the direction it travels, and three that a
-     * client sends reach their handlers: the Charge key, the book's path choice and "I opened
+     * client sends reach their handlers: the energy key, the book's path choice and "I opened
      * the book". After the path choice the server tells the client by itself.
      */
     @GameTest(template = "empty", batch = BATCH)
@@ -556,13 +556,15 @@ public final class RealEventGameTests {
         helper.assertTrue(!TestPlayers.received(player, SorceryStatePayload.class).isEmpty(),
             "a player who logged in was not sent their state");
 
-        // The Charge key.
-        // A joined test player holds the key (TestPlayers.join), so the first packet lets it go.
-        TestPlayers.sendFromClient(player, new ChargeKeyPayload(false, false));
-        helper.assertTrue(!FocusCharge.isKeyHeld(player), "the \"energy key up\" packet did not reach the server's rules");
+        // The energy key. A joined test player holds it (TestPlayers.join); this one starts as somebody who has
+        // not touched it, or the press below would be the second one, which takes the energy back.
+        TestPlayers.letTheEnergyKeyGo(player);
         TestPlayers.sendFromClient(player, new ChargeKeyPayload(true, true));
         helper.assertTrue(FocusCharge.isKeyHeld(player) && FocusCharge.asksEnergy(player),
             "the \"energy key down\" packet did not reach the server's rules");
+        TestPlayers.sendFromClient(player, new ChargeKeyPayload(false, false));
+        helper.assertTrue(!FocusCharge.isKeyHeld(player), "the \"energy key up\" packet did not reach the server's rules");
+        helper.assertTrue(FocusCharge.asksEnergy(player), "a short press does not wait for the next blow");
 
         // The book's one-time path choice.
         TestPlayers.forgetReceived(player);
