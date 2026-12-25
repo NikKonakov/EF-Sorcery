@@ -37,7 +37,7 @@ class LivingEdgeTest {
     static void makeTheEdges() throws IOException {
         EDGES.put("path", new MoonEdge(UiAccent.MOON));
         EDGES.put("ce", new FireEdge(UiAccent.ENERGY, shape("ce"), GHOST_X));
-        EDGES.put("style", new StrikeEdge(UiAccent.STRIKE, shape("style"), () -> false));
+        EDGES.put("style", struckEdge());
         EDGES.put("feats", new EmberEdge(UiAccent.DEEDS));
         for (String page : EDGES.keySet()) {
             BufferedImage picture = picture("window_" + page + "_light");
@@ -47,6 +47,21 @@ class LivingEdgeTest {
             }
             ANSWERS.put(page, answers);
         }
+    }
+
+    /** When lightnings hit the Style page's frame in these tests: more often than in the game, and the last one hits two places. */
+    private static final int[] HITS = {500, 7000, 13_500};
+    private static final int[][] SPOTS = {{324, 112}, {100, 244}, {16, 170}, {324, 244}};
+
+    private static StrikeEdge struck(StrikeEdge edge) {
+        for (int i = 0; i < SPOTS.length; i++) {
+            edge.struck(i, SPOTS[i][0], SPOTS[i][1], HITS[Math.min(i, HITS.length - 1)]);
+        }
+        return edge;
+    }
+
+    private static StrikeEdge struckEdge() throws IOException {
+        return struck(new StrikeEdge(UiAccent.STRIKE, shape("style")));
     }
 
     private static BufferedImage picture(String name) throws IOException {
@@ -153,7 +168,7 @@ class LivingEdgeTest {
             double before = average(paint(name, edge, 0));
             for (long time = 50; time < 21_000; time += 50) {
                 double now = average(paint(name, edge, time));
-                // The blow on the Style page is a short light on one spot. It may be seen, but not light the window up.
+                // A hit on the Style page is a short light on one or two spots. It may be seen, but not light the window up.
                 double most = name.equals("style") ? 0.012 : 0.006;
                 assertTrue(Math.abs(now - before) < most, name + " flashes at " + time + " by " + (now - before));
                 before = now;
@@ -187,37 +202,38 @@ class LivingEdgeTest {
         return total;
     }
 
+    /** The author, 2026-12-25: a crack comes only from a lightning, never by itself. */
     @Test
-    void aPlayerWhoWantsFewerFlashesSeesNoBurst() throws IOException {
-        LivingEdge calm = new StrikeEdge(UiAccent.STRIKE, shape("style"), () -> true);
-        for (long time = 0; time < 3L * StrikeEdge.BLOW_EVERY; time += 40) {
-            calm.behind((x0, y0, x1, y1, color) -> fail("a burst"), time);
+    void theStylePagesFrameIsStillUntilALightningHitsIt() throws IOException {
+        StrikeEdge edge = new StrikeEdge(UiAccent.STRIKE, shape("style"));
+        for (long time = 0; time < 60_000; time += 50) {
+            assertStill(edge, time);
         }
-        double[] most = new double[2];
-        long blow = StrikeEdge.ECHO_AT + 60;
-        calm.shine((x0, y0, x1, y1, strength) -> most[0] = Math.max(most[0], strength), blow);
-        EDGES.get("style").shine((x0, y0, x1, y1, strength) -> most[1] = Math.max(most[1], strength), blow);
-        assertTrue(most[0] < 0.7 * most[1], "calm " + most[0] + ", usual " + most[1]);
+        edge.struck(1, 324, 112, 61_000);
+        assertStill(edge, 60_999);
+        assertTrue(average(paint("style", edge, 61_200)) > 0.0, "the hit does nothing");
+        assertStill(edge, 61_000 + FrameWound.LASTS);
+    }
+
+    private static void assertStill(StrikeEdge edge, long time) {
+        assertEquals(0.0, average(paint("style", edge, time)), "something moves by itself at " + time);
     }
 
     @Test
-    void everyBlowLeavesACrack() {
-        for (int blow = 0; blow < 3; blow++) {
-            int[] spot = StrikeEdge.SPOTS[blow];
-            long turn = (long) blow * StrikeEdge.BLOW_EVERY;
-            int before = cracked(spot, turn + StrikeEdge.BLOW_AT);
-            int after = cracked(spot, turn + 3000);
-            assertEquals(0, before, "blow " + blow + " has not landed yet");
-            // Each pixel of a crack is painted twice: the light and the dark lip beside it.
-            assertTrue(after > 120, "after blow " + blow + " only " + after + " fills near its spot");
+    void everyHitCracksItsOwnSpot() {
+        for (int i = 0; i < SPOTS.length; i++) {
+            int hit = HITS[Math.min(i, HITS.length - 1)];
+            assertEquals(0, cracked(SPOTS[i], hit - 1), "spot " + i + " cracks before it is hit");
+            assertTrue(cracked(SPOTS[i], hit + 3000) > 50, "spot " + i + " does not crack");
+            assertEquals(0, cracked(SPOTS[i], hit + FrameWound.LASTS), "spot " + i + " does not heal");
         }
     }
 
-    /** How much is painted within the length of a crack from a spot. The three spots are farther apart than that. */
+    /** How much is painted within the length of a crack from a spot. The spots are farther apart than that. */
     private static int cracked(int[] spot, long millis) {
         int[] fills = new int[1];
         EDGES.get("style").onTop((x0, y0, x1, y1, color) -> {
-            if (Math.abs(x0 - spot[0]) < 60 && Math.abs(y0 - spot[1]) < 60) {
+            if (Math.abs(x0 - spot[0]) < 50 && Math.abs(y0 - spot[1]) < 50) {
                 fills[0]++;
             }
         }, millis);
@@ -236,6 +252,6 @@ class LivingEdgeTest {
     @Test
     void aFrameWithoutAPictureBreaksNothing() {
         paint("ce", new FireEdge(UiAccent.ENERGY, new FrameShape(), GHOST_X), 5000);
-        paint("style", new StrikeEdge(UiAccent.STRIKE, new FrameShape(), () -> false), 5000);
+        paint("style", struck(new StrikeEdge(UiAccent.STRIKE, new FrameShape())), 5000);
     }
 }

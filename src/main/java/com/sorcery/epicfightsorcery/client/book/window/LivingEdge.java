@@ -5,11 +5,12 @@ import java.util.function.IntToDoubleFunction;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
 
 /**
- * What moves on the window's frame. Every page has its own: a calm glint, fire, a blow that cracks
- * the frame, or embers. It is slow and stays at the edge, so that it does not pull the eye from the
+ * What moves on the window's frame. Every page has its own: a calm glint, fire, embers, or the answer
+ * to a lightning that hits the frame. It is slow and stays at the edge, so that it does not pull the eye from the
  * text.
  * <p>
- * No Minecraft classes. Everything follows from the clock, like the backdrops. Coordinates are those
+ * No Minecraft classes. Everything follows from the clock, like the backdrops, and
+ * from the hits that {@link #struck} tells of. Coordinates are those
  * of {@link WindowArea}.
  */
 public interface LivingEdge {
@@ -29,6 +30,17 @@ public interface LivingEdge {
 
     /** What lies on the frame, over its light. */
     default void onTop(Canvas canvas, long millis) {
+    }
+
+    /**
+     * A {@link BlackCrack} hits the frame. Only the Style page has lightnings, so only its edge answers.
+     *
+     * @param seed rolls what is left to chance
+     * @param x    the place on the frame
+     * @param y    the same
+     * @param when the clock's milliseconds at which it gets there; it may lie a moment ahead
+     */
+    default void struck(long seed, int x, int y, long when) {
     }
 
     /** The width of the strips in which light runs along the frame. */

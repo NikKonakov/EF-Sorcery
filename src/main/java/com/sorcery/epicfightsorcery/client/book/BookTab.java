@@ -33,7 +33,7 @@ public enum BookTab {
             shape -> new FireEdge(UiAccent.ENERGY, shape.get(), WindowArea.PAGE_X + GhostTab.left())),
     /** Divergent Fist and its steps. */
     STYLE("style", new StyleBackdrop(), UiAccent.STRIKE, "textures/gui/book/window_style.png",
-            shape -> new StrikeEdge(UiAccent.STRIKE, shape.get(), GhostTab::calm)),
+            shape -> new StrikeEdge(UiAccent.STRIKE, shape.get())),
     FEATS("feats", new FeatsBackdrop(), UiAccent.DEEDS, "textures/gui/book/window_feats.png",
             shape -> new EmberEdge(UiAccent.DEEDS));
 
