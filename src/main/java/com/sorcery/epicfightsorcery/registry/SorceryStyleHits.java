@@ -71,9 +71,8 @@ import yesman.epicfight.world.damagesource.StunType;
  * Where each number comes from, and how far each hit reaches, is in {@code docs/animations.md}.
  * <p>
  * A name that ends in {@code _follow} is a hit drawn a second time, so that the body goes with the
- * blow (the author's request of 2026-12-23). The first version of Braced's third hit is still
- * registered, at the end of {@link #build}, and so are the six hits Folding had before and the plain style's
- * ground combo of before 2026-12-25.
+ * blow (the author's request of 2026-12-23). Hits that a style had before are in
+ * {@code docs/unused-moves}.
  * <p>
  * No clip lifts the player. Epic Fight switches that off for combo and sprint hits by itself;
  * for air hits it has to be done here (see {@link #air}).
@@ -138,8 +137,6 @@ public final class SorceryStyleHits {
 
     /** From here on a sprinting player cannot turn any more: the number of the old dash punch. */
     private static final float SPRINT_COMMITS = 0.1F;
-    /** The wind-up of a hit out of a sprint that stands in no moveset, in seconds. */
-    private static final float SPRINT_WIND_UP_OF_BEFORE = 0.45F;
 
     /**
      * Epic Fight's fist box (0.8 blocks wide), moved from the knee to the foot. A leg's joint is the
@@ -201,7 +198,7 @@ public final class SorceryStyleHits {
         return pairs;
     }
 
-    /** Called once, from the mod's one animation builder, after the older clips and the stances, so none of their ids moves. */
+    /** Called once, from the mod's one animation builder, after the stances, so none of their ids moves. */
     static void build(AnimationBuilder builder) {
         // Plain style: every defence loads the next hit.
         HITS.put(FightingStyle.DIVERGENT, new Hits(List.of(
@@ -263,20 +260,6 @@ public final class SorceryStyleHits {
             // Tips over to the left, the right leg comes round from the right. Seen from behind it stands out
             // of the body, which the two soles of the first drawing did not (the author's test of 2026-12-24).
             builder.nextAccessor("biped/combat/chase_b_air", clip -> staggers(air(clip, 0.233F, 0.367F, 0.700F, 0.420F, RIGHT_FOOT)))));
-
-        // Folding's six hits before the chase, the files' "loose", in no moveset. The author keeps them for
-        // Mahito's cursed technique in a later release. They play by command.
-        // The plain style's four hits before the author's series of 2026-12-25, kept in the same way.
-        builder.<ComboAttackAnimation>nextAccessor("biped/combat/divergent_fist_b_auto_1", clip -> series(clip, 0.170F, 0.260F, LEFT_FIST));
-        builder.<ComboAttackAnimation>nextAccessor("biped/combat/divergent_fist_b_auto_2", clip -> series(clip, 0.150F, 0.255F, RIGHT_FIST));
-        builder.<ComboAttackAnimation>nextAccessor("biped/combat/divergent_fist_b_auto_3_follow", clip -> series(clip, 0.135F, 0.240F, LEFT_FIST));
-        builder.<ComboAttackAnimation>nextAccessor("biped/combat/divergent_fist_b_auto_4_follow", clip -> combo(clip, 0.200F, 0.330F, 0.383F, 0.383F, RIGHT_FIST));
-        builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_1", clip -> combo(clip, 0.230F, 0.310F, 0.417F, 0.417F, LEFT_FIST));
-        builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_2", clip -> combo(clip, 0.303F, 0.383F, 0.483F, 0.483F, RIGHT_FIST));
-        builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_3", clip -> combo(clip, 0.130F, 0.210F, 0.533F, 0.533F, RIGHT_FOOT));
-        builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_4", clip -> combo(clip, 0.390F, 0.490F, 0.600F, 0.600F, RIGHT_FIST));
-        builder.<DashAttackAnimation>nextAccessor("biped/combat/loose_b_dash", clip -> sprintPast(clip, 0.230F, 0.345F, 0.500F, 0.850F, LEFT_FIST));
-        builder.<AirSlashAnimation>nextAccessor("biped/combat/loose_b_airslash", clip -> air(clip, 0.250F, 0.360F, 0.550F, 0.550F, RIGHT_FOOT));
     }
 
     /** Called once, after every other clip of the mod, so that none of their ids moves. */
@@ -410,16 +393,6 @@ public final class SorceryStyleHits {
             .addProperty(AttackPhaseProperty.SWING_SOUND, EpicFightSounds.ROCKET_JUMP.get()));
         damageFromTheProfile(hit);
         sounding(clip, hit);
-        return hit;
-    }
-
-    /**
-     * A sprint attack that goes past the target. Its way is never shortened: he would stop in front
-     * of the enemy, where this swing does not reach, and hit nobody who is more than 1.6 blocks away.
-     */
-    private static DashAttackAnimation sprintPast(AnimationAccessor<DashAttackAnimation> clip, float opens, float closes, float stands, float next, Limb limb) {
-        DashAttackAnimation hit = sprintAsDrawn(clip, () -> SPRINT_WIND_UP_OF_BEFORE, opens, closes, stands, next, limb);
-        hit.addProperty(AttackAnimationProperty.FIXED_MOVE_DISTANCE, true);
         return hit;
     }
 

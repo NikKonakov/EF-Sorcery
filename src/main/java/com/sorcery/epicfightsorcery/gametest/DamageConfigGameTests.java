@@ -69,15 +69,6 @@ public final class DamageConfigGameTests {
     private static final Set<String> PLAYED = Set.of(DamageKey.LAST_HIT_SPLASH.path(), DamageKey.ELBOW_PER_BLOCK.path(),
         DamageKey.ELBOW_MOST.path(), DamageKey.WAVE_OTHERS_SHARE.path());
 
-    /** Attack clips no player can reach in a fight: the first drawings, by command only. They deal one plain punch. */
-    private static final Set<String> OLD_CLIPS = Set.of("biped/combat/divergent_fist_auto_1", "biped/combat/divergent_fist_auto_2",
-        "biped/combat/divergent_fist_auto_3", "biped/combat/divergent_fist_dash", "biped/combat/divergent_fist_strong_strike",
-        "biped/skill/divergent_fist_heavy_punch_skill", "biped/skill/divergent_fist_triple_kick_skill", "biped/combat/divergent_fist_triple_kick",
-        "biped/lab/folding_reach", "biped/lab/braced_sweep", "biped/lab/step_in_cross", "biped/combat/loose_b_auto_1", "biped/combat/loose_b_auto_2",
-        "biped/combat/loose_b_auto_3", "biped/combat/loose_b_auto_4", "biped/combat/loose_b_dash", "biped/combat/loose_b_airslash",
-        "biped/combat/divergent_fist_b_auto_1", "biped/combat/divergent_fist_b_auto_2", "biped/combat/divergent_fist_b_auto_3_follow",
-        "biped/combat/divergent_fist_b_auto_4_follow");
-
     // =====================================================================
     // Every blow
     // =====================================================================
@@ -100,7 +91,7 @@ public final class DamageConfigGameTests {
         List<String> without = new ArrayList<>();
         AnimationManager.getInstance().getAnimations(clip -> clip.registryName().getNamespace().equals(EpicFightSorcery.MOD_ID)
                 && clip.get() instanceof AttackAnimation && !(clip.get() instanceof SpecialAnimation))
-            .keySet().stream().filter(id -> !known.contains(id) && !OLD_CLIPS.contains(id.getPath())).forEach(id -> without.add(id.getPath()));
+            .keySet().stream().filter(id -> !known.contains(id)).forEach(id -> without.add(id.getPath()));
         helper.assertTrue(without.isEmpty(), "attack clips without a damage number (AGENTS.md, \"A damage number\"): " + without);
         helper.succeed();
     }

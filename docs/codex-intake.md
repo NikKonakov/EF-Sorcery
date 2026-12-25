@@ -169,7 +169,7 @@ Who sets a hit window: the manifest's timing row comes from the presentation sid
 | `biped/lab/braced_sweep` | Wide right swing over a planted left leg | 1.20 s | 0.52 to 0.70 s | Right hand | Returns to its start; sways up to 0.18 blocks on the way |
 | `biped/lab/step_in_cross` | Short right straight with a step | 0.50 s | 0.20 to 0.28 s | Right hand | Ends 0.32 blocks forward |
 
-No moveset uses these clips. Each one plays only with a command, in a world with cheats on:
+**Out of the mod since Dec 25:** the three files are in [unused-moves](unused-moves/study-clips.md), which says how to put one back. Until then each one played with a command, in a world with cheats on:
 
 ```
 /epicfight animator play @s epicfight_sorcery:biped/lab/step_in_cross
@@ -207,7 +207,7 @@ Record of delivery 01:
 
 Hashes, delivered and committed:
 
-| Clip | sha256 as delivered (`studies/`) | sha256 as committed (`biped/lab/`) |
+| Clip | sha256 as delivered (`studies/`) | sha256 as committed (`biped/lab/`, now `docs/unused-moves/clips/lab/`) |
 |---|---|---|
 | `folding_reach.json` | `6085f6eafce10332202bbb2cc18dd5980dee49bdc31652a034778be948a196d8` | `5ae119e9db57e2225c06973442942e131c84468e277bbeea0853098a03c697ae` |
 | `braced_sweep.json` | `98bef56a5bdfc7adeb2ac23867759e3ec78951a2fea887b1c7774a0694ae6363` | `eda4fa942f2cdf0814ca02b126089d6a2028658c416df91802e660e3e3399840` |

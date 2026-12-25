@@ -12,7 +12,7 @@ public final class AttackClip {
     private AttackClip() {}
 
     /**
-     * The short name of the attack clip the player is in, for example "divergent_fist_auto_2";
+     * The short name of the attack clip the player is in, for example "compact_b_auto_2";
      * empty when the player is in no attack clip (a vanilla punch outside battle mode).
      * <p>
      * Epic Fight's "animator" of an entity knows the clip that is playing. Between two clips it

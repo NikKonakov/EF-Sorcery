@@ -5,7 +5,7 @@ As of: December 25, 2026.
 **Twelve moves and sets were drawn, or even played, and are not in the game now. Nothing is lost: each one has a page that says what it was, why it went and how it comes back.** The author asked for this folder on December 25: "Put all the moves we do not use into a folder of their own with documentation. Say what it is, what it was, and what its point was."
 
 1. [Hidden in the build](#hidden-in-the-build): one line brings them back
-2. [Kept, by command only](#kept-by-command-only): the clip is here, no key gives it
+2. [Taken out of the game](#taken-out-of-the-game): the clip is here, in `clips/`
 3. [Only in the history](#only-in-the-history): out of the repo, the commit has them
 4. [Never in the repo](#never-in-the-repo): drawn, or only an idea
 5. [Rules](#rules): how a move gets in here
@@ -18,7 +18,9 @@ As of: December 25, 2026.
 | [Low Sweep](low-sweep.md) | Mahito | Too many specials; the Spinning Top goes round already |
 | [Slow Leap from standing](slow-leap.md) | Mahito | The Spinning Top took its key. Out of a run it stays |
 
-## Kept, by command only
+## Taken out of the game
+
+**23 clips, in [clips](clips) under the folders they had in the game.** Commit `33da0bc` is the last one with them and their code in the mod.
 
 | Move | Whose | Why it went |
 |---|---|---|
@@ -48,4 +50,9 @@ As of: December 25, 2026.
 - **Not in here:** moves that only wait for their turn. The strengthened specials and Todo's wave out of the floor come with the next pull request.
 - **To put a move aside:** one line in `special/PutAside` and a page here.
 - **To bring one back:** the last part of its page.
-- **A clip that no code registers must not lie under `animmodels/animations/`.** Epic Fight reads every file there and writes an error for each one it does not know (`AnimationManager.readResourcepackAnimation`).
+- **Why the clips lie here:** Epic Fight reads every file under `animmodels/animations/` and writes an error for each clip that no code registers (`AnimationManager.readResourcepackAnimation`). In this folder they are not in the built mod.
+- **To put a clip back,** or only to watch it:
+  1. Move the file from `clips/` to `src/main/resources/assets/epicfight_sorcery/animmodels/animations/biped/`, into the folder of the same name.
+  2. Take its line of code from `33da0bc`; the page says which class. A line at the end of the class moves no other id.
+  3. Watch it with `/epicfight animator play @s epicfight_sorcery:biped/<folder>/<name>`.
+  4. An attack also needs a damage number, or the test `everyAttackClipHasADamageNumber` fails.

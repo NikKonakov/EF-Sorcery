@@ -6,14 +6,14 @@ Itadori, Todo, Mahito. **Out of the fight since December 23, 2026.** [All unused
 
 | Clip | What he does | Stood in for |
 |---|---|---|
-| [step_in_cross](../../src/main/resources/assets/epicfight_sorcery/animmodels/animations/biped/lab/step_in_cross.json) | Short right straight with a step | Itadori's hit 2 |
-| [braced_sweep](../../src/main/resources/assets/epicfight_sorcery/animmodels/animations/biped/lab/braced_sweep.json) | Wide right swing over a planted left leg | Todo's hit 3 |
-| [folding_reach](../../src/main/resources/assets/epicfight_sorcery/animmodels/animations/biped/lab/folding_reach.json) | Long left reach out of a coil | Mahito's hit 1 |
+| [step_in_cross](clips/lab/step_in_cross.json) | Short right straight with a step | Itadori's hit 2 |
+| [braced_sweep](clips/lab/braced_sweep.json) | Wide right swing over a planted left leg | Todo's hit 3 |
+| [folding_reach](clips/lab/folding_reach.json) | Long left reach out of a coil | Mahito's hit 1 |
 
 ## What it was
 
 - Codex's motion studies, taken in on December 20 (`f8c9ae5`). Last in a series in `1831e2c`.
-- Code: `registry/SorceryAnimations`, the names with `LAB_`. The intake: [codex-intake](../codex-intake.md), section 6; roadmap question 65.
+- Code: `registry/SorceryAnimations` in `33da0bc`, the names with `LAB_`. The intake: [codex-intake](../codex-intake.md), section 8; roadmap question 65.
 
 ## Why it was made
 

@@ -8,12 +8,12 @@ He bends round the enemy, touches him once with a long open hand and is gone. Si
 
 | Clip | What he does | Hits after |
 |---|---|---:|
-| [loose_b_auto_1](../../src/main/resources/assets/epicfight_sorcery/animmodels/animations/biped/combat/loose_b_auto_1.json) | Left hand | 0.23 s |
-| [loose_b_auto_2](../../src/main/resources/assets/epicfight_sorcery/animmodels/animations/biped/combat/loose_b_auto_2.json) | Right hand | 0.30 s |
-| [loose_b_auto_3](../../src/main/resources/assets/epicfight_sorcery/animmodels/animations/biped/combat/loose_b_auto_3.json) | Right foot | 0.13 s |
-| [loose_b_auto_4](../../src/main/resources/assets/epicfight_sorcery/animmodels/animations/biped/combat/loose_b_auto_4.json) | Right hand, the last one | 0.39 s |
-| [loose_b_dash](../../src/main/resources/assets/epicfight_sorcery/animmodels/animations/biped/combat/loose_b_dash.json) | Out of a sprint: leans to one side, slips past on the other | 0.23 s |
-| [loose_b_airslash](../../src/main/resources/assets/epicfight_sorcery/animmodels/animations/biped/combat/loose_b_airslash.json) | In the air: goes limp, and the heel comes over the top | 0.25 s |
+| [loose_b_auto_1](clips/combat/loose_b_auto_1.json) | Left hand | 0.23 s |
+| [loose_b_auto_2](clips/combat/loose_b_auto_2.json) | Right hand | 0.30 s |
+| [loose_b_auto_3](clips/combat/loose_b_auto_3.json) | Right foot | 0.13 s |
+| [loose_b_auto_4](clips/combat/loose_b_auto_4.json) | Right hand, the last one | 0.39 s |
+| [loose_b_dash](clips/combat/loose_b_dash.json) | Out of a sprint: leans to one side, slips past on the other | 0.23 s |
+| [loose_b_airslash](clips/combat/loose_b_airslash.json) | In the air: goes limp, and the heel comes over the top | 0.25 s |
 
 [Picture](../animations/styles_b_hits.png). His stance and his walk of today are still from this set.
 
@@ -26,7 +26,7 @@ He bends round the enemy, touches him once with a long open hand and is gone. Si
 ## What it was
 
 - His ordinary hits in the build of December 23 (`26605fc`), until the chase took their place the same day (`1b9f94d`).
-- Code: the last lines of `SorceryStyleHits.build`. To watch one: `/epicfight animator play @s epicfight_sorcery:biped/combat/loose_b_auto_1`.
+- Code: the end of `SorceryStyleHits.build` in `33da0bc`, and `sprintPast` there for the hit out of a sprint.
 
 ## Why it was made
 
@@ -38,4 +38,4 @@ The author, December 23: "He does not attack. He is just like a spider: he only 
 
 ## How to bring it back
 
-For the cursed technique, where a touch is enough. As ordinary hits: put the six into the row `FOLDING` of `SorceryStyleHits.build`. Five of them have a second drawing in the project's files in which the body follows the blow.
+For the cursed technique, where a touch is enough: [put the clips back](README.md#rules). As ordinary hits: put the six into the row `FOLDING` of `SorceryStyleHits.build`. Five of them have a second drawing in the project's files in which the body follows the blow.

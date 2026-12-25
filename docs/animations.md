@@ -14,7 +14,7 @@ Related: [ROADMAP.md](../ROADMAP.md), the v0.1 roadmap doc (milestone M3, Diverg
 
 ## 1. Start here
 
-**Every fighting style moves and strikes with clips of its own since Dec 23. The 10 clips of the April 2025 version are still registered and play by command. Nobody has seen the new clips in game yet.**
+**Every fighting style moves and strikes with clips of its own since Dec 23. The clips of April 2025 and other moves that are not in use lie in [unused-moves](unused-moves/README.md), outside the game. Nobody has seen the new clips in game yet.**
 
 Default next step: build, then play each clip with the command in section 4.
 
@@ -25,22 +25,9 @@ Default next step: build, then play each clip with the command in section 4.
 
 ## 2. The clips
 
-**The old set: seven attacks, two stance clips and one early sketch, none of them in a moveset any more. The new set, since Dec 23: stance, walk, run and the ordinary hits of the four fighting styles. Red frames in the previews are the hit window.**
+**Stance, walk, run and the ordinary hits of the four fighting styles, all made since Dec 23. Red frames in the previews are the hit window. The old set of April 2025 is in [unused-moves](unused-moves/april-2025-set.md).**
 
 In the previews the right side of the body is red and the left side is blue. The top row is the side view (forward is to the right), the bottom row is the front view. "moved" is how far the body has travelled forward, in blocks.
-
-| Clip | What it is | Length | Hit window | Hits with | Used by |
-|---|---|---|---|---|---|
-| `biped/combat/divergent_fist_auto_1` | Left jab | 0.42 s | 0.03 to 0.13 s | Left hand | Nothing since Dec 23; still plays by command |
-| `biped/combat/divergent_fist_auto_2` | Right straight | 0.33 s | 0.08 to 0.20 s | Right hand | Nothing since Dec 23; still plays by command |
-| `biped/combat/divergent_fist_auto_3` | Left finisher with a wind-up | 0.33 s | 0.17 to 0.28 s | Left hand | Nothing since Dec 23; still plays by command |
-| `biped/combat/divergent_fist_dash` | Dash punch, travels about 6 blocks | 0.42 s | 0.17 to 0.34 s | Right hand, large box | Nothing since Dec 23; still plays by command |
-| `biped/combat/divergent_fist_strong_strike` | Crouched right punch | 0.33 s | 0.09 to 0.20 s | Right hand | Not used yet |
-| `biped/skill/divergent_fist_heavy_punch_skill` | Step in, pull back, right haymaker | 1.45 s | 1.08 to 1.30 s | Right hand | Not used yet |
-| `biped/skill/divergent_fist_triple_kick_skill` | Jumping triple kick | 4.0 s | 0.73 to 0.85, 0.93 to 1.05, 1.23 to 1.38 s | Left leg | Not used yet |
-| `biped/combat/divergent_fist_triple_kick` | Early sketch of the kick | 0.75 s | 0.55 to 0.70 s | Left leg | Not used, kept to compare |
-| `biped/living/divergent_fist_idle` | Old fighting stance | 0.67 s loop | none | none | Nothing since Dec 23; still plays by command |
-| `biped/living/divergent_fist_run` | Old run | 0.67 s loop | none | none | Nothing since Dec 23; still plays by command |
 
 ### Stance, walk and run of the four fighting styles
 
@@ -82,7 +69,7 @@ In the previews the right side of the body is red and the left side is blue. The
 
 One of them is a second version, `_follow` in the name: hips and chest now go into the enemy with the fist. Braced's third hit he judged in the game and took on Dec 25; its first version is no longer in the repo.
 
-**Folding's six are the set "Chase"**, made new from scratch on the author's word of Dec 23 and picked by him the same day. The six before them, `loose_b_auto_1` to `_4`, `loose_b_dash` and `loose_b_airslash`, are in no moveset and play by command: he keeps them for Mahito's cursed technique. The picture below still shows those. Stance, walk, run, sneak and jump are still the `loose_b` ones.
+**Folding's six are the set "Chase"**, made new from scratch on the author's word of Dec 23 and picked by him the same day. The six before them, `loose_b_auto_1` to `_4`, `loose_b_dash` and `loose_b_airslash`, are out of the game ([page](unused-moves/mahito-first-set.md)): he keeps them for Mahito's cursed technique. The picture below still shows those. Stance, walk, run, sneak and jump are still the `loose_b` ones.
 
 ![the 24 hits at contact](animations/styles_b_hits.png)
 
@@ -129,7 +116,7 @@ One of them is a second version, `_follow` in the name: hips and chest now go in
 - **Braced's last hit splashes** since Dec 24 (the author's wish, "a quite small splash"): when its window closes the floor cracks 1.4 blocks around the place where the fist came down, with Epic Fight's light slam sound, also when it met nobody. Enemies beside the target who were not hit take 0.4 of a punch and flinch; no push, no Focus, no second impact. No floor there, no splash. Size: config `style.todo.splashRadius`; damage: `lastHitSplash` of the profile (`config/DamageKey`); code `fist/HitSplash`, and `combat/FloorWave`, which the slam, the smash and the elbow drop use too.
 - **Braced's attack in the air cracks the floor too** since Dec 25 (the author: when the ground shakes, "a small effect of breaking blocks"), as wide as that splash, once, when he is down with his fists: at 0.45 s of the clip, or later when he lands. Only drawn: it hurts nobody and no block changes. No floor under the fists, no cracks. To give it to another blow, wrap that clip in `HitSplash.cracksTheFloor` in `registry/SorceryStyleHits`.
 - **Foot:** Epic Fight's leg joint is the knee, so a fist box on it falls 0.3 blocks short of the foot. The two kicks have a box of their own.
-- **Plain has a new series** since Dec 25 (the author: "two straights, a wide swing, no sweep, and a kick that finishes", he stands in it like the letter Г). The swing goes through 135 degrees at the height of the chest and hurts up to three. In the kick the body hangs back and to the right, and the leg goes 24 degrees left of the middle: straight ahead, his own back would hide it from the player. Its box is 1.4 blocks wide, so that it still meets an enemy half a block to either side. The kick pushes 2.5 blocks (`style.divergent.finisherKnockbackBlocks`). Damage in plain punches: 0.95, 0.95, 0.8, 1.3, and everything Base does is worth 0.97 (`config/DamageKey`), so that it stays in the middle of the other three. The four hits of before, `divergent_fist_b_auto_1` to `_4_follow`, are still registered and play by command. Nobody has seen it in the game yet.
+- **Plain has a new series** since Dec 25 (the author: "two straights, a wide swing, no sweep, and a kick that finishes", he stands in it like the letter Г). The swing goes through 135 degrees at the height of the chest and hurts up to three. In the kick the body hangs back and to the right, and the leg goes 24 degrees left of the middle: straight ahead, his own back would hide it from the player. Its box is 1.4 blocks wide, so that it still meets an enemy half a block to either side. The kick pushes 2.5 blocks (`style.divergent.finisherKnockbackBlocks`). Damage in plain punches: 0.95, 0.95, 0.8, 1.3, and everything Base does is worth 0.97 (`config/DamageKey`), so that it stays in the middle of the other three. The four hits of before, `divergent_fist_b_auto_1` to `_4_follow`, are out of the game ([page](unused-moves/base-first-series.md)). Nobody has seen it in the game yet.
 - **Heads that follow the blow** since Dec 25 (the author: the head must not always look forward). In all six hits of Step-in, in his slide and in the counters of Plain, Step-in and Folding the head now goes with the wind-up, leaves it a moment before the fist, looks along the blow, takes a small shake and settles. Only the joint `Head` was drawn anew: times, reach, boxes and every other joint are the same. In an attack Epic Fight shows the head exactly as drawn, and in the pause after a hit it stays as in the struck picture. Nobody has seen it in the game yet.
 - **Knees of Braced:** in hits 2, 3 and 4 and after the dropkick the foot now turns with the hips, so the knee points where the toes do (Dec 24). Only legs were redrawn, and in hit 4 the turn of the right upper arm. Times, reach and boxes are the same.
 - **Folding's sprint knee** is short, so the player goes closer to the enemy than Epic Fight's own rule would let him. Its reach and the air hit's come mostly from the way he runs or flies, which the server test cannot see.
@@ -386,48 +373,6 @@ The defaults, in seconds. They come from the proposal the author took as a start
 
 **To give a special or a counter a pause:** build the clip as always and call `BlowPause.hold(clip, turnsUntil, stands, next, seconds)` after its states and its pose modifier are set. `stands` is the moment to stop at, picked by eye: limb out, both feet down or nearly. `next` is the moment from which something else may follow. If `stands` is earlier than `next`, build the clip's own "next" with `BlowPauseRules.freeAt(stands, next)`. `seconds` is a setting. A clip that has a clock of its own already (`ELAPSED_TIME_MODIFIER`) is refused. A clip with an endlag, or with phases that have a length of their own, implements `fist/PhasedClip` instead.
 
-### Previews
-
-Combo hit 1, `divergent_fist_auto_1`
-
-![auto 1](animations/divergent_fist_auto_1.png)
-
-Combo hit 2, `divergent_fist_auto_2`
-
-![auto 2](animations/divergent_fist_auto_2.png)
-
-Combo hit 3, `divergent_fist_auto_3`
-
-![auto 3](animations/divergent_fist_auto_3.png)
-
-Dash punch, `divergent_fist_dash`
-
-![dash](animations/divergent_fist_dash.png)
-
-Strong strike, `divergent_fist_strong_strike`
-
-![strong strike](animations/divergent_fist_strong_strike.png)
-
-Heavy punch, `divergent_fist_heavy_punch_skill`
-
-![heavy punch](animations/divergent_fist_heavy_punch_skill.png)
-
-Triple kick, `divergent_fist_triple_kick_skill` (first 1.9 s of 4.0 s)
-
-![triple kick](animations/divergent_fist_triple_kick_skill.png)
-
-Kick sketch, `divergent_fist_triple_kick`
-
-![kick sketch](animations/divergent_fist_triple_kick.png)
-
-Idle, `divergent_fist_idle`
-
-![idle](animations/divergent_fist_idle.png)
-
-Run, `divergent_fist_run`
-
-![run](animations/divergent_fist_run.png)
-
 ### Crouch, jump, fall and landing of the four fighting styles
 
 **Twenty clips, five per style, made by a Claude agent on the author's word of Dec 23.** All but three falls were changed on Dec 24 together with the stances; nobody has seen the changed ones in game yet. All are in `biped/living/`; the file name is the style's prefix (`divergent_fist_b`, `compact_b`, `planted_b`, `loose_b`) plus the ending below. They are registered in `registry/SorceryStandardMotions.java`.
@@ -442,7 +387,7 @@ Run, `divergent_fist_run`
 
 ![crouch, jump, fall and landing](animations/styles_b_standard.png)
 
-- **Made for the new stances.** They start and end in `*_b_idle`. Next to the old stance `divergent_fist_idle` they would jump.
+- **Made for the new stances.** They start and end in `*_b_idle`.
 - **What stays Epic Fight's:** swimming, floating, climbing, riding, sitting, flying, sleeping, dying, digging, eating, drinking. Looked at next to the four stances, nothing breaks. A rider hurt by the mount's fall also keeps Epic Fight's reaction (`fist/MountedLanding`).
 - **First person:** a long fall shows the plain hand, as standing and walking do. Epic Fight's own fall has an arm pose and a camera shake there; these clips have none.
 - **Measured on the files:** no joint leaves human limits, nothing passes through the body or the floor, also in the blends to and from stance, walk and run. The planted foot of the crouched step drifts by 0.05 blocks per second or less.
@@ -450,7 +395,7 @@ Run, `divergent_fist_run`
 
 ## 3. What was fixed
 
-**The poses are yours and were not changed. Four technical problems were fixed.**
+**In the clips of April 2025, which are in [unused-moves](unused-moves/april-2025-set.md) now. The poses are yours and were not changed. Four technical problems were fixed.**
 
 | Problem | Where | Effect in game | Fix |
 |---|---|---|---|
@@ -479,7 +424,7 @@ One file was not restored: `living/test.json`, an unused copy of the idle with a
    ```
 2. Check 1, single clips (about 5 minutes). In a world with cheats on, stand near a mob and run the command once per clip. The attack clips deal real hits.
    ```
-   /epicfight animator play @s epicfight_sorcery:biped/combat/divergent_fist_auto_1
+   /epicfight animator play @s epicfight_sorcery:biped/combat/compact_b_auto_1
    ```
    Replace the last part with any clip id from the table in section 2.
 3. Check 2, the combos (about 5 minutes). Become a Sorcerer (`/sorcery path sorcerer`), empty the main hand and switch battle mode on.
@@ -490,10 +435,9 @@ One file was not restored: `living/test.json`, an unused copy of the idle with a
 
 | Look at | Good | If not |
 |---|---|---|
-| Does the hit land when the fist or foot is out? | Hit sound and particle at full reach | Change that clip's line in `SorceryStyleHits.java`: opens, closes, next. The old clips are in `SorceryAnimations.java` |
+| Does the hit land when the fist or foot is out? | Hit sound and particle at full reach | Change that clip's line in `SorceryStyleHits.java`: opens, closes, next. |
 | Stance and run with empty hands | Feet on the ground, body does not sink | The Root fix in `tools/clean_animations.py` needs another look |
 | Sprint hit | The feet do not slide, he stops at the enemy (Folding goes past him) | Tell the owner of the clip |
-| Triple kick | Three hits, you can move again about 1.8 s in | Move the third phase's recovery time |
 
 ## 5. After every Blender export
 

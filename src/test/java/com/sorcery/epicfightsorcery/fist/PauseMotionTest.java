@@ -100,7 +100,7 @@ class PauseMotionTest {
         assertEquals(FightingStyle.BRACED, PauseMotion.styleOf("biped/skill/planted_b_ground_blow_wave"));
         assertEquals(FightingStyle.FOLDING, PauseMotion.styleOf("biped/skill/chase_b_up"));
         assertEquals(FightingStyle.FOLDING, PauseMotion.styleOf("biped/skill/loose_b_counter"));
-        assertEquals(FightingStyle.DIVERGENT, PauseMotion.styleOf("biped/combat/divergent_fist_b_auto_1"));
+        assertEquals(FightingStyle.DIVERGENT, PauseMotion.styleOf("biped/combat/divergent_fist_b_series_1"));
         assertEquals(FightingStyle.DIVERGENT, PauseMotion.styleOf("a_new_name"));
     }
 }

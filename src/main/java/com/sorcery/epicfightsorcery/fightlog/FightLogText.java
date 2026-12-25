@@ -39,7 +39,7 @@ public final class FightLogText {
 
     /**
      * A name for an attack that a reader does not have to decode: "Punch 2" for
-     * {@code divergent_fist_auto_2}, "Attack 1" for {@code sword_auto1}, "Dash attack",
+     * {@code fist_auto2}, "Attack 1" for {@code sword_auto1}, "Dash attack",
      * "Air attack", "Dropkick". A clip that fits none of these keeps its own name with spaces, and a hit
      * with no attack clip (a vanilla punch outside battle mode) is simply a "Hit". The clip's
      * exact name is in the file.
