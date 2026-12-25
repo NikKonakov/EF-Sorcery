@@ -1,8 +1,8 @@
-package com.sorcery.epicfightsorcery.special;
+package com.sorcery.epicfightsorcery.fist;
 
 /**
- * How fast somebody runs who has to be at a certain place at a certain moment: the run-up of a special with an enemy
- * near. One curve from the press to the blow. With one even speed for the steps and another one for the attack it
+ * How fast somebody runs who has to be at a certain place at a certain moment: the run-up of an attack out of a sprint with an
+ * enemy near. One curve from the press to the blow. With one even speed for the steps and another one for the attack it
  * looked as if he shuffled his feet and then burst forward (the author, Dec 25).
  * <p>
  * Worked out anew in every tick from what is left, because the enemy walks and the player turns. Plain Java without a
@@ -19,6 +19,8 @@ public final class RunUpRules {
     private static final float PUSHES_OFF_WITH = 2.5F;
     /** Blocks per second he gains in a second of the attack at most: whoever he has met is heavy. */
     private static final float GAINS = 20.0F;
+    /** Blocks per second in the air when there is hardly any room. Slower, he would hang on the spot. */
+    private static final float FLIES = 0.6F;
 
     /**
      * A piece of the way.
@@ -55,6 +57,36 @@ public final class RunUpRules {
         float blocks = left * (first * u * (1.0F - u) * (1.0F - u) + last * u * u * (u - 1.0F) + even * u * u * (3.0F - 2.0F * u));
         float then = first * (1.0F - u) * (1.0F - 3.0F * u) + last * u * (3.0F * u - 2.0F) + 6.0F * even * u * (1.0F - u);
         return new Step(Math.min(space, Math.max(0.0F, blocks)), Math.max(0.0F, then));
+    }
+
+    /**
+     * The next piece of a run-up that ends in the air. On the floor he gets evenly slower or faster, up to the speed that
+     * brings him to the enemy, and in the air that speed stays: nothing pushes a man there.
+     *
+     * @param floor seconds left until he takes off; 0 or less = he is in the air
+     * @param air   seconds left in the air until he is close enough to hit
+     */
+    public static Step leaps(float speed, float room, float floor, float air, float seconds) {
+        float space = Math.max(0.0F, room);
+        if (!(floor > 0.0F)) {
+            float flies = air > 0.0F ? Math.min(speed, space / air) : speed;
+            return new Step(flies * seconds, flies);
+        }
+        float flies = Math.max((space - speed * floor / 2.0F) / (floor + 2.0F * air) * 2.0F, Math.min(FLIES, space / (floor + air)));
+        // With too little room for that he brakes harder, at once.
+        float first = Math.min(speed, Math.max(0.0F, 2.0F * (space - flies * air) / floor - flies));
+        float onTheFloor = Math.min(seconds, floor);
+        float then = first + (flies - first) * onTheFloor / floor;
+        return new Step((first + then) / 2.0F * onTheFloor + flies * (seconds - onTheFloor), then);
+    }
+
+    /** A piece of the way after a kick in the air: as drawn, but never faster than he is. */
+    public static Step glides(float speed, float drawn, float seconds) {
+        if (!(seconds > 0.0F)) {
+            return new Step(0.0F, speed);
+        }
+        float then = Math.min(drawn / seconds, speed);
+        return new Step(then * seconds, then);
     }
 
     /**

@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fist.PhaseClock;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
+import com.sorcery.epicfightsorcery.fist.SprintWay;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
@@ -17,8 +18,6 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
-import yesman.epicfight.api.animation.AnimationVariables;
-import yesman.epicfight.api.animation.AnimationVariables.IndependentVariableKey;
 import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
@@ -57,9 +56,6 @@ import yesman.epicfight.world.damagesource.StunType;
  * </ul>
  */
 public class SpecialAnimation extends AttackAnimation implements PhasedClip {
-
-    /** Both sides: seconds at the beginning of the clip that are left out this time. Epic Fight sends them with the clip. */
-    private static final IndependentVariableKey<Float> LEFT_OUT = AnimationVariables.unsyncIndependent(animator -> 0.0F, true);
 
     /** Finds and hits the targets in place of the clip's limbs. Runs on the server in every tick of the hit window. */
     @FunctionalInterface
@@ -109,7 +105,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
 
     @Override
     public PhaseClock clock(LivingEntityPatch<?> patch) {
-        return clock(patch, patch.getAnimator().getVariables().getOrDefault(LEFT_OUT, getAccessor()));
+        return clock(patch, patch.getAnimator().getVariables().getOrDefault(SprintWay.LEFT_OUT, getAccessor()));
     }
 
     private PhaseClock clock(LivingEntityPatch<?> patch, float leftOut) {
@@ -120,11 +116,11 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         return run == null ? whole : run.clock(whole, leftOut);
     }
 
-    /** Epic Fight writes "begin later" as a negative blend. */
+    /** Epic Fight writes "begin later" as a negative blend, and sends it with the clip. */
     @Override
     public void setLinkAnimation(AssetAccessor<? extends DynamicAnimation> from, Pose startPose, boolean isOnSameLayer, float blend,
                                  LivingEntityPatch<?> patch, LinkAnimation link) {
-        patch.getAnimator().getVariables().put(LEFT_OUT, getAccessor(), Math.max(0.0F, -blend));
+        patch.getAnimator().getVariables().put(SprintWay.LEFT_OUT, getAccessor(), Math.max(0.0F, -blend));
         super.setLinkAnimation(from, startPose, isOnSameLayer, blend, patch, link);
     }
 

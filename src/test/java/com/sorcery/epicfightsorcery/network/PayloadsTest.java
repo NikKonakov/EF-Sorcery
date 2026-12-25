@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.feat.FeatEarnedPayload;
 import com.sorcery.epicfightsorcery.fightlog.FightLogPayload;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
+import com.sorcery.epicfightsorcery.fist.SprintStartPayload;
 import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.FxShape;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
@@ -72,6 +73,7 @@ class PayloadsTest {
         new Sent<>(new SpecialFxPayload(FxMoment.FOCUS_FILLED, FxShape.NONE, 7,
             Optional.of(ResourceLocation.fromNamespaceAndPath("epicfight", "biped/skill/a_parry")), 2, List.of(21, 22), 1.5, 2.5, 3.5,
             0.1F, 0.2F, 0.3F, 4.0F, 5.0F, 6.0F, 0.7F, 8, 9_000_000_000L, -10), SpecialFxPayload.STREAM_CODEC),
+        new Sent<>(new SprintStartPayload(7, 0.27F), SprintStartPayload.STREAM_CODEC),
         new Sent<>(new OutcomePayload(7, BlowOutcome.BLOCKED), OutcomePayload.STREAM_CODEC),
         new Sent<>(new TestPanelPayload(new TestPanel.Builder().section("Focus").row("Focus", "85%").build()),
             TestPanelPayload.STREAM_CODEC),

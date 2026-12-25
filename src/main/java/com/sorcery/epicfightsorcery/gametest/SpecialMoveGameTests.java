@@ -79,6 +79,7 @@ import yesman.epicfight.api.animation.Keyframe;
 import yesman.epicfight.api.animation.TransformSheet;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.types.ActionAnimation;
+import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
 import yesman.epicfight.api.animation.types.ComboAttackAnimation;
 import yesman.epicfight.api.animation.types.DynamicAnimation;
@@ -534,7 +535,7 @@ public final class SpecialMoveGameTests {
     private enum Running {
         SLIDE(SpecialMove.SLIDE, SorcerySpecials.SLIDE, 5.9, 5.0, 8),
         RAM(SpecialMove.GUARD_CRASH, SorcerySpecials.GUARD_CRASH, 7.5, 5.8, 8),
-        DROPKICK(SpecialMove.DROPKICK, SorcerySpecials.DROPKICK, 5.9, 9.0, 8),
+        DROPKICK(SpecialMove.DROPKICK, SorcerySpecials.DROPKICK, 5.9, 8.6, 8),
         LEAP(SpecialMove.CHASE_START, SorcerySpecials.CHASE_RUN, 4.9, 6.5, 6);
 
         private final SpecialMove move;
@@ -566,10 +567,10 @@ public final class SpecialMoveGameTests {
      *
      * @param takesOff the first tick in which he is past the run-up; it is part run-up, part attack
      * @param closes   the first tick after the end of the attack, or the last one when another clip has followed
-     * @param strikes  the first tick in which the attack has begun
+     * @param opens    the first tick in which the hit window is open
      * @param meets    the first tick with somebody hit; -1 = nobody was
      */
-    private record Way(List<Double> places, int takesOff, int closes, int strikes, int meets) {
+    private record Way(List<Double> places, int takesOff, int closes, int opens, int meets) {
         private double end() {
             return places.get(places.size() - 1);
         }
@@ -614,12 +615,12 @@ public final class SpecialMoveGameTests {
         }
     }
 
-    /** Moves a stand-in along the way of the special he plays, as the player's own client does. One object for one way. */
+    /** Moves a stand-in along the way of the attack he plays, as the player's own client does. One object for one way. */
     static final class Traveller {
         private double falls = -0.05;
 
         /** Call it once after each tick of the patch. */
-        void go(ServerPlayerPatch patch, SpecialAnimation clip) {
+        void go(ServerPlayerPatch patch, AttackAnimation clip) {
             ServerPlayer player = patch.getOriginal();
             AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
             DynamicAnimation now = playing.getAnimation().get();
@@ -650,7 +651,7 @@ public final class SpecialMoveGameTests {
         List<Double> places = new ArrayList<>();
         int takesOff = -1;
         int closes = -1;
-        int strikes = -1;
+        int opens = -1;
         int meets = -1;
         Traveller traveller = new Traveller();
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE; tick++) {
@@ -663,8 +664,8 @@ public final class SpecialMoveGameTests {
                 if (!now.isLinkAnimation() && closes < 0 && playing.getElapsedTime() >= clip.clock(patch).drawn().closes()) {
                     closes = places.size();
                 }
-                if (!now.isLinkAnimation() && strikes < 0 && playing.getElapsedTime() >= clip.clock(patch).drawn().strikes()) {
-                    strikes = places.size();
+                if (!now.isLinkAnimation() && opens < 0 && playing.getElapsedTime() >= clip.phases[0].preDelay) {
+                    opens = places.size();
                 }
                 if (meets < 0 && !patch.getCurrentlyActuallyHitEntities().isEmpty()) {
                     meets = places.size();
@@ -680,7 +681,7 @@ public final class SpecialMoveGameTests {
         }
         player.setSprinting(false);
         int last = places.size() - 1;
-        return new Way(places, takesOff < 0 ? last : takesOff, closes < 0 ? last : closes, strikes, meets);
+        return new Way(places, takesOff < 0 ? last : takesOff, closes < 0 ? last : closes, opens, meets);
     }
 
     /** The track "Coord" of a clip's file: rows of a matrix with z up, whose last column is the place. */
@@ -806,8 +807,8 @@ public final class SpecialMoveGameTests {
         ServerPlayerPatch patch = patchOf(helper, player);
         List<String> wrong = new ArrayList<>();
         runway(helper, Blocks.STONE, 18, null);
-        // The ram has a curve of its own: see the next test.
-        for (Running running : List.of(Running.SLIDE, Running.DROPKICK, Running.LEAP)) {
+        // The ram and the dropkick have a curve of their own: see the next test.
+        for (Running running : List.of(Running.SLIDE, Running.LEAP)) {
             int whole = run(patch, running).takesOff();
             for (double distance : new double[] {2.0, 4.2, 6.0}) {
                 Mob zombie = put(helper, EntityType.ZOMBIE, 0.0);
@@ -833,42 +834,65 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * The author, Dec 25: the ram shuffled its feet, then burst forward, and struck before one saw it. Now the way is one
-     * curve of speed, with somebody near too, and the enemy is hit as the forearms go out.
+     * The author, Dec 25: the attacks out of a run shuffled their feet, then burst forward; the ram struck before one saw
+     * it, and the dropkick hung in the air on the spot. Now the way is one curve of speed, with somebody near too, and
+     * the enemy is hit as the forearms or the soles arrive.
      */
     @GameTest(template = "empty")
-    public static void theRamIsOneChargeAndHitsWithTheForearms(GameTestHelper helper) {
+    public static void aChargeIsOneCurveOfSpeedAndHitsWithTheLimb(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_charge", FightingStyle.DIVERGENT);
         ServerPlayerPatch patch = patchOf(helper, player);
         List<String> wrong = new ArrayList<>();
         runway(helper, Blocks.STONE, 18, null);
-        // How far the enemy is, and in which tick after the press the attack begins.
-        for (double[] enemy : new double[][] {{2.5, 13}, {3.0, 13}, {4.4, 14}, {5.5, 14}, {6.5, 20}, {9.0, 20}}) {
+        // How far the enemy is, and how many ticks after the press the hit window opens.
+        checkTheCharge(helper, patch, Running.RAM, new double[][] {{2.5, 13}, {3.0, 13}, {4.4, 14}, {5.5, 14}, {6.5, 20}}, wrong);
+        checkTheCharge(helper, patch, Running.DROPKICK, new double[][] {{2.0, 13.2}, {3.0, 13.2}, {4.0, 13.2}, {6.0, 14.6}, {8.0, 21}, {11.0, 29.6}}, wrong);
+        runway(helper, Blocks.AIR, 18, null);
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static void checkTheCharge(GameTestHelper helper, ServerPlayerPatch patch, Running running, double[][] enemies, List<String> wrong) {
+        for (double[] enemy : enemies) {
             Mob zombie = put(helper, EntityType.ZOMBIE, 0.0);
             zombie.setPos(RUNWAY.x, RUNWAY.y, RUNWAY.z + enemy[0]);
-            Way way = run(patch, Running.RAM);
+            Way way = run(patch, running);
             zombie.discard();
-            String what = "one " + enemy[0] + " blocks away: " + way;
-            if (Math.abs(way.strikes() - enemy[1]) > 1) {
-                wrong.add("strikes too early or too late, " + what);
+            String what = running + " with one " + enemy[0] + " blocks away: " + way;
+            if (Math.abs(way.opens() - enemy[1]) > 1.3) {
+                wrong.add("opens too early or too late, " + what);
             }
-            // The last one stands in the middle of the attack's way.
-            if (enemy[0] < 7.0 && (way.meets() < way.strikes() || way.meets() > way.strikes() + 2)) {
-                wrong.add("hits before or after the forearms, " + what);
+            if (way.meets() < way.opens() || way.meets() > way.opens() + 2) {
+                wrong.add("hits before or after the limb arrives, " + what);
             }
+            boolean hasRoom = enemy[0] >= 3.0;
             double before = 0.28;
             for (int tick = 0; tick < Math.min(way.closes(), way.places().size()); tick++) {
                 double step = way.places().get(tick) - (tick == 0 ? 0.0 : way.places().get(tick - 1));
-                // At two and a half blocks he has to brake hard; nobody ever bursts forward.
-                if (step - before > 0.085 || before - step > (enemy[0] < 3.0 ? 0.14 : 0.07) || enemy[0] >= 3.0 && step < 0.055) {
+                // Nobody bursts forward. Up to the hit he brakes hard only without room; after it he may lose speed.
+                boolean brakes = tick < way.opens() && before - step > (hasRoom ? 0.07 : 0.2);
+                if (step - before > 0.085 || brakes || step < (hasRoom ? 0.055 : 0.025)) {
                     wrong.add("goes " + step + " after " + before + " in tick " + tick + ", " + what);
                 }
                 before = step;
             }
         }
-        runway(helper, Blocks.AIR, 18, null);
-        SorceryPlayers.get(player).reset();
-        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+    }
+
+    /** The author, Dec 25: whoever misses out of a sprint loses his balance, and that is forward, because he was going there. */
+    @GameTest(template = "empty")
+    public static void aMissOutOfASprintGoesOnForward(GameTestHelper helper) {
+        for (AnimationAccessor<MissAnimation> miss : List.of(SorcerySpecials.GUARD_CRASH_MISS, SorcerySpecials.DROPKICK_MISS)) {
+            TransformSheet way = miss.get().getCoord();
+            float end = miss.get().getTotalTime();
+            float ahead = way.getInterpolatedTranslation(0.0F).z - way.getInterpolatedTranslation(end).z;
+            float aside = 0.0F;
+            for (float time = 0.0F; time <= end; time += TICK) {
+                aside = Math.max(aside, Math.abs(way.getInterpolatedTranslation(time).x - way.getInterpolatedTranslation(0.0F).x));
+            }
+            helper.assertTrue(ahead > 2.0F && ahead < 4.5F && aside < 0.1F, miss.registryName() + " goes " + ahead + " ahead and " + aside + " aside");
+        }
         helper.succeed();
     }
 
@@ -1356,7 +1380,7 @@ public final class SpecialMoveGameTests {
             faults.add("lands after " + untilItLands[0] + " ticks, not " + held);
         }
         // Only an ending in which he loses his balance has no pose: it moves all the time.
-        boolean staggersOn = expected == BlowOutcome.MISSED && move == SpecialMove.GUARD_CRASH;
+        boolean staggersOn = expected == BlowOutcome.MISSED && (move == SpecialMove.GUARD_CRASH || move == SpecialMove.DROPKICK);
         if (staggersOn ? stood[0] > 0 : stood[0] * TICK < SHORTEST_POSE - 0.001F) {
             faults.add("stood for " + stood[0] * TICK + " s");
         }

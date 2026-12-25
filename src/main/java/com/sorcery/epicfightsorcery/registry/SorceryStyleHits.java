@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.BlowPauseRules;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
+import com.sorcery.epicfightsorcery.fist.RunUp;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
@@ -15,6 +16,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 import net.minecraft.world.InteractionHand;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
@@ -134,6 +136,8 @@ public final class SorceryStyleHits {
 
     /** From here on a sprinting player cannot turn any more: the number of the old dash punch. */
     private static final float SPRINT_COMMITS = 0.1F;
+    /** How far a hit out of a sprint goes that is drawn as one charge. */
+    private static final float SPRINT_BLOCKS_DRAWN = 3.0F;
 
     /**
      * Epic Fight's fist box (0.8 blocks wide), moved from the knee to the foot. A leg's joint is the
@@ -217,8 +221,9 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/planted_b_auto_2", clip -> wide(series(clip, 0.267F, 0.357F, BRACED_RIGHT))),
             builder.nextAccessor("biped/combat/planted_b_auto_3_follow", clip -> wide(series(clip, 0.300F, 0.400F, 0.433F, BRACED_LEFT))),
             builder.nextAccessor("biped/combat/planted_b_auto_4", clip -> wide(combo(clip, 0.415F, 0.500F, 0.750F, 0.750F, BRACED_RIGHT)))),
-            // A ram with shoulder and elbow.
-            builder.nextAccessor("biped/combat/planted_b_dash", clip -> sprint(clip, 0.280F, 0.340F, 0.400F, 0.500F, 0.600F, LEFT_ELBOW, 1.10F)),
+            // A ram with shoulder and elbow, drawn as one charge from the run on.
+            builder.nextAccessor("biped/combat/planted_b_dash_charge", clip -> sprintCharge(clip, 0.390F, 0.440F, 0.510F, 0.640F, 0.740F, LEFT_ELBOW,
+                1.10F, 0.67F, new RunUp.Later(2.45F, 0.270F, 0.400F), new RunUp.Later(3.1F, 0.150F, 0.667F))),
             // A hammer with both fists side by side. The floor cracks where they come down.
             builder.nextAccessor("biped/combat/planted_b_air", clip ->
                 HitSplash.cracksTheFloor(wide(air(clip, 0.360F, 0.450F, 0.550F, 0.650F, BRACED_BOTH)), 0.450F, 0.85))));
@@ -349,11 +354,28 @@ public final class SorceryStyleHits {
         return hit;
     }
 
-    private static DashAttackAnimation sprintAsDrawn(AnimationAccessor<DashAttackAnimation> clip, float opens, float closes, float stands,
+    /**
+     * The same for a clip drawn as one charge ({@link RunUp}): he runs on from the click, and with somebody near the clip begins
+     * later. As drawn it goes the three blocks of {@code sprintBlocks}.
+     *
+     * @param drawnBlocks how far the clip goes in the hit window
+     */
+    private static DashAttackAnimation sprintCharge(AnimationAccessor<DashAttackAnimation> clip, float opens, float arrives, float closes,
+                                                    float stands, float next, Limb limb, float standOff, float drawnBlocks, RunUp.Later... later) {
+        Supplier<Float> longer = () -> SorceryConfig.STYLE_SPRINT_BLOCKS.get().floatValue() / SPRINT_BLOCKS_DRAWN;
+        SprintHit hit = sprintAsDrawn(clip, opens, closes, stands, next, limb);
+        hit.goes(new RunUp(() -> RunUp.SPRINT * longer.get(), () -> drawnBlocks * longer.get(), drawnBlocks, standOff, arrives, arrives, List.of(later)));
+        hit.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        return hit;
+    }
+
+    private static SprintHit sprintAsDrawn(AnimationAccessor<DashAttackAnimation> clip, float opens, float closes, float stands,
                                                      float next, Limb limb) {
-        return sounding(clip, new SprintHit(SPRINT_BLEND, clip, stands, next, strike(SPRINT_COMMITS, opens, closes, stands, stands + PhasedClip.A_MOMENT, limb)
+        SprintHit hit = new SprintHit(SPRINT_BLEND, clip, stands, next, strike(SPRINT_COMMITS, opens, closes, stands, stands + PhasedClip.A_MOMENT, limb)
             .addProperty(AttackPhaseProperty.STUN_TYPE, StunType.KNOCKDOWN)
-            .addProperty(AttackPhaseProperty.SWING_SOUND, EpicFightSounds.ROCKET_JUMP.get())));
+            .addProperty(AttackPhaseProperty.SWING_SOUND, EpicFightSounds.ROCKET_JUMP.get()));
+        sounding(clip, hit);
+        return hit;
     }
 
     /**

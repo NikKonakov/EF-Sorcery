@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.feat.FeatNetwork;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fist.SprintStartPayload;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -49,6 +50,7 @@ public final class SorceryPayloads {
         HitStop.registerPayloads(registrar);     // hold the picture of these two fighters
         Chasing.registerPayloads(registrar);     // what a special may follow now: a hit of Mahito's, a parry
         SpecialMoves.registerPayloads(registrar); // has this player's special hit, or was it blocked
+        SprintStartPayload.registerPayloads(registrar); // where in its clip the next hit out of a sprint begins
         SpecialFx.registerPayloads(registrar);   // what a move with cursed energy has just done, to be drawn
         TestUi.registerPayloads(registrar);      // the rows of the test panel, in debug mode; and back: a switch for testing was pressed
         FightLog.registerPayloads(registrar);    // one line of the fight log, in debug mode

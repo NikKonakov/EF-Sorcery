@@ -4,12 +4,21 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Moments;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Start;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import javax.annotation.Nullable;
+import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.Pose;
+import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.types.DashAttackAnimation;
+import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.api.animation.types.EntityState.StateFactor;
+import yesman.epicfight.api.animation.types.LinkAnimation;
+import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.api.utils.datastructure.ParameterizedHashMap;
 import yesman.epicfight.gameasset.Armatures;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The hit out of a sprint of a bare-hand fighting style. It closes the distance and opens no series at once
@@ -22,6 +31,8 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
     private final Start start;
     private final float stands;
     private final float next;
+    @Nullable
+    private RunUp run;
 
     /**
      * @param stands seconds in the clip at which he stands in the struck pose
@@ -37,14 +48,47 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
         PhasedClip.hold(this, strike.antic, stands, true, null);
     }
 
+    /** For a clip drawn as one charge: its way, and with somebody near a later beginning. */
+    public SprintHit goes(RunUp way) {
+        this.run = way;
+        this.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way.begins());
+        this.addProperty(ActionAnimationProperty.COORD_SET_TICK, way.way());
+        return this;
+    }
+
+    @Override
+    public void begin(LivingEntityPatch<?> patch) {
+        if (this.run != null) {
+            if (patch instanceof ServerPlayerPatch player) {
+                SprintStartPayload.tell(player.getOriginal(), this.run.leavesOut(patch, this));
+            }
+            float leftOut = patch.getOriginal() instanceof Player player ? player.getData(SorceryAttachments.SPRINT_LEFT_OUT) : 0.0F;
+            patch.getAnimator().getVariables().put(SprintWay.LEFT_OUT, getAccessor(), leftOut);
+        }
+        super.begin(patch);
+    }
+
+    /** Epic Fight writes "begin later" as a negative blend. */
+    @Override
+    public void setLinkAnimation(AssetAccessor<? extends DynamicAnimation> from, Pose startPose, boolean isOnSameLayer, float blend,
+                                 LivingEntityPatch<?> patch, LinkAnimation link) {
+        float leftOut = leftOut(patch);
+        super.setLinkAnimation(from, startPose, isOnSameLayer, leftOut > 0.0F ? -leftOut : blend, patch, link);
+    }
+
+    private float leftOut(LivingEntityPatch<?> patch) {
+        return this.run == null ? 0.0F : patch.getAnimator().getVariables().getOrDefault(SprintWay.LEFT_OUT, getAccessor());
+    }
+
     @Override
     public PhaseClock clock(LivingEntityPatch<?> patch) {
         Phase strike = this.phases[0];
         float rest = SorceryConfig.STYLE_SPRINT_NEXT_HIT_SECONDS.get().floatValue();
         // It is the same whether it lands or not, so it is never asked what it has come to.
-        return new PhaseClock(new Moments(this.start, strike.antic, strike.preDelay, strike.contact, this.stands, this.next),
+        PhaseClock whole = new PhaseClock(new Moments(this.start, strike.antic, strike.preDelay, strike.contact, this.stands, this.next),
             new Lengths(SorceryConfig.STYLE_SPRINT_WIND_UP_SECONDS.get().floatValue(), strike.contact - strike.preDelay, rest, rest, rest),
             BlowOutcome.HIT, SorceryConfig.STYLE_HIT_PAUSE_SECONDS.get().floatValue());
+        return this.run == null ? whole : this.run.clock(whole, leftOut(patch));
     }
 
     @Override

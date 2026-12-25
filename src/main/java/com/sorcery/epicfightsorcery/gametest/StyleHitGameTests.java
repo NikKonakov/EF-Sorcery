@@ -21,6 +21,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.DoubleConsumer;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -43,6 +45,7 @@ import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.ComboAttackAnimation;
+import yesman.epicfight.api.animation.types.DashAttackAnimation;
 import yesman.epicfight.network.server.SPCreateTerrainFracture;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -286,6 +289,87 @@ public final class StyleHitGameTests {
         }
         swing(player, patch, hit);
         return (int) zombies.stream().filter(zombie -> lostBy(zombie) > 0.0F).count();
+    }
+
+    /**
+     * The author, Dec 25: Todo's hit out of a sprint shuffled its feet and then burst forward. He runs on from the click,
+     * with somebody near too, hits as the shoulder arrives, and stops at an edge and at a wall.
+     */
+    @GameTest(template = "empty")
+    public static void theRamOfBracedIsOneCharge(GameTestHelper helper) {
+        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_shoulder", FightingStyle.BRACED);
+        ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 8, null);
+        List<Double> alone = ram(patch, null);
+        if (alone.getLast() < 2.8 || alone.getLast() > 3.8 || alone.getFirst() < 0.2) {
+            wrong.add("with nobody there he goes " + alone);
+        }
+        for (double distance : new double[] {1.6, 2.0, 2.4, 3.0, 3.6}) {
+            Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 0.0);
+            zombie.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, distance));
+            double[] hit = {-1.0, 0.0};
+            List<Double> places = ram(patch, clipTime -> {
+                if (hit[0] < 0.0 && zombie.getHealth() < zombie.getMaxHealth()) {
+                    hit[0] = clipTime;
+                    hit[1] = player.getZ() - SpecialMoveGameTests.RUNWAY.z;
+                }
+            });
+            zombie.discard();
+            String what = "one " + distance + " blocks away: hit at " + hit[0] + " s, he was at " + hit[1] + ", went " + places;
+            // The window opens at 0.39, the shoulder arrives at 0.44.
+            if (hit[0] < 0.38 || hit[0] > 0.50 || hit[1] > distance - 0.8) {
+                wrong.add("not hit by the shoulder, " + what);
+            }
+            double before = 0.28;
+            for (int tick = 0; tick < places.size() && places.get(tick) < distance - 1.1; tick++) {
+                double step = places.get(tick) - (tick == 0 ? 0.0 : places.get(tick - 1));
+                if (step - before > 0.085 || step < 0.03) {
+                    wrong.add("goes " + step + " after " + before + ", " + what);
+                }
+                before = step;
+            }
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 8, null);
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 1, null);
+        double edge = ram(patch, null).getLast();
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 1, null);
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 8, 2);
+        double wall = ram(patch, null).getLast();
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 8, 2);
+        SorceryPlayers.get(player).reset();
+        // The last floor block ends half a block further, and his feet are 0.3 to each side.
+        if (edge < 0.5 || edge > 1.85 || wall < 0.6 || wall > 1.25) {
+            wrong.add("with an edge at 1.5 he ends at " + edge + ", with a wall at 1.5 at " + wall);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Plays the hit out of a sprint along the runway. Answers how far he was after each tick; {@code eachTick} hears the clip's time. */
+    private static List<Double> ram(ServerPlayerPatch patch, @Nullable DoubleConsumer eachTick) {
+        AnimationAccessor<DashAttackAnimation> ram = SorceryStyleHits.of(FightingStyle.BRACED).sprint();
+        ServerPlayer player = patch.getOriginal();
+        player.setPos(SpecialMoveGameTests.RUNWAY);
+        player.setOnGround(true);
+        patch.setModelYRot(0.0F, false);
+        patch.preTick();
+        patch.playAnimationSynchronized(ram, 0.0F);
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
+        List<Double> places = new ArrayList<>();
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && SpecialMoveGameTests.plays(patch, ram); tick++) {
+            patch.preTick();
+            if (!SpecialMoveGameTests.plays(patch, ram)) {
+                break;
+            }
+            if (eachTick != null) {
+                eachTick.accept(playing.getAnimation().get().isLinkAnimation() ? 0.0 : playing.getElapsedTime());
+            }
+            traveller.go(patch, ram.get());
+            places.add(player.getZ() - SpecialMoveGameTests.RUNWAY.z);
+        }
+        return places;
     }
 
     /**

@@ -211,6 +211,14 @@ public final class SorceryAttachments {
         REGISTRY.register("special_outcome", () -> AttachmentType.builder(() -> BlowOutcome.MISSED).build());
 
     /**
+     * {@code epicfight_sorcery:sprint_left_out}: on both sides, how many seconds of its clip the player's hit out of a sprint
+     * leaves out at the beginning, because somebody is near ({@code fist/SprintStartPayload}). Unsaved; the server tells
+     * the clients.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Float>> SPRINT_LEFT_OUT =
+        REGISTRY.register("sprint_left_out", () -> AttachmentType.builder(() -> 0.0F).build());
+
+    /**
      * {@code epicfight_sorcery:chase}: on the server, Mahito's chase: how many leaps it has had and
      * which one may follow ({@code special/Chasing}). Unsaved and not copied on death.
      */

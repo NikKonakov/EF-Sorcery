@@ -3,9 +3,9 @@ package com.sorcery.epicfightsorcery.registry;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
+import com.sorcery.epicfightsorcery.fist.RunUp;
 import com.sorcery.epicfightsorcery.special.HeavyImpact;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
-import com.sorcery.epicfightsorcery.special.RunUp;
 import com.sorcery.epicfightsorcery.special.SpecialAims;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
@@ -69,6 +69,7 @@ public final class SorcerySpecials {
     /** The second movement after a charged blow on the ground: he tears the wave out. */
     public static AnimationAccessor<SpecialAnimation> GROUND_WAVE;
     public static AnimationAccessor<SpecialAnimation> DROPKICK;
+    public static AnimationAccessor<MissAnimation> DROPKICK_MISS;
     public static AnimationAccessor<SpecialAnimation> ELBOW_DROP;
     public static AnimationAccessor<MissAnimation> ELBOW_DROP_MISS;
     /** Mahito's chase: the slow leap from standing, and the three that follow a hit that landed. */
@@ -98,6 +99,8 @@ public final class SorcerySpecials {
 
     /** In {@link #GUARD_CRASH}: with nobody hit by now, {@link #GUARD_CRASH_MISS} goes on from this picture. */
     public static final float CRASH_MISSED = 1.800F;
+    /** In {@link #DROPKICK}: the kick is over, and with nobody hit {@link #DROPKICK_MISS} goes on from this picture. */
+    private static final float DROPKICK_MISSED = 1.600F;
     /** In {@link #GUARD_CRASH}: the forearms open and whoever they carried flies ahead. */
     public static final float CRASH_THROWS = 1.887F;
     /** In {@link #CHASE_FORWARD} and {@link #CHASE_START}: the kick is over; with nobody hit, {@link #CHASE_MISS} goes on from here. */
@@ -175,6 +178,7 @@ public final class SorcerySpecials {
     public static Optional<Miss> missOf(SpecialMove move) {
         return Optional.ofNullable(switch (move) {
             case GUARD_CRASH -> new Miss(GUARD_CRASH_MISS, CRASH_MISSED);
+            case DROPKICK -> new Miss(DROPKICK_MISS, DROPKICK_MISSED);
             case GROUND_BLOW -> new Miss(GROUND_BLOW_MISS, GROUND_BLOW_ENDS);
             case ELBOW_DROP -> new Miss(ELBOW_DROP_MISS, ELBOW_DROP_ENDS);
             case CHASE_FORWARD -> new Miss(CHASE_FORWARD_MISS, FORWARD_KICKED);
@@ -206,8 +210,8 @@ public final class SorcerySpecials {
             return new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.CRASH_RAM), null,
                 strike(timing, 0.0F, timing.loads(), timing.strikes(), fist(body().handR), fist(body().handL))
                     .addProperty(AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.setter(3.0F)))
-                .outOfASprint(new RunUp(SpecialPhases.GUARD_CRASH, 1.1F,
-                    List.of(new RunUp.Later(3.5F, 0.580F, 0.667F), new RunUp.Later(5.8F, 0.460F, 0.714F))))
+                .outOfASprint(charge(SpecialPhases.GUARD_CRASH, 1.1F, timing.strikes(), timing.strikes(),
+                    new RunUp.Later(3.5F, 0.580F, 0.667F), new RunUp.Later(5.8F, 0.460F, 0.714F)))
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         });
         // The arms fly open and he falls forward over his feet until he catches himself.
@@ -254,7 +258,7 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, null);
         });
-        DROPKICK = builder.nextAccessor("biped/skill/planted_b_dropkick_far", clip -> dropkick(clip));
+        DROPKICK = builder.nextAccessor("biped/skill/planted_b_dropkick_leap", clip -> dropkick(clip));
         ELBOW_DROP = builder.nextAccessor("biped/skill/planted_b_elbow_drop_heavy", clip -> elbowDrop(clip));
         ELBOW_DROP_MISS = builder.nextAccessor("biped/skill/planted_b_elbow_drop_heavy_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.ELBOW_DROP, 0.100F, 0.750F).down()));
@@ -308,6 +312,12 @@ public final class SorcerySpecials {
         // --- Whoever a heavy blow has met ---
         THROWN_AFTER = builder.nextAccessor(THROWN_AFTER_ID, clip -> HeavyImpact.foldsAndWaits(thrown(clip)));
         DIES_THROWN = builder.nextAccessor(DIES_THROWN_ID, clip -> HeavyImpact.foldsAndWaits(diesThrown(clip)));
+
+        // --- Braced, once more ---
+        // Lands on his hip, is thrown forward over his feet and catches himself with one hand and two steps.
+        DROPKICK_MISS = builder.nextAccessor("biped/skill/planted_b_dropkick_leap_miss", clip ->
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.DROPKICK, 1.080F, 1.100F).movingOn())
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
     }
 
     private static MissAnimation fliesPast(AnimationAccessor<MissAnimation> clip, SpecialPhases phases) {
@@ -372,18 +382,29 @@ public final class SorcerySpecials {
     }
 
     /**
+     * The way of a clip drawn as one charge, with the settings of its special.
+     *
+     * @param takesOff he leaves the floor; the same as {@code arrives} for a move that stays on it
+     */
+    private static RunUp charge(SpecialPhases phases, float standOff, float takesOff, float arrives, RunUp.Later... later) {
+        return new RunUp(SorceryConfig::specialRunUpSpeed, () -> SorceryConfig.specialAttackBlocks(phases), phases.defaultAttackBlocks(),
+            standOff, takesOff, arrives, List.of(later));
+    }
+
+    /**
      * The one clip that lifts the player: its file has a track of its own for the way ("Coord"),
      * with a hop of one block. He runs, flies and slides on his hip as far as there is a floor, never over an edge.
      */
     private static SpecialAnimation dropkick(AnimationAccessor<SpecialAnimation> clip) {
-        float opens = 1.290F;
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.DROPKICK, 0.940F, 0.940F, 1.370F, 1.710F, 2.010F).down();
+        float opens = 1.470F;
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.DROPKICK, 0.940F, 0.940F, DROPKICK_MISSED, 1.940F, 2.240F).down();
         SpecialAnimation kick = new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.DROPKICK), null,
             strike(timing, 0.0F, timing.strikes(), opens, foot(body().legR), foot(body().legL))
                 .addProperty(AttackPhaseProperty.SWING_SOUND, EpicFightSounds.ROCKET_JUMP.get()));
         kick.addProperty(ActionAnimationProperty.MOVE_VERTICAL, true);
-        // His second step comes down at 0.47.
-        kick.outOfASprint(new SpecialPaths.Run(SpecialPhases.DROPKICK, opens, opens, 1.05F, 0.470F));
+        // The nearer the enemy, the fewer steps before the jump. The jump itself is never cut.
+        kick.outOfASprint(charge(SpecialPhases.DROPKICK, 1.05F, 0.955F, opens,
+            new RunUp.Later(5.2F, 0.820F, 0.180F), new RunUp.Later(6.4F, 0.750F, 0.250F), new RunUp.Later(8.6F, 0.440F, 0.570F)));
         kick.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         return kick;
     }

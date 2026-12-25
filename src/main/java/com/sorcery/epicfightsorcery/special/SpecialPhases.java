@@ -18,7 +18,7 @@ public enum SpecialPhases {
     GUARD_CRASH("guardCharge", new Lengths(1.05F, 0.80F, 0.30F, 0.60F, 0.90F), 7.2F),
     /** Not "finalBlow" and "finalBlowLong": a file with the times of the shorter ones of before would play this too fast. */
     FINAL_BLOW("finalBlowWeight", new Lengths(2.00F, 0.20F, 0.40F, 0.40F, 1.10F)),
-    /** Not "slide" and "dropkick": a file with the times of the shorter ones of before would play these too fast. */
+    /** Not "slide": a file with the times of the shorter one of before would play this too fast. */
     SLIDE("slideRun", new Lengths(0.80F, 0.75F, 0.25F, 0.80F, 0.80F), 6.0F),
     GROUND_BLOW("groundBlow", new Lengths(1.00F, 0.20F, 0.50F, 0.50F, 1.10F)),
     /**
@@ -26,7 +26,8 @@ public enum SpecialPhases {
      * only with an enemy in the wave's reach, so it has no endlag for a block or a miss.
      */
     GROUND_WAVE("groundWave", new Lengths(0.375F, 0.10F, 0.40F, 0.40F, 0.40F)),
-    DROPKICK("dropkickRun", new Lengths(1.00F, 0.60F, 0.50F, 0.50F, 1.20F), 6.0F),
+    /** Not "dropkickRun", for the same reason. */
+    DROPKICK("dropkickLeap", new Lengths(1.00F, 0.66F, 0.50F, 0.50F, 1.20F), 6.1F),
     /** The wind-up is that of a drop from a low hop; from higher up he waits for the floor. */
     ELBOW_DROP("elbowDrop", new Lengths(0.65F, 0.10F, 0.35F, 0.60F, 0.90F)),
     CHASE_START("chaseStart", new Lengths(0.80F, 0.20F, 0.30F, 0.60F, 0.90F), 5.0F),

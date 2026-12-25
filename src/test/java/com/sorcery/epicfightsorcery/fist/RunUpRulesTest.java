@@ -1,9 +1,9 @@
-package com.sorcery.epicfightsorcery.special;
+package com.sorcery.epicfightsorcery.fist;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.sorcery.epicfightsorcery.special.RunUpRules.Step;
+import com.sorcery.epicfightsorcery.fist.RunUpRules.Step;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -68,5 +68,57 @@ class RunUpRulesTest {
         // Whoever is fast already goes as drawn, and a hit that stops the picture takes nothing away.
         assertEquals(drawn, RunUpRules.drives(9.0F, drawn, TICK).blocks(), 0.0001F);
         assertEquals(7.0F, RunUpRules.drives(7.0F, 0.0F, 0.0F).speed());
+    }
+
+    /** Up to somebody with a jump at the end: how fast he is in every tick, the floor first. */
+    private static List<Float> leaps(float room, float floor, float air) {
+        List<Float> speeds = new ArrayList<>();
+        float speed = SPRINT;
+        float gone = 0.0F;
+        for (float passed = 0.0F; passed < floor + air - 0.001F; passed += TICK) {
+            float tick = Math.min(TICK, floor + air - passed);
+            Step step = RunUpRules.leaps(speed, room - gone, floor - passed, air - Math.max(0.0F, passed - floor), tick);
+            speeds.add(step.blocks() / tick);
+            gone += step.blocks();
+            speed = step.speed();
+        }
+        assertEquals(room, gone, 0.01F, "he does not arrive");
+        return speeds;
+    }
+
+    /** With an enemy near he hung in the air on the spot, and with a far one he jumped off at twice the speed of his run. */
+    @Test
+    void inTheAirTheSpeedStaysAsItWasAtTheTakeOff() {
+        // The dropkick at 3, 4, 5, 6, 8.5 and 11 blocks: the room, and the seconds on the floor and in the air.
+        for (float[] way : new float[][] {{1.95F, 0.195F}, {2.95F, 0.195F}, {3.95F, 0.195F}, {4.95F, 0.265F}, {7.45F, 0.585F}, {9.95F, 1.015F}}) {
+            List<Float> speeds = leaps(way[0], way[1], 0.515F);
+            String what = way[0] + " blocks: " + speeds;
+            int inTheAir = (int) Math.ceil(way[1] / TICK);
+            for (int tick = 1; tick < speeds.size(); tick++) {
+                if (tick >= inTheAir) {
+                    assertEquals(speeds.get(speeds.size() - 1), speeds.get(tick), 0.02F, what);
+                } else {
+                    assertTrue(Math.abs(speeds.get(tick) - speeds.get(tick - 1)) < 1.4F, what);
+                }
+            }
+            assertTrue(speeds.get(speeds.size() - 1) > 2.0F, what);
+        }
+    }
+
+    @Test
+    void withHardlyAnyRoomHeStillGoesForwardInTheAir() {
+        List<Float> speeds = leaps(0.95F, 0.195F, 0.515F);
+        assertTrue(speeds.stream().allMatch(speed -> speed > 0.55F), speeds.toString());
+        assertTrue(leaps(0.3F, 0.195F, 0.515F).stream().allMatch(speed -> speed >= 0.0F));
+        assertTrue(leaps(0.0F, 0.195F, 0.515F).stream().allMatch(speed -> speed == 0.0F));
+        // Somebody who steps back in the last moment is not chased through the air.
+        assertEquals(4.0F * TICK, RunUpRules.leaps(4.0F, 9.0F, 0.0F, 0.3F, TICK).blocks(), 0.0001F);
+    }
+
+    @Test
+    void whoFliesNeverGetsFaster() {
+        assertEquals(new Step(4.0F * TICK, 4.0F), RunUpRules.glides(4.0F, 9.0F * TICK, TICK));
+        assertEquals(1.0F, RunUpRules.glides(4.0F, 1.0F * TICK, TICK).speed(), 0.001F);
+        assertEquals(4.0F, RunUpRules.glides(4.0F, 0.0F, 0.0F).speed());
     }
 }

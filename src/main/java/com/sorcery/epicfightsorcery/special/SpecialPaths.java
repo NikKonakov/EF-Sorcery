@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.PhaseClock;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
+import com.sorcery.epicfightsorcery.fist.SprintWay;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -162,7 +163,7 @@ public final class SpecialPaths {
 
         /** With the whole wind-up in front of a near enemy he would run on the spot; with half of it his steps stay quick. */
         @Override
-        public float leavesOut(LivingEntityPatch<?> patch, SpecialAnimation clip) {
+        public float leavesOut(LivingEntityPatch<?> patch, PhasedClip clip) {
             PhaseClock clock = clip.clock(patch);
             float speed = SorceryConfig.specialRunUpSpeed();
             float takesOff = clock.drawn().loads();
