@@ -308,10 +308,12 @@ public final class SpecialMoves {
             Ramming.pushBack(patch, cast.blockers);
         }
 
-        if (cast.part == SpecialCast.Part.MOVE && cast.move == SpecialMove.SLIDE && cast.blockers.isEmpty() && !hit.isEmpty()) {
-            // The author, Dec 25: whoever was touched gets the kick. Only somebody who blocks stops the slide: no kick, and
-            // he sits there in front of him.
-            cast.target = hit.get(0);
+        // The author, Dec 25: whoever was touched gets the kick. Only somebody who blocks stops the slide: no kick, and he sits
+        // there in front of him. Whom the touch alone has killed he leaves behind and slides on.
+        Optional<LivingEntity> kicked = cast.part == SpecialCast.Part.MOVE && cast.move == SpecialMove.SLIDE && cast.blockers.isEmpty()
+            ? hit.stream().filter(LivingEntity::isAlive).findFirst() : Optional.empty();
+        if (kicked.isPresent()) {
+            cast.target = kicked.get();
             cast.next(SpecialCast.Part.KICK);
             patch.playAnimationSynchronized(SorcerySpecials.SLIDE_KICK, 0.0F);
             FightLog.note(player, "The slide touched " + cast.target.getName().getString() + ": the kick follows.");

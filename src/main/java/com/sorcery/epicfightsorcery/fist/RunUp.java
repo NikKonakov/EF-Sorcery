@@ -125,7 +125,8 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
                 step = new RunUpRules.Step(now * tick, now);
             } else {
                 float ahead = blends ? speed.get() * tick : drawn.at(Math.min(to, arrives)) - drawn.at(from);
-                step = new RunUpRules.Step(ahead, tick > 0.0F ? ahead / tick : now);
+                // Whoever he had run up to may have died of the kick, so nobody is there any more. In the air he still gets no faster.
+                step = isOut && takesOff < arrives ? RunUpRules.glides(now, ahead, tick) : new RunUpRules.Step(ahead, tick > 0.0F ? ahead / tick : now);
             }
             blocks = step.blocks();
             now = step.speed();

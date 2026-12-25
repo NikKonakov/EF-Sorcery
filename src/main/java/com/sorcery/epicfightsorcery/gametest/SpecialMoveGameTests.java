@@ -758,7 +758,8 @@ public final class SpecialMoveGameTests {
         List<String> wrong = new ArrayList<>();
         runway(helper, Blocks.STONE, 18, null);
         for (Running running : Running.values()) {
-            for (double distance : new double[] {1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.5}) {
+            // Between the whole blocks: the furthest enemies for whom the clips begin later (RunUp.Later), and a little further.
+            for (double distance : new double[] {1.0, 2.0, 3.0, 3.48, 3.88, 4.0, 4.58, 5.0, 5.18, 5.58, 5.78, 6.0, 6.18, 6.22, 6.38, 7.0, 8.0, 8.58, 9.5}) {
                 if (running == Running.LEAP && distance > 9.0) {
                     // Mahito takes off earlier than the others, so he gets less than nine blocks far, his foot included.
                     continue;
@@ -917,6 +918,37 @@ public final class SpecialMoveGameTests {
                 before = step;
             }
         }
+    }
+
+    /** An enemy who dies of the kick is no longer in the way. In the air nothing makes the player faster for that. */
+    @GameTest(template = "empty")
+    public static void aKickThatKillsDoesNotMakeHimFaster(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_killed_in_the_air", FightingStyle.FOLDING);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        List<String> wrong = new ArrayList<>();
+        runway(helper, Blocks.STONE, 18, null);
+        for (Running running : List.of(Running.LEAP, Running.DROPKICK)) {
+            for (double distance : new double[] {4.0, 6.5, 7.5}) {
+                Mob zombie = put(helper, EntityType.ZOMBIE, 0.0);
+                zombie.setPos(RUNWAY.x, RUNWAY.y, RUNWAY.z + distance);
+                zombie.setHealth(1.0F);
+                Way way = run(patch, running);
+                boolean killed = zombie.isDeadOrDying();
+                zombie.discard();
+                double fastest = 0.0;
+                for (int tick = way.opens(); tick <= Math.min(way.closes(), way.places().size() - 1); tick++) {
+                    double before = way.places().get(tick - 1) - way.places().get(tick - 2);
+                    fastest = Math.max(fastest, way.places().get(tick) - way.places().get(tick - 1) - before);
+                }
+                if (!killed || fastest > 0.03) {
+                    wrong.add(running + " at " + distance + " blocks: killed " + killed + ", faster by " + fastest + ", " + way);
+                }
+            }
+        }
+        runway(helper, Blocks.AIR, 18, null);
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
     }
 
     /** The author, Dec 25: whoever misses out of a sprint loses his balance, and that is forward, because he was going there. */

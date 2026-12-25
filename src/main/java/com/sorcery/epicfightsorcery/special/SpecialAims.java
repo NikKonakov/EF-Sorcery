@@ -37,12 +37,13 @@ public final class SpecialAims {
     private static final double MOST_ABOVE_FLOOR = 4.0;
 
     /**
-     * The sole of the slide: the first one in front of it, one enemy only. It asks along the same line as the rule that stops
+     * The sole of the slide: the first one in front of it, one enemy at a time. It asks along the same line as the rule that stops
      * the slide ({@link SpecialPaths#distanceToFirst}). With the box on the leg he stopped in front of somebody a little to
      * the side and never touched him, so no kick came.
      */
     public static void touchWhoeverStopsHim(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
-        if (!castOf(patch).touched) {
+        // Whoever takes the touch and lives is kicked in the same tick, so after a touch he slides on only when it has killed.
+        if (castOf(patch).blockers.isEmpty()) {
             SpecialPaths.whoIsAhead(patch.getOriginal(), patch.getYRot(), SOLE_REACHES + NEARLY_THERE).map(SpecialPaths.Ahead::who).filter(patch.getOriginal()::hasLineOfSight)
                 .ifPresent(target -> SpecialMoves.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, target)));
         }
