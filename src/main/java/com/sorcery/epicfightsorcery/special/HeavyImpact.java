@@ -62,8 +62,14 @@ public final class HeavyImpact {
                 1.0F, BlowSounds.WEIGHT_PITCH / hit.impactShare());
         }
         if (flies) {
-            cast.struck.add(new Struck(target, hit, SpecialPaths.ahead(patch.getYRot())));
+            cast.struck.add(new Struck(target, hit, wayOf(patch, target, hit)));
         }
+    }
+
+    /** Ahead of the player; away from him for a blow that goes round. Somebody right inside him has no way of his own, so he goes ahead too. */
+    private static Vec3 wayOf(ServerPlayerPatch patch, LivingEntity target, SpecialHit hit) {
+        Vec3 away = target.position().subtract(patch.getOriginal().position()).multiply(1.0, 0.0, 1.0).normalize();
+        return hit.goesRound() && away.lengthSqr() > 0.0 ? away : SpecialPaths.ahead(patch.getYRot());
     }
 
     /**

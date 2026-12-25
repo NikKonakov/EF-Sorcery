@@ -245,7 +245,7 @@ public final class ChaseGameTests {
         // Until the pause after the hit: out of it a special may start whatever the hit met.
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, hit) && !BlowPause.hasBegun(patch); tick++) {
             followed |= SpecialMoves.mayFollow(patch);
-            leapOffered |= SpecialMoves.moveNow(patch).orElse(null) != SpecialMove.CHASE_START;
+            leapOffered |= SpecialMoves.moveNow(patch).orElse(null) != SpecialMove.CHASE_TOP;
             tick(patch);
         }
         leave(patch);
@@ -255,7 +255,7 @@ public final class ChaseGameTests {
 
     /** The hit landed, but the key was not pressed while its clip lasted. */
     @GameTest(template = "empty")
-    public static void tooLateGivesTheSlowLeap(GameTestHelper helper) {
+    public static void tooLateGivesTheSpecialOutOfStanding(GameTestHelper helper) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_late");
         AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
         Mob zombie = toughZombie(helper);
@@ -266,7 +266,7 @@ public final class ChaseGameTests {
         SpecialMove now = SpecialMoves.moveNow(patch).orElse(null);
         zombie.discard();
         leave(patch);
-        helper.assertTrue(landed && now == SpecialMove.CHASE_START, "landed: " + landed + ", the key gives " + now);
+        helper.assertTrue(landed && now == SpecialMove.CHASE_TOP, "landed: " + landed + ", the key gives " + now);
         helper.succeed();
     }
 
@@ -901,14 +901,14 @@ public final class ChaseGameTests {
     }
 
     /**
-     * The headbutt that ends the series and the stomp (the author, Dec 25). Without a block they throw the enemy away, and no
-     * leap follows. A raised shield breaks, and he keeps his place: under the headbutt he falls over there, and the chase is
-     * over; the stomp lets him stagger for the config's time, and Leap Forward follows.
+     * The headbutt that ends the series, the stomp and the last kick of the spinning top (the author, Dec 25). Without a block they
+     * throw the enemy away, and no leap follows. A raised shield breaks, and he keeps his place: under the headbutt he falls over
+     * there, and the chase is over; the other two let him stagger for the config's time, and Leap Forward follows.
      */
     @GameTest(template = "empty")
     public static void aHeavySpecialThrowsAndBehindABrokenBlockHeKeepsHisPlace(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        for (SpecialMove blow : List.of(SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STOMP)) {
+        for (SpecialMove blow : List.of(SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STOMP, SpecialMove.CHASE_TOP)) {
             for (boolean blocks : new boolean[] {false, true}) {
                 ServerPlayerPatch patch = mahito(helper, "sorcery_test_heavy_special");
                 ServerPlayer player = patch.getOriginal();
@@ -916,13 +916,15 @@ public final class ChaseGameTests {
                 FocusCharge.setKeyHeld(player, true);
                 Mob zombie = blocks ? zombieBehindAShield(helper) : toughZombie(helper);
                 LivingEntityPatch<?> hurt = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
-                boolean staysUp = blocks && blow == SpecialMove.CHASE_STOMP;
+                boolean staysUp = blocks && blow != SpecialMove.CHASE_HEADBUTT;
                 float before = zombie.getHealth();
                 Vec3 stood = zombie.position();
                 patch.preTick();
                 SpecialMoves.start(patch, blow);
                 AnimationAccessor<? extends StaticAnimation> clip = SorcerySpecials.of(blow);
-                for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && zombie.getHealth() == before; tick++) {
+                // The quick kicks of the spinning top come first, and hurt too.
+                for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && !plays(hurt, SorcerySpecials.STAGGERED)
+                        && !plays(hurt, SorcerySpecials.THROWN_AFTER); tick++) {
                     tick(patch);
                 }
                 // Until the impact is over: only then does he fly.
@@ -977,6 +979,54 @@ public final class ChaseGameTests {
         helper.assertTrue(lost > 2.0F && lost < 8.0F && push > 0.2 && !down, "beside: lost " + lost + ", pushed " + push + ", down " + down);
         helper.assertTrue(othersUnhurt, "a villager or somebody far away was hurt");
         helper.assertTrue(next == null, "the splash opened " + next);
+        helper.succeed();
+    }
+
+    /**
+     * The spinning top meets everybody round him, in front, behind and at his side: five quick kicks, which leave them where they
+     * are, and one that throws each of them away from him. Whoever stands further off feels nothing, and no leap follows.
+     */
+    @GameTest(template = "empty")
+    public static void theSpinningTopThrowsEverybodyRoundHim(GameTestHelper helper) {
+        ServerPlayerPatch patch = mahito(helper, "sorcery_test_top");
+        Vec3 middle = patch.getOriginal().position();
+        List<Vec3> ways = List.of(new Vec3(0.0, 0.0, 1.0), new Vec3(0.0, 0.0, -1.0), new Vec3(1.0, 0.0, 0.0));
+        List<Mob> round = new ArrayList<>();
+        for (Vec3 way : ways) {
+            Mob husk = SpecialMoveGameTests.put(helper, EntityType.HUSK, 0.0);
+            husk.setPos(middle.add(way.scale(1.2)));
+            husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+            husk.setHealth(200.0F);
+            round.add(husk);
+        }
+        Mob far = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 2.6);
+        float farBefore = far.getHealth();
+        float[] health = {200.0F, 200.0F, 200.0F};
+        int[] kicks = {0, 0, 0};
+        boolean[] thrownEarly = {false};
+        SpecialMoveGameTests.play(patch, SpecialMove.CHASE_TOP, time -> {
+            for (int index = 0; index < round.size(); index++) {
+                float now = round.get(index).getHealth();
+                kicks[index] += now < health[index] ? 1 : 0;
+                health[index] = now;
+                thrownEarly[0] |= kicks[index] < 6 && round.get(index).getDeltaMovement().horizontalDistance() > 0.05;
+            }
+        });
+        List<String> wrong = new ArrayList<>();
+        for (int index = 0; index < round.size(); index++) {
+            Vec3 speed = round.get(index).getDeltaMovement();
+            boolean falls = plays(EpicFightCapabilities.getEntityPatch(round.get(index), LivingEntityPatch.class), SorcerySpecials.THROWN_AFTER);
+            if (kicks[index] != 6 || !falls || speed.dot(ways.get(index)) < 0.3 || speed.y < 0.1) {
+                wrong.add(ways.get(index) + ": " + kicks[index] + " kicks, down " + falls + ", speed " + speed);
+            }
+        }
+        boolean farUnhurt = far.getHealth() == farBefore;
+        SpecialMove next = patch.getOriginal().getData(SorceryAttachments.CHASE).next();
+        round.forEach(Mob::discard);
+        far.discard();
+        leave(patch);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.assertTrue(!thrownEarly[0] && farUnhurt && next == null, "thrown by a quick kick: " + thrownEarly[0] + ", far away unhurt: " + farUnhurt + ", next leap: " + next);
         helper.succeed();
     }
 

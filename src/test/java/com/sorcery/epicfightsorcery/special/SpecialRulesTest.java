@@ -32,8 +32,8 @@ class SpecialRulesTest {
         assertEquals(Optional.of(SpecialMove.GROUND_BLOW), SpecialRules.pick(FightingStyle.BRACED, Situation.STANDING));
         assertEquals(Optional.of(SpecialMove.DROPKICK), SpecialRules.pick(FightingStyle.BRACED, Situation.RUNNING));
         assertEquals(Optional.of(SpecialMove.ELBOW_DROP), SpecialRules.pick(FightingStyle.BRACED, Situation.AIR));
-        // Mahito's slow leap, standing or running; his others follow a hit that landed (ChaseRulesTest).
-        assertEquals(Optional.of(SpecialMove.CHASE_START), SpecialRules.pick(FightingStyle.FOLDING, Situation.STANDING));
+        // Mahito's others follow a hit that landed (ChaseRulesTest).
+        assertEquals(Optional.of(SpecialMove.CHASE_TOP), SpecialRules.pick(FightingStyle.FOLDING, Situation.STANDING));
         assertEquals(Optional.of(SpecialMove.CHASE_START), SpecialRules.pick(FightingStyle.FOLDING, Situation.RUNNING));
         assertEquals(Optional.empty(), SpecialRules.pick(FightingStyle.FOLDING, Situation.AIR));
     }
@@ -44,7 +44,7 @@ class SpecialRulesTest {
         for (FightingStyle style : FightingStyle.values()) {
             for (Situation situation : Situation.values()) {
                 SpecialRules.pick(style, situation)
-                    .ifPresent(move -> assertTrue(given.add(move) || move == SpecialMove.CHASE_START, move + " is given twice"));
+                    .ifPresent(move -> assertTrue(given.add(move), move + " is given twice"));
             }
             assertEquals(Optional.empty(), SpecialRules.pick(style, Situation.NONE));
             assertTrue(SpecialRules.hasSpecials(style), style.id());
@@ -253,6 +253,11 @@ class SpecialRulesTest {
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_LOW), SpecialHit.CHASE_LOW);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_HEADBUTT) + 0.9 * 0.32 * SpecialHit.CHASE_HEADBUTT.impactShare(), SpecialHit.CHASE_HEADBUTT);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_STOMP) + 0.9 * 0.32 * SpecialHit.CHASE_STOMP.impactShare(), SpecialHit.CHASE_STOMP);
+        // Five quick kicks and the last one are one special.
+        SpecialHit[] top = new SpecialHit[6];
+        Arrays.fill(top, SpecialHit.CHASE_TOP_KICK);
+        top[5] = SpecialHit.CHASE_TOP;
+        assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_TOP) + 0.9 * 0.32 * SpecialHit.CHASE_TOP.impactShare(), top);
     }
 
     /** From the press to the moment he is free after a hit, with the config's defaults. */
@@ -290,6 +295,9 @@ double share = damage / (punchesPerSecond * seconds);
         // Knocked down he would be out of reach of the next punch, and the energy goes with the blow that counts.
         assertTrue(SpecialHit.CHASE_STORM_HEEL.bounces() && !SpecialHit.CHASE_STORM_HEEL.knocksDown() && SpecialHit.CHASE_STORM_HEEL.carriesFocus());
         assertTrue(SpecialHit.CHASE_STORM_KICK.leadsOn() && !SpecialHit.CHASE_STORM_KICK.carriesFocus());
+        // Pushed away by a quick kick nobody would be there for the last one.
+        assertTrue(SpecialHit.CHASE_TOP_KICK.leadsOn() && !SpecialHit.CHASE_TOP_KICK.carriesFocus() && SpecialHit.CHASE_TOP_KICK.defaultPush() == 0.0);
+        assertTrue(SpecialHit.CHASE_TOP.goesRound() && SpecialHit.CHASE_TOP.carriesFocus());
     }
 
     /** From straight ahead round one side to a little behind him; the other side and his back are left out. */
@@ -386,7 +394,7 @@ double share = damage / (punchesPerSecond * seconds);
     @Test
     void onlyTheHeaviestBlowsGoThroughABlock() {
         assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.GROUND_BLOW, SpecialHit.DROPKICK, SpecialHit.DROPKICK_CHASE, SpecialHit.HAMMER, SpecialHit.BRACE_ANSWER,
-                SpecialHit.CHASE_HEADBUTT, SpecialHit.CHASE_STOMP),
+                SpecialHit.CHASE_HEADBUTT, SpecialHit.CHASE_STOMP, SpecialHit.CHASE_TOP),
             Arrays.stream(SpecialHit.values()).filter(SpecialHit::breaksBlockByDefault).collect(Collectors.toCollection(() -> EnumSet.noneOf(SpecialHit.class))));
         for (SpecialHit hit : SpecialHit.values()) {
             assertTrue(hit.defaultBlockDamage() >= 1.0, hit.key());

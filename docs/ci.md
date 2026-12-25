@@ -196,9 +196,9 @@ The damage numbers have `gametest/DamageConfigGameTests.java`:
 
 Folding's chase has `gametest/ChaseGameTests.java`, which presses the key through Epic Fight's own request:
 
-- `aHitThatLandedOpensTheLeapThatFits`: each of the six hits, at Lag. `aHitThatMissedOpensNothing`, `tooLateGivesTheSlowLeap`.
+- `aHitThatLandedOpensTheLeapThatFits`: each of the six hits, at Lag. `aHitThatMissedOpensNothing`, `tooLateGivesTheSpecialOutOfStanding`.
 - `threeLeapsWithFocusAndTheLastOneThrows`: a whole chase out of one combo hit; the enemy staggers twice, then lies. `withTooLittleFocusOnlyOneLeapFollows`, `aLeapAtNobodyEndsTheChase`, `aBlowTakenEndsTheChase`.
-- `aHeldKeyPicksTheLeap`: each movement key its clip; without a floor behind the enemy, and at a spider, the leap forward. `roundTheEnemyHeEndsTurnedRound`: the heel lands, and the drawn chest does not jump when the body turns. `theLowSweepHitsEverybodyOnce`: four enemies, one hit each, nobody falls.
+- `aHeldKeyPicksTheLeap`: each movement key its clip; without a floor behind the enemy, and at a spider, the leap forward. `roundTheEnemyHeEndsTurnedRound`: the heel lands, and the drawn chest does not jump when the body turns. `theLowSweepHitsEverybodyOnce`: four enemies, one hit each, nobody falls. `theSpinningTopThrowsEverybodyRoundHim`: in front, behind and beside him, five quick kicks each, and the last one throws each of them away from him.
 - `everyLeapTakesAThirdOfTheFocus`, at Mastery. `beforeMasteryOnlyOnePlainLeapFollows`: a full Focus and the held key open no second leap at Lag, Echo and Rhythm. `theStaggerIsEpicFightsOwnClip`.
 
 - `aSlowChaseHoldsHimFromTheFirstKickToTheLast`: the only one in real time. The chase begins with the last hit of the series, and every leap is pressed as late as it can be: the enemy is stunned from that hit to the last kick without a gap, and free after it.

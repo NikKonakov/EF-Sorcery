@@ -94,7 +94,13 @@ public enum SpecialHit {
     /** Mahito comes down on the floor with everything: whoever stands right there. A block breaks ({@link #staggersWhoeverBlocks}). */
     CHASE_STOMP("chaseStomp", 5.6, 2.8, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Its splash, all around. */
-    CHASE_STOMP_SPLASH("chaseStompSplash", 1.5, 1.2, 0.5F, 2.0);
+    CHASE_STOMP_SPLASH("chaseStompSplash", 1.5, 1.2, 0.5F, 2.0),
+    /**
+     * Mahito's spinning top: five of these and one last kick count as one special, for everybody round him. The quick ones push
+     * nobody, or he would be out of reach of the last ({@link #leadsOn}). That one breaks a block ({@link #staggersWhoeverBlocks}).
+     */
+    CHASE_TOP_KICK("chaseTopKick", 0.4, 0.0, 0.4F),
+    CHASE_TOP("chaseTop", 3.6, 2.8, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS);
 
     /** In place of a stun time: the target is thrown on its back and gets up again. */
     private static final float KNOCKDOWN = -1.0F;
@@ -134,7 +140,7 @@ public enum SpecialHit {
             case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK -> FightingStyle.STEP_IN;
             case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_DROP, ELBOW_SPLASH, SHOULDER_SHOVE, SIDE_SWEEP, BRACE_ANSWER -> FightingStyle.BRACED;
             case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_RUSH, CHASE_LOW, CHASE_START, CHASE_HEADBUTT,
-                 CHASE_STOMP, CHASE_STOMP_SPLASH, CHASE_STORM_KICK, CHASE_STORM_HEEL -> FightingStyle.FOLDING;
+                 CHASE_STOMP, CHASE_STOMP_SPLASH, CHASE_STORM_KICK, CHASE_STORM_HEEL, CHASE_TOP_KICK, CHASE_TOP -> FightingStyle.FOLDING;
         };
     }
 
@@ -179,7 +185,7 @@ public enum SpecialHit {
         return switch (this) {
             case CHASE_UP -> 1.5;
             case FINAL_BLOW -> 0.3;
-            case SLIDE_KICK, CHASE_HEADBUTT, CHASE_STOMP, CHASE_RUSH -> 0.4;
+            case SLIDE_KICK, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP, CHASE_RUSH -> 0.4;
             default -> 0.0;
         };
     }
@@ -198,7 +204,7 @@ public enum SpecialHit {
     public float impactShare() {
         return switch (this) {
             case FINAL_BLOW -> 1.0F;
-            case SLIDE_KICK, CHASE_HEADBUTT, CHASE_STOMP -> 0.75F;
+            case SLIDE_KICK, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP -> 0.75F;
             default -> 0.0F;
         };
     }
@@ -208,7 +214,7 @@ public enum SpecialHit {
      * For how long is {@code SorceryConfig.brokenBlockSeconds}.
      */
     public boolean staggersWhoeverBlocks() {
-        return this == CHASE_STOMP || this == DROPKICK;
+        return this == CHASE_STOMP || this == CHASE_TOP || this == DROPKICK;
     }
 
     /** The same, and he does not keep his place: he staggers far back ({@code special.dropkickBrokenPushBlocks}). */
@@ -223,7 +229,12 @@ public enum SpecialHit {
 
     /** One of many quick blows before the one that counts: it carries no energy, fills nothing, and is no landed leap yet. */
     public boolean leadsOn() {
-        return this == CHASE_STORM_KICK;
+        return this == CHASE_STORM_KICK || this == CHASE_TOP_KICK;
+    }
+
+    /** A blow that goes round him: everybody it meets flies away from him, and not the way he faces. */
+    public boolean goesRound() {
+        return this == CHASE_TOP;
     }
 
     /**

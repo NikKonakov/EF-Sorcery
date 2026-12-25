@@ -18,8 +18,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The blows of the specials that do not simply hit whomever a limb touches: the kick that only goes to the enemy
- * the slide has touched, the storm of kicks, the long rush, Todo's sweep through a crowd and his two blows against the floor, and Mahito's one. Each {@code strike...} method is a
- * {@link SpecialAnimation.Aim}, asked on the server in every tick of the hit window.
+ * the slide has touched, the storm of kicks, the spinning top, the long rush, Todo's sweep through a crowd and his two blows against the floor, and
+ * Mahito's one. Each {@code strike...} method is a {@link SpecialAnimation.Aim}, asked on the server in every tick of the hit window.
  */
 public final class SpecialAims {
     private SpecialAims() {}
@@ -77,6 +77,27 @@ public final class SpecialAims {
         if (target != null) {
             SpecialHit hit = clip.hitOf(phase);
             SpecialMoves.during(patch, hit, SorceryConfig.specialDamage(hit), null, !hit.leadsOn(), () -> hit(patch, clip, phase, target));
+        }
+    }
+
+    /**
+     * The spinning top: every kick meets everybody round him at once. The legs are not asked, for the reason given at
+     * {@link #kickTheSameAgain}, and a turn of theirs is hardly longer than two ticks. He turns on his own middle, so the circle is round his place.
+     */
+    public static void kickEverybodyRound(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+        ServerPlayer player = patch.getOriginal();
+        SpecialCast cast = castOf(patch);
+        SpecialHit hit = clip.hitOf(phase);
+        // The nearest first, and enemies before everybody else: the energy goes into the first one the last kick meets.
+        List<LivingEntity> round = FloorWave.touched(player, player.position(), SorceryConfig.SPECIAL_TOP_RADIUS.get());
+        round.sort(Comparator.comparing(other -> !FloorWave.isEnemyOf(player, other)));
+        for (LivingEntity other : round) {
+            // As under a blow on the floor only one of them gives cursed energy.
+            boolean first = !hit.leadsOn() && cast.target == null;
+            if (first) {
+                cast.target = other;
+            }
+            SpecialMoves.during(patch, hit, SorceryConfig.specialDamage(hit), null, first, () -> hit(patch, clip, phase, other));
         }
     }
 

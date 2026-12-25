@@ -221,7 +221,7 @@ class ChaseRulesTest {
         ChaseState chase = hitAt1000(PLAIN);
         chase.leapBegins(chase.next(), PLAIN, 1005L, LIMITS);
         chase.leapLanded(STANDS, PLAIN, 1013L, LIMITS);
-        // No leap is given, so the key gives the slow leap from standing. It belongs to no chase, and ends this one.
+        // No leap is given, so the key gives the special for no hit, the leap out of a run here. It belongs to no chase, and ends this one.
         assertEquals(0, chase.leapBegins(SpecialMove.CHASE_START, PLAIN, 1015L, LIMITS));
         assertTrue(chase.isOver());
         chase.leapLanded(STANDS, PAID, 1030L, LIMITS);

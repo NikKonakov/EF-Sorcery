@@ -100,7 +100,8 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> BRACE_ANSWER_STRIKE;
     public static AnimationAccessor<MissAnimation> BRACE_ANSWER_MISS;
     /**
-     * Mahito's chase: the slow leap from standing, and the three that follow a hit that landed.
+     * Mahito's chase: the slow leap from standing, which no key gives since the spinning top took its place, and the three that
+     * follow a hit that landed.
      */
     public static AnimationAccessor<SpecialAnimation> CHASE_START;
     /** {@link #CHASE_START} out of a run: the same drawing, but it carries him as far as a dash. */
@@ -133,6 +134,10 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> CHASE_STOMP;
     /** Nobody was near: the blow goes up his own arms, he hangs over his fists and gets up slowly. */
     public static AnimationAccessor<MissAnimation> CHASE_STOMP_MISS;
+    /** Mahito out of standing: down on one hand, upside down round and round, and the last turn is the fastest. */
+    public static AnimationAccessor<SpecialAnimation> CHASE_TOP;
+    /** Nobody was near: the hand gives way, he slides round on his back and has to get up. */
+    public static AnimationAccessor<MissAnimation> CHASE_TOP_MISS;
     /** The end of the slow first leap when the kick met nobody: he hops on after his own weight. */
     public static AnimationAccessor<MissAnimation> CHASE_MISS;
     /** The same after {@link #CHASE_RUN}: he comes down, falls forward over his foot and catches himself. */
@@ -229,8 +234,15 @@ public final class SorcerySpecials {
     public static final float STOMP_TAKES_OFF = 0.835F;
     /** Blocks the drawing lifts him; {@code special.stompHeight} makes more or less of it. */
     private static final float STOMP_DRAWN_HEIGHT = 3.0F;
-    /** Blocks the jump of the stomp goes further than drawn at most: more would look like flying. */
-    private static final float STOMP_CATCHES_UP = 1.5F;
+    /** Blocks the jump of the stomp and the fall into the spinning top go further than drawn at most: more would look like flying. */
+    private static final float HEAVY_CATCHES_UP = 1.5F;
+    /** In {@link #CHASE_TOP}: seconds at which a leg goes past whoever stands in front, when the last kick arrives, and when it is over. */
+    private static final float[] TOP_KICKS = {0.960F, 1.140F, 1.280F, 1.400F, 1.520F};
+    private static final float TOP_KICK_WINDOW = 0.05F;
+    /** In {@link #CHASE_TOP}: he has drawn his legs in for the last turn. */
+    private static final float TOP_GATHERS = 1.700F;
+    private static final float TOP_LAST_KICK = 1.900F;
+    private static final float TOP_IS_OVER = 1.950F;
     /** In {@link #CHASE_ROUND_RIGHT} and {@link #CHASE_ROUND_LEFT}: the heel is at the enemy's back. */
     public static final float ROUND_HEEL_ARRIVES = 0.52F;
     /** In {@link #GROUND_BLOW}: he is still down on his fists, and all its endings begin in this picture. */
@@ -313,6 +325,7 @@ public final class SorcerySpecials {
             case CHASE_LOW -> CHASE_LOW;
             case CHASE_HEADBUTT -> CHASE_HEADBUTT;
             case CHASE_STOMP -> CHASE_STOMP;
+            case CHASE_TOP -> CHASE_TOP;
         };
     }
 
@@ -380,6 +393,7 @@ public final class SorcerySpecials {
             case CHASE_LOW -> new Miss(CHASE_LOW_MISS, LOW_SWEPT);
             case CHASE_HEADBUTT -> new Miss(CHASE_HEADBUTT_MISS, HEADBUTT_SWUNG);
             case CHASE_STOMP -> new Miss(CHASE_STOMP_MISS, STOMP_LANDED);
+            case CHASE_TOP -> new Miss(CHASE_TOP_MISS, TOP_IS_OVER);
             case CHASE_STORM -> new Miss(CHASE_STORM_MISS, STORM_MISSED);
             case CHASE_START -> new Miss(outOfARun ? CHASE_RUN_MISS : CHASE_MISS, START_KICKED);
             default -> null;
@@ -552,7 +566,7 @@ public final class SorcerySpecials {
             leap(clip, SpecialHit.CHASE_STOMP, SpecialAims::stomp,
                 SpecialTiming.of(SpecialPhases.CHASE_STOMP, 0.620F, STOMP_LANDS, STOMP_LANDED, 1.900F, 1.980F).down(), STOMP_TAKES_OFF, STOMP_LANDS,
                 SpecialPaths.asHighAs(SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.875F, 1.530F), STOMP_LANDS, 1.30F,
-                    () -> Math.min(STOMP_CATCHES_UP, SorceryConfig.chaseCatchUp())), STOMP_DRAWN_HEIGHT, SorceryConfig.SPECIAL_STOMP_HEIGHT::get),
+                    () -> Math.min(HEAVY_CATCHES_UP, SorceryConfig.chaseCatchUp())), STOMP_DRAWN_HEIGHT, SorceryConfig.SPECIAL_STOMP_HEIGHT::get),
                 fist(body().toolR), fist(body().toolL))
                 // Without the pull of the ground the drawing alone lifts and lowers him, so it can be made higher or lower.
                 .addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, STOMP_LANDED)));
@@ -632,6 +646,11 @@ public final class SorcerySpecials {
         CHASE_ROUND_LEFT_MISS = builder.nextAccessor("biped/skill/chase_b_round_left_miss", clip -> spinsOn(clip, false));
         CHASE_LOW_MISS = builder.nextAccessor("biped/skill/chase_b_low_circle_miss", clip ->
             staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_LOW, 0.960F, 0.980F).down()));
+        // --- Folding, standing ---
+        CHASE_TOP = builder.nextAccessor("biped/skill/chase_b_spinning_top", SorcerySpecials::top);
+        CHASE_TOP_MISS = builder.nextAccessor("biped/skill/chase_b_spinning_top_miss", clip ->
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_TOP, 1.320F, 1.360F).down().movingOn())
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
     }
 
     /**
@@ -929,6 +948,35 @@ public final class SorcerySpecials {
         sweep.addProperty(ActionAnimationProperty.COORD_SET_TICK, null);
         sweep.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         return sweep;
+    }
+
+    /**
+     * Winds up standing, falls over his shoulder onto one hand and goes round upside down: five quick kicks, and one last turn with
+     * all of him behind it. He never leaves the floor. Only the fall onto the hand, from 0.60 to 0.79, is made longer or shorter, up
+     * to where he has the enemy at his feet; until it begins he can still aim.
+     */
+    private static SpecialAnimation top(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_TOP, 0.600F, TOP_KICKS[0], TOP_IS_OVER, 2.280F, 2.340F);
+        List<SpecialHit> hits = new ArrayList<>();
+        List<Phase> strikes = new ArrayList<>();
+        JointColliderPair[] feet = {foot(body().legR), foot(body().legL)};
+        float begins = 0.0F;
+        for (int kick = 0; kick < TOP_KICKS.length; kick++) {
+            float at = TOP_KICKS[kick];
+            float ends = kick + 1 < TOP_KICKS.length ? (at + TOP_KICK_WINDOW + TOP_KICKS[kick + 1]) / 2.0F : TOP_GATHERS;
+            strikes.add(new Phase(begins, kick == 0 ? timing.loads() : begins, at, at + TOP_KICK_WINDOW, ends, ends, InteractionHand.MAIN_HAND, feet));
+            hits.add(SpecialHit.CHASE_TOP_KICK);
+            begins = ends;
+        }
+        strikes.add(strike(timing, begins, begins, TOP_LAST_KICK, feet));
+        hits.add(SpecialHit.CHASE_TOP);
+        SpecialAnimation top = new SpecialAnimation(LEAP_BLEND, clip, timing, List.copyOf(hits), SpecialAims::kickEverybodyRound, strikes.toArray(Phase[]::new));
+        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(timing.loads(), 0.790F), 0.800F, 1.10F,
+            () -> Math.min(HEAVY_CATCHES_UP, SorceryConfig.chaseCatchUp()));
+        top.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
+        top.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
+        top.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        return top;
     }
 
     /**

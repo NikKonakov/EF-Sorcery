@@ -189,7 +189,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     private static HitKind kindOf(SpecialHit hit) {
         return switch (hit) {
             // These only lead into the next blow.
-            case SLIDE_TOUCH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, CHASE_STORM_KICK -> HitKind.COMBO;
+            case SLIDE_TOUCH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, CHASE_STORM_KICK, CHASE_TOP_KICK -> HitKind.COMBO;
             // The enemy rides on the forearms right after the hit; a long hold would hide that.
             case CRASH_RAM -> HitKind.SPRINT;
             // The next leap follows at once. The last one of a chase counts as a full special (HitStop asks).

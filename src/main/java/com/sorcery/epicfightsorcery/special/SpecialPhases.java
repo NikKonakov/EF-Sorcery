@@ -38,7 +38,7 @@ public enum SpecialPhases {
     SIDE_SWEEP("sideSweep", new Lengths(0.45F, 0.18F, 0.35F, 0.60F, 1.00F)),
     /** Only the answer: its wind-up begins with the enemy's blow. How long he waits for that is {@code special.braceWaitSeconds}. */
     BRACE_ANSWER("braceAnswer", new Lengths(0.72F, 0.06F, 0.35F, 0.55F, 1.05F)),
-    /** The slow leap from standing. */
+    /** The slow leap from standing. No key gives it since the spinning top took its place; the author keeps it for a later follow-up. */
     CHASE_START("chaseStart", new Lengths(0.80F, 0.20F, 0.30F, 0.60F, 0.90F)),
     /** The same leap out of a run. Its attack begins with the crouch before the jump. */
     CHASE_RUN("chaseRun", new Lengths(0.56F, 0.43F, 0.30F, 0.60F, 0.90F), 5.0F),
@@ -58,7 +58,9 @@ public enum SpecialPhases {
      * Not "chaseStomp": a file with the times of the low hop of before would play this too fast. The jump key has to be held for
      * the wind-up without the flight, which lasts 0.7 seconds: about one second.
      */
-    CHASE_STOMP("chaseStompLeap", new Lengths(1.72F, 0.10F, 0.35F, 0.45F, 1.15F));
+    CHASE_STOMP("chaseStompLeap", new Lengths(1.72F, 0.10F, 0.35F, 0.45F, 1.15F)),
+    /** The spinning top. Its attack is all of it, from the first quick kick to the last one. */
+    CHASE_TOP("chaseTop", new Lengths(0.96F, 0.99F, 0.35F, 0.45F, 1.25F));
 
     private final String key;
     private final Lengths defaults;
@@ -120,6 +122,7 @@ public enum SpecialPhases {
             case CHASE_LOW -> CHASE_LOW;
             case CHASE_HEADBUTT -> CHASE_HEADBUTT;
             case CHASE_STOMP -> CHASE_STOMP;
+            case CHASE_TOP -> CHASE_TOP;
         };
     }
 }

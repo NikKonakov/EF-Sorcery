@@ -89,11 +89,11 @@ public final class ChaseRules {
 
     /**
      * Does this leap leave the enemy on his feet, so that the next one can follow? The heavy ones throw him away, and
-     * Epic Fight counts every hit on somebody who lies on the floor as blocked. Only somebody who blocked the stomp keeps
-     * his feet ({@link SpecialHit#staggersWhoeverBlocks}), and there the chase goes on.
+     * Epic Fight counts every hit on somebody who lies on the floor as blocked. Only somebody who blocked the stomp or the top
+     * keeps his feet ({@link SpecialHit#staggersWhoeverBlocks}), and there the chase goes on.
      */
     public static boolean leavesHimStanding(SpecialMove leap) {
-        return leap != SpecialMove.CHASE_HEADBUTT && leap != SpecialMove.CHASE_STOMP;
+        return leap != SpecialMove.CHASE_HEADBUTT && leap != SpecialMove.CHASE_STOMP && leap != SpecialMove.CHASE_TOP;
     }
 
     /** The leap that follows a leap: forward, up, down, forward. After the others: forward. */

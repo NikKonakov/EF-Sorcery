@@ -279,6 +279,7 @@ public final class SorceryConfig {
     private static final ModConfigSpec.DoubleValue SPECIAL_HAMMER_CATCH_UP;
     public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_HEIGHT;
+    public static final ModConfigSpec.DoubleValue SPECIAL_TOP_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_HEADBUTT_CRACK;
     public static final ModConfigSpec.DoubleValue SPECIAL_HEADBUTT_BROKEN_CRACK;
     // What follows a hit of Todo's series (special/FollowUps).
@@ -751,7 +752,7 @@ public final class SorceryConfig {
             .defineInRange("chargedExtraSeconds", 0.04, 0.0, 1.0));
         hitStopSeconds(builder, HitKind.SECOND_IMPACT, "secondImpactSeconds", 0.15, "The second impact of Divergent Fist. Only the target is held.");
         hitStopSeconds(builder, HitKind.SPECIAL, "specialSeconds", 0.22, "A special move, or the skill of an Epic Fight weapon.");
-        hitStopSeconds(builder, HitKind.HEAVY, "heavySeconds", 0.32, "A special that puts all its weight into one blow: Final Blow, and three quarters of it the kick of the slide and the Trickster's headbutt and stomp. The style's hitStopStrength does not count for it.",
+        hitStopSeconds(builder, HitKind.HEAVY, "heavySeconds", 0.32, "A special that puts all its weight into one blow: Final Blow, and three quarters of it the kick of the slide and the Trickster's headbutt, stomp and spinning top. The style's hitStopStrength does not count for it.",
             "Here not only the picture waits: the attacker goes on, and the enemy flies away, when it is over.");
         builder.pop();
 
@@ -818,8 +819,11 @@ public final class SorceryConfig {
             .comment("Blocks the Trickster leaps up for the stomp, less under a low ceiling. This fall does not hurt him.",
                 "How long the jump key has to be held for it: phases.chaseStompLeap.windUpSeconds, without the 0.7 seconds of the flight.")
             .defineInRange("stompHeight", 3.0, 0.5, 8.0));
+        SPECIAL_TOP_RADIUS = track(builder
+            .comment("Blocks from the Trickster to the edge of an enemy's body within which his spinning top reaches. Drawn, his feet go round at 1.0 to 1.2.")
+            .defineInRange("topRadius", 1.4, 0.5, 8.0));
         SPECIAL_BROKEN_BLOCK_SECONDS = track(builder
-            .comment("Seconds whoever blocked staggers on the spot when the Trickster's stomp breaks his block. Without a block it throws him.",
+            .comment("Seconds whoever blocked staggers on the spot when the Trickster's stomp or spinning top breaks his block. Without a block it throws him.",
                 "Long enough for a leap or a hit that follows at once.")
             .defineInRange("brokenBlockSeconds", 1.3, 0.1, 5.0));
         SPECIAL_DROPKICK_BROKEN_SECONDS = track(builder

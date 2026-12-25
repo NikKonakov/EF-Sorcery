@@ -31,7 +31,7 @@ public enum SpecialMove {
     SIDE_SWEEP("side_sweep", 0.0F, 0.0F),
     /** Braced, after a combo hit with "back" held: he sets himself, lets one blow come, slides half a block and strikes back twice as hard. */
     BRACE_ANSWER("brace_answer", 0.0F, 0.0F),
-    /** Folding, standing or running, no hit has landed: a wind-up the enemy can see, then the same leap as {@link #CHASE_FORWARD}. */
+    /** Folding, running, no hit has landed: a wind-up the enemy can see, then the same leap as {@link #CHASE_FORWARD}. */
     CHASE_START("chase_start", 0.0F, 0.0F),
     /** Folding, after a combo hit before the last: he leaps after the enemy, turns once in the air and kicks his chest. */
     CHASE_FORWARD("chase_forward", 0.0F, 0.0F),
@@ -53,7 +53,9 @@ public enum SpecialMove {
     /** Folding, after the last hit of the combo: shoots off the floor and drives his forehead into the enemy's face. */
     CHASE_HEADBUTT("chase_headbutt", 0.0F, 0.0F),
     /** Folding, out of the crouch with the jump key held: gathers, three blocks up with a roll, feet and fists break the floor. */
-    CHASE_STOMP("chase_stomp", 0.0F, 0.0F);
+    CHASE_STOMP("chase_stomp", 0.0F, 0.0F),
+    /** Folding, standing, no hit has landed: a second of wind-up, then a spinning top on his hands; the last kick throws everybody round him. */
+    CHASE_TOP("chase_top", 0.0F, 0.0F);
 
     private final String id;
     private final float blockFrom;
@@ -80,7 +82,7 @@ public enum SpecialMove {
     public boolean isLeap() {
         return switch (this) {
             case CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_STORM, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_LOW, CHASE_HEADBUTT,
-                 CHASE_STOMP -> true;
+                 CHASE_STOMP, CHASE_TOP -> true;
             default -> false;
         };
     }
