@@ -72,8 +72,14 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
      * @param closes  the (last) hit window closes
      * @param stands  the struck pose: on his feet, or sitting or lying where the clip lays him
      * @param next    the way back is over
+     * @param movesOn an ending in which he staggers on all through the endlag: he is not held in the pose, unless the
+     *                config wants more seconds than the clip has
      */
-    public record Moments(Start start, float loads, float strikes, float closes, float stands, float next) {
+    public record Moments(Start start, float loads, float strikes, float closes, float stands, float next, boolean movesOn) {
+        public Moments(Start start, float loads, float strikes, float closes, float stands, float next) {
+            this(start, loads, strikes, closes, stands, next, false);
+        }
+
         public Moments {
             // He stands later than the attack's end, because the clip is asked at that end what he may do in the
             // endlag. And the way back is over later than he stands, or a miss would let him go in the pose.
@@ -160,6 +166,17 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
     // Real seconds, for whoever has to know when something in the clip happens
     // =====================================================================
 
+    /**
+     * The same clip begun later, because somebody is near.
+     *
+     * @param skips seconds left out at the beginning
+     * @param share how much of the seconds of the wind-up are left, 0 to 1
+     */
+    public PhaseClock begunLater(float skips, float share) {
+        return new PhaseClock(new Moments(drawn.start.skipping(skips), drawn.loads, drawn.strikes, drawn.closes, drawn.stands, drawn.next, drawn.movesOn),
+            new Lengths(wanted.windUp * share, wanted.attack, wanted.endlagHit, wanted.endlagBlock, wanted.endlagMiss), outcome, pause);
+    }
+
     /** The same clip, played to its end after this outcome. */
     public PhaseClock after(BlowOutcome other) {
         return new PhaseClock(drawn, wanted, other, pause);
@@ -194,6 +211,11 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
         return drawn.next - drawn.stands;
     }
 
+    /** He is seen in the pose at least this long. */
+    private float shortestPose() {
+        return drawn.movesOn ? 0.0F : SHORTEST_POSE;
+    }
+
     private boolean hasHit() {
         return outcome == BlowOutcome.HIT;
     }
@@ -201,13 +223,13 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
     /** Seconds of the pose in which he can do nothing. */
     public float heldFor() {
         float left = wanted.endlag(outcome) - untilHeStands();
-        return Math.min(BlowPauseRules.LONGEST, hasHit() ? Math.max(0.0F, left) : Math.max(SHORTEST_POSE, left - wayBack()));
+        return Math.min(BlowPauseRules.LONGEST, hasHit() ? Math.max(0.0F, left) : Math.max(shortestPose(), left - wayBack()));
     }
 
     /** Seconds he stands in the struck pose. */
     public float standSeconds() {
         float stands = heldFor() + (hasHit() ? Math.max(0.0F, pause) : 0.0F);
-        return Math.min(BlowPauseRules.LONGEST, Math.max(SHORTEST_POSE, stands));
+        return Math.min(BlowPauseRules.LONGEST, Math.max(shortestPose(), stands));
     }
 
     /**

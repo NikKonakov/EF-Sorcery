@@ -126,9 +126,10 @@ public final class SpecialPaths {
      * @param later    where the clip begins when somebody is near: a picture in the middle of the wind-up in which a foot
      *                 carries him, as in the first one
      */
-    public record Run(SpecialPhases phases, float hitTime, float stopsTo, float standOff, float later) {
+    public record Run(SpecialPhases phases, float hitTime, float stopsTo, float standOff, float later) implements SprintWay {
 
-        MoveCoordSetter way() {
+        @Override
+        public MoveCoordSetter way() {
             return (self, patch, sheet) -> {
                 TransformSheet path = self.getCoord().copyAll();
                 if (self.isLinkAnimation()) {
@@ -146,11 +147,14 @@ public final class SpecialPaths {
             };
         }
 
-        /**
-         * Server, at the press. How many seconds of the wind-up are left out. With the whole wind-up in front of a near
-         * enemy he would run on the spot; with half of it his steps stay quick.
-         */
-        float leavesOut(LivingEntityPatch<?> patch, PhasedClip clip) {
+        @Override
+        public float blocks(PhaseClock clock) {
+            return SorceryConfig.specialRunUpSpeed() * clock.secondsUntil(clock.drawn().loads()) + SorceryConfig.specialAttackBlocks(phases);
+        }
+
+        /** With the whole wind-up in front of a near enemy he would run on the spot; with half of it his steps stay quick. */
+        @Override
+        public float leavesOut(LivingEntityPatch<?> patch, SpecialAnimation clip) {
             PhaseClock clock = clip.clock(patch);
             float speed = SorceryConfig.specialRunUpSpeed();
             float takesOff = clock.drawn().loads();

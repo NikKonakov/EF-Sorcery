@@ -141,6 +141,9 @@ class SpecialRulesTest {
         assertFalse(SpecialMove.RETURN_BLOW.blocksAt(0.50F));
         assertTrue(SpecialMove.GUARD_CRASH.blocksAt(0.40F));
         assertFalse(SpecialMove.GUARD_CRASH.blocksAt(0.30F));
+        // Until just before they open and throw.
+        assertTrue(SpecialMove.GUARD_CRASH.blocksAt(1.80F));
+        assertFalse(SpecialMove.GUARD_CRASH.blocksAt(1.887F));
         for (SpecialMove move : SpecialMove.values()) {
             // -1 is the answer for "another clip plays".
             assertFalse(move.blocksAt(-1.0F), move.id());

@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.registry;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
+import com.sorcery.epicfightsorcery.special.RunUp;
 import com.sorcery.epicfightsorcery.special.SpecialAims;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
@@ -90,9 +91,9 @@ public final class SorcerySpecials {
     public static AnimationAccessor<LongHitAnimation> STAGGERED;
 
     /** In {@link #GUARD_CRASH}: with nobody hit by now, {@link #GUARD_CRASH_MISS} goes on from this picture. */
-    public static final float CRASH_MISSED = 1.183F;
+    public static final float CRASH_MISSED = 1.800F;
     /** In {@link #GUARD_CRASH}: the forearms open and whoever they carried flies ahead. */
-    public static final float CRASH_THROWS = 1.270F;
+    public static final float CRASH_THROWS = 1.887F;
     /** In {@link #CHASE_FORWARD} and {@link #CHASE_START}: the kick is over; with nobody hit, {@link #CHASE_MISS} goes on from here. */
     private static final float FORWARD_KICKED = 0.467F;
     private static final float START_KICKED = 0.827F;
@@ -189,20 +190,21 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.endsInFront(timing.stands(), 0.95F))
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.endsInFront(timing.stands(), 0.95F));
         });
-        // Runs behind both forearms (shut from 0.40 to the end) and meets everybody in the way once. The
-        // drawing meets a far enemy at 1.105; the window opens at 0.60 with the burst, before the attack
-        // proper, or he would run through one who stands a step away. Only the run-up stops in front of somebody.
-        // The burst is never shortened: whoever is hit goes along.
-        GUARD_CRASH = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_far", clip -> {
-            SpecialTiming timing = SpecialTiming.of(SpecialPhases.GUARD_CRASH, 0.600F, 0.750F, CRASH_MISSED, 1.300F, 1.450F);
+        // One charge: runs, gathers behind both forearms (shut from 0.40 on), pushes off, and the forearms go out as the
+        // window opens. It meets everybody in the way once, and whoever is hit goes along. With somebody near it begins
+        // later, in a picture whose way fits the room, so that no foot shuffles.
+        GUARD_CRASH = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_charge", clip -> {
+            SpecialTiming timing = SpecialTiming.of(SpecialPhases.GUARD_CRASH, 0.900F, 1.000F, CRASH_MISSED, 1.917F, 2.067F);
             return new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.CRASH_RAM), null,
-                strike(timing, 0.0F, timing.loads(), timing.loads(), fist(body().handR), fist(body().handL))
+                strike(timing, 0.0F, timing.loads(), timing.strikes(), fist(body().handR), fist(body().handL))
                     .addProperty(AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.setter(3.0F)))
-                .outOfASprint(new SpecialPaths.Run(SpecialPhases.GUARD_CRASH, timing.loads(), timing.loads(), 1.0F, 0.170F))
+                .outOfASprint(new RunUp(SpecialPhases.GUARD_CRASH, 1.1F,
+                    List.of(new RunUp.Later(3.5F, 0.580F, 0.667F), new RunUp.Later(5.8F, 0.460F, 0.714F))))
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         });
-        GUARD_CRASH_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_miss", clip ->
-            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.GUARD_CRASH, 0.350F, 0.600F))
+        // The arms fly open and he falls forward over his feet until he catches himself.
+        GUARD_CRASH_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_charge_miss", clip ->
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.GUARD_CRASH, 0.880F, 0.900F).movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
 
         // --- Step-in (Itadori) ---

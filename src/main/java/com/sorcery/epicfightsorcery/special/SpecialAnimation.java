@@ -17,12 +17,18 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.AnimationVariables;
+import yesman.epicfight.api.animation.AnimationVariables.IndependentVariableKey;
+import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.PlaybackSpeedModifier;
 import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.api.animation.types.EntityState.StateFactor;
+import yesman.epicfight.api.animation.types.LinkAnimation;
+import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.api.utils.datastructure.ParameterizedHashMap;
 import yesman.epicfight.api.utils.math.ValueModifier;
 import yesman.epicfight.gameasset.Armatures;
@@ -51,6 +57,9 @@ import yesman.epicfight.world.damagesource.StunType;
  */
 public class SpecialAnimation extends AttackAnimation implements PhasedClip {
 
+    /** Both sides: seconds at the beginning of the clip that are left out this time. Epic Fight sends them with the clip. */
+    private static final IndependentVariableKey<Float> LEFT_OUT = AnimationVariables.unsyncIndependent(animator -> 0.0F, true);
+
     /** Finds and hits the targets in place of the clip's limbs. Runs on the server in every tick of the hit window. */
     @FunctionalInterface
     public interface Aim {
@@ -62,7 +71,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     @Nullable
     private final Aim aim;
     @Nullable
-    private SpecialPaths.Run run;
+    private SprintWay run;
 
     /**
      * @param timing where wind-up, attack and struck pose lie in the clip
@@ -99,7 +108,20 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
 
     @Override
     public PhaseClock clock(LivingEntityPatch<?> patch) {
-        return timing.clock(patch);
+        return clock(patch, patch.getAnimator().getVariables().getOrDefault(LEFT_OUT, getAccessor()));
+    }
+
+    private PhaseClock clock(LivingEntityPatch<?> patch, float leftOut) {
+        PhaseClock whole = timing.clock(patch);
+        return run == null ? whole : run.clock(whole, leftOut);
+    }
+
+    /** Epic Fight writes "begin later" as a negative blend. */
+    @Override
+    public void setLinkAnimation(AssetAccessor<? extends DynamicAnimation> from, Pose startPose, boolean isOnSameLayer, float blend,
+                                 LivingEntityPatch<?> patch, LinkAnimation link) {
+        patch.getAnimator().getVariables().put(LEFT_OUT, getAccessor(), Math.max(0.0F, -blend));
+        super.setLinkAnimation(from, startPose, isOnSameLayer, blend, patch, link);
     }
 
     @Override
@@ -113,23 +135,34 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     }
 
     /** Makes it a move out of a sprint: he runs on in the wind-up, and the attack has a distance of its own. */
-    public SpecialAnimation outOfASprint(SpecialPaths.Run way) {
+    public SpecialAnimation outOfASprint(SprintWay way) {
         this.run = way;
-        this.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way.way());
+        this.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way.begins());
         this.addProperty(ActionAnimationProperty.COORD_SET_TICK, way.way());
         return this;
     }
 
     /** Blocks from the press to the end of the attack for a move out of a sprint, 0 for every other one. */
     public float blocksOfItsRun(LivingEntityPatch<?> patch) {
-        return run == null ? 0.0F
-            : SorceryConfig.specialRunUpSpeed() * clock(patch).secondsUntil(timing.loads()) + SorceryConfig.specialAttackBlocks(run.phases());
+        return run == null ? 0.0F : run.blocks(clock(patch));
     }
 
     /** Server, at the press. Seconds at the beginning of the clip that are left out this time. */
     float leavesOut(LivingEntityPatch<?> patch) {
         // A clip that always leaves out the same says so in its timing.
         return run == null ? timing.start().skips() : run.leavesOut(patch, this);
+    }
+
+    /**
+     * Real seconds by which the blow comes earlier than {@link #clock} says when so much is left out at the beginning; 0
+     * once the clock knows of it.
+     */
+    float comesEarlier(LivingEntityPatch<?> patch, float leavesOut) {
+        PhaseClock now = clock(patch);
+        PhaseClock then = clock(patch, leavesOut);
+        return now.drawn().start().skips() > 0.0F ? 0.0F
+            : then.drawn().start().skips() > 0.0F ? now.secondsUntil(timing.strikes()) - then.secondsUntil(timing.strikes())
+            : now.secondsBetween(0.0F, leavesOut);
     }
 
     /** Which blow this phase is. */

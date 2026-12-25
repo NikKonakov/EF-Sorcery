@@ -1,0 +1,73 @@
+package com.sorcery.epicfightsorcery.special;
+
+/**
+ * How fast somebody runs who has to be at a certain place at a certain moment: the run-up of a special with an enemy
+ * near. One curve from the press to the blow. With one even speed for the steps and another one for the attack it
+ * looked as if he shuffled his feet and then burst forward (the author, Dec 25).
+ * <p>
+ * Worked out anew in every tick from what is left, because the enemy walks and the player turns. Plain Java without a
+ * Minecraft import, so {@code RunUpRulesTest} proves it without the game.
+ */
+public final class RunUpRules {
+    private RunUpRules() {}
+
+    /** Blocks per second he hits with. */
+    static final float HITS_WITH = 5.5F;
+    /** With enough room he is never slower than this on the way. */
+    private static final float SLOWEST = 1.3F;
+    /** After a run-up that had no room at all he pushes off with this. */
+    private static final float PUSHES_OFF_WITH = 2.5F;
+    /** Blocks per second he gains in a second of the attack at most: whoever he has met is heavy. */
+    private static final float GAINS = 20.0F;
+
+    /**
+     * A piece of the way.
+     *
+     * @param blocks how far he comes
+     * @param speed  blocks per second he has then
+     */
+    public record Step(float blocks, float speed) {}
+
+    /**
+     * The next piece of the run-up. The speed follows the simplest curve (a parabola) that begins with the speed he has,
+     * ends with {@link #HITS_WITH} and covers just the room there is.
+     *
+     * @param speed   blocks per second he has now
+     * @param room    blocks left until he is close enough to hit
+     * @param left    seconds left until then
+     * @param seconds the length of this piece
+     */
+    public static Step next(float speed, float room, float left, float seconds) {
+        float space = Math.max(0.0F, room);
+        if (!(left > 0.0F)) {
+            return new Step(space, speed);
+        }
+        float even = space / left;
+        // With little room he has to slow down in the middle. Then both ends are slower too, or he would have to go back.
+        float most = Math.max(0.0F, (1.5F * even - SLOWEST) * 4.0F);
+        float share = Math.min(1.0F, most / (speed + HITS_WITH));
+        float first = speed * share;
+        float last = HITS_WITH * share;
+        if (seconds >= left) {
+            return new Step(space, last);
+        }
+        float u = seconds / left;
+        float blocks = left * (first * u * (1.0F - u) * (1.0F - u) + last * u * u * (u - 1.0F) + even * u * u * (3.0F - 2.0F * u));
+        float then = first * (1.0F - u) * (1.0F - 3.0F * u) + last * u * (3.0F * u - 2.0F) + 6.0F * even * u * (1.0F - u);
+        return new Step(Math.min(space, Math.max(0.0F, blocks)), Math.max(0.0F, then));
+    }
+
+    /**
+     * A piece of the attack: as drawn, but after a slow run-up he gathers speed instead of bursting forward.
+     *
+     * @param speed blocks per second he has now
+     * @param drawn blocks the clip goes in this piece
+     */
+    public static Step drives(float speed, float drawn, float seconds) {
+        if (!(seconds > 0.0F)) {
+            return new Step(0.0F, speed);
+        }
+        float then = Math.min(drawn / seconds, Math.max(PUSHES_OFF_WITH, speed) + GAINS * seconds);
+        return new Step(then * seconds, then);
+    }
+}

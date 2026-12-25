@@ -21,14 +21,15 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * @param stands    the struck pose
  * @param next      the way back is over
  * @param onHisFeet false when he sits or lies in the struck pose
+ * @param staggersOn an ending in which he is not held in the struck pose ({@link Moments#movesOn})
  * @param start     how he gets into the clip
  */
 public record SpecialTiming(SpecialPhases phases, float loads, float strikes, float closes, float stands, float next, boolean onHisFeet,
-                            Start start) {
+                            boolean staggersOn, Start start) {
 
     /** A move whose blow leaves him on his feet. */
     public static SpecialTiming of(SpecialPhases phases, float loads, float strikes, float closes, float stands, float next) {
-        return new SpecialTiming(phases, loads, strikes, closes, stands, next, true, Start.AT_ONCE);
+        return new SpecialTiming(phases, loads, strikes, closes, stands, next, true, false, Start.AT_ONCE);
     }
 
     /** A clip that begins in the middle of a move: the kick after the slide. */
@@ -47,17 +48,25 @@ public record SpecialTiming(SpecialPhases phases, float loads, float strikes, fl
 
     /** He kneels, sits or lies in the struck pose, so his feet are not pulled to the floor. */
     public SpecialTiming down() {
-        return new SpecialTiming(phases, loads, strikes, closes, stands, next, false, start);
+        return new SpecialTiming(phases, loads, strikes, closes, stands, next, false, staggersOn, start);
+    }
+
+    /**
+     * For an ending in which he loses his balance and catches himself: the clip moves all the time and is about as long as
+     * the endlag. Every other ending holds the pose for half a second.
+     */
+    public SpecialTiming movingOn() {
+        return new SpecialTiming(phases, loads, strikes, closes, stands, next, onHisFeet, true, start);
     }
 
     /** The clip is begun later than at its first picture. */
     public SpecialTiming skipping(float seconds) {
-        return new SpecialTiming(phases, loads, strikes, closes, stands, next, onHisFeet, start.skipping(seconds));
+        return new SpecialTiming(phases, loads, strikes, closes, stands, next, onHisFeet, staggersOn, start.skipping(seconds));
     }
 
     /** The body blends into the clip for this long, as the clip's constructor says. */
     SpecialTiming blendedIn(float seconds) {
-        return new SpecialTiming(phases, loads, strikes, closes, stands, next, onHisFeet, start.blendedIn(seconds));
+        return new SpecialTiming(phases, loads, strikes, closes, stands, next, onHisFeet, staggersOn, start.blendedIn(seconds));
     }
 
     /** What the (last) strike of the clip needs as the moment from which the next hit may follow. */
@@ -72,7 +81,7 @@ public record SpecialTiming(SpecialPhases phases, float loads, float strikes, fl
 
     PhaseClock clock(LivingEntityPatch<?> patch) {
         Lengths wanted = SorceryConfig.specialLengths(phases);
-        return new PhaseClock(new Moments(start, loads, strikes, closes, stands, next),
+        return new PhaseClock(new Moments(start, loads, strikes, closes, stands, next, staggersOn),
             strikes > 0.0F ? wanted : new Lengths(0.0F, closes, wanted.endlagHit(), wanted.endlagBlock(), wanted.endlagMiss()),
             outcomeOf(patch), SorceryConfig.STYLE_HIT_PAUSE_SECONDS.get().floatValue());
     }

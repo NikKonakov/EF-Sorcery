@@ -11,7 +11,6 @@ import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
-import com.sorcery.epicfightsorcery.fist.PhaseClock;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -366,10 +365,7 @@ public final class SpecialMoves {
      */
     public static float shorterWindUp(ServerPlayerPatch patch, SpecialAnimation clip) {
         SpecialCast cast = castOf(patch.getOriginal());
-        PhaseClock clock = clip.clock(patch);
-        // The elbow drop always leaves out the same, and its clock knows.
-        boolean isKnown = cast.move == null || clock.drawn().start().skips() > 0.0F || SorcerySpecials.of(cast.move).get() != clip;
-        return isKnown ? 0.0F : clock.secondsBetween(0.0F, cast.leavesOut);
+        return cast.move == null || SorcerySpecials.of(cast.move).get() != clip ? 0.0F : clip.comesEarlier(patch, cast.leavesOut);
     }
 
     /** Seconds this clip has played for the entity; 0 while Epic Fight still blends into it, -1 when another clip plays. */

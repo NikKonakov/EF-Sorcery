@@ -100,6 +100,33 @@ class PhaseClockTest {
         assertEquals(0.0F, Start.AT_ONCE.enters(), 0.0F);
     }
 
+    /** The ram of the plain style: with somebody near it begins in the middle, and the rest of the wind-up has seconds of its own. */
+    @Test
+    void aClipBegunLaterHasTheSecondsThatAreLeft() {
+        Moments ram = new Moments(RUNS, 0.900F, 1.000F, 1.800F, 1.917F, 2.067F);
+        Lengths wanted = new Lengths(1.05F, 0.80F, 0.30F, 0.60F, 0.90F);
+        PhaseClock whole = new PhaseClock(ram, wanted, BlowOutcome.MISSED, PAUSE);
+        assertEquals(1.05F, whole.secondsUntil(1.000F), 0.001F);
+        PhaseClock near = whole.begunLater(0.580F, 0.667F);
+        assertEquals(0.70F, near.secondsUntil(1.000F), 0.001F);
+        assertEquals(0.80F, near.secondsBetween(1.000F, 1.800F), 0.001F);
+        // The push-off is never slowed down.
+        assertEquals(0.10F, near.secondsBetween(0.900F, 1.000F), 0.001F);
+        assertEquals(0.75F, whole.begunLater(0.460F, 0.714F).secondsUntil(1.000F), 0.001F);
+    }
+
+    /** Whoever loses his balance is not frozen for half a second. He still does nothing until the endlag is over. */
+    @Test
+    void anEndingInWhichHeStaggersOnHasNoPose() {
+        Clip stagger = new Clip("he loses his balance", new Moments(Start.AT_ONCE, 0.0F, 0.0F, 0.0F, 0.880F, 0.900F, true), 0.933F);
+        for (float endlag : new float[] {0.3F, 0.9F, 1.6F}) {
+            Seen seen = play(stagger, new Lengths(0.0F, 0.0F, 0.3F, 0.6F, endlag), BlowOutcome.MISSED);
+            assertEquals(Math.max(0.9F, endlag), seen.endlag, TWO_TICKS, "endlag " + endlag);
+            // More seconds than the clip has: then he stands for the rest.
+            assertEquals(Math.max(0.0F, endlag - 0.9F), seen.stood, TWO_TICKS, "stands with " + endlag);
+        }
+    }
+
     /** Whatever the setting of the pause: he is seen. */
     @Test
     void withoutAPauseHeStillStandsAfterAHit() {

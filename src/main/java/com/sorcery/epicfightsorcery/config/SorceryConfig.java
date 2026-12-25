@@ -761,10 +761,10 @@ public final class SorceryConfig {
             "attackSeconds: from there until the blow can hit nobody any more.",
             "endlagHitSeconds, endlagBlockSeconds, endlagMissSeconds: how long he stands open after that. No hit, no dodge, no",
             "  block until it is over. Block and miss are the punishment; it is never shorter than half a second in the struck",
-            "  pose and the way back out of it. After a hit he has to be on his feet, and then comes the pause",
+            "  pose and the way back out of it, or than the clip in which he loses his balance. After a hit he has to be on his feet, and then comes the pause",
             "  (style.hitPauseSeconds), in which he is free.",
             "attackBlocks: only for the moves out of a sprint: blocks from the take-off to the end of the attack, with nobody in",
-            "  the way. In the wind-up before it he runs on at runUpSpeed, and that comes on top.",
+            "  the way. In the wind-up before it he runs on at about runUpSpeed, and that comes on top.",
             "First guesses, to be tuned in the game.").push("phases");
         SPECIAL_RUN_UP_SPEED = track(builder.comment("How fast he runs on in the wind-up of a special out of a sprint, in blocks per second. A sprint is 5.6.")
             .defineInRange("runUpSpeed", 5.6, 0.0, 20.0));
