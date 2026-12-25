@@ -16,6 +16,18 @@ public record HudBox(int x, int y, int width, int height) {
         return sharedArea(other) > 0;
     }
 
+    /**
+     * This rectangle, moved straight up when it lies on that bar until one pixel is free between
+     * them, or down below it when there is no room above. It is not moved sideways.
+     */
+    public HudBox clearOf(HudBox bar) {
+        if (!overlaps(bar)) {
+            return this;
+        }
+        int above = bar.y() - 1 - height;
+        return new HudBox(x, above >= 0 ? above : bar.y() + bar.height() + 1, width, height);
+    }
+
     /** The smallest rectangle that holds both. */
     HudBox around(HudBox other) {
         int left = Math.min(x, other.x());

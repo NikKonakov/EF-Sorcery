@@ -346,7 +346,7 @@ The empty slot beside the hotbar has `gametest/EmptySlotGameTests.java`, with a 
 - `lootAndTheKeysLeaveTheHandEmpty`, `whatIsPutIntoTheHandMovesIntoTheInventory` (a command; with a full inventory it falls to the floor), `aHitWithTheOffHandDoublesNothing`, `aDeathLosesNoItemAndADimensionKeepsTheChoice`: nothing stays in it, and every item is there once.
 - `thePickKeyLeavesTheEmptySlot`, `anotherSlotLeavesTheEmptyOne`, `onlyASorcererHasItAndOnlyWhileItIsSwitchedOn`: when it is left, and that the client is told.
 
-`EmptySlotRulesTest` turns the wheel through all ten places, `EmptySlotPlaceTest` puts the cell beside everything else that is drawn there, and `EmptySlotMixinsTest` looks into the compiled Minecraft for the places the client mixins hang on. The keys, the wheel and the picture themselves show only in game.
+`EmptySlotRulesTest` turns the wheel through all ten places, `EmptySlotPlaceTest` puts the cell beside everything else that is drawn there and looks at its picture, whose frame has to be closed for a slot moved with F7, `UiBuilderTest` drops an element on a bar it keeps clear of, and `EmptySlotMixinsTest` looks into the compiled Minecraft for the places the client mixins hang on. The keys, the wheel, the message of a hidden slot and the picture themselves show only in game.
 
 ## 7. AI review and other options
 

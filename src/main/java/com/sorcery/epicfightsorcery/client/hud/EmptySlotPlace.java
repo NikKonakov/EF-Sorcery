@@ -1,6 +1,5 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
-import com.sorcery.epicfightsorcery.client.ui.HudBox;
 import com.sorcery.epicfightsorcery.client.ui.UiPlace;
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
 
@@ -15,7 +14,7 @@ import com.sorcery.epicfightsorcery.client.ui.UiSize;
 final class EmptySlotPlace {
     private EmptySlotPlace() {}
 
-    /** The cell is 22 x 22 like one of the hotbar, with the frame of the chosen one around it. That frame ends at the edge of the screen. */
+    /** The cell is 22 x 22 like one of the hotbar, with the frame of the chosen one around it. Beside the hotbar the lower line of that frame is below the screen, as Minecraft's is. */
     static final int WIDTH = 24;
     static final int HEIGHT = 23;
     /** Free pixels between the hotbar and the frame. */
@@ -26,17 +25,11 @@ final class EmptySlotPlace {
     /**
      * @param besideOffhand   true while the slot of the off hand is drawn right of the hotbar
      * @param besideIndicator true while the attack indicator has its place right of the hotbar
-     * @param staminaBar      Epic Fight's stamina bar in battle mode. On a narrow screen it reaches
-     *                        under the empty slot, which stands on top of it then
      */
-    static UiPlace.Corner on(UiSize screen, UiSize element, boolean besideOffhand, boolean besideIndicator, HudBox staminaBar) {
+    static UiPlace.Corner on(UiSize screen, UiSize element, boolean besideOffhand, boolean besideIndicator) {
         int left = screen.width() / 2 + CeHudLayout.HOTBAR_HALF_WIDTH + GAP
             + (besideOffhand ? CeHudLayout.OFFHAND_SLOT_WIDTH : 0)
             + (besideIndicator ? INDICATOR_WIDTH : 0);
-        int top = screen.height() - element.height();
-        if (new HudBox(left, top, element.width(), element.height()).overlaps(staminaBar)) {
-            top = staminaBar.y() - 1 - element.height();
-        }
-        return new UiPlace.Corner(left, top);
+        return new UiPlace.Corner(left, screen.height() - element.height());
     }
 }

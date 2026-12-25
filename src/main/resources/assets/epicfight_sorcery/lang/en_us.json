@@ -14,6 +14,7 @@
   "skill.epicfight_sorcery.style_dodge.tooltip": "With bare hands, forward is the dash of your fighting style: it takes you to the enemy. Left, right, back or no key is its dodge. A blow that misses you opens the counter: your next punch. With a weapon in hand this is Epic Fight's Step.",
   "message.epicfight_sorcery.dodge_locked": "A Sorcerer always has the dash and the dodge of the fighting style. Only a Human can choose another dodge skill.",
   "gui.epicfight_sorcery.dodge_locked.about": "Forward: the dash, to the enemy. Left, right, back or no key: the dodge. After a blow that missed you, the next punch is a counter.",
+  "message.epicfight_sorcery.empty_slot_hidden": "The empty slot is hidden. Show it again with %s.",
   "message.epicfight_sorcery.skill_lent": "Every Sorcerer has this skill already. Keep the book: a Human can learn the skill from it.",
   "gui.epicfight_sorcery.guard_locked.about": "Press and hold the block just before a hit lands to parry it: it costs nothing, the attacker staggers and the Focus gets a big piece. You can always do this. A plain block costs stamina and fills the Focus a little.",
   "creative_tab.epicfight_sorcery.items": "Epic Fight: Sorcery",

@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.hud.EmptySlotCell;
+import com.sorcery.epicfightsorcery.client.ui.UiKeys;
 import com.sorcery.epicfightsorcery.hotbar.EmptySlot;
 import com.sorcery.epicfightsorcery.hotbar.EmptySlotPayload;
 import com.sorcery.epicfightsorcery.hotbar.EmptySlotRules;
@@ -11,6 +12,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -28,6 +30,8 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
  * How a player gets into the empty slot and out of it ({@link EmptySlot}): with the key 0, the
  * mouse wheel, the number keys and the pick key. The empty slot is chosen here at once and the
  * server is told; it says no only to somebody who may not have the slot.
+ * <p>
+ * While its cell is hidden with F7, the wheel passes it by and the key says why it does nothing.
  * <p>
  * Like the hotbar itself, it cannot be reached while Epic Fight locks the held item, which it does
  * during a blow.
@@ -64,6 +68,11 @@ public final class EmptySlotClient {
         return player != null && EmptySlot.isAllowed(player);
     }
 
+    /** Can the player get into it? Not while it is hidden with F7. */
+    public static boolean isReachable() {
+        return isThere() && !EmptySlotCell.isHidden();
+    }
+
     /** Is the empty slot the player's choice right now? */
     public static boolean isChosen() {
         LocalPlayer player = Minecraft.getInstance().player;
@@ -76,8 +85,17 @@ public final class EmptySlotClient {
         // Every press is taken off the key's count, also one that may do nothing: it must not work later.
         while (KEY.consumeClick()) {
             if (player != null && isThere() && !isItemLocked()) {
-                choose(player);
+                if (EmptySlotCell.isHidden()) {
+                    player.displayClientMessage(Component.translatable("message.epicfight_sorcery.empty_slot_hidden",
+                        UiKeys.ARRANGE.getTranslatedKeyMessage()), true);
+                } else {
+                    choose(player);
+                }
             }
+        }
+        if (player != null && isChosen() && EmptySlotCell.isHidden() && !isItemLocked()) {
+            // Hidden just now, on the arranging screen: the item beside it comes back into the hand, with its frame.
+            EmptySlot.leave(player);
         }
         if (player != null) {
             // Whatever ended the choice, a pick in creative mode or another mod: the server learns it here at the latest.
@@ -103,7 +121,8 @@ public final class EmptySlotClient {
             return false;
         }
         boolean chosen = EmptySlot.isChosen(player);
-        if (!chosen && !isThere()) {
+        // A hidden slot is passed by: the hand would be empty and no frame on the screen would say why.
+        if (!chosen && !isReachable()) {
             return false;
         }
         int slots = Inventory.getSelectionSize();

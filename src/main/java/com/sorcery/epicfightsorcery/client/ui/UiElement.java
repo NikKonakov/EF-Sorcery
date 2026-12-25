@@ -32,6 +32,11 @@ public final class UiElement {
         return Component.translatable(this.made.aboutKey);
     }
 
+    /** True when the player hid it with the eye on the arranging screen. */
+    public boolean isHidden() {
+        return HudPositions.isHidden(this.id());
+    }
+
     /** False for an element that covers the whole screen: it can only be hidden. */
     public boolean hasPlace() {
         return !this.made.wholeScreen;
@@ -259,10 +264,12 @@ public final class UiElement {
         UiPlace.Corner usual = this.usualPlace(look).on(screen, drawn);
         // The player's place wins over the usual one, and neither is ever off the screen.
         String place = this.readPlaceId(look);
-        return new HudBox(
+        HudBox box = new HudBox(
             HudPositions.x(place, usual.left(), screen.width(), drawn.width()),
             HudPositions.y(place, usual.top(), screen.height(), drawn.height()),
             drawn.width(), drawn.height());
+        // Worked out anew each time and not saved: it holds at another GUI scale too, and when the bar is moved.
+        return this.made.bar == null ? box : box.clearOf(this.made.bar.apply(screen));
     }
 
     /** The size one step smaller or larger leads to. The same as {@code current} at a limit. */

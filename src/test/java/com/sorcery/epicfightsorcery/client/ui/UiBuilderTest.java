@@ -45,6 +45,23 @@ class UiBuilderTest {
     }
 
     @Test
+    void anElementNeverLiesOnTheBarItKeepsClearOf() {
+        HudBox bar = new HudBox(500, 340, 118, 4);
+        UiElement element = simple().clearOf(screen -> bar).build();
+        assertEquals(new HudBox(536, 319, 100, 20), element.box(SCREEN), "its usual place is on the bar");
+
+        HudPositions.moveTo(ID, 450, 330, SCREEN.width(), SCREEN.height(), 100, 20);
+        assertEquals(new HudBox(450, 319, 100, 20), element.box(SCREEN), "the player dropped it there");
+        HudPositions.moveTo(ID, 300, 330, SCREEN.width(), SCREEN.height(), 100, 20);
+        assertEquals(new HudBox(300, 330, 100, 20), element.box(SCREEN), "beside the bar it stays");
+        HudPositions.moveTo(ID, 450, 319, SCREEN.width(), SCREEN.height(), 100, 20);
+        assertEquals(new HudBox(450, 319, 100, 20), element.box(SCREEN), "what stands right above it is not moved again");
+
+        HudBox high = new HudBox(0, 5, 118, 4);
+        assertEquals(new HudBox(0, 10, 100, 20), new HudBox(0, 0, 100, 20).clearOf(high), "no room above, so below");
+    }
+
+    @Test
     void anElementMadeLargerStaysAtItsCornerAndOnTheScreen() {
         UiElement element = simple().build();
         HudPositions.setSize(ID, 1.5F);

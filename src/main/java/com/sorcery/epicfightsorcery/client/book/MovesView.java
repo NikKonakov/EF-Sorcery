@@ -211,7 +211,7 @@ final class MovesView {
             hint.add(Component.translatable(LEAPS_BEFORE, listOf(leapsBefore)), SOLID | this.accent.light(), 0);
         }
         hint.add(how, BookColors.TEXT_DIM, HintBox.GAP).add(Component.translatable(move.descriptionKey()), BookColors.TEXT, HintBox.GAP);
-        if (move.when() == BookMove.When.IN_A_ROW && EmptySlotClient.isThere()) {
+        if (move.when() == BookMove.When.IN_A_ROW && EmptySlotClient.isReachable()) {
             hint.add(Component.translatable("book.epicfight_sorcery.moves.empty_slot", EmptySlotClient.KEY.getTranslatedKeyMessage()),
                     BookColors.TEXT_DIM, HintBox.GAP);
         }

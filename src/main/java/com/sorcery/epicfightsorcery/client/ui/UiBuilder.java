@@ -65,6 +65,8 @@ public final class UiBuilder {
     String aboutKey;
     Function<UiSize, UiSize> designedSize;
     UiPlace usualPlace;
+    /** A bar that is not the mod's and that the element never lies on, or null. */
+    Function<UiSize, HudBox> bar;
     float smallest = HudSpots.SMALLEST_SIZE;
     float largest = HudSpots.LARGEST_SIZE;
     BooleanSupplier shown = () -> true;
@@ -126,6 +128,16 @@ public final class UiBuilder {
     /** Where the element stands while the player has not moved it. */
     public UiBuilder place(UiPlace place) {
         this.usualPlace = place;
+        return this;
+    }
+
+    /**
+     * It never lies on this bar of the game or of another mod: put there, by the player too, it
+     * stands right above the bar. For an element that is easily dropped on a bar nobody sees at
+     * that moment. Not called: the player may put it anywhere.
+     */
+    public UiBuilder clearOf(Function<UiSize, HudBox> barOnScreen) {
+        this.bar = barOnScreen;
         return this;
     }
 

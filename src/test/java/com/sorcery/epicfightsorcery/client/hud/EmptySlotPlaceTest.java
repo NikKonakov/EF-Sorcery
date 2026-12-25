@@ -2,12 +2,16 @@ package com.sorcery.epicfightsorcery.client.hud;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.client.ui.HudBox;
 import com.sorcery.epicfightsorcery.client.ui.UiPlace;
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
 /** Where the empty slot stands beside the hotbar, and that it lies on nothing that is drawn there. */
@@ -28,8 +32,8 @@ class EmptySlotPlaceTest {
     }
 
     private static HudBox cell(UiSize screen, boolean offhand, boolean indicator) {
-        UiPlace.Corner corner = EmptySlotPlace.on(screen, CELL, offhand, indicator, stamina(screen));
-        return new HudBox(corner.left(), corner.top(), CELL.width(), CELL.height());
+        UiPlace.Corner corner = EmptySlotPlace.on(screen, CELL, offhand, indicator);
+        return new HudBox(corner.left(), corner.top(), CELL.width(), CELL.height()).clearOf(stamina(screen));
     }
 
     @Test
@@ -61,15 +65,26 @@ class EmptySlotPlaceTest {
         assertEquals(SCREENS[0].height(), cell.y() + cell.height());
     }
 
+    private static BufferedImage picture() throws IOException {
+        try (InputStream in = EmptySlotPlaceTest.class.getResourceAsStream("/assets/epicfight_sorcery/textures/gui/hud/empty_slot.png")) {
+            assertNotNull(in, "empty_slot.png is missing");
+            return ImageIO.read(in);
+        }
+    }
+
     @Test
-    void aChosenSlotLooksDifferentAndBothShowAHand() {
-        PixelGrid atRest = EmptySlotPicture.of(false);
-        PixelGrid chosen = EmptySlotPicture.of(true);
-        assertEquals(EmptySlotPlace.WIDTH, atRest.width());
-        assertEquals(EmptySlotPlace.HEIGHT, atRest.height());
-        assertEquals(0, atRest.at(0, 0), "the frame is there only while it is chosen");
-        assertNotEquals(0, chosen.at(0, 0));
-        assertNotEquals(atRest.at(11, 13), chosen.at(11, 13), "the hand is not lit");
-        assertNotEquals(atRest.at(4, 4), atRest.at(11, 13), "no hand is drawn");
+    void thePictureHasACellAtRestAndAChosenOneInAFrame() throws IOException {
+        BufferedImage picture = picture();
+        assertEquals(EmptySlotPlace.WIDTH, picture.getWidth());
+        assertEquals(EmptySlotCell.PICTURE_CELLS * EmptySlotCell.PICTURE_HEIGHT, picture.getHeight());
+        int last = EmptySlotCell.PICTURE_HEIGHT - 1;
+        for (int x = 0; x < picture.getWidth(); x++) {
+            assertEquals(0, picture.getRGB(x, 0) >>> 24, "at rest there is no frame, at " + x);
+            // A slot moved with F7 shows the lower line too, so it has to be there.
+            int chosen = EmptySlotCell.PICTURE_HEIGHT;
+            assertEquals(255, picture.getRGB(x, chosen) >>> 24, "the frame has a gap at " + x);
+            assertEquals(picture.getRGB(x, chosen), picture.getRGB(x, chosen + last), "the outer line below, at " + x);
+            assertEquals(picture.getRGB(x, chosen + 1), picture.getRGB(x, chosen + last - 1), "the inner line below, at " + x);
+        }
     }
 }
