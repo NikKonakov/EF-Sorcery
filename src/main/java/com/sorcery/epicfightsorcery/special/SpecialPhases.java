@@ -37,6 +37,8 @@ public enum SpecialPhases {
     CHASE_LEAP("chaseLeap", new Lengths(0.35F, 0.15F, 0.20F, 0.70F, 0.90F)),
     /** The storm of kicks out of the air. Its attack is all of it, from the first kick to the heel on the floor. */
     CHASE_STORM("chaseStorm", new Lengths(0.34F, 1.20F, 0.20F, 0.70F, 0.90F)),
+    /** The same off the floor: first he hops up to where the kicks begin. */
+    CHASE_STORM_HOP("chaseStormHop", new Lengths(0.49F, 1.20F, 0.20F, 0.70F, 0.90F)),
     /** The three a movement key chooses. Each is a move of its own, and the push off the enemy is the safest of them. */
     CHASE_ROUND("chaseRound", new Lengths(0.60F, 0.12F, 0.20F, 0.70F, 0.90F)),
     CHASE_OFF("chaseOff", new Lengths(0.30F, 0.08F, 0.46F, 0.60F, 0.70F)),
@@ -84,7 +86,7 @@ public enum SpecialPhases {
         return attackBlocks;
     }
 
-    /** The phases of a move; Mahito's first leap has others out of a run ({@link #CHASE_RUN}). */
+    /** The phases of a move; Mahito's first leap has others out of a run ({@link #CHASE_RUN}), his storm of kicks off the floor ({@link #CHASE_STORM_HOP}). */
     public static SpecialPhases of(SpecialMove move) {
         return switch (move) {
             case RETURN_BLOW -> RETURN_BLOW;

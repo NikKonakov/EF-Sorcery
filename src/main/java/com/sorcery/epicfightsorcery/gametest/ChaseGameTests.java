@@ -204,7 +204,7 @@ public final class ChaseGameTests {
         List<AnimationAccessor<? extends AttackAnimation>> order = List.of(hits.inEpicFightsOrder());
         List<String> wrong = new ArrayList<>();
         for (AnimationAccessor<? extends AttackAnimation> hit : order) {
-            SpecialMove expected = hit == hits.sprint() ? SpecialMove.CHASE_UP : hit == hits.air() ? SpecialMove.CHASE_STORM
+            SpecialMove expected = hit == hits.sprint() || hit == hits.air() ? SpecialMove.CHASE_STORM
                 : hit == hits.combo().getLast() ? SpecialMove.CHASE_HEADBUTT : SpecialMove.CHASE_FORWARD;
             String name = hit.registryName().getPath();
             Mob zombie = toughZombie(helper);
@@ -212,7 +212,8 @@ public final class ChaseGameTests {
                 wrong.add(name + " did not land");
             } else if (SpecialMoves.moveNow(patch).orElse(null) != expected || !SpecialMoves.mayFollow(patch)) {
                 wrong.add(name + " opens " + SpecialMoves.moveNow(patch) + ", may follow: " + SpecialMoves.mayFollow(patch));
-            } else if (!pressUntilItLeaps(patch, hit) || !plays(patch, SorcerySpecials.of(expected))) {
+            } else if (!pressUntilItLeaps(patch, hit)
+                    || !plays(patch, expected == SpecialMove.CHASE_STORM ? SorcerySpecials.CHASE_STORM_HOP : SorcerySpecials.of(expected))) {
                 wrong.add(name + ": the key did not give " + expected);
             }
             zombie.discard();
@@ -410,7 +411,11 @@ public final class ChaseGameTests {
     }
 
     /** What a storm of kicks did, and the punch right after it. */
-    private record Stormed(int blows, double aboveTheFloor, boolean bounced, boolean laidDown, boolean freeBefore, boolean punched) {}
+    private record Stormed(int blows, double aboveTheFloor, boolean bounced, boolean laidDown, boolean freeBefore, boolean punched) {
+        boolean asItShould() {
+            return blows == 8 && Math.abs(aboveTheFloor - 0.75) <= 0.3 && bounced && !laidDown && !freeBefore && punched;
+        }
+    }
 
     /**
      * After a low and a high jump alike the storm finds its height, and all eight blows meet the same husk. The heel makes him
@@ -421,9 +426,8 @@ public final class ChaseGameTests {
         List<String> wrong = new ArrayList<>();
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 12, null);
         for (double jumped : new double[] {0.3, 1.2}) {
-            Stormed seen = stormAt(helper, jumped);
-            if (seen.blows() != 8 || Math.abs(seen.aboveTheFloor() - 0.75) > 0.3 || !seen.bounced() || seen.laidDown() || seen.freeBefore()
-                    || !seen.punched()) {
+            Stormed seen = stormAt(helper, jumped, 1.0, LEAPS_AT_ONCE);
+            if (!seen.asItShould()) {
                 wrong.add("from " + jumped + " blocks up: " + seen);
             }
         }
@@ -432,25 +436,52 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
-    private static Stormed stormAt(GameTestHelper helper, double jumped) {
+    /**
+     * The same storm out of the knee, from the floor (the author, Dec 25): pressed as soon as the knee has landed, and in the
+     * pause after it. The enemy is held from the knee to the punch that comes after everything.
+     */
+    @GameTest(template = "empty")
+    public static void outOfTheKneeTheSameStormFollowsFromTheFloor(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 16, null);
+        for (int waits : new int[] {0, 8}) {
+            for (double away : new double[] {1.4, 3.5}) {
+                Stormed seen = stormAt(helper, 0.0, away, waits);
+                if (!seen.asItShould()) {
+                    wrong.add("pressed " + waits + " ticks after the knee, " + away + " blocks away: " + seen);
+                }
+            }
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 16, null);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** For {@link #stormAt}: without a hit before it. */
+    private static final int LEAPS_AT_ONCE = -1;
+
+    /** @param waits ticks from the knee that has landed to the press, or {@link #LEAPS_AT_ONCE} */
+    private static Stormed stormAt(GameTestHelper helper, double jumped, double away, int waits) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_storm");
         ServerPlayer player = patch.getOriginal();
         player.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, jumped, 0.0));
-        player.setOnGround(false);
+        player.setOnGround(waits != LEAPS_AT_ONCE);
+        patch.setModelYRot(0.0F, false);
         patch.preTick();
         Mob husk = SpecialMoveGameTests.put(helper, EntityType.HUSK, 0.0);
         husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
         husk.setHealth(400.0F);
         husk.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
-        husk.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, 1.0));
+        husk.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, away));
         husk.setOnGround(true);
-        Stormed seen = SpecialMoveGameTests.withItsWay(SorcerySpecials.CHASE_STORM, () -> stormAndPunch(patch, husk));
+        Stormed seen = SpecialMoveGameTests.withItsWay(waits == LEAPS_AT_ONCE ? SorcerySpecials.CHASE_STORM : SorcerySpecials.CHASE_STORM_HOP,
+            () -> stormAndPunch(patch, husk, waits));
         husk.discard();
         leave(patch);
         return seen;
     }
 
-    private static Stormed stormAndPunch(ServerPlayerPatch patch, Mob husk) {
+    private static Stormed stormAndPunch(ServerPlayerPatch patch, Mob husk, int waits) {
         LivingEntityPatch<?> hurt = EpicFightCapabilities.getEntityPatch(husk, LivingEntityPatch.class);
         AnimationAccessor<? extends AttackAnimation> punch = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
         SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
@@ -461,15 +492,24 @@ public final class ChaseGameTests {
         boolean freeBefore = false;
         boolean punches = false;
         boolean punched = false;
-        SpecialMoves.start(patch, SpecialMove.CHASE_STORM);
-        for (int tick = 0; tick < 2 * MORE_TICKS_THAN_ANY_CLIP && !punched; tick++) {
+        boolean storms = waits == LEAPS_AT_ONCE;
+        int sinceTheKnee = -1;
+        if (storms) {
+            SpecialMoves.start(patch, SpecialMove.CHASE_STORM);
+        } else {
+            patch.playAnimationSynchronized(SorceryStyleHits.of(FightingStyle.FOLDING).sprint(), 0.0F);
+        }
+        for (int tick = 0; tick < 3 * MORE_TICKS_THAN_ANY_CLIP && !punched; tick++) {
             float health = husk.getHealth();
             patch.preTick();
-            if (patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof SpecialAnimation clip) {
+            if (!punches && patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof ActionAnimation clip) {
                 traveller.go(patch, clip);
             }
             SpecialMoves.tick(patch);
-            if (husk.getHealth() < health) {
+            if (!storms) {
+                sinceTheKnee += sinceTheKnee >= 0 || husk.getHealth() < health ? 1 : 0;
+                storms = sinceTheKnee >= waits && press(patch);
+            } else if (husk.getHealth() < health) {
                 aboveTheFloor = blows == 0 ? patch.getOriginal().getY() - husk.getY() : aboveTheFloor;
                 blows += punches ? 0 : 1;
                 punched = punches;
@@ -483,7 +523,7 @@ public final class ChaseGameTests {
             EventHooks.fireEntityTickPost(husk);
             bounced |= plays(hurt, SorcerySpecials.BOUNCED);
             laidDown |= Stuns.isKnockedDown(husk);
-            freeBefore |= blows > 0 && !TrainingDummy.isStunned(husk);
+            freeBefore |= (blows > 0 || sinceTheKnee >= 0) && !TrainingDummy.isStunned(husk);
         }
         return new Stormed(blows, aboveTheFloor, bounced, laidDown, freeBefore, punched);
     }

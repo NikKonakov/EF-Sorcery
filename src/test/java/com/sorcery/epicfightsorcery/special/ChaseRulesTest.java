@@ -35,7 +35,7 @@ class ChaseRulesTest {
     void theHitThatLandedDecidesTheLeap() {
         assertEquals(SpecialMove.CHASE_FORWARD, ChaseRules.pick(Opening.COMBO, null));
         assertEquals(SpecialMove.CHASE_HEADBUTT, ChaseRules.pick(Opening.LAST, null));
-        assertEquals(SpecialMove.CHASE_UP, ChaseRules.pick(Opening.SPRINT, null));
+        assertEquals(SpecialMove.CHASE_STORM, ChaseRules.pick(Opening.SPRINT, null));
         assertEquals(SpecialMove.CHASE_STORM, ChaseRules.pick(Opening.AIR, null));
     }
 
@@ -43,7 +43,7 @@ class ChaseRulesTest {
     void neverTheSameLeapTwiceInARow() {
         assertEquals(SpecialMove.CHASE_UP, ChaseRules.pick(Opening.COMBO, SpecialMove.CHASE_FORWARD));
         assertEquals(SpecialMove.CHASE_UP, ChaseRules.pick(Opening.COMBO, SpecialMove.CHASE_START));
-        assertEquals(SpecialMove.CHASE_DOWN, ChaseRules.pick(Opening.SPRINT, SpecialMove.CHASE_UP));
+        assertEquals(SpecialMove.CHASE_FORWARD, ChaseRules.pick(Opening.SPRINT, SpecialMove.CHASE_STORM));
         assertEquals(SpecialMove.CHASE_FORWARD, ChaseRules.pick(Opening.AIR, SpecialMove.CHASE_STORM));
         assertEquals(SpecialMove.CHASE_STORM, ChaseRules.pick(Opening.AIR, SpecialMove.CHASE_DOWN));
         for (SpecialMove leap : SpecialMove.values()) {
@@ -97,7 +97,7 @@ class ChaseRulesTest {
             assertEquals(SpecialMove.CHASE_FORWARD, chase.choice().with(held), held.name());
         }
         chase.hitLanded(Opening.SPRINT, PAID, 1020L, LIMITS);
-        assertEquals(SpecialMove.CHASE_UP, chase.choice().with(Held.BACK));
+        assertEquals(SpecialMove.CHASE_STORM, chase.choice().with(Held.BACK));
     }
 
     /** The author, Dec 25: the special after the last hit is the headbutt. The movement keys give theirs as after every hit. */
@@ -271,7 +271,7 @@ class ChaseRulesTest {
         chase.end();
         assertNull(chase.next());
         chase.hitLanded(Opening.SPRINT, PAID, 1010L, LIMITS);
-        assertEquals(SpecialMove.CHASE_UP, chase.next());
+        assertEquals(SpecialMove.CHASE_STORM, chase.next());
     }
 
     @Test

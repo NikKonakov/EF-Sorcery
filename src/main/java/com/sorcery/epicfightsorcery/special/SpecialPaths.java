@@ -199,9 +199,10 @@ public final class SpecialPaths {
      * jump before, and then he stays with the enemy, who gives way a little at every kick. With nobody there it is as drawn.
      *
      * @param places in the order of time; the first one is the first kick
+     * @param leaves seconds until he is off the floor: what is added to the drawn way belongs after it, so that no foot slides
      * @param most   blocks he goes further than drawn at most up to the first kick
      */
-    public static MoveCoordSetter goesAlongWith(List<Beside> places, Supplier<Float> most) {
+    public static MoveCoordSetter goesAlongWith(List<Beside> places, float leaves, Supplier<Float> most) {
         return (self, patch, sheet) -> {
             AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
             if (!(self.getRealAnimation().get() instanceof ActionAnimation clip)) {
@@ -228,7 +229,8 @@ public final class SpecialPaths {
                     float further = (float) enemy.blocks() - wanted.gap() - left;
                     float higher = (float) (enemy.who().getY() - mover.getY()) + wanted.above();
                     if (from < first) {
-                        float share = (Math.min(to, first) - from) / (first - from);
+                        float begun = Math.max(from, leaves);
+                        float share = Math.max(0.0F, (Math.min(to, first) - begun) / (first - begun));
                         float rises = clip.getCoord().getInterpolatedTranslation(first).y - before.y;
                         blocks += Mth.clamp(further, -MAKES_ROOM, most.get()) * share;
                         up += Mth.clamp(higher - rises, -FINDS_HIS_HEIGHT, FINDS_HIS_HEIGHT) * share;

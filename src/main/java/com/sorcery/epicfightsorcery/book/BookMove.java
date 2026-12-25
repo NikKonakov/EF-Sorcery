@@ -41,9 +41,8 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
         COMBO_AND_SNEAK("combo_and_sneak"),
         /** Right after the last hit of the ground combo has landed. */
         AFTER_LAST("after_last"),
-        /** Right after the hit out of a run has landed, and right after the one in the air. */
-        AFTER_SPRINT("after_sprint"),
-        AFTER_AIR("after_air"),
+        /** Right after the hit out of a run or the one in the air has landed: both open the same leap. */
+        AFTER_SPRINT_OR_AIR("after_sprint_or_air"),
         /** Only right after another leap of the chase has landed ({@link MovesPage#leapsBefore}). */
         AFTER_LEAP("after_leap"),
         /** Nothing has to be said about it. */

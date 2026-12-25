@@ -58,7 +58,11 @@ public final class MovesPage {
         }
         if (ChaseRules.chases(style)) {
             for (ChaseRules.Opening landed : ChaseRules.Opening.values()) {
-                specials.add(special(ChaseRules.after(landed), whenAfter(landed)));
+                BookMove leap = special(ChaseRules.after(landed), whenAfter(landed));
+                // Two hits may open the same leap: one line for both.
+                if (!specials.contains(leap)) {
+                    specials.add(leap);
+                }
                 if (landed == ChaseRules.Opening.COMBO) {
                     addLeapsByKey(specials);
                 }
@@ -117,8 +121,7 @@ public final class MovesPage {
         return switch (landed) {
             case COMBO -> When.AFTER_COMBO;
             case LAST -> When.AFTER_LAST;
-            case SPRINT -> When.AFTER_SPRINT;
-            case AIR -> When.AFTER_AIR;
+            case SPRINT, AIR -> When.AFTER_SPRINT_OR_AIR;
         };
     }
 

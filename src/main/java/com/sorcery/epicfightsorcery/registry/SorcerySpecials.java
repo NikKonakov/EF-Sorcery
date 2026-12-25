@@ -87,8 +87,10 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> CHASE_FORWARD;
     public static AnimationAccessor<SpecialAnimation> CHASE_UP;
     public static AnimationAccessor<SpecialAnimation> CHASE_DOWN;
-    /** After the hit in the air: seven kicks, a somersault, and the heel drives the enemy into the floor. */
+    /** After the hit in the air and the one out of a run: seven kicks, a somersault, and the heel drives the enemy into the floor. */
     public static AnimationAccessor<SpecialAnimation> CHASE_STORM;
+    /** The same with a foot on the floor: a hop out of the knee's pose, then the kicks, {@link #STORM_HOP_TAKES} later than there. */
+    public static AnimationAccessor<SpecialAnimation> CHASE_STORM_HOP;
     /** Nobody was there at the first two kicks: he drops and stands open. */
     public static AnimationAccessor<MissAnimation> CHASE_STORM_MISS;
     /** The three a movement key chooses after a combo hit. Round the enemy there is a clip for each side. */
@@ -151,6 +153,9 @@ public final class SorcerySpecials {
     private static final float STORM_FLOOR = 1.425F;
     /** In {@link #CHASE_STORM}: two kicks have met nobody, {@link #CHASE_STORM_MISS} goes on from this picture. */
     private static final float STORM_MISSED = 0.450F;
+    /** In {@link #CHASE_STORM_HOP}: by so much every picture from the first kick on comes later, and until then his foot is down. */
+    private static final float STORM_HOP_TAKES = 0.150F;
+    private static final float STORM_HOP_LEAVES = 0.175F;
     /** Where he is drawn round the enemy, from the first kick to the floor. */
     private static final List<SpecialPaths.Beside> STORM_PLACES = List.of(new SpecialPaths.Beside(0.270F, 0.99F, 0.74F),
         new SpecialPaths.Beside(0.520F, 1.01F, 0.86F), new SpecialPaths.Beside(0.820F, 1.03F, 1.02F), new SpecialPaths.Beside(0.955F, 1.07F, 1.02F),
@@ -253,6 +258,11 @@ public final class SorcerySpecials {
     /** The end of {@link #CHASE_RUSH} when it met nobody. */
     public static Miss missOfTheRush() {
         return new Miss(CHASE_RUSH_MISS, RUSH_PAST_HIM);
+    }
+
+    /** The end of {@link #CHASE_STORM_HOP} when its first two kicks met nobody. */
+    public static Miss missOfTheHop() {
+        return new Miss(CHASE_STORM_MISS, STORM_MISSED + STORM_HOP_TAKES);
     }
 
     /**
@@ -446,7 +456,8 @@ public final class SorcerySpecials {
         CHASE_STOMP_MISS = builder.nextAccessor("biped/skill/chase_b_ground_stomp_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_STOMP, 1.130F, 1.150F).down().movingOn()));
         // --- Folding, out of the air ---
-        CHASE_STORM = builder.nextAccessor("biped/skill/chase_b_storm", SorcerySpecials::storm);
+        CHASE_STORM = builder.nextAccessor("biped/skill/chase_b_storm", clip ->
+            storm(clip, SpecialTiming.of(SpecialPhases.CHASE_STORM, 0.150F, 0.240F, 1.440F, 1.500F, 1.750F), 0.0F, 0.0F));
         CHASE_STORM_MISS = builder.nextAccessor("biped/skill/chase_b_storm_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_STORM, 0.300F, 0.800F))
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 4.0)));
@@ -460,6 +471,8 @@ public final class SorcerySpecials {
         CHASE_RUSH_MISS = builder.nextAccessor("biped/skill/chase_b_rush_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_RUSH, 1.700F, 1.800F).movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
+        CHASE_STORM_HOP = builder.nextAccessor("biped/skill/chase_b_storm_hop", clip ->
+            storm(clip, SpecialTiming.of(SpecialPhases.CHASE_STORM_HOP, STORM_HOP_LEAVES, 0.390F, 1.590F, 1.650F, 1.900F), STORM_HOP_TAKES, STORM_HOP_LEAVES));
     }
 
     private static MissAnimation fliesPast(AnimationAccessor<MissAnimation> clip, SpecialPhases phases) {
@@ -602,25 +615,29 @@ public final class SorcerySpecials {
      * He hangs in front of the enemy and kicks him seven times, left and right, high and low, pushes off his face into a
      * somersault and comes down on him with the heel. Nothing pulls him to the floor before that. All eight blows meet the same
      * enemy ({@link SpecialAims#kickTheSameAgain}), and on his way he stays with him, however he gives way.
+     *
+     * @param later  seconds by which everything comes later than in {@link #CHASE_STORM}
+     * @param leaves seconds until he is off the floor
      */
-    private static SpecialAnimation storm(AnimationAccessor<SpecialAnimation> clip) {
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_STORM, 0.150F, 0.240F, 1.440F, 1.500F, 1.750F);
+    private static SpecialAnimation storm(AnimationAccessor<SpecialAnimation> clip, SpecialTiming timing, float later, float leaves) {
         List<SpecialHit> hits = new ArrayList<>();
         List<Phase> strikes = new ArrayList<>();
         float begins = 0.0F;
         for (int kick = 0; kick < STORM_KICKS.length; kick++) {
-            float at = STORM_KICKS[kick];
-            float ends = kick + 1 < STORM_KICKS.length ? (at + STORM_KICKS[kick + 1]) / 2.0F : STORM_TURNS_OVER;
+            float at = later + STORM_KICKS[kick];
+            float ends = kick + 1 < STORM_KICKS.length ? (at + later + STORM_KICKS[kick + 1]) / 2.0F : later + STORM_TURNS_OVER;
             strikes.add(new Phase(begins, kick == 0 ? timing.loads() : begins, at - STORM_KICK_WINDOW, at + STORM_KICK_WINDOW, ends, ends,
                 InteractionHand.MAIN_HAND, foot(kick % 2 == 0 ? body().legR : body().legL)));
             hits.add(SpecialHit.CHASE_STORM_KICK);
             begins = ends;
         }
-        strikes.add(strike(timing, begins, begins, STORM_HEEL, foot(body().legR)));
+        strikes.add(strike(timing, begins, begins, later + STORM_HEEL, foot(body().legR)));
         hits.add(SpecialHit.CHASE_STORM_HEEL);
         SpecialAnimation storm = new SpecialAnimation(LEAP_BLEND, clip, timing, List.copyOf(hits), SpecialAims::kickTheSameAgain, strikes.toArray(Phase[]::new));
-        storm.addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, STORM_FLOOR));
-        return offTheFloor(storm, SpecialPaths.goesAlongWith(STORM_PLACES, SorceryConfig::chaseCatchUp), 4.0);
+        storm.addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, later + STORM_FLOOR));
+        List<SpecialPaths.Beside> places = STORM_PLACES.stream()
+            .map(place -> new SpecialPaths.Beside(later + place.time(), place.gap(), place.above())).toList();
+        return offTheFloor(storm, SpecialPaths.goesAlongWith(places, leaves, SorceryConfig::chaseCatchUp), 4.0);
     }
 
     /**

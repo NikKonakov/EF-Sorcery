@@ -27,11 +27,11 @@ public enum SpecialMove {
     CHASE_START("chase_start", 0.0F, 0.0F),
     /** Folding, after a combo hit before the last: he leaps after the enemy, turns once in the air and kicks his chest. */
     CHASE_FORWARD("chase_forward", 0.0F, 0.0F),
-    /** Folding, after the knee: sinks under the enemy, somersault with the foot under his chin. */
+    /** Folding, after {@link #CHASE_FORWARD}: sinks under the enemy, somersault with the foot under his chin. */
     CHASE_UP("chase_up", 0.0F, 0.0F),
     /**
-     * Folding, after the kick in the air: he hangs over the enemy and goes along with him with seven quick kicks, a somersault,
-     * and the heel drives him into the floor, off which he bounces: the series can go on.
+     * Folding, after the knee out of a run and after the kick in the air: he hangs over the enemy and goes along with him with
+     * seven quick kicks, a somersault, and the heel drives him into the floor, off which he bounces: the series can go on.
      */
     CHASE_STORM("chase_storm", 0.0F, 0.0F),
     /** Folding, after {@link #CHASE_UP}: pushes off the enemy, rises once more, the heel comes down. */

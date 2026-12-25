@@ -46,8 +46,8 @@ class MovesPageTest {
             boolean chases = ChaseRules.chases(style);
             assertEquals(chases, lists(style, ChaseRules.after(ChaseRules.Opening.COMBO), When.AFTER_COMBO));
             assertEquals(chases, lists(style, ChaseRules.after(ChaseRules.Opening.LAST), When.AFTER_LAST));
-            assertEquals(chases, lists(style, ChaseRules.after(ChaseRules.Opening.SPRINT), When.AFTER_SPRINT));
-            assertEquals(chases, lists(style, ChaseRules.after(ChaseRules.Opening.AIR), When.AFTER_AIR));
+            assertEquals(chases, lists(style, ChaseRules.after(ChaseRules.Opening.SPRINT), When.AFTER_SPRINT_OR_AIR));
+            assertEquals(chases, lists(style, ChaseRules.after(ChaseRules.Opening.AIR), When.AFTER_SPRINT_OR_AIR));
         }
     }
 

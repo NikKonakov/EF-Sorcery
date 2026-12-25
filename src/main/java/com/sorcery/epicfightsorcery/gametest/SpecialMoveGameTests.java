@@ -292,7 +292,7 @@ public final class SpecialMoveGameTests {
         List<AnimationAccessor<SpecialAnimation>> lifting = List.of(SorcerySpecials.DROPKICK, SorcerySpecials.CHASE_START,
             SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_UP, SorcerySpecials.CHASE_DOWN, SorcerySpecials.CHASE_OFF,
             SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP, SorcerySpecials.CHASE_STORM,
-            SorcerySpecials.CHASE_OFF_FAR);
+            SorcerySpecials.CHASE_STORM_HOP, SorcerySpecials.CHASE_OFF_FAR);
         List<AnimationAccessor<SpecialAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH,
             SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.GROUND_BLOW,
             SorcerySpecials.GROUND_WAVE, SorcerySpecials.ELBOW_DROP, SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
@@ -1404,7 +1404,8 @@ public final class SpecialMoveGameTests {
         if (outcome != expected) {
             faults.add("came to " + outcome);
         }
-        SpecialPhases phases = SpecialPhases.of(move);
+        // He stands on the floor here, so his storm of kicks begins with the hop.
+        SpecialPhases phases = move == SpecialMove.CHASE_STORM ? SpecialPhases.CHASE_STORM_HOP : SpecialPhases.of(move);
         // With somebody near a run-up begins in its middle.
         float wanted = SorceryConfig.specialLengths(phases).windUp() - SpecialMoves.shorterWindUp(patch, (SpecialAnimation) SorcerySpecials.of(move).get());
         if (Math.abs(windUp[0] * TICK - wanted) > 2.0F * TICK + 0.001F) {

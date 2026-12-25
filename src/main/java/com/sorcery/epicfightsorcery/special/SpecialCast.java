@@ -78,6 +78,8 @@ public final class SpecialCast {
 
     /** Mahito's leap out of a run: the same drawing, but it carries him as far as a dash. */
     boolean outOfARun;
+    /** Mahito stands on the floor when his storm of kicks begins: a clip of its own, in which he hops up to the first kick. */
+    boolean hopsUp;
     /** Seconds at the beginning of the clip that were not played, because an enemy is near or he is in the air. */
     float leavesOut;
 

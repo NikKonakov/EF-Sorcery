@@ -244,6 +244,7 @@ public final class SpecialMoves {
         SpecialCast cast = new SpecialCast(move, SpecialCast.Part.MOVE, player.getY());
         cast.waves.addAll(castOf(player).waves);
         cast.outOfARun = move == SpecialMove.CHASE_START && situation(patch) == SpecialRules.Situation.RUNNING;
+        cast.hopsUp = move == SpecialMove.CHASE_STORM && player.onGround();
         // A special asks for energy when it begins: its picture has to be true from the start.
         cast.withEnergy = SpecialCharge.carriesEnergy(player, move);
         Optional<Entity> striker = move.isLeap() ? Chasing.strikerOf(player) : Optional.empty();
@@ -406,7 +407,7 @@ public final class SpecialMoves {
     /** The clip that goes on when this part of the move has met nobody. */
     private static Optional<SorcerySpecials.Miss> missOf(SpecialCast cast) {
         return cast.flipsFar ? Optional.of(SorcerySpecials.missOfTheRush()).filter(miss -> cast.part != SpecialCast.Part.MOVE)
-            : SorcerySpecials.missOf(cast.move, cast.outOfARun);
+            : cast.hopsUp ? Optional.of(SorcerySpecials.missOfTheHop()) : SorcerySpecials.missOf(cast.move, cast.outOfARun);
     }
 
     private static AnimationAccessor<? extends StaticAnimation> clipOf(SpecialCast cast) {
@@ -416,7 +417,7 @@ public final class SpecialMoves {
             case RUSH -> SorcerySpecials.CHASE_RUSH;
             case MISSED -> missOf(cast).orElseThrow().clip();
             default -> cast.flipsFar ? SorcerySpecials.CHASE_OFF_FAR : cast.outOfARun ? SorcerySpecials.CHASE_RUN : cast.toTheLeft ? SorcerySpecials.CHASE_ROUND_LEFT
-                : SorcerySpecials.of(cast.move);
+                : cast.hopsUp ? SorcerySpecials.CHASE_STORM_HOP : SorcerySpecials.of(cast.move);
         };
     }
 
