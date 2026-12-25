@@ -286,7 +286,7 @@ public final class SorcerySpecials {
         CHASE_RUN = builder.nextAccessor("biped/skill/chase_b_forward_far", clip ->
             leap(clip, SpecialHit.CHASE_START, startsTheChase(), 0.40F, 0.727F,
                 SpecialPaths.leapsUpTo(0.760F, 1.05F), foot(body().legR))
-                .outOfASprint(new SpecialPaths.Run(SpecialPhases.CHASE_START, 0.760F, 0.760F, 1.05F, 0.200F)));
+                .outOfASprint(new SpecialPaths.Run(SpecialPhases.CHASE_START, 0.760F, 0.760F, 1.05F, 0.170F)));
         CHASE_FORWARD_MISS = builder.nextAccessor(CHASE_FORWARD_MISS_ID, clip ->
             fliesPast(clip, SpecialPhases.CHASE_LEAP).setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_MISS_FILE));
     }
