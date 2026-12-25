@@ -555,6 +555,8 @@ public final class ChaseGameTests {
     private static Rushed pushOff(GameTestHelper helper, float focus, boolean energy, Meanwhile meanwhile) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_rush");
         ServerPlayer player = patch.getOriginal();
+        // The author, Dec 25: specials with cursed energy are there from Mastery on.
+        SorceryPlayers.get(player).setStyleStep(StyleStep.MASTERY);
         SorceryPlayers.get(player).setFocus(focus);
         TestPlayers.letTheEnergyKeyGo(player);
         FocusCharge.setKeyHeld(player, energy);

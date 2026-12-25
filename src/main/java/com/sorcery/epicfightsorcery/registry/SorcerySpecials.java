@@ -125,6 +125,12 @@ public final class SorcerySpecials {
     /** Epic Fight's long stagger, but only a push moves whoever staggers: see {@link #staggered}. */
     public static AnimationAccessor<LongHitAnimation> STAGGERED;
 
+    /**
+     * The same, and the floor brakes his push as it brakes any other: he stops where the config says. In the other one he
+     * glides three to four times as far, which would take him out of reach of {@link #CHASE_RUSH}.
+     */
+    public static AnimationAccessor<LongHitAnimation> STAGGERED_NEAR;
+
     /** Whoever that heel has met: he hits the floor, comes up half a block, lands and gets up. A stagger to Epic Fight, and no knockdown. */
     public static AnimationAccessor<LongHitAnimation> BOUNCED;
 
@@ -445,6 +451,7 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 4.0)));
         BOUNCED = builder.nextAccessor("biped/skill/bounced_off_the_floor", clip -> staysAtTheFist(bounced(clip)));
         // --- Folding, off the enemy and back at him ---
+        STAGGERED_NEAR = builder.nextAccessor("biped/skill/staggered_near", clip -> staysAtTheFist(staggered(clip)));
         CHASE_OFF_FAR = builder.nextAccessor("biped/skill/chase_b_off_far", clip ->
             leap(clip, SpecialHit.CHASE_OFF, SpecialTiming.of(SpecialPhases.CHASE_OFF, 0.100F, 0.200F, 0.280F, 0.860F, 0.940F), 0.10F, 0.200F,
                 SpecialPaths.fittedTo(0.200F, 0.69F, SorceryConfig::chaseCatchUp), foot(body().legR), foot(body().legL)));

@@ -745,6 +745,8 @@ public final class SpecialMoves {
                 }
             } else if (hit.bounces()) {
                 Stuns.bounce(target, BOUNCES_SECONDS);
+            } else if (cast.flipsFar && hit.staggers()) {
+                Stuns.staggerNear(target, hit.stunSeconds()); // The rush is drawn for somebody who is still about there.
             } else if (hit.staggers()) {
                 Stuns.stagger(target, hit.stunSeconds());
             } else if (Stuns.apply(target, hit.stunSeconds())) {

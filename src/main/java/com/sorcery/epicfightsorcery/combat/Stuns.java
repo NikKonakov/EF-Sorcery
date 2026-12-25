@@ -146,6 +146,11 @@ public final class Stuns {
         return staggers(target, seconds, SorcerySpecials.STAGGERED);
     }
 
+    /** The same, but a push takes him no further than it says: over the floor he does not glide. */
+    public static boolean staggerNear(LivingEntity target, float seconds) {
+        return staggers(target, seconds, SorcerySpecials.STAGGERED_NEAR);
+    }
+
     /**
      * Drives the target into the floor: he hits it with his back, comes up half a block, lands and gets up, all in about one
      * and a half seconds. To Epic Fight this is a stagger and no knockdown, so ordinary hits reach him all the time; the next
