@@ -32,6 +32,7 @@ import yesman.epicfight.skill.SkillContainer;
 import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.capabilities.skill.PlayerSkills;
+import yesman.epicfight.world.entity.DeathHarvestOrb;
 
 /**
  * GameTests of the skills that come and go with the path ({@code cemoves/SorcererSkills}): what a
@@ -320,6 +321,12 @@ public final class SkillSlotGameTests {
         helper.assertTrue(SpecialSlot.isWeaponSkillClosed(patch), "the skill is not shown as closed");
         helper.assertFalse(slot.requestCasting(patch, new CompoundTag()), "the key still begins the skill of the sword");
         helper.assertFalse(SpecialSlot.settle(player), "the empty slot is changed again");
+
+        // Epic Fight's orb of the passive skill Death Harvest arrives after two seconds and charges the skill in this slot.
+        DeathHarvestOrb orb = new DeathHarvestOrb(player, player.getX(), player.getY(), player.getZ(), 1);
+        orb.tickCount = 41;
+        orb.tick();
+        helper.assertTrue(orb.isRemoved(), "an orb still flies to a slot with nothing to charge");
 
         becomeHuman(player);
         SpecialSlot.settle(player);

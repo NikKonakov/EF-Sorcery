@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.special;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
+import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.NeoForge;
@@ -81,6 +82,10 @@ public final class SpecialSlot {
         if (wanted ? slot.getSkill() == ours && !slot.isDisabled() : !slot.hasSkill() || staysWithTheWeapon) {
             return false;
         }
+        if (slot.hasSkill() && slot.getSkill() != ours && slot.isActivated()) {
+            // A skill that is switched on, such as the longsword's stance, puts the player's clips back when it is switched off.
+            slot.getSkill().cancelOnServer(slot, null);
+        }
         slot.setSkill(wanted ? ours : null);
         slot.setDisabled(!wanted);
         // The client takes the skill over and switches the slot on with the same packet.
@@ -99,8 +104,16 @@ public final class SpecialSlot {
      * that shows the slot. Works on the server and on clients.
      */
     public static boolean isWeaponSkillClosed(PlayerPatch<?> patch) {
-        return closesWeaponSkills(patch.getOriginal())
-            && patch.getPrimaryItemCapability().getInnateSkill(patch, patch.getOriginal().getItemInHand(patch.getPrimaryHand())) != null;
+        return closedWeaponSkill(patch).isPresent();
+    }
+
+    /** That skill. It is not in the slot any more, so a screen that draws it asks here. */
+    public static Optional<Skill> closedWeaponSkill(PlayerPatch<?> patch) {
+        if (!closesWeaponSkills(patch.getOriginal())) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(patch.getPrimaryItemCapability()
+            .getInnateSkill(patch, patch.getOriginal().getItemInHand(patch.getPrimaryHand())));
     }
 
     /**
