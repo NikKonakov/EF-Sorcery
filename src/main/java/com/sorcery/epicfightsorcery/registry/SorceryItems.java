@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.item.CursedRelicItem;
+import com.sorcery.epicfightsorcery.item.SorceryBookItem;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -18,6 +19,13 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class SorceryItems {
 
     public static final DeferredRegister.Items REGISTRY = DeferredRegister.createItems(EpicFightSorcery.MOD_ID);
+
+    /**
+     * Opens the book screen on a right click. It does not stack: a second one is
+     * of no use. Crafted from a book and a spider eye: data/epicfight_sorcery/recipe/sorcery_book.json.
+     */
+    public static final DeferredItem<SorceryBookItem> SORCERY_BOOK = REGISTRY.register("sorcery_book",
+            () -> new SorceryBookItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
     /**
      * The relic gives no hunger and no saturation. It is a food only so that
@@ -67,8 +75,11 @@ public final class SorceryItems {
     private SorceryItems() {
     }
 
-    /** Puts the mod's items into the vanilla creative tabs. */
+    /** Puts the mod's items into the vanilla creative tabs as well; all of them are in {@link SorceryCreativeTabs}. */
     public static void addToCreativeTabs(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            event.accept(SORCERY_BOOK);
+        }
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             event.accept(CURSED_RELIC);
         }
