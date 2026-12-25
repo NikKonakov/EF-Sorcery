@@ -27,9 +27,9 @@ public enum SpecialHit {
     CRASH_RAM("crashCharge", 4.8, 3.5, 1.2F, 1.5),
     /**
      * All of his weight in one fist: {@link #isHeavy}. The push counts for the floor. With the lift he goes further, about four
-     * blocks: in the air little slows him. Not "finalBlow": a file with the three blocks of before would throw him too far.
+     * blocks: in the air he is hardly slowed down. Not "finalBlow": a file with the three blocks of before would throw him too far.
      */
-    FINAL_BLOW("finalBlowWeight", 9.4, 1.5, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
+    FINAL_BLOW("finalBlowWeight", 9.4, 2.4, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** The slide's sole at the shin: hardly any damage, the target bends forward over the feet. */
     SLIDE_TOUCH("slideTouch", 0.5, 0.4, 0.8F),
     SLIDE_KICK("slideKick", 5.1, 4.5, SpecialHit.KNOCKDOWN),

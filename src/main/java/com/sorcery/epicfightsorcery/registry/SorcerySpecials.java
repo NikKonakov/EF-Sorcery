@@ -35,6 +35,7 @@ import yesman.epicfight.api.animation.types.LongHitAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.collider.Collider;
 import yesman.epicfight.api.collider.MultiOBBCollider;
+import yesman.epicfight.api.utils.TimePairList;
 import yesman.epicfight.api.utils.math.ValueModifier;
 import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.gameasset.Animations;
@@ -534,9 +535,14 @@ public final class SorcerySpecials {
         return dies;
     }
 
-    /** Epic Fight's falls move whoever plays them a block back by themselves, half of it at once. Here only the push moves him. */
+    /**
+     * Epic Fight's falls move whoever plays them a block back by themselves, half of it at once. Here only the push moves
+     * him. The clip does not even move him by nothing: after such a move the game takes him for somebody in the air, in
+     * every tick, and he would glide over the floor on his back as over ice.
+     */
     private static <A extends LongHitAnimation> A staysAtTheFist(A fall) {
-        fall.addProperty(ActionAnimationProperty.COORD_GET, (self, patch, sheet, before, now) -> new Vec3f());
+        fall.addProperty(ActionAnimationProperty.MOVE_ON_LINK, false);
+        fall.addProperty(ActionAnimationProperty.MOVE_TIME, TimePairList.create());
         return fall;
     }
 

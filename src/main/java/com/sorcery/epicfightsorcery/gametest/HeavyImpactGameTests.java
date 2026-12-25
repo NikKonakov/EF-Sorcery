@@ -61,7 +61,7 @@ public final class HeavyImpactGameTests {
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 14, null);
         int impact = Math.round(SorceryConfig.heavyHoldSeconds() * 20.0F);
         for (Enemy enemy : Enemy.values()) {
-            for (double away : new double[] {0.8, 2.6}) {
+            for (double away : new double[] {0.8, 2.2}) {
                 Seen seen = finalBlowAt(helper, enemy, away);
                 // Broken off he flies at once. Else in the tick after the wait; the attack itself needs up to two before it.
                 boolean broken = enemy == Enemy.WHILE_THE_BLOW_IS_BROKEN_OFF;
