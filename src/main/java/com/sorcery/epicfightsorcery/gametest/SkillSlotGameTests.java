@@ -1,32 +1,38 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.cemoves.SkillSlotRules;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.HumanSkills;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
+import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.registry.entries.EpicFightSkills;
 import yesman.epicfight.skill.Skill;
+import yesman.epicfight.skill.SkillContainer;
 import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.capabilities.skill.PlayerSkills;
+import yesman.epicfight.world.entity.DeathHarvestOrb;
 
 /**
  * GameTests of the skills that come and go with the path ({@code cemoves/SorcererSkills}): what a
@@ -233,26 +239,105 @@ public final class SkillSlotGameTests {
     }
 
     /**
-     * Another list for the same rule, with one passive skill forbidden: it leaves the slot of a
-     * Sorcerer, the others stay, and it is back as a Human. The list in use forbids nothing yet.
+     * The passive skills the config forbids leave the slots of a Sorcerer, the others stay, and
+     * none of them can be put in again. As a Human he has them back.
      */
     @GameTest(template = "empty")
     public static void aForbiddenSkillWaitsForTheHuman(GameTestHelper helper) {
         ServerPlayer player = human(helper, "sorcery_slots_forbidden");
-        Skill forbidden = EpicFightSkills.FORBIDDEN_STRENGTH.get();
         Skill berserker = EpicFightSkills.BERSERKER.get();
-        equip(helper, player, SkillSlots.PASSIVE1, forbidden);
         equip(helper, player, SkillSlots.PASSIVE2, berserker);
-        SkillSlotRules rules = new SkillSlotRules(Map.of(), Set.of(forbidden.getRegistryName()));
+        SkillContainer first = skills(helper, player).getSkillContainerFor(SkillSlots.PASSIVE1);
+        for (Skill forbidden : List.of(EpicFightSkills.FORBIDDEN_STRENGTH.get(), EpicFightSkills.STAMINA_PILLAGER.get(), EpicFightSkills.ADRENALINE_FIEND.get())) {
+            first.setSkill(null);
+            equip(helper, player, SkillSlots.PASSIVE1, forbidden);
+
+            becomeSorcerer(player);
+            assertHolds(helper, player, "a Sorcerer who had " + forbidden, SorcerySkills.CE_GUARD.get(), EpicFightSkills.STEP.get(), null, berserker, null);
+            helper.assertTrue(skills(helper, player).hasLearned(forbidden), forbidden + " was unlearned");
+            helper.assertFalse(first.setSkill(forbidden), forbidden + " could be equipped by a Sorcerer");
+            helper.assertTrue(first.setSkill(EpicFightSkills.ENDURANCE.get()), "a skill that is not forbidden was refused");
+
+            becomeHuman(player);
+            assertHolds(helper, player, "Human again", null, null, forbidden, berserker, null);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A Sorcerer's save from before the ban, with a forbidden skill in a slot. The game reads the
+     * path first, then Epic Fight's slots, and only then connects the player: nothing may be sent
+     * to him while it reads, and the skill has to be noticed, or the Human would not have it back.
+     */
+    @GameTest(template = "empty")
+    public static void aSaveWithAForbiddenSkillLoads(GameTestHelper helper) {
+        Skill forbidden = EpicFightSkills.FORBIDDEN_STRENGTH.get();
+        ServerPlayer player = human(helper, "sorcery_slots_forbidden_save");
+        equip(helper, player, SkillSlots.PASSIVE1, forbidden);
+        CompoundTag slots = skills(helper, player).write(new CompoundTag());
+        skills(helper, player).clearContainersAndLearnedSkills(true);
 
         SorceryPlayers.get(player).awaken();
-        SorcererSkills.settle(player, rules);
-        assertHolds(helper, player, "a Sorcerer", null, null, null, berserker, null);
-        helper.assertTrue(skills(helper, player).hasLearned(forbidden), "a forbidden skill was unlearned");
+        ServerGamePacketListenerImpl connection = player.connection;
+        player.connection = null;
+        try {
+            skills(helper, player).read(slots);
+        } finally {
+            player.connection = connection;
+        }
+        SorcererSkills.settle(player);
+        assertHolds(helper, player, "the loaded Sorcerer", SorcerySkills.CE_GUARD.get(), EpicFightSkills.STEP.get(), null, null, null);
+        becomeHuman(player);
+        assertHolds(helper, player, "Human after a save", null, null, forbidden, null, null);
+        helper.succeed();
+    }
 
-        SorceryPlayers.get(player).setPath(SorceryPath.HUMAN);
-        SorcererSkills.settle(player, rules);
-        assertHolds(helper, player, "Human again", null, null, forbidden, berserker, null);
+    /**
+     * With a sword in the hand Epic Fight's slot for the weapon's skill is empty for a Sorcerer, so
+     * the key begins nothing; the skill is back as soon as he is Human, with the sword still in the
+     * hand. With {@code skills.weaponSkills} on he keeps it.
+     */
+    @GameTest(template = "empty")
+    public static void theSkillOfAWeaponIsClosedToASorcerer(GameTestHelper helper) {
+        ServerPlayer player = human(helper, "sorcery_slots_weapon");
+        ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
+        SkillContainer slot = patch.getSkill(SkillSlots.WEAPON_INNATE);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        // What Epic Fight does when a weapon comes into the hand; a stand-in player has no ticks for it.
+        SpecialSlot.giveWeaponSkillBack(patch);
+        SpecialSlot.settle(player);
+        Skill ofTheSword = slot.getSkill();
+        helper.assertTrue(ofTheSword != null && !slot.isDisabled(), "a Human's sword has no skill");
+        helper.assertFalse(SpecialSlot.isWeaponSkillClosed(patch), "the skill is shown as closed to a Human");
+
+        becomeSorcerer(player);
+        helper.assertTrue(SpecialSlot.settle(player), "nothing changed for a Sorcerer with a sword");
+        helper.assertTrue(!slot.hasSkill() && slot.isDisabled(), "a Sorcerer's sword has " + slot.getSkill());
+        helper.assertTrue(SpecialSlot.isWeaponSkillClosed(patch), "the skill is not shown as closed");
+        helper.assertFalse(slot.requestCasting(patch, new CompoundTag()), "the key still begins the skill of the sword");
+        helper.assertFalse(SpecialSlot.settle(player), "the empty slot is changed again");
+
+        // Epic Fight's orb of the passive skill Death Harvest arrives after two seconds and charges the skill in this slot.
+        DeathHarvestOrb orb = new DeathHarvestOrb(player, player.getX(), player.getY(), player.getZ(), 1);
+        orb.tickCount = 41;
+        orb.tick();
+        helper.assertTrue(orb.isRemoved(), "an orb still flies to a slot with nothing to charge");
+
+        becomeHuman(player);
+        SpecialSlot.settle(player);
+        helper.assertTrue(slot.getSkill() == ofTheSword && !slot.isDisabled(), "Human again, the sword has " + slot.getSkill());
+
+        // Set for this test only. Tests share the server's one thread, so no other test sees it.
+        SorceryConfig.SKILLS_WEAPON_SKILLS.set(true);
+        try {
+            becomeSorcerer(player);
+            helper.assertFalse(SpecialSlot.settle(player), "the skill was taken although the config allows it");
+            helper.assertTrue(slot.getSkill() == ofTheSword, "the sword lost its skill although the config allows it");
+        } finally {
+            SorceryConfig.SKILLS_WEAPON_SKILLS.set(false);
+        }
+        becomeHuman(player);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         helper.succeed();
     }
 

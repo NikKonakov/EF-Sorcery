@@ -1,7 +1,10 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -10,6 +13,7 @@ import yesman.epicfight.skill.Skill;
 import yesman.epicfight.skill.SkillContainer;
 import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -21,6 +25,10 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * nothing in the hand. So the slot is compared in every player tick; the two look-ups are cheap,
  * and nothing is sent unless something is wrong. A sword that comes into the hand puts its own skill into the
  * slot by itself.
+ * <p>
+ * That skill of a weapon is closed to a Sorcerer (the author's word of Dec 25, config
+ * {@code skills.weaponSkills}): it is taken out again in the same tick, and the slot is as it is
+ * for a Human's empty hand. A Human gets it back at once ({@link #giveWeaponSkillBack}).
  */
 public final class SpecialSlot {
     private SpecialSlot() {}
@@ -68,8 +76,14 @@ public final class SpecialSlot {
         }
         Skill ours = SorcerySkills.STYLE_SPECIAL.get();
         boolean wanted = SpecialMoves.styleInHand(patch).filter(SpecialRules::hasSpecials).isPresent();
-        if (wanted ? slot.getSkill() == ours && !slot.isDisabled() : slot.getSkill() != ours) {
+        // A weapon's skill stays where it is open to the player. One that is being held down, for a charge, is let go first.
+        boolean staysWithTheWeapon = slot.getSkill() != ours && (!closesWeaponSkills(player) || patch.isHoldingSkill(slot.getSkill()));
+        if (wanted ? slot.getSkill() == ours && !slot.isDisabled() : !slot.hasSkill() || staysWithTheWeapon) {
             return false;
+        }
+        if (slot.hasSkill() && slot.getSkill() != ours && slot.isActivated()) {
+            // A skill that is switched on, such as the longsword's stance, puts the player's clips back when it is switched off.
+            slot.getSkill().cancelOnServer(slot, null);
         }
         slot.setSkill(wanted ? ours : null);
         slot.setDisabled(!wanted);
@@ -77,5 +91,27 @@ public final class SpecialSlot {
         EpicFightNetworkManager.sendToPlayer(slot.createSyncPacketToLocalPlayer(), player);
         EpicFightNetworkManager.sendToAllPlayerTrackingThisEntity(slot.createSyncPacketToRemotePlayer(), player);
         return true;
+    }
+
+    /** True when this player may not use the skill of a weapon. Works on the server and on clients. */
+    public static boolean closesWeaponSkills(Player player) {
+        return SorceryPlayers.isSorcerer(player) && !SorceryConfig.SKILLS_WEAPON_SKILLS.get();
+    }
+
+    /**
+     * True when the weapon in this player's hand has a skill that is closed to him, for a screen
+     * that shows the slot. Works on the server and on clients.
+     */
+    public static boolean isWeaponSkillClosed(PlayerPatch<?> patch) {
+        return closesWeaponSkills(patch.getOriginal())
+            && patch.getPrimaryItemCapability().getInnateSkill(patch, patch.getOriginal().getItemInHand(patch.getPrimaryHand())) != null;
+    }
+
+    /**
+     * Has Epic Fight fill the slot from the weapon in the hand, as it does when a weapon is taken
+     * into the hand, and tell the clients. For a player who has just turned Human.
+     */
+    public static void giveWeaponSkillBack(ServerPlayerPatch patch) {
+        patch.getPrimaryItemCapability().changeWeaponInnateSkill(patch, patch.getOriginal().getItemInHand(patch.getPrimaryHand()));
     }
 }

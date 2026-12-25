@@ -24,7 +24,7 @@ import yesman.epicfight.skill.Skill;
  *       asks {@link SkillLocks#whyClosed} and draws with {@link #drawClosed}.</li>
  *   <li>A skill book of a guard skill (Guard, Parrying, Impact Guard): it can be read, but its
  *       "learn" button is off, so the book is not used up for nothing. A Human can still use it.
- *       The same goes for a book of the dash every Sorcerer is lent.</li>
+ *       The same goes for a book of the dash every Sorcerer is lent, and of a forbidden skill.</li>
  * </ul>
  * Client only. {@code dist = Dist.CLIENT} makes NeoForge load this class only on a game client.
  */

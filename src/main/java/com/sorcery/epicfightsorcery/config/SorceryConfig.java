@@ -115,6 +115,10 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue GUARD_PARRY_PUSH_BLOCKS;
     public static final ModConfigSpec.BooleanValue GUARD_PARRY_CHARGES_FOCUS;
 
+    // ---- What a Sorcerer may not use of Epic Fight's skills (the author's word of Dec 25) ----
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> SKILLS_FORBIDDEN;
+    public static final ModConfigSpec.BooleanValue SKILLS_WEAPON_SKILLS;
+
     // ---- CE track feats ----
     public static final ModConfigSpec.DoubleValue GUARD_FEAT_HP_FRACTION;
     public static final ModConfigSpec.DoubleValue RUSH_FEAT_WINDOW_SECONDS;
@@ -464,6 +468,18 @@ public final class SorceryConfig {
             .comment("CE Guard feat: survive, while blocking, a hit worth more than this share of your max health.")
             .defineInRange("hpFraction", 0.5, 0.0, 1.0));
         builder.pop();
+        builder.pop();
+
+        builder.comment("Epic Fight skills a Sorcerer cannot use. A Human has them all, and gets back what was equipped before.").push("skills");
+        SKILLS_FORBIDDEN = track(builder
+            .comment("Skills a Sorcerer cannot equip, by their ids. The three get around stamina, which is what limits a Sorcerer's defence.",
+                "One that was equipped before the Sorcerer path comes back with the Human path. An empty list forbids none.")
+            .defineListAllowEmpty("forbidden", List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend"),
+                () -> "epicfight:forbidden_strength", SorceryConfig::isResourceLocation));
+        SKILLS_WEAPON_SKILLS = track(builder
+            .comment("May a Sorcerer use the special skill of the weapon in the hand? false = no. The weapon's ordinary hits work either way.",
+                "Switched on, a weapon that is in the hand already has to be taken into the hand anew.")
+            .define("weaponSkills", false));
         builder.pop();
 
         builder.push("rush");
