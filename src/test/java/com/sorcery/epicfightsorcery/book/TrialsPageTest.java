@@ -30,7 +30,7 @@ class TrialsPageTest {
     private static BookState sorcerer(boolean byRelic, int step, int count, int goal, int minutes, boolean guard) {
         return new BookState(SorceryPath.SORCERER, !byRelic,
             guard ? Set.of(CeStep.REINFORCEMENT, CeStep.CE_GUARD) : Set.of(CeStep.REINFORCEMENT),
-            new StyleProgress(step, count, goal, minutes, step == LAST ? 0 : 60, false), FightingStyle.DEFAULT, byRelic, false, false);
+            new StyleProgress(step, count, goal, minutes, step == LAST ? 0 : 60, false, false), FightingStyle.DEFAULT, byRelic, false, false);
     }
 
     /** The players of the page's whole life, from the first look to the last deed. */
