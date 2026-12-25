@@ -183,20 +183,6 @@ class SpecialRulesTest {
         assertEquals(1.0F, SpecialRules.shareOfTheWay(0.5F, 0.0F, 1.0F), CLOSE);
     }
 
-    /** 2 blocks of steps, then a lunge of 2.5. */
-    @Test
-    void aNearEnemyShortensTheLungeBeforeTheSteps() {
-        assertEquals(2.0F, SpecialRules.shortened(2.0F, 2.0F, 4.5F, 3.0F), CLOSE);
-        assertEquals(2.5F, SpecialRules.shortened(3.25F, 2.0F, 4.5F, 3.0F), CLOSE);
-        assertEquals(3.0F, SpecialRules.shortened(4.5F, 2.0F, 4.5F, 3.0F), CLOSE);
-        // So near that the lunge alone does not give enough: he stands where the steps end, and they are shorter.
-        assertEquals(0.5F, SpecialRules.shortened(1.0F, 2.0F, 4.5F, 1.0F), CLOSE);
-        assertEquals(1.0F, SpecialRules.shortened(4.5F, 2.0F, 4.5F, 1.0F), CLOSE);
-        // Nobody near, and a move without steps.
-        assertEquals(1.3F, SpecialRules.shortened(1.3F, 2.0F, 4.5F, 4.5F), CLOSE);
-        assertEquals(1.0F, SpecialRules.shortened(2.0F, 0.0F, 4.0F, 2.0F), CLOSE);
-    }
-
     /** Round the enemy he goes 2.13 blocks and ends 1.01 behind him: a "stand-off" on the other side. */
     @Test
     void theWayRoundAnEnemyEndsBehindHimHoweverNearHeStands() {
@@ -285,8 +271,8 @@ class SpecialRulesTest {
             Lengths lengths = phases.defaults();
             assertTrue(lengths.endlagHit() <= lengths.endlagBlock() && lengths.endlagBlock() <= lengths.endlagMiss()
                 && (lengths.endlagHit() < lengths.endlagMiss() || !phases.canFail()), phases.key());
-            // A special dash goes one and a half times to twice as far as an ordinary one.
-            assertTrue(!phases.isDash() || phases.defaultDashTimes() >= 1.5F && phases.defaultDashTimes() <= 2.0F, phases.key());
+            // The author, Dec 25: at least about five blocks, and that is the lunge alone.
+            assertTrue(!phases.isDash() || phases.defaultAttackBlocks() >= 5.0F, phases.key());
         }
         // Every move out of a run is a dash.
         for (FightingStyle style : FightingStyle.values()) {

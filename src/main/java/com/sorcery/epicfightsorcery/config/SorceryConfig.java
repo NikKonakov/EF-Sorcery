@@ -207,13 +207,14 @@ public final class SorceryConfig {
     private static final Map<SpecialHit, ModConfigSpec.DoubleValue> SPECIAL_PUSH = new EnumMap<>(SpecialHit.class);
     private static final Map<SpecialHit, ModConfigSpec.DoubleValue> SPECIAL_BLOCK_DAMAGE = new EnumMap<>(SpecialHit.class);
     private static final Map<SpecialHit, ModConfigSpec.BooleanValue> SPECIAL_BREAKS_BLOCK = new EnumMap<>(SpecialHit.class);
-    /** How long the phases of every special last. Read them through {@link #specialLengths} and {@link #specialDashBlocks}. */
+    /** How long the phases of every special last. Read them through {@link #specialLengths} and {@link #specialAttackBlocks}. */
     private static final Map<SpecialPhases, PhaseKeys> SPECIAL_PHASES = new EnumMap<>(SpecialPhases.class);
 
-    /** The config values of one special's phases. Null: the endlags of a movement that cannot fail, and dashTimes for a move that is no dash. */
+    /** The config values of one special's phases. Null: the endlags of a movement that cannot fail, and attackBlocks for a move that is no dash. */
     private record PhaseKeys(ModConfigSpec.DoubleValue windUp, ModConfigSpec.DoubleValue attack,
                              ModConfigSpec.DoubleValue afterHit, @Nullable ModConfigSpec.DoubleValue afterBlock,
-                             @Nullable ModConfigSpec.DoubleValue afterMiss, @Nullable ModConfigSpec.DoubleValue dashTimes) {}
+                             @Nullable ModConfigSpec.DoubleValue afterMiss, @Nullable ModConfigSpec.DoubleValue attackBlocks) {}
+    private static final ModConfigSpec.DoubleValue SPECIAL_RUN_UP_SPEED;
     public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_FROM;
     public static final ModConfigSpec.DoubleValue SPECIAL_WAVE_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_PER_BLOCK;
@@ -637,7 +638,7 @@ public final class SorceryConfig {
         STYLE_SPRINT_NEXT_HIT_SECONDS = track(builder.comment("Seconds after the contact until the next hit, a special or a step. A dodge, a block and the leap after a knee of Folding that landed may come sooner.")
             .defineInRange("nextHitSeconds", 0.45, 0.0, BlowPauseRules.LONGEST));
         STYLE_SPRINT_BLOCKS = track(builder.comment("Blocks he covers by the end of the blow when nobody is in the way. He stops at the first one who is.",
-            "The dashing specials travel a multiple of it (special.phases, dashTimes).")
+            "The specials out of a sprint have a distance of their own (special.phases, attackBlocks and runUpSpeed).")
             .defineInRange("sprintBlocks", 3.0, 0.5, 10.0));
         builder.pop();
         builder.comment("Base, the default style: holds its ground. A middling stun and a one-block push.").push("divergent");
@@ -720,9 +721,11 @@ public final class SorceryConfig {
             "  block until it is over. Block and miss are the punishment; it is never shorter than half a second in the struck",
             "  pose and the way back out of it. After a hit he has to be on his feet, and then comes the pause",
             "  (style.hitPauseSeconds), in which he is free.",
-            "dashTimes: how many times as far as an ordinary attack out of a sprint (style.sprint.sprintBlocks) the move carries",
-            "  him by the end of its attack.",
+            "attackBlocks: only for the moves out of a sprint: blocks from the take-off to the end of the attack, with nobody in",
+            "  the way. In the wind-up before it he runs on at runUpSpeed, and that comes on top.",
             "First guesses, to be tuned in the game.").push("phases");
+        SPECIAL_RUN_UP_SPEED = track(builder.comment("How fast he runs on in the wind-up of a special out of a sprint, in blocks per second. A sprint is 5.6.")
+            .defineInRange("runUpSpeed", 5.6, 0.0, 20.0));
         for (SpecialPhases phases : SpecialPhases.values()) {
             builder.push(phases.key());
             Lengths lengths = phases.defaults();
@@ -732,7 +735,7 @@ public final class SorceryConfig {
                 seconds(builder, "endlagHitSeconds", lengths.endlagHit()),
                 phases.canFail() ? seconds(builder, "endlagBlockSeconds", lengths.endlagBlock()) : null,
                 phases.canFail() ? seconds(builder, "endlagMissSeconds", lengths.endlagMiss()) : null,
-                phases.isDash() ? track(builder.defineInRange("dashTimes", asWritten(phases.defaultDashTimes()), 0.25, 5.0)) : null));
+                phases.isDash() ? track(builder.defineInRange("attackBlocks", asWritten(phases.defaultAttackBlocks()), 0.5, 20.0)) : null));
             builder.pop();
         }
         builder.pop();
@@ -1084,9 +1087,14 @@ public final class SorceryConfig {
             number(keys.afterBlock(), afterHit), number(keys.afterMiss(), afterHit));
     }
 
-    /** Blocks a dashing special covers by the end of its attack when nobody is in the way. */
-    public static float specialDashBlocks(SpecialPhases phases) {
-        return STYLE_SPRINT_BLOCKS.get().floatValue() * number(SPECIAL_PHASES.get(phases).dashTimes(), 0.0F);
+    /** Blocks a special out of a sprint covers from its take-off to the end of its attack when nobody is in the way. */
+    public static float specialAttackBlocks(SpecialPhases phases) {
+        return number(SPECIAL_PHASES.get(phases).attackBlocks(), 0.0F);
+    }
+
+    /** Blocks per second in the wind-up of a special out of a sprint. */
+    public static float specialRunUpSpeed() {
+        return SPECIAL_RUN_UP_SPEED.get().floatValue();
     }
 
     private static float number(@Nullable ModConfigSpec.DoubleValue value, float withoutOne) {

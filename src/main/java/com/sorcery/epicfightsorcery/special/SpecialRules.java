@@ -209,26 +209,6 @@ public final class SpecialRules {
     }
 
     /**
-     * Where he is in a shortened way: the lunge gets shorter first, and the steps before it only when that is not
-     * enough. A move without steps gets shorter evenly.
-     *
-     * @param drawn  blocks he has gone by now in the way as drawn
-     * @param steps  blocks of the steps before the lunge, as drawn; 0 = none
-     * @param way    blocks up to the hit, as drawn
-     * @param wanted blocks he shall really go up to the hit, not more than {@code way}
-     */
-    public static float shortened(float drawn, float steps, float way, float wanted) {
-        if (!(way > 0.0F) || wanted >= way) {
-            return drawn;
-        }
-        if (!(steps > 0.0F) || steps >= way) {
-            return drawn * wanted / way;
-        }
-        float walked = Math.min(steps, wanted);
-        return drawn <= steps ? drawn * walked / steps : walked + (drawn - steps) * (wanted - walked) / (way - steps);
-    }
-
-    /**
      * Blocks he has to travel further than the clip does, so that the limb reaches an enemy who has
      * been pushed away: 0 for a near one and when nobody is there ({@code distance} infinite), never
      * more than {@code most}.

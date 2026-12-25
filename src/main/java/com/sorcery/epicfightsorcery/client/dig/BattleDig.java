@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.dig;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.command.SorceryCommand;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
@@ -27,8 +28,13 @@ import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerP
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 
 /**
- * A test switch: with it on, the left mouse button breaks the block under the crosshair in battle
- * mode too, whatever is in the hand (the author's request of 2026-12-23).
+ * Whether the left mouse button hits or digs in battle mode when the crosshair is on a block.
+ * <p>
+ * <b>Always:</b> a Sorcerer's bare hands strike, so that a held button gives the special
+ * ({@link #strikesNow}, the author's decision of 2026-12-25).
+ * <p>
+ * <b>A test switch:</b> with it on, the button breaks the block under the crosshair, whatever is in
+ * the hand (the author's request of 2026-12-23). It wins over the rule above.
  * <p>
  * {@code /sorcery debug blocks} switches it on, and off when typed again. Like every other word
  * under {@code debug} it exists only in the development run. It starts off with every start of
@@ -61,15 +67,15 @@ public final class BattleDig {
     private static int restTicks;
 
     public BattleDig() {
+        NeoForge.EVENT_BUS.addListener(BattleDig::onClientTick);
         if (!SorceryCommand.debugIsRegistered()) {
-            // A built jar: no command, and nothing that listens for a switch nobody can turn on.
+            // A built jar: no command, and no listener for a switch nobody can turn on.
             return;
         }
         NeoForge.EVENT_BUS.addListener(BattleDig::registerCommand);
         // LOWEST and "true": after Epic Fight's own listener, and also when that one cancelled the click.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true,
             InputEvent.InteractionKeyMappingTriggered.class, BattleDig::letTheDigThrough);
-        NeoForge.EVENT_BUS.addListener(BattleDig::onClientTick);
     }
 
     /**
@@ -85,6 +91,19 @@ public final class BattleDig {
             EpicFightCameraAPI.getInstance().isLockingOnTarget(),
             isActing(patch) || BattleDigRules.comboCanGoOn(restTicks),
             isOnABreakableBlock(patch.getOriginal()));
+    }
+
+    /**
+     * Whether a click strikes right now although Epic Fight chose to dig. Asked by the mixin as often
+     * as {@link #digsNow}. A tap is then a punch and a held button the special, as in the open air.
+     */
+    public static boolean strikesNow(LocalPlayerPatch patch) {
+        HitResult hit = Minecraft.getInstance().hitResult;
+        return BattleDigRules.fistsStrike(
+            patch.isEpicFightMode(),
+            SpecialMoves.hasBareFists(patch),
+            hit != null && hit.getType() == HitResult.Type.BLOCK,
+            on);
     }
 
     private static boolean isActing(LocalPlayerPatch patch) {
@@ -135,14 +154,18 @@ public final class BattleDig {
      * <p>
      * The plain game ends a dig itself, but Epic Fight switches that code off while the answer is
      * "hit": a button let go with a mob in front of the block would leave the cracks on it, and
-     * the right button dead, until the next look at a block.
+     * the right button dead, until the next look at a block. The same with bare hands, when battle
+     * mode begins in the middle of a dig.
      */
     private static void onClientTick(ClientTickEvent.Post event) {
-        LocalPlayerPatch patch = on ? EpicFightCapabilities.getCachedLocalPlayerPatch() : null;
-        if (patch == null) {
+        LocalPlayerPatch patch = EpicFightCapabilities.getCachedLocalPlayerPatch();
+        // Outside battle mode the plain game looks after its digs by itself.
+        if (patch == null || !(on || patch.isEpicFightMode())) {
             return;
         }
-        restTicks = isActing(patch) ? 0 : restTicks + 1;
+        if (on) {
+            restTicks = isActing(patch) ? 0 : restTicks + 1;
+        }
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.gameMode != null && minecraft.gameMode.isDestroying()
                 && !InputManager.isActionActive(MinecraftInputAction.ATTACK_DESTROY)) {
@@ -169,8 +192,10 @@ public final class BattleDig {
         restTicks = BattleDigRules.COMBO_TICKS + 1;
         source.sendSuccess(() -> Component.literal(on
             ? "Breaking blocks in battle mode is on: with the crosshair on a block the left button digs, on a mob or in the air it hits. "
-                + "Locked on, during a combo and while guarding Epic Fight decides. Type it again to switch it off."
-            : "Breaking blocks in battle mode is off: Epic Fight decides again whether a click hits or digs."), false);
+                + "Locked on, during a combo and while guarding Epic Fight decides. "
+                + "A Sorcerer's bare hands dig too, so there is no special while the crosshair is on a block. Type it again to switch it off."
+            : "Breaking blocks in battle mode is off: a Sorcerer's bare hands punch, and give the special when the button is held, "
+                + "also with the crosshair on a block. For everything else Epic Fight decides whether a click hits or digs."), false);
         return 1;
     }
 }

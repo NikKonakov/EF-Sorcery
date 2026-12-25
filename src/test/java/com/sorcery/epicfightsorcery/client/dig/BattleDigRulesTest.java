@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** The test switch "break blocks in battle mode": which clicks dig and which stay Epic Fight's hit. */
+/** Hit or dig in battle mode: a Sorcerer's bare hands, and the test switch "break blocks in battle mode". */
 class BattleDigRulesTest {
 
     @Test
@@ -38,5 +38,32 @@ class BattleDigRulesTest {
     @Test
     void outsideBattleModeTheSwitchDoesNothing() {
         assertFalse(BattleDigRules.digs(false, false, false, true));
+    }
+
+    /** The author, Dec 25: in a fight the special matters more than the block under the crosshair. */
+    @Test
+    void aSorcerersBareHandsStrikeWithTheCrosshairOnABlock() {
+        assertTrue(BattleDigRules.fistsStrike(true, true, true, false));
+    }
+
+    @Test
+    void outsideBattleModeASorcererDigs() {
+        assertFalse(BattleDigRules.fistsStrike(false, true, true, false));
+    }
+
+    /** {@code BattleDigGameTests} proves who has a Sorcerer's bare hands and who has not. */
+    @Test
+    void aHumanAndAHandWithAToolOrAWeaponDigAsBefore() {
+        assertFalse(BattleDigRules.fistsStrike(true, false, true, false));
+    }
+
+    @Test
+    void theTestSwitchDigsWithBareHandsToo() {
+        assertFalse(BattleDigRules.fistsStrike(true, true, true, true));
+    }
+
+    @Test
+    void onAnItemFrameEpicFightsAnswerStands() {
+        assertFalse(BattleDigRules.fistsStrike(true, true, false, false));
     }
 }

@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.Locale;
@@ -53,7 +54,7 @@ import yesman.epicfight.world.damagesource.StunType;
 public final class HoldStun {
     private HoldStun() {}
 
-    /** An attack holds an enemy at most this many blocks away, in front of the player. */
+    /** An attack holds an enemy at most this many blocks away, in front of the player; a special out of a sprint as far as it goes. */
     private static final double REACH = 4.0;
     /** The hold ends this many ticks after the hit window closes, so that no blow comes a moment too late. */
     private static final int AFTER_CONTACT_TICKS = 2;
@@ -200,7 +201,8 @@ public final class HoldStun {
         }
         int needed = Math.min(longest, ticksToContact(patch, clip) + AFTER_CONTACT_TICKS);
         Vec3 ahead = Vec3.directionFromRotation(0.0F, player.getYRot());
-        for (LivingEntity enemy : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(REACH),
+        double reach = clip instanceof SpecialAnimation special ? Math.max(REACH, special.blocksOfItsRun(patch)) : REACH;
+        for (LivingEntity enemy : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(reach),
                 other -> other != player && other.isAlive() && other.hasData(SorceryAttachments.HOLD_RULES))) {
             if (enemy.position().subtract(player.position()).dot(ahead) <= 0.0 || holdable(enemy) == null) {
                 continue;
@@ -221,7 +223,9 @@ public final class HoldStun {
      */
     public static int ticksToContact(LivingEntityPatch<?> patch, AttackAnimation clip) {
         if (clip instanceof PhasedClip phased) {
-            return (int) Math.ceil(phased.clock(patch).secondsUntil(clip.phases[0].contact) * 20.0F - 0.001F);
+            float shorter = clip instanceof SpecialAnimation special && patch instanceof ServerPlayerPatch player
+                ? SpecialMoves.shorterWindUp(player, special) : 0.0F;
+            return (int) Math.ceil((phased.clock(patch).secondsUntil(clip.phases[0].contact) - shorter) * 20.0F - 0.001F);
         }
         float speed = clip.getPlaySpeed(patch, clip);
         PlaybackSpeedModifier modifier = clip.getProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER).orElse(null);
