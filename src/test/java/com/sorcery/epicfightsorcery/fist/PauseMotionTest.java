@@ -15,11 +15,11 @@ class PauseMotionTest {
     /** Everything he does at this moment, in the terms of {@link PauseMotion}: parts of a way, blocks and degrees. */
     private static float[] at(PauseMotion motion, float stood) {
         return new float[] {motion.hips(stood, 1.0F), motion.chest(stood, 1.0F), motion.freeArm(stood), motion.struckArm(stood),
-            motion.step(stood), motion.foot(stood), motion.sink(stood), motion.lean(stood)};
+            motion.step(stood), motion.foot(stood), motion.sink(stood), motion.lean(stood), motion.softKnees(stood)};
     }
 
     /** What one picture may change at most, in the same order. More would be seen as a jump. */
-    private static final float[] NO_JUMP = {0.08F, 0.08F, 0.05F, 0.02F, 0.05F, 0.3F, 0.03F, 2.0F};
+    private static final float[] NO_JUMP = {0.08F, 0.08F, 0.05F, 0.02F, 0.05F, 0.3F, 0.03F, 2.0F, 0.3F};
 
     @Test
     void theBlowRunsIntoThePauseWithoutAJump() {
@@ -61,6 +61,20 @@ class PauseMotionTest {
             // A part of the way, or the struck pose could not be read any more.
             assertTrue(motion.chest(PAUSE + 0.1F, 1.0F) > 0.15F && motion.chest(PAUSE + 0.1F, 1.0F) < 0.4F, style.toString());
             assertTrue(motion.struckArm(PAUSE) < 0.1F, style + " pulls the fist back");
+        }
+    }
+
+    @Test
+    void theKneesAreSoftBeforeHeComesUpAgain() {
+        for (FightingStyle style : FightingStyle.values()) {
+            PauseMotion motion = PauseMotion.of(style);
+            float up = 0.0F;
+            while (motion.sink(up + PICTURE) >= motion.sink(up)) {
+                up += PICTURE;
+            }
+            // From here the hips rise. A leg that may still be straight then would snap.
+            assertTrue(motion.softKnees(up + PICTURE) > 0.8F, style + " rises at " + up);
+            assertEquals(1.0F, motion.softKnees(BlowPauseRules.LONGEST), 1.0E-5F);
         }
     }
 

@@ -128,6 +128,11 @@ public record PauseMotion(float overshoots, float within, float gathers, float f
             : (float) (ease(stood, 0.0F, KNEES_GIVE_WITHIN) * this.sinks * Math.sin(2.0 * Math.PI * stood / this.spring) * Math.exp(-stood / this.calms));
     }
 
+    /** From 0 to 1, as the knees give: from then on no leg is straight, however it is drawn. */
+    public float softKnees(float stood) {
+        return ease(stood, 0.0F, KNEES_GIVE_WITHIN);
+    }
+
     /** Degrees the chest leans on. */
     public float lean(float stood) {
         float breath = this.breathes * (float) Math.sin(2.0 * Math.PI * Math.max(0.0F, stood - this.within) / LONGEST_BREATH);

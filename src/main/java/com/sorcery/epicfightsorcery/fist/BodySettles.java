@@ -33,8 +33,10 @@ public final class BodySettles {
     private static final float BOTH_ARMS = 0.12F;
     /** The arm that struck keeps so much of its direction while the shoulders turn: else the fist would swing aside. */
     private static final float STAYS_OUT = 0.5F;
-    /** A leg is not stretched further than this part of its length, unless it is drawn so: a straight knee snaps. */
+    /** A leg is not stretched further than this part of its length, and only at first as far as drawn: a straight knee snaps. */
     private static final float NEARLY_STRAIGHT = 0.98F;
+    /** Blocks before that length from which the hips begin to give way. All at once, the knee would twitch. */
+    private static final float GIVES_WAY = 0.02F;
     /** Rounds in which the knee is bent until the sole is as high as it should be. */
     private static final int ROUNDS = 5;
     /** The helper joint of the knee moves down the thigh as the leg bends, so that the block of the knee closes. */
@@ -106,7 +108,8 @@ public final class BodySettles {
             leg.goTo(motion.step(stood), leg == steps ? motion.foot(stood) * letsGo : 0.0F);
         }
         // A leg that would have to grow: he sinks as much deeper.
-        float missing = Math.max(legs[0].missing(pose, body), legs[1].missing(pose, body));
+        float soft = motion.softKnees(stood) * letsGo;
+        float missing = Math.max(legs[0].missing(pose, body, soft), legs[1].missing(pose, body, soft));
         if (missing > 0.0F) {
             lower(pose, body, missing);
         }
@@ -201,13 +204,29 @@ public final class BodySettles {
             return new Vector3f(this.sole).sub(at(FeetOnTheFloor.bound(pose, body, "Thigh" + this.side)));
         }
 
-        /** Blocks the hips have to come down so that the leg reaches the foot. */
-        float missing(Pose pose, Armature body) {
+        /**
+         * Blocks the hips have to come down so that the leg reaches the foot.
+         *
+         * @param soft 0 = the leg may be as straight as it is drawn, 1 = it stays a little bent. A straight leg that
+         *             has given way must not snap straight again when he comes up
+         */
+        float missing(Pose pose, Armature body, float soft) {
             Vector3f way = fromHip(pose, body);
-            float longest = Math.max(this.drawnLength, (this.upper + FeetOnTheFloor.SOLE_BELOW_KNEE) * NEARLY_STRAIGHT);
+            float straight = (this.upper + FeetOnTheFloor.SOLE_BELOW_KNEE) * 0.9995F;
+            float length = way.length();
+            float reaches = Math.min(straight, length - tooLong(length) + (1.0F - soft) * tooLong(this.drawnLength));
             float level = way.x * way.x + way.z * way.z;
-            return way.length() <= longest || level >= longest * longest ? 0.0F
-                : -way.y - (float) Math.sqrt(longest * longest - level);
+            return reaches >= length || level >= reaches * reaches ? 0.0F
+                : -way.y - (float) Math.sqrt(reaches * reaches - level);
+        }
+
+        /** Blocks a leg of this length is over the longest one, beginning softly. */
+        private float tooLong(float length) {
+            float over = length - (this.upper + FeetOnTheFloor.SOLE_BELOW_KNEE) * NEARLY_STRAIGHT;
+            if (over <= -GIVES_WAY) {
+                return 0.0F;
+            }
+            return over >= GIVES_WAY ? over : (over + GIVES_WAY) * (over + GIVES_WAY) / (4.0F * GIVES_WAY);
         }
 
         void bend(Pose pose, Armature body) {
