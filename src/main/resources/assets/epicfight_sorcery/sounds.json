@@ -133,5 +133,12 @@
     "sounds": [
       "epicfight_sorcery:battle_mode/ready"
     ]
+  },
+  "energy.on": {
+    "subtitle": "subtitles.epicfight_sorcery.energy.on",
+    "sounds": [
+      "epicfight_sorcery:energy/on_1",
+      "epicfight_sorcery:energy/on_2"
+    ]
   }
 }

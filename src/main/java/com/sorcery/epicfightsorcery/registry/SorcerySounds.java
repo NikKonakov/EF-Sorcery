@@ -53,6 +53,9 @@ public final class SorcerySounds {
     /** The stance is complete. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BATTLE_MODE_READY = sound("battle_mode.ready");
 
+    /** The energy key goes on and the next blow really carries energy. Heard very often, so it is short and soft. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_ON = sound("energy.on");
+
     private SorcerySounds() {
     }
 

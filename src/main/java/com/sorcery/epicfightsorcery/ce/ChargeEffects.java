@@ -26,7 +26,8 @@ import net.minecraft.world.phys.Vec3;
  * everybody within 32 blocks see the same thing, and the client needs no code and no packet of
  * the mod's own. That is also why it is plain: the server can only say "these particles, here".
  * <p>
- * The stance also has the mod's own sound, a drum (the author's pick of Dec 25), which stays.
+ * The stance and the energy key also have the mod's own sounds, a drum and a small bowl (the author's picks of
+ * Dec 25), which stay.
  * <p>
  * Each public method is one moment. Whoever replaces this class keeps the calls in
  * {@link FocusCharge} and {@link HitReport} and changes what they do.
@@ -117,6 +118,13 @@ public final class ChargeEffects {
         }
         Vec3 fists = fists(player);
         send(player.serverLevel(), ParticleTypes.WITCH, fists.x, fists.y, fists.z, 1, 0.12, 0.08, 0.12, 0.0);
+    }
+
+    /** The energy key went on for a blow that will carry energy: a low hum, touched by a small bowl. */
+    public static void energyOn(ServerPlayer player) {
+        if (!hidden(player)) {
+            sound(player, SorcerySounds.ENERGY_ON.get());
+        }
     }
 
     /** An invisible player must not be given away by an aura, and a spectator shows nothing. */

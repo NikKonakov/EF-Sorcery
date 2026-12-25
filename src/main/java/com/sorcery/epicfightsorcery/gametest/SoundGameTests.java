@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
+import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -33,6 +34,7 @@ import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -218,6 +220,64 @@ public final class SoundGameTests {
         // Epic Fight's empty clip has no name, and must not stop the server.
         patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
         SorceryPlayers.get(player).reset();
+        helper.succeed();
+    }
+
+    /** The key goes down, comes up again unless it is held, and the player's tick after it. */
+    private static List<SoundEvent> pressed(ServerPlayer player, boolean held) {
+        return heard(() -> {
+            FocusCharge.setKeyHeld(player, true);
+            if (!held) {
+                FocusCharge.setKeyHeld(player, false);
+            }
+            NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+        });
+    }
+
+    /** The key is up, nothing waits, and a tick has noticed it. */
+    private static void keyIsOff(ServerPlayer player) {
+        TestPlayers.letTheEnergyKeyGo(player);
+        NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+    }
+
+    /** The bowl of the energy key says one thing: the next blow has just been given energy. */
+    @GameTest(template = "empty")
+    public static void theEnergyKeyIsHeardWhenItGoesOn(GameTestHelper helper) {
+        ServerPlayer player = CeGuardGameTests.testPlayer(helper, "sorcery_sound_key");
+        ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
+        SorceryData data = SorceryPlayers.get(player);
+        patch.toEpicFightMode(false);
+        patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+        keyIsOff(player);
+        assertNotHeard(helper, pressed(player, false), SorcerySounds.ENERGY_ON, "a Human's press");
+
+        data.awaken();
+        data.setFocus(1.0F);
+        keyIsOff(player);
+        List<SoundEvent> press = pressed(player, false);
+        helper.assertTrue(press.stream().filter(sound -> sound == SorcerySounds.ENERGY_ON.get()).count() == 1,
+            "a press was not heard once but as " + press.stream().map(SoundEvent::getLocation).toList());
+        assertNotHeard(helper, pressed(player, false), SorcerySounds.ENERGY_ON, "a press that takes the energy back");
+
+        // Held: heard when the key goes down, and not again from tick to tick.
+        assertHeard(helper, pressed(player, true), SorcerySounds.ENERGY_ON, "a key that is held");
+        assertNotHeard(helper, pressed(player, true), SorcerySounds.ENERGY_ON, "a key that stays down");
+        FocusCharge.setKeyHeld(player, false);
+
+        // That press still waits, and in the middle of a blow a second one does not take it back: nothing changes.
+        patch.playAnimationInstantly(SorceryStyleHits.of(FightingStyle.DIVERGENT).combo().get(0));
+        helper.assertTrue(OncePerSwing.isSwinging(player), "the blow did not begin");
+        assertNotHeard(helper, pressed(player, false), SorcerySounds.ENERGY_ON, "a second press in the middle of a blow");
+        helper.assertTrue(FocusCharge.asksEnergy(player), "a second press in the middle of a blow took the energy back");
+        patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+
+        keyIsOff(player);
+        data.setFocus(0.05F);
+        assertNotHeard(helper, pressed(player, false), SorcerySounds.ENERGY_ON, "a press with too little Focus");
+
+        keyIsOff(player);
+        data.reset();
+        SorcererSkills.settle(player);
         helper.succeed();
     }
 }

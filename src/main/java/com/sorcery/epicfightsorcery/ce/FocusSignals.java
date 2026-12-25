@@ -16,8 +16,8 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /**
  * Tells a Sorcerer what his Focus is doing, so that he understands it without reading (step 4 of the new
  * rules of the Focus): his own game is told about the key, the mix and each gain ({@link FocusSignsPayload}),
- * his fists spark while the next blow really carries energy, and until his first blow with energy a line
- * shows him the key.
+ * a sound tells him that the key went on, his fists spark while the next blow really carries energy, and
+ * until his first blow with energy a line shows him the key.
  * <p>
  * Like {@link FocusCharge}, this class only connects. The server's part runs from the player tick.
  */
@@ -43,7 +43,7 @@ public final class FocusSignals {
             .told(payload.keyOn(), payload.mixTicksLeft(), payload.gain(), payload.doubled(), Util.getMillis());
     }
 
-    /** Server, every tick of a player: the key went on or off for the next blow, the sparks, the line. */
+    /** Server, every tick of a player: the key went on or off for the next blow, its sound, the sparks, the line. */
     static void tick(ServerPlayer player) {
         SorceryData data = SorceryPlayers.get(player);
         if (!data.isSorcerer()) {
@@ -51,10 +51,16 @@ public final class FocusSignals {
         }
         boolean keyOn = FocusCharge.asksEnergy(player);
         // The key object is new after a respawn, so a new player entity is told first of all.
-        if (player.getData(SorceryAttachments.ENERGY_KEY).tell(keyOn)) {
+        boolean changed = player.getData(SorceryAttachments.ENERGY_KEY).tell(keyOn);
+        if (changed) {
             send(player, keyOn, 0.0F, false);
         }
         boolean carries = FocusCharge.nextBlowTakes(player);
+        // Heard once, when the key goes on, and only when the next blow will really carry energy, like the sparks:
+        // with too little Focus the silence says so.
+        if (changed && keyOn && carries) {
+            ChargeEffects.energyOn(player);
+        }
         if (keyOn && carries && player.tickCount % SPARK_INTERVAL_TICKS == 0) {
             ChargeEffects.energyInFists(player);
         }
