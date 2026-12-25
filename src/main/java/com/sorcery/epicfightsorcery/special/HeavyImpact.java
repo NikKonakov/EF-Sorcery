@@ -99,12 +99,17 @@ public final class HeavyImpact {
         }
     }
 
-    /** Server, in every tick of the impact. Whoever it has met in the air stays there: he would fall away under the picture that stands still. */
+    /**
+     * Server, in every tick of the impact. Whoever it has met in the air stays there: he would fall away under the picture that stands
+     * still. Somebody with the floor under him is left alone, whatever the game says of him: gravity has to press him onto it, or he
+     * would take off without the floor's friction and fly half as far again.
+     */
     static void holdInTheAir(SpecialCast cast) {
         for (Struck struck : cast.struck) {
-            if (!struck.target().onGround()) {
-                struck.target().setDeltaMovement(Vec3.ZERO);
-                struck.target().hurtMarked = true;
+            LivingEntity target = struck.target();
+            if (!target.onGround() && target.level().noCollision(target, target.getBoundingBox().move(0.0, -SpecialRules.AIR_FROM_BLOCKS, 0.0))) {
+                target.setDeltaMovement(Vec3.ZERO);
+                target.hurtMarked = true;
             }
         }
     }

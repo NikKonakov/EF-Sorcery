@@ -243,7 +243,7 @@ public final class CartwheelGameTests {
     // Which key gives it
     // =====================================================================
 
-    /** Standing with "left" or "right" held; without one it is Final Blow, out of a run the slide, and in the air nothing. */
+    /** Standing with "left" or "right" held; without one it is Final Blow, out of a run the slide, and in the air the air kick. */
     @GameTest(template = "empty")
     public static void aSideKeyGivesTheCartwheelButNeverOutOfARun(GameTestHelper helper) {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_cartwheel_key", FightingStyle.STEP_IN);
@@ -255,7 +255,7 @@ public final class CartwheelGameTests {
             player.setOnGround(false);
             Optional<SpecialMove> inTheAir = SpecialMoves.moveNow(patch, held);
             player.setOnGround(true);
-            if (!standing.equals(Optional.of(side ? SpecialMove.CARTWHEEL_KICK : SpecialMove.FINAL_BLOW)) || inTheAir.isPresent()) {
+            if (!standing.equals(Optional.of(side ? SpecialMove.CARTWHEEL_KICK : SpecialMove.FINAL_BLOW)) || !inTheAir.equals(Optional.of(SpecialMove.AIR_KICK))) {
                 wrong.add(held + " held: standing " + standing + ", in the air " + inTheAir);
             }
         }
