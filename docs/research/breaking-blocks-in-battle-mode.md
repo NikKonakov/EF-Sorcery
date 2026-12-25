@@ -1,6 +1,6 @@
 # Breaking blocks in battle mode
 
-As of: 2026-12-23
+As of: 2026-12-25
 
 1. [Start here](#1-start-here): the switch, how to try it
 2. [Why a block does not break](#2-why-a-block-does-not-break): two gates, by item
@@ -17,6 +17,8 @@ Related: [AGENTS.md](../../AGENTS.md), [docs/ci.md](../ci.md).
 
 It is a test switch: it exists only in the development run, starts off, and is off again after the game is restarted.
 
+**Without the switch, a Sorcerer's bare hands never dig in battle mode** (the author, Dec 25): a tap on a block is a punch, a held button the special. To dig, leave battle mode (R) or take a tool.
+
 - [ ] In battle mode (R), sword in hand, look at dirt and hold the left button: nothing breaks
 - [ ] Type `/sorcery debug blocks` and hold the button again: the dirt breaks
 
@@ -29,11 +31,11 @@ It is a test switch: it exists only in the development run, starts off, and is o
 | 1. Hit or dig? | `LocalPlayerPatch.canPlayAttackAnimation()` | The dig, whenever the answer is "hit" |
 | 2. May this item dig here? | `ControlEngine`, listener of `InputEvent.InteractionKeyMappingTriggered` | An item of the combat list on every block it is no faster on than a bare hand |
 
-What that means with Epic Fight's own settings as they come (Player Behavior Strategy: Adaptive), in battle mode with the crosshair on a block:
+What that means in Epic Fight itself, with its settings as they come (Player Behavior Strategy: Adaptive), in battle mode with the crosshair on a block:
 
 | In the hand | Not locked on | Locked on a mob |
 |---|---|---|
-| Nothing, a Sorcerer's fists included | Digs | Hits |
+| Nothing | Digs. With the mod a Sorcerer's fists hit | Hits |
 | Pickaxe, axe, shovel, hoe | Digs | Hits |
 | Sword or another weapon | Hits; digs only what it is the right tool for, such as cobweb | Hits |
 
@@ -46,22 +48,25 @@ Epic Fight can do part of this without the switch. In the Mods list open Epic Fi
 
 ## 3. How the switch works
 
-**One changed answer at gate 1, and gate 2 is told to let that click through.**
+**One changed answer at gate 1, and gate 2 is told to let that click through.** The rule for a Sorcerer's bare hands changes the same answer the other way.
 
 Gate 1, `mixin/client/LocalPlayerPatchMixin`:
 
 ```java
 @Inject(method = "canPlayAttackAnimation", at = @At("RETURN"), cancellable = true, require = 0)
-private void sorcery$digTheBlockUnderTheCrosshair(CallbackInfoReturnable<Boolean> callback) {
-    if (callback.getReturnValue() && BattleDig.digsNow((LocalPlayerPatch) (Object) this)) {
-        callback.setReturnValue(false);   // false = dig
+private void sorcery$hitOrDig(CallbackInfoReturnable<Boolean> callback) {
+    LocalPlayerPatch patch = (LocalPlayerPatch) (Object) this;   // true = hit, false = dig
+    if (callback.getReturnValue() ? BattleDig.digsNow(patch) : BattleDig.strikesNow(patch)) {
+        callback.setReturnValue(!callback.getReturnValue());
     }
 }
 ```
 
 - **Why here:** Epic Fight's attack, its lock on the plain left button, the crosshair's sign and the block's outline all ask this one method. Change the answer once and they all agree.
 - **Why a mixin:** there is no event at this place. The event `CAST_SKILL` can stop the hit, but the block would still not break.
-- **Why only "hit" to "dig":** where Epic Fight digs by itself, nothing changes.
+- **"Hit" to "dig":** only while the switch is on.
+- **"Dig" to "hit":** only in battle mode, with a Sorcerer's bare hands, the crosshair on a block and the switch off. Epic Fight starts to count how long the button is held only after a "hit", and out of that count comes the special. The crosshair's sign shows the fight then and the block has no outline.
+- **On an item frame** or another thing that is neither a mob nor a block, Epic Fight's own answer stands.
 
 Gate 2, `client/dig/BattleDig.letTheDigThrough`: a listener that runs last and also gets cancelled events. When `digsNow` says "dig", it takes the cancel back. This needs no mixin.
 
@@ -92,7 +97,8 @@ Three things to know when testing:
 
 - **The first click of a fight:** with the crosshair on the ground next to a mob it digs.
 - **After the last hit:** let go, wait two seconds, press again. The hit's clip has to end, then 0.8 seconds pass (16 ticks, how long Epic Fight itself lets a combo go on). A button still held from a hit never starts to dig.
-- **Bare hands and tools:** Epic Fight's own answer for them is "dig" on every block, also in the middle of a combo. A fist combo whose crosshair slides onto the ground digs with the switch on or off. The switch only turns hits into digging, never the other way.
+- **Tools and a Human's bare hands:** Epic Fight's own answer for them is "dig" on every block, also in the middle of a combo, with the switch on or off.
+- **A Sorcerer's bare hands:** with the switch on they dig like that too, so there is no special while the crosshair is on a block. With it off they strike: a fist combo whose crosshair slides onto the ground goes on.
 
 ## 5. What nobody has seen yet
 

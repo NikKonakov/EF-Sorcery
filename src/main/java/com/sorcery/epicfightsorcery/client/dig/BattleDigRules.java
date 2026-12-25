@@ -34,7 +34,8 @@ public final class BattleDigRules {
      *       crosshair often slides off the mob onto the ground; with a weapon the next click must
      *       be the next hit, not a dig.</li>
      * </ul>
-     * "No" means "leave it to Epic Fight", which by itself digs with bare hands and tools.
+     * "No" means "leave it to Epic Fight", which by itself digs with bare hands and tools
+     * ({@link #fistsStrike} is the exception).
      *
      * @param battleMode            the player is in Epic Fight's battle mode
      * @param lockedOn              the camera is locked on a target
@@ -43,5 +44,21 @@ public final class BattleDigRules {
      */
     public static boolean digs(boolean battleMode, boolean lockedOn, boolean busy, boolean blockUnderTheCrosshair) {
         return battleMode && blockUnderTheCrosshair && !lockedOn && !busy;
+    }
+
+    /**
+     * Whether the left mouse button strikes, although Epic Fight chose to dig: in a fight a special
+     * matters more to a Sorcerer than the block behind the enemy (the author, Dec 25, 2026).
+     * <p>
+     * Epic Fight digs with every empty hand whose crosshair is on a block. A held button then never
+     * became a special: not in a run at an enemy with ground behind him, not in the air while looking
+     * down. Everybody else digs as before: a Human, a tool or a weapon in the hand, and everybody
+     * outside battle mode. The test switch is there to dig, so it wins.
+     *
+     * @param sorcererFists         the empty hands belong to one of the mod's fighting styles
+     * @param blockUnderTheCrosshair the crosshair is on a block; on an item frame Epic Fight's "no hit" stands
+     */
+    public static boolean fistsStrike(boolean battleMode, boolean sorcererFists, boolean blockUnderTheCrosshair, boolean testSwitch) {
+        return battleMode && sorcererFists && blockUnderTheCrosshair && !testSwitch;
     }
 }

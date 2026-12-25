@@ -1,6 +1,10 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -8,6 +12,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -21,7 +26,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 /**
  * The server's half of the test switch "break blocks in battle mode" ({@code client/dig/BattleDig}).
  * The switch only changes what the client does with a click; this test proves that a server lets
- * a player in battle mode dig, so the client has nothing to tell it. It runs like the tests in
+ * a player in battle mode dig, so the client has nothing to tell it. The second test is about whose
+ * bare hands strike instead of digging. It runs like the tests in
  * {@link SorceryGameTests}. It does not prove that a click starts the dig: that needs a game
  * window and is the author's check.
  */
@@ -66,6 +72,24 @@ public final class BattleDigGameTests {
 
         patch.toVanillaMode(false);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        helper.succeed();
+    }
+
+    /** Whose left button strikes with the crosshair on a block: only bare hands with one of the mod's styles. */
+    @GameTest(template = "empty")
+    public static void onlyASorcerersEmptyHandsAreFists(GameTestHelper helper) {
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_fists", style);
+            ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+            helper.assertTrue(SpecialMoves.styleInHand(patch).isPresent(), style + ": empty hands are no fists");
+            for (Item item : List.of(Items.IRON_SWORD, Items.IRON_PICKAXE, Items.DIRT)) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+                helper.assertTrue(SpecialMoves.styleInHand(patch).isEmpty(), style + ": a hand with " + item + " counts as fists");
+            }
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            SorceryPlayers.get(player).reset();
+            helper.assertTrue(SpecialMoves.styleInHand(patch).isEmpty(), "a Human's empty hands count as a Sorcerer's fists");
+        }
         helper.succeed();
     }
 }
