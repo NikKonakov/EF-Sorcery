@@ -137,7 +137,7 @@ class SorceryConfigTest {
         // The pause after every ordinary hit (the author's rule of Dec 24: half a second).
         keys.put("style.hitPauseSeconds", 0.5);
         // One relic for a change of style: the author, Dec 25.
-        keys.put("style.changeRelics", 1.0);
+        keys.put("style.changeRelics", 1);
         // The hit out of a sprint (his words of Dec 24: a dash goes several blocks and opens no series at once). First guesses.
         keys.put("style.sprint.windUpSeconds", null);
         keys.put("style.sprint.nextHitSeconds", null);
