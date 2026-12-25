@@ -69,12 +69,12 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
  * Epic Fight ships has crossed forearms: its greatsword guard was tried and the hands only meet
  * in front of the face. So the pose and the recoil are two clips of this mod,
  * {@code biped/skill/cross_guard_temp} and {@code biped/skill/cross_guard_temp_hit}. They are a
- * static pose and a four-key recoil computed from a pose table by
- * {@code tools/cross-guard/make_cross_guard.py}, not hand-made animation: change the table,
- * run the script, and the two files are written again. The guard break still plays Epic Fight's
+ * static pose and a four-key recoil that a script computed once from a pose table, not hand-made
+ * animation. The script is in the git history (commit acbe713,
+ * {@code tools/cross-guard/make_cross_guard.py}). The guard break still plays Epic Fight's
  * common stagger. The animation owner's clips replace all of this through the three methods at
- * the bottom of the class; the two clip files, their data file, their two lines in
- * {@code registry/SorceryAnimations} and the script are then deleted.
+ * the bottom of the class; the two clip files, their data file and their two lines in
+ * {@code registry/SorceryAnimations} are then deleted.
  */
 public final class BareHandGuard {
     private BareHandGuard() {}

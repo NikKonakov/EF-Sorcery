@@ -89,11 +89,11 @@ All version numbers live in `gradle.properties`. The dev runtime also includes a
 
 ```
 src/main/java/com/sorcery/epicfightsorcery/
-├── EpicFightSorcery.java        # mod entry point (@Mod)
+├── EpicFightSorcery.java        # mod entry point (@Mod): switches every part on
+├── SorceryPlayerDataSetup.java  # switches on milestone M1: player data, config, the command
+├── SorceryFightSetup.java       # switches on the fight rules: cursed energy, combat, feats, Divergent Fist, the style ladder
 ├── SorcerySkillSlots.java       # custom Epic Fight skill slots
 ├── SorcerySkillCategories.java  # custom Epic Fight skill categories
-├── SorceryPlayerDataSetup.java  # registers player data, config and the command
-├── SorceryFightSetup.java       # registers the fight rules: cursed energy, combat, feats, Divergent Fist, the style ladder
 ├── data/                        # player data: path, cursed energy, progress, meters
 ├── network/                     # the packets that send player data to clients
 ├── config/                      # every tunable number (server config) and the balance profiles
@@ -134,12 +134,22 @@ src/main/java/com/sorcery/epicfightsorcery/
 src/test/java/                   # unit tests, run by ./gradlew build
 src/main/resources/
 ├── META-INF/neoforge.mods.toml  # mod metadata and dependencies
-└── assets/epicfight_sorcery/    # Divergent Fist animations, item textures and models
+├── assets/epicfight_sorcery/    # Divergent Fist animations, textures, models, texts
+└── data/                        # loot tables and modifiers, tags, the GameTests' empty room
 docs/
 ├── roadmap-v0.1.md              # the v0.1 plan, step by step
+├── agent-coordination.md        # which agent owns which area
+├── ci.md                        # the automatic checks
+├── checks.md                    # checks done by hand: keys, menus, other mods
+├── codex-intake.md              # how files made outside the repository come in
 ├── animations.md                # the Divergent Fist clips
+├── ai-notes.md                  # the author's notes on working with agents
 └── research/                    # Epic Fight API, VFX and texture notes
-tools/                           # animation and texture scripts
+tools/
+├── ci/                          # what the automatic checks run
+├── intake/                      # checks a delivery of files made outside the repository
+├── clean_animations.py          # cleans and checks clips after a Blender export
+└── test-datapack/               # puts the Divergent Fist moveset on a stick, for testing
 build.gradle.kts                 # ModDevGradle build script
 gradle.properties                # mod id, version and dependency versions
 ```

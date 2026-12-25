@@ -1,6 +1,6 @@
 # EF:Sorcery roadmap
 
-As of Dec 15, 2026 for the plan; step status as of Dec 20, 2026 is in the status tables of `docs/roadmap-v0.1.md` (sections 4, 5, 9 and 11). The short plan for v0.1 and how the work is done. Every step in detail, with its code, done-criteria and in-game test: [docs/roadmap-v0.1.md](docs/roadmap-v0.1.md). The live copy of that plan is a Claude Doc; the file in `docs/` is a snapshot.
+As of Dec 15, 2026 for the plan; step status is in the status tables of `docs/roadmap-v0.1.md` (sections 4, 5, 6, 9, 10 and 11). The short plan for v0.1 and how the work is done. Every step in detail, with its code, done-criteria and in-game test: [docs/roadmap-v0.1.md](docs/roadmap-v0.1.md). The live copy of that plan is a Claude Doc; the file in `docs/` is a snapshot.
 
 1. [Start here](#start-here): the plan in one line and next steps
 2. [How we work with AI](#how-we-work-with-ai): who does what
@@ -13,7 +13,7 @@ Replaces the plan of 18 Nov 2026 (M0 to M4, "type the code yourself"), which is 
 
 ## Start here
 
-**v0.1 is built with AI agents: they write each step as a small pull request, and you decide, review, test in game and merge. Each milestone also trains one skill of working with AI.**
+**v0.1 is built with AI agents: they write each milestone as one pull request, step by step, and you decide, review, test in game and merge. Each milestone also trains one skill of working with AI.**
 
 - [ ] Play main in game with the checklist in the description of PR #18
 - [ ] Bring your local December edits into main; the README and ROADMAP rewrite (PR #3) is merged (10 min)
@@ -47,16 +47,16 @@ Where agents run:
 
 ## The step loop
 
-**One step from the detailed roadmap is one brief, one branch, one pull request and one session.**
+**One step from the detailed roadmap is one brief and one session. Since Dec 20 the steps of a milestone share one branch and one pull request, and you look at it and test it once, when the milestone is whole.**
 
 1. **Brief.** Copy the step's row from `docs/roadmap-v0.1.md`: goal, code and APIs, done when, test. Add anything you decided since. (5 min)
-2. **Agent works.** It makes a new branch, writes the code and tests and opens a pull request. It never pushes to `main`.
+2. **Agent works.** It writes the code and tests on the milestone's branch and keeps its pull request up to date. It never pushes to `main`.
 3. **CI checks.** A red build goes back to the agent. (From step 0.3.)
 4. **You review.** Does it do the step and nothing more? Is there a line you can't explain? Ask about it.
-5. **You test in game.** Run the step's "Test on your PC" check.
-6. **You merge and tick the step.** Add one line to `docs/ai-notes.md` on what worked or didn't with the agent.
+5. **You test in game,** once the whole milestone is ready. Run the pull request's "Test on your PC" list.
+6. **You merge and tick the steps.** Add one line to `docs/ai-notes.md` on what worked or didn't with the agent.
 
-If a step doesn't fit one session, split it before the agent starts. If an agent's pull request grows past its step, ask for it to be split.
+If a step doesn't fit one session, split it before the agent starts. If an agent's pull request grows past its milestone, ask for it to be split.
 
 ## Milestones and AI skills
 
