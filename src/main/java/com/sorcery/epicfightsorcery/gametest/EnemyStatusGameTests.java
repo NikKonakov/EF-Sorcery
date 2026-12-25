@@ -96,6 +96,12 @@ public final class EnemyStatusGameTests {
             seen.add(EnumSet.noneOf(Kind.class));
         }
         zombies[5].setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        // Asked for before the clock runs: the game does not allow a new "each tick" from inside a delayed step.
+        helper.onEachTick(() -> {
+            for (int i = 0; i < zombies.length; i++) {
+                seen.get(i).add(EnemyWatch.kindOf(zombies[i]));
+            }
+        });
         // A moment later, when Epic Fight has given each its animations.
         helper.runAfterDelay(5, () -> {
             helper.assertTrue(Stuns.apply(zombies[1], 0.8F), "the zombie could not be stunned");
@@ -103,11 +109,6 @@ public final class EnemyStatusGameTests {
             patchOf(zombies[3]).playAnimationSynchronized(Animations.BIPED_COMMON_NEUTRALIZED, 0.0F);
             patchOf(zombies[4]).playAnimationSynchronized(Animations.ZOMBIE_ATTACK1, 0.0F);
             zombies[5].startUsingItem(InteractionHand.OFF_HAND);
-            helper.onEachTick(() -> {
-                for (int i = 0; i < zombies.length; i++) {
-                    seen.get(i).add(EnemyWatch.kindOf(zombies[i]));
-                }
-            });
         });
         helper.runAfterDelay(100, () -> {
             for (int i = 0; i < expected.length; i++) {
