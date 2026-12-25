@@ -28,12 +28,12 @@ public enum SpecialHit {
     FINAL_BLOW("finalBlow", 5.5, 3.0, 1.0F, SpecialHit.BREAKS),
     /** The slide's sole at the shin: hardly any damage, the target bends forward over the feet. */
     SLIDE_TOUCH("slideTouch", 0.5, 0.4, 0.8F),
-    SLIDE_KICK("slideKick", 4.6, 4.5, SpecialHit.KNOCKDOWN),
+    SLIDE_KICK("slideKick", 5.1, 4.5, SpecialHit.KNOCKDOWN),
     /** Todo's joined fists on the floor: whoever stands right there. */
     GROUND_BLOW("groundBlow", 3.0, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Its splash, all around. */
     GROUND_SPLASH("groundSplash", 1.0, 1.5, 0.5F, 2.0),
-    DROPKICK("dropkick", 3.0, 6.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
+    DROPKICK("dropkick", 3.2, 6.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Grows with the fall, see {@link SpecialRules#elbowDamage}. */
     ELBOW_DROP("elbowDrop", 2.0, 0.0, SpecialHit.KNOCKDOWN, 2.0),
     ELBOW_SPLASH("elbowSplash", 0.75, 1.5, 0.5F),

@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.fist.PhaseClock;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -246,8 +247,9 @@ public final class SpecialMoves {
         player.setData(SorceryAttachments.SPECIAL_CAST, cast);
         // Before the clip: the clock of both sides begins with "nobody hit yet".
         tellOutcome(player, BlowOutcome.MISSED);
-        // A negative time lets a clip begin later on its own timeline: in the air he has left the floor already.
-        patch.playAnimationSynchronized(clipOf(cast), move == SpecialMove.ELBOW_DROP ? -SorcerySpecials.ELBOW_SKIPS : 0.0F);
+        cast.leavesOut = SorcerySpecials.leavesOut(patch, move);
+        // A negative time lets a clip begin later on its own timeline.
+        patch.playAnimationSynchronized(clipOf(cast), -cast.leavesOut);
         if (move != SpecialMove.SLIDE) {
             // As after Epic Fight's own sprint attack. A slide goes on as a run when it meets nobody.
             player.setSprinting(false);
@@ -348,6 +350,18 @@ public final class SpecialMoves {
             default -> cast.outOfARun ? SorcerySpecials.CHASE_RUN : cast.toTheLeft ? SorcerySpecials.CHASE_ROUND_LEFT
                 : SorcerySpecials.of(cast.move);
         };
+    }
+
+    /**
+     * Server. By how many real seconds the wind-up of his last special was shorter than its clip's own clock says,
+     * because it began in the middle of the run-up; 0 for any other clip.
+     */
+    public static float shorterWindUp(ServerPlayerPatch patch, SpecialAnimation clip) {
+        SpecialCast cast = castOf(patch.getOriginal());
+        PhaseClock clock = clip.clock(patch);
+        // The elbow drop always leaves out the same, and its clock knows.
+        boolean isKnown = cast.move == null || clock.drawn().start().skips() > 0.0F || SorcerySpecials.of(cast.move).get() != clip;
+        return isKnown ? 0.0F : clock.secondsBetween(0.0F, cast.leavesOut);
     }
 
     /** Seconds this clip has played for the entity; 0 while Epic Fight still blends into it, -1 when another clip plays. */

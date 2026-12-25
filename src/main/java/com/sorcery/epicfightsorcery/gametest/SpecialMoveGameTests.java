@@ -1,5 +1,9 @@
 package com.sorcery.epicfightsorcery.gametest;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
@@ -34,10 +38,15 @@ import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.DoubleConsumer;
 import java.util.stream.Stream;
@@ -64,6 +73,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
+import yesman.epicfight.api.animation.JointTransform;
+import yesman.epicfight.api.animation.Keyframe;
 import yesman.epicfight.api.animation.TransformSheet;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.types.ActionAnimation;
@@ -484,13 +495,60 @@ public final class SpecialMoveGameTests {
         }
     }
 
+    /** The clips out of a sprint whose way is measured, with the number of blocks their attack goes at least. */
+    private enum Running {
+        SLIDE(SpecialMove.SLIDE, SorcerySpecials.SLIDE, 5.9),
+        RAM(SpecialMove.GUARD_CRASH, SorcerySpecials.GUARD_CRASH, 4.9),
+        DROPKICK(SpecialMove.DROPKICK, SorcerySpecials.DROPKICK, 5.9);
+
+        private final SpecialMove move;
+        private final AnimationAccessor<SpecialAnimation> clip;
+        private final double least;
+
+        Running(SpecialMove move, AnimationAccessor<SpecialAnimation> clip, double least) {
+            this.move = move;
+            this.clip = clip;
+            this.least = least;
+        }
+    }
+
     /**
-     * Plays a move out of a sprint and walks the stand-in along it, by the clip's own rules for the way, as the player's
-     * client does. Works for clips whose way is in the body's own track (slide, ram): a dedicated server reads no other.
+     * How far he was after each tick of the move, the blend into it included.
      *
-     * @return how far he is after each tick while the first clip and the blend into it last
+     * @param takesOff the first tick in which he is past the run-up; it is part run-up, part attack
+     * @param closes   the first tick after the end of the attack, or the last one when another clip has followed
      */
-    private static List<Double> run(ServerPlayerPatch patch, SpecialMove move, AnimationAccessor<SpecialAnimation> clip) {
+    private record Way(List<Double> places, int takesOff, int closes) {
+        private double end() {
+            return places.get(places.size() - 1);
+        }
+
+        private double afterTheRunUp() {
+            return places.get(Math.max(0, takesOff - 1));
+        }
+    }
+
+    /**
+     * Plays a move out of a sprint and moves the stand-in along it, by the clip's own rules for the way, as the player's
+     * client does.
+     */
+    private static Way run(ServerPlayerPatch patch, Running running) {
+        SpecialAnimation clip = running.clip.get();
+        // A dedicated server leaves out the track that lifts him in the dropkick. Here it is read from the clip's file.
+        boolean lifted = clip.getProperty(ActionAnimationProperty.MOVE_VERTICAL).orElse(false);
+        if (lifted) {
+            clip.addProperty(ActionAnimationProperty.COORD, wayInTheFile(running.clip));
+        }
+        try {
+            return walk(patch, running.move, clip);
+        } finally {
+            if (lifted) {
+                clip.removeProperty(ActionAnimationProperty.COORD);
+            }
+        }
+    }
+
+    private static Way walk(ServerPlayerPatch patch, SpecialMove move, SpecialAnimation clip) {
         ServerPlayer player = patch.getOriginal();
         player.setPos(RUNWAY);
         player.setOnGround(true);
@@ -499,50 +557,85 @@ public final class SpecialMoveGameTests {
         SpecialMoves.start(patch, move);
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
         List<Double> places = new ArrayList<>();
+        int takesOff = -1;
+        int closes = -1;
+        double falls = -0.05;
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE; tick++) {
             patch.preTick();
             DynamicAnimation now = playing.getAnimation().get();
-            if (playing.getRealAnimation().get() == clip.get()) {
+            if (playing.getRealAnimation().get() == clip) {
+                if (!now.isLinkAnimation() && takesOff < 0 && playing.getElapsedTime() > clip.clock(patch).drawn().loads()) {
+                    takesOff = places.size();
+                }
+                if (!now.isLinkAnimation() && closes < 0 && playing.getElapsedTime() >= clip.clock(patch).drawn().closes()) {
+                    closes = places.size();
+                }
                 TransformSheet way = new TransformSheet();
-                clip.get().getProperty(ActionAnimationProperty.COORD_SET_TICK).orElseThrow().set(now, patch, way);
-                Vec3f step = clip.get().getProperty(ActionAnimationProperty.COORD_GET).orElseThrow()
+                clip.getProperty(ActionAnimationProperty.COORD_SET_TICK).orElseThrow().set(now, patch, way);
+                Vec3f step = clip.getProperty(ActionAnimationProperty.COORD_GET).orElseThrow()
                     .get(now, patch, way, playing.getPrevElapsedTime(), playing.getElapsedTime());
-                player.move(MoverType.SELF, new Vec3(step.x, -0.05, step.z));
+                // The drawing lifts him, and the game's gravity brings him down. While he is lifted Epic Fight gives back
+                // what gravity takes in this tick (ActionAnimation.getCoordVector).
+                if (step.y > 0.0F) {
+                    falls = Math.min(0.0, falls + 0.08);
+                }
+                player.move(MoverType.SELF, new Vec3(step.x, Math.max(0.0, step.y) + falls, step.z));
+                falls = player.onGround() ? 0.0 : (falls - 0.08) * 0.98;
                 places.add(player.getZ() - RUNWAY.z);
             }
             SpecialMoves.tick(patch);
         }
-        return places;
+        int last = places.size() - 1;
+        return new Way(places, takesOff < 0 ? last : takesOff, closes < 0 ? last : closes);
     }
 
-    /** The first ticks after the press until he takes off, the blend into the clip included. */
-    private static int ticksOfTheRunUp(ServerPlayerPatch patch, SpecialAnimation clip) {
-        return (int) (clip.clock(patch).secondsUntil(clip.clock(patch).drawn().loads()) * 20.0F);
+    /** The track "Coord" of a clip's file: rows of a matrix with z up, whose last column is the place. */
+    private static TransformSheet wayInTheFile(AnimationAccessor<SpecialAnimation> clip) {
+        String file = "/assets/" + EpicFightSorcery.MOD_ID + "/animmodels/animations/" + clip.registryName().getPath() + ".json";
+        try (InputStream stream = SpecialMoveGameTests.class.getResourceAsStream(file)) {
+            JsonObject json = JsonParser.parseReader(new InputStreamReader(Objects.requireNonNull(stream, file), StandardCharsets.UTF_8)).getAsJsonObject();
+            for (JsonElement element : json.getAsJsonArray("animation")) {
+                JsonObject track = element.getAsJsonObject();
+                if (track.get("name").getAsString().equals("Coord")) {
+                    List<Keyframe> keys = new ArrayList<>();
+                    for (int key = 0; key < track.getAsJsonArray("time").size(); key++) {
+                        JsonArray matrix = track.getAsJsonArray("transform").get(key).getAsJsonArray();
+                        keys.add(new Keyframe(track.getAsJsonArray("time").get(key).getAsFloat(), JointTransform.translation(
+                            new Vec3f(matrix.get(3).getAsFloat(), matrix.get(11).getAsFloat(), -matrix.get(7).getAsFloat()))));
+                    }
+                    return new TransformSheet(keys);
+                }
+            }
+        } catch (IOException problem) {
+            throw new UncheckedIOException(problem);
+        }
+        throw new IllegalStateException(file + " has no way of its own");
     }
 
-    /** The author, Dec 25: "at least about five blocks", and nobody stands still while the wind-up plays. */
+    /** In every whole tick of the run-up he goes about as far as in a sprint, 0.28 blocks. */
+    private static void checkTheSteps(Way way, String what, List<String> wrong) {
+        for (int tick = 1; tick < way.takesOff(); tick++) {
+            double step = way.places().get(tick) - way.places().get(tick - 1);
+            if (step < 0.2 || step > 0.4) {
+                wrong.add(what + " goes " + step + " in tick " + tick + " of the wind-up");
+            }
+        }
+    }
+
+    /** The author, Dec 25: at least about five blocks, six for the slide and the dropkick, and nobody stands still while the wind-up plays. */
     @GameTest(template = "empty")
     public static void aSpecialOutOfASprintGoesFarAndNeverStandsInTheWindUp(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_far", FightingStyle.STEP_IN);
         ServerPlayerPatch patch = patchOf(helper, player);
         List<String> wrong = new ArrayList<>();
         runway(helper, Blocks.STONE, 18, null);
-        for (SpecialMove move : List.of(SpecialMove.SLIDE, SpecialMove.GUARD_CRASH)) {
-            AnimationAccessor<SpecialAnimation> clip = move == SpecialMove.SLIDE ? SorcerySpecials.SLIDE : SorcerySpecials.GUARD_CRASH;
-            List<Double> places = run(patch, move, clip);
-            // He takes off somewhere inside the tick before: it is part run-up, part lunge, and counts as lunge.
-            int runUp = ticksOfTheRunUp(patch, clip.get()) - 1;
-            for (int tick = 1; tick < runUp; tick++) {
-                double step = places.get(tick) - places.get(tick - 1);
-                // A sprint is 0.28 blocks in a tick.
-                if (step < 0.2 || step > 0.4) {
-                    wrong.add(move + " goes " + step + " in tick " + tick + " of the wind-up");
-                }
-            }
-            int closes = (int) Math.ceil(clip.get().clock(patch).secondsUntil(clip.get().clock(patch).drawn().closes()) * 20.0F);
-            double lunge = places.get(Math.min(closes, places.size() - 1)) - places.get(runUp - 1);
-            if (lunge < 4.9) {
-                wrong.add(move + " goes only " + lunge + " after the wind-up, all in all " + places.get(places.size() - 1));
+        for (Running running : Running.values()) {
+            Way way = run(patch, running);
+            checkTheSteps(way, running.toString(), wrong);
+            // The take-off lies inside a tick, which counts as attack here.
+            double attack = way.places().get(way.closes()) - way.afterTheRunUp();
+            if (attack < running.least || attack > running.least + 1.2) {
+                wrong.add(running + " goes " + attack + " after the wind-up, all in all " + way.end());
             }
         }
         runway(helper, Blocks.AIR, 18, null);
@@ -558,16 +651,14 @@ public final class SpecialMoveGameTests {
         ServerPlayerPatch patch = patchOf(helper, player);
         List<String> wrong = new ArrayList<>();
         runway(helper, Blocks.STONE, 18, null);
-        for (SpecialMove move : List.of(SpecialMove.SLIDE, SpecialMove.GUARD_CRASH)) {
-            AnimationAccessor<SpecialAnimation> clip = move == SpecialMove.SLIDE ? SorcerySpecials.SLIDE : SorcerySpecials.GUARD_CRASH;
-            for (double distance : new double[] {1.0, 2.0, 3.5, 5.0, 6.5, 8.0}) {
+        for (Running running : Running.values()) {
+            for (double distance : new double[] {1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.5}) {
                 Mob zombie = put(helper, EntityType.ZOMBIE, 0.0);
                 zombie.setPos(RUNWAY.x, RUNWAY.y, RUNWAY.z + distance);
                 float before = zombie.getHealth();
-                List<Double> places = run(patch, move, clip);
-                double afterRunUp = places.get(Math.min(ticksOfTheRunUp(patch, clip.get()), places.size()) - 1);
-                if (zombie.getHealth() >= before || afterRunUp > Math.max(0.05, distance - 0.6)) {
-                    wrong.add(move + " with one " + distance + " blocks away: after the wind-up he is at " + afterRunUp
+                Way way = run(patch, running);
+                if (zombie.getHealth() >= before || way.afterTheRunUp() > Math.max(0.05, distance - 0.6)) {
+                    wrong.add(running + " with one " + distance + " blocks away: after the wind-up he is at " + way.afterTheRunUp()
                         + ", it lost " + (before - zombie.getHealth()));
                 }
                 zombie.discard();
@@ -579,29 +670,91 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
+    /**
+     * Somebody near does not make him run on the spot: the clip begins in the middle of the run-up, and what is still too
+     * long is taken from the attack first. At two blocks there is one block to go, whatever he does, so there he only
+     * has to come nearer in every tick.
+     */
+    @GameTest(template = "empty")
+    public static void withSomebodyNearTheStepsStayQuick(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_near", FightingStyle.STEP_IN);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        List<String> wrong = new ArrayList<>();
+        runway(helper, Blocks.STONE, 18, null);
+        for (Running running : List.of(Running.SLIDE, Running.DROPKICK)) {
+            int whole = run(patch, running).takesOff();
+            for (double distance : new double[] {2.0, 4.2, 6.0}) {
+                Mob zombie = put(helper, EntityType.ZOMBIE, 0.0);
+                zombie.setPos(RUNWAY.x, RUNWAY.y, RUNWAY.z + distance);
+                Way way = run(patch, running);
+                zombie.discard();
+                String what = running + " with one " + distance + " blocks away";
+                if (distance > 4.0) {
+                    checkTheSteps(way, what, wrong);
+                } else if (way.places().get(0) < 0.05 || way.afterTheRunUp() < 0.8) {
+                    wrong.add(what + " goes " + way.places());
+                }
+                // Half a second of warning is left. The slide still has room for its whole run-up at six blocks.
+                boolean later = way.takesOff() < whole - 4;
+                if (later != (distance < 5.0 || running == Running.DROPKICK) || way.takesOff() < 8) {
+                    wrong.add(what + " winds up for " + way.takesOff() + " ticks, with nobody there for " + whole);
+                }
+            }
+        }
+        runway(helper, Blocks.AIR, 18, null);
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** He flies higher than before; his feet must not go over a wolf or a baby zombie. */
+    @GameTest(template = "empty")
+    public static void theDropkickMeetsSmallMobsToo(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_small", FightingStyle.BRACED);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        List<String> wrong = new ArrayList<>();
+        runway(helper, Blocks.STONE, 18, null);
+        for (EntityType<? extends Mob> type : List.of(EntityType.ZOMBIE, EntityType.WOLF, EntityType.PIG, EntityType.SPIDER)) {
+            for (double distance : new double[] {2.5, 5.0, 8.0, 10.0}) {
+                Mob mob = put(helper, type, 0.0);
+                if (type == EntityType.ZOMBIE) {
+                    mob.setBaby(true);
+                }
+                mob.setPos(RUNWAY.x, RUNWAY.y, RUNWAY.z + distance);
+                float before = mob.getHealth();
+                Way way = run(patch, Running.DROPKICK);
+                if (mob.getHealth() >= before) {
+                    wrong.add(type.toShortString() + " " + distance + " blocks away, " + mob.getBbHeight() + " high; he passes it at " + way.end());
+                }
+                mob.discard();
+            }
+        }
+        runway(helper, Blocks.AIR, 18, null);
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), "The dropkick goes over: " + String.join("; ", wrong));
+        helper.succeed();
+    }
+
     /** No longer way over an edge or through a wall, in the wind-up and after it. */
     @GameTest(template = "empty")
     public static void aSpecialOutOfASprintStopsAtEdgesAndWalls(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_edges", FightingStyle.STEP_IN);
         ServerPlayerPatch patch = patchOf(helper, player);
         List<String> wrong = new ArrayList<>();
-        for (SpecialMove move : List.of(SpecialMove.SLIDE, SpecialMove.GUARD_CRASH)) {
-            AnimationAccessor<SpecialAnimation> clip = move == SpecialMove.SLIDE ? SorcerySpecials.SLIDE : SorcerySpecials.GUARD_CRASH;
+        for (Running running : Running.values()) {
             for (int at : new int[] {2, 6}) {
                 // The last floor block, and in the second round a wall standing on the block after it.
                 runway(helper, Blocks.STONE, at, null);
-                List<Double> places = run(patch, move, clip);
-                double end = places.get(places.size() - 1);
+                double end = run(patch, running).end();
                 // The block he starts on reaches half a block ahead, and his feet are 0.3 to each side.
                 if (end > at + 0.85 || end < at - 0.5) {
-                    wrong.add(move + " with the edge at " + (at + 0.5) + " ends at " + end);
+                    wrong.add(running + " with the edge at " + (at + 0.5) + " ends at " + end);
                 }
                 runway(helper, Blocks.AIR, at, null);
                 runway(helper, Blocks.STONE, 18, at);
-                places = run(patch, move, clip);
-                end = places.get(places.size() - 1);
+                end = run(patch, running).end();
                 if (end > at - 0.75 || end < at - 1.4) {
-                    wrong.add(move + " with the wall at " + (at - 0.5) + " ends at " + end);
+                    wrong.add(running + " with the wall at " + (at - 0.5) + " ends at " + end);
                 }
                 runway(helper, Blocks.AIR, 18, at);
             }
@@ -999,7 +1152,8 @@ public final class SpecialMoveGameTests {
             faults.add("came to " + outcome);
         }
         SpecialPhases phases = SpecialPhases.of(move);
-        float wanted = SorceryConfig.specialLengths(phases).windUp();
+        // With somebody near a run-up begins in its middle.
+        float wanted = SorceryConfig.specialLengths(phases).windUp() - SpecialMoves.shorterWindUp(patch, (SpecialAnimation) SorcerySpecials.of(move).get());
         if (Math.abs(windUp[0] * TICK - wanted) > 2.0F * TICK + 0.001F) {
             faults.add("wind-up " + windUp[0] * TICK + " s, not " + wanted);
         }

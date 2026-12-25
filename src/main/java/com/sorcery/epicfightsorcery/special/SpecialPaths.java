@@ -41,6 +41,8 @@ public final class SpecialPaths {
 
     /** Someone this far to the side of the line is not in the way. */
     private static final double CORRIDOR = 0.8;
+    /** No drawing lifts him higher than this many blocks. */
+    private static final double LEAP = 1.5;
 
     /** Round the enemy: where he is when the heel arrives, counted from the enemy's middle. From the drawing. */
     public static final float BEHIND_THE_ENEMY = 1.01F;
@@ -109,32 +111,61 @@ public final class SpecialPaths {
     }
 
     /**
-     * A move in which he can turn before the lunge. It stops at the first one in front of where he is now and looks
-     * now. Whoever is near shortens all that is left evenly, and what he has gone already stays as it is.
-     * <p>
-     * Out of a sprint he goes on running through the wind-up, from the press on, and the lunge has a length of its own
-     * (the author, Dec 25): see {@link #runsOn}.
+     * The way of a move out of a sprint. He goes on running through the wind-up, from the press on, and the attack has a
+     * length of its own (the author, Dec 25): see {@link #runsOn}. He can turn before the attack, so the move stops at
+     * the first one in front of where he is now and looks now.
      *
-     * @param run      whose distance counts, null = a move from standing, whose way is as long as drawn
+     * @param phases   whose distance counts
      * @param hitTime  seconds in the clip when the limb arrives; what comes after it keeps its shape
      * @param standOff blocks between the player and the enemy's middle at that moment
+     * @param later    where the clip begins when somebody is near: a picture in the middle of the wind-up in which a foot
+     *                 carries him, as in the first one. 0 = always at the first picture
      */
-    public static MoveCoordSetter runsUpTo(@Nullable SpecialPhases run, float hitTime, float standOff) {
-        return (self, patch, sheet) -> {
-            TransformSheet path = self.getCoord().copyAll();
-            if (self.isLinkAnimation()) {
-                if (run != null) {
+    public record Run(SpecialPhases phases, float hitTime, float standOff, float later) {
+
+        public MoveCoordSetter way() {
+            return (self, patch, sheet) -> {
+                TransformSheet path = self.getCoord().copyAll();
+                if (self.isLinkAnimation()) {
                     // Epic Fight takes away the speed he had, so without this he would stop while his body blends in.
                     for (Keyframe key : path.getKeyframes()) {
                         key.transform().translation().z = -SorceryConfig.specialRunUpSpeed() * key.time();
                     }
-                    shorten(self, patch, path, self.getTotalTime(), standOff);
+                    shorten(self, patch, path, self.getTotalTime(), self.getTotalTime(), standOff);
+                } else if (self instanceof PhasedClip clip) {
+                    PhaseClock clock = clip.clock(patch);
+                    runsOn(path, clock, SorceryConfig.specialAttackBlocks(phases));
+                    shorten(self, patch, path, clock.drawn().loads(), hitTime, standOff);
                 }
-            } else {
-                if (run != null && self instanceof PhasedClip clip) {
-                    runsOn(path, clip.clock(patch), SorceryConfig.specialAttackBlocks(run));
-                }
-                shorten(self, patch, path, hitTime, standOff);
+                sheet.readFrom(path);
+            };
+        }
+
+        /**
+         * Server, at the press. How many seconds of the wind-up are left out. With the whole wind-up in front of a near
+         * enemy he would run on the spot; with half of it his steps stay quick.
+         */
+        public float leavesOut(LivingEntityPatch<?> patch, PhasedClip clip) {
+            PhaseClock clock = clip.clock(patch);
+            float speed = SorceryConfig.specialRunUpSpeed();
+            float takesOff = clock.drawn().loads();
+            // The server does not know the drawn way of a clip that lifts him. Nearly even is near enough here.
+            float untilTheHit = SorceryConfig.specialAttackBlocks(phases) * (hitTime - takesOff) / (clock.drawn().closes() - takesOff);
+            float shorter = speed * (clock.secondsUntil(takesOff) - clock.secondsBetween(0.0F, later)) + untilTheHit + standOff;
+            LivingEntity mover = patch.getOriginal();
+            return distanceToFirst(mover, mover.position(), patch.getYRot(), shorter, other -> true) > shorter ? 0.0F : later;
+        }
+    }
+
+    /**
+     * A leap from standing, as long as drawn, that stops at the first one in front of where he is now and looks now.
+     * Whoever is near shortens all that is left evenly, and what he has gone already stays as it is.
+     */
+    public static MoveCoordSetter leapsUpTo(float hitTime, float standOff) {
+        return (self, patch, sheet) -> {
+            TransformSheet path = self.getCoord().copyAll();
+            if (!self.isLinkAnimation()) {
+                shorten(self, patch, path, 0.0F, hitTime, standOff);
             }
             sheet.readFrom(path);
         };
@@ -160,7 +191,11 @@ public final class SpecialPaths {
         }
     }
 
-    private static void shorten(DynamicAnimation self, LivingEntityPatch<?> patch, TransformSheet path, float hitTime, float standOff) {
+    /**
+     * @param takesOff the run-up is over. Somebody near takes away from the attack first, and from the steps of the
+     *                 run-up only what is still too much then: nobody runs on the spot
+     */
+    private static void shorten(DynamicAnimation self, LivingEntityPatch<?> patch, TransformSheet path, float takesOff, float hitTime, float standOff) {
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
         // Where he stands is where the last tick has brought him.
         float now = playing.getAnimation().get() == self ? playing.getPrevElapsedTime() : 0.0F;
@@ -168,14 +203,21 @@ public final class SpecialPaths {
             return;
         }
         float gone = -path.getInterpolatedTranslation(now).z;
+        float steps = now >= takesOff ? 0.0F : -path.getInterpolatedTranslation(takesOff).z - gone;
         float left = -path.getInterpolatedTranslation(hitTime).z - gone;
         float share = SpecialRules.shareOfTheWay((float) distanceToFirst(patch.getOriginal(), patch.getOriginal().position(),
             patch.getYRot(), left + standOff, other -> true), left, standOff);
-        if (share < 1.0F) {
-            for (Keyframe key : path.getKeyframes()) {
-                Vec3f at = key.transform().translation();
-                at.z = key.time() <= hitTime ? -gone - (-at.z - gone) * share : at.z + left * (1.0F - share);
-            }
+        if (share >= 1.0F) {
+            return;
+        }
+        float room = left * share;
+        float ofTheSteps = steps > room ? room / steps : 1.0F;
+        float ofTheAttack = left > steps ? Math.max(0.0F, room - steps) / (left - steps) : 1.0F;
+        for (Keyframe key : path.getKeyframes()) {
+            Vec3f at = key.transform().translation();
+            float ahead = -at.z - gone;
+            at.z = key.time() > hitTime ? at.z + left - room
+                : -gone - (ahead <= steps ? ahead * ofTheSteps : steps * ofTheSteps + (ahead - steps) * ofTheAttack);
         }
     }
 
@@ -257,7 +299,9 @@ public final class SpecialPaths {
     @Nullable
     private static Ahead first(LivingEntity mover, Vec3 start, float yaw, double reach, Predicate<LivingEntity> counts) {
         Vec3 ahead = ahead(yaw);
-        AABB corridor = new AABB(start, start.add(ahead.scale(reach))).inflate(CORRIDOR, 0.0, CORRIDOR).expandTowards(0.0, 1.5, 0.0);
+        AABB corridor = new AABB(start, start.add(ahead.scale(reach))).inflate(CORRIDOR, 0.0, CORRIDOR).expandTowards(0.0, 1.5, 0.0)
+            // In a leap he is higher than a wolf, and it is in his way all the same.
+            .expandTowards(0.0, mover.onGround() ? 0.0 : -LEAP, 0.0);
         List<LivingEntity> there = mover.level().getEntitiesOfClass(LivingEntity.class, corridor,
             other -> other != mover && other.isAlive() && other.isPickable() && counts.test(other));
         Ahead nearest = null;

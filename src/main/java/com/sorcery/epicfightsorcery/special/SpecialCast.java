@@ -62,6 +62,8 @@ public final class SpecialCast {
 
     /** Mahito's leap out of a run: the same drawing, but it carries him as far as a dash. */
     boolean outOfARun;
+    /** Seconds at the beginning of the clip that were not played, because an enemy is near or he is in the air. */
+    float leavesOut;
 
     /** How often it took health. A leap of the chase with none has missed; the test panel shows it too. */
     int hits;

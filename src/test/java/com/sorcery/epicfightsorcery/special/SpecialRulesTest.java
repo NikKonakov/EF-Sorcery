@@ -214,9 +214,9 @@ class SpecialRulesTest {
         assertWorth(plain, secondsOfAHit(SpecialPhases.GUARD_CRASH), SpecialHit.CRASH_RAM);
         double stepIn = 1.0 / 0.31;
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.FINAL_BLOW), SpecialHit.FINAL_BLOW);
-        // The slide touches as soon as its window opens; the kick needs 0.49 seconds.
+        // The slide touches as soon as its window opens, 0.16 seconds after the drop; the kick needs 0.49 more.
         SpecialPhases slide = SpecialPhases.SLIDE;
-        assertWorth(stepIn, slide.defaults().windUp() + 0.49 + slide.defaults().endlagHit(), SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
+        assertWorth(stepIn, slide.defaults().windUp() + 0.16 + 0.49 + slide.defaults().endlagHit(), SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
         double braced = 1.0 / 0.70;
         assertWorth(braced, secondsOfAHit(SpecialPhases.GROUND_BLOW), SpecialHit.GROUND_BLOW);
         assertWorth(braced, secondsOfAHit(SpecialPhases.DROPKICK), SpecialHit.DROPKICK);
