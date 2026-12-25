@@ -418,7 +418,7 @@
   "epicfight_sorcery.configuration.takenSeconds": "Hit taken (seconds)",
   "epicfight_sorcery.configuration.timedSeconds": "Timed hit (seconds, not used yet)",
   "epicfight_sorcery.configuration.special": "Special moves",
-  "epicfight_sorcery.configuration.damage": "Damage (multiplier of a punch)",
+  "epicfight_sorcery.configuration.damageInPunches": "Damage (in punches)",
   "epicfight_sorcery.configuration.blockDamage": "Damage to a block (multiplier of a punch)",
   "epicfight_sorcery.configuration.breaksBlock": "Goes through a block",
   "epicfight_sorcery.configuration.phases": "Lengths: wind-up, attack, endlag",

@@ -151,7 +151,7 @@ class SorceryConfigTest {
         // The special moves of the fighting styles (build plan block 3). Not in the design doc; first
         // guesses for the playtest. SpecialRulesTest holds the rule the damage numbers follow.
         for (SpecialHit hit : SpecialHit.values()) {
-            keys.put("special." + hit.key() + ".damage", hit.defaultDamage());
+            keys.put("special." + hit.key() + ".damageInPunches", hit.defaultDamage());
             keys.put("special." + hit.key() + ".pushBlocks", hit.defaultPush());
             keys.put("special." + hit.key() + ".blockDamage", hit.defaultBlockDamage());
             keys.put("special." + hit.key() + ".breaksBlock", hit.breaksBlockByDefault());

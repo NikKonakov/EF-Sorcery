@@ -253,7 +253,7 @@ public final class SorcerySpecials {
         // One kick in three clips: after a hit that landed, and with a wind-up for a press from standing or out of a
         // run. The numbers in the last line: when the heel arrives, and how far he is from the enemy's middle then.
         CHASE_START = builder.nextAccessor("biped/skill/chase_b_forward_start", clip ->
-            leap(clip, SpecialHit.CHASE_FORWARD, startsTheChase(), 0.40F, 0.727F,
+            leap(clip, SpecialHit.CHASE_START, startsTheChase(), 0.40F, 0.727F,
                 SpecialPaths.runsUpTo(null, 0.760F, 1.05F), foot(body().legR)));
         CHASE_FORWARD = builder.nextAccessor("biped/skill/chase_b_forward", clip ->
             leap(clip, SpecialHit.CHASE_FORWARD, SpecialTiming.of(SpecialPhases.CHASE_LEAP, 0.100F, 0.317F, FORWARD_KICKED, 0.600F, 0.650F), 0.10F, 0.367F,
@@ -285,7 +285,7 @@ public final class SorcerySpecials {
         // --- Folding, once more ---
         // At the end, so that no id of the clips above has moved.
         CHASE_RUN = builder.nextAccessor(CHASE_RUN_ID, clip -> {
-            SpecialAnimation leap = leap(clip, SpecialHit.CHASE_FORWARD, startsTheChase(), 0.40F, 0.727F,
+            SpecialAnimation leap = leap(clip, SpecialHit.CHASE_START, startsTheChase(), 0.40F, 0.727F,
                 SpecialPaths.runsUpTo(SpecialPhases.CHASE_START, 0.760F, 1.05F), foot(body().legR));
             return leap.setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_START_FILE);
         });
