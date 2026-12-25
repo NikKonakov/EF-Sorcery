@@ -27,6 +27,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -145,8 +146,10 @@ public final class AirDropGameTests {
                 clock.setGameTime(clock.getGameTime() + 1L);
                 float health = enemy == null ? 0.0F : enemy.getHealth();
                 patch.preTick();
-                String clip = patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName().getPath().replaceAll("^.*planted_b_air_", "");
-                if (clips.isEmpty() || !clips.getLast().equals(clip)) {
+                // Nameless is the empty clip of Epic Fight, after the last one of his.
+                ResourceLocation name = patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName();
+                String clip = name == null ? "" : name.getPath().replaceAll("^.*planted_b_air_", "");
+                if (name != null && (clips.isEmpty() || !clips.getLast().equals(clip))) {
                     clips.add(clip);
                 }
                 float time = patch.getAnimator().getPlayerFor(null).getElapsedTime();
