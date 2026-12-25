@@ -59,25 +59,26 @@ public final class CeHud {
      * the hotbar, so it is part of the same picture and other mods can place theirs around it.
      * <p>
      * The looks stand here in the order the arrows go through them. A new one is one more line;
-     * it reads what it shows from {@link EnergyStatus}.
+     * it reads what it shows from {@link EnergyStatus}. Each is wrapped in {@link FocusSignsMark#over},
+     * which draws the one sign of the Focus that is the same in every look.
      */
     static void register() {
         display = UiBuilder.element("bars")
             .name("ui.epicfight_sorcery.bars")
             .about("ui.epicfight_sorcery.bars.about")
             .look("gate_round", "ui.epicfight_sorcery.bars.look.gate_round",
-                screen -> GateLooks.sizeFor(room(screen), GateLooks.ROUND_WIDTH, GateLooks.ROUND_WIDTH), GateLooks::drawRound)
+                screen -> GateLooks.sizeFor(room(screen), GateLooks.ROUND_WIDTH, GateLooks.ROUND_WIDTH), FocusSignsMark.over(GateLooks::drawRound))
             .look("gate_wide", "ui.epicfight_sorcery.bars.look.gate_wide",
-                screen -> GateLooks.sizeFor(room(screen), GateLooks.WIDE_SMALLEST, GateLooks.WIDE_LARGEST), GateLooks::drawWide)
+                screen -> GateLooks.sizeFor(room(screen), GateLooks.WIDE_SMALLEST, GateLooks.WIDE_LARGEST), FocusSignsMark.over(GateLooks::drawWide))
             .look("gate_low", "ui.epicfight_sorcery.bars.look.gate_low",
-                screen -> GateLooks.lowSizeFor(room(screen)), GateLooks::drawLow)
-            .look("ring_fire", "ui.epicfight_sorcery.bars.look.ring_fire", screen -> RoundLooks.RING, RoundLooks::drawFire)
+                screen -> GateLooks.lowSizeFor(room(screen)), FocusSignsMark.over(GateLooks::drawLow))
+            .look("ring_fire", "ui.epicfight_sorcery.bars.look.ring_fire", screen -> RoundLooks.RING, FocusSignsMark.over(RoundLooks::drawFire))
             .look("ring_fire_number", "ui.epicfight_sorcery.bars.look.ring_fire_number",
-                screen -> RoundLooks.RING, RoundLooks::drawFireWithNumber)
-            .look("ring_fist", "ui.epicfight_sorcery.bars.look.ring_fist", screen -> RoundLooks.RING, RoundLooks::drawFist)
+                screen -> RoundLooks.RING, FocusSignsMark.over(RoundLooks::drawFireWithNumber))
+            .look("ring_fist", "ui.epicfight_sorcery.bars.look.ring_fist", screen -> RoundLooks.RING, FocusSignsMark.over(RoundLooks::drawFist))
             // The only one that stands somewhere else: round the crosshair.
-            .look("arcs", "ui.epicfight_sorcery.bars.look.arcs", screen -> RoundLooks.ARCS, UiPlace.middle(0.5F), RoundLooks::drawArcs)
-            .look("plain", "ui.epicfight_sorcery.bars.look.plain", CeHud::plainSize, CeHud::drawPlain)
+            .look("arcs", "ui.epicfight_sorcery.bars.look.arcs", screen -> RoundLooks.ARCS, UiPlace.middle(0.5F), FocusSignsMark.over(RoundLooks::drawArcs))
+            .look("plain", "ui.epicfight_sorcery.bars.look.plain", CeHud::plainSize, FocusSignsMark.over(CeHud::drawPlain))
             // Every look keeps its right and bottom edges next to the hotbar, whatever its size.
             .place((screen, element) -> CeHudLayout.place(screen, element, offhandSlotOnLeft()))
             .shownWhen(CeHud::isShown)

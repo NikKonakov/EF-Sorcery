@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.book.network.ChoosePathPayload;
 import com.sorcery.epicfightsorcery.book.network.ChooseStylePayload;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -53,9 +54,13 @@ public final class SorceryBook {
         if (payload.path() == SorceryPath.SORCERER) {
             // "Starts awakened": path Sorcerer plus Reinforcement, no technique stage yet. The
             // same call the relic awakening and /sorcery path sorcerer use.
-            data.awaken();
+            boolean becameOne = data.awaken();
             // A Sorcerer starts with the reserve of cursed energy, also one who never ate a relic (step 2.4).
             CursedEnergy.fillToReserve(player);
+            if (becameOne) {
+                // And with a full Focus that does not drain until it is used (the new rules of the Focus).
+                FocusCharge.firstFocus(player);
+            }
         }
         // Picking Human changes no path, but it still uses up the one-time choice.
         data.setPathChosen(true);

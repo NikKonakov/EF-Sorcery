@@ -80,6 +80,10 @@ public final class SorceryData {
 
     // ---- Meters: cleared on death ----
     private float focus;
+    /** The first Focus of a new Sorcerer is a gift that does not drain; true until the Focus first drops. Saved. */
+    private boolean focusGift;
+    /** A blow of this player has carried energy with the key once, so the line that shows the key is not needed. Saved. */
+    private boolean knowsEnergyKey;
     private float flow;
     private float spark;
     private int zoneTicksLeft;
@@ -128,6 +132,8 @@ public final class SorceryData {
         this.awakeningUnseen = savedBook.awakeningUnseen();
         // A save written before the meter was renamed holds the value under "buffer", see FOCUS_FIELDS.
         this.focus = fraction(savedFocus.value());
+        this.focusGift = savedFocus.gift();
+        this.knowsEnergyKey = savedFocus.knowsEnergyKey();
         this.flow = fraction(flow);
         this.spark = fraction(spark);
         this.zoneTicksLeft = Math.max(0, zoneTicksLeft);
@@ -176,7 +182,7 @@ public final class SorceryData {
      * Focus as it stands in a save: under {@code "focus"}, or under the old key {@code "buffer"}
      * in a save from before the rename.
      */
-    private record SavedFocus(Optional<Float> focus, Optional<Float> savedAsBuffer) {
+    private record SavedFocus(Optional<Float> focus, Optional<Float> savedAsBuffer, boolean gift, boolean knowsEnergyKey) {
         /** The new key wins; with neither key the meter is empty. */
         float value() {
             return focus.or(() -> savedAsBuffer).orElse(0.0F);
@@ -194,7 +200,10 @@ public final class SorceryData {
      */
     private static final MapCodec<SavedFocus> FOCUS_FIELDS = RecordCodecBuilder.mapCodec(instance -> instance.group(
         MAYBE_FLOAT.lenientOptionalFieldOf("focus", Optional.empty()).forGetter(SavedFocus::focus),
-        MAYBE_FLOAT.lenientOptionalFieldOf("buffer", Optional.<Float>empty()).forGetter(SavedFocus::savedAsBuffer)
+        MAYBE_FLOAT.lenientOptionalFieldOf("buffer", Optional.<Float>empty()).forGetter(SavedFocus::savedAsBuffer),
+        // The two yes or no of the new rules of the Focus (Dec 25) stand with it, for the reason given above.
+        Codec.BOOL.lenientOptionalFieldOf("focus_gift", false).forGetter(SavedFocus::gift),
+        Codec.BOOL.lenientOptionalFieldOf("knows_energy_key", false).forGetter(SavedFocus::knowsEnergyKey)
     ).apply(instance, SavedFocus::new));
 
     /** The two flags of the book as one entry of {@link #CODEC}, for the same reason as {@link #FOCUS_FIELDS}. */
@@ -282,7 +291,7 @@ public final class SorceryData {
         Codec.STRING.listOf().lenientOptionalFieldOf("feats", List.of()).forGetter(SorceryData::featIds),
         Codec.unboundedMap(Codec.STRING, Codec.INT).lenientOptionalFieldOf("combat_ticks", Map.of()).forGetter(SorceryData::combatTicksByStageId),
         BOOK_FIELDS.forGetter(data -> new SavedBook(data.unseenProgress, data.awakeningUnseen)),
-        FOCUS_FIELDS.forGetter(data -> new SavedFocus(Optional.of(data.focus), Optional.empty())),
+        FOCUS_FIELDS.forGetter(data -> new SavedFocus(Optional.of(data.focus), Optional.empty(), data.focusGift, data.knowsEnergyKey)),
         Codec.FLOAT.lenientOptionalFieldOf("flow", 0.0F).forGetter(data -> data.flow),
         Codec.FLOAT.lenientOptionalFieldOf("spark", 0.0F).forGetter(data -> data.spark),
         Codec.INT.lenientOptionalFieldOf("zone_ticks_left", 0).forGetter(data -> data.zoneTicksLeft),
@@ -379,14 +388,19 @@ public final class SorceryData {
      * <p>
      * The awakening (step 5.6), the book's path choice (step 7.2) and {@code /sorcery path
      * sorcerer} all call this, so "awakened" means the same thing everywhere.
+     *
+     * @return true when the player became a Sorcerer by this call; false for one who was a Sorcerer already.
+     *         The three callers give a new Sorcerer the first Focus ({@code FocusCharge.firstFocus})
      */
-    public void awaken() {
-        if (!isSorcerer()) {
+    public boolean awaken() {
+        boolean becomesOne = !isSorcerer();
+        if (becomesOne) {
             awakeningUnseen = true;
             progressDirty = true;
         }
         setPath(SorceryPath.SORCERER);
         unlockCeStep(CeStep.REINFORCEMENT);
+        return becomesOne;
     }
 
     /**
@@ -655,7 +669,35 @@ public final class SorceryData {
     }
 
     public void setFocus(float value) {
-        focus = fraction(value);
+        float next = fraction(value);
+        if (next < focus) {
+            // The gift is the first full bar. Once any of it is gone, by a blow, a death or a command, it is a Focus like every other.
+            focusGift = false;
+        }
+        focus = next;
+    }
+
+    /**
+     * The first Focus of a new Sorcerer: full, and it does not drain until it is used (the new rules of the
+     * Focus, Dec 25). A first fight would show no late hit without it: one zombie does not fill the bar.
+     */
+    public void giveFirstFocus() {
+        focus = 1.0F;
+        focusGift = true;
+    }
+
+    /** True while the first Focus is still whole. {@code ce/FocusCharge} lets no Focus leak while it is. */
+    public boolean hasFocusGift() {
+        return focusGift;
+    }
+
+    /** True once a blow of this player has carried energy with the key: the line that shows the key is gone for good. */
+    public boolean knowsEnergyKey() {
+        return knowsEnergyKey;
+    }
+
+    public void setKnowsEnergyKey(boolean knows) {
+        knowsEnergyKey = knows;
     }
 
     /** The hidden Flow meter, from 0 to 1. A full meter allows a Black Flash. Clients are not told its value. */
@@ -737,6 +779,8 @@ public final class SorceryData {
         unseenProgress = true;
         awakeningUnseen = false;
         focus = 0.0F;
+        focusGift = false;
+        knowsEnergyKey = false;
         flow = 0.0F;
         spark = 0.0F;
         zoneTicksLeft = 0;
@@ -775,6 +819,8 @@ public final class SorceryData {
         markBookSeen();
         awakeningUnseen = true;
         setFocus(0.75F);
+        focusGift = true;
+        knowsEnergyKey = true;
         setFlow(0.5F);
         setSpark(0.25F);
         setZone(100, 2);

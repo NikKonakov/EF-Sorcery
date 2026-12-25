@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.awakening;
 
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -78,10 +79,14 @@ public final class Awakening {
     private static void awaken(ServerPlayer player) {
         // The same call the book's path choice and /sorcery path use: path Sorcerer plus
         // Reinforcement. The player data sends the change to clients on the next tick.
-        SorceryPlayers.get(player).awaken();
+        boolean becameOne = SorceryPlayers.get(player).awaken();
         // A Sorcerer starts with the reserve of cursed energy (step 2.4). After a relic it is
         // usually there already; this covers the case that it was spent or set by command.
         CursedEnergy.fillToReserve(player);
+        if (becameOne) {
+            // And with a full Focus that does not drain until it is used (the new rules of the Focus).
+            FocusCharge.firstFocus(player);
+        }
 
         // A title in the middle of the screen. The timing packet goes first
         // so it applies to this title.

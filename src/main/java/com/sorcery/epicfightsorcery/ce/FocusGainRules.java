@@ -116,6 +116,14 @@ public final class FocusGainRules {
         public boolean isMixing(long now, Tuning tuning) {
             return within(lastBlow, now, tuning.mixTicks()) && within(lastDefence, now, tuning.mixTicks());
         }
+
+        /** How many ticks the mix still runs: until the older of the two, the blow and the defence, is too long ago. 0 when it does not run. */
+        public int mixTicksLeft(long now, Tuning tuning) {
+            if (!isMixing(now, tuning)) {
+                return 0;
+            }
+            return (int) Math.max(0L, tuning.mixTicks() - (now - Math.min(lastBlow, lastDefence)));
+        }
     }
 
     /**

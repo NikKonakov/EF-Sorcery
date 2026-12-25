@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.book.network.ChoosePathPayload;
 import com.sorcery.epicfightsorcery.book.network.ChooseStylePayload;
 import com.sorcery.epicfightsorcery.ce.ChargeKeyPayload;
+import com.sorcery.epicfightsorcery.ce.FocusSignsPayload;
 import com.sorcery.epicfightsorcery.cemoves.GuardPressPayload;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -80,6 +81,7 @@ class PayloadsTest {
         new Sent<>(new TestSwitchPayload(TestSwitch.VOICES), TestSwitchPayload.STREAM_CODEC),
         new Sent<>(new FightLogPayload("Zombie hit you: 3.0"), FightLogPayload.STREAM_CODEC),
         new Sent<>(new ChargeKeyPayload(true, true), ChargeKeyPayload.STREAM_CODEC),
+        new Sent<>(new FocusSignsPayload(true, 120, 0.12F, true), FocusSignsPayload.STREAM_CODEC),
         new Sent<>(new GuardPressPayload(true), GuardPressPayload.STREAM_CODEC),
         new Sent<>(new ChoosePathPayload(SorceryPath.SORCERER), ChoosePathPayload.STREAM_CODEC),
         new Sent<>(new ChooseStylePayload(FightingStyle.BRACED), ChooseStylePayload.STREAM_CODEC),

@@ -159,4 +159,14 @@ class EnergyKeyTest {
         assertFalse(key.isOn(111L, LASTS, SWITCH), "a press waits, and now the switch counts");
         assertFalse(key.isLatched());
     }
+
+    @Test
+    void thePlayersGameIsToldOnceForEachChange() {
+        EnergyKey key = new EnergyKey();
+        assertTrue(key.tell(false), "a new key, as after a respawn, has told nothing yet");
+        assertFalse(key.tell(false));
+        assertTrue(key.tell(true));
+        assertFalse(key.tell(true));
+        assertTrue(key.tell(false));
+    }
 }

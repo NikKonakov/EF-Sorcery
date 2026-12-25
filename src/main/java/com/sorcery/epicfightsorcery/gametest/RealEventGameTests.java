@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.book.network.ChoosePathPayload;
 import com.sorcery.epicfightsorcery.ce.ChargeKeyPayload;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.ce.FocusGain;
+import com.sorcery.epicfightsorcery.ce.FocusSignsPayload;
 import com.sorcery.epicfightsorcery.cemoves.GuardPressPayload;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -175,8 +176,13 @@ public final class RealEventGameTests {
             "half a Focus fires Divergent Fist at Lag, so this test cannot see a plain punch");
 
         data.setFocus(half);
+        TestPlayers.forgetReceived(player);
         helper.assertTrue(damageDealt(husk, () -> punch(player, husk)) > 0.0F, "a punch did no damage");
         helper.assertTrue(Math.abs(data.getFocus() - (half + piece)) < SMALL, "a punch that landed left the Focus at " + data.getFocus());
+        // His own game is told, so that the display can show why the bar grew.
+        helper.assertTrue(TestPlayers.received(player, FocusSignsPayload.class).stream()
+                .anyMatch(told -> Math.abs(told.gain() - piece) < SMALL && !told.doubled()),
+            "the player's game was not told about the piece the punch gave");
 
         // Two ticks later, so that it is a new blow. A full Focus: at Lag the punch sends all of it.
         int impactOver = DivergentFistRules.delayTicks(SorceryConfig.divergentTuning()) + 5;
@@ -214,12 +220,14 @@ public final class RealEventGameTests {
 
         // Twenty punches with a full Focus and no key: no second impact, and the Focus is still full.
         TestPlayers.letTheEnergyKeyGo(player);
+        data.setKnowsEnergyKey(false);
         data.setFocus(1.0F);
         for (int number = 1; number <= 20; number++) {
             helper.assertTrue(damageDealt(husk, () -> punch(player, husk)) > 0.0F, "punch " + number + " did no damage");
         }
         helper.assertTrue(data.getFocus() == 1.0F, "twenty punches without the key left the Focus at " + data.getFocus());
         helper.assertTrue(DivergentFist.waiting(player) == 0, "a punch without the key sent a second impact");
+        helper.assertTrue(!data.knowsEnergyKey(), "plain punches count as having found the energy key");
 
         // A short press. A miss reaches nobody and asks nothing, so the press is still there for the punch that lands.
         FocusCharge.setKeyHeld(player, true);
@@ -230,6 +238,7 @@ public final class RealEventGameTests {
         helper.assertTrue(data.getFocus() == 0.0F && DivergentFist.waiting(player) == 1,
             "the punch after a press left the Focus at " + data.getFocus() + " and sent " + DivergentFist.waiting(player) + " impacts");
         helper.assertTrue(!FocusCharge.asksEnergy(player), "the press was not used up by the punch it went into");
+        helper.assertTrue(data.knowsEnergyKey(), "after the first blow with energy the line about the key would still be shown");
 
         // The punch after it is plain again.
         data.setFocus(1.0F);
@@ -545,7 +554,7 @@ public final class RealEventGameTests {
     public static void thePacketsAreRegisteredAndReachTheirHandlers(GameTestHelper helper) {
         // CLIENTBOUND: a client receives it. SERVERBOUND: the server receives it.
         List.of(SorceryStatePayload.TYPE, FeatEarnedPayload.TYPE, HitStopPayload.TYPE, ChasePayload.TYPE, OutcomePayload.TYPE,
-            SprintStartPayload.TYPE,
+            SprintStartPayload.TYPE, FocusSignsPayload.TYPE,
             SpecialFxPayload.TYPE, TestPanelPayload.TYPE, FightLogPayload.TYPE)
             .forEach(type -> assertRegistered(helper, type, PacketFlow.CLIENTBOUND));
         List.of(ChargeKeyPayload.TYPE, GuardPressPayload.TYPE, ChoosePathPayload.TYPE, BookOpenedPayload.TYPE)
@@ -571,6 +580,7 @@ public final class RealEventGameTests {
         TestPlayers.sendFromClient(player, new ChoosePathPayload(SorceryPath.SORCERER));
         helper.assertTrue(data.isSorcerer() && data.hasChosenPath(), "the path choice did not reach the server's rules");
         helper.assertTrue(data.getCursedEnergy() > 0.0F, "a new Sorcerer has no cursed energy");
+        helper.assertTrue(data.getFocus() == 1.0F && data.hasFocusGift(), "a new Sorcerer got no first Focus: " + data.getFocus());
         // The choice is made once: a second packet changes nothing.
         TestPlayers.sendFromClient(player, new ChoosePathPayload(SorceryPath.HUMAN));
         helper.assertTrue(data.isSorcerer(), "a second path choice was accepted");
@@ -592,6 +602,9 @@ public final class RealEventGameTests {
                 }
             }
             helper.assertTrue(told != null, "the client was not told about the new path and the feat");
+            // The short press of above still waits, or has gone out: either way the new Sorcerer's game was told how the key stands.
+            helper.assertTrue(!TestPlayers.received(player, FocusSignsPayload.class).isEmpty(),
+                "the game of a new Sorcerer was not told whether the energy key is on");
             helper.assertTrue(told.isSorcerer(), "the client was not told the new path");
             helper.assertTrue(told.progress().get().feats().contains(Feats.CE_GUARD.id()),
                 "the client was not told about the feat in the book's data");

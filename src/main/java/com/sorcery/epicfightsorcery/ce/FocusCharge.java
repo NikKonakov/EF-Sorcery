@@ -173,6 +173,7 @@ public final class FocusCharge {
             stance(player).fightIs(CombatTracker.isInCombat(player));
         }
         tickStance(player);
+        FocusSignals.tick(player);
     }
 
     // =====================================================================
@@ -343,10 +344,21 @@ public final class FocusCharge {
         // Asked also for an empty Focus: the clock has to see the Focus at 0, or it would not
         // notice that a Focus which is full again later was charged in between.
         long sinceCharged = hold(player).ticksSinceCharged(focus, gameTime);
-        if (!(focus > 0.0F)) {
+        if (!(focus > 0.0F) || data.hasFocusGift()) {
+            // The first Focus of a new Sorcerer waits for its first blow, however long that takes.
             return;
         }
         data.setFocus(CeModel.leakAfterHold(focus, sinceCharged, ticks, holdTicks(), SorceryConfig.ceTuning()));
+    }
+
+    /**
+     * A player has just become a Sorcerer, whichever way: the first Focus is a gift. It is full and does not
+     * drain until its first blow, so that the first fight shows the late hit (the new rules of the Focus).
+     */
+    public static void firstFocus(ServerPlayer player) {
+        SorceryPlayers.get(player).giveFirstFocus();
+        heldFromNow(player);
+        FightLog.note(player, "The first Focus is a gift: full, and it does not drain until a blow takes from it.");
     }
 
     /**
@@ -432,8 +444,24 @@ public final class FocusCharge {
         float extraDamage = spendOnHit(player, target, usedItem);
         if (data.getFocus() < before) {
             key(player).used();
+            // He has found the key: the line that shows it is not needed any more.
+            data.setKnowsEnergyKey(true);
         }
         return extraDamage;
+    }
+
+    /**
+     * Would a blow of this player take from the Focus, if it landed now on a mob and asked for energy? The
+     * key is not looked at. A fist goes by the player's step of the style ladder, a weapon needs an almost
+     * full bar. For what shows it: the sparks on the fists and the line about the key ({@link FocusSignals}).
+     */
+    public static boolean nextBlowTakes(ServerPlayer player) {
+        SorceryData data = SorceryPlayers.get(player);
+        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
+        DivergentFistRules.Plan plan = carrierOf(player.getMainHandItem()) == CeModel.Carrier.FIST
+            ? DivergentFistRules.planHit(data.getStyleStep(), data.getFocus(), true, true, false, tuning)
+            : DivergentFistRules.planWeaponHit(data.getFocus(), false, tuning);
+        return plan.focusSpent() > 0.0F;
     }
 
     /**

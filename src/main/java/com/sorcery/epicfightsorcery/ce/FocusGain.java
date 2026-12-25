@@ -94,6 +94,11 @@ public final class FocusGain {
         return memoryOf(player).isMixing(player.level().getGameTime(), SorceryConfig.focusGainTuning());
     }
 
+    /** How many ticks this player's mix still runs; 0 when it does not. For the display ({@link FocusSignals}). */
+    public static int mixTicksLeft(ServerPlayer player) {
+        return memoryOf(player).mixTicksLeft(player.level().getGameTime(), SorceryConfig.focusGainTuning());
+    }
+
     // =====================================================================
     // A blow that lands
     // =====================================================================
@@ -233,6 +238,8 @@ public final class FocusGain {
             + (gain.isDoubled() ? ", doubled: attack and defence within " + SorceryConfig.FOCUS_GAIN_MIX_SECONDS.get() + " s" : "")
             + (gain.mix() == FocusGainRules.Mix.DEFENCE_ONLY ? ", a part only: no blow of his own landed before it" : "")
             + ": " + percent(before) + "% -> " + percent(after) + "%.");
+        // His own game is told also when the bar was full already: the good action is seen all the same.
+        FocusSignals.gained(player, gain.amount(), gain.isDoubled());
         return after - before;
     }
 }

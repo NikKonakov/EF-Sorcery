@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.registry;
 import com.mojang.serialization.Codec;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.EnergyKey;
+import com.sorcery.epicfightsorcery.ce.FocusSigns;
 import com.sorcery.epicfightsorcery.ce.HitReport;
 import com.sorcery.epicfightsorcery.ce.StanceWindup;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
@@ -202,6 +203,14 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> CHARGED_FOR_TEST =
         REGISTRY.register("charged_for_test", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
+
+    /**
+     * {@code epicfight_sorcery:focus_signs}: on the client, what the player's own game was told about his
+     * Focus beyond its number: the key, the mix, a doubled gain ({@code ce/FocusSigns}). Unsaved and not
+     * copied on death; the server tells a new player entity again.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<FocusSigns>> FOCUS_SIGNS =
+        REGISTRY.register("focus_signs", () -> AttachmentType.builder(() -> new FocusSigns()).build());
 
     /**
      * {@code epicfight_sorcery:special_outcome}: on both sides, what a player's special has come to so far:

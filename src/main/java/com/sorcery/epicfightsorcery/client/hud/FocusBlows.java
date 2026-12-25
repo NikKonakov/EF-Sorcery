@@ -105,6 +105,15 @@ public record FocusBlows(int parts, float firesFrom, int ready, Share next, Shar
         return marks;
     }
 
+    /**
+     * The same with no blow marked: for a player whose energy key is off. His next blow takes nothing, so no
+     * share of the Focus is golden and the number of the damage is a dash. How many blows the Focus would pay
+     * for stays, because that is what lights the display up.
+     */
+    public FocusBlows plain() {
+        return new FocusBlows(this.parts, this.firesFrom, this.ready, this.next, null, this.damage);
+    }
+
     /** The damage as the display writes it: "6", "4.5", and from 10 on whole numbers only; "-" while no blow is ready. */
     public String damageText() {
         if (this.strongest == null) {

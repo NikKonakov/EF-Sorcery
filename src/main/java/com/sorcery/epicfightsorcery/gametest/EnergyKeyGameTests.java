@@ -18,6 +18,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -29,6 +30,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * <p>
  * What a press is, is checked by {@code EnergyKeyTest}; the key and real punches are in
  * {@code RealEventGameTests}, Mahito's leaps in {@code ChaseGameTests}.
+ * <p>
+ * The first Focus of a new Sorcerer, the gift, has its test here too.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -93,6 +96,45 @@ public final class EnergyKeyGameTests {
         player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
         data.reset();
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
+     * The first Focus of a new Sorcerer is a gift (the new rules of the Focus, section 8): full, and it does not
+     * drain until a blow takes from it. After that a Focus drains as it always did.
+     */
+    @GameTest(template = "empty")
+    public static void theFirstFocusIsAGiftUntilABlowTakesIt(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery_test_first_focus");
+        SorceryData data = SorceryPlayers.get(player);
+        data.reset();
+        long now = helper.getLevel().getGameTime();
+        int tenMinutes = 10 * 60 * 20;
+
+        // As the awakening, the book and the command do it.
+        helper.assertTrue(data.awaken(), "a Human who awakens did not become a Sorcerer by it");
+        FocusCharge.firstFocus(player);
+        helper.assertTrue(data.getFocus() == 1.0F && data.hasFocusGift(), "a new Sorcerer has a Focus of " + data.getFocus());
+        FocusCharge.leakAfterHold(player, tenMinutes, now + tenMinutes);
+        helper.assertTrue(data.getFocus() == 1.0F, "ten minutes later the first Focus is " + data.getFocus());
+        helper.assertTrue(!data.awaken(), "a Sorcerer became one a second time, which would give the first Focus again");
+
+        // The first blow with energy. A new Sorcerer is at Lag, where a punch takes the whole Focus.
+        Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
+        FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+        helper.assertTrue(data.getFocus() == 0.0F && DivergentFist.waiting(player) == 1,
+            "the blow with the first Focus left " + data.getFocus() + " and sent " + DivergentFist.waiting(player) + " impacts");
+        helper.assertTrue(!data.hasFocusGift(), "the first Focus is still a gift after a blow took it");
+
+        // From now on a full Focus drains as usual.
+        data.setFocus(1.0F);
+        FocusCharge.heldFromNow(player);
+        FocusCharge.leakAfterHold(player, tenMinutes, now + tenMinutes);
+        helper.assertTrue(data.getFocus() < 1.0F, "a Focus that is no gift did not drain in ten minutes");
+
+        DivergentFist.forgetAfterDeath(player);
+        zombie.discard();
+        data.reset();
         helper.succeed();
     }
 }

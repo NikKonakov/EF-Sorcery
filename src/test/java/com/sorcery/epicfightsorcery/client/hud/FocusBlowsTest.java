@@ -138,4 +138,15 @@ class FocusBlowsTest {
         assertEquals("9.9", new FocusBlows(1, 1.0F, 1, null, new FocusBlows.Share(0.0F, 1.0F), 9.94F).damageText());
         assertEquals("10", new FocusBlows(1, 1.0F, 1, null, new FocusBlows.Share(0.0F, 1.0F), 9.96F).damageText());
     }
+
+    @Test
+    void withoutTheEnergyKeyNoBlowIsMarkedButTheDisplayStillKnowsWhatTheFocusHolds() {
+        FocusBlows full = fists(StyleStep.MASTERY, 1.0F);
+        FocusBlows plain = full.plain();
+        assertNull(plain.strongest(), "the next blow is plain: no share of the Focus is golden");
+        assertEquals("-", plain.damageText());
+        assertEquals(full.ready(), plain.ready(), "how many blows the Focus pays for lights the display up, key or not");
+        assertEquals(full.next(), plain.next());
+        assertEquals(full.parts(), plain.parts());
+    }
 }

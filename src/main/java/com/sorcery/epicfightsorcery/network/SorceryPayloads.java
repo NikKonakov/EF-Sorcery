@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.network;
 
 import com.sorcery.epicfightsorcery.book.SorceryBook;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.ce.FocusSignals;
 import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.feat.FeatNetwork;
@@ -38,7 +39,7 @@ public final class SorceryPayloads {
      * when a packet is added or its layout changes, and when an enum that a packet sends gains,
      * loses or reorders a value (enums travel as their place in the list).
      */
-    private static final String PROTOCOL_VERSION = "16";
+    private static final String PROTOCOL_VERSION = "17";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -56,7 +57,8 @@ public final class SorceryPayloads {
         FightLog.registerPayloads(registrar);    // one line of the fight log, in debug mode
 
         // From a client to the server (playToServer).
-        FocusCharge.registerPayloads(registrar); // the Charge key went down or came up
+        FocusCharge.registerPayloads(registrar); // the energy key went down or came up
+        FocusSignals.registerPayloads(registrar); // to the player's own game: the key is on, the mix runs, a gain came
         CeGuardSkill.registerPayloads(registrar); // was the guard button pressed for this block
         SorceryBook.registerPayloads(registrar); // the book was opened, a path or a style was confirmed
     }

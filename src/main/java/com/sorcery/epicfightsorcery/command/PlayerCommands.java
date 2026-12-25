@@ -95,9 +95,13 @@ final class PlayerCommands {
         SorceryData data = SorceryPlayers.get(target);
         if (path == SorceryPath.SORCERER) {
             // The same call the real awakening uses, so a test Sorcerer also has Reinforcement.
-            data.awaken();
+            boolean becameOne = data.awaken();
             // And, like every new Sorcerer, with the reserve of cursed energy (step 2.4).
             CursedEnergy.fillToReserve(target);
+            if (becameOne) {
+                // And with the first Focus: full, and it does not drain until it is used.
+                FocusCharge.firstFocus(target);
+            }
         } else {
             data.setPath(path);
         }

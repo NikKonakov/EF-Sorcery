@@ -276,6 +276,56 @@ class SorceryDataTest {
     }
 
     @Test
+    void onlyTheFirstAwakeningSaysThatHeBecameASorcerer() {
+        SorceryData data = new SorceryData();
+        assertTrue(data.awaken(), "a Human who awakens becomes a Sorcerer by it");
+        assertFalse(data.awaken(), "a Sorcerer who is awakened again was one already: no second first Focus");
+    }
+
+    @Test
+    void theFirstFocusIsFullAndAGiftUntilAnyOfItIsGone() {
+        SorceryData data = new SorceryData();
+        data.awaken();
+        assertFalse(data.hasFocusGift(), "awakening alone gives no Focus: who calls it gives the gift");
+
+        data.giveFirstFocus();
+        assertEquals(1.0F, data.getFocus());
+        assertTrue(data.hasFocusGift());
+
+        // A relog: the gift is saved, or the bar would drain after it.
+        SorceryData loaded = saveAndLoad(data);
+        assertTrue(loaded.hasFocusGift());
+        assertEquals(1.0F, loaded.getFocus());
+
+        // Setting it to what it is takes nothing away.
+        loaded.setFocus(1.0F);
+        assertTrue(loaded.hasFocusGift());
+        // A blow took a part of it: from now on it is a Focus like every other, also when it is full again.
+        loaded.setFocus(0.5F);
+        assertFalse(loaded.hasFocusGift());
+        loaded.setFocus(1.0F);
+        assertFalse(loaded.hasFocusGift());
+    }
+
+    @Test
+    void deathEndsTheGiftAndKeepsWhatHeKnowsOfTheKey() {
+        SorceryData data = new SorceryData();
+        data.awaken();
+        data.giveFirstFocus();
+        data.setKnowsEnergyKey(true);
+
+        SorceryData afterDeath = saveAndLoad(data);
+        afterDeath.clearOnDeath();
+
+        assertEquals(0.0F, afterDeath.getFocus());
+        assertFalse(afterDeath.hasFocusGift(), "the Focus is empty after a death, and nothing is left to keep from draining");
+        assertTrue(afterDeath.knowsEnergyKey(), "he does not forget the key by dying");
+
+        afterDeath.reset();
+        assertFalse(afterDeath.knowsEnergyKey(), "a reset is a brand new player");
+    }
+
+    @Test
     void awakeningGivesThePathAndReinforcementButNoStage() {
         SorceryData data = new SorceryData();
 

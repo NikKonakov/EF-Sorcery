@@ -2,11 +2,13 @@ package com.sorcery.epicfightsorcery.client.hud;
 
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.ce.FocusSigns;
 import com.sorcery.epicfightsorcery.client.ui.ArrangeScreen;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import java.lang.ref.WeakReference;
 import net.minecraft.Util;
@@ -23,8 +25,10 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * @param capacity how much fits; 0 for the moment in which a world is joined and its config is not there yet
  * @param reserve  the level cursed energy creeps back to out of combat
  * @param focus    the Focus, 0 to 1
- * @param blows    what the next blow and the strongest blow take from the Focus
- * @param motion   whether the Focus is being charged or was just spent
+ * @param blows    what the next blow and the strongest blow take from the Focus; no blow is marked while the
+ *                 energy key is off, because the next blow is plain then
+ * @param motion   whether the Focus is growing or was just spent; it counts as growing a little longer
+ *                 after a doubled gain
  * @param millis   the time, for everything that moves
  * @param calm     the player turned lightning flashes off: no white flash of a blow and no glint on a full Focus
  * @param chargePrice the cursed energy that charged an empty Focus to full, until charging fell away on Dec 25;
@@ -55,13 +59,22 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
             // The dead player's full Focus and the new one's empty one are not a blow.
             MOTION.forget();
         }
+        // What only the server knows: is the energy key on, was the last gain a doubled one.
+        FocusSigns signs = player.getData(SorceryAttachments.FOCUS_SIGNS);
+        FocusBlows blows = configReady ? blows(player, view) : FocusBlows.NONE;
+        EnergyMotion.Now motion = MOTION.update(view.focus(), millis);
+        if (signs.isDoubledNews(millis)) {
+            // A doubled piece flashes longer than a plain one: the display stays bright as while the Focus grows.
+            motion = new EnergyMotion.Now(true, motion.flash(), motion.spentUpTo(), motion.fading());
+        }
         return new EnergyStatus(
             view.cursedEnergy(),
             configReady ? SorceryConfig.CE_CAPACITY.get().floatValue() : 0.0F,
             configReady ? SorceryConfig.CE_RESERVE.get().floatValue() : 0.0F,
             view.focus(),
-            configReady ? blows(player, view) : FocusBlows.NONE,
-            MOTION.update(view.focus(), millis),
+            // Without the key the next blow is plain: no share of the Focus is marked as the next blow's.
+            signs.isKeyOn() ? blows : blows.plain(),
+            motion,
             millis,
             minecraft.options.hideLightningFlash().get(),
             // Charging and its price are gone (Dec 25): no price, so the round looks draw the pool as one part.

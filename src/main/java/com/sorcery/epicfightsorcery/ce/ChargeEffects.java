@@ -107,6 +107,18 @@ public final class ChargeEffects {
         send(level, ParticleTypes.WITCH, x, y, z, 2 + Math.round(6 * share), 0.3, 0.3, 0.3, 0.0);
     }
 
+    /**
+     * The next blow of this player really carries energy: the key is on and the Focus is enough. Violet
+     * sparks at the fists, a few and quiet, because with a held key they are there for a long time.
+     */
+    public static void energyInFists(ServerPlayer player) {
+        if (hidden(player)) {
+            return;
+        }
+        Vec3 fists = fists(player);
+        send(player.serverLevel(), ParticleTypes.WITCH, fists.x, fists.y, fists.z, 1, 0.12, 0.08, 0.12, 0.0);
+    }
+
     /** An invisible player must not be given away by an aura, and a spectator shows nothing. */
     public static boolean hidden(ServerPlayer player) {
         return player.isInvisible() || player.isSpectator();

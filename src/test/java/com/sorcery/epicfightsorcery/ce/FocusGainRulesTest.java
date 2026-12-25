@@ -135,4 +135,20 @@ class FocusGainRulesTest {
         assertEquals(0.0F, FocusGainRules.gain(Action.DODGE, false, memory, 2000L, odd).amount(), CLOSE);
         assertEquals(0.4F, FocusGainRules.after(0.4F, new Gain(Float.NaN, Mix.PLAIN)), CLOSE);
     }
+
+    @Test
+    void theMixRunsUntilTheOlderOfBlowAndDefenceIsSixSecondsAgo() {
+        Memory memory = new Memory();
+        assertEquals(0, memory.mixTicksLeft(1000L, DEFAULTS), "nothing happened yet");
+        fist(Action.BLOW, memory, 1000L);
+        assertEquals(0, memory.mixTicksLeft(1010L, DEFAULTS), "a blow alone is no mix");
+        fist(Action.PARRY, memory, 1040L);
+        // The blow is the older one: it was 40 ticks ago, so 80 of the 120 are left.
+        assertEquals(80, memory.mixTicksLeft(1040L, DEFAULTS));
+        assertEquals(0, memory.mixTicksLeft(1120L, DEFAULTS));
+        assertEquals(0, memory.mixTicksLeft(1121L, DEFAULTS), "the blow is too long ago");
+        // A new blow, and the parry is the older one now.
+        fist(Action.BLOW, memory, 1100L);
+        assertEquals(60, memory.mixTicksLeft(1100L, DEFAULTS));
+    }
 }
