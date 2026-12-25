@@ -135,6 +135,14 @@ public final class SpecialMoves {
             : SorcererFist.styleOf(patch.getHoldingItemCapability(InteractionHand.MAIN_HAND));
     }
 
+    /**
+     * Whether that hand is really empty. A block, a torch or shears in it swing as fists too (roadmap row 3.1), but
+     * they are there to work with: the left button goes on digging with them ({@code client/dig/BattleDig}).
+     */
+    public static boolean hasBareFists(PlayerPatch<?> patch) {
+        return patch.getOriginal().getMainHandItem().isEmpty() && styleInHand(patch).isPresent();
+    }
+
     /** The special the key would give now without a movement key, whether or not the player is free to start it. */
     public static Optional<SpecialMove> moveNow(PlayerPatch<?> patch) {
         return moveNow(patch, ChaseRules.Held.NONE);

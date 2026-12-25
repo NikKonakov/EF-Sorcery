@@ -81,14 +81,14 @@ public final class BattleDigGameTests {
         for (FightingStyle style : FightingStyle.values()) {
             ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_fists", style);
             ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
-            helper.assertTrue(SpecialMoves.styleInHand(patch).isPresent(), style + ": empty hands are no fists");
-            for (Item item : List.of(Items.IRON_SWORD, Items.IRON_PICKAXE, Items.DIRT)) {
+            helper.assertTrue(SpecialMoves.hasBareFists(patch), style + ": empty hands are no fists");
+            for (Item item : List.of(Items.IRON_SWORD, Items.IRON_PICKAXE, Items.SHEARS, Items.DIRT)) {
                 player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
-                helper.assertTrue(SpecialMoves.styleInHand(patch).isEmpty(), style + ": a hand with " + item + " counts as fists");
+                helper.assertTrue(!SpecialMoves.hasBareFists(patch), style + ": a hand with " + item + " counts as fists");
             }
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             SorceryPlayers.get(player).reset();
-            helper.assertTrue(SpecialMoves.styleInHand(patch).isEmpty(), "a Human's empty hands count as a Sorcerer's fists");
+            helper.assertTrue(!SpecialMoves.hasBareFists(patch), "a Human's empty hands count as a Sorcerer's fists");
         }
         helper.succeed();
     }

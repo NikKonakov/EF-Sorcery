@@ -101,7 +101,7 @@ public final class BattleDig {
         HitResult hit = Minecraft.getInstance().hitResult;
         return BattleDigRules.fistsStrike(
             patch.isEpicFightMode(),
-            SpecialMoves.styleInHand(patch).isPresent(),
+            SpecialMoves.hasBareFists(patch),
             hit != null && hit.getType() == HitResult.Type.BLOCK,
             on);
     }

@@ -52,7 +52,7 @@ public final class BattleDigRules {
      * <p>
      * Epic Fight digs with every empty hand whose crosshair is on a block. A held button then never
      * became a special: not in a run at an enemy with ground behind him, not in the air while looking
-     * down. Everybody else digs as before: a Human, a tool or a weapon in the hand, and everybody
+     * down. Everybody else digs as before: a Human, a hand with anything in it, and everybody
      * outside battle mode. The test switch is there to dig, so it wins.
      *
      * @param sorcererFists         the empty hands belong to one of the mod's fighting styles

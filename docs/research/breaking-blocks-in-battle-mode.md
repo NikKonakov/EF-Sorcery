@@ -17,7 +17,7 @@ Related: [AGENTS.md](../../AGENTS.md), [docs/ci.md](../ci.md).
 
 It is a test switch: it exists only in the development run, starts off, and is off again after the game is restarted.
 
-**Without the switch, a Sorcerer's bare hands never dig in battle mode** (the author, Dec 25): a tap on a block is a punch, a held button the special. To dig, leave battle mode (R) or take a tool.
+**Without the switch, a Sorcerer's bare hands never dig in battle mode** (the author, Dec 25): a tap on a block is a punch, a held button the special. To dig, leave battle mode (R) or take anything in the main hand, a tool or a torch.
 
 - [ ] In battle mode (R), sword in hand, look at dirt and hold the left button: nothing breaks
 - [ ] Type `/sorcery debug blocks` and hold the button again: the dirt breaks
