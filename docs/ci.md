@@ -224,7 +224,7 @@ What comes and goes with the path in Epic Fight's skill slots has `gametest/Skil
 
 - `aHumanKeepsNothingTheModGave`: a player with empty slots has CE Guard and the dash as a Sorcerer and neither of them as a Human again.
 - `everySkillFromBeforeComesBackWithTheHumanPath`: guard, dodge and passive skill are back in their places, also after he swapped and moved them as a Sorcerer, and also the second time; a Sorcerer who has Roll keeps Roll.
-- `whatThePlayerLearnedHimselfStaysHis`: a dash he knew before stays learned, or equipped if it was; a skill he put into an empty slot as a Sorcerer stays.
+- `whatThePlayerLearnedHimselfStaysHis`: a dash he knew before stays learned, or equipped if it was; a skill he put into an empty slot as a Sorcerer stays (`SkillSlotRulesTest`: as long as Epic Fight's `maxPassiveSkills` allows).
 - `whatADeathTookStaysLost`: with the rule that takes skills away, the Sorcerer gets the mod's skills again and the Human nothing.
 - `theSkillsFromBeforeSurviveASave`, `anOldSaveGivesTheGuardSkillBackAndFreesTheDodgeSlot`: a save and a load in between, and a save from before all slots were written down.
 - `aForbiddenSkillWaitsForTheHuman`: each of the three passive skills the config forbids leaves the slot of a Sorcerer, cannot be put in again, and is back as a Human; other passive skills stay.
