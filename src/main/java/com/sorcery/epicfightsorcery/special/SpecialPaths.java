@@ -151,7 +151,7 @@ public final class SpecialPaths {
             float untilTheHit = SorceryConfig.specialAttackBlocks(phases) * (hitTime - takesOff) / (clock.drawn().closes() - takesOff);
             float shorter = speed * (clock.secondsUntil(takesOff) - clock.secondsBetween(0.0F, later)) + untilTheHit + standOff;
             LivingEntity mover = patch.getOriginal();
-            return Double.isInfinite(distanceToFirst(mover, mover.position(), patch.getYRot(), shorter, other -> true)) ? 0.0F : later;
+            return distanceToFirst(mover, mover.position(), patch.getYRot(), shorter, other -> true) > shorter ? 0.0F : later;
         }
     }
 

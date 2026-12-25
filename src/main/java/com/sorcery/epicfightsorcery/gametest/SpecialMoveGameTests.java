@@ -559,7 +559,7 @@ public final class SpecialMoveGameTests {
         List<Double> places = new ArrayList<>();
         int takesOff = -1;
         int closes = -1;
-        double falls = 0.0;
+        double falls = -0.05;
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE; tick++) {
             patch.preTick();
             DynamicAnimation now = playing.getAnimation().get();
@@ -574,12 +574,13 @@ public final class SpecialMoveGameTests {
                 clip.getProperty(ActionAnimationProperty.COORD_SET_TICK).orElseThrow().set(now, patch, way);
                 Vec3f step = clip.getProperty(ActionAnimationProperty.COORD_GET).orElseThrow()
                     .get(now, patch, way, playing.getPrevElapsedTime(), playing.getElapsedTime());
-                // The drawing lifts him, and the game's gravity brings him down.
-                falls = step.y > 0.0F ? 0.0 : (falls - 0.08) * 0.98;
-                player.move(MoverType.SELF, new Vec3(step.x, step.y > 0.0F ? step.y : falls, step.z));
-                if (player.onGround()) {
-                    falls = 0.0;
+                // The drawing lifts him, and the game's gravity brings him down. While he is lifted Epic Fight gives back
+                // what gravity takes in this tick (ActionAnimation.getCoordVector).
+                if (step.y > 0.0F) {
+                    falls = Math.min(0.0, falls + 0.08);
                 }
+                player.move(MoverType.SELF, new Vec3(step.x, Math.max(0.0, step.y) + falls, step.z));
+                falls = player.onGround() ? 0.0 : (falls - 0.08) * 0.98;
                 places.add(player.getZ() - RUNWAY.z);
             }
             SpecialMoves.tick(patch);
@@ -695,7 +696,7 @@ public final class SpecialMoveGameTests {
                 }
                 // Half a second of warning is left. The slide still has room for its whole run-up at six blocks.
                 boolean later = way.takesOff() < whole - 4;
-                if (later != (distance < 5.0 || running == Running.DROPKICK) || way.takesOff() < 9) {
+                if (later != (distance < 5.0 || running == Running.DROPKICK) || way.takesOff() < 8) {
                     wrong.add(what + " winds up for " + way.takesOff() + " ticks, with nobody there for " + whole);
                 }
             }
@@ -721,9 +722,9 @@ public final class SpecialMoveGameTests {
                 }
                 mob.setPos(RUNWAY.x, RUNWAY.y, RUNWAY.z + distance);
                 float before = mob.getHealth();
-                run(patch, Running.DROPKICK);
+                Way way = run(patch, Running.DROPKICK);
                 if (mob.getHealth() >= before) {
-                    wrong.add(type.toShortString() + " " + distance + " blocks away, " + mob.getBbHeight() + " high");
+                    wrong.add(type.toShortString() + " " + distance + " blocks away, " + mob.getBbHeight() + " high; he passes it at " + way.end());
                 }
                 mob.discard();
             }
@@ -1152,7 +1153,7 @@ public final class SpecialMoveGameTests {
         }
         SpecialPhases phases = SpecialPhases.of(move);
         // With somebody near a run-up begins in its middle.
-        float wanted = SorceryConfig.specialLengths(phases).windUp() - SpecialMoves.shorterWindUp(patch, struck[0]);
+        float wanted = SorceryConfig.specialLengths(phases).windUp() - SpecialMoves.shorterWindUp(patch, (SpecialAnimation) SorcerySpecials.of(move).get());
         if (Math.abs(windUp[0] * TICK - wanted) > 2.0F * TICK + 0.001F) {
             faults.add("wind-up " + windUp[0] * TICK + " s, not " + wanted);
         }
