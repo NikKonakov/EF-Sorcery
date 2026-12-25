@@ -212,6 +212,27 @@ class LivingEdgeTest {
         }
     }
 
+    /** The corner stones belong to the lower beam: the light of the trunk must not end in the middle of one. */
+    @Test
+    void theFootOfTheFrameIsLitFromCornerToCorner() throws IOException {
+        double[] strengths = new double[WIDTH];
+        trials(TrialsLight.of(1.0, 0.0, 0.0, false)).shine((x0, y0, x1, y1, strength) -> {
+            for (int x = x0; x < x1 && y1 == HEIGHT - WindowArea.AIR; x++) {
+                strengths[x] = strength;
+            }
+        }, 900);
+        for (int x = WindowArea.AIR; x < WIDTH - WindowArea.AIR; x++) {
+            assertTrue(strengths[x] > 0.4, "dark at " + x + ": " + strengths[x]);
+        }
+    }
+
+    @Test
+    void theFirstGoldOfABranchComesUpSoftly() throws IOException {
+        double[] dark = paint("feats", trials(TrialsLight.of(1.0, 0.0, 0.0, false)), 900);
+        double[] first = paint("feats", trials(TrialsLight.of(1.0, 0.01, 0.0, false)), 900);
+        assertEquals(total(dark, 0, 0, WIDTH, HEIGHT), total(first, 0, 0, WIDTH, HEIGHT), 20.0);
+    }
+
     /** Only a finished branch burns, on its own side, and the arch burns when everything is done. */
     @Test
     void theFrameBurnsWhereABranchIsFinished() throws IOException {

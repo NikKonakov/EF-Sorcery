@@ -9,7 +9,7 @@ import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 /**
  * The Trials page: gold embers rise beside the frame, and the frame shows how far the player is
  * ({@link TrialsLight}). Gold light climbs a side with every deed of its branch. A finished branch
- * sets its side on fire, and when all is done the whole frame burns. The page inside stays dark.
+ * sets its side on fire, and when all is done the arch burns too, and the lower beam glows as strongly. The page inside stays dark.
  */
 public final class EmberEdge implements LivingEdge {
 
@@ -23,7 +23,7 @@ public final class EmberEdge implements LivingEdge {
     private static final double RESTING = 0.07;
     private static final double RESTING_FOOT = 0.16;
 
-    /** The length of a side of the frame, and how far the light of a finished one runs on along the two beams. */
+    /** The length of a side of the frame, and how far the light of a finished one runs on along the upper beam. */
     private static final int SIDE = WindowArea.BOTTOM - WindowArea.TOP;
     private static final int HALF_BEAM = (WindowArea.RIGHT - WindowArea.LEFT) / 2;
     private static final int RUNS_ON = 110;
@@ -117,7 +117,7 @@ public final class EmberEdge implements LivingEdge {
             double fromRight = fromLeftCorner(mirrored(along));
             double wave = 0.9 + 0.1 * Math.sin(along / 7.0 + time * 6.0);
             double lit = Math.max(climbed(fromLeft, now.left(), now.leftDone()), climbed(fromRight, now.right(), now.rightDone()));
-            double foot = fromLeft < 0.0 || fromRight < 0.0 ? 1.0 : 0.0;
+            double foot = fromLeft <= 0.0 || fromRight <= 0.0 ? 1.0 : 0.0; // the corners belong to the foot;
             double resting = RESTING * breath + foot * (RESTING_FOOT * breath + LIT * now.foot());
             return Math.max(Math.max(lit, resting), BURNING * now.all()) * wave;
         });
@@ -150,7 +150,9 @@ public final class EmberEdge implements LivingEdge {
             return 0.0;
         }
         double reach = share * SIDE + done * RUNS_ON;
-        return (LIT + (BURNING - LIT) * done) * Math.clamp((reach - from) / SOFT + 0.5, 0.0, 1.0);
+        // The first gleam comes up softly too, not only the edge of the light.
+        double strength = (LIT + (BURNING - LIT) * done) * Math.min(1.0, share * 8.0);
+        return strength * Math.clamp((reach - from) / SOFT + 0.5, 0.0, 1.0);
     }
 
     /** The glow on the page's outermost pixels, where the frame burns. */

@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.book;
 
+import java.util.Arrays;
 import java.util.List;
 
 import com.sorcery.epicfightsorcery.book.StepNode;
@@ -51,6 +52,8 @@ final class GoalTreeView {
     private final int left;
     private final int right;
     private final int[] leaves;
+    /** For each goal what stands beside it, or null. */
+    private final Text[] texts;
 
     /**
      * @param accent  the colour of the page: the wood, the leaves and the frame of a hint
@@ -67,6 +70,8 @@ final class GoalTreeView {
         this.right = right;
         this.tree = GrowingTree.place(nodes.stream().mapToInt(node -> node.step().parent()).toArray(),
                 (left + right) / 2, ground);
+        this.texts = new Text[nodes.size()];
+        Arrays.setAll(this.texts, this::textOf);
         this.leaves = new int[] {accent.light(), accent.shine(), accent.base(), BookColors.CURSED_ENERGY & 0xFFFFFF};
     }
 
@@ -123,8 +128,8 @@ final class GoalTreeView {
         });
         for (int i = 0; i < this.nodes.size(); i++) {
             this.drawMark(graphics, i);
-            if (!this.nodes.get(i).step().nameHidden()) {
-                this.drawText(graphics, i);
+            if (this.texts[i] != null) {
+                this.drawText(graphics, this.texts[i], this.nodes.get(i).step());
             }
             if (this.nodes.get(i).branchKey() != null) {
                 this.drawBranchName(graphics, i);
@@ -151,7 +156,7 @@ final class GoalTreeView {
         }
     }
 
-    /** Wood with a dark bark, so that it also stands out from a golden page, and light that climbs in it. */
+    /** Wood with a dark bark, and light that climbs in it. */
     private void drawWood(GuiGraphics graphics, Diagram.Link way, int half, long now) {
         for (int i = 0; i < way.length(); i++) {
             dot(graphics, way.x()[i], way.y()[i], half + 1, this.accent.deep(), 0xFF);
@@ -197,9 +202,7 @@ final class GoalTreeView {
             double away = i > last ? 15.0 + number % 12 : 3.0 + number % 9;
             int x = way.x()[at] + (int) Math.round(Math.cos(angle) * away + Math.sin(turn) * 1.2);
             int y = way.y()[at] + (int) Math.round(Math.sin(angle) * away * 0.85);
-            if (!this.isOnTheName(way.to(), x, y)) {
-                this.drawLeaf(graphics, x, y, number, 0.72 + 0.28 * Math.sin(turn * 1.7));
-            }
+            this.drawLeaf(graphics, x, y, number, 0.72 + 0.28 * Math.sin(turn * 1.7));
         }
         // One leaf at a time comes loose and sinks.
         double fall = Math.floorMod(now + way.to() * 1733L, (long) LEAF_FALLS_FOR) / (double) LEAF_FALLS_FOR;
@@ -207,17 +210,12 @@ final class GoalTreeView {
         this.drawLeaf(graphics, x, way.y()[last] + (int) (fall * 46.0), way.to(), Math.sin(fall * Math.PI));
     }
 
-    /** True where the name of a goal that is done stands. Leaves between its letters would make it hard to read. */
-    private boolean isOnTheName(int number, int x, int y) {
-        return (x - this.x(number)) * this.tree.side()[number] > PANE + 2 && Math.abs(y - this.nameY(number) - 3) <= LINE_HEIGHT / 2 + 2;
-    }
-
-    /** The top of a name that stands alone beside its goal. */
-    private int nameY(int number) {
-        return this.y(number) - LINE_HEIGHT / 2 + (number == this.tree.fork() ? UNDER_THE_BRANCHES : 0);
-    }
-
     private void drawLeaf(GuiGraphics graphics, int x, int y, int number, double strength) {
+        for (Text text : this.texts) {
+            if (text != null && text.covers(x, y)) {
+                return; // a leaf between its letters would make it hard to read
+            }
+        }
         int color = this.leaves[number % this.leaves.length];
         int alpha = (int) (strength * 235.0);
         graphics.fill(x, y, x + 2, y + 1, alpha << 24 | color);
@@ -244,38 +242,84 @@ final class GoalTreeView {
         }
     }
 
-    /** The name beside its pane. Under the name of a next goal: what to do, and how much of it is done. */
-    private void drawText(GuiGraphics graphics, int number) {
-        StepNode step = this.nodes.get(number).step();
-        boolean toTheRight = this.tree.side()[number] > 0;
-        int near = this.x(number) + (toTheRight ? PANE + TEXT_GAP + 1 : -PANE - TEXT_GAP);
-        Component name = Component.translatable(step.nameKey());
-        if (step.state() != State.NEXT) {
-            int color = step.state() == State.EARNED ? BookColors.TEXT : BookColors.TEXT_DIM;
-            graphics.drawString(this.font, name, toTheRight ? near : near - this.font.width(name), this.nameY(number), color, false);
-            return;
+    /**
+     * What stands beside a goal: its name, and under the name of a next goal what to do and how much
+     * of it is done.
+     *
+     * @param near the end of the lines at the goal's pane; they run away from it
+     * @param top  the upper edge of the first line
+     */
+    private record Text(int near, int top, int width, boolean toTheRight, Component name, List<FormattedCharSequence> task,
+                        boolean counted) {
+
+        private int lines() {
+            return 1 + this.task.size() + (this.counted ? 1 : 0);
         }
 
-        List<FormattedCharSequence> task = step.goalKey() == null ? List.of()
-                : this.font.split(Component.translatable(step.goalKey()), toTheRight ? this.right - near : near - this.left);
-        task = task.subList(0, Math.min(MAX_TASK_LINES, task.size()));
-        int lines = 1 + task.size() + (isCounted(step) ? 1 : 0);
-        int y = this.y(number) + (number == this.tree.fork() ? UNDER_THE_BRANCHES - LINE_HEIGHT / 2 : 1 - lines * LINE_HEIGHT / 2);
-        graphics.drawString(this.font, name, toTheRight ? near : near - this.font.width(name), y, BookColors.GOLD, false);
-        for (FormattedCharSequence line : task) {
-            y += LINE_HEIGHT;
-            graphics.drawString(this.font, line, toTheRight ? near : near - this.font.width(line), y, BookColors.TEXT, false);
+        /** The left end of a line that is this wide. */
+        private int left(int lineWidth) {
+            return this.toTheRight ? this.near : this.near - lineWidth;
         }
-        if (isCounted(step)) {
-            this.drawCount(graphics, step, toTheRight, near, y + LINE_HEIGHT);
+
+        /** True for the text itself and one pixel around it. */
+        private boolean covers(int x, int y) {
+            int left = this.left(this.width);
+            return x >= left - 2 && x <= left + this.width && y >= this.top - 1 && y <= this.top + this.lines() * LINE_HEIGHT;
         }
     }
 
+    /** The text of a goal, or null while its name is hidden. */
+    private Text textOf(int number) {
+        StepNode step = this.nodes.get(number).step();
+        if (step.nameHidden()) {
+            return null;
+        }
+        boolean toTheRight = this.tree.side()[number] > 0;
+        int near = this.x(number) + (toTheRight ? PANE + TEXT_GAP + 1 : -PANE - TEXT_GAP);
+        Component name = Component.translatable(step.nameKey());
+        boolean next = step.state() == State.NEXT;
+        List<FormattedCharSequence> task = !next || step.goalKey() == null ? List.of()
+                : this.font.split(Component.translatable(step.goalKey()), toTheRight ? this.right - near : near - this.left);
+        task = task.subList(0, Math.min(MAX_TASK_LINES, task.size()));
+        boolean counted = next && isCounted(step);
+        int width = Math.max(this.font.width(name), counted ? this.countWidth(step) : 0);
+        for (FormattedCharSequence line : task) {
+            width = Math.max(width, this.font.width(line));
+        }
+        int lines = 1 + task.size() + (counted ? 1 : 0);
+        int top = this.y(number) + (number == this.tree.fork() ? UNDER_THE_BRANCHES - LINE_HEIGHT / 2
+                : lines == 1 ? -LINE_HEIGHT / 2 : 1 - lines * LINE_HEIGHT / 2);
+        return new Text(near, top, width, toTheRight, name, task, counted);
+    }
+
+    private void drawText(GuiGraphics graphics, Text text, StepNode step) {
+        int color = switch (step.state()) {
+            case EARNED -> BookColors.TEXT;
+            case NEXT -> BookColors.GOLD;
+            case LOCKED -> BookColors.TEXT_DIM;
+        };
+        int y = text.top();
+        graphics.drawString(this.font, text.name(), text.left(this.font.width(text.name())), y, color, false);
+        for (FormattedCharSequence line : text.task()) {
+            y += LINE_HEIGHT;
+            graphics.drawString(this.font, line, text.left(this.font.width(line)), y, BookColors.TEXT, false);
+        }
+        if (text.counted()) {
+            this.drawCount(graphics, step, text.left(this.countWidth(step)), y + LINE_HEIGHT);
+        }
+    }
+
+    private static int pipsWidth(StepNode step) {
+        return step.goal() <= MAX_PIPS ? step.goal() * PIP + 3 : 0;
+    }
+
+    private int countWidth(StepNode step) {
+        return pipsWidth(step) + this.font.width(StepHint.countOf(step));
+    }
+
     /** "3 of 5" with a small square for each, filled when it is done. */
-    private void drawCount(GuiGraphics graphics, StepNode step, boolean toTheRight, int near, int y) {
-        Component count = StepHint.countOf(step);
-        int pips = step.goal() <= MAX_PIPS ? step.goal() * PIP + 3 : 0;
-        int x = toTheRight ? near : near - this.font.width(count) - pips;
+    private void drawCount(GuiGraphics graphics, StepNode step, int x, int y) {
+        int pips = pipsWidth(step);
         for (int i = 0; pips > 0 && i < step.goal(); i++) {
             int pipX = x + i * PIP;
             graphics.fill(pipX, y + 2, pipX + 4, y + 6, BookColors.GOLD);
@@ -283,7 +327,7 @@ final class GoalTreeView {
                 graphics.fill(pipX + 1, y + 3, pipX + 3, y + 5, BookColors.BOX);
             }
         }
-        graphics.drawString(this.font, count, x + pips, y, BookColors.GOLD, false);
+        graphics.drawString(this.font, StepHint.countOf(step), x + pips, y, BookColors.GOLD, false);
     }
 
     private void drawBranchName(GuiGraphics graphics, int number) {
