@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Locale;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -480,9 +481,13 @@ public final class ChaseGameTests {
     /** From here he pushes off, backwards to the beginning of the runway, and forward again to its end. */
     private static final Vec3 PUSHES_OFF = SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, 6.0);
 
-    /** What came of a push off the enemy. The places are blocks along the runway, from where he pushed off. */
+    /**
+     * What came of a push off the enemy. The places are blocks along the runway, from where he pushed off.
+     *
+     * @param went the rush up to the enemy, tick by tick: seconds in the clip, his place, the enemy's
+     */
     private record Rushed(boolean far, boolean rushed, boolean missed, double flippedTo, double end, double toHisRight, boolean thrown,
-                          boolean freeBefore, int blows, float focusLeft, double fell) {}
+                          boolean freeBefore, int blows, float focusLeft, double fell, List<String> went) {}
 
     /** What the enemy does while Mahito gathers for the rush. */
     private enum Meanwhile { STAYS, WALKS_AWAY }
@@ -573,6 +578,7 @@ public final class ChaseGameTests {
         boolean thrown = false;
         boolean freeBefore = false;
         int blows = 0;
+        List<String> went = new ArrayList<>();
         SpecialMoves.start(patch, SpecialMove.CHASE_OFF);
         for (int tick = 0; tick < 2 * MORE_TICKS_THAN_ANY_CLIP; tick++) {
             float health = husk.getHealth();
@@ -585,6 +591,9 @@ public final class ChaseGameTests {
             far |= plays(patch, SorcerySpecials.CHASE_OFF_FAR);
             rushed |= plays(patch, SorcerySpecials.CHASE_RUSH);
             missed |= plays(patch, SorcerySpecials.CHASE_RUSH_MISS);
+            if (plays(patch, SorcerySpecials.CHASE_RUSH) && blows == 1) {
+                went.add(String.format(Locale.ROOT, "%.2f: %.1f/%.1f", playing.getElapsedTime(), player.getZ() - PUSHES_OFF.z, husk.getZ() - PUSHES_OFF.z));
+            }
             if (rushed && !missed && blows == 1 && meanwhile == Meanwhile.WALKS_AWAY) {
                 husk.setPos(PUSHES_OFF.add(8.0, 0.0, 0.0));
                 husk.setNoGravity(true);
@@ -599,7 +608,7 @@ public final class ChaseGameTests {
         }
         // He looks along +z, so his right is -x.
         return new Rushed(far, rushed, missed, flippedTo, player.getZ() - PUSHES_OFF.z, PUSHES_OFF.x - husk.getX(), thrown, freeBefore, blows,
-            SorceryPlayers.get(player).getFocus(), PUSHES_OFF.y - lowest);
+            SorceryPlayers.get(player).getFocus(), PUSHES_OFF.y - lowest, went);
     }
 
     /** Where the slow chases are played. They take seconds, so they keep away from the places of the tests that take one tick. */

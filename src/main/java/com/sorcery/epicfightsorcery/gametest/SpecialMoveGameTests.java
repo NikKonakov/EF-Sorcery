@@ -79,6 +79,7 @@ import yesman.epicfight.api.animation.JointTransform;
 import yesman.epicfight.api.animation.Keyframe;
 import yesman.epicfight.api.animation.TransformSheet;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
+import yesman.epicfight.api.animation.property.MoveCoordFunctions;
 import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
@@ -647,7 +648,8 @@ public final class SpecialMoveGameTests {
                 }
             }
             TransformSheet way = new TransformSheet();
-            clip.getProperty(ActionAnimationProperty.COORD_SET_TICK).orElseThrow().set(now, patch, way);
+            // The ending of a miss has no rule for its way: it goes as drawn.
+            clip.getProperty(ActionAnimationProperty.COORD_SET_TICK).orElse(MoveCoordFunctions.RAW_COORD).set(now, patch, way);
             Vec3f step = clip.getProperty(ActionAnimationProperty.COORD_GET).orElseThrow()
                 .get(now, patch, way, playing.getPrevElapsedTime(), playing.getElapsedTime());
             // The drawing lifts him, and the game's gravity brings him down. While he is lifted Epic Fight gives back
