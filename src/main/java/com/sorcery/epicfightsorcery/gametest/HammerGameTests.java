@@ -30,12 +30,16 @@ import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
@@ -67,9 +71,8 @@ public final class HammerGameTests {
      * @param blows  how often the enemy lost health
      * @param thrown how far the last hit has thrown him when the hammer meets him
      * @param gap    blocks between the two then
-     * @param free   ticks between the two blows in which he could act
      */
-    private record Seen(boolean pressed, int begins, int lands, int blows, double thrown, double gap, int free, boolean fell, boolean energy) {}
+    private record Seen(boolean pressed, int begins, int lands, int blows, double thrown, double gap, boolean fell, boolean energy) {}
 
     private static void leave(ServerPlayer player) {
         TestPlayers.letTheEnergyKeyGo(player);
@@ -138,7 +141,6 @@ public final class HammerGameTests {
         boolean fell = false;
         int blows = 0;
         int paused = 0;
-        int free = 0;
         int struck = 0;
         int begins = -1;
         int lands = -1;
@@ -168,7 +170,6 @@ public final class HammerGameTests {
                 fell = Stuns.isKnockedDown(enemy);
             } else {
                 DropkickChaseGameTests.tick(enemy);
-                free += blows == 1 && !TrainingDummy.isStunned(enemy) ? 1 : 0;
             }
         }
         boolean energy = SpecialMoves.beganWithEnergy(player);
@@ -180,12 +181,12 @@ public final class HammerGameTests {
         }
         leave(player);
         runway(helper, Blocks.AIR, LENGTH, null);
-        return new Seen(pressed, begins, lands, blows, thrown, gap, free, fell, energy);
+        return new Seen(pressed, begins, lands, blows, thrown, gap, fell, energy);
     }
 
     /**
      * The last hit throws the enemy three blocks back, and Todo goes after him: at once and at the end of the pause the hammer
-     * still meets him, he cannot do anything before that, and he lies. Before Mastery it is a plain one.
+     * still meets him, and he lies. Before Mastery it is a plain one.
      */
     @GameTest(template = "empty")
     public static void theHammerReachesWhomTheLastHitHasThrown(GameTestHelper helper) {
@@ -194,7 +195,7 @@ public final class HammerGameTests {
             for (int waits : new int[] {0, 7}) {
                 Seen seen = endsTheSeries(helper, waits, step);
                 LOGGER.info("The hammer after the last hit, {}, {} ticks later: {}", step.id(), waits, seen);
-                if (!seen.pressed || seen.blows != 2 || !seen.fell || seen.free > 0 || seen.thrown < 1.5 || seen.gap < 0.6 || seen.gap > 1.9
+                if (!seen.pressed || seen.blows != 2 || !seen.fell || seen.thrown < 1.5 || seen.gap < 0.6 || seen.gap > 1.9
                         || seen.energy != (step == StyleStep.MASTERY)) {
                     wrong.add(step.id() + ", waits " + waits + ": " + seen);
                 }
@@ -202,6 +203,68 @@ public final class HammerGameTests {
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /** Far from the places of the other tests: this one takes as many ticks of the game as in the game. */
+    private static final Vec3 SLOW_FIELD = new Vec3(72.5, 100.0, 24.5);
+
+    /**
+     * How long somebody is held is counted by the game's clock, so here every tick is one of the game. He presses late in the
+     * pause, and the enemy, thrown as far as the last hit throws him, can do nothing until the hammer meets him.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void afterALatePressTheEnemyIsHeldUntilTheHammer(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_hammer_late", FightingStyle.BRACED);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        SpecialSlot.settle(player);
+        ChunkPos field = new ChunkPos(BlockPos.containing(SLOW_FIELD));
+        helper.getLevel().setChunkForced(field.x, field.z, true);
+        helper.getLevel().getChunk(field.x, field.z);
+        Mob enemy = put(helper, EntityType.HUSK, 0.0);
+        enemy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+        enemy.setHealth(400.0F);
+        enemy.setNoAi(true);
+        enemy.setNoGravity(true);
+        enemy.setPersistenceRequired();
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        int[] tick = {0};
+        int[] blows = {0};
+        int[] paused = {0};
+        boolean[] pressed = {false};
+        helper.onEachTick(() -> {
+            if (enemy.isRemoved()) {
+                return;
+            }
+            // The stand-in does not travel, so the enemy comes to where Todo would have got to.
+            boolean arrives = plays(patch, SorcerySpecials.HAMMER) && playing.getElapsedTime() > 0.40F;
+            player.moveTo(SLOW_FIELD.x, SLOW_FIELD.y, SLOW_FIELD.z, 0.0F, 0.0F);
+            enemy.setPos(SLOW_FIELD.add(0.0, 0.0, blows[0] == 0 ? 1.2 : arrives ? 1.0 : 4.2));
+            enemy.setDeltaMovement(Vec3.ZERO);
+            String wrong = blows[0] == 1 && !TrainingDummy.isStunned(enemy) ? "he is free before the hammer" : null;
+            float health = enemy.getHealth();
+            if (++tick[0] == 10) {
+                patch.preTick();
+                patch.playAnimationInstantly(SorceryStyleHits.of(FightingStyle.BRACED).combo().getLast());
+            } else if (tick[0] > 10) {
+                if (blows[0] == 1 && !pressed[0] && BlowPause.hasBegun(patch) && paused[0]++ >= 7) {
+                    pressed[0] = ChaseGameTests.press(patch);
+                }
+                patch.preTick();
+                SpecialMoves.tick(patch);
+                blows[0] += enemy.getHealth() < health ? 1 : 0;
+            }
+            boolean done = blows[0] == 2;
+            wrong = done && !(pressed[0] && Stuns.isKnockedDown(enemy)) ? "he does not lie" : tick[0] > 120 ? "no second blow" : wrong;
+            if (wrong != null || done) {
+                enemy.discard();
+                helper.getLevel().setChunkForced(field.x, field.z, false);
+                leave(player);
+                if (wrong != null) {
+                    helper.fail(wrong + ", tick " + tick[0] + ", blows " + blows[0] + ", pressed " + pressed[0]);
+                }
+                helper.succeed();
+            }
+        });
     }
 
     /** Whoever is under the fists gets all of it, whoever stands close by a small part; a villager and one further off get nothing. */
