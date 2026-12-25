@@ -191,6 +191,7 @@ Colors, frames and the look of buttons are in `UiTheme`, the signs on buttons in
 | Narrower size limits than 30% to 150% | `.sizeLimits(0.8F, 1.2F)` |
 | Steps aside for the F3 screen | `.stepsAsideForF3()` |
 | A panel for testing, there only in debug mode | `.testPart(TestPanelHud::isOn)` |
+| A window whose content is rows of buttons, pressed on F7 | `.window()` and `.buttonGrid(...)` instead of a size and `draw` |
 | A window with a title bar: shorten, minimize, hide | `.window()`, and `.hasShortView()` when it can be shorter |
 | A rule of its own for how large it is drawn | `.fit(...)` instead of a size |
 | In the middle of the width, its middle at 27% of the height | `.place(UiPlace.middle(0.27F))` |
@@ -209,7 +210,7 @@ On F7 the element then has two arrows at its top left, with the look's name and 
 
 ### Windows
 
-`.window()` is all a test panel needs to be used like a window of Windows. The title bar shows the element's name and its buttons; `draw` draws only the content under it, and the ground comes from the window. In play the mouse turns the camera, so **F7** frees it, on the same screen as for every other element: click a button, drag the window, turn the wheel over it for its size. A window that was hidden completely leaves a dim title bar there, with an eye that brings it back. The list folds up by itself when it would open over a title bar. F7 or Esc goes back to the game.
+`.window()` is all a test panel needs to be used like a window of Windows. The title bar shows the element's name and its buttons; `draw` draws only the content under it, and the ground comes from the window. In play the mouse turns the camera, so **F7** frees it, on the same screen as for every other element: click a button, drag the window, turn the wheel over it for its size. A window that was hidden completely leaves a dim title bar there, with an eye that brings it back. The list folds up by itself when it would open over a title bar. F7 or Esc goes back to the game. In debug mode the window **Test tools** (`client/testui/TestTools`) stands there: buttons for path, style, stage, energy, Focus and the dummy, and the switches for testing.
 
 The list has the same buttons for a window and shows the same state. Both save to `config/epicfight_sorcery-hud-places.txt`.
 

@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
+import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.testui.TestUi;
 import java.util.ArrayList;
 import java.util.List;
@@ -60,6 +61,27 @@ public final class TestUiGameTests {
             }
         }
         return null;
+    }
+
+    /**
+     * The switches of the window "Test tools": each starts off, what the server sends says which one is
+     * on, and it goes off again. Without debug mode a client's press is refused.
+     */
+    @GameTest(template = "empty")
+    public static void everyTestSwitchGoesOnAndOffAndTheClientHearsOfIt(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-test-switches");
+        for (TestSwitch each : TestSwitch.values()) {
+            helper.assertTrue(!each.isOn(player), each + " is on for a player who never pressed it");
+            helper.assertTrue(each.flip(player), each + " did not go on");
+            TestPanel.Snapshot sent = TestPanelSources.snapshot(player);
+            for (TestSwitch other : TestSwitch.values()) {
+                helper.assertTrue(other.isOnIn(sent) == (other == each), "with " + each + " on the client is told a wrong state of " + other);
+            }
+            helper.assertTrue(!each.flip(player), each + " did not go off");
+        }
+        TestUi.setOn(player, false);
+        helper.assertTrue(!TestUi.maySwitch(player), "a player with debug mode off may press the switches");
+        helper.succeed();
     }
 
     /**

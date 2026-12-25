@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.client.ui;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Stream;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -22,7 +23,7 @@ import net.minecraft.network.chat.Component;
  * player sees what they move.
  * <p>
  * A window is used where it is, as in Windows: its title bar has the buttons ({@link WindowButton}),
- * and a click brings it to the front ({@link WindowStack}). A window that was hidden completely
+ * and a click brings it to the front ({@link WindowStack}). A window can also hold buttons ({@link ButtonGrid}). A window that was hidden completely
  * leaves a dim title bar here, with the button that brings it back. Its row in the list has the
  * same buttons.
  * <p>
@@ -408,6 +409,14 @@ public final class ArrangeScreen extends Screen {
         return window.window(this.screen()).buttonAt(mouseX, mouseY);
     }
 
+    /** The same for a button in the content of a window. */
+    private ButtonGrid.Button contentButtonAt(UiElement window, double mouseX, double mouseY) {
+        if (window == null || this.layout.contains(mouseX, mouseY) || this.lookNamedAt(mouseX, mouseY) != null) {
+            return null;
+        }
+        return window.contentButtonAt(mouseX, mouseY, this.screen());
+    }
+
     // =====================================================================
     // Drawing
     // =====================================================================
@@ -428,6 +437,13 @@ public final class ArrangeScreen extends Screen {
         if (hovered != null) {
             active = window;
             this.setTooltipForNextRenderPass(hovered.hint(window.id()));
+        }
+        ButtonGrid.Button inside = this.contentButtonAt(window, mouseX, mouseY);
+        if (inside != null) {
+            this.setTooltipForNextRenderPass(Component.literal(inside.explanation()));
+        }
+        for (Row row : this.rows) {
+            row.element().hoverContent(row.element() == window ? inside : null);
         }
         graphics.pose().pushPose();
         this.drawSamples(graphics, active);
@@ -620,6 +636,12 @@ public final class ArrangeScreen extends Screen {
             }
             return true;
         }
+        ButtonGrid.Button inside = this.contentButtonAt(window, mouseX, mouseY);
+        if (inside != null) {
+            this.windows.raise(window);
+            inside.press();
+            return true;
+        }
         UiElement element = this.elementAt(mouseX, mouseY);
         if (element == null) {
             this.picked = null;
@@ -683,7 +705,7 @@ public final class ArrangeScreen extends Screen {
             return;
         }
         // It must not step from one thing onto the next.
-        List<HudBox> free = Stream.of(wanted, this.looksAndArrows(), this.titleBars()).flatMap(List::stream).toList();
+        List<HudBox> free = Stream.of(wanted, this.looksAndArrows(), this.windowControls()).flatMap(List::stream).toList();
         ArrangeLayout aside = this.layout.aside(free, this.windows.frames(this.screen()).stream().map(WindowFrame::box).toList(), this.screen());
         this.listPlace = new ListPlace(aside.folded(), aside.x(), aside.y());
         // Without the calm time: the mouse is on the element or on its arrows, and the next press belongs to them.
@@ -693,7 +715,7 @@ public final class ArrangeScreen extends Screen {
     /**
      * Puts the list back where the player had it, if it stepped aside, and has it step aside
      * again only if something still needs it: the arrows of a look, which are the only way to
-     * another look, and the title bars of the windows unless the player opened the list over them.
+     * another look, and what there is to press on the windows unless the player opened the list over them.
      */
     private void comeBack() {
         int oldY = this.layout.y();
@@ -702,15 +724,16 @@ public final class ArrangeScreen extends Screen {
         this.placeButtons();
         this.stepAside(this.looksAndArrows());
         if (!this.openedByPlayer) {
-            this.stepAside(this.titleBars());
+            this.stepAside(this.windowControls());
         }
         if (this.layout.y() != oldY || this.listPlace.folded() != wasFolded) {
             this.calm(null);
         }
     }
 
-    private List<HudBox> titleBars() {
-        return this.windows.frames(this.screen()).stream().map(WindowFrame::bar).toList();
+    /** What there is to press on the windows: their title bars, and the whole of a window that holds buttons. */
+    private List<HudBox> windowControls() {
+        return this.rows.stream().map(row -> row.element().controls(this.screen())).filter(Objects::nonNull).toList();
     }
 
     private List<HudBox> looksAndArrows() {

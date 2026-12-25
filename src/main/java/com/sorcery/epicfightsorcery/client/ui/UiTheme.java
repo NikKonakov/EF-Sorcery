@@ -35,6 +35,8 @@ public final class UiTheme {
     public static final int BUTTON = 0xFF241A3C;
     public static final int BUTTON_HOVER = 0xFF4A3478;
     public static final int BUTTON_EDGE = 0xFF6A55A8;
+    /** Tunes the ground of a button whose switch is on. */
+    public static final int BUTTON_LIT = 0xFF5C3FA6;
     /** Tunes a button that does nothing right now. */
     public static final int BUTTON_OFF = 0xFF110D1C;
     public static final int BUTTON_OFF_EDGE = 0xFF2A2340;

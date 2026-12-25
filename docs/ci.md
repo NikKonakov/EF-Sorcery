@@ -298,6 +298,7 @@ The unit test `SoundFilesTest` reads the files: mono, a subtitle for every event
 
 The test panel keeps its GameTests in `gametest/TestUiGameTests.java`:
 
+- `everyTestSwitchGoesOnAndOffAndTheClientHearsOfIt`: the switches of the window "Test tools" start off, go on and off, and what the client is sent says which one is on.
 - `thePanelShowsTheValuesTheModTracksForAPlayer`: the panel built for a Sorcerer holds the groups of the mod's own values, and the cursed energy and Focus rows show what the player's data holds. No screen is drawn: a stand-in player has no client.
 - `aFeatureAddsItsOwnGroupAndABrokenOneDoesNotBreakThePanel`: a group registered with one call appears on the panel, and a source that throws is counted on the panel while the other groups stay. The source throws on purpose, so the server log of every run has one warning from it.
 - `thePanelShowsDivergentFistAndTheFightingStyle`: a Sorcerer's panel has the Focus's hold time, the Divergent Fist group and the Fighting style group; a Human's has neither group. After a real fist hit with a full Focus the panel shows one impact on its way, and after it is delivered the last impact. No combo is played, so the last hit of a combo stays "none yet".

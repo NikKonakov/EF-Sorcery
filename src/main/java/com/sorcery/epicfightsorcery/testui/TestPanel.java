@@ -63,10 +63,11 @@ public final class TestPanel {
      *
      * @param on       false = debug mode is off for this player and the client draws no panel
      * @param sections the groups, in the order they are drawn
+     * @param switches which switches for testing are on, one bit for each {@link TestSwitch}
      */
-    public record Snapshot(boolean on, List<Section> sections) {
+    public record Snapshot(boolean on, List<Section> sections, int switches) {
         /** Debug mode off: nothing to draw. Also what a client has before the first packet. */
-        public static final Snapshot OFF = new Snapshot(false, List.of());
+        public static final Snapshot OFF = new Snapshot(false, List.of(), 0);
 
         public Snapshot {
             sections = sections == null ? List.of()
@@ -94,7 +95,7 @@ public final class TestPanel {
             if (rows.isEmpty()) {
                 rows.add(new Row("Short view", "no fight values yet"));
             }
-            return new Snapshot(true, List.of(new Section(SHORT_TITLE, rows)));
+            return new Snapshot(true, List.of(new Section(SHORT_TITLE, rows)), switches);
         }
 
         /** How many rows all groups have together. */
@@ -121,6 +122,7 @@ public final class TestPanel {
         private List<Row> rows;
         private int groupsCut;
         private int rowsCut;
+        private int switches;
 
         /** Starts a new group. */
         public Builder section(String newTitle) {
@@ -168,6 +170,12 @@ public final class TestPanel {
             return this;
         }
 
+        /** Which switches for testing are on, see {@link Snapshot#switches}. */
+        Builder switches(int on) {
+            switches = on;
+            return this;
+        }
+
         public Snapshot build() {
             close();
             List<Section> all = new ArrayList<>(sections);
@@ -181,7 +189,7 @@ public final class TestPanel {
             if (!own.isEmpty()) {
                 all.add(new Section(NOTES_TITLE, own));
             }
-            return new Snapshot(true, all);
+            return new Snapshot(true, all, switches);
         }
 
         private void close() {

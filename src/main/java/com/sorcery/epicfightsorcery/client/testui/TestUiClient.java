@@ -12,8 +12,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * Client-only entry point for the test UI: it declares the test panel and the fight log as
- * windows of the interface, which are there only in debug mode. {@code dist = Dist.CLIENT} makes
+ * Client-only entry point for the test UI: it declares the test panel, the fight log and the
+ * test tools as windows of the interface, which are there only in debug mode. {@code dist = Dist.CLIENT} makes
  * NeoForge load this class only on a game client, so a dedicated server never sees the drawing
  * code.
  * <p>
@@ -48,6 +48,16 @@ public final class TestUiClient {
                 .place(UiPlace.topLeft(4, 40))
                 .stepsAsideForF3()
                 .draw(FightLogHud::draw)
+                .register();
+        // On F7 only: in play the mouse is not free for its buttons, and it would cover the fight.
+        UiBuilder.element(HudSpots.TOOLS)
+                .name("ui.epicfight_sorcery.tools")
+                .about("ui.epicfight_sorcery.tools.about")
+                .testPart(TestPanelHud::isOn)
+                .window()
+                .buttonGrid(TestTools.grid())
+                .shownWhen(() -> false)
+                .place(UiPlace.topLeft(4, 96))
                 .register();
         NeoForge.EVENT_BUS.addListener(TestUiClient::onClientTick);
     }

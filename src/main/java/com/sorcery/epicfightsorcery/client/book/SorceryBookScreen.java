@@ -157,8 +157,17 @@ public class SorceryBookScreen extends Screen {
         STYLES_LOCK.forget();
     }
 
-    /** Opens the Style page with one black lightning after the other, for {@code /sorcery debug crack}. */
-    static void openToSeeCracks() {
+    /** Why {@link #openToSeeCracks} would show nothing now, or null when it would. */
+    public static String whyNoCracks() {
+        if (!ClientBookState.get().isSorcerer()) {
+            return "Only a Sorcerer has steps on the Style page. Type /sorcery path sorcerer first.";
+        }
+        return CrackView.allowed() ? null
+            : "The black lightning is switched off: by hints.enabled in the config, or by Minecraft's Hide Lightning Flashes.";
+    }
+
+    /** Opens the Style page with one black lightning after the other, for a tester. */
+    public static void openToSeeCracks() {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null) {
             return;

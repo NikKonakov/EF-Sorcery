@@ -25,6 +25,7 @@ class TestPanelPayloadTest {
         TestPanel.Snapshot snapshot = new TestPanel.Builder()
             .section("Cursed energy").fightRow("CE", "57.0 / 100.0").row("Reserve", "30.0")
             .section("Focus").row("Focus", "85%")
+            .switches(5)
             .build();
         TestPanel.Snapshot received = throughTheWire(new TestPanelPayload(snapshot)).snapshot();
         assertEquals(snapshot, received);

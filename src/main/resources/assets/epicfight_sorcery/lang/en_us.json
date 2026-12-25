@@ -70,6 +70,8 @@
   "ui.epicfight_sorcery.book.about": "Shown when there is news",
   "ui.epicfight_sorcery.panel": "Test panel",
   "ui.epicfight_sorcery.panel.about": "Debug: the mod's values",
+  "ui.epicfight_sorcery.tools": "Test tools",
+  "ui.epicfight_sorcery.tools.about": "Debug: buttons, F7 only",
   "ui.epicfight_sorcery.log": "Fight log",
   "ui.epicfight_sorcery.log.about": "Debug: the last hits",
   "ui.epicfight_sorcery.log.empty": "No hits yet",

@@ -107,10 +107,10 @@ class TestPanelTest {
         for (int i = 0; i < 40; i++) {
             manySections.add(new TestPanel.Section("group " + i, manyRows));
         }
-        TestPanel.Snapshot snapshot = new TestPanel.Snapshot(true, manySections);
+        TestPanel.Snapshot snapshot = new TestPanel.Snapshot(true, manySections, 0);
         assertEquals(TestPanel.MAX_SECTIONS_IN_PACKET, snapshot.sections().size());
         assertEquals(TestPanel.MAX_ROWS, snapshot.sections().get(0).rows().size());
-        assertEquals(0, new TestPanel.Snapshot(true, null).sections().size());
+        assertEquals(0, new TestPanel.Snapshot(true, null, 0).sections().size());
         assertEquals(0, new TestPanel.Section("t", null).rows().size());
     }
 

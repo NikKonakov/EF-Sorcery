@@ -169,6 +169,29 @@ public final class UiElement {
             HudPositions.isHidden(this.id()) ? WindowFrame.WHILE_HIDDEN : this.windowButtons());
     }
 
+    /** The button in its content at this point of the screen, or null: only a window made with {@link UiBuilder#buttonGrid} has any. */
+    ButtonGrid.Button contentButtonAt(double pointX, double pointY, UiSize screen) {
+        WindowFrame frame = this.made.grid == null ? null : this.window(screen);
+        if (frame == null || frame.minimized()) {
+            return null;
+        }
+        float size = this.fit(screen, null).size();
+        return this.made.grid.at((pointX - frame.box().x()) / size, (pointY - frame.box().y() - frame.bar().height()) / size);
+    }
+
+    /** The part of its window that has buttons: the title bar, or all of it when its content is buttons too. Null for no window. */
+    HudBox controls(UiSize screen) {
+        WindowFrame frame = this.window(screen);
+        return frame == null ? null : this.made.grid == null ? frame.bar() : frame.box();
+    }
+
+    /** Lights the button of its content the mouse is on, or none for null. */
+    void hoverContent(ButtonGrid.Button button) {
+        if (this.made.grid != null) {
+            this.made.grid.hover(button);
+        }
+    }
+
     /** What a place the player gives it is saved under. Each look has its own. */
     private String placeId(UiLook look) {
         return look == null ? this.id() : HudSpots.placeId(this.id(), look.id());

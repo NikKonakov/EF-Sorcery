@@ -72,6 +72,8 @@ public final class UiBuilder {
     Painter painter;
     Fitter fitter;
     boolean window;
+    /** The buttons that are its content, or null. */
+    ButtonGrid grid;
     /** The looks in the order the arrows go through them; empty for an element with one drawing only. */
     final List<UiLook> looks = new ArrayList<>();
     ResourceLocation above;
@@ -232,6 +234,17 @@ public final class UiBuilder {
         return this;
     }
 
+    /**
+     * In place of {@link #size} and {@link #draw}: its content is rows of buttons, which can be
+     * pressed on {@link ArrangeScreen}. Only for a {@link #window}.
+     */
+    public UiBuilder buttonGrid(ButtonGrid buttons) {
+        this.grid = buttons;
+        this.fitter = buttons::fit;
+        this.painter = buttons::draw;
+        return this;
+    }
+
     /** It can be switched to a short view, and asks {@link HudPositions#isShort} which one to draw. */
     public UiBuilder hasShortView() {
         this.shortView = true;
@@ -260,6 +273,7 @@ public final class UiBuilder {
         this.require(this.wholeScreen || (this.designedSize == null) != (this.fitter == null), "either a size or fit(...)");
         this.require(this.wholeScreen || this.usualPlace != null, "a usual place, place(...)");
         this.require(!this.wholeScreen || !this.window, "either wholeScreen() or window(), not both");
+        this.require(this.grid == null || this.window, "window() for its buttonGrid(...)");
         return new UiElement(this);
     }
 

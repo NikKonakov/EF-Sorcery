@@ -82,7 +82,7 @@ public record ArrangeLayout(int x, int y, int width, int rows, boolean folded) {
      * The list out of the way of what has to stay free: open right above one of the rectangles
      * where it has room there, otherwise folded up, at the first place that covers the least of them.
      *
-     * @param free   what it must not lie on: the title bars of the windows, an element with its arrows
+     * @param free   what it must not lie on: the title bars of the windows, a window with buttons, an element with its arrows
      * @param rather what it leaves free too where it can: the whole windows
      */
     ArrangeLayout aside(List<HudBox> free, List<HudBox> rather, UiSize screen) {

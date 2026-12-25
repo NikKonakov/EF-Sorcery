@@ -186,10 +186,19 @@ public final class BattleDig {
                 .then(Commands.literal("blocks").executes(context -> toggle(context.getSource())))));
     }
 
-    private static int toggle(CommandSourceStack source) {
+    public static boolean isOn() {
+        return on;
+    }
+
+    /** Switches it: a button of the window "Test tools" on F7, or the command. */
+    public static void flip() {
         on = !on;
         // Nothing of a fight before the switch counts: the very next click may dig.
         restTicks = BattleDigRules.COMBO_TICKS + 1;
+    }
+
+    private static int toggle(CommandSourceStack source) {
+        flip();
         source.sendSuccess(() -> Component.literal(on
             ? "Breaking blocks in battle mode is on: with the crosshair on a block the left button digs, on a mob or in the air it hits. "
                 + "Locked on, during a combo and while guarding Epic Fight decides. "

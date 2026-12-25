@@ -1,0 +1,65 @@
+package com.sorcery.epicfightsorcery.client.ui;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.ToIntFunction;
+import org.junit.jupiter.api.Test;
+
+/** Where the buttons of a {@link ButtonGrid} stand, and what a press does. */
+class ButtonGridTest {
+
+    /** Every letter is 6 pixels wide, as most of Minecraft's are. */
+    private static final ToIntFunction<String> WIDTH = text -> 6 * text.length();
+
+    private final List<String> pressed = new ArrayList<>();
+    private String problem;
+
+    private ButtonGrid.Button button(String words) {
+        return new ButtonGrid.Button(words, "Does " + words, () -> this.problem, () -> false, () -> this.pressed.add(words));
+    }
+
+    @Test
+    void theButtonsOfEveryRowStartAtTheSamePlaceAndNoneLiesOnAnother() {
+        ButtonGrid grid = new ButtonGrid()
+            .row("Path", List.of(button("Human"), button("Sorcerer")))
+            .row("Switches", List.of(button("All goals"), button("Voices"), button("Charged")));
+        List<ButtonGrid.Placed> placed = grid.placed(WIDTH);
+        assertEquals(placed.get(0).box().x(), placed.get(2).box().x());
+        UiSize size = grid.size(WIDTH);
+        for (ButtonGrid.Placed one : placed) {
+            HudBox box = one.box();
+            assertEquals(box, box.around(new HudBox(box.x(), box.y(), 1, 1)));
+            assertFalse(box.x() + box.width() > size.width() || box.y() + box.height() > size.height(), one + " sticks out of the window");
+            for (ButtonGrid.Placed other : placed) {
+                assertFalse(one != other && box.overlaps(other.box()), one + " lies on " + other);
+            }
+        }
+    }
+
+    @Test
+    void aPointFindsTheButtonUnderIt() {
+        ButtonGrid.Button human = button("Human");
+        ButtonGrid.Button lag = button("Lag");
+        ButtonGrid grid = new ButtonGrid().row("Path", List.of(human)).row("Stage", List.of(lag));
+        for (ButtonGrid.Placed one : grid.placed(WIDTH)) {
+            assertSame(one.button(), grid.at(one.box().x() + 1, one.box().y() + 1, WIDTH));
+        }
+        assertNull(grid.at(1, 1, WIDTH), "the name of a row is no button");
+    }
+
+    @Test
+    void aButtonWithAProblemSaysItAndDoesNothing() {
+        ButtonGrid.Button button = button("Todo");
+        button.press();
+        assertEquals("Does Todo", button.explanation());
+        this.problem = "Needs a world with cheats on";
+        button.press();
+        assertEquals(this.problem, button.explanation());
+        assertEquals(List.of("Todo"), this.pressed);
+    }
+}

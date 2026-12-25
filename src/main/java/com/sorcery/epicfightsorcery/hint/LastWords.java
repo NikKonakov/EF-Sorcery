@@ -64,6 +64,11 @@ public final class LastWords {
         return "hint.epicfight_sorcery.last_words." + line;
     }
 
+    /** Whether every Cursed mob this player kills speaks, for testing. */
+    public static boolean isAlways(ServerPlayer player) {
+        return state(player).always();
+    }
+
     /** {@code /sorcery debug voice}: every Cursed mob this player kills speaks. @return whether it is on now */
     public static boolean toggleAlways(ServerPlayer player) {
         LastWordsState state = state(player);

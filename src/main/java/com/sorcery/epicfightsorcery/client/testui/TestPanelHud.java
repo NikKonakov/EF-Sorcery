@@ -57,12 +57,14 @@ public final class TestPanelHud {
     }
 
     private static TestPanel.Snapshot snapshot() {
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null) {
-            return null;
-        }
-        TestPanel.Snapshot snapshot = player.getData(SorceryAttachments.CLIENT_TEST_PANEL);
+        TestPanel.Snapshot snapshot = received();
         return snapshot.on() ? snapshot : null;
+    }
+
+    /** What the server sent last; {@link TestPanel.Snapshot#OFF} while there is nothing. */
+    static TestPanel.Snapshot received() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player == null ? TestPanel.Snapshot.OFF : player.getData(SorceryAttachments.CLIENT_TEST_PANEL);
     }
 
     // The last panel measured, kept between frames. The rows change five times a second and the

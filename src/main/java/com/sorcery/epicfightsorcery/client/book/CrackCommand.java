@@ -40,12 +40,9 @@ final class CrackCommand {
     }
 
     private static int open(CommandSourceStack source) {
-        if (!ClientBookState.get().isSorcerer()) {
-            source.sendFailure(Component.literal("Only a Sorcerer has steps on the Style page. Type /sorcery path sorcerer first."));
-            return 0;
-        }
-        if (!CrackView.allowed()) {
-            source.sendFailure(Component.literal("The black lightning is switched off: by hints.enabled in the config, or by Minecraft's Hide Lightning Flashes."));
+        String problem = SorceryBookScreen.whyNoCracks();
+        if (problem != null) {
+            source.sendFailure(Component.literal(problem));
             return 0;
         }
         openOnNextTick = true;
