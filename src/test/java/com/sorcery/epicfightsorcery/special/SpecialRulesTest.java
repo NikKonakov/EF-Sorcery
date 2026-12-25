@@ -214,7 +214,9 @@ class SpecialRulesTest {
     void aSpecialThatLandsIsWorthThePunchesOfTheSameTime() {
         double plain = 1.0 / 0.39;
         assertWorth(plain, secondsOfAHit(SpecialPhases.RETURN_BLOW), SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_HOOK);
-        assertWorth(plain, secondsOfAHit(SpecialPhases.GUARD_CRASH), SpecialHit.CRASH_RAM);
+        // Three quarters of a second of wind-up with an enemy within six blocks. Further away nobody could punch him either.
+        SpecialPhases ram = SpecialPhases.GUARD_CRASH;
+        assertWorth(plain, 0.75 + ram.defaults().attack() + ram.defaults().endlagHit(), SpecialHit.CRASH_RAM);
         double stepIn = 1.0 / 0.31;
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.FINAL_BLOW), SpecialHit.FINAL_BLOW);
         // The slide touches as soon as its window opens, 0.16 seconds after the drop; the kick needs 0.49 more.

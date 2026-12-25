@@ -814,8 +814,8 @@ public final class SpecialMoveGameTests {
         ServerPlayerPatch patch = patchOf(helper, player);
         List<String> wrong = new ArrayList<>();
         runway(helper, Blocks.STONE, 18, null);
-        // How far the enemy is, and how many ticks he sees it coming.
-        for (double[] enemy : new double[][] {{2.5, 14}, {3.0, 14}, {4.4, 15}, {5.5, 15}, {6.5, 21}, {9.0, 21}}) {
+        // How far the enemy is, and in which tick after the press the attack begins.
+        for (double[] enemy : new double[][] {{2.5, 13}, {3.0, 13}, {4.4, 14}, {5.5, 14}, {6.5, 20}, {9.0, 20}}) {
             Mob zombie = put(helper, EntityType.ZOMBIE, 0.0);
             zombie.setPos(RUNWAY.x, RUNWAY.y, RUNWAY.z + enemy[0]);
             Way way = run(patch, Running.RAM);

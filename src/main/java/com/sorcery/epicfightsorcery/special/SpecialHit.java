@@ -24,7 +24,7 @@ public enum SpecialHit {
      * Guard Crash, the crossed forearms: one collision. The target is carried in front of them for a
      * few steps; the push is how far he then flies ({@link Ramming}). Not "crashRam": that was the shorter ram of before.
      */
-    CRASH_RAM("crashCharge", 5.7, 3.5, 1.2F, 1.5),
+    CRASH_RAM("crashCharge", 4.8, 3.5, 1.2F, 1.5),
     FINAL_BLOW("finalBlow", 8.5, 3.0, 1.0F, SpecialHit.BREAKS),
     /** The slide's sole at the shin: hardly any damage, the target bends forward over the feet. */
     SLIDE_TOUCH("slideTouch", 0.5, 0.4, 0.8F),
