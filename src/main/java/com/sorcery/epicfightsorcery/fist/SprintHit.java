@@ -63,7 +63,7 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
                 SprintStartPayload.tell(player.getOriginal(), this.run.leavesOut(patch, this));
             }
             float leftOut = patch.getOriginal() instanceof Player player ? player.getData(SorceryAttachments.SPRINT_LEFT_OUT) : 0.0F;
-            patch.getAnimator().getVariables().put(SprintWay.LEFT_OUT, getAccessor(), leftOut);
+            patch.getAnimator().getVariables().put(RunUp.LEFT_OUT, getAccessor(), leftOut);
         }
         super.begin(patch);
     }
@@ -77,7 +77,7 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
     }
 
     private float leftOut(LivingEntityPatch<?> patch) {
-        return this.run == null ? 0.0F : patch.getAnimator().getVariables().getOrDefault(SprintWay.LEFT_OUT, getAccessor());
+        return this.run == null ? 0.0F : patch.getAnimator().getVariables().getOrDefault(RunUp.LEFT_OUT, getAccessor());
     }
 
     @Override

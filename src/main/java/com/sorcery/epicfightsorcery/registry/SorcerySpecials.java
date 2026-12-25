@@ -63,6 +63,8 @@ public final class SorcerySpecials {
     public static AnimationAccessor<MissAnimation> GUARD_CRASH_MISS;
     public static AnimationAccessor<SpecialAnimation> FINAL_BLOW;
     public static AnimationAccessor<SpecialAnimation> SLIDE;
+    /** The slide has met nobody: he is thrown forward over his foot, rolls and catches himself. */
+    public static AnimationAccessor<MissAnimation> SLIDE_MISS;
     /** The end of the slide when the sole has touched somebody. */
     public static AnimationAccessor<SpecialAnimation> SLIDE_KICK;
     public static AnimationAccessor<SpecialAnimation> GROUND_BLOW;
@@ -104,6 +106,8 @@ public final class SorcerySpecials {
     public static final float CRASH_MISSED = 1.800F;
     /** In {@link #DROPKICK}: the kick is over, and with nobody hit {@link #DROPKICK_MISS} goes on from this picture. */
     private static final float DROPKICK_MISSED = 1.600F;
+    /** In {@link #SLIDE}: he has slid as far as he goes, and with nobody touched {@link #SLIDE_MISS} goes on from this picture. */
+    private static final float SLIDE_MISSED = 1.950F;
     /** In {@link #GUARD_CRASH}: the forearms open and whoever they carried flies ahead. */
     public static final float CRASH_THROWS = 1.887F;
     /** In {@link #CHASE_FORWARD} and {@link #CHASE_START}: the kick is over; with nobody hit, {@link #CHASE_MISS} goes on from here. */
@@ -186,6 +190,7 @@ public final class SorcerySpecials {
         return Optional.ofNullable(switch (move) {
             case GUARD_CRASH -> new Miss(GUARD_CRASH_MISS, CRASH_MISSED);
             case DROPKICK -> new Miss(DROPKICK_MISS, DROPKICK_MISSED);
+            case SLIDE -> new Miss(SLIDE_MISS, SLIDE_MISSED);
             case GROUND_BLOW -> new Miss(GROUND_BLOW_MISS, GROUND_BLOW_ENDS);
             case ELBOW_DROP -> new Miss(ELBOW_DROP_MISS, ELBOW_DROP_ENDS);
             case CHASE_FORWARD -> new Miss(CHASE_FORWARD_MISS, FORWARD_KICKED);
@@ -240,17 +245,17 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
             return HitSplash.cracksTheFloor(blow, 2.100F, 0.45, () -> 1.0);
         });
-        SLIDE = builder.nextAccessor("biped/skill/compact_b_slide_far", clip -> slide(clip));
-        // Both feet at once, and the whole body flies after them: 2.1 blocks through the place where the
-        // enemy stood bent over the feet. The way is never shortened in front of the enemy, who is thrown
-        // ahead faster than that. A wall stops him, and so does an edge.
-        SLIDE_KICK = builder.nextAccessor("biped/skill/compact_b_slide_kick_follow", clip -> {
-            SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.SLIDE, 0.490F, 0.800F, 0.950F);
-            return new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.SLIDE_KICK), SpecialAims::strikeTouched,
-                strike(timing, 0.0F, 0.0F, 0.400F, foot(body().legR), foot(body().legL)))
+        SLIDE = builder.nextAccessor("biped/skill/compact_b_slide_glide", clip -> slide(clip));
+        // Back onto the shoulders, and out of them he jumps feet first into the enemy, flies on behind him and lands on his
+        // feet. The soles arrive 0.38 seconds after the touch, blend included.
+        SLIDE_KICK = builder.nextAccessor("biped/skill/compact_b_slide_kick_kip", clip -> {
+            SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.SLIDE, 0.390F, 0.780F, 0.900F);
+            MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.kicksWhomHeTouched(0.330F, 0.74F, 1.5F);
+            return new SpecialAnimation(0.05F, clip, timing, List.of(SpecialHit.SLIDE_KICK), SpecialAims::strikeTouched,
+                strike(timing, 0.0F, 0.0F, 0.310F, foot(body().legR), foot(body().legL)))
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
-                .addProperty(ActionAnimationProperty.COORD_SET_TICK, null)
-                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+                .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 3.2));
         });
 
         // --- Braced (Todo) ---
@@ -333,6 +338,12 @@ public final class SorcerySpecials {
         CHASE_RUN_MISS = builder.nextAccessor("biped/skill/chase_b_forward_far_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_RUN, 0.880F, 0.900F).movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
+
+        // --- Step-in, once more ---
+        // The sole digs in and throws him over it: one roll over the right shoulder, a hand on the floor, a step.
+        SLIDE_MISS = builder.nextAccessor("biped/skill/compact_b_slide_glide_roll", clip -> givesTheSprintBack(
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.SLIDE, 1.060F, 1.100F).movingOn())
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 3.2))));
     }
 
     private static MissAnimation fliesPast(AnimationAccessor<MissAnimation> clip, SpecialPhases phases) {
@@ -347,38 +358,40 @@ public final class SorcerySpecials {
     }
 
     /**
-     * The slide stops at the first enemy: the sole comes to his shin at the moment the window opens. When
-     * he blocks, the slide ends there. When nobody is there he sits for the endlag, comes up again and runs
-     * on: walking is free when the clip is over, and the sprint is given back.
+     * One charge like the ram: he leans into his last steps, throws himself onto the hip and slides on it for a second. The
+     * sole stays at the shin of the first enemy it comes to, wherever on the way he stands, and the kick follows. When he
+     * blocks, the slide ends there and he sits for the endlag. With nobody there he rolls ({@link #SLIDE_MISS}).
      */
     private static SpecialAnimation slide(AnimationAccessor<SpecialAnimation> clip) {
         float opens = 0.900F;
-        float end = 2.083F;
         // The left foot, the last one on the floor, lets go at 0.69.
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.SLIDE, 0.690F, 0.750F, 1.450F, 1.620F, 1.853F).down();
-        SpecialAnimation slide = new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.SLIDE_TOUCH), null,
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.SLIDE, 0.690F, opens, SLIDE_MISSED, 2.100F, 2.250F).down();
+        SpecialAnimation slide = new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.SLIDE_TOUCH), SpecialAims::touchWhoeverStopsHim,
             // He can still aim while he runs on.
-            strike(timing, 0.0F, 0.600F, opens, foot(body().legR))
-                // One enemy: the sole stops at him.
-                .addProperty(AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.setter(1.0F))) {
+            strike(timing, 0.0F, 0.600F, opens, foot(body().legR))) {
             {
-                this.stateSpectrumBlueprint.newTimePair(timing.next(), end).addState(EntityState.MOVEMENT_LOCKED, true);
+                this.stateSpectrumBlueprint.newTimePair(timing.next(), 2.300F).addState(EntityState.MOVEMENT_LOCKED, true);
             }
         };
-        // In the picture at 0.27 the right foot carries him, as the left one does in the first.
-        slide.outOfASprint(new SpecialPaths.Run(SpecialPhases.SLIDE, opens, timing.closes(), 0.95F, 0.270F));
+        slide.outOfASprint(charge(SpecialPhases.SLIDE, SpecialAims.SOLE_REACHES, opens, opens,
+            new RunUp.Later(3.9F, 0.470F, 0.580F), new RunUp.Later(5.6F, 0.270F, 0.770F)).stayingAtHim());
         slide.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtABlock(SpecialPaths.stopsAtEdges(0.0F, 2.5)));
-        // The player's own client decides whether he sprints, and Epic Fight stops a sprint in every tick
-        // in which he may not walk, so it comes back only when the clip is over. If he no longer holds
-        // "forward", the game stops it again by itself.
-        slide.addEvents(StaticAnimationProperty.ON_END_EVENTS, AnimationEvent.SimpleEvent.create(
+        return givesTheSprintBack(slide);
+    }
+
+    /**
+     * The player's own client decides whether he sprints, and Epic Fight stops a sprint in every tick in which he may not
+     * walk, so it comes back only when the clip is over. If he no longer holds "forward", the game stops it again by itself.
+     */
+    private static <A extends StaticAnimation> A givesTheSprintBack(A clip) {
+        clip.addEvents(StaticAnimationProperty.ON_END_EVENTS, AnimationEvent.SimpleEvent.create(
             (AnimationEvent.E1<Boolean>) (patch, self, params) -> {
-                // False when a punch or the kick has cut the clip off.
+                // False when another clip has cut this one off.
                 if (params.first()) {
                     patch.getOriginal().setSprinting(true);
                 }
             }, AnimationEvent.Side.LOCAL_CLIENT));
-        return slide;
+        return clip;
     }
 
     /**

@@ -31,8 +31,12 @@ public enum SpecialHit {
      */
     FINAL_BLOW("finalBlowWeight", 9.4, 2.4, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** The slide's sole at the shin: hardly any damage, the target bends forward over the feet. */
-    SLIDE_TOUCH("slideTouch", 0.5, 0.4, 0.8F),
-    SLIDE_KICK("slideKick", 5.1, 4.5, SpecialHit.KNOCKDOWN),
+    SLIDE_TOUCH("slideTouch", 0.5, 0.4, 0.55F),
+    /**
+     * Both soles, with a jump off the shoulders behind them: heavy, though less than a Final Blow. With the lift he flies about
+     * five and a half blocks. Not "slideKick": that was the lighter kick of before.
+     */
+    SLIDE_KICK("slideKip", 6.2, 2.8, SpecialHit.KNOCKDOWN),
     /** Todo's joined fists on the floor: whoever stands right there. */
     GROUND_BLOW("groundBlow", 3.0, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Its splash, all around. */
@@ -125,12 +129,13 @@ public enum SpecialHit {
     /**
      * {@code special.<key>.liftBlocks}: how high the target flies on top of the push; 0 = this blow throws nobody up.
      * Leap Up: a little higher than a player jumps. In the air the push carries three to four times as far as over the
-     * floor, so 0.3 blocks of it become about one block back. Final Blow: only off his feet.
+     * floor, so 0.3 blocks of it become about one block back. The two heavy ones: only off his feet.
      */
     public double defaultLift() {
         return switch (this) {
             case CHASE_UP -> 1.5;
             case FINAL_BLOW -> 0.3;
+            case SLIDE_KICK -> 0.4;
             default -> 0.0;
         };
     }
@@ -138,11 +143,20 @@ public enum SpecialHit {
     /**
      * A blow with an impact of its own ({@link HeavyImpact}): the picture is held longer, the attacker's clip waits with it,
      * the enemy folds over, shudders and only then flies, and it sounds heavier. Another blow gets all of that by being
-     * named here; its clip needs something drawn between the end of the attack and the struck pose, or nothing goes on
+     * named in {@link #impactShare}; its clip needs something drawn between the end of the attack and the struck pose, or nothing goes on
      * after the wait.
      */
     public boolean isHeavy() {
-        return this == FINAL_BLOW;
+        return impactShare() > 0.0F;
+    }
+
+    /** How long this blow's impact is, as a share of {@code hitStop.heavySeconds}; 0 for a blow that is not heavy. */
+    public float impactShare() {
+        return switch (this) {
+            case FINAL_BLOW -> 1.0F;
+            case SLIDE_KICK -> 0.75F;
+            default -> 0.0F;
+        };
     }
 
     /** The push goes to the left of the player, and not away from him. */

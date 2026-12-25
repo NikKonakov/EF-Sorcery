@@ -34,6 +34,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -45,6 +46,7 @@ import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.EventContext;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
+import yesman.epicfight.api.event.types.entity.StunnedEvent;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
 import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.registry.entries.EpicFightParticles;
@@ -98,6 +100,8 @@ public final class SpecialMoves {
             SpecialMoves::afterAGuardDecided, "epicfight_sorcery:special_blocked", AFTER_EVERY_GUARD);
         NeoForge.EVENT_BUS.addListener(SpecialMoves::onShieldBlock);
         EpicFightEventHooks.Entity.DELIVER_DAMAGE_POST.registerEvent(SpecialMoves::afterHitDealt);
+        EpicFightEventHooks.Entity.ON_STUNNED.registerEvent(SpecialMoves::beforeHeIsStunned);
+        NeoForge.EVENT_BUS.addListener(SpecialMoves::beforeHeIsPushed);
         Chasing.init();
         TestPanelSources.register(SpecialMoves::panelRows);
     }
@@ -303,11 +307,12 @@ public final class SpecialMoves {
             Ramming.pushBack(patch, cast.blockers);
         }
 
-        if (cast.part == SpecialCast.Part.MOVE && cast.move == SpecialMove.SLIDE && cast.outcome() == BlowOutcome.HIT && !hit.isEmpty()) {
-            // Somebody who blocks stops the slide: no kick, and he sits there in front of him.
+        if (cast.part == SpecialCast.Part.MOVE && cast.move == SpecialMove.SLIDE && cast.blockers.isEmpty() && !hit.isEmpty()) {
+            // The author, Dec 25: whoever was touched gets the kick. Only somebody who blocks stops the slide: no kick, and
+            // he sits there in front of him.
             cast.target = hit.get(0);
             cast.next(SpecialCast.Part.KICK);
-            patch.playAnimationInstantly(SorcerySpecials.SLIDE_KICK);
+            patch.playAnimationSynchronized(SorcerySpecials.SLIDE_KICK, 0.0F);
             FightLog.note(player, "The slide touched " + cast.target.getName().getString() + ": the kick follows.");
         } else if (cast.part == SpecialCast.Part.MOVE && !cast.carried.isEmpty()) {
             if (time < SorcerySpecials.CRASH_THROWS) {
@@ -418,7 +423,7 @@ public final class SpecialMoves {
     }
 
     /** Which blow is landing. */
-    static Optional<SpecialHit> hitOfBlow() {
+    public static Optional<SpecialHit> hitOfBlow() {
         return Optional.ofNullable(blow).map(Blow::hit);
     }
 
@@ -508,8 +513,10 @@ public final class SpecialMoves {
         }
         if (event.getTarget().isAlive()) {
             float next = untilNextBlow(patch, cast, now.hit());
-            if (next > 0.0F) {
-                // Before the blow's own stun, so that it lasts until the next one.
+            // Before the blow's own stun, so that it lasts until the next one.
+            if (now.hit() == SpecialHit.SLIDE_TOUCH) {
+                HoldStun.halfABlow(now.player(), event.getTarget(), next);
+            } else if (next > 0.0F) {
                 HoldStun.goesOn(now.player(), event.getTarget(), next);
             }
             effect(cast, event.getTarget(), now.hit(), now.from() != null ? now.from() : pushesFrom(patch, event.getTarget(), now.hit()));
@@ -531,7 +538,9 @@ public final class SpecialMoves {
             return 0.0F;
         }
         if (hit == SpecialHit.SLIDE_TOUCH) {
-            return hit.stunSeconds(); // The kick begins in the next tick and prolongs this by itself.
+            // The kick begins in this tick. The enemy waits a little longer than until its window closes.
+            SpecialAnimation kick = SorcerySpecials.SLIDE_KICK.get();
+            return kick.clock(patch).after(BlowOutcome.MISSED).secondsUntil(kick.phases[0].contact);
         }
         if (!(clipOf(cast).get() instanceof SpecialAnimation clip)) {
             return 0.0F;
@@ -549,6 +558,30 @@ public final class SpecialMoves {
                 + SorceryConfig.SPECIAL_CHARGED_WAVE_SECONDS.get().floatValue();
         }
         return clip.untilNextBlow(patch, time);
+    }
+
+    /**
+     * Is he between the touch of the slide and its kick? A blow of somebody else hurts him then, but breaks nothing off: the
+     * two are one blow, and whoever was touched gets the kick (the author, Dec 25).
+     */
+    private static boolean kicksRightAway(ServerPlayer player) {
+        SpecialCast cast = castOf(player);
+        ServerPlayerPatch patch = cast.part == SpecialCast.Part.KICK && !cast.touched ? EpicFightCapabilities.getServerPlayerPatch(player) : null;
+        SpecialAnimation kick = SorcerySpecials.SLIDE_KICK.get();
+        float time = patch == null ? -1.0F : timeIn(patch, SorcerySpecials.SLIDE_KICK);
+        return time >= 0.0F && time < kick.phases[0].contact;
+    }
+
+    private static void beforeHeIsStunned(StunnedEvent event) {
+        if (event.getEntityPatch().getOriginal() instanceof ServerPlayer player && kicksRightAway(player)) {
+            event.cancel();
+        }
+    }
+
+    private static void beforeHeIsPushed(LivingKnockBackEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && kicksRightAway(player)) {
+            event.setCanceled(true);
+        }
     }
 
     /**
@@ -611,10 +644,16 @@ public final class SpecialMoves {
                 }
             } else if (hit.staggers()) {
                 Stuns.stagger(target, hit.stunSeconds());
-            } else if (Stuns.apply(target, hit.stunSeconds()) && hit == SpecialHit.CRASH_RAM) {
-                cast.carried.add(target);
-                return; // He goes along on the forearms first; the push comes when they open.
+            } else if (Stuns.apply(target, hit.stunSeconds())) {
+                if (hit == SpecialHit.CRASH_RAM) {
+                    cast.carried.add(target);
+                    return; // He goes along on the forearms first; the push comes when they open.
+                }
+            } else if (hit == SpecialHit.SLIDE_TOUCH) {
+                return; // Pushed away and not held, he would stand too far off for the kick.
             }
+        } else if (hit == SpecialHit.SLIDE_TOUCH) {
+            return;
         }
         if (!hit.isHeavy()) {
             throwAway(target, patch, hit, from);

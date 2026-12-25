@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
@@ -179,6 +180,9 @@ public final class HitStop {
     private static void play(ServerPlayer reportTo, LivingEntity attacker, LivingEntity target, HitKind kind, boolean charged,
                              boolean holdAttacker, float styleStrength) {
         float seconds = HitStopRules.seconds(kind, charged, styleStrength, SorceryConfig.hitStopTuning());
+        if (kind == HitKind.HEAVY) {
+            seconds *= SpecialMoves.hitOfBlow().map(SpecialHit::impactShare).orElse(1.0F);
+        }
         reportTo.setData(SorceryAttachments.LAST_HIT_STOP, Optional.of(
             new LastHitStop(kind, charged, holdAttacker, seconds, reportTo.level().getGameTime())));
         if (!(seconds > 0.0F)) {

@@ -18,8 +18,8 @@ public enum SpecialPhases {
     GUARD_CRASH("guardCharge", new Lengths(1.05F, 0.80F, 0.30F, 0.60F, 0.90F), 7.2F),
     /** Not "finalBlow" and "finalBlowLong": a file with the times of the shorter ones of before would play this too fast. */
     FINAL_BLOW("finalBlowWeight", new Lengths(2.00F, 0.20F, 0.40F, 0.40F, 1.10F)),
-    /** Not "slide": a file with the times of the shorter one of before would play this too fast. */
-    SLIDE("slideRun", new Lengths(0.80F, 0.75F, 0.25F, 0.80F, 0.80F), 6.0F),
+    /** Not "slideRun": a file with the times of the shorter one of before would play this too fast. Its blocks are those with the sole out. */
+    SLIDE("slideGlide", new Lengths(0.95F, 1.05F, 0.25F, 0.80F, 1.10F), 7.2F),
     GROUND_BLOW("groundBlow", new Lengths(1.00F, 0.20F, 0.50F, 0.50F, 1.10F)),
     /**
      * The second movement of a charged blow on the ground, in place of its endlag: he tears the wave out. He makes it

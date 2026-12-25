@@ -30,9 +30,9 @@ import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the impact of a heavy blow ({@code special/HeavyImpact}), with Final Blow, the only one so far. The
- * player's way and the ticks of the enemy are played here, one after the other, as in the game. What the held picture,
- * the shudder and the sound are like is the author's check in game.
+ * GameTests of the impact of a heavy blow ({@code special/HeavyImpact}), with Final Blow. The kick of the slide, the other
+ * one, is in {@link SlideGameTests}. The player's way and the ticks of the enemy are played here, one after the other, as in
+ * the game. What the held picture, the shudder and the sound are like is the author's check in game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
 @PrefixGameTestTemplate(false)

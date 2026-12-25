@@ -31,7 +31,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  *   <li>When the attacker's clip goes on, the enemy flies: {@link #throwThem}, asked by {@link SpecialMoves#tick}.</li>
  * </ol>
  * Nothing here can keep anybody: both waits are a stretch of a clip's own timeline, and when the attacker's clip is broken
- * off the enemy flies at once. The length is {@code hitStop.heavySeconds}; 0 there switches the wait off as well.
+ * off the enemy flies at once. The length is {@code hitStop.heavySeconds}, or a share of it ({@link SpecialHit#impactShare});
+ * 0 there switches the wait off as well.
  */
 public final class HeavyImpact {
     private HeavyImpact() {}
@@ -51,9 +52,9 @@ public final class HeavyImpact {
 
     /** Server. The blow has taken health. The sound of the weight comes once, however many it meets. */
     static void lands(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target, SpecialHit hit) {
-        if (cast.hits == 1) {
+        if (cast.struck.isEmpty()) {
             target.level().playSound(null, target.getX(), target.getY(), target.getZ(), BlowSounds.weight(), target.getSoundSource(),
-                1.0F, BlowSounds.WEIGHT_PITCH);
+                1.0F, BlowSounds.WEIGHT_PITCH / hit.impactShare());
         }
         cast.struck.add(new Struck(target, hit, SpecialPaths.ahead(patch.getYRot())));
     }
@@ -125,7 +126,7 @@ public final class HeavyImpact {
         return blend(fall) - fall.getTransitionTime();
     }
 
-    /** Real seconds he is folded over after the blend. */
+    /** Real seconds he is folded over after the blend. After a blow with a shorter impact he flies for the rest of them folded over. */
     private static float waits(StaticAnimation fall) {
         return Math.max(0.0F, SorceryConfig.heavyHoldSeconds() - blend(fall));
     }

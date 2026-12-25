@@ -5,7 +5,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fist.PhaseClock;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
-import com.sorcery.epicfightsorcery.fist.SprintWay;
+import com.sorcery.epicfightsorcery.fist.RunUp;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
@@ -68,7 +68,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     @Nullable
     private final Aim aim;
     @Nullable
-    private SprintWay run;
+    private RunUp run;
 
     /**
      * @param timing where wind-up, attack and struck pose lie in the clip
@@ -105,13 +105,13 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
 
     @Override
     public PhaseClock clock(LivingEntityPatch<?> patch) {
-        return clock(patch, patch.getAnimator().getVariables().getOrDefault(SprintWay.LEFT_OUT, getAccessor()));
+        return clock(patch, patch.getAnimator().getVariables().getOrDefault(RunUp.LEFT_OUT, getAccessor()));
     }
 
     private PhaseClock clock(LivingEntityPatch<?> patch, float leftOut) {
         PhaseClock whole = timing.clock(patch);
         if (hits.getLast().isHeavy()) {
-            whole = whole.withImpact(SorceryConfig.heavyHoldSeconds());
+            whole = whole.withImpact(SorceryConfig.heavyHoldSeconds() * hits.getLast().impactShare());
         }
         return run == null ? whole : run.clock(whole, leftOut);
     }
@@ -120,7 +120,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     @Override
     public void setLinkAnimation(AssetAccessor<? extends DynamicAnimation> from, Pose startPose, boolean isOnSameLayer, float blend,
                                  LivingEntityPatch<?> patch, LinkAnimation link) {
-        patch.getAnimator().getVariables().put(SprintWay.LEFT_OUT, getAccessor(), Math.max(0.0F, -blend));
+        patch.getAnimator().getVariables().put(RunUp.LEFT_OUT, getAccessor(), Math.max(0.0F, -blend));
         super.setLinkAnimation(from, startPose, isOnSameLayer, blend, patch, link);
     }
 
@@ -135,7 +135,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     }
 
     /** Makes it a move out of a sprint: he runs on in the wind-up, and the attack has a distance of its own. */
-    public SpecialAnimation outOfASprint(SprintWay way) {
+    public SpecialAnimation outOfASprint(RunUp way) {
         this.run = way;
         this.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way.begins());
         this.addProperty(ActionAnimationProperty.COORD_SET_TICK, way.way());

@@ -93,6 +93,19 @@ public final class HoldRules {
     }
 
     /**
+     * The first half of a blow of this player landed, and the second follows by itself in {@code ticks}: the touch of the
+     * slide, then its kick. The two count as one blow, so neither the limit nor his turn comes between them; the turn waits.
+     * Returns how many ticks he is held from now.
+     */
+    public int halfABlow(long now, UUID player, int ticks, Limits limits) {
+        int granted = goesOn(now, player, ticks, limits);
+        if (granted < ticks) {
+            beginTurnAt(now, now + ticks, limits);
+        }
+        return Math.max(granted, ticks);
+    }
+
+    /**
      * This player begins an attack that lands in {@code ticks}. Returns how many ticks he is held from now,
      * or 0 when the hold stays as it is: long enough already, not this player's, or over.
      */

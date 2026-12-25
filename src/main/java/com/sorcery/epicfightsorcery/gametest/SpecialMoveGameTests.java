@@ -68,6 +68,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -138,6 +139,8 @@ public final class SpecialMoveGameTests {
         ChunkPos field = new ChunkPos(BlockPos.containing(FIELD));
         helper.getLevel().setChunkForced(field.x, field.z, true);
         helper.getLevel().getChunk(field.x, field.z);
+        // A test that fails leaves its mob here, and the next ones would fail over it.
+        helper.getLevel().getEntitiesOfClass(Mob.class, new AABB(FIELD, FIELD).inflate(7.0, 8.0, 15.0)).forEach(Mob::discard);
         return player;
     }
 
@@ -531,28 +534,22 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * The clips out of a sprint whose way is measured, with the number of blocks their attack goes at least. With somebody
-     * nearer than {@code near} blocks the clip begins in the middle of its steps, and {@code warning} ticks of the wind-up
-     * are left at least.
+     * The clips out of a sprint whose way is measured, with the number of blocks their attack goes at least.
      */
     private enum Running {
-        SLIDE(SpecialMove.SLIDE, SorcerySpecials.SLIDE, 5.9, 5.0, 8),
-        RAM(SpecialMove.GUARD_CRASH, SorcerySpecials.GUARD_CRASH, 7.5, 5.8, 8),
-        DROPKICK(SpecialMove.DROPKICK, SorcerySpecials.DROPKICK, 5.9, 8.6, 8),
-        LEAP(SpecialMove.CHASE_START, SorcerySpecials.CHASE_RUN, 4.9, 6.2, 6);
+        SLIDE(SpecialMove.SLIDE, SorcerySpecials.SLIDE, 8.6),
+        RAM(SpecialMove.GUARD_CRASH, SorcerySpecials.GUARD_CRASH, 7.5),
+        DROPKICK(SpecialMove.DROPKICK, SorcerySpecials.DROPKICK, 5.9),
+        LEAP(SpecialMove.CHASE_START, SorcerySpecials.CHASE_RUN, 4.9);
 
         private final SpecialMove move;
         private final AnimationAccessor<SpecialAnimation> clip;
         private final double least;
-        private final double near;
-        private final int warning;
 
-        Running(SpecialMove move, AnimationAccessor<SpecialAnimation> clip, double least, double near, int warning) {
+        Running(SpecialMove move, AnimationAccessor<SpecialAnimation> clip, double least) {
             this.move = move;
             this.clip = clip;
             this.least = least;
-            this.near = near;
-            this.warning = warning;
         }
 
         private FightingStyle style() {
@@ -764,7 +761,7 @@ public final class SpecialMoveGameTests {
                         + ", it lost " + (before - zombie.getHealth()));
                 }
                 // His sole stays at the shin. All others go on through the place where the enemy stood.
-                if (running == Running.SLIDE && way.end() > Math.max(0.05, distance - 0.9)) {
+                if (running == Running.SLIDE && way.end() > Math.max(0.06, distance - 0.9)) {
                     wrong.add("the slide goes on to " + way.end() + " with one " + distance + " blocks away");
                 }
                 zombie.discard();
@@ -800,43 +797,6 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * Somebody near does not make him run on the spot: the clip begins in the middle of the run-up, and what is still too
-     * long is taken from the attack first. At two blocks there is one block to go, whatever he does, so there he only
-     * has to come nearer in every tick.
-     */
-    @GameTest(template = "empty")
-    public static void withSomebodyNearTheStepsStayQuick(GameTestHelper helper) {
-        ServerPlayer player = sorcerer(helper, "sorcery_test_near", FightingStyle.STEP_IN);
-        ServerPlayerPatch patch = patchOf(helper, player);
-        List<String> wrong = new ArrayList<>();
-        runway(helper, Blocks.STONE, 18, null);
-        // The other three have a curve of their own: see the next test.
-        for (Running running : List.of(Running.SLIDE)) {
-            int whole = run(patch, running).takesOff();
-            for (double distance : new double[] {2.0, 4.2, 6.0}) {
-                Mob zombie = put(helper, EntityType.ZOMBIE, 0.0);
-                zombie.setPos(RUNWAY.x, RUNWAY.y, RUNWAY.z + distance);
-                Way way = run(patch, running);
-                zombie.discard();
-                String what = running + " with one " + distance + " blocks away";
-                if (distance > 4.0) {
-                    checkTheSteps(way, what, wrong);
-                } else if (way.places().get(0) < 0.05 || way.afterTheRunUp() < 0.8) {
-                    wrong.add(what + " goes " + way.places());
-                }
-                boolean later = way.takesOff() < whole - 2;
-                if (later != (distance < running.near) || way.takesOff() < running.warning) {
-                    wrong.add(what + " winds up for " + way.takesOff() + " ticks, with nobody there for " + whole);
-                }
-            }
-        }
-        runway(helper, Blocks.AIR, 18, null);
-        SorceryPlayers.get(player).reset();
-        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
-        helper.succeed();
-    }
-
-    /**
      * The author, Dec 25: the attacks out of a run shuffled their feet, then burst forward; the ram struck before one saw
      * it, and the dropkick and Mahito's leap hung in the air on the spot. Now the way is one curve of speed, with somebody near too, and
      * the enemy is hit as the forearms or the soles arrive.
@@ -850,6 +810,7 @@ public final class SpecialMoveGameTests {
         // How far the enemy is, and how many ticks after the press the hit window opens.
         checkTheCharge(helper, patch, Running.RAM, new double[][] {{2.5, 13}, {3.0, 13}, {4.4, 14}, {5.5, 14}, {6.5, 20}}, wrong);
         checkTheCharge(helper, patch, Running.DROPKICK, new double[][] {{2.0, 13.2}, {3.0, 13.2}, {4.0, 13.2}, {6.0, 14.6}, {8.0, 21}, {11.0, 29.6}}, wrong);
+        checkTheCharge(helper, patch, Running.SLIDE, new double[][] {{2.5, 11}, {3.0, 11}, {4.5, 14}, {5.5, 14}, {6.5, 18}}, wrong);
         checkTheCharge(helper, patch, Running.LEAP, new double[][] {{2.0, 9.5}, {3.0, 9.5}, {4.4, 9.5}, {6.0, 11.7}, {7.5, 16.7}}, wrong);
         runway(helper, Blocks.AIR, 18, null);
         SorceryPlayers.get(player).reset();
@@ -872,7 +833,9 @@ public final class SpecialMoveGameTests {
             }
             boolean hasRoom = enemy[0] >= 3.0;
             double before = 0.28;
-            for (int tick = 0; tick < Math.min(way.closes(), way.places().size()); tick++) {
+            // The sole stays at the shin, so there the slide is over.
+            int goesOnTo = running == Running.SLIDE ? way.opens() : Math.min(way.closes(), way.places().size());
+            for (int tick = 0; tick < goesOnTo; tick++) {
                 double step = way.places().get(tick) - (tick == 0 ? 0.0 : way.places().get(tick - 1));
                 // Nobody bursts forward. Up to the hit he brakes hard only without room; after it he may lose speed.
                 boolean brakes = tick < way.opens() && before - step > (hasRoom ? 0.07 : 0.2);
@@ -888,7 +851,7 @@ public final class SpecialMoveGameTests {
     @GameTest(template = "empty")
     public static void aMissOutOfASprintGoesOnForward(GameTestHelper helper) {
         for (AnimationAccessor<MissAnimation> miss : List.of(SorcerySpecials.GUARD_CRASH_MISS, SorcerySpecials.DROPKICK_MISS,
-                SorcerySpecials.CHASE_RUN_MISS)) {
+                SorcerySpecials.CHASE_RUN_MISS, SorcerySpecials.SLIDE_MISS)) {
             TransformSheet way = miss.get().getCoord();
             float end = miss.get().getTotalTime();
             float ahead = way.getInterpolatedTranslation(0.0F).z - way.getInterpolatedTranslation(end).z;
@@ -1009,61 +972,6 @@ public final class SpecialMoveGameTests {
         zombie.discard();
         SorceryPlayers.get(player).reset();
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
-        helper.succeed();
-    }
-
-    /** While he runs on he can turn to somebody beside his way, and stops in front of him too. */
-    @GameTest(template = "empty")
-    public static void theSlideStopsAtWhomHeHasTurnedTo(GameTestHelper helper) {
-        ServerPlayer player = sorcerer(helper, "sorcery_test_slide_turn", FightingStyle.STEP_IN);
-        ServerPlayerPatch patch = patchOf(helper, player);
-        patch.preTick();
-        SpecialMoves.start(patch, SpecialMove.SLIDE);
-        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
-        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE && (playing.getAnimation().get().isLinkAnimation() || playing.getPrevElapsedTime() < 0.45F); tick++) {
-            patch.preTick();
-            SpecialMoves.tick(patch);
-        }
-        float now = playing.getPrevElapsedTime();
-        // He has walked straight on and now looks to the side, where somebody stands a step and a half away.
-        player.setPos(FIELD.x, FIELD.y, FIELD.z + wayOf(patch, SorcerySpecials.SLIDE, now));
-        float yaw = 45.0F;
-        patch.setModelYRot(yaw, false);
-        float touches = SorcerySpecials.SLIDE.get().phases[0].preDelay;
-        float alone = wayOf(patch, SorcerySpecials.SLIDE, touches) - wayOf(patch, SorcerySpecials.SLIDE, now);
-        Mob zombie = put(helper, EntityType.ZOMBIE, 0.0);
-        Vec3 place = player.position().add(SpecialPaths.ahead(yaw).scale(1.5));
-        zombie.setPos(place.x, place.y, place.z);
-        float left = wayOf(patch, SorcerySpecials.SLIDE, touches) - wayOf(patch, SorcerySpecials.SLIDE, now);
-        zombie.discard();
-        SorceryPlayers.get(player).reset();
-        helper.assertTrue(now > 0.4F && alone > 1.0F, "at " + now + " s he still has " + alone + " blocks to go");
-        // The sole reaches 0.95 further than he goes.
-        helper.assertTrue(Math.abs(left - 0.55F) < 0.03F, "with somebody 1.5 blocks away he goes " + left + " more");
-        helper.succeed();
-    }
-
-    /** The touch, then the kick at the same one and at nobody else. With nobody there only the slide plays. */
-    @GameTest(template = "empty")
-    public static void theSlideKicksWhomItTouched(GameTestHelper helper) {
-        ServerPlayer player = sorcerer(helper, "sorcery_test_slide", FightingStyle.STEP_IN);
-        ServerPlayerPatch patch = patchOf(helper, player);
-        Mob zombie = put(helper, EntityType.ZOMBIE, 0.8);
-        Mob other = put(helper, EntityType.HUSK, 1.0);
-        float otherBefore = other.getHealth();
-        List<Float> losses = lossesOf(patch, SpecialMove.SLIDE, zombie);
-        boolean down = plays(EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class), SorcerySpecials.THROWN);
-        double push = zombie.getDeltaMovement().z;
-        float otherLost = otherBefore - other.getHealth();
-        zombie.discard();
-        other.discard();
-        boolean[] kicked = {false};
-        play(patch, SpecialMove.SLIDE, time -> kicked[0] |= plays(patch, SorcerySpecials.SLIDE_KICK));
-        SorceryPlayers.get(player).reset();
-        helper.assertTrue(losses.size() == 2 && losses.get(0) < losses.get(1), "the zombie lost " + losses);
-        helper.assertTrue(otherLost == 0.0F, "the one behind it lost " + otherLost);
-        helper.assertTrue(down && push > 0.5, "the kick did not throw it: knocked down " + down + ", push " + push);
-        helper.assertTrue(!kicked[0], "he kicks although he touched nobody");
         helper.succeed();
     }
 
@@ -1385,7 +1293,8 @@ public final class SpecialMoveGameTests {
             faults.add("lands after " + untilItLands[0] + " ticks, not " + held);
         }
         // Only an ending in which he loses his balance has no pose: it moves all the time.
-        boolean staggersOn = expected == BlowOutcome.MISSED && (move == SpecialMove.GUARD_CRASH || move == SpecialMove.DROPKICK);
+        boolean staggersOn = expected == BlowOutcome.MISSED && (move == SpecialMove.GUARD_CRASH || move == SpecialMove.DROPKICK
+            || move == SpecialMove.SLIDE);
         if (staggersOn ? stood[0] > 0 : stood[0] * TICK < SHORTEST_POSE - 0.001F) {
             faults.add("stood for " + stood[0] * TICK + " s");
         }

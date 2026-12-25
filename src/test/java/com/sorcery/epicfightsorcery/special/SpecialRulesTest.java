@@ -186,9 +186,9 @@ class SpecialRulesTest {
         double stepIn = 1.0 / 0.31;
         // After a hit he waits in the impact: hitStop.heavySeconds without the tenth of it that the clip plays meanwhile.
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.FINAL_BLOW) + 0.9 * 0.32, SpecialHit.FINAL_BLOW);
-        // The slide touches as soon as its window opens, 0.16 seconds after the drop; the kick needs 0.49 more.
-        SpecialPhases slide = SpecialPhases.SLIDE;
-        assertWorth(stepIn, slide.defaults().windUp() + 0.16 + 0.49 + slide.defaults().endlagHit(), SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
+        // The slide touches as soon as its window opens. The kick needs 0.44 more, the landing 0.39, and its impact is shorter.
+        assertWorth(stepIn, SpecialPhases.SLIDE.defaults().windUp() + 0.44 + 0.39 + 0.9 * 0.32 * SpecialHit.SLIDE_KICK.impactShare(),
+            SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
         double braced = 1.0 / 0.70;
         assertWorth(braced, secondsOfAHit(SpecialPhases.GROUND_BLOW), SpecialHit.GROUND_BLOW);
         assertWorth(braced, secondsOfAHit(SpecialPhases.DROPKICK), SpecialHit.DROPKICK);
@@ -230,7 +230,8 @@ double share = damage / (punchesPerSecond * seconds);
         assertTrue(SpecialHit.FINAL_BLOW.knocksDown() && SpecialHit.FINAL_BLOW.isHeavy());
         // Whether a leap of the chase lays somebody down depends on its number, not on the blow.
         assertTrue(SpecialHit.CHASE_FORWARD.staggers() && !SpecialHit.CHASE_FORWARD.knocksDown());
-        assertFalse(SpecialHit.SLIDE_KICK.isHeavy());
+        assertTrue(SpecialHit.SLIDE_KICK.isHeavy() && SpecialHit.SLIDE_KICK.impactShare() < SpecialHit.FINAL_BLOW.impactShare());
+        assertFalse(SpecialHit.DROPKICK.isHeavy());
         assertTrue(SpecialHit.CHASE_UP.defaultLift() > SpecialHit.FINAL_BLOW.defaultLift() && SpecialHit.FINAL_BLOW.defaultLift() > 0.0);
         assertEquals(0.0, SpecialHit.CHASE_FORWARD.defaultLift(), 0.0);
     }

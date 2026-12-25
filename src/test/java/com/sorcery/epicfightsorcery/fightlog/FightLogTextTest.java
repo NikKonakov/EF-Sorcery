@@ -30,9 +30,9 @@ class FightLogTextTest {
         assertEquals("Dropkick", FightLogText.moveName("planted_b_dropkick"));
         // The names the mod registers today: the later drawings of the specials.
         assertEquals("Dropkick", FightLogText.moveName("planted_b_dropkick_leap"));
-        assertEquals("Slide kick", FightLogText.moveName("compact_b_slide_kick_follow"));
+        assertEquals("Slide kick", FightLogText.moveName("compact_b_slide_kick_kip"));
         assertEquals("Guard ram", FightLogText.moveName("divergent_fist_b_guard_ram_charge"));
-        assertEquals("Slide", FightLogText.moveName("compact_b_slide_far"));
+        assertEquals("Slide", FightLogText.moveName("compact_b_slide_glide"));
         assertEquals("Final blow", FightLogText.moveName("compact_b_final_blow_impact"));
         assertEquals("Leap low circle", FightLogText.moveName("chase_b_low_circle"));
         assertEquals("Leap forward", FightLogText.moveName("chase_b_forward"));

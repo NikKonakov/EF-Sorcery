@@ -128,6 +128,14 @@ public final class HoldStun {
         }
     }
 
+    /** As {@link #goesOn}, but the next blow is the second half of this one and comes by itself: nothing cuts the hold short before it. */
+    public static void halfABlow(ServerPlayer player, LivingEntity target, float seconds) {
+        if (holdable(target) != null) {
+            int ticks = (int) Math.ceil(seconds * 20.0F) + AFTER_CONTACT_TICKS;
+            remember(player, target, "the other half of the blow follows", rulesOf(target).halfABlow(now(target), player.getUUID(), ticks, limits()));
+        }
+    }
+
     private static void hold(ServerPlayer player, LivingEntity enemy, int ticks, String why) {
         int granted = rulesOf(enemy).contact(now(enemy), player.getUUID(), ticks, limits());
         if (granted > 0 && Stuns.apply(enemy, granted / 20.0F)) {

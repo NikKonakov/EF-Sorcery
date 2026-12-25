@@ -345,6 +345,22 @@ class HoldRulesTest {
         enemy.thrown(now, 48);
     }
 
+    /** The touch of the slide and its kick are one blow: neither the limit nor his turn comes between them, and the turn waits. */
+    @Test
+    void nothingComesBetweenTheTwoHalvesOfABlow() {
+        assertEquals(10, enemy.halfABlow(1000, NIK, 10, LIMITS), "a fresh enemy");
+        assertEquals(10, enemy.ticksLeft(1000));
+
+        enemy.contact(2000, NIK, LIMITS.inARow(), LIMITS);
+        long hisTurn = 2000 + LIMITS.inARow();
+        assertFalse(enemy.mayBeHeld(hisTurn));
+        assertEquals(10, enemy.halfABlow(hisTurn, NIK, 10, LIMITS), "in his turn");
+        assertTrue(enemy.isHeld(hisTurn + 9));
+        assertTrue(enemy.mostTicks(hisTurn, LIMITS) >= 10, "the stun of the touch is cut off");
+        assertFalse(enemy.mayBeHeld(hisTurn + 10 + LIMITS.turn() - 1), "the turn after the kick is not whole");
+        assertTrue(enemy.mayBeHeld(hisTurn + 10 + LIMITS.turn()));
+    }
+
     @Test
     void zeroSecondsSwitchAHoldOff() {
         assertEquals(0, enemy.contact(1000, NIK, 0, LIMITS));

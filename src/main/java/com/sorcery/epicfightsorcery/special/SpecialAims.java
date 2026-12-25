@@ -24,7 +24,10 @@ public final class SpecialAims {
     private SpecialAims() {}
 
     /** The slide has just touched him; further away than this he is gone. */
-    private static final double KICK_REACH = 2.6;
+    private static final double KICK_REACH = 3.5;
+    /** Blocks from the middle of the slide to the middle of whom its sole touches, and how much further he may be. */
+    public static final float SOLE_REACHES = 0.95F;
+    private static final double NEARLY_THERE = 0.35;
     /** Blocks from the middle of a blow on the floor to the edge of a body that still gets the full blow. */
     private static final double FULL_BLOW_REACH = 0.9;
     /** Blocks ahead of the player where the joined fists, and the elbow, meet the floor, as drawn. */
@@ -32,6 +35,18 @@ public final class SpecialAims {
     private static final double ELBOW_AHEAD = 0.8;
     /** The server may still see a falling player this far above the floor when he is down on his own screen. */
     private static final double MOST_ABOVE_FLOOR = 4.0;
+
+    /**
+     * The sole of the slide: the first one in front of it, one enemy only. It asks along the same line as the rule that stops
+     * the slide ({@link SpecialPaths#distanceToFirst}). With the box on the leg he stopped in front of somebody a little to
+     * the side and never touched him, so no kick came.
+     */
+    public static void touchWhoeverStopsHim(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+        if (!castOf(patch).touched) {
+            SpecialPaths.whoIsAhead(patch.getOriginal(), patch.getYRot(), SOLE_REACHES + NEARLY_THERE).filter(patch.getOriginal()::hasLineOfSight)
+                .ifPresent(target -> SpecialMoves.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, target)));
+        }
+    }
 
     /** The kick of the slide: only the enemy who was touched. */
     public static void strikeTouched(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {

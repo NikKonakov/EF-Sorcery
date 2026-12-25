@@ -12,6 +12,7 @@ import yesman.epicfight.api.animation.Keyframe;
 import yesman.epicfight.api.animation.TransformSheet;
 import yesman.epicfight.api.animation.property.MoveCoordFunctions;
 import yesman.epicfight.api.animation.property.MoveCoordFunctions.MoveCoordSetter;
+import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.api.utils.math.Vec3f;
@@ -36,9 +37,19 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * @param takesOff     seconds in the clip at which he leaves the floor; {@code arrives} for a move that stays on it
  * @param arrives      seconds in the clip at which the limb arrives; the hit window is open then
  * @param later        the later beginnings, the one for the nearest enemy first
+ * @param staysAtHim   from the arrival on he goes no further than up to the first one in the way
  */
 public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float drawnBlocks, float standOff, float takesOff, float arrives,
-                    List<Later> later) implements SprintWay {
+                    List<Later> later, boolean staysAtHim) {
+
+    public RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float drawnBlocks, float standOff, float takesOff, float arrives, List<Later> later) {
+        this(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, false);
+    }
+
+    /** The same for a limb that stays at the first one it meets, wherever on the way that is: the sole of the slide. */
+    public RunUp stayingAtHim() {
+        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, true);
+    }
 
     /**
      * A later beginning of the clip.
@@ -56,15 +67,18 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
     /** What is left of his speed when he kicks somebody in the air. */
     private static final float AFTER_A_KICK = 0.75F;
 
+    /** Both sides: seconds at the beginning of the clip that are left out this time. */
+    public static final IndependentVariableKey<Float> LEFT_OUT = AnimationVariables.unsyncIndependent(animator -> 0.0F, true);
+
     /** Blocks per second he had after the last tick. */
     private static final IndependentVariableKey<Float> SPEED = AnimationVariables.unsyncIndependent(animator -> 0.0F, true);
 
-    @Override
+    /** Epic Fight's hook, asked once before the clip begins. Nobody is moved by it. */
     public MoveCoordSetter begins() {
         return MoveCoordFunctions.RAW_COORD;
     }
 
-    @Override
+    /** Epic Fight's hook for the way of a clip, asked in every tick, also while the body blends into the clip. */
     public MoveCoordSetter way() {
         return (self, patch, sheet) -> {
             AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
@@ -116,18 +130,30 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
             float begins = Math.max(from, arrives);
             float ahead = drawn.at(to) - drawn.at(begins);
             float rest = clock.secondsBetween(begins, to);
-            RunUpRules.Step step = takesOff < arrives ? RunUpRules.glides(now, ahead, rest) : RunUpRules.drives(now, ahead, rest);
+            RunUpRules.Step step = takesOff < arrives || staysAtHim ? RunUpRules.glides(now, ahead, rest) : RunUpRules.drives(now, ahead, rest);
             blocks += step.blocks();
             now = step.speed();
         }
+        if (staysAtHim && !blends && to >= clip.phases[0].preDelay && blocks > 0.0F) {
+            LivingEntity mover = patch.getOriginal();
+            double room = SpecialPaths.distanceToFirst(mover, mover.position(), patch.getYRot(), blocks + standOff, other -> true) - standOff;
+            if (room < blocks) {
+                blocks = (float) Math.max(0.0, room);
+                now = seconds > 0.0F ? Math.min(now, blocks / seconds) : now;
+            }
+        }
         patch.getAnimator().getVariables().put(SPEED, clip.getAccessor(), now);
+        return oneTick(clip, blends, from, to, blocks);
+    }
 
+    /** The way of one tick for Epic Fight: to the side and up as drawn, and so many blocks ahead. */
+    public static TransformSheet oneTick(ActionAnimation clip, boolean blends, float from, float to, float ahead) {
         Vec3f before = blends ? new Vec3f() : clip.getCoord().getInterpolatedTranslation(from);
         Vec3f after = blends ? new Vec3f() : clip.getCoord().getInterpolatedTranslation(to);
         // In a loaded clip "forward" is minus z.
         return new TransformSheet(List.of(
             new Keyframe(from, JointTransform.translation(new Vec3f(before.x, before.y, 0.0F))),
-            new Keyframe(to, JointTransform.translation(new Vec3f(after.x, after.y, -blocks)))));
+            new Keyframe(to, JointTransform.translation(new Vec3f(after.x, after.y, -ahead)))));
     }
 
     /** The way of the clip. The two settings make their part of it longer or shorter; the rest stays as drawn. */
@@ -157,20 +183,20 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
         }
     }
 
-    @Override
+    /** Blocks from the press to the end of the attack with nobody in the way. */
     public float blocks(PhaseClock clock) {
         // About the speed of the run all the way: he gathers in the middle and pushes off at the end.
         return speed.get() * clock.secondsUntil(clock.drawn().strikes()) + attackBlocks.get();
     }
 
-    @Override
+    /** Server, at the press. Seconds at the beginning of the clip that are left out because somebody is near. */
     public float leavesOut(LivingEntityPatch<?> patch, PhasedClip clip) {
         LivingEntity mover = patch.getOriginal();
         double enemy = SpecialPaths.distanceToFirst(mover, mover.position(), patch.getYRot(), later.get(later.size() - 1).upTo(), other -> true);
         return later.stream().filter(begin -> enemy <= begin.upTo()).findFirst().map(Later::skips).orElse(0.0F);
     }
 
-    @Override
+    /** The clock of the clip when so much of it is left out. */
     public PhaseClock clock(PhaseClock whole, float leftOut) {
         return later.stream().filter(begin -> begin.skips() == leftOut).findFirst()
             .map(begin -> whole.begunLater(begin.skips(), begin.windUp())).orElse(whole);
