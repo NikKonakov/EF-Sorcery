@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.BlowPauseRules;
+import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
@@ -218,8 +219,9 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/planted_b_auto_4", clip -> wide(combo(clip, 0.415F, 0.500F, 0.750F, 0.750F, BRACED_RIGHT)))),
             // A ram with shoulder and elbow.
             builder.nextAccessor("biped/combat/planted_b_dash", clip -> sprint(clip, 0.280F, 0.340F, 0.400F, 0.500F, 0.600F, LEFT_ELBOW, 1.10F)),
-            // A hammer with both fists side by side.
-            builder.nextAccessor("biped/combat/planted_b_air", clip -> wide(air(clip, 0.360F, 0.450F, 0.550F, 0.650F, BRACED_BOTH)))));
+            // A hammer with both fists side by side. The floor cracks where they come down.
+            builder.nextAccessor("biped/combat/planted_b_air", clip ->
+                HitSplash.cracksTheFloor(wide(air(clip, 0.360F, 0.450F, 0.550F, 0.650F, BRACED_BOTH)), 0.450F, 0.85))));
 
         // Folding, the files' "chase" (the author's pick of 2026-12-23): one turn of the body runs through
         // all four hits, and every hit that lands leads into a leap (special/ChaseRules). So nobody falls:

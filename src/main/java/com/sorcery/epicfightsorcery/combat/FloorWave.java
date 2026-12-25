@@ -31,7 +31,7 @@ import yesman.epicfight.world.damagesource.EpicFightDamageSource;
  * A blow that spreads over the floor: whom it reaches, the cracks one sees, and one hit without a limb.
  * The one place for it; its users say how big it is and what it does: Todo's blow on the ground and his
  * elbow drop ({@code special/SpecialAims}), the wave he tears out of the ground ({@code special/GroundWave}),
- * and the last hit of his ground combo ({@code fist/HitSplash}).
+ * the last hit of his ground combo and his attack in the air ({@code fist/HitSplash}).
  * <p>
  * Server only.
  */

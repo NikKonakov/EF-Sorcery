@@ -42,6 +42,7 @@ import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.ComboAttackAnimation;
+import yesman.epicfight.network.server.SPCreateTerrainFracture;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
@@ -341,6 +342,65 @@ public final class StyleHitGameTests {
         helper.assertTrue(aloneLost > 0.0F && focusAfterSplash == 1.0F, "a splash alone took " + aloneLost + " and left a Focus of " + focusAfterSplash);
         helper.assertTrue(airLost == 0.0F, "a splash without a floor took " + airLost);
         helper.succeed();
+    }
+
+    /**
+     * Braced's attack in the air cracks the floor once: not while he is still in the air, but when he lands, or, when he
+     * is down before his fists, when they are. Over a hole nothing cracks, and nothing on the floor breaks.
+     */
+    @GameTest(template = "empty")
+    public static void theAirAttackOfBracedCracksTheFloorWhenHeIsDown(GameTestHelper helper) {
+        // A joined player, because only a client is told of the cracks.
+        ServerPlayer player = TestPlayers.join(helper);
+        SorceryPlayers.get(player).awaken();
+        List<BlockPos> floor = BlockPos.betweenClosedStream(0, 0, 0, 2, 0, 2).map(BlockPos::immutable).toList();
+        floor.forEach(block -> helper.setBlock(block, Blocks.STONE));
+        BlockPos torch = new BlockPos(0, 1, 0);
+        helper.setBlock(torch, Blocks.TORCH);
+        // The server tells a client only about chunks it has sent.
+        helper.runAfterDelay(20, () -> {
+            ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+            helper.assertTrue(patch != null, "Epic Fight made no player object for the player");
+            SorceryPlayers.get(player).setFightingStyle(FightingStyle.BRACED);
+            AnimationAccessor<? extends AttackAnimation> hammer = SorceryStyleHits.of(FightingStyle.BRACED).air();
+
+            int inTheAir = cracksOf(player, patch, hammer, false);
+            int landed = cracksUntilItEnds(player, patch, hammer);
+            int downBefore = cracksOf(player, patch, hammer, true);
+            int ofAnotherStyle = cracksOf(player, patch, SorceryStyleHits.of(FightingStyle.STEP_IN).air(), true);
+            boolean whole = floor.stream().allMatch(block -> helper.getBlockState(block).is(Blocks.STONE)) && helper.getBlockState(torch).is(Blocks.TORCH);
+            floor.forEach(block -> helper.setBlock(block, Blocks.AIR));
+            int overAHole = cracksOf(player, patch, hammer, true);
+
+            helper.assertTrue(inTheAir == 0 && landed == 1, "in the air " + inTheAir + " times, when he landed " + landed);
+            helper.assertTrue(downBefore == 1, "down before his fists: " + downBefore + " times");
+            helper.assertTrue(ofAnotherStyle == 0, "Step-in's attack in the air: " + ofAnotherStyle + " times");
+            helper.assertTrue(overAHole == 0, "over a hole " + overAHole + " times");
+            helper.assertTrue(whole, "the cracks broke a block");
+            helper.succeed();
+        });
+    }
+
+    /** Begins this hit and plays it to its end; in the air he hangs in the struck pose instead. How often did the floor crack? */
+    private static int cracksOf(ServerPlayer player, ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit, boolean onTheFloor) {
+        player.setOnGround(onTheFloor);
+        patch.playAnimationInstantly(hit);
+        return countCracks(player, patch, hit);
+    }
+
+    /** He lands in the struck pose. */
+    private static int cracksUntilItEnds(ServerPlayer player, ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit) {
+        player.setOnGround(true);
+        return countCracks(player, patch, hit);
+    }
+
+    private static int countCracks(ServerPlayer player, ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit) {
+        TestPlayers.forgetReceived(player);
+        AnimationPlayer playing = patch.getServerAnimator().animationPlayer;
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && hit.registryName().equals(playing.getRealAnimation().registryName()); tick++) {
+            patch.preTick();
+        }
+        return TestPlayers.received(player, SPCreateTerrainFracture.class).size();
     }
 
     /**

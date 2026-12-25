@@ -11,8 +11,13 @@ import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+import yesman.epicfight.api.animation.AnimationVariables;
+import yesman.epicfight.api.animation.AnimationVariables.IndependentVariableKey;
+import yesman.epicfight.api.animation.property.AnimationEvent;
+import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
+import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.animation.AttackPhaseEndEvent;
 import yesman.epicfight.api.utils.math.ValueModifier;
@@ -27,12 +32,18 @@ import yesman.epicfight.world.damagesource.EpicFightDamageSource;
  * again. It is a side effect of the hit and no hit of its own: it takes no Focus and sends no second impact,
  * has neither the stun nor the push of the last hit, is no hit of the clean series, and the picture is held
  * only as for a light hit. {@link #isStriking} is what the places that decide those things ask.
+ * <p>
+ * A blow that comes down from the air may shake the floor as well ({@link #cracksTheFloor}, the author's wish of
+ * Dec 25). That is only the picture: it hurts nobody.
  */
 public final class HitSplash {
     private HitSplash() {}
 
     /** Blocks ahead of the player where the fist comes down, about where an enemy stands whom it met. */
     private static final double AHEAD = 1.2;
+
+    /** In the running clip: the floor has cracked, or there was none where he came down. Epic Fight forgets it with the clip. */
+    private static final IndependentVariableKey<Boolean> CAME_DOWN = AnimationVariables.unsyncIndependent(animator -> false, true);
 
     /** True while the splash deals its damage. Server thread only. */
     private static boolean striking;
@@ -48,6 +59,36 @@ public final class HitSplash {
         return striking;
     }
 
+    /**
+     * The floor cracks once when the fighter is down in this blow, as wide as in the splash. Who is still in the air
+     * when his fists are down cracks it when he lands. Belongs on a clip, in {@code SorceryStyleHits}.
+     *
+     * @param fistsAreDown seconds in the clip
+     * @param ahead        blocks ahead of the player where the fists come down; nothing cracks without a floor there
+     */
+    public static <A extends AttackAnimation> A cracksTheFloor(A hit, float fistsAreDown, double ahead) {
+        AnimationEvent.E0 comesDown = (patch, clip, params) -> {
+            if (patch instanceof ServerPlayerPatch player && player.getOriginal().onGround()) {
+                crackOnce(player, clip, ahead);
+            }
+        };
+        hit.addEvents(AnimationEvent.InPeriodEvent.create(fistsAreDown, Float.MAX_VALUE, comesDown, AnimationEvent.Side.SERVER));
+        return hit;
+    }
+
+    private static void crackOnce(ServerPlayerPatch patch, AssetAccessor<? extends StaticAnimation> clip, double ahead) {
+        AnimationVariables ofTheClip = patch.getAnimator().getVariables();
+        double radius = SorceryConfig.STYLE_TODO_SPLASH_RADIUS.get();
+        if (radius > 0.0 && !ofTheClip.getOrDefault(CAME_DOWN, clip)) {
+            ofTheClip.put(CAME_DOWN, clip, true);
+            FloorWave.crack(patch.getOriginal(), aheadOf(patch, ahead), radius);
+        }
+    }
+
+    private static Vec3 aheadOf(ServerPlayerPatch patch, double blocks) {
+        return patch.getOriginal().position().add(SpecialPaths.ahead(patch.getYRot()).scale(blocks));
+    }
+
     private static void afterWindow(AttackPhaseEndEvent event) {
         // "Terminated": something ended the clip in the middle of the blow. The fist never reached the floor.
         if (!event.isAnimationTerminated() && event.getEntityPatch() instanceof ServerPlayerPatch patch
@@ -61,7 +102,7 @@ public final class HitSplash {
         float damage = SorceryConfig.STYLE_TODO_SPLASH_DAMAGE.get().floatValue();
         ServerPlayer player = patch.getOriginal();
         Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
-        Vec3 middle = player.position().add(ahead.scale(AHEAD));
+        Vec3 middle = aheadOf(patch, AHEAD);
         // Over a hole or at an edge there is no floor to strike.
         if (!(radius > 0.0) || !FloorWave.crack(player, middle, radius) || !(damage > 0.0F)) {
             return;
