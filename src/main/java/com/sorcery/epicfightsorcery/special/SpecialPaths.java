@@ -60,7 +60,7 @@ public final class SpecialPaths {
      * does not move on after it either; with nobody there it is as drawn.
      */
     public static MoveCoordSetter endsInFront(float until, float standOff) {
-        return way(until, standOff, () -> 0.0F, true, false);
+        return way(until, standOff, () -> 0.0F, true, false, null);
     }
 
     /**
@@ -68,7 +68,7 @@ public final class SpecialPaths {
      * right in front of him there is still a way to burst forward.
      */
     public static MoveCoordSetter stepsBackAndEndsInFront(float until, float standOff) {
-        return way(until, standOff, () -> 0.0F, true, true);
+        return way(until, standOff, () -> 0.0F, true, true, null);
     }
 
     /**
@@ -79,7 +79,23 @@ public final class SpecialPaths {
      * @param most asked while the move plays, because it is a config value
      */
     public static MoveCoordSetter fittedTo(float hitTime, float standOff, Supplier<Float> most) {
-        return way(hitTime, standOff, most, false, false);
+        return way(hitTime, standOff, most, false, false, null);
+    }
+
+    /** The part of a clip in which nothing of him has to keep its place on the floor, in seconds. */
+    public record OffTheFloor(float from, float until) {
+        /** How much of that part is over, 0 to 1. */
+        private float share(float time) {
+            return Mth.clamp((time - from) / (until - from), 0.0F, 1.0F);
+        }
+    }
+
+    /**
+     * The same for a clip that winds up standing: the blocks that come on top belong to the jump alone, or his feet would
+     * slide over the floor while he gathers.
+     */
+    public static MoveCoordSetter jumpsAfter(OffTheFloor jump, float hitTime, float standOff, Supplier<Float> most) {
+        return way(hitTime, standOff, most, false, false, jump);
     }
 
     /**
@@ -169,7 +185,7 @@ public final class SpecialPaths {
     }
 
     private static MoveCoordSetter way(float hitTime, float standOff, Supplier<Float> most, boolean staysThere,
-                                       boolean keepsTheStepBack) {
+                                       boolean keepsTheStepBack, @Nullable OffTheFloor jump) {
         return (self, patch, sheet) -> {
             TransformSheet path = self.getCoord().copyAll();
             if (!self.isLinkAnimation()) {
@@ -193,8 +209,8 @@ public final class SpecialPaths {
                         if (keepsTheStepBack && key.time() <= hitTime && at.z > 0.0F) {
                             continue;
                         }
-                        // The extra way is spread evenly up to the hit; what comes after the hit keeps its shape.
-                        at.z = key.time() <= hitTime ? at.z * share - extra * key.time() / hitTime
+                        // The extra way is spread evenly up to the hit, or over the jump; what comes after the hit keeps its shape.
+                        at.z = key.time() <= hitTime ? at.z * share - extra * (jump == null ? key.time() / hitTime : jump.share(key.time()))
                             : stays ? -way * share : at.z + way * (1.0F - share) - extra;
                     }
                 }

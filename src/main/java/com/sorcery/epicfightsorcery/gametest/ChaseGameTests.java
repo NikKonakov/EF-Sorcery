@@ -27,6 +27,7 @@ import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -35,10 +36,13 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -187,7 +191,8 @@ public final class ChaseGameTests {
         List<AnimationAccessor<? extends AttackAnimation>> order = List.of(hits.inEpicFightsOrder());
         List<String> wrong = new ArrayList<>();
         for (AnimationAccessor<? extends AttackAnimation> hit : order) {
-            SpecialMove expected = hit == hits.sprint() ? SpecialMove.CHASE_UP : hit == hits.air() ? SpecialMove.CHASE_DOWN : SpecialMove.CHASE_FORWARD;
+            SpecialMove expected = hit == hits.sprint() ? SpecialMove.CHASE_UP : hit == hits.air() ? SpecialMove.CHASE_DOWN
+                : hit == hits.combo().getLast() ? SpecialMove.CHASE_HEADBUTT : SpecialMove.CHASE_FORWARD;
             String name = hit.registryName().getPath();
             Mob zombie = toughZombie(helper);
             if (!hitLands(patch, hit, zombie)) {
@@ -531,6 +536,72 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
+    /** A zombie with a raised shield that looks at the player. A stand-in player with a guard cannot be hit for real. */
+    private static Mob zombieBehindAShield(GameTestHelper helper) {
+        Mob zombie = toughZombie(helper);
+        Vec3 place = zombie.position();
+        zombie.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        zombie.startUsingItem(InteractionHand.OFF_HAND);
+        // A shield protects from the sixth tick on.
+        for (int tick = 0; tick < 6; tick++) {
+            zombie.tick();
+        }
+        zombie.setPos(place);
+        zombie.setDeltaMovement(Vec3.ZERO);
+        zombie.setYRot(180.0F);
+        zombie.setYHeadRot(180.0F);
+        helper.assertTrue(zombie.isBlocking(), "the zombie does not hold its shield up");
+        return zombie;
+    }
+
+    /**
+     * The end of the series (the author, Dec 25). Without a block it throws the enemy away, and no leap follows. A raised
+     * shield breaks: he keeps his place, staggers for the config's time, and Leap Forward follows.
+     */
+    @GameTest(template = "empty")
+    public static void aHeavySpecialThrowsAndBehindABrokenBlockHeStaggersOnTheSpot(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (SpecialMove blow : List.of(SpecialMove.CHASE_HEADBUTT)) {
+            for (boolean blocks : new boolean[] {false, true}) {
+                ServerPlayerPatch patch = mahito(helper, "sorcery_test_heavy_special");
+                ServerPlayer player = patch.getOriginal();
+                SorceryPlayers.get(player).setFocus(1.0F);
+                FocusCharge.setKeyHeld(player, true);
+                Mob zombie = blocks ? zombieBehindAShield(helper) : toughZombie(helper);
+                LivingEntityPatch<?> hurt = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
+                float before = zombie.getHealth();
+                patch.preTick();
+                SpecialMoves.start(patch, blow);
+                AnimationAccessor<? extends StaticAnimation> clip = SorcerySpecials.of(blow);
+                for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && zombie.getHealth() == before; tick++) {
+                    tick(patch);
+                }
+                // Until the impact is over: only then does he fly.
+                for (int tick = 0; tick < 10; tick++) {
+                    tick(patch);
+                }
+                boolean staggers = plays(hurt, SorcerySpecials.STAGGERED);
+                boolean thrown = plays(hurt, SorcerySpecials.THROWN_AFTER);
+                Vec3 speed = zombie.getDeltaMovement();
+                SpecialMove next = pressUntilItLeaps(patch, clip) ? SpecialMoves.moveRunning(player).orElse(null) : null;
+                // With no leap to follow the key gives the special out of standing.
+                SpecialMove expected = blocks ? SpecialMove.CHASE_FORWARD : SpecialRules.pick(FightingStyle.FOLDING, SpecialRules.Situation.STANDING).orElseThrow();
+                String now = String.format(Locale.ROOT, "%s, blocks %s: lost %.1f, staggers %s, thrown %s, shield up %s, speed %s, then %s", blow.id(), blocks,
+                    before - zombie.getHealth(), staggers, thrown, zombie.isBlocking(), speed, next);
+                boolean right = before - zombie.getHealth() > 3.0F && !zombie.isBlocking() && next == expected
+                    && (blocks ? staggers && speed.length() < 0.01 : thrown && speed.z > 0.3 && speed.y > 0.1);
+                if (!right) {
+                    wrong.add(now);
+                }
+                zombie.discard();
+                TestPlayers.letTheEnergyKeyGo(player);
+                leave(patch);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
     /** Out of a run the slow leap is a clip of its own, which goes further. The chase goes on out of it as well. */
     @GameTest(template = "empty")
     public static void theLeapOutOfARunOpensTheChaseToo(GameTestHelper helper) {
@@ -563,7 +634,7 @@ public final class ChaseGameTests {
             ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_miss");
             boolean[] past = {false};
             SpecialMoveGameTests.play(patch, leap, time -> past[0] |= SorcerySpecials.missOf(leap, false).filter(miss -> plays(patch, miss.clip())).isPresent());
-            boolean expected = leap == SpecialMove.CHASE_START || leap == SpecialMove.CHASE_FORWARD;
+            boolean expected = leap == SpecialMove.CHASE_START || leap == SpecialMove.CHASE_FORWARD || leap == SpecialMove.CHASE_HEADBUTT;
             ChaseState chase = patch.getOriginal().getData(SorceryAttachments.CHASE);
             if (past[0] != expected || !chase.isOver() || chase.next() != null) {
                 wrong.add(leap + ": flies past " + past[0] + ", over " + chase.isOver() + ", next " + chase.next());

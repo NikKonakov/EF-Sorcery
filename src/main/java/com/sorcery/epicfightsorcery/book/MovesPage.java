@@ -85,11 +85,12 @@ public final class MovesPage {
 
     /**
      * The names of the leaps after which the key gives this move too, besides its own moment
-     * ({@link BookMove#when}). Empty for every move that is no leap.
+     * ({@link BookMove#when}). Empty for every move that is no leap. A leap that throws the enemy away is not named: only a
+     * broken block lets the next one follow it, and its own text says so.
      */
     public static List<String> leapsBefore(BookMove move) {
         return Arrays.stream(SpecialMove.values())
-                .filter(leap -> leap.isLeap() && ChaseRules.after(leap).id().equals(move.id()))
+                .filter(leap -> leap.isLeap() && ChaseRules.leavesHimStanding(leap) && ChaseRules.after(leap).id().equals(move.id()))
                 .map(leap -> BookMove.nameKey(leap.id())).toList();
     }
 
@@ -115,6 +116,7 @@ public final class MovesPage {
     private static When whenAfter(ChaseRules.Opening landed) {
         return switch (landed) {
             case COMBO -> When.AFTER_COMBO;
+            case LAST -> When.AFTER_LAST;
             case SPRINT -> When.AFTER_SPRINT;
             case AIR -> When.AFTER_AIR;
         };

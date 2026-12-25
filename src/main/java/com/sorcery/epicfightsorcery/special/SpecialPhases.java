@@ -37,7 +37,8 @@ public enum SpecialPhases {
     /** The three a movement key chooses. Each is a move of its own, and the push off the enemy is the safest of them. */
     CHASE_ROUND("chaseRound", new Lengths(0.60F, 0.12F, 0.20F, 0.70F, 0.90F)),
     CHASE_OFF("chaseOff", new Lengths(0.30F, 0.08F, 0.46F, 0.60F, 0.70F)),
-    CHASE_LOW("chaseLow", new Lengths(0.25F, 0.39F, 0.15F, 0.70F, 1.00F));
+    CHASE_LOW("chaseLow", new Lengths(0.25F, 0.39F, 0.15F, 0.70F, 1.00F)),
+    CHASE_HEADBUTT("chaseHeadbutt", new Lengths(0.60F, 0.10F, 0.40F, 0.60F, 1.00F));
 
     private final String key;
     private final Lengths defaults;
@@ -92,6 +93,7 @@ public enum SpecialPhases {
             case CHASE_ROUND -> CHASE_ROUND;
             case CHASE_OFF -> CHASE_OFF;
             case CHASE_LOW -> CHASE_LOW;
+            case CHASE_HEADBUTT -> CHASE_HEADBUTT;
         };
     }
 }

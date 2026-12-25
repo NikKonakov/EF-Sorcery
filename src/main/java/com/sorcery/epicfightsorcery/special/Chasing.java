@@ -174,7 +174,7 @@ public final class Chasing {
         for (int index = 0; hits != null && index < hits.size(); index++) {
             if (hits.get(index).registryName().equals(clip)) {
                 return switch (FightingStyleRules.slotOf(index, hits.size())) {
-                    case GROUND -> ChaseRules.Opening.COMBO;
+                    case GROUND -> index == FightingStyleRules.finisherIndex(hits.size()) ? ChaseRules.Opening.LAST : ChaseRules.Opening.COMBO;
                     case DASH -> ChaseRules.Opening.SPRINT;
                     case AIR -> ChaseRules.Opening.AIR;
                 };
@@ -208,10 +208,10 @@ public final class Chasing {
         return ChaseRules.laysDown(number, limits);
     }
 
-    /** Server. The leap that is running, as this clip, has hit somebody. */
-    static void leapLanded(ServerPlayer player, ResourceLocation clip) {
+    /** Server. The leap that is running, as this clip, has hit somebody. @param stands he keeps his feet, so another leap may follow */
+    static void leapLanded(ServerPlayer player, ResourceLocation clip, boolean stands) {
         ChaseState chase = of(player);
-        chase.leapLanded(canPay(player), now(player), SorceryConfig.chaseLimits());
+        chase.leapLanded(stands, canPay(player), now(player), SorceryConfig.chaseLimits());
         chase.openInClip = clip.toString();
         tellClient(player, chase);
     }

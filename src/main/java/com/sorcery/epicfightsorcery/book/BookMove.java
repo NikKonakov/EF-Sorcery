@@ -39,6 +39,8 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
         COMBO_AND_SIDE("combo_and_side"),
         COMBO_AND_BACK("combo_and_back"),
         COMBO_AND_SNEAK("combo_and_sneak"),
+        /** Right after the last hit of the ground combo has landed. */
+        AFTER_LAST("after_last"),
         /** Right after the hit out of a run has landed, and right after the one in the air. */
         AFTER_SPRINT("after_sprint"),
         AFTER_AIR("after_air"),

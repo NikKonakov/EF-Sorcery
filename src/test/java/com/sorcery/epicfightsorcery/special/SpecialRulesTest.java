@@ -51,7 +51,7 @@ class SpecialRulesTest {
         }
         // The leaps that need a hit first are not among them.
         assertEquals(EnumSet.complementOf(EnumSet.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN,
-            SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF, SpecialMove.CHASE_LOW)), given);
+            SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF, SpecialMove.CHASE_LOW, SpecialMove.CHASE_HEADBUTT)), given);
         assertTrue(SpecialRules.takesWholeFocus(FightingStyle.BRACED));
         assertFalse(SpecialRules.takesWholeFocus(FightingStyle.FOLDING));
     }
@@ -200,6 +200,7 @@ class SpecialRulesTest {
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_ROUND), SpecialHit.CHASE_ROUND);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_OFF), SpecialHit.CHASE_OFF);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_LOW), SpecialHit.CHASE_LOW);
+        assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_HEADBUTT) + 0.9 * 0.32 * SpecialHit.CHASE_HEADBUTT.impactShare(), SpecialHit.CHASE_HEADBUTT);
     }
 
     /** From the press to the moment he is free after a hit, with the config's defaults. */
@@ -272,10 +273,14 @@ double share = damage / (punchesPerSecond * seconds);
 
     @Test
     void onlyTheHeaviestBlowsGoThroughABlock() {
-        assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.GROUND_BLOW, SpecialHit.DROPKICK),
+        assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.GROUND_BLOW, SpecialHit.DROPKICK, SpecialHit.CHASE_HEADBUTT),
             Arrays.stream(SpecialHit.values()).filter(SpecialHit::breaksBlockByDefault).collect(Collectors.toCollection(() -> EnumSet.noneOf(SpecialHit.class))));
         for (SpecialHit hit : SpecialHit.values()) {
             assertTrue(hit.defaultBlockDamage() >= 1.0, hit.key());
+        }
+        // Whoever staggers on the spot behind his broken block would be thrown without it.
+        for (SpecialHit hit : SpecialHit.values()) {
+            assertTrue(!hit.staggersWhoeverBlocks() || hit.breaksBlockByDefault() && hit.knocksDown(), hit.key());
         }
         assertEquals(1.5, SpecialHit.CRASH_RAM.defaultBlockDamage());
         assertEquals(2.0, SpecialHit.ELBOW_DROP.defaultBlockDamage());

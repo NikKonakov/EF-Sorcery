@@ -64,7 +64,12 @@ public enum SpecialHit {
     CHASE_OFF("chaseOff", 1.9, 1.6, SpecialHit.STAGGER_SECONDS),
     CHASE_LOW("chaseLow", 1.8, 0.4, SpecialHit.STAGGER_SECONDS),
     /** The first leap of a chase no hit has opened: the kick of {@link #CHASE_FORWARD} after a wind-up one can see. */
-    CHASE_START("chaseStart", 3.0, 2.0, SpecialHit.STAGGER_SECONDS);
+    CHASE_START("chaseStart", 3.0, 2.0, SpecialHit.STAGGER_SECONDS),
+    /**
+     * Mahito's forehead, the end of his series: heavy as the kick of the slide, and with the lift he flies as far. It breaks a
+     * block, and then he does not fly ({@link #staggersWhoeverBlocks}).
+     */
+    CHASE_HEADBUTT("chaseHeadbutt", 3.6, 2.8, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS);
 
     /** In place of a stun time: the target is thrown on its back and gets up again. */
     private static final float KNOCKDOWN = -1.0F;
@@ -103,7 +108,7 @@ public enum SpecialHit {
             case RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_HOOK, CRASH_RAM -> FightingStyle.DIVERGENT;
             case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK -> FightingStyle.STEP_IN;
             case GROUND_BLOW, GROUND_SPLASH, DROPKICK, ELBOW_DROP, ELBOW_SPLASH -> FightingStyle.BRACED;
-            case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_LOW, CHASE_START -> FightingStyle.FOLDING;
+            case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_LOW, CHASE_START, CHASE_HEADBUTT -> FightingStyle.FOLDING;
         };
     }
 
@@ -142,13 +147,13 @@ public enum SpecialHit {
     /**
      * {@code special.<key>.liftBlocks}: how high the target flies on top of the push; 0 = this blow throws nobody up.
      * Leap Up: a little higher than a player jumps. In the air the push carries three to four times as far as over the
-     * floor, so 0.3 blocks of it become about one block back. The two heavy ones: only off his feet.
+     * floor, so 0.3 blocks of it become about one block back. The heavy ones: only off his feet.
      */
     public double defaultLift() {
         return switch (this) {
             case CHASE_UP -> 1.5;
             case FINAL_BLOW -> 0.3;
-            case SLIDE_KICK -> 0.4;
+            case SLIDE_KICK, CHASE_HEADBUTT -> 0.4;
             default -> 0.0;
         };
     }
@@ -167,9 +172,17 @@ public enum SpecialHit {
     public float impactShare() {
         return switch (this) {
             case FINAL_BLOW -> 1.0F;
-            case SLIDE_KICK -> 0.75F;
+            case SLIDE_KICK, CHASE_HEADBUTT -> 0.75F;
             default -> 0.0F;
         };
+    }
+
+    /**
+     * Whoever has his guard up when this blow breaks it is not thrown: he staggers where he stands, open for the next hit (the
+     * author, Dec 25). For how long is {@code special.brokenBlockSeconds}.
+     */
+    public boolean staggersWhoeverBlocks() {
+        return this == CHASE_HEADBUTT;
     }
 
     /** The push goes to the left of the player, and not away from him. */

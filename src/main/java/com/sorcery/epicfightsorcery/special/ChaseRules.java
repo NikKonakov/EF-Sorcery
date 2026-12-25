@@ -20,8 +20,10 @@ public final class ChaseRules {
 
     /** Which ordinary hit has landed. It decides the first leap. */
     public enum Opening {
-        /** Any hit of the ground combo. */
+        /** A hit of the ground combo before its last one. */
         COMBO,
+        /** The last hit of the ground combo. */
+        LAST,
         /** The knee out of a sprint. */
         SPRINT,
         /** The kick in the air. */
@@ -69,10 +71,11 @@ public final class ChaseRules {
      */
     public record Limits(int leaps, int leapsUncharged, float focusShare, int pauseTicks, boolean movementKeys) {}
 
-    /** The leap that fits the hit that landed: after the enemy, under his chin, down on him. */
+    /** The leap that fits the hit that landed: after the enemy, the blow that ends the series, under his chin, down on him. */
     public static SpecialMove after(Opening landed) {
         return switch (landed) {
             case COMBO -> SpecialMove.CHASE_FORWARD;
+            case LAST -> SpecialMove.CHASE_HEADBUTT;
             case SPRINT -> SpecialMove.CHASE_UP;
             case AIR -> SpecialMove.CHASE_DOWN;
         };
@@ -92,7 +95,16 @@ public final class ChaseRules {
         };
     }
 
-    /** The leap that follows a leap: forward, up, down, forward. After the three with a movement key: forward. */
+    /**
+     * Does this leap leave the enemy on his feet, so that the next one can follow? The heavy ones throw him away, and
+     * Epic Fight counts every hit on somebody who lies on the floor as blocked. Only into a raised guard they do not:
+     * that breaks, he staggers where he stands ({@link SpecialHit#staggersWhoeverBlocks}), and the chase goes on.
+     */
+    public static boolean leavesHimStanding(SpecialMove leap) {
+        return leap != SpecialMove.CHASE_HEADBUTT;
+    }
+
+    /** The leap that follows a leap: forward, up, down, forward. After the others: forward. */
     public static SpecialMove after(SpecialMove leap) {
         return switch (leap) {
             case CHASE_START, CHASE_FORWARD -> SpecialMove.CHASE_UP;

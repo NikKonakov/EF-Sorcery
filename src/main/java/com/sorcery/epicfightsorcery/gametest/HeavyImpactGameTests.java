@@ -9,6 +9,8 @@ import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import java.util.ArrayList;
@@ -26,11 +28,12 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the impact of a heavy blow ({@code special/HeavyImpact}), with Final Blow. The kick of the slide, the other
+ * GameTests of the impact of a heavy blow ({@code special/HeavyImpact}), with Final Blow and Mahito's headbutt. The kick of the slide, the other
  * one, is in {@link SlideGameTests}. The player's way and the ticks of the enemy are played here, one after the other, as in
  * the game. What the held picture, the shudder and the sound are like is the author's check in game.
  */
@@ -39,6 +42,33 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 public final class HeavyImpactGameTests {
 
     private HeavyImpactGameTests() {
+    }
+
+    /**
+     * The blows that are measured: from how far away, and how far and how high the enemy flies. The headbutt jumps after
+     * whoever the last hit of the series has pushed away.
+     */
+    private enum Blow {
+        FINAL_BLOW(FightingStyle.STEP_IN, SpecialMove.FINAL_BLOW, SorcerySpecials.FINAL_BLOW, SpecialHit.FINAL_BLOW, new double[] {0.8, 2.2}, 3.0, 5.0),
+        HEADBUTT(FightingStyle.FOLDING, SpecialMove.CHASE_HEADBUTT, SorcerySpecials.CHASE_HEADBUTT, SpecialHit.CHASE_HEADBUTT, new double[] {0.8, 2.5, 4.5}, 4.0, 7.0);
+
+        private final FightingStyle style;
+        private final SpecialMove move;
+        private final AnimationAccessor<SpecialAnimation> clip;
+        private final SpecialHit hit;
+        private final double[] distances;
+        private final double least;
+        private final double most;
+
+        Blow(FightingStyle style, SpecialMove move, AnimationAccessor<SpecialAnimation> clip, SpecialHit hit, double[] distances, double least, double most) {
+            this.style = style;
+            this.move = move;
+            this.clip = clip;
+            this.hit = hit;
+            this.distances = distances;
+            this.least = least;
+            this.most = most;
+        }
     }
 
     /** What becomes of the enemy in one test. */
@@ -55,35 +85,41 @@ public final class HeavyImpactGameTests {
      */
     private record Seen(boolean hit, double inTheImpact, double between, int fliesAfter, double back, double up, int waited, List<String> went) {}
 
-    /** He is held where the fist has met him, and when the impact is over he flies about four blocks: alive, dead, near and far. */
+    /** He is held where the blow has met him, and when the impact is over he flies several blocks: alive, dead, near and far. */
     @GameTest(template = "empty")
-    public static void theEnemyIsHeldAndThenFliesFourBlocks(GameTestHelper helper) {
+    public static void theEnemyIsHeldAndThenFlies(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 14, null);
-        int impact = Math.round(SorceryConfig.heavyHoldSeconds() * 20.0F);
-        for (Enemy enemy : Enemy.values()) {
-            for (double away : new double[] {0.8, 2.2}) {
-                Seen seen = finalBlowAt(helper, enemy, away);
-                // Broken off he flies at once. Else in the tick after the wait; the attack itself needs up to two before it.
-                boolean broken = enemy == Enemy.WHILE_THE_BLOW_IS_BROKEN_OFF;
-                boolean atTheRightTime = broken ? seen.fliesAfter() >= 1 && seen.fliesAfter() <= 4
-                    : seen.fliesAfter() >= impact - 1 && seen.fliesAfter() <= impact + 4;
-                boolean waits = broken || seen.waited() >= impact - 1 && seen.waited() <= impact + 1;
-                // Whoever dies plays Epic Fight's own death for one tick, and it moves him a little.
-                boolean stays = seen.inTheImpact() < (enemy == Enemy.IS_KILLED ? 0.2 : 0.1) && seen.between() > 0.5;
-                if (!seen.hit() || !stays || !atTheRightTime || !waits || seen.back() < 3.0 || seen.back() > 5.0
-                        || seen.up() < 0.2 || seen.up() > 0.45) {
-                    wrong.add(enemy + " at " + away + " blocks: " + seen);
-                }
+        for (Blow blow : Blow.values()) {
+            for (Enemy enemy : Enemy.values()) {
+                measure(helper, blow, enemy, wrong);
             }
         }
         SpecialMoveGameTests.runway(helper, Blocks.AIR, 14, null);
-        helper.assertTrue(wrong.isEmpty(), "the impact is " + impact + " ticks. " + String.join("; ", wrong));
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 
-    private static Seen finalBlowAt(GameTestHelper helper, Enemy kind, double away) {
-        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_heavy_impact", FightingStyle.STEP_IN);
+    private static void measure(GameTestHelper helper, Blow blow, Enemy enemy, List<String> wrong) {
+        int impact = Math.round(SorceryConfig.heavyHoldSeconds() * blow.hit.impactShare() * 20.0F);
+        for (double away : blow.distances) {
+            Seen seen = blowAt(helper, blow, enemy, away);
+            // Broken off he flies at once. Else in the tick after the wait; the attack itself needs up to two before it.
+            boolean broken = enemy == Enemy.WHILE_THE_BLOW_IS_BROKEN_OFF;
+            boolean atTheRightTime = broken ? seen.fliesAfter() >= 1 && seen.fliesAfter() <= 4
+                : seen.fliesAfter() >= impact - 1 && seen.fliesAfter() <= impact + 4;
+            boolean waits = broken || seen.waited() >= impact - 1 && seen.waited() <= impact + 1;
+            // Whoever dies plays Epic Fight's own death for one tick, and it moves him a little.
+            boolean stays = seen.inTheImpact() < (enemy == Enemy.IS_KILLED ? 0.2 : 0.1) && seen.between() > 0.5;
+            if (!seen.hit() || !stays || !atTheRightTime || !waits || seen.back() < blow.least || seen.back() > blow.most
+                    || seen.up() < 0.2 || seen.up() > 0.55) {
+                wrong.add(blow + ", " + enemy + " at " + away + " blocks, an impact of " + impact + " ticks: " + seen);
+            }
+        }
+    }
+
+    private static Seen blowAt(GameTestHelper helper, Blow blow, Enemy kind, double away) {
+        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_heavy_impact", blow.style);
         ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
         player.setPos(SpecialMoveGameTests.RUNWAY);
         patch.preTick();
@@ -106,18 +142,18 @@ public final class HeavyImpactGameTests {
         double back = 0.0;
         double up = 0.0;
         List<String> went = new ArrayList<>();
-        SpecialMoves.start(patch, SpecialMove.FINAL_BLOW);
+        SpecialMoves.start(patch, blow.move);
         for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && !husk.isRemoved(); tick++) {
             Vec3 before = husk.position();
             patch.preTick();
-            if (SpecialMoveGameTests.plays(patch, SorcerySpecials.FINAL_BLOW)) {
-                traveller.go(patch, SorcerySpecials.FINAL_BLOW.get());
+            if (SpecialMoveGameTests.plays(patch, blow.clip)) {
+                traveller.go(patch, blow.clip.get());
                 float moved = playing.getElapsedTime() - playing.getPrevElapsedTime();
                 // A tenth of a tick, or a tick that lies half in the impact. In the struck pose it is a thousandth.
                 waited += stood != null && moved > 0.002F && moved < 0.03F ? 1 : 0;
             }
             if (kind == Enemy.WHILE_THE_BLOW_IS_BROKEN_OFF && sinceTheHit == 2) {
-                patch.playAnimationInstantly(SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(0));
+                patch.playAnimationInstantly(SorceryStyleHits.of(blow.style).combo().get(0));
             }
             SpecialMoves.tick(patch);
             if (stood == null && husk.getHealth() < health) {

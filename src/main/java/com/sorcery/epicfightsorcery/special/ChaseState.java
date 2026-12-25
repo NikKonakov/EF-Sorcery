@@ -62,7 +62,7 @@ public final class ChaseState {
             return;
         }
         lastHitAt = now;
-        boolean byKey = limits.movementKeys() && opening == ChaseRules.Opening.COMBO;
+        boolean byKey = limits.movementKeys() && (opening == ChaseRules.Opening.COMBO || opening == ChaseRules.Opening.LAST);
         // The way is open for as many leaps as a chase has. Whether the next one is given is asked when the key asks: choice().
         next = leaps < limits.leaps() ? new LeapChoice(ChaseRules.pick(opening, last), byKey, Optional.ofNullable(last)) : null;
     }
@@ -91,17 +91,21 @@ public final class ChaseState {
         return leaps;
     }
 
-    /** The leap has hit somebody. Asked for each target of it; the second one changes nothing. */
-    void leapLanded(boolean canPay, long now, ChaseRules.Limits limits) {
+    /**
+     * The leap has hit somebody. Asked for each target of it; the second one changes nothing.
+     *
+     * @param stands he keeps his feet: another leap can reach him. Thrown away he is out of reach, and no leap follows
+     */
+    void leapLanded(boolean stands, boolean canPay, long now, ChaseRules.Limits limits) {
         energy(canPay, limits);
         if (over || last == null) {
             return;
         }
         lastHitAt = now;
-        if (leaps < limits.leaps()) {
-            next = new LeapChoice(ChaseRules.after(last), false, Optional.of(last));
-        } else {
+        if (leaps >= limits.leaps()) {
             end();
+        } else if (stands) {
+            next = new LeapChoice(ChaseRules.after(last), false, Optional.of(last));
         }
     }
 

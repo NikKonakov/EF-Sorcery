@@ -46,6 +46,7 @@ class MovesPageTest {
         for (FightingStyle style : FightingStyle.values()) {
             boolean chases = ChaseRules.chases(style);
             assertEquals(chases, lists(style, ChaseRules.after(ChaseRules.Opening.COMBO), When.AFTER_COMBO));
+            assertEquals(chases, lists(style, ChaseRules.after(ChaseRules.Opening.LAST), When.AFTER_LAST));
             assertEquals(chases, lists(style, ChaseRules.after(ChaseRules.Opening.SPRINT), When.AFTER_SPRINT));
             assertEquals(chases, lists(style, ChaseRules.after(ChaseRules.Opening.AIR), When.AFTER_AIR));
         }
@@ -59,7 +60,7 @@ class MovesPageTest {
             String next = ChaseRules.after(leap).id();
             boolean named = leaps.stream().filter(line -> line.id().equals(next))
                 .anyMatch(line -> MovesPage.leapsBefore(line).contains(BookMove.nameKey(leap.id())));
-            assertEquals(leap.isLeap(), named, leap + " leads to " + next);
+            assertEquals(leap.isLeap() && ChaseRules.leavesHimStanding(leap), named, leap + " leads to " + next);
         }
         assertEquals(new HashSet<>(MovesPage.chain()).size(), MovesPage.chain().size());
         assertEquals(BookMove.nameKey(ChaseRules.after(ChaseRules.Opening.COMBO).id()), MovesPage.chain().get(0));

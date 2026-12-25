@@ -50,13 +50,20 @@ public final class HeavyImpact {
     private static final float FOLDED = 0.05F;
     private static final float TICK = 0.05F;
 
-    /** Server. The blow has taken health. The sound of the weight comes once, however many it meets. */
-    static void lands(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target, SpecialHit hit) {
-        if (cast.struck.isEmpty()) {
+    /**
+     * Server. The blow has taken health. The sound of the weight comes once, however many it meets.
+     *
+     * @param flies false = his block broke and he stays where he is
+     */
+    static void lands(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target, SpecialHit hit, boolean flies) {
+        if (!cast.weightHeard) {
+            cast.weightHeard = true;
             target.level().playSound(null, target.getX(), target.getY(), target.getZ(), BlowSounds.weight(), target.getSoundSource(),
                 1.0F, BlowSounds.WEIGHT_PITCH / hit.impactShare());
         }
-        cast.struck.add(new Struck(target, hit, SpecialPaths.ahead(patch.getYRot())));
+        if (flies) {
+            cast.struck.add(new Struck(target, hit, SpecialPaths.ahead(patch.getYRot())));
+        }
     }
 
     /**

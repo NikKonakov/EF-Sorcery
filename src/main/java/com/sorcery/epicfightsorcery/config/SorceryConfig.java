@@ -263,6 +263,7 @@ public final class SorceryConfig {
     private static final ModConfigSpec.DoubleValue SPECIAL_RUN_UP_SPEED;
     public static final ModConfigSpec.DoubleValue SPECIAL_WAVE_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_SAFE_FALL;
+    public static final ModConfigSpec.DoubleValue SPECIAL_BROKEN_BLOCK_SECONDS;
     // A charged blow of Todo on the floor (special/SpecialCharge, special/GroundWave).
     public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_SPLASH_BLOCKS;
     public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_WAVE_BLOCKS;
@@ -714,7 +715,7 @@ public final class SorceryConfig {
             .defineInRange("chargedExtraSeconds", 0.04, 0.0, 1.0));
         hitStopSeconds(builder, HitKind.SECOND_IMPACT, "secondImpactSeconds", 0.15, "The second impact of Divergent Fist. Only the target is held.");
         hitStopSeconds(builder, HitKind.SPECIAL, "specialSeconds", 0.22, "A special move, or the skill of an Epic Fight weapon.");
-        hitStopSeconds(builder, HitKind.HEAVY, "heavySeconds", 0.32, "A special that puts all its weight into one blow: Final Blow, and three quarters of it the kick of the slide. The style's hitStopStrength does not count for it.",
+        hitStopSeconds(builder, HitKind.HEAVY, "heavySeconds", 0.32, "A special that puts all its weight into one blow: Final Blow, and three quarters of it the kick of the slide and the headbutt. The style's hitStopStrength does not count for it.",
             "Here not only the picture waits: the attacker goes on, and the enemy flies away, when it is over.");
         builder.pop();
 
@@ -769,6 +770,10 @@ public final class SorceryConfig {
         SPECIAL_ELBOW_SAFE_FALL = track(builder
             .comment("Blocks of a fall that do not hurt whoever lands on his elbow. What is above that hurts as always.")
             .defineInRange("elbowSafeFall", 12.0, 0.0, 1000.0));
+        SPECIAL_BROKEN_BLOCK_SECONDS = track(builder
+            .comment("Seconds whoever blocked staggers on the spot when Mahito's headbutt breaks his block. Without a block it throws him.",
+                "Long enough for a leap or a hit that follows at once.")
+            .defineInRange("brokenBlockSeconds", 1.3, 0.1, 5.0));
         builder.comment("What a charged blow of Todo on the floor adds. NOT SWITCHED ON YET: what charges a special is not decided.",
             "Until then only /sorcery debug charged (development run) charges one. All of these are first guesses.").push("charged");
         SPECIAL_CHARGED_SPLASH_BLOCKS = track(builder

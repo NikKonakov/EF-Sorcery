@@ -87,6 +87,10 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> CHASE_ROUND_LEFT;
     public static AnimationAccessor<SpecialAnimation> CHASE_OFF;
     public static AnimationAccessor<SpecialAnimation> CHASE_LOW;
+    /** What the last hit of the series opens: the forehead. */
+    public static AnimationAccessor<SpecialAnimation> CHASE_HEADBUTT;
+    /** Nobody was there: his own momentum pulls him on, three stumbling steps and a hand on the floor. */
+    public static AnimationAccessor<MissAnimation> CHASE_HEADBUTT_MISS;
     /** The end of the slow first leap when the kick met nobody: he flies past and stands open. */
     public static AnimationAccessor<MissAnimation> CHASE_MISS;
     /** The same after {@link #CHASE_RUN}: he comes down, falls forward over his foot and catches himself. */
@@ -113,6 +117,8 @@ public final class SorcerySpecials {
     /** In {@link #CHASE_FORWARD} and {@link #CHASE_START}: the kick is over; with nobody hit, {@link #CHASE_MISS} goes on from here. */
     private static final float FORWARD_KICKED = 0.467F;
     private static final float START_KICKED = 0.827F;
+    /** In {@link #CHASE_HEADBUTT}: the head has swung through; with nobody hit, {@link #CHASE_HEADBUTT_MISS} goes on from here. */
+    private static final float HEADBUTT_SWUNG = 0.620F;
     /** In {@link #CHASE_ROUND_RIGHT} and {@link #CHASE_ROUND_LEFT}: the heel is at the enemy's back. */
     public static final float ROUND_HEEL_ARRIVES = 0.52F;
     /** In {@link #GROUND_BLOW}: he is still down on his fists, and all its endings begin in this picture. */
@@ -147,6 +153,9 @@ public final class SorcerySpecials {
     /** The same foot as in {@code SorceryStyleHits}: a leg's joint is the knee, the foot is 0.39 blocks further down. */
     private static final Collider FOOT = new MultiOBBCollider(3, 0.4D, 0.4D, 0.4D, 0.0D, 0.3D, 0.0D);
 
+    /** The head: its joint is the neck, and the box reaches a little over the forehead. As big as a fist's. */
+    private static final Collider HEAD = new MultiOBBCollider(3, 0.4D, 0.4D, 0.4D, 0.0D, 0.25D, 0.0D);
+
     /**
      * The whole leg of the low sweep, from the knee joint on. It reaches 1.5 blocks from the player in front of him
      * and 2.0 behind, 0.8 further than the drawn shoe: a hit pushes the enemies apart, and the sweep is for all of
@@ -171,6 +180,7 @@ public final class SorcerySpecials {
             case CHASE_ROUND -> CHASE_ROUND_RIGHT;
             case CHASE_OFF -> CHASE_OFF;
             case CHASE_LOW -> CHASE_LOW;
+            case CHASE_HEADBUTT -> CHASE_HEADBUTT;
         };
     }
 
@@ -194,6 +204,7 @@ public final class SorcerySpecials {
             case GROUND_BLOW -> new Miss(GROUND_BLOW_MISS, GROUND_BLOW_ENDS);
             case ELBOW_DROP -> new Miss(ELBOW_DROP_MISS, ELBOW_DROP_ENDS);
             case CHASE_FORWARD -> new Miss(CHASE_FORWARD_MISS, FORWARD_KICKED);
+            case CHASE_HEADBUTT -> new Miss(CHASE_HEADBUTT_MISS, HEADBUTT_SWUNG);
             case CHASE_START -> new Miss(outOfARun ? CHASE_RUN_MISS : CHASE_MISS, START_KICKED);
             default -> null;
         });
@@ -345,6 +356,18 @@ public final class SorcerySpecials {
         SLIDE_MISS = builder.nextAccessor("biped/skill/compact_b_slide_rush_roll", clip -> givesTheSprintBack(
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.SLIDE, 1.110F, 1.150F).movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 3.2))));
+
+        // --- Folding, the end of the series ---
+        // Down on his hands, off the floor from 0.285 to 0.455, and as the front foot stamps the back that was bent like a bow
+        // drives the forehead up. It goes on from the picture in which hit 4 is held.
+        CHASE_HEADBUTT = builder.nextAccessor("biped/skill/chase_b_headbutt", clip -> HitSplash.cracksTheFloor(
+            leap(clip, SpecialHit.CHASE_HEADBUTT, SpecialTiming.of(SpecialPhases.CHASE_HEADBUTT, 0.240F, 0.530F, HEADBUTT_SWUNG, 0.950F, 1.030F), 0.24F, 0.530F,
+                SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.285F, 0.455F), 0.560F, 0.87F, SorceryConfig::chaseCatchUp),
+                JointColliderPair.of(body().head, HEAD)),
+            0.460F, 0.2, () -> 1.0));
+        CHASE_HEADBUTT_MISS = builder.nextAccessor("biped/skill/chase_b_headbutt_miss", clip ->
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_HEADBUTT, 0.980F, 1.000F).movingOn())
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
     }
 
     private static MissAnimation fliesPast(AnimationAccessor<MissAnimation> clip, SpecialPhases phases) {

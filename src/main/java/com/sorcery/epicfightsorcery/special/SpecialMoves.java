@@ -49,6 +49,8 @@ import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.api.event.types.entity.StunnedEvent;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
 import yesman.epicfight.api.utils.AttackResult;
+import yesman.epicfight.network.EpicFightNetworkManager;
+import yesman.epicfight.network.server.SPSkillFeedback;
 import yesman.epicfight.registry.entries.EpicFightParticles;
 import yesman.epicfight.registry.entries.EpicFightSounds;
 import yesman.epicfight.skill.guard.GuardSkill;
@@ -210,6 +212,12 @@ public final class SpecialMoves {
     public static boolean isUnderWay(ServerPlayer player) {
         SpecialCast cast = castOf(player);
         return cast.part != SpecialCast.Part.OVER || !cast.waves.isEmpty();
+    }
+
+    /** Server. The special that is running; empty when none is. */
+    public static Optional<SpecialMove> moveRunning(ServerPlayer player) {
+        SpecialCast cast = castOf(player);
+        return cast.part == SpecialCast.Part.OVER ? Optional.empty() : Optional.ofNullable(cast.move);
     }
 
     /** Server. Begins the move that fits. Nothing happens when there is none. */
@@ -505,14 +513,16 @@ public final class SpecialMoves {
         SpecialCast cast = castOf(now.player());
         cast.hits++;
         cast.damage += damage;
-        if (cast.move != null && cast.move.isLeap()) {
-            Chasing.leapLanded(now.player(), clipOf(cast).registryName());
-        }
-        if (SorceryConfig.specialBreaksBlock(now.hit()) && isGuardingAgainst(event.getTarget(), now.player())) {
+        boolean blockBroken = SorceryConfig.specialBreaksBlock(now.hit()) && isGuardingAgainst(event.getTarget(), now.player());
+        if (blockBroken) {
             blockBroken(now.player(), event.getTarget());
         }
+        boolean staysOnTheSpot = blockBroken && now.hit().staggersWhoeverBlocks() && event.getTarget().isAlive();
+        if (cast.move != null && cast.move.isLeap()) {
+            Chasing.leapLanded(now.player(), clipOf(cast).registryName(), staysOnTheSpot || ChaseRules.leavesHimStanding(cast.move));
+        }
         if (now.hit().isHeavy()) {
-            HeavyImpact.lands(patch, cast, event.getTarget(), now.hit());
+            HeavyImpact.lands(patch, cast, event.getTarget(), now.hit(), !staysOnTheSpot);
         }
         if (event.getTarget().isAlive()) {
             float next = untilNextBlow(patch, cast, now.hit());
@@ -522,7 +532,11 @@ public final class SpecialMoves {
             } else if (next > 0.0F) {
                 HoldStun.goesOn(now.player(), event.getTarget(), next);
             }
-            effect(cast, event.getTarget(), now.hit(), now.from() != null ? now.from() : pushesFrom(patch, event.getTarget(), now.hit()));
+            if (staysOnTheSpot) {
+                staggersOnTheSpot(event.getTarget());
+            } else {
+                effect(cast, event.getTarget(), now.hit(), now.from() != null ? now.from() : pushesFrom(patch, event.getTarget(), now.hit()));
+            }
             if (now.hit().isHeavy()) {
                 HeavyImpact.turns(now.player(), event.getTarget());
             }
@@ -613,10 +627,10 @@ public final class SpecialMoves {
         }
     }
 
-    /** Is this a player whose guard is up and who looks at the attacker? The same question as Epic Fight's guard asks. */
+    /** Has he his guard or a plain shield up, and does he look at the attacker? The same question as Epic Fight's guard asks. */
     private static boolean isGuardingAgainst(LivingEntity target, ServerPlayer attacker) {
         ServerPlayerPatch patch = target instanceof ServerPlayer other ? EpicFightCapabilities.getServerPlayerPatch(other) : null;
-        if (patch == null || !(patch.getHoldingSkill() instanceof GuardSkill)) {
+        if ((patch == null || !(patch.getHoldingSkill() instanceof GuardSkill)) && !target.isBlocking()) {
             return false;
         }
         Vec3 look = target.getViewVector(1.0F).multiply(1.0, 0.0, 1.0).normalize();
@@ -628,6 +642,27 @@ public final class SpecialMoves {
         player.serverLevel().playSound(null, target, EpicFightSounds.NEUTRALIZE_MOBS.get(), target.getSoundSource(), 3.0F, 1.0F);
         EpicFightParticles.AIR_BURST.get().spawnParticleWithArgument(player.serverLevel(), target, player);
         FightLog.note(player, "The blow broke the block of " + target.getName().getString() + ".");
+    }
+
+    /**
+     * His block broke under a blow that throws everybody else ({@link SpecialHit#staggersWhoeverBlocks}): the guard goes down and
+     * he staggers where he stands, without a push. Somebody who lies already or cannot be stunned only loses the guard.
+     */
+    private static void staggersOnTheSpot(LivingEntity target) {
+        target.stopUsingItem();
+        if (target instanceof ServerPlayer player && EpicFightCapabilities.getServerPlayerPatch(player) instanceof ServerPlayerPatch patch
+                && patch.getHoldingSkill() instanceof GuardSkill guard) {
+            // As Epic Fight itself ends a skill that is held; the player's own client is told, or it would go on holding.
+            patch.getSkillContainerFor(guard).ifPresent(slot -> {
+                guard.cancelOnServer(slot, null);
+                EpicFightNetworkManager.sendToPlayer(SPSkillFeedback.expired(slot.getSlot()), player);
+            });
+            patch.resetHolding();
+        }
+        HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
+        if (patch != null && !Stuns.isKnockedDown(target) && patch.getStunShield() <= 0.0F) {
+            Stuns.stagger(target, SorceryConfig.SPECIAL_BROKEN_BLOCK_SECONDS.get().floatValue());
+        }
     }
 
     /**
