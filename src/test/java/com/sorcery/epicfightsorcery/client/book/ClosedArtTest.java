@@ -70,6 +70,21 @@ class ClosedArtTest {
     }
 
     @Test
+    void anIconInTheFightIsCrossedFromCornerToCornerAndLeavesHalfOfItselfFree() {
+        int[] pixels = paint(ClosedArt::drawOnFightIcon);
+        int size = ClosedArt.FIGHT_ICON;
+        assertInside(pixels, 0, 0, size, size, "fight icon");
+        long free = 0;
+        for (int i = 0; i < size; i++) {
+            assertTrue(at(pixels, i, i) != 0 && at(pixels, size - 1 - i, i) != 0, "a gap in the chain at " + i);
+            int row = i;
+            free += IntStream.range(0, size).filter(x -> at(pixels, x, row) == 0).count();
+        }
+        assertTrue(free * 2 > size * size, "only " + free + " pixels are free");
+        assertTrue(IntStream.range(0, size * size).filter(i -> at(pixels, i % size, i / size) == GOLD).count() > 30, "no padlock");
+    }
+
+    @Test
     void theChainsLeaveAThirdOfTheIconFree() {
         int[] pixels = paint((canvas, x, y) -> ClosedArt.slot(0).drawChains(canvas, x, y, 0));
         long free = IntStream.range(0, ClosedArt.SLOT * ClosedArt.SLOT)

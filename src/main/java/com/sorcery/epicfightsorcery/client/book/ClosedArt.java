@@ -15,6 +15,9 @@ import com.sorcery.epicfightsorcery.client.ui.UiAccent;
  * <p>
  * From the back to the front: {@link #drawGround}, the skill's icon, {@link #drawFlames} (on a row
  * before the icon), {@link #drawChains}. The icon and the name are the caller's.
+ * <p>
+ * The icon of a closed weapon skill in the fight gets only the chains ({@link #drawOnFightIcon}):
+ * no fire, no dark ground and no swing, because nothing there may draw the eye from the enemy.
  */
 public final class ClosedArt {
 
@@ -28,26 +31,16 @@ public final class ClosedArt {
     private static final int GROUND = 0xFF120C22;
     private static final int LIT = 0xFF000000 | UiAccent.ENERGY.light();
 
-    /** Two small chains from corner to corner. The letters are the ones of {@link ChainArt}. */
-    private static final String[] CROSS = {
-            "kmkk..........kkmk",
-            "mddk..........kddm",
-            "kdhkk........kkhdk",
-            "kkkmkkk....kkkmkkk",
-            "..kkhhkk..kkhhkk..",
-            "...khkmkkkkmkhk...",
-            "...kkmddkkddmkk...",
-            "....kkdhkkhdkk....",
-            ".....kkkmmkkk.....",
-            ".....kkhhhhkk.....",
-            "....kkmkhhkmkk....",
-            "....kddmkkmddk....",
-            "...kkhdkkkkdhkk...",
-            ".kkkmkkk..kkkmkkk.",
-            "kkhhkk......kkhhkk",
-            "kmkhk........khkmk",
-            "ddmkk........kkmdd",
-            "hdkk..........kkdh"};
+    /**
+     * One link of the small chain and the bar to the next, running down to the right. The letters are
+     * the ones of {@link ChainArt}. {@link #cross} repeats it from corner to corner.
+     */
+    private static final String[] SMALL_LINK = {
+            "hh...",
+            "h.m..",
+            ".mdd.",
+            "..dh.",
+            "....m"};
     private static final ChainArt.Padlock SMALL_PADLOCK = new ChainArt.Padlock(new String[] {
             "..kkkkk..",
             ".khhhhmk.",
@@ -62,6 +55,13 @@ public final class ClosedArt {
             "kkkkkkkkk"});
     /** Where the small padlock hangs, from the square's top: its body lies on the crossing. */
     private static final int SMALL_PADLOCK_Y = 4;
+    private static final String[] SLOT_CROSS = cross(SLOT);
+
+    /** The size of a weapon skill's icon in the fight, as Epic Fight has it. It has room for the card's padlock. */
+    public static final int FIGHT_ICON = 32;
+    private static final int FIGHT_PADLOCK_Y = 7;
+    private static final String[] FIGHT_CROSS = cross(FIGHT_ICON);
+    private static final ChainMotion STILL = new ChainMotion(1.0, 0.0, 0.0, true, true, 0.0, 0.0, ChainMotion.NO_SPARKS);
 
     /** On a row: the chain begins behind the icon and runs under the name, the padlock hangs near its end. */
     private static final int CHAIN_X = 23;
@@ -124,11 +124,62 @@ public final class ClosedArt {
         ChainMotion motion = ChainMotion.at(this.number, ChainMotion.LONG_AGO, millis);
         if (this.width == SLOT) {
             Canvas slot = ChainArt.inside(canvas, x, y, SLOT, SLOT);
-            ChainArt.drawRows(slot, CROSS, x, y);
+            ChainArt.drawRows(slot, SLOT_CROSS, x, y);
             ChainArt.drawLock(slot, SMALL_PADLOCK, x + SLOT / 2, y + SMALL_PADLOCK_Y, motion);
         } else {
             drawRowChain(ChainArt.inside(canvas, x + CHAIN_X, y, this.width - CHAIN_X, this.height), x, y, motion);
         }
+    }
+
+    /** The crossed chains and the padlock over an icon in the fight. They stay inside the icon. */
+    public static void drawOnFightIcon(Canvas canvas, int x, int y) {
+        ChainArt.drawRows(canvas, FIGHT_CROSS, x, y);
+        ChainArt.drawLock(canvas, ChainArt.PADLOCK, x + FIGHT_ICON / 2, y + FIGHT_PADLOCK_Y, STILL);
+    }
+
+    /**
+     * Two small chains from corner to corner of a square, with a dark outline, as rows of
+     * characters. The second one is the first in a mirror and lies on top.
+     */
+    private static String[] cross(int size) {
+        char[][] metal = new char[size][size];
+        int step = SMALL_LINK.length;
+        for (boolean mirrored : new boolean[] {false, true}) {
+            // The first link begins one pixel outside, so that the chain seems to go on.
+            for (int start = -1; start < size; start += step) {
+                for (int row = 0; row < step; row++) {
+                    for (int column = 0; column < step; column++) {
+                        int x = start + column;
+                        int y = start + row;
+                        char letter = SMALL_LINK[row].charAt(column);
+                        if (letter != '.' && x >= 0 && y >= 0 && x < size && y < size) {
+                            metal[y][mirrored ? size - 1 - x : x] = letter;
+                        }
+                    }
+                }
+            }
+        }
+        String[] rows = new String[size];
+        for (int y = 0; y < size; y++) {
+            StringBuilder row = new StringBuilder();
+            for (int x = 0; x < size; x++) {
+                row.append(metal[y][x] != 0 ? metal[y][x] : touches(metal, x, y) ? 'k' : '.');
+            }
+            rows[y] = row.toString();
+        }
+        return rows;
+    }
+
+    /** True when one of the eight pixels around this one is metal: then the outline runs here. */
+    private static boolean touches(char[][] metal, int x, int y) {
+        for (int row = Math.max(0, y - 1); row <= Math.min(metal.length - 1, y + 1); row++) {
+            for (int column = Math.max(0, x - 1); column <= Math.min(metal.length - 1, x + 1); column++) {
+                if (metal[row][column] != 0) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static void drawRowChain(Canvas row, int x, int y, ChainMotion motion) {

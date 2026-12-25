@@ -9,6 +9,7 @@
     "SkillReloadListenerMixin"
   ],
   "client": [
+    "client.BattleModeGuiMixin",
     "client.ClientAnimatorMixin",
     "client.ControlEngineMixin",
     "client.LocalPlayerPatchMixin",
