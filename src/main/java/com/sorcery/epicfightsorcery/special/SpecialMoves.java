@@ -504,7 +504,7 @@ public final class SpecialMoves {
             blockBroken(now.player(), event.getTarget());
         }
         if (now.hit().isHeavy()) {
-            HeavyImpact.lands(cast, event.getTarget(), now.hit());
+            HeavyImpact.lands(patch, cast, event.getTarget(), now.hit());
         }
         if (event.getTarget().isAlive()) {
             float next = untilNextBlow(patch, cast, now.hit());
@@ -635,7 +635,7 @@ public final class SpecialMoves {
     }
 
     /** Where a push of this blow comes from. A hook goes by the way the player faces, wherever the target stands or looks. */
-    static Vec3 pushesFrom(ServerPlayerPatch patch, LivingEntity target, SpecialHit hit) {
+    private static Vec3 pushesFrom(ServerPlayerPatch patch, LivingEntity target, SpecialHit hit) {
         if (!hit.throwsToTheLeft()) {
             return patch.getOriginal().position();
         }

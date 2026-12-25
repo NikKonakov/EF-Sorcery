@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -49,8 +50,9 @@ public final class HeavyImpactGameTests {
      * @param inTheImpact how far he was from where he was hit just before he flew
      * @param fliesAfter  the first tick in which he moved away; -1 = never
      * @param waited      in how many ticks the player's clip only crept on
+     * @param went        every tick from the hit on: the player's place, the enemy's place, and the enemy's speed
      */
-    private record Seen(boolean hit, double inTheImpact, int fliesAfter, double back, double up, int waited) {}
+    private record Seen(boolean hit, double inTheImpact, int fliesAfter, double back, double up, int waited, List<String> went) {}
 
     /** He is held where the fist has met him, and when the impact is over he flies about four blocks: alive, dead, near and far. */
     @GameTest(template = "empty")
@@ -99,6 +101,7 @@ public final class HeavyImpactGameTests {
         double inTheImpact = 0.0;
         double back = 0.0;
         double up = 0.0;
+        List<String> went = new ArrayList<>();
         SpecialMoves.start(patch, SpecialMove.FINAL_BLOW);
         for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && !husk.isRemoved(); tick++) {
             Vec3 before = husk.position();
@@ -121,6 +124,8 @@ public final class HeavyImpactGameTests {
             EventHooks.fireEntityTickPost(husk);
             if (stood != null) {
                 sinceTheHit++;
+                went.add(String.format(Locale.ROOT, "%.2f/%.2f/%.2f%s", player.getZ() - SpecialMoveGameTests.RUNWAY.z,
+                    husk.getZ() - SpecialMoveGameTests.RUNWAY.z, husk.getDeltaMovement().z, husk.onGround() ? "" : " in the air"));
                 back = husk.getZ() - stood.z;
                 up = Math.max(up, husk.getY() - stood.y);
                 if (fliesAfter < 0 && back > 0.3) {
@@ -132,7 +137,7 @@ public final class HeavyImpactGameTests {
         }
         husk.discard();
         SorceryPlayers.get(player).reset();
-        return new Seen(stood != null, inTheImpact, fliesAfter, back, up, waited);
+        return new Seen(stood != null, inTheImpact, fliesAfter, back, up, waited, went);
     }
 
     /** A blow that meets nobody waits for nothing: the clip runs from the end of the attack to the struck pose as it was drawn. */

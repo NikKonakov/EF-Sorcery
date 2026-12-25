@@ -36,20 +36,26 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 public final class HeavyImpact {
     private HeavyImpact() {}
 
-    /** Somebody the blow has met, and with what. */
-    record Struck(LivingEntity target, SpecialHit hit) {}
+    /** Somebody the blow has met, with what, and which way the fist went. */
+    record Struck(LivingEntity target, SpecialHit hit, Vec3 way) {
+
+        /** From here the push comes: he flies the way of the fist, also when the attacker has gone on past him. */
+        private Vec3 pushedFrom() {
+            return target.position().subtract(way);
+        }
+    }
 
     /** Up to here on the fall's own clip he is folded over, and that part passes slowly: hardly a move. */
     private static final float FOLDED = 0.05F;
     private static final float TICK = 0.05F;
 
     /** Server. The blow has taken health. The sound of the weight comes once, however many it meets. */
-    static void lands(SpecialCast cast, LivingEntity target, SpecialHit hit) {
+    static void lands(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target, SpecialHit hit) {
         if (cast.hits == 1) {
             target.level().playSound(null, target.getX(), target.getY(), target.getZ(), BlowSounds.weight(), target.getSoundSource(),
                 1.0F, BlowSounds.WEIGHT_PITCH);
         }
-        cast.struck.add(new Struck(target, hit));
+        cast.struck.add(new Struck(target, hit, SpecialPaths.ahead(patch.getYRot())));
     }
 
     /**
@@ -88,13 +94,13 @@ public final class HeavyImpact {
         return own != null && Animations.BIPED_DEATH.registryName().equals(own.registryName());
     }
 
-    /** Server. The impact is over: everybody it has met flies away from where the player stands now, whoever it has killed too. */
+    /** Server. The impact is over: everybody it has met flies the way of the fist, whoever it has killed too. */
     static void throwThem(ServerPlayerPatch patch, SpecialCast cast) {
         for (Struck struck : cast.struck) {
             LivingEntity target = struck.target();
             HurtableEntityPatch<?> thrown = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
             if (thrown != null && !target.isRemoved() && target.level() == patch.getOriginal().level()) {
-                SpecialMoves.throwAway(target, thrown, struck.hit(), SpecialMoves.pushesFrom(patch, target, struck.hit()));
+                SpecialMoves.throwAway(target, thrown, struck.hit(), struck.pushedFrom());
             }
         }
         cast.struck.clear();
