@@ -1,8 +1,11 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.mojang.authlib.GameProfile;
+import com.sorcery.epicfightsorcery.ce.EnergyKey;
 import com.sorcery.epicfightsorcery.ce.FocusGain;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.testui.TestUi;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.nio.charset.StandardCharsets;
@@ -77,9 +80,27 @@ final class TestPlayers {
     /**
      * Switches debug mode off, which starts on in this run: it lifts the limits of a real fight,
      * and a test must see the rules an ordinary player gets. A test about debug mode switches it on.
+     * <p>
+     * It also holds the energy key down for the player, as somebody does who wants energy in every blow: the
+     * tests written before the key (Dec 25) expect a punch with a full Focus to send it. A test about the key
+     * lets it go first ({@link #letTheEnergyKeyGo}). The key is put down here and not through
+     * {@code FocusCharge.setKeyHeld}, which asks Epic Fight about the player's clip: a player who has just
+     * joined may not have one yet.
      */
     static void ordinaryPlay(ServerPlayer player) {
         TestUi.setOn(player, false);
+        EnergyKey key = new EnergyKey();
+        key.down(player.level().getGameTime(), SorceryConfig.energyKeyPressTicks(), false, false);
+        player.setData(SorceryAttachments.ENERGY_KEY, key);
+    }
+
+    /**
+     * The energy key is up and no press waits, as for a player who has not touched it. Only letting the key
+     * go ({@code FocusCharge.setKeyHeld(player, false)}) would leave the press of {@link #ordinaryPlay}
+     * waiting for its three seconds, and the clock of the world stands still within a test.
+     */
+    static void letTheEnergyKeyGo(ServerPlayer player) {
+        player.setData(SorceryAttachments.ENERGY_KEY, new EnergyKey());
     }
 
     /** How many chunks a stand-in client says it can take in one tick. */

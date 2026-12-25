@@ -2,8 +2,6 @@ package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.StyleStep;
-import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
-import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.Optional;
 
 /**
@@ -130,31 +128,6 @@ public final class SpecialRules {
      */
     public static boolean mayFollow(StyleStep step, boolean inAction, boolean afterParry) {
         return !inAction || afterParry || step.isAtLeast(StyleStep.RHYTHM);
-    }
-
-    // =====================================================================
-    // Is there enough in the Focus for a charged special?
-    // =====================================================================
-
-    /**
-     * Does the Focus hold enough for the charged form of a special? At least {@code chargedFrom}, and
-     * never less than a punch needs at the same step: at Lag that is an almost full Focus. The game
-     * asks through {@link SpecialMoves#enough}.
-     *
-     * @param focus       0 to 1
-     * @param chargedFrom {@code special.chargedFrom} of the config, 0 to 1
-     */
-    static boolean enough(StyleStep step, float focus, float chargedFrom, DivergentFistRules.Tuning tuning) {
-        return focus + DivergentFistRules.ROUNDING >= Math.max(chargedFrom, DivergentFistRules.focusNeeded(step, tuning));
-    }
-
-    /**
-     * How far something that charges the Focus for a special fills it: the whole price of the step,
-     * so full at Lag, and at least {@code chargedFrom}. At Lag it is more than {@link #enough} asks
-     * for, because a Focus that has leaked a little still fires there and then gives a smaller blow.
-     */
-    static float chargedLevel(StyleStep step, float chargedFrom, DivergentFistRules.Tuning tuning) {
-        return Math.max(chargedFrom, StyleLadderRules.share(step, tuning.ladder()));
     }
 
     /**

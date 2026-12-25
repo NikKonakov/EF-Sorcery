@@ -81,9 +81,6 @@ public final class SorceryConfig {
     // ---- focus ----
     public static final ModConfigSpec.DoubleValue FOCUS_LEAK_PER_SECOND;
     public static final ModConfigSpec.DoubleValue FOCUS_HOLD_SECONDS;
-    public static final ModConfigSpec.DoubleValue FOCUS_CHARGE_SPEED_IN_COMBAT;
-    public static final ModConfigSpec.DoubleValue FOCUS_CHARGE_SPEED_OUT_OF_COMBAT;
-    public static final ModConfigSpec.DoubleValue FOCUS_CE_COST_FULL;
     public static final ModConfigSpec.DoubleValue FOCUS_CHARGED_HIT_DAMAGE;
     public static final ModConfigSpec.DoubleValue FOCUS_BATTLE_MODE_CHARGE;
     public static final ModConfigSpec.DoubleValue FOCUS_BATTLE_MODE_WINDUP_SECONDS;
@@ -97,6 +94,8 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue FOCUS_GAIN_MIXED;
     public static final ModConfigSpec.DoubleValue FOCUS_GAIN_DEFENCE_ONLY;
     public static final ModConfigSpec.BooleanValue FOCUS_GAIN_SPAWNER_MOBS;
+    public static final ModConfigSpec.DoubleValue ENERGY_KEY_PRESS_LASTS_SECONDS;
+    public static final ModConfigSpec.BooleanValue ENERGY_KEY_TOGGLE;
     public static final ModConfigSpec.DoubleValue COMBAT_LINGER_AFTER_KILL_SECONDS;
     public static final ModConfigSpec.DoubleValue COMBAT_THREAT_RADIUS;
 
@@ -114,8 +113,6 @@ public final class SorceryConfig {
     // ---- weapon ----
     public static final ModConfigSpec.DoubleValue WEAPON_EFFICIENCY;
     public static final ModConfigSpec.IntValue WEAPON_EXTRA_DURABILITY_LOSS;
-    public static final ModConfigSpec.DoubleValue WEAPON_EXTRA_CE_COST;
-    public static final ModConfigSpec.DoubleValue WEAPON_UNBREAKABLE_EXTRA_CE_COST;
 
     // ---- CE Guard (step 6.1; not in the design doc's key list yet) ----
     public static final ModConfigSpec.DoubleValue GUARD_STAMINA_PER_FULL_FOCUS;
@@ -245,7 +242,6 @@ public final class SorceryConfig {
                              ModConfigSpec.DoubleValue afterHit, @Nullable ModConfigSpec.DoubleValue afterBlock,
                              @Nullable ModConfigSpec.DoubleValue afterMiss, @Nullable ModConfigSpec.DoubleValue attackBlocks) {}
     private static final ModConfigSpec.DoubleValue SPECIAL_RUN_UP_SPEED;
-    public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_FROM;
     public static final ModConfigSpec.DoubleValue SPECIAL_WAVE_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_PER_BLOCK;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_MOST;
@@ -330,8 +326,7 @@ public final class SorceryConfig {
                     .defineInRange("energyDamageRhythm", defaults.energyRhythm(), 0.0, 1000.0)),
                 track(builder.comment("Energy damage per full Focus at the step Mastery (four impacts).")
                     .defineInRange("energyDamageMastery", defaults.energyMastery(), 0.0, 1000.0)),
-                track(builder.comment("Cursed energy gained per point of damage a melee hit deals. Keep it low enough that the punches",
-                        "one full Focus pays for give back less than the Focus cost (focus.ceCostFull), or energy never runs out.")
+                track(builder.comment("Cursed energy gained per point of damage a melee hit deals.")
                     .defineInRange("ceGainOnHitDealt", defaults.ceGainOnHitDealt(), 0.0, 1000.0)),
                 track(builder.comment("Cursed energy gained per point of damage taken. Keep it below ceGainOnHitDealt.")
                     .defineInRange("ceGainOnHitTaken", defaults.ceGainOnHitTaken(), 0.0, 1000.0))));
@@ -369,37 +364,25 @@ public final class SorceryConfig {
         CE_RESERVE = track(builder
             .comment("The reserve a Cursed Relic gives for good, and every Sorcerer has: out of combat, cursed energy",
                 "below this amount comes back fast (ce.regenToReserve); above it only slowly (ce.regenOutOfCombat).",
-                "Eating a relic or awakening fills the pool to it once. 30 is one and a half full charges at the",
-                "default cost; the design doc asks for at least 'enough for one charged hit' (focus.ceCostFull).")
+                "Eating a relic or awakening fills the pool to it once.")
             .defineInRange("reserve", 30.0, 0.0, 100000.0));
         builder.pop();
 
-        builder.comment("Focus holds a charge for the next hit. It is measured from 0 (empty) to 1 (full).",
+        builder.comment("The Focus holds energy for a blow. It is measured from 0 (empty) to 1 (full). Since Dec 25 it is earned",
+            "in the fight (focus.gain) and no longer charged with a key: chargeSpeedInCombat, chargeSpeedOutOfCombat and",
+            "ceCostFull are gone.",
             "Until December 2026 it was called the Buffer and this section was named 'buffer'. An old 'buffer' section",
             "is not read: the game removes it from this file and the numbers here start from the defaults.").push("focus");
         FOCUS_LEAK_PER_SECOND = track(builder
             .comment("Share of a full Focus that leaks away per second. Slow by design. Playtest value: first guess.")
             .defineInRange("leakPerSecond", 0.02, 0.0, 1.0));
         FOCUS_HOLD_SECONDS = track(builder
-            .comment("Seconds a charged Focus keeps its level before it starts to leak (leakPerSecond). Counted from the last",
-                "tick of charging (so from the release of the Charge key), from the battle-mode stance's charge or from a",
-                "command. Spending a part of it does not start the time again. 0 = the leak starts at once, as it did until Dec 21.",
+            .comment("Seconds the Focus keeps its level before it starts to leak (leakPerSecond). Counted from the last gain:",
+                "a blow, parry, dodge or block that filled it (focus.gain), the battle-mode stance's charge or a command.",
+                "Spending a part of it does not start the time again. 0 = the leak starts at once, as it did until Dec 21.",
                 "The author's word of Dec 21: 'I charged it, and I have 20 seconds of grace'. It is the same for every",
                 "Sorcerer; whether it should belong to a technique stage instead is open (roadmap question 70).")
             .defineInRange("holdSeconds", 20.0, 0.0, 3600.0));
-        FOCUS_CHARGE_SPEED_IN_COMBAT = track(builder
-            .comment("Share of a full Focus charged per second while in combat. Faster than out of combat.",
-                "1.0 fills an empty Focus in 1 second. It was 0.5 (2 seconds) until the author found the charge slow in play.",
-                "Playtest value: first guess.")
-            .defineInRange("chargeSpeedInCombat", 1.0, 0.0, 20.0));
-        FOCUS_CHARGE_SPEED_OUT_OF_COMBAT = track(builder
-            .comment("Share of a full Focus charged per second while out of combat. Keep it below chargeSpeedInCombat.",
-                "0.5 fills an empty Focus in 2 seconds; it was 0.25 (4 seconds). Not in the design doc. Playtest value: first guess.")
-            .defineInRange("chargeSpeedOutOfCombat", 0.5, 0.0, 20.0));
-        FOCUS_CE_COST_FULL = track(builder
-            .comment("Cursed energy it costs to charge an empty Focus to full. A part of the Focus costs that part of it.",
-                "0 makes charging free. Not in the design doc. Playtest value: first guess.")
-            .defineInRange("ceCostFull", 20.0, 0.0, 100000.0));
         FOCUS_CHARGED_HIT_DAMAGE = track(builder
             .comment("The base of the damage a weapon hit adds when it spends a full Focus: this number times weapon.efficiency",
                 "(6 x 0.6 = 3.6 with the defaults). A part-full Focus adds that part of it.",
@@ -459,6 +442,18 @@ public final class SorceryConfig {
         builder.pop();
         builder.pop();
 
+        builder.comment("The energy key (until Dec 25 the Charge key; mouse button 4 by default): it puts the energy of the Focus",
+            "into the next blow or special. Held, everything gets energy. Left alone, everything is plain and the Focus stays.").push("energyKey");
+        ENERGY_KEY_PRESS_LASTS_SECONDS = track(builder
+            .comment("Seconds a short press waits for a blow or special before it goes out. A second press in that time takes it back.",
+                "First guess, not played yet.")
+            .defineInRange("pressLastsSeconds", 3.0, 0.0, 600.0));
+        ENERGY_KEY_TOGGLE = track(builder
+            .comment("true = a press turns the energy on and the next press turns it off, with no time limit and no holding:",
+                "for a laptop, or for whoever cannot hold a key and click at the same time.")
+            .define("toggle", false));
+        builder.pop();
+
         builder.comment("What counts as a real fight. A fight with a mob starts when that mob attacks the player.").push("combat");
         COMBAT_NEAR_RADIUS = track(builder
             .comment("How close, in blocks, a mob the player is fighting must stay. Farther away, the fight with it is over.",
@@ -488,15 +483,6 @@ public final class SorceryConfig {
         WEAPON_EXTRA_DURABILITY_LOSS = track(builder
             .comment("Extra durability a weapon loses on a charged hit. Playtest value: first guess.")
             .defineInRange("extraDurabilityLoss", 2, 0, 1000));
-        WEAPON_EXTRA_CE_COST = track(builder
-            .comment("Cursed energy a charged weapon hit takes from the pool on top, as a share of what the spent Focus cost",
-                "(focus.ceCostFull). 0.5 = a weapon charge costs half as much again as a fist charge. If the pool cannot pay,",
-                "the hit is weaker by the unpaid part. Not in the design doc. Playtest value: first guess.")
-            .defineInRange("extraCeCost", 0.5, 0.0, 100.0));
-        WEAPON_UNBREAKABLE_EXTRA_CE_COST = track(builder
-            .comment("The same again for a weapon that cannot lose durability: it pays this share in cursed energy instead",
-                "of weapon.extraDurabilityLoss. Not in the design doc. Playtest value: first guess.")
-            .defineInRange("unbreakableExtraCeCost", 0.5, 0.0, 100.0));
         builder.pop();
 
         builder.comment("CE Guard: when a Sorcerer blocks with Epic Fight's guard, the Focus pays the stamina the block costs.").push("guard");
@@ -606,7 +592,7 @@ public final class SorceryConfig {
             "Every Sorcerer starts at Lag and every move works from Lag. A higher step splits one full Focus into more",
             "second impacts, and the energy of the whole Focus grows with the step (profile.<name>.energy<Step>).",
             "The price of one punch is 1 divided by the impacts of the step. With less in the Focus, the punch takes nothing.",
-            "A full Focus costs focus.ceCostFull cursed energy to charge, whatever the step.",
+            "A punch sends its energy only with the energy key (section energyKey); without it the punch is plain.",
             "The progress is one for all fighting styles, and only a real fight counts (section combat).",
             "All of these are first guesses of the plan of 2026-12-21; nobody has measured them in game.").push("steps");
         STEPS_LAG_MIN_FOCUS = track(builder
@@ -827,11 +813,6 @@ public final class SorceryConfig {
             builder.pop();
         }
         builder.pop();
-        SPECIAL_CHARGED_FROM = track(builder
-            .comment("Focus (1.0 = full) that a charged special will need from Echo on. The charged specials are not in the mod yet:",
-                "until then it only sets how far a parry fills the Focus. At Lag a parry fills it to the top, whatever stands here.",
-                "Playtest value: first guess.")
-            .defineInRange("chargedFrom", 0.5, 0.0, 1.0));
         SPECIAL_WAVE_RADIUS = track(builder
             .comment("Blocks from the middle of Todo's blows on the floor (standing, and the elbow drop) within which their splash reaches enemies.")
             .defineInRange("waveRadius", 3.0, 0.0, 16.0));
@@ -1034,9 +1015,6 @@ public final class SorceryConfig {
             CE_CAPACITY.get().floatValue(),
             CE_RESERVE.get().floatValue(),
             FOCUS_LEAK_PER_SECOND.get().floatValue(),
-            FOCUS_CHARGE_SPEED_IN_COMBAT.get().floatValue(),
-            FOCUS_CHARGE_SPEED_OUT_OF_COMBAT.get().floatValue(),
-            FOCUS_CE_COST_FULL.get().floatValue(),
             FOCUS_CHARGED_HIT_DAMAGE.get().floatValue());
     }
 
@@ -1044,15 +1022,18 @@ public final class SorceryConfig {
     public static WeaponTuning weaponTuning() {
         return new WeaponTuning(
             WEAPON_EFFICIENCY.get().floatValue(),
-            WEAPON_EXTRA_DURABILITY_LOSS.get(),
-            WEAPON_EXTRA_CE_COST.get().floatValue(),
-            WEAPON_UNBREAKABLE_EXTRA_CE_COST.get().floatValue());
+            WEAPON_EXTRA_DURABILITY_LOSS.get());
     }
 
     /**
      * What good fighting gives the Focus, as plain values for {@link FocusGainRules}. Like {@link #ceTuning()},
      * call it only while a world is running.
      */
+    /** {@code energyKey.pressLastsSeconds} in game ticks. Like {@link #ceTuning()}, call it only while a world is running. */
+    public static int energyKeyPressTicks() {
+        return (int) Math.round(ENERGY_KEY_PRESS_LASTS_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
+    }
+
     public static FocusGainRules.Tuning focusGainTuning() {
         return new FocusGainRules.Tuning(
             FOCUS_GAIN_BLOW.get().floatValue(),

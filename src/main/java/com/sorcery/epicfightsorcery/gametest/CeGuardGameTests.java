@@ -104,7 +104,8 @@ public final class CeGuardGameTests {
     /**
      * A bare-handed Sorcerer and a zombie in front of him. In the first moment of the block the
      * hit is parried: it is stopped, neither Focus nor stamina pays, and the zombie staggers and
-     * slides away. After the window the same hit is a plain block that costs Focus, holds the
+     * slides away. After the window the same hit is a plain block that costs stamina (the Focus pays for no
+     * block since Dec 25, also with CE Guard open), holds the
      * zombie for a moment ({@link HoldStunGameTests}) and does not push it. A guard raised again at once has no window, and neither has one that
      * came up by itself while the button stayed down.
      */
@@ -152,9 +153,10 @@ public final class CeGuardGameTests {
         AttackResult blocked = patch.tryHurt(player.damageSources().mobAttack(second), 3.0F);
         helper.assertTrue(!blocked.resultType.dealtDamage(), "a blocked hit got through");
         helper.assertTrue(lastVerdict(player) == Verdict.RAISED_TOO_EARLY, "a hit after the window was judged " + lastVerdict(player));
-        // A block gives its small piece too, so "paid" means: less than the Focus with that piece.
-        helper.assertTrue(data.getFocus() < 0.5F + gains.block() * gains.defenceOnly() - 0.0001F,
-            "CE Guard did not pay for a plain block: Focus " + data.getFocus());
+        // The Focus pays nothing and gets the small piece of a block; the stamina pays.
+        helper.assertTrue(Math.abs(data.getFocus() - (0.5F + gains.block() * gains.defenceOnly())) < 0.0001F,
+            "after a plain block the Focus is " + data.getFocus());
+        helper.assertTrue(patch.getStamina() < stamina, "a plain block cost no stamina");
         helper.assertTrue(TrainingDummy.isStunned(second) == SorceryConfig.HOLD_AFTER_BLOCK_SECONDS.get() > 0.0,
             "after a plain block the attacker is " + (TrainingDummy.isStunned(second) ? "" : "not ") + "held");
         helper.assertTrue(second.getDeltaMovement().horizontalDistance() == 0.0, "a plain block pushed the attacker");

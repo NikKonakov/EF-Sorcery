@@ -14,8 +14,9 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Client-only entry point for the Charge key (roadmap step 2.6). It registers the key and tells
- * the server when the key goes down and when it comes up. Nothing else: the server charges.
+ * Client-only entry point for the energy key (until Dec 25 the Charge key, roadmap step 2.6). It registers the
+ * key and tells the server when the key goes down and when it comes up. Nothing else: what a press means is
+ * decided by the server ({@code ce/EnergyKey}).
  * <p>
  * {@code dist = Dist.CLIENT} makes NeoForge load this class only on a game client.
  */
@@ -43,8 +44,8 @@ public final class SorceryChargeClient {
             sentFor = null;
             return;
         }
-        // isDown() is false while a screen is open, so opening the inventory releases the charge.
-        // A Human has nothing to charge, so their key presses are not sent at all.
+        // isDown() is false while a screen is open, so opening the inventory lets the key go.
+        // A Human has no Focus to put into a blow, so their key presses are not sent at all.
         boolean held = ChargeKey.CHARGE.isDown() && SorceryPlayers.view(player).isSorcerer();
 
         // A new player entity appears after joining, respawning or changing dimension. The server
@@ -53,7 +54,7 @@ public final class SorceryChargeClient {
         if (newPlayer || held != sentHeld) {
             sentFor = player;
             sentHeld = held;
-            PacketDistributor.sendToServer(new ChargeKeyPayload(held));
+            PacketDistributor.sendToServer(new ChargeKeyPayload(held, player.isCrouching()));
         }
     }
 }

@@ -100,7 +100,8 @@ public final class DivergentFistRules {
     /**
      * Decides what one melee hit of a Sorcerer does with the Focus.
      * <p>
-     * A weapon hit is the plain charged hit of M2 and spends everything that is in the Focus.
+     * A weapon hit ({@code fist} false) spends everything that is in the Focus; the game asks through
+     * {@link #planWeaponHit}, which lets it do so only from an almost full one.
      * A fist hit spends only when a second impact follows, and then the price of the step: 1
      * divided by the impacts a full Focus holds there. With less in the Focus than that, with
      * no target the impact could follow, and for a second mob hit by the same swing, the fist
@@ -143,6 +144,30 @@ public final class DivergentFistRules {
             return new Plan(Verdict.FIRES, held, 0.0F, needed);
         }
         return new Plan(Verdict.FIRES, price, left, needed);
+    }
+
+    /**
+     * A hit with a weapon (the new rules of the Focus, Dec 25). It takes the whole Focus and turns it into
+     * damage on the hit itself ({@code ce/CeModel.chargedHit}). An almost full Focus is enough, the same as for
+     * Lag's punch; with less nothing is taken, never "a bit". Until Dec 25 a weapon took whatever was there.
+     * <p>
+     * Whether the hit asks for energy at all, the energy key, is decided before this is called
+     * ({@code ce/FocusCharge}).
+     *
+     * @return the verdict {@code NOT_A_FIST} with the whole Focus spent when the hit takes it
+     */
+    public static Plan planWeaponHit(float focus, boolean firedThisSwing, Tuning tuning) {
+        float held = clamp01(focus);
+        float needed = weaponFocusNeeded(tuning);
+        if (held > 0.0F && !firedThisSwing && held + ROUNDING < needed) {
+            return new Plan(Verdict.FOCUS_TOO_LOW, 0.0F, held, needed);
+        }
+        return planHit(StyleStep.LAG, focus, false, true, firedThisSwing, tuning);
+    }
+
+    /** How much must be in the Focus for a weapon hit to take it, 0 to 1: what Lag's punch needs. */
+    public static float weaponFocusNeeded(Tuning tuning) {
+        return focusNeeded(StyleStep.LAG, tuning);
     }
 
     /**

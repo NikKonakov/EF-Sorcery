@@ -7,14 +7,18 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Client to server: "the Charge key went down" or "the Charge key came up" (roadmap step 2.6).
+ * Client to server: "the energy key went down" or "the energy key came up". Until Dec 25 it was the Charge key
+ * (roadmap step 2.6), and the packet keeps its name.
  * <p>
- * The client sends only these two moments, never an amount. The server does the charging tick
- * by tick, so a modified client cannot fill its Focus faster or for free.
+ * The client sends only these two moments. What a press means is decided by the server
+ * ({@link EnergyKey}), so a modified client cannot give itself energy it has not earned.
  *
- * @param held true when the key is now held down
+ * @param held      true when the key is now held down
+ * @param crouching the player was crouching at that moment. Nothing reads it yet: crouching and the key will
+ *                  switch the strengthened body, a later step of the new rules of the Focus. Until then a
+ *                  press while crouching is a press like any other
  */
-public record ChargeKeyPayload(boolean held) implements CustomPacketPayload {
+public record ChargeKeyPayload(boolean held, boolean crouching) implements CustomPacketPayload {
 
     /** The packet's name on the wire: {@code epicfight_sorcery:charge_key}. */
     public static final Type<ChargeKeyPayload> TYPE =
@@ -25,10 +29,11 @@ public record ChargeKeyPayload(boolean held) implements CustomPacketPayload {
 
     private void write(FriendlyByteBuf buffer) {
         buffer.writeBoolean(held);
+        buffer.writeBoolean(crouching);
     }
 
     private static ChargeKeyPayload read(FriendlyByteBuf buffer) {
-        return new ChargeKeyPayload(buffer.readBoolean());
+        return new ChargeKeyPayload(buffer.readBoolean(), buffer.readBoolean());
     }
 
     @Override

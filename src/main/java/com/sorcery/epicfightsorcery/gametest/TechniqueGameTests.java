@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.gametest;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.ce.FocusGain;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.BalanceProfile;
@@ -242,10 +243,12 @@ public final class TechniqueGameTests {
         data.awaken();
         data.setCursedEnergy(ce.capacity());
         data.setFocus(0.0F);
-        // One tick of the held Charge key: the Focus grows, and the hold starts here.
-        FocusCharge.charge(player);
+        // A blow that lands fills the Focus, and the hold starts here.
+        Zombie filler = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
+        FocusGain.blowIsOver(player);
+        FocusGain.blowLanded(player, filler, 3.0F, ItemStack.EMPTY);
         float charged = data.getFocus();
-        helper.assertTrue(charged > 0.0F, "one tick of charging added nothing to the Focus");
+        helper.assertTrue(charged > 0.0F, "a blow that landed added nothing to the Focus");
 
         if (hold >= 40) {
             FocusCharge.leakAfterHold(player, 20, now + 20);
@@ -260,14 +263,16 @@ public final class TechniqueGameTests {
             helper.assertTrue(data.getFocus() < charged, "the Focus did not leak after its hold was over");
         }
 
-        // Charging again starts the hold again.
+        // The next gain starts the hold again.
         data.setFocus(0.5F);
-        FocusCharge.charge(player);
+        FocusGain.blowIsOver(player);
+        FocusGain.blowLanded(player, filler, 3.0F, ItemStack.EMPTY);
         float again = data.getFocus();
         if (hold >= 40 && again > 0.5F) {
             FocusCharge.leakAfterHold(player, 20, player.level().getGameTime() + 20);
-            helper.assertTrue(data.getFocus() == again, "charging again did not start the hold again");
+            helper.assertTrue(data.getFocus() == again, "the next gain did not start the hold again");
         }
+        filler.discard();
 
         data.reset();
         helper.succeed();

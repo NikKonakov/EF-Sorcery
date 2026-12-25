@@ -1,12 +1,12 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.combat.ForearmBlock;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
@@ -174,21 +174,6 @@ public final class SpecialMoves {
         Chasing.parried(player, clip);
     }
 
-    /**
-     * Both sides. Is this Focus (0 to 1) enough for a charged special at this step? The charged
-     * specials are not built yet. They, and whatever shows them, are to ask here and nowhere else;
-     * today only the fight log does. Whether a special of today carries energy is still decided by
-     * {@code DivergentFistRules.planSpecial}.
-     */
-    public static boolean enough(StyleStep step, float focus) {
-        return SpecialRules.enough(step, focus, SorceryConfig.SPECIAL_CHARGED_FROM.get().floatValue(), SorceryConfig.divergentTuning());
-    }
-
-    /** Both sides. How far the Focus is filled by something that charges it for a special, such as a parry. */
-    public static float chargedLevel(StyleStep step) {
-        return SpecialRules.chargedLevel(step, SorceryConfig.SPECIAL_CHARGED_FROM.get().floatValue(), SorceryConfig.divergentTuning());
-    }
-
     private static SpecialRules.Situation situation(PlayerPatch<?> patch) {
         Player player = patch.getOriginal();
         boolean canAct = player.isAlive() && !player.isSpectator() && !player.isPassenger() && !player.isFallFlying()
@@ -239,9 +224,11 @@ public final class SpecialMoves {
         SpecialCast cast = new SpecialCast(move, SpecialCast.Part.MOVE, player.getY());
         cast.waves.addAll(castOf(player).waves);
         cast.outOfARun = move == SpecialMove.CHASE_START && situation(patch) == SpecialRules.Situation.RUNNING;
+        // A special asks the energy key when it begins: its picture has to be true from the start.
+        cast.withEnergy = FocusCharge.asksEnergy(player);
         Optional<Entity> striker = move.isLeap() ? Chasing.strikerOf(player) : Optional.empty();
         if (move.isLeap()) {
-            cast.laysDown = Chasing.leapBegins(player, move);
+            cast.laysDown = Chasing.leapBegins(player, move, cast.withEnergy);
             // He leaves the ground, or the enemy he stood on, anew: only the fall from here on counts.
             player.resetFallDistance();
         }
@@ -467,6 +454,11 @@ public final class SpecialMoves {
     /** {@code DivergentFist} has put the energy of this special into the hit. */
     public static void focusSpent(ServerPlayer player) {
         castOf(player).focusSpent = true;
+    }
+
+    /** Was the energy key on when this player's special began? {@code FocusCharge} asks while {@link #isStriking}. */
+    public static boolean beganWithEnergy(ServerPlayer player) {
+        return castOf(player).withEnergy;
     }
 
     /**

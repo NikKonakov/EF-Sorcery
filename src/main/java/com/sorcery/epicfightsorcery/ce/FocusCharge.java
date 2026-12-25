@@ -7,7 +7,9 @@ import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.Map;
@@ -36,16 +38,16 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
 import yesman.epicfight.world.capabilities.item.WeaponCategory;
 
 /**
- * The Focus in the running game (roadmap step 2.6): holding the Charge key moves cursed energy
- * into the Focus, a charged Focus keeps its level for a while and then leaks slowly, and the next melee hit spends all
- * of it for extra damage, in Epic Fight's battle mode and outside it. A fist hit spends only
- * the share of the style ladder's step the Sorcerer is on (see {@link #spendOnHit}).
+ * The Focus in the running game. Since Dec 25 (the new rules of the Focus) it is earned in the fight
+ * ({@link FocusGain}) and no longer charged with a key. The key that used to charge puts the energy into the
+ * next blow or special instead ({@link EnergyKey}): without it everything is plain and the Focus stays.
  * <p>
- * A Sorcerer who enters battle mode also takes a stance: they are slowed for a moment, and then
- * the Focus gets a small charge for free ({@link #beginStance}, {@link #tickStance}). What good fighting
- * gives the Focus, a parry too, is in {@link FocusGain}.
+ * What is here: the key ({@link #setKeyHeld}, {@link #asksEnergy}), the blow that takes from the Focus
+ * ({@link #spendOnHit}), the hold and the slow leak of a Focus that is not used, and the stance a Sorcerer
+ * takes on entering battle mode: slowed for a moment, and then the Focus gets a small charge for free
+ * ({@link #beginStance}, {@link #tickStance}), in a fight once.
  * <p>
- * Like {@link CursedEnergy}, this class only connects the game to {@link CeModel}. Everything
+ * Like {@link CursedEnergy}, this class only connects the game to the plain rules. Everything
  * runs on the server. The client's part is one packet, "key down" or "key up".
  */
 public final class FocusCharge {
@@ -91,32 +93,73 @@ public final class FocusCharge {
     }
 
     // =====================================================================
-    // The Charge key
+    // The energy key
     // =====================================================================
 
-    /** A client says its Charge key went down or came up. Runs on the server's main thread. */
+    /** A client says its energy key went down or came up. Runs on the server's main thread. */
     private static void onChargeKey(ChargeKeyPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
+            // "crouching" belongs to the strengthened body, which is not built yet: a press while crouching is a press.
             setKeyHeld(player, payload.held());
         }
     }
 
     /**
-     * Remembers whether the player holds the Charge key. It is kept in an unsaved attachment on
-     * the player entity, so it is gone after death or a relog, where the key counts as released
-     * until the client says otherwise.
+     * The player's energy key goes down or comes up. What a press means is in {@link EnergyKey}: the next blow
+     * or special gets energy, a second press takes that back, a held key gives energy to everything.
+     * <p>
+     * A client tells a new player entity again what it said before, so "down" for a key that is down
+     * already changes nothing: it must not count as the second press.
      */
     public static void setKeyHeld(ServerPlayer player, boolean held) {
-        player.setData(SorceryAttachments.CHARGE_KEY_HELD, held);
+        EnergyKey key = key(player);
+        if (held == key.isHeld()) {
+            return;
+        }
+        if (!held) {
+            key.up();
+            return;
+        }
+        EnergyKey.Press press = key.down(player.level().getGameTime(), SorceryConfig.energyKeyPressTicks(),
+            OncePerSwing.isSwinging(player), SorceryConfig.ENERGY_KEY_TOGGLE.get());
+        FightLog.note(player, press == EnergyKey.Press.ON
+            ? "Energy key: on. The next blow or special gets energy."
+            : "Energy key: taken back. The next blow is plain.");
     }
 
-    /** True while the player is charging: the key is held and the player can act. */
-    public static boolean isCharging(ServerPlayer player) {
-        return player.getData(SorceryAttachments.CHARGE_KEY_HELD) && player.isAlive() && !player.isSpectator();
+    /** True while the player holds the energy key and can act. */
+    public static boolean isKeyHeld(ServerPlayer player) {
+        return key(player).isHeld() && player.isAlive() && !player.isSpectator();
+    }
+
+    /**
+     * Does a blow of this player that lands now, or a special that begins now, get energy? Yes while the key is
+     * held, and while a short press is waiting.
+     */
+    public static boolean asksEnergy(ServerPlayer player) {
+        return player.isAlive() && !player.isSpectator() && key(player).isOn(player.level().getGameTime(),
+            SorceryConfig.energyKeyPressTicks(), SorceryConfig.ENERGY_KEY_TOGGLE.get());
+    }
+
+    /** For the test panel: "held", "a press waits", "switch on" or "up". */
+    public static String keyWords(ServerPlayer player) {
+        EnergyKey key = key(player);
+        if (key.isLatched()) {
+            return "switch on";
+        }
+        if (key.isHeld()) {
+            return "held";
+        }
+        return key.isWaiting(player.level().getGameTime(), SorceryConfig.energyKeyPressTicks()) ? "a press waits" : "up";
+    }
+
+    private static EnergyKey key(ServerPlayer player) {
+        // getData creates an empty one the first time it is asked, so this is never null.
+        return player.getData(SorceryAttachments.ENERGY_KEY);
     }
 
     // =====================================================================
-    // Charging and leaking
+    // Holding and leaking
     // =====================================================================
 
     /** The player tick, not the level tick, which runs once for every loaded dimension. */
@@ -124,40 +167,12 @@ public final class FocusCharge {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        if (isCharging(player)) {
-            charge(player);
-        } else if (player.tickCount % LEAK_INTERVAL_TICKS == 0) {
+        if (player.tickCount % LEAK_INTERVAL_TICKS == 0) {
             leakAfterHold(player, LEAK_INTERVAL_TICKS, player.level().getGameTime());
+            // Once the fight is over, the next one may have the stance's charge again.
+            stance(player).fightIs(CombatTracker.isInCombat(player));
         }
         tickStance(player);
-    }
-
-    /**
-     * One tick of charging for a Sorcerer: faster in a real fight than outside one, paid from
-     * the cursed energy pool, and with no effect on movement. A full Focus just holds.
-     */
-    public static void charge(ServerPlayer player) {
-        SorceryData data = SorceryPlayers.get(player);
-        if (!data.isSorcerer()) {
-            return;
-        }
-        float before = data.getFocus();
-        CeModel.Charge charged = CeModel.chargeTick(
-            before, data.getCursedEnergy(), CombatTracker.isInCombat(player), SorceryConfig.ceTuning());
-        store(player, data, charged);
-        // What everybody sees: an aura while the Focus grows, a burst when it becomes full.
-        ChargeEffects.charging(player, CeModel.chargeLook(before, charged.focus()));
-    }
-
-    /** Writes what a charge left behind and starts the hold before the leak again. */
-    private static void store(ServerPlayer player, SorceryData data, CeModel.Charge charged) {
-        data.setFocus(charged.focus());
-        data.setCursedEnergy(charged.cursedEnergy());
-        if (charged.focus() > 0.0F) {
-            // The hold is counted from the last tick of charging, also when a full Focus is only
-            // being held: the 20 seconds start when the key is released.
-            hold(player).charged(charged.focus(), player.level().getGameTime());
-        }
     }
 
     // =====================================================================
@@ -184,14 +199,15 @@ public final class FocusCharge {
     /**
      * A Sorcerer who enters battle mode takes a stance to charge the fists: for
      * {@code focus.battleModeWindupSeconds} the game slows them by {@code focus.battleModeSlow},
-     * and then the Focus is charged a little ({@link #tickStance}). The stance may be taken
-     * again as often as the player likes.
+     * and then the Focus is charged a little ({@link #tickStance}). Outside a fight the stance may be
+     * taken again as often as the player likes; in a fight its charge comes once
+     * ({@link StanceWindup#mayBegin}).
      * <p>
      * There is no stance, and no slow-down, when it has nothing to give: the Focus already
-     * holds {@code focus.battleModeCharge} or more.
+     * holds {@code focus.battleModeCharge} or more, or this fight has had its charge.
      *
      * @return true when the wind-up started; false for a Human, a dead player or a spectator,
-     *         and when the Focus is full enough already
+     *         when the Focus is full enough already, and in a fight that has had its charge
      */
     public static boolean beginStance(ServerPlayer player) {
         SorceryData data = SorceryPlayers.get(player);
@@ -200,6 +216,10 @@ public final class FocusCharge {
         }
         float level = SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get().floatValue();
         if (!(CeModel.raiseTo(data.getFocus(), level) > data.getFocus())) {
+            return false;
+        }
+        if (!stance(player).mayBegin(CombatTracker.isInCombat(player))) {
+            FightLog.note(player, "No stance: this fight has had its charge of the Focus.");
             return false;
         }
         stance(player).begin(player.getHealth());
@@ -253,6 +273,7 @@ public final class FocusCharge {
             if (after > before) {
                 data.setFocus(after);
                 hold(player).charged(after, player.level().getGameTime());
+                stance.given();
                 ChargeEffects.stanceCharged(player);
             }
         } else {
@@ -310,9 +331,8 @@ public final class FocusCharge {
     }
 
     /**
-     * What the player tick does once a second for a Focus that is not being charged: nothing
-     * while the charged Focus still holds its level ({@code focus.holdSeconds} after it last
-     * grew), and the slow leak after that. Public so that a GameTest can let time "pass".
+     * What the player tick does once a second: nothing while the Focus still holds its level
+     * ({@code focus.holdSeconds} after it last grew), and the slow leak after that. Public so that a GameTest can let time "pass".
      *
      * @param ticks    how many ticks this step covers
      * @param gameTime the level's game time at the end of the step
@@ -330,8 +350,7 @@ public final class FocusCharge {
     }
 
     /**
-     * The Focus was set from outside the Charge key and the stance, by a command: its hold
-     * starts now, as after charging.
+     * The Focus grew: by good fighting ({@link FocusGain}) or by a command. Its hold starts now.
      */
     public static void heldFromNow(ServerPlayer player) {
         hold(player).charged(SorceryPlayers.get(player).getFocus(), player.level().getGameTime());
@@ -362,17 +381,17 @@ public final class FocusCharge {
     }
 
     // =====================================================================
-    // The charged hit
+    // The blow with energy
     // =====================================================================
 
-    /** A Sorcerer's own melee attack is about to deal damage: spend the Focus on it. */
+    /** A Sorcerer's own melee attack is about to deal damage: with the key, it takes from the Focus. */
     private static void beforeHitDealt(DealDamageEvent.Pre event) {
         ServerPlayer player = MeleeHits.epicFightAttacker(event);
         if (player == null) {
             return; // An arrow or a thrown trident too: the Focus stays for the next fist.
         }
         // Epic Fight records the item the attack was made with; an empty stack is a bare hand.
-        float extraDamage = spendOnHit(player, event.getTarget(), event.getDamageSource().getUsedItem());
+        float extraDamage = energyOfBlow(player, event.getTarget(), event.getDamageSource().getUsedItem());
         if (extraDamage > 0.0F) {
             // attachDamageModifier is the way to change damage here (AGENTS.md, known traps).
             // Epic Fight adds this amount to the hit first and then applies the multiplier of
@@ -387,15 +406,39 @@ public final class FocusCharge {
         if (player == null) {
             return;
         }
-        float extraDamage = spendOnHit(player, event.getEntity(), player.getMainHandItem());
+        float extraDamage = energyOfBlow(player, event.getEntity(), player.getMainHandItem());
         if (extraDamage > 0.0F) {
             event.setNewDamage(event.getNewDamage() + extraDamage);
         }
     }
 
     /**
-     * The charged hit with no target named, so Divergent Fist cannot fire: a weapon spends the
-     * whole Focus, a fist keeps it. Tests of the plain charged hit use it. Game code calls the
+     * A blow of the player lands: does it get energy? A blow asks the key when it lands. A special has asked
+     * when it began, because its picture has to be true from the start, and letting go later changes nothing.
+     * Without the key the blow is plain and the Focus stays, however full it is.
+     * <p>
+     * A press is used up by the first blow that takes energy with it. A blow for which the Focus was not
+     * enough takes nothing and leaves the press waiting.
+     *
+     * @return the damage the Focus adds to the blow itself; 0 for a fist, whose energy is the second impact
+     */
+    private static float energyOfBlow(ServerPlayer player, LivingEntity target, ItemStack usedItem) {
+        boolean asked = SpecialMoves.isStriking(player) ? SpecialMoves.beganWithEnergy(player) : asksEnergy(player);
+        if (!asked) {
+            return 0.0F;
+        }
+        SorceryData data = SorceryPlayers.get(player);
+        float before = data.getFocus();
+        float extraDamage = spendOnHit(player, target, usedItem);
+        if (data.getFocus() < before) {
+            key(player).used();
+        }
+        return extraDamage;
+    }
+
+    /**
+     * The blow with energy and no target named, so Divergent Fist cannot fire: a weapon spends the
+     * whole Focus, a fist keeps it. Tests of the weapon's blow use it. Game code calls the
      * version below.
      */
     public static float spendOnHit(ServerPlayer player, ItemStack usedItem) {
@@ -403,10 +446,11 @@ public final class FocusCharge {
     }
 
     /**
-     * Spends the Focus on one hit and says how much damage that adds to the hit itself.
+     * Spends the Focus on one hit and says how much damage that adds to the hit itself. The key is not asked
+     * here: whoever calls this has decided that the blow gets energy ({@link #energyOfBlow}).
      * <p>
-     * A weapon turns the whole Focus into extra damage, takes extra cursed energy from the pool
-     * and wears faster; a weapon that cannot wear pays more cursed energy instead (step 2.7).
+     * A weapon turns the whole Focus into extra damage and wears faster (step 2.7); an almost full Focus is
+     * enough, and with less it takes nothing. Until Dec 25 it took whatever was there, and cursed energy on top.
      * <p>
      * A fist adds nothing to the punch. Its charge is the second impact of Divergent Fist, so
      * Divergent Fist decides how much of the Focus the punch takes (steps 3.2 and 3.3): the share
@@ -434,15 +478,13 @@ public final class FocusCharge {
             // fired: nothing is taken.
             return 0.0F;
         }
-        CeModel.ChargedHit hit = CeModel.chargedHit(
-            focusSpent, data.getCursedEnergy(), strength, carrier, tuning, SorceryConfig.weaponTuning());
+        CeModel.ChargedHit hit = CeModel.chargedHit(focusSpent, strength, carrier, tuning, SorceryConfig.weaponTuning());
         // For the line the player reads once the hit has landed.
         HitReport.charged(player, focusSpent, hit.extraDamage(), carrier);
         SPENT_AT.put(player, player.level().getGameTime());
         SPENT_IN_SWING.done(player);
 
         data.setFocus(plan.focusLeft());
-        data.setCursedEnergy(hit.cursedEnergy());
         if (hit.extraDurabilityLoss() > 0) {
             // Vanilla's own wear call: it respects Unbreaking and creative mode, and breaks the
             // item when its durability runs out. The slot only tells clients which hand to show

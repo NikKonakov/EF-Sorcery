@@ -1,0 +1,162 @@
+package com.sorcery.epicfightsorcery.ce;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+class EnergyKeyTest {
+
+    /** {@code energyKey.pressLastsSeconds} of the config's defaults, in ticks. */
+    private static final int LASTS = 60;
+
+    private static final boolean IDLE = false;
+    private static final boolean BUSY = true;
+    private static final boolean HOLD = false;
+    private static final boolean SWITCH = true;
+
+    @Test
+    void aKeyNobodyTouchedGivesNothing() {
+        EnergyKey key = new EnergyKey();
+        assertFalse(key.isOn(0L, LASTS, HOLD));
+        assertFalse(key.isOn(1000L, LASTS, HOLD));
+        assertFalse(key.isWaiting(1000L, LASTS));
+        assertFalse(key.isHeld());
+    }
+
+    @Test
+    void aShortPressWaitsThreeSecondsAndThenGoesOut() {
+        EnergyKey key = new EnergyKey();
+        assertEquals(EnergyKey.Press.ON, key.down(100L, LASTS, IDLE, HOLD));
+        key.up();
+        assertTrue(key.isOn(101L, LASTS, HOLD));
+        assertTrue(key.isOn(159L, LASTS, HOLD), "one tick before the three seconds are over");
+        assertFalse(key.isOn(160L, LASTS, HOLD), "three seconds after the press");
+        assertFalse(key.isWaiting(160L, LASTS));
+    }
+
+    @Test
+    void aPressIsUsedUpByTheFirstThingItGoesInto() {
+        EnergyKey key = new EnergyKey();
+        key.down(100L, LASTS, IDLE, HOLD);
+        key.up();
+        key.used();
+        assertFalse(key.isOn(110L, LASTS, HOLD), "the second blow after one press");
+    }
+
+    /** A miss never calls "used": the press is still there for the hit that follows. */
+    @Test
+    void aMissLeavesThePressWaiting() {
+        EnergyKey key = new EnergyKey();
+        key.down(100L, LASTS, IDLE, HOLD);
+        key.up();
+        assertTrue(key.isOn(130L, LASTS, HOLD), "the hit one and a half seconds after the press, after a miss");
+    }
+
+    @Test
+    void aSecondPressTakesTheFirstBack() {
+        EnergyKey key = new EnergyKey();
+        key.down(100L, LASTS, IDLE, HOLD);
+        key.up();
+        assertEquals(EnergyKey.Press.TAKEN_BACK, key.down(120L, LASTS, IDLE, HOLD));
+        assertFalse(key.isOn(120L, LASTS, HOLD), "the key is still down for the press that took it back, and gives nothing");
+        key.up();
+        assertFalse(key.isOn(121L, LASTS, HOLD));
+        // And the third press is a first one again.
+        assertEquals(EnergyKey.Press.ON, key.down(140L, LASTS, IDLE, HOLD));
+        key.up();
+        assertTrue(key.isOn(141L, LASTS, HOLD));
+    }
+
+    /** Whoever has armed a blow and presses again while it flies loses nothing: that is the timed hit to come. */
+    @Test
+    void nothingIsTakenBackWhileABlowIsUnderWay() {
+        EnergyKey key = new EnergyKey();
+        key.down(100L, LASTS, IDLE, HOLD);
+        key.up();
+        assertEquals(EnergyKey.Press.ON, key.down(110L, LASTS, BUSY, HOLD));
+        key.up();
+        assertTrue(key.isOn(111L, LASTS, HOLD));
+        // The press counts from the second one now.
+        assertTrue(key.isOn(165L, LASTS, HOLD));
+        assertFalse(key.isOn(170L, LASTS, HOLD));
+    }
+
+    @Test
+    void aHeldKeyGivesEnergyToEverythingForAsLongAsItIsHeld() {
+        EnergyKey key = new EnergyKey();
+        key.down(100L, LASTS, IDLE, HOLD);
+        assertTrue(key.isHeld());
+        key.used();
+        assertTrue(key.isOn(110L, LASTS, HOLD), "the second blow while the key is held");
+        assertTrue(key.isOn(100L + 10 * LASTS, LASTS, HOLD), "long after the press, still held");
+        key.used();
+        key.up();
+        assertFalse(key.isOn(100L + 10 * LASTS + 1, LASTS, HOLD), "let go after it was used");
+    }
+
+    /** Held for a second and let go with nothing used: the rest of the three seconds is still there. */
+    @Test
+    void lettingGoEarlyLeavesTheRestOfThePress() {
+        EnergyKey key = new EnergyKey();
+        key.down(100L, LASTS, IDLE, HOLD);
+        key.up();
+        assertTrue(key.isOn(140L, LASTS, HOLD));
+        assertFalse(key.isOn(161L, LASTS, HOLD));
+    }
+
+    @Test
+    void aPressThatHasGoneOutIsNotTakenBackByTheNextOne() {
+        EnergyKey key = new EnergyKey();
+        key.down(100L, LASTS, IDLE, HOLD);
+        key.up();
+        assertEquals(EnergyKey.Press.ON, key.down(200L, LASTS, IDLE, HOLD), "the old press went out at 160");
+        key.up();
+        assertTrue(key.isOn(201L, LASTS, HOLD));
+    }
+
+    @Test
+    void aClockSetBackHoldsNoPressForEver() {
+        EnergyKey key = new EnergyKey();
+        key.down(1000L, LASTS, IDLE, HOLD);
+        key.up();
+        assertFalse(key.isOn(10L, LASTS, HOLD));
+    }
+
+    @Test
+    void withTheSwitchAPressTurnsItOnAndThenNextOneOff() {
+        EnergyKey key = new EnergyKey();
+        assertEquals(EnergyKey.Press.ON, key.down(100L, LASTS, IDLE, SWITCH));
+        key.up();
+        assertTrue(key.isLatched());
+        key.used();
+        assertTrue(key.isOn(100L + 10 * LASTS, LASTS, SWITCH), "no time limit, and a blow does not turn it off");
+        assertEquals(EnergyKey.Press.TAKEN_BACK, key.down(900L, LASTS, IDLE, SWITCH));
+        assertFalse(key.isOn(900L, LASTS, SWITCH), "the key is still down, but the switch is off");
+        key.up();
+        assertFalse(key.isOn(901L, LASTS, SWITCH));
+    }
+
+    @Test
+    void theSwitchStaysOnWhileABlowIsUnderWay() {
+        EnergyKey key = new EnergyKey();
+        key.down(100L, LASTS, IDLE, SWITCH);
+        key.up();
+        assertEquals(EnergyKey.Press.ON, key.down(110L, LASTS, BUSY, SWITCH));
+        assertTrue(key.isOn(111L, LASTS, SWITCH));
+    }
+
+    /** The setting is changed in the middle of a game: nothing of the other way is left over. */
+    @Test
+    void changingTheSettingLeavesNothingOn() {
+        EnergyKey key = new EnergyKey();
+        key.down(100L, LASTS, IDLE, SWITCH);
+        key.up();
+        assertFalse(key.isOn(101L, LASTS, HOLD), "the switch was on, and now the key has to be held");
+        key.down(110L, LASTS, IDLE, HOLD);
+        key.up();
+        assertFalse(key.isOn(111L, LASTS, SWITCH), "a press waits, and now the switch counts");
+        assertFalse(key.isLatched());
+    }
+}

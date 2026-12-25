@@ -184,6 +184,35 @@ class DivergentFistRulesTest {
         }
     }
 
+    /** The new rules of the Focus: the whole bar, an almost full one is enough, and with less nothing is taken. */
+    @Test
+    void aWeaponTakesTheWholeFocusOnlyFromAnAlmostFullOne() {
+        float needed = DivergentFistRules.weaponFocusNeeded(DEFAULTS);
+        assertEquals(DivergentFistRules.focusNeeded(StyleStep.LAG, DEFAULTS), needed, CLOSE);
+
+        Plan full = DivergentFistRules.planWeaponHit(1.0F, false, DEFAULTS);
+        assertEquals(Verdict.NOT_A_FIST, full.verdict());
+        assertEquals(1.0F, full.focusSpent(), CLOSE);
+        assertEquals(0.0F, full.focusLeft(), CLOSE);
+
+        Plan almost = DivergentFistRules.planWeaponHit(needed, false, DEFAULTS);
+        assertEquals(needed, almost.focusSpent(), CLOSE);
+        assertEquals(0.0F, almost.focusLeft(), CLOSE);
+
+        Plan little = DivergentFistRules.planWeaponHit(needed - 0.05F, false, DEFAULTS);
+        assertEquals(Verdict.FOCUS_TOO_LOW, little.verdict());
+        assertEquals(0.0F, little.focusSpent(), CLOSE);
+        assertEquals(needed - 0.05F, little.focusLeft(), CLOSE);
+        assertEquals(needed, little.focusNeeded(), CLOSE);
+
+        assertEquals(Verdict.EMPTY_FOCUS, DivergentFistRules.planWeaponHit(0.0F, false, DEFAULTS).verdict());
+        // The second enemy of the same swing takes nothing, whatever is left.
+        Plan second = DivergentFistRules.planWeaponHit(1.0F, true, DEFAULTS);
+        assertEquals(Verdict.ALREADY_FIRED, second.verdict());
+        assertEquals(0.0F, second.focusSpent(), CLOSE);
+        assertEquals(0.0F, DivergentFistRules.planWeaponHit(Float.NaN, false, DEFAULTS).focusSpent(), CLOSE);
+    }
+
     @Test
     void aSwingThatHitsSeveralMobsFiresOnTheFirstOnly() {
         // The second mob of the same swing: Divergent Fist has fired this tick already.

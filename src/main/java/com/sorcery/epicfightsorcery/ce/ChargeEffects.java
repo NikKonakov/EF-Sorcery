@@ -18,12 +18,8 @@ import net.minecraft.world.phys.Vec3;
  * <p>
  * What it shows:
  * <ul>
- *   <li>while a Sorcerer charges the Focus: a purple aura around the body, with particles
- *       pulled toward the fists;</li>
- *   <li>the moment the Focus becomes full: a burst of sparks at the fists, then small blue
- *       flames for as long as the key is held;</li>
- *   <li>the stance on entering battle mode: the same aura while the Sorcerer stands still,
- *       and one strong pull of particles to the fists when the charge is given;</li>
+ *   <li>the stance on entering battle mode: a purple aura around the body while the Sorcerer stands
+ *       still, with particles pulled toward the fists, and one strong pull when the charge is given;</li>
  *   <li>a charged hit that lands: a burst on the target, bigger for a fuller Focus.</li>
  * </ul>
  * Everything is sent by the server ({@code ServerLevel.sendParticles}), so the player and
@@ -38,51 +34,27 @@ import net.minecraft.world.phys.Vec3;
 public final class ChargeEffects {
     private ChargeEffects() {}
 
-    /** Tunes how often the aura is sent while charging: every this many ticks. */
+    /** Tunes how often the aura of the stance is sent: every this many ticks. */
     private static final int AURA_INTERVAL_TICKS = 2;
-    /** Tunes how often the flames of a full, held Focus are sent. */
-    private static final int FULL_INTERVAL_TICKS = 4;
     /** Tunes how far in front of the body the fists are taken to be, in blocks. */
     private static final double FIST_FORWARD = 0.4;
     /** Tunes the height of the fists above the feet, in blocks. */
     private static final double FIST_HEIGHT = 1.0;
 
-    /** One tick of holding the Charge key, with what that tick did to the Focus. */
-    public static void charging(ServerPlayer player, CeModel.ChargeLook look) {
-        if (look == CeModel.ChargeLook.NONE || hidden(player)) {
+    /**
+     * One tick of the stance's wind-up: a Sorcerer entered battle mode and stands still, and the
+     * stance is about to charge the Focus.
+     */
+    public static void stanceWindup(ServerPlayer player) {
+        if (hidden(player) || player.tickCount % AURA_INTERVAL_TICKS != 0) {
             return;
         }
         ServerLevel level = player.serverLevel();
         Vec3 fists = fists(player);
-        switch (look) {
-            case CHARGING -> {
-                if (player.tickCount % AURA_INTERVAL_TICKS == 0) {
-                    // Purple sparkles that rise around the whole body: the aura.
-                    send(level, ParticleTypes.WITCH, player.getX(), player.getY() + 0.9, player.getZ(), 2, 0.3, 0.5, 0.3, 0.0);
-                    // Portal particles start away from their point and fly into it: energy
-                    // gathering in the fists.
-                    send(level, ParticleTypes.PORTAL, fists.x, fists.y, fists.z, 5, 0.1, 0.1, 0.1, 0.8);
-                }
-            }
-            case JUST_FULL ->
-                // One clear moment: sparks fly out of the fists.
-                send(level, ParticleTypes.ELECTRIC_SPARK, fists.x, fists.y, fists.z, 24, 0.2, 0.2, 0.2, 0.4);
-            case FULL -> {
-                if (player.tickCount % FULL_INTERVAL_TICKS == 0) {
-                    // Blue, like the Focus bar: the charge is held and ready.
-                    send(level, ParticleTypes.SOUL_FIRE_FLAME, fists.x, fists.y, fists.z, 2, 0.15, 0.1, 0.15, 0.01);
-                }
-            }
-            default -> { }
-        }
-    }
-
-    /**
-     * One tick of the stance's wind-up: a Sorcerer entered battle mode and stands still, and the
-     * stance is about to charge the Focus. It looks like charging with the key.
-     */
-    public static void stanceWindup(ServerPlayer player) {
-        charging(player, CeModel.ChargeLook.CHARGING);
+        // Purple sparkles that rise around the whole body: the aura.
+        send(level, ParticleTypes.WITCH, player.getX(), player.getY() + 0.9, player.getZ(), 2, 0.3, 0.5, 0.3, 0.0);
+        // Portal particles start away from their point and fly into it: energy gathering in the fists.
+        send(level, ParticleTypes.PORTAL, fists.x, fists.y, fists.z, 5, 0.1, 0.1, 0.1, 0.8);
     }
 
     /** The stance begins: the drum of the author's pick of Dec 25, as long as the usual wind-up. */

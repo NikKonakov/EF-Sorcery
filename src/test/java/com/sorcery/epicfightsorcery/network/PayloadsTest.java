@@ -79,7 +79,7 @@ class PayloadsTest {
             TestPanelPayload.STREAM_CODEC),
         new Sent<>(new TestSwitchPayload(TestSwitch.VOICES), TestSwitchPayload.STREAM_CODEC),
         new Sent<>(new FightLogPayload("Zombie hit you: 3.0"), FightLogPayload.STREAM_CODEC),
-        new Sent<>(new ChargeKeyPayload(true), ChargeKeyPayload.STREAM_CODEC),
+        new Sent<>(new ChargeKeyPayload(true, true), ChargeKeyPayload.STREAM_CODEC),
         new Sent<>(new GuardPressPayload(true), GuardPressPayload.STREAM_CODEC),
         new Sent<>(new ChoosePathPayload(SorceryPath.SORCERER), ChoosePathPayload.STREAM_CODEC),
         new Sent<>(new ChooseStylePayload(FightingStyle.BRACED), ChooseStylePayload.STREAM_CODEC),

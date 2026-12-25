@@ -62,7 +62,8 @@ public final class OncePerSwing {
         return this.done.contains(player) && isSwinging(player);
     }
 
-    private static boolean isSwinging(ServerPlayer player) {
+    /** Is a clip with a blow in it playing for this player: an ordinary hit or a special? False outside battle mode. */
+    public static boolean isSwinging(ServerPlayer player) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         return patch != null && patch.isEpicFightMode()
             && patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof AttackAnimation;

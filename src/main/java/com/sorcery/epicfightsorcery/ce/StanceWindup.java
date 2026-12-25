@@ -14,8 +14,10 @@ package com.sorcery.epicfightsorcery.ce;
  * <ul>
  *   <li>the stance is taken with {@link #begin} and takes a set number of ticks;</li>
  *   <li>losing health cancels it;</li>
- *   <li>a cancelled or completed stance does nothing more until it is taken again, and it may
- *       be taken again as often as the player likes.</li>
+ *   <li>a cancelled or completed stance does nothing more until it is taken again, and outside a
+ *       fight it may be taken again as often as the player likes;</li>
+ *   <li>in a fight the charge comes once (the new rules of the Focus, Dec 25): leaving battle mode and
+ *       entering it again in the same fight gives nothing more. See {@link #mayBegin}.</li>
  * </ul>
  */
 public final class StanceWindup {
@@ -35,6 +37,39 @@ public final class StanceWindup {
     private boolean active;
     private int ticks;
     private float lastHealth;
+    /** A stance has given its charge, and the fight it was given in, or that began right after it, is not over. */
+    private boolean givenInThisFight;
+
+    /**
+     * May the stance be taken now? Always outside a fight. In a fight only until one has given its charge:
+     * the quarter is a way into the fight, not something to fetch again and again in the middle of it.
+     *
+     * @param inCombat the player is in a fight ({@code CombatTracker.isInCombat})
+     */
+    public boolean mayBegin(boolean inCombat) {
+        fightIs(inCombat);
+        return !givenInThisFight;
+    }
+
+    /** A stance was completed and gave its charge. */
+    public void given() {
+        givenInThisFight = true;
+    }
+
+    /**
+     * Tells the stance whether a fight is on. {@link FocusCharge} says so once a second and whenever the
+     * stance is asked for: the first "no" after a charge was given lets the next fight have one again.
+     */
+    public void fightIs(boolean on) {
+        if (!on) {
+            givenInThisFight = false;
+        }
+    }
+
+    /** For the test panel: a charge was given and the fight is still on. */
+    public boolean wasGivenInThisFight() {
+        return givenInThisFight;
+    }
 
     /** The player takes the stance, with this much health. Starts the time from zero. */
     public void begin(float health) {

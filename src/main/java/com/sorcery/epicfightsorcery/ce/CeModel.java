@@ -18,9 +18,6 @@ package com.sorcery.epicfightsorcery.ce;
 public final class CeModel {
     private CeModel() {}
 
-    /** What a charge leaves behind: the Focus and the pool after it. */
-    public record Charge(float focus, float cursedEnergy) {}
-
     // =====================================================================
     // Armor
     // =====================================================================
@@ -167,54 +164,10 @@ public final class CeModel {
     // =====================================================================
 
     /**
-     * Moves cursed energy from the pool into the Focus until the Focus stands at {@code level}, at
-     * the normal price: a whole Focus costs {@link CeTuning#ceCostOfFullFocus}, a part of it that
-     * part of the price. A pool that cannot pay for all of it pays for what it can. A Focus that is
-     * as high already stays, and nothing is paid.
-     * <p>
-     * The one place with the price of the Focus. The Charge key goes through here a small step at a
-     * time ({@link #chargeTick}), and it is public for whoever fills the Focus to a level at once.
-     *
-     * @param level the level to reach, 0 to 1
-     * @return the Focus and the pool afterwards; both unchanged when nothing could be filled
-     */
-    public static Charge fillTo(float focus, float cursedEnergy, float level, CeTuning tuning) {
-        float goal = clamp01(level);
-        // "!(goal > focus)" is also true for a NaN Focus, which is left as it is.
-        if (!(goal > focus)) {
-            return new Charge(focus, cursedEnergy);
-        }
-        float fullPrice = tuning.ceCostOfFullFocus();
-        if (!(fullPrice > 0.0F)) {
-            // A price of zero: charging is free.
-            return new Charge(goal, cursedEnergy);
-        }
-        float price = (goal - focus) * fullPrice;
-        if (price >= cursedEnergy) {
-            // The pool cannot pay for all of it: it pays for what it can and ends at exactly
-            // zero. Subtracting instead could leave a tiny rounding remainder.
-            float affordable = Math.max(0.0F, cursedEnergy) / fullPrice;
-            return new Charge(Math.min(goal, focus + affordable), 0.0F);
-        }
-        return new Charge(goal, cursedEnergy - price);
-    }
-
-    /**
-     * One tick of holding the Charge key: the Focus grows by the charge speed (faster in combat),
-     * but never past full and never by more than the pool can pay for ({@link #fillTo}).
-     *
-     * @return the Focus and the pool after the tick; both unchanged when nothing could be charged
-     */
-    public static Charge chargeTick(float focus, float cursedEnergy, boolean inCombat, CeTuning tuning) {
-        float speed = inCombat ? tuning.chargePerSecondInCombat() : tuning.chargePerSecondOutOfCombat();
-        return fillTo(focus, cursedEnergy, focus + perTick(speed), tuning);
-    }
-
-    /**
      * The charge of the stance a Sorcerer takes on entering battle mode: the Focus is raised to
      * {@code level} if it holds less, and left alone if it holds as much or more.
      * <p>
-     * It takes nothing from the pool, unlike {@link #fillTo}. Its price is the time the Sorcerer has to stand still
+     * It takes nothing from the pool. Its price is the time the Sorcerer has to stand still
      * before it is given ({@link StanceWindup}). Because the Focus is raised to a level and
      * not by an amount, taking the stance again and again never stacks.
      *
@@ -224,32 +177,6 @@ public final class CeModel {
         float goal = clamp01(level);
         // The comparison is false for a NaN Focus, which is then left as it is.
         return focus < goal ? goal : focus;
-    }
-
-    /** What a tick of holding the Charge key looks like to the people around: the rule behind the charging aura. */
-    public enum ChargeLook {
-        /** Nothing is charging: the key does nothing, for example because the pool is empty. */
-        NONE,
-        /** The Focus grew and is not full yet. */
-        CHARGING,
-        /** This tick filled the Focus. It happens once per charge. */
-        JUST_FULL,
-        /** The Focus was full already and the key is still held. */
-        FULL
-    }
-
-    /**
-     * Compares the Focus before and after one tick of {@link #chargeTick}.
-     * <p>
-     * The look follows what really happened, not the key: a held key with an empty pool charges
-     * nothing, so it shows nothing.
-     */
-    public static ChargeLook chargeLook(float focusBefore, float focusAfter) {
-        if (focusAfter >= 1.0F) {
-            return focusBefore < 1.0F ? ChargeLook.JUST_FULL : ChargeLook.FULL;
-        }
-        // Both comparisons are false for NaN, which ends as NONE.
-        return focusAfter > focusBefore ? ChargeLook.CHARGING : ChargeLook.NONE;
     }
 
     /** One tick of a Focus that is not being charged: it leaks slowly and never drops below empty. */
@@ -317,53 +244,35 @@ public final class CeModel {
     }
 
     /**
-     * What one charged hit comes to.
+     * What one hit that spends the Focus comes to.
      *
-     * @param extraDamage         the damage the charge adds to the hit; 0 is an ordinary hit
-     * @param cursedEnergy        the cursed energy pool after the hit
+     * @param extraDamage         the damage the Focus adds to the hit; 0 is an ordinary hit
      * @param extraDurabilityLoss durability the weapon loses on top of normal wear
      */
-    public record ChargedHit(float extraDamage, float cursedEnergy, int extraDurabilityLoss) {}
+    public record ChargedHit(float extraDamage, int extraDurabilityLoss) {}
 
     /**
      * The hit that spends Focus, for a fist or a weapon.
      * <p>
-     * A fist gets no damage from it and pays nothing more: the energy of a fist arrives a
-     * moment later as the second impact of Divergent Fist ({@code technique/DivergentFistRules}),
-     * so that the punch and the energy are not both paid out for the same Focus.
-     * A weapon gets {@link WeaponTuning#efficiency} of {@link #chargedHitDamage}, takes extra cursed
-     * energy from the pool and wears faster. A weapon that cannot wear pays more cursed energy
-     * instead. If the pool cannot pay the extra, the added damage shrinks by the unpaid part of the
-     * whole price, so an empty pool is not a way around the higher cost.
+     * A fist gets no damage from it: the energy of a fist arrives a moment later as the second impact of
+     * Divergent Fist ({@code technique/DivergentFistRules}), so that the punch and the energy are not both
+     * paid out for the same Focus.
+     * A weapon gets {@link WeaponTuning#efficiency} of {@link #chargedHitDamage} and wears faster; a weapon
+     * that cannot wear pays nothing for it. Until Dec 25 a weapon also took cursed energy from the pool, as a
+     * share of what the Focus had cost when it was charged. The Focus is earned in the fight now and has no
+     * price, so that fell away.
      *
-     * @param focus       the Focus at the moment of the hit, 0 to 1
-     * @param cursedEnergy the cursed energy pool at the moment of the hit
-     * @param strength     {@link #armorStrength} of the Sorcerer
+     * @param focus    the Focus the hit spends, 0 to 1
+     * @param strength {@link #armorStrength} of the Sorcerer
      */
-    public static ChargedHit chargedHit(float focus, float cursedEnergy, float strength, Carrier carrier,
-                                        CeTuning tuning, WeaponTuning weapon) {
-        float pool = cursedEnergy > 0.0F ? cursedEnergy : 0.0F; // also turns NaN into 0
-        float fistDamage = chargedHitDamage(focus, strength, tuning);
+    public static ChargedHit chargedHit(float focus, float strength, Carrier carrier, CeTuning tuning, WeaponTuning weapon) {
         float spent = clamp01(focus);
         if (carrier == Carrier.FIST || spent <= 0.0F) {
-            return new ChargedHit(0.0F, pool, 0);
+            return new ChargedHit(0.0F, 0);
         }
-
-        float weaponDamage = fistDamage * clamp01(weapon.efficiency());
-
-        // The extra price is a share of what the spent Focus cost when it was charged.
-        float extraShare = atLeastZero(weapon.extraCeCost());
-        if (carrier == Carrier.UNBREAKABLE_WEAPON) {
-            extraShare += atLeastZero(weapon.unbreakableExtraCeCost());
-        }
-        float alreadyPaid = spent * atLeastZero(tuning.ceCostOfFullFocus());
-        float owed = alreadyPaid * extraShare;
-        float paidNow = Math.min(pool, owed);
-        // With nothing owed (free charging, or no extra price) the whole added damage stands.
-        float paidPart = owed > 0.0F ? (alreadyPaid + paidNow) / (alreadyPaid + owed) : 1.0F;
-
+        float weaponDamage = chargedHitDamage(focus, strength, tuning) * clamp01(weapon.efficiency());
         int wear = carrier == Carrier.WEAPON ? Math.max(0, weapon.extraDurabilityLoss()) : 0;
-        return new ChargedHit(weaponDamage * paidPart, pool - paidNow, wear);
+        return new ChargedHit(weaponDamage, wear);
     }
 
     // =====================================================================

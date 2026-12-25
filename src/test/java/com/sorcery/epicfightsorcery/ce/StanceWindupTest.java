@@ -89,4 +89,70 @@ class StanceWindupTest {
         }
         assertEquals(0.5F, windup.progress(WINDUP), 0.0001F);
     }
+
+    // =====================================================================
+    // Once per fight (the new rules of the Focus, Dec 25)
+    // =====================================================================
+
+    private static final boolean IN_A_FIGHT = true;
+    private static final boolean NO_FIGHT = false;
+
+    /** The check of the design: battle mode off and on five times in one fight, and the quarter comes once. */
+    @Test
+    void inOneFightTheChargeComesOnce() {
+        StanceWindup stance = new StanceWindup();
+        int given = 0;
+        for (int time = 1; time <= 5; time++) {
+            if (stance.mayBegin(IN_A_FIGHT)) {
+                stance.begin(20.0F);
+                assertEquals(StanceWindup.Step.DONE, stance.tick(20.0F, 1));
+                stance.given();
+                given++;
+            }
+        }
+        assertEquals(1, given);
+        assertTrue(stance.wasGivenInThisFight());
+    }
+
+    @Test
+    void outsideAFightItMayBeTakenAsOftenAsHeLikes() {
+        StanceWindup stance = new StanceWindup();
+        for (int time = 1; time <= 5; time++) {
+            assertTrue(stance.mayBegin(NO_FIGHT), "time " + time);
+            stance.begin(20.0F);
+            stance.tick(20.0F, 1);
+            stance.given();
+        }
+    }
+
+    @Test
+    void theNextFightHasItsOwnCharge() {
+        StanceWindup stance = new StanceWindup();
+        assertTrue(stance.mayBegin(IN_A_FIGHT));
+        stance.given();
+        assertFalse(stance.mayBegin(IN_A_FIGHT));
+        // The fight is over: the game says so once a second.
+        stance.fightIs(NO_FIGHT);
+        assertFalse(stance.wasGivenInThisFight());
+        assertTrue(stance.mayBegin(IN_A_FIGHT), "the first stance of the next fight");
+    }
+
+    /** A stance that was broken by a hit gave nothing, so the next one in the same fight still may. */
+    @Test
+    void aStanceThatGaveNothingDoesNotCount() {
+        StanceWindup stance = new StanceWindup();
+        assertTrue(stance.mayBegin(IN_A_FIGHT));
+        stance.begin(20.0F);
+        assertEquals(StanceWindup.Step.CANCELLED, stance.tick(15.0F, 30));
+        assertTrue(stance.mayBegin(IN_A_FIGHT));
+    }
+
+    /** Taken just before the fight: the fight that begins right after it has had its charge. */
+    @Test
+    void aChargeGivenRightBeforeTheFightCountsForIt() {
+        StanceWindup stance = new StanceWindup();
+        assertTrue(stance.mayBegin(NO_FIGHT));
+        stance.given();
+        assertFalse(stance.mayBegin(IN_A_FIGHT));
+    }
 }

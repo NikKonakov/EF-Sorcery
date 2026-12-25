@@ -212,7 +212,8 @@ public final class DivergentFist {
     // =====================================================================
 
     /**
-     * Called by {@code FocusCharge} when a Sorcerer's melee hit is about to spend the Focus.
+     * Called by {@code FocusCharge} when a Sorcerer's melee hit is about to spend the Focus: with the energy
+     * key, or in a special that began with it.
      * The answer says how much of the Focus the hit takes and whether a second impact follows.
      *
      * @param target the entity being hit, or null when the caller has none (a test of the plain
@@ -243,8 +244,11 @@ public final class DivergentFist {
             plan = DivergentFistRules.planPart(part, focus, hasTarget, SpecialMoves.mayCarryFocus(player));
         } else if (special) {
             plan = DivergentFistRules.planSpecial(step, focus, hasTarget, SpecialMoves.mayCarryFocus(player), tuning);
+        } else if (fist) {
+            plan = DivergentFistRules.planHit(step, focus, true, hasTarget, firedThisSwing, tuning);
         } else {
-            plan = DivergentFistRules.planHit(step, focus, fist, hasTarget, firedThisSwing, tuning);
+            // The whole bar, and only from an almost full one (the new rules of the Focus).
+            plan = DivergentFistRules.planWeaponHit(focus, firedThisSwing, tuning);
         }
         if (plan.fires()) {
             if (special) {
@@ -255,7 +259,10 @@ public final class DivergentFist {
             FIRED_IN_SWING.done(player);
         } else {
             String why = DivergentFistText.notFired(plan, step, focus);
-            if (plan.verdict() == DivergentFistRules.Verdict.FOCUS_TOO_LOW) {
+            if (!fist && plan.verdict() == DivergentFistRules.Verdict.FOCUS_TOO_LOW) {
+                FightLog.note(player, "The weapon took nothing from the Focus: it holds " + percent(focus) + "%, a weapon needs "
+                    + percent(plan.focusNeeded()) + "%.");
+            } else if (plan.verdict() == DivergentFistRules.Verdict.FOCUS_TOO_LOW) {
                 // The one "did not fire" a tester wonders about: the hit was charged, and still nothing came.
                 FightLog.add(player, FightLogText.techniqueFocusTooLow(focus, plan.focusNeeded()), why);
             } else {

@@ -742,6 +742,41 @@ public final class ChaseGameTests {
         return Arrays.toString(hits) + ", somebody fell: " + fell[0];
     }
 
+    /**
+     * Without the energy key a full Focus is as good as none for the chase (the new rules of the Focus): one plain
+     * leap follows, it takes nothing, and no impact is sent.
+     */
+    @GameTest(template = "empty")
+    public static void withoutTheEnergyKeyOnlyOnePlainLeapFollows(GameTestHelper helper) {
+        ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_no_key");
+        ServerPlayer player = patch.getOriginal();
+        SorceryData data = SorceryPlayers.get(player);
+        TestPlayers.letTheEnergyKeyGo(player);
+        data.setFocus(1.0F);
+        Mob zombie = toughZombie(helper);
+        LivingEntityPatch<?> hurt = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
+        AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
+        boolean leapt = hitLands(patch, hit, zombie) && pressUntilItLeaps(patch, hit);
+        float before = zombie.getHealth();
+        boolean second = false;
+        boolean lies = false;
+        tick(patch);
+        while (plays(patch, SorcerySpecials.CHASE_FORWARD) && patch.getEntityState().inaction()) {
+            tick(patch);
+            second |= patch.getEntityState().inaction() && press(patch);
+            lies |= plays(hurt, SorcerySpecials.THROWN);
+        }
+        boolean landed = zombie.getHealth() < before;
+        float left = data.getFocus();
+        int impacts = DivergentFist.waiting(player);
+        zombie.discard();
+        leave(patch);
+        helper.assertTrue(leapt && landed, "leapt: " + leapt + ", landed: " + landed);
+        helper.assertTrue(left == 1.0F && impacts == 0, "the Focus left is " + left + ", impacts on their way: " + impacts);
+        helper.assertTrue(!second && !lies, "a second leap: " + second + ", the zombie lies: " + lies);
+        helper.succeed();
+    }
+
     // =====================================================================
     // The Focus
     // =====================================================================

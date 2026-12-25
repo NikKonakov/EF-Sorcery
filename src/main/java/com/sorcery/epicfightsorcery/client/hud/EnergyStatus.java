@@ -27,7 +27,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * @param motion   whether the Focus is being charged or was just spent
  * @param millis   the time, for everything that moves
  * @param calm     the player turned lightning flashes off: no white flash of a blow and no glint on a full Focus
- * @param chargePrice the cursed energy that charges an empty Focus to full; 0 while the config is not there yet
+ * @param chargePrice the cursed energy that charged an empty Focus to full, until charging fell away on Dec 25;
+ *                 always 0 now, and the round looks that cut the pool by it draw one part
  * @param awake    the player is in Epic Fight's battle mode, or is arranging the interface: a look that
  *                 rests outside a fight shows itself now
  * @param step     the step of the style ladder the player is on, also with a weapon in hand, which does not use it
@@ -63,7 +64,8 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
             MOTION.update(view.focus(), millis),
             millis,
             minecraft.options.hideLightningFlash().get(),
-            configReady ? SorceryConfig.FOCUS_CE_COST_FULL.get().floatValue() : 0.0F,
+            // Charging and its price are gone (Dec 25): no price, so the round looks draw the pool as one part.
+            0.0F,
             minecraft.screen instanceof ArrangeScreen || inBattleMode(player),
             view.styleStep(),
             MOTION.stepNews(view.styleStep(), millis));
@@ -78,8 +80,8 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
         float strength = CeModel.armorStrength(player.getArmorValue(), SorceryConfig.ceTuning());
         CeModel.Carrier carrier = FocusCharge.carrierOf(player.getMainHandItem());
         if (carrier != CeModel.Carrier.FIST) {
-            return FocusBlows.ofWeapon(view.focus(), view.cursedEnergy(), strength, carrier,
-                SorceryConfig.ceTuning(), SorceryConfig.weaponTuning());
+            return FocusBlows.ofWeapon(view.focus(), strength, carrier,
+                SorceryConfig.ceTuning(), SorceryConfig.weaponTuning(), SorceryConfig.divergentTuning());
         }
         return FocusBlows.ofFists(view.styleStep(), view.focus(), strength,
             SorceryConfig.styleModifiers(view.fightingStyle()), SpecialRules.takesWholeFocus(view.fightingStyle()), SorceryConfig.divergentTuning());

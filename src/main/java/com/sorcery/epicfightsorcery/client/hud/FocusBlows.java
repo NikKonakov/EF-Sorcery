@@ -73,19 +73,21 @@ public record FocusBlows(int parts, float firesFrom, int ready, Share next, Shar
     }
 
     /**
-     * A weapon: the next hit takes everything that is in the Focus, however little, and hits
-     * harder for it.
+     * A weapon: the next hit with the energy key takes the whole Focus and hits harder for it. An almost full
+     * Focus is enough, as for Lag's punch; below that nothing is ready.
      *
      * @param carrier what {@code FocusCharge.carrierOf} says about the weapon
      */
-    public static FocusBlows ofWeapon(float focus, float cursedEnergy, float strength, CeModel.Carrier carrier,
-                                      CeTuning tuning, WeaponTuning weapon) {
-        if (!(focus > 0.0F)) {
-            return new FocusBlows(1, 0.0F, 0, null, null, 0.0F);
+    public static FocusBlows ofWeapon(float focus, float strength, CeModel.Carrier carrier,
+                                      CeTuning tuning, WeaponTuning weapon, DivergentFistRules.Tuning fists) {
+        float firesFrom = DivergentFistRules.weaponFocusNeeded(fists);
+        float spent = DivergentFistRules.planWeaponHit(focus, false, fists).focusSpent();
+        if (!(spent > 0.0F)) {
+            return new FocusBlows(1, firesFrom, 0, null, null, 0.0F);
         }
         Share all = new Share(0.0F, Math.min(1.0F, focus));
-        float damage = CeModel.chargedHit(focus, cursedEnergy, strength, carrier, tuning, weapon).extraDamage();
-        return new FocusBlows(1, 0.0F, 1, all, all, damage);
+        float damage = CeModel.chargedHit(spent, strength, carrier, tuning, weapon).extraDamage();
+        return new FocusBlows(1, firesFrom, 1, all, all, damage);
     }
 
     /**

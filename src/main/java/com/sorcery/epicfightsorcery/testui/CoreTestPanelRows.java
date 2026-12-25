@@ -119,10 +119,10 @@ final class CoreTestPanelRows {
         panel.section("Focus")
             .fightRow("Focus", percent(data.getFocus()))
             .fightRow("Focus holds for", focusHold(player, data))
-            // Decides how strong a charged hit is and what it costs.
+            // Decides what a blow with energy does: a fist sends a second impact, a weapon hits harder itself.
             .row("The hand counts as", hand)
             .row("Fist bonus applies", yesNo(Reinforcement.appliesTo(player)))
-            .row("Charge key", FocusCharge.isCharging(player) ? "held" : "up")
+            .row("Energy key", FocusCharge.keyWords(player))
             .row("Stance wind-up", FocusCharge.isInStanceWindup(player) ? percent(FocusCharge.stanceProgress(player)) : "no");
     }
 

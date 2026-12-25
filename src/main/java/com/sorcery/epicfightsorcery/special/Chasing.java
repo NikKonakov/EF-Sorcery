@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
@@ -136,8 +137,9 @@ public final class Chasing {
         }
         ChaseState chase = of(player);
         chase.strikerId = OptionalInt.empty();
-        chase.hitLanded(opening, DivergentFist.sentEnergyNow(player), SorceryPlayers.get(player).getFocus(), now(player),
-            SorceryConfig.chaseLimits());
+        // Without the energy key the Focus opens no further leaps, however full it is (the new rules of the Focus).
+        float focus = FocusCharge.asksEnergy(player) ? SorceryPlayers.get(player).getFocus() : 0.0F;
+        chase.hitLanded(opening, DivergentFist.sentEnergyNow(player), focus, now(player), SorceryConfig.chaseLimits());
         chase.openInClip = clip.toString();
         tellClient(player, chase);
     }
@@ -183,12 +185,17 @@ public final class Chasing {
         return null;
     }
 
-    /** Server. A leap begins. True when it is the last one of its chase, which lays the enemy down. */
-    static boolean leapBegins(ServerPlayer player, SpecialMove leap) {
+    /**
+     * Server. A leap begins. True when it is the last one of its chase, which lays the enemy down.
+     *
+     * @param withEnergy the energy key was on when it began. Without it the Focus counts as empty for the number
+     *                   of leaps: one plain leap, as with too little in it
+     */
+    static boolean leapBegins(ServerPlayer player, SpecialMove leap, boolean withEnergy) {
         ChaseRules.Limits limits = SorceryConfig.chaseLimits();
         ChaseState chase = of(player);
         chase.strikerId = OptionalInt.empty();
-        int number = chase.leapBegins(leap, SorceryPlayers.get(player).getFocus(), now(player), limits);
+        int number = chase.leapBegins(leap, withEnergy ? SorceryPlayers.get(player).getFocus() : 0.0F, now(player), limits);
         tellClient(player, chase);
         FightLog.note(player, number == 0 ? "This leap belongs to no chase: the last one ended a moment ago."
             : "Chase: leap " + number + " of " + limits.leaps() + (chase.isCharged() ? ", Focus charged." : "."));

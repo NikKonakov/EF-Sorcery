@@ -110,7 +110,7 @@ public final class SoundGameTests {
         helper.succeed();
     }
 
-    /** Bare forearms sound like bone, and like energy once the Focus pays. A sword keeps the clash of Epic Fight. */
+    /** Bare forearms sound like bone. A sword keeps the clash of Epic Fight. */
     @GameTest(template = "empty")
     public static void aBlockSoundsLikeWhatStopsTheBlow(GameTestHelper helper) {
         ServerPlayer player = CeGuardGameTests.testPlayer(helper, "sorcery_sound_block");
@@ -124,12 +124,14 @@ public final class SoundGameTests {
         assertHeard(helper, plain, SorcerySounds.BLOCK_PLAIN, "a plain block");
         assertNotHeard(helper, plain, EpicFightSounds.CLASH, "a plain block");
 
+        // With CE Guard open and a full Focus too: since Dec 25 the Focus pays for no block, so nothing sounds
+        // like energy. That sound waits for the block that cursed energy pays for.
         data.unlockCeStep(CeStep.CE_GUARD);
         data.setFocus(1.0F);
-        List<SoundEvent> charged = blocked(helper, player, patch, zombie);
-        helper.assertTrue(data.getFocus() < 1.0F, "the Focus did not pay for the block");
-        assertHeard(helper, charged, SorcerySounds.BLOCK_CHARGED, "a block the Focus pays for");
-        assertNotHeard(helper, charged, SorcerySounds.BLOCK_PLAIN, "a block the Focus pays for");
+        List<SoundEvent> withCeGuard = blocked(helper, player, patch, zombie);
+        helper.assertTrue(data.getFocus() == 1.0F, "the Focus paid for a block: " + data.getFocus());
+        assertHeard(helper, withCeGuard, SorcerySounds.BLOCK_PLAIN, "a block with CE Guard open");
+        assertNotHeard(helper, withCeGuard, SorcerySounds.BLOCK_CHARGED, "a block with CE Guard open");
 
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
         assertHeard(helper, blocked(helper, player, patch, zombie), EpicFightSounds.CLASH, "a block with a sword");

@@ -15,7 +15,7 @@ v0.1 is a player-versus-environment (PvE) release with two paths, Sorcerer and H
 
 | Feature | What it does |
 |---|---|
-| **Cursed energy (CE)** | Earned in real fights, not by standing still. Charge it into the Focus while you move, then spend it all on one hit, a guard or a rush. A guard raised at the right moment parries |
+| **Cursed energy (CE)** | Earned in real fights, not by standing still. Good fighting fills the Focus: blows that land, parries, dodges. A key puts the Focus into the next blow or special. A guard raised at the right moment parries |
 | **Divergent Fist** | A Sorcerer's bare hands get their own moveset. A hit lands twice: the punch, then a delayed cursed-energy impact. It grows through the four steps of the style ladder: Lag, Echo, Rhythm and Mastery, one more impact per charge at each |
 | **Black Flash and the Zone** | Keep a clean rhythm of hits to fill Flow, and the next Divergent Fist hit becomes a Black Flash. It opens the Zone, where hits on a timing ring chain more Black Flashes |
 | **Cursed mobs and relics** | Rare cursed variants of hostile mobs, each dropping one Cursed Relic |
@@ -98,7 +98,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── network/                     # the packets that send player data to clients
 ├── config/                      # every tunable number (server config) and the balance profiles
 ├── command/                     # the /sorcery command: path, style, stage, energy, focus, trial, stats, config; dummy and debug for testing
-├── ce/                          # cursed energy and the Focus: gain, charge, hold, the charged hit
+├── ce/                          # cursed energy and the Focus: gain, the energy key, hold, the blow with energy
 ├── combat/                      # what counts as a real fight; stuns
 ├── feat/                        # feats: the registry and how one is earned
 ├── technique/                   # Divergent Fist: when a punch fires it, what it takes from the Focus, its second impact
@@ -123,7 +123,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── hint/                        # hints at a later version: the line a dying Cursed mob sometimes says
 ├── client/                      # client-only code: book screen, mob renderers, HUD (hud/), test panel and
 │                                #   fight log (testui/), the held picture of the hit-stop (hitstop/), the
-│                                #   effects of moves with energy (fx/), the Charge key (charge/), the notice of a
+│                                #   effects of moves with energy (fx/), the energy key (charge/), the notice of a
 │                                #   new feat (feat/), the settings screen of /sorcery config
 │   ├── book/                    # the book's screen and pages; the moving backgrounds (backdrop/); the
 │   │                            #   window's frame, its living edges, the black lightning and its

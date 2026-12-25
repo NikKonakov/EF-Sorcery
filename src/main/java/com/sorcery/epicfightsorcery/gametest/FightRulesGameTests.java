@@ -88,10 +88,8 @@ public final class FightRulesGameTests {
 
         helper.assertTrue(tuning.capacity() == SorceryConfig.CE_CAPACITY.get().floatValue(), "ce.capacity did not reach the CE numbers");
         helper.assertTrue(tuning.reserve() == SorceryConfig.CE_RESERVE.get().floatValue(), "ce.reserve did not reach the CE numbers");
-        helper.assertTrue(tuning.ceCostOfFullFocus() == SorceryConfig.FOCUS_CE_COST_FULL.get().floatValue(),
-            "focus.ceCostFull did not reach the CE numbers");
-        helper.assertTrue(tuning.chargePerSecondOutOfCombat() == SorceryConfig.FOCUS_CHARGE_SPEED_OUT_OF_COMBAT.get().floatValue(),
-            "focus.chargeSpeedOutOfCombat did not reach the CE numbers");
+        helper.assertTrue(tuning.focusLeakPerSecond() == SorceryConfig.FOCUS_LEAK_PER_SECOND.get().floatValue(),
+            "focus.leakPerSecond did not reach the CE numbers");
         helper.succeed();
     }
 
@@ -283,43 +281,15 @@ public final class FightRulesGameTests {
         helper.assertTrue(tuning.chargedHitDamage() == SorceryConfig.FOCUS_CHARGED_HIT_DAMAGE.get().floatValue(),
             "focus.chargedHitDamage did not reach the CE numbers");
 
-        // A Human who holds the key charges nothing.
+        // The energy key is remembered. Holding it charges nothing: since Dec 25 there is no charging.
+        TestPlayers.letTheEnergyKeyGo(player);
+        helper.assertTrue(!FocusCharge.isKeyHeld(player) && !FocusCharge.asksEnergy(player), "a key that is up asks for energy");
         FocusCharge.setKeyHeld(player, true);
-        helper.assertTrue(FocusCharge.isCharging(player), "the held Charge key was not remembered");
-        FocusCharge.charge(player);
-        helper.assertTrue(data.getFocus() == 0.0F, "a Human charged the Focus");
-
-        // A Sorcerer out of combat: one tick moves a little cursed energy into the Focus.
+        helper.assertTrue(FocusCharge.isKeyHeld(player) && FocusCharge.asksEnergy(player), "the held energy key was not remembered");
         data.awaken();
         data.setCursedEnergy(tuning.capacity());
-        FocusCharge.charge(player);
-        float oneTick = tuning.chargePerSecondOutOfCombat() / CeTuning.TICKS_PER_SECOND;
-        helper.assertTrue(Math.abs(data.getFocus() - oneTick) < 0.0001F,
-            "one tick of charging gave a Focus of " + data.getFocus() + ", expected " + oneTick);
-        float paid = tuning.capacity() - data.getCursedEnergy();
-        helper.assertTrue(Math.abs(paid - oneTick * tuning.ceCostOfFullFocus()) < 0.001F,
-            "one tick of charging cost " + paid + " cursed energy, expected " + oneTick * tuning.ceCostOfFullFocus());
 
-        // The last tick of a charge fills the Focus, and a full Focus takes nothing more. These
-        // two ticks also run the temporary particle effects of a full Focus in a real level.
-        data.setFocus(0.999F);
-        FocusCharge.charge(player);
-        helper.assertTrue(data.getFocus() >= 1.0F, "the last tick of charging left the Focus at " + data.getFocus());
-        float poolAtFull = data.getCursedEnergy();
-        FocusCharge.charge(player);
-        helper.assertTrue(data.getFocus() == 1.0F && data.getCursedEnergy() == poolAtFull,
-            "holding the key on a full Focus changed the Focus or the pool");
-        data.setFocus(0.25F);
-
-        // With an empty pool the Focus cannot grow.
-        data.setCursedEnergy(0.0F);
-        float before = data.getFocus();
-        FocusCharge.charge(player);
-        helper.assertTrue(data.getFocus() == before, "the Focus grew with no cursed energy to pay for it");
-
-        // Released: a Focus left alone leaks.
-        FocusCharge.setKeyHeld(player, false);
-        helper.assertTrue(!FocusCharge.isCharging(player), "the released Charge key still counts as held");
+        // A Focus left alone leaks.
         data.setFocus(1.0F);
         FocusCharge.leak(player, 20);
         float afterLeak = Math.max(0.0F, 1.0F - tuning.focusLeakPerSecond());
@@ -334,7 +304,7 @@ public final class FightRulesGameTests {
         helper.assertTrue(data.getFocus() == 1.0F, "a fist hit that fired nothing took from the Focus: " + data.getFocus());
 
         // One weapon hit spends everything, for the weapon's share of focus.chargedHitDamage.
-        // The stand-in player wears no armor, and the pool can pay the weapon's extra cost.
+        // The stand-in player wears no armor.
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         player.setItemInHand(InteractionHand.MAIN_HAND, sword);
         data.setCursedEnergy(tuning.capacity());
@@ -352,10 +322,9 @@ public final class FightRulesGameTests {
 
     /**
      * Fists stay the best carrier of cursed energy (step 2.7), with real items in a running
-     * server: Epic Fight tells a sword from a fist, a charged sword hit adds less than the
-     * second impact the same Focus gives a fist, costs extra cursed energy and wears the sword,
-     * and an unbreakable sword pays in cursed energy instead. The sword's own numbers are the
-     * ones from before the charge left the fist (plan decision 1.3).
+     * server: Epic Fight tells a sword from a fist, a sword hit with the Focus adds less than the
+     * second impact the same Focus gives a fist and wears the sword, and an unbreakable sword does
+     * not wear. Since Dec 25 a weapon takes no cursed energy on top, and only an almost full Focus.
      * <p>
      * No punch is thrown: the test calls the method Epic Fight's hook calls, with the item the
      * stand-in player holds.
@@ -366,10 +335,8 @@ public final class FightRulesGameTests {
         SorceryData data = SorceryPlayers.get(player);
         CeTuning tuning = SorceryConfig.ceTuning();
         WeaponTuning weapon = SorceryConfig.weaponTuning();
-        helper.assertTrue(weapon.extraCeCost() == SorceryConfig.WEAPON_EXTRA_CE_COST.get().floatValue(),
-            "weapon.extraCeCost did not reach the weapon numbers");
-        helper.assertTrue(weapon.unbreakableExtraCeCost() == SorceryConfig.WEAPON_UNBREAKABLE_EXTRA_CE_COST.get().floatValue(),
-            "weapon.unbreakableExtraCeCost did not reach the weapon numbers");
+        helper.assertTrue(weapon.extraDurabilityLoss() == SorceryConfig.WEAPON_EXTRA_DURABILITY_LOSS.get(),
+            "weapon.extraDurabilityLoss did not reach the weapon numbers");
 
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         ItemStack unbreakable = new ItemStack(Items.IRON_SWORD);
@@ -409,22 +376,30 @@ public final class FightRulesGameTests {
                 "a charged sword hit adds " + withSword + " damage, not less than the second impact of a fist (" + fist + ")");
         }
         helper.assertTrue(withSword >= 0.0F, "a charged sword hit is weaker than an ordinary hit");
-        float expectedPaid = tuning.ceCostOfFullFocus() * weapon.extraCeCost();
-        helper.assertTrue(Math.abs(swordPaid - expectedPaid) < 0.001F,
-            "a charged sword hit took " + swordPaid + " extra cursed energy, expected " + expectedPaid);
+        // Until Dec 25 a weapon took cursed energy on top. The Focus has no price any more, so nothing is owed.
+        helper.assertTrue(swordPaid == 0.0F, "a sword hit with the Focus took " + swordPaid + " cursed energy");
         helper.assertTrue(sword.getDamageValue() == weapon.extraDurabilityLoss(),
             "the sword lost " + sword.getDamageValue() + " durability, expected " + weapon.extraDurabilityLoss());
         helper.assertTrue(data.getFocus() == 0.0F, "the Focus is not empty after the charged sword hit");
 
-        // An unbreakable sword: no wear, more cursed energy.
+        // An unbreakable sword: no wear, and nothing instead of it.
         player.setItemInHand(InteractionHand.MAIN_HAND, unbreakable);
         data.setFocus(1.0F);
         data.setCursedEnergy(pool);
         FocusCharge.spendOnHit(player, unbreakable);
         float unbreakablePaid = pool - data.getCursedEnergy();
-        float expectedUnbreakablePaid = tuning.ceCostOfFullFocus() * (weapon.extraCeCost() + weapon.unbreakableExtraCeCost());
-        helper.assertTrue(Math.abs(unbreakablePaid - expectedUnbreakablePaid) < 0.001F,
-            "a charged unbreakable sword hit took " + unbreakablePaid + " extra cursed energy, expected " + expectedUnbreakablePaid);
+        helper.assertTrue(unbreakablePaid == 0.0F, "an unbreakable sword hit with the Focus took " + unbreakablePaid + " cursed energy");
+
+        // With less than an almost full Focus a weapon takes nothing: never "a bit".
+        float needed = DivergentFistRules.weaponFocusNeeded(SorceryConfig.divergentTuning());
+        if (needed > 0.5F) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, sword);
+            data.setFocus(0.5F);
+            int wearAtHalf = sword.getDamageValue();
+            helper.assertTrue(FocusCharge.spendOnHit(player, sword) == 0.0F && data.getFocus() == 0.5F && sword.getDamageValue() == wearAtHalf,
+                "a sword hit took from half a Focus: " + data.getFocus() + " left");
+            data.setFocus(0.0F);
+        }
         helper.assertTrue(unbreakable.getDamageValue() == 0, "an unbreakable sword lost durability");
 
         // An uncharged sword hit costs nothing and wears nothing extra.
@@ -561,6 +536,56 @@ public final class FightRulesGameTests {
         for (int tick = 0; tick <= windupTicks; tick++) {
             FocusCharge.tickStance(player);
         }
+    }
+
+    /**
+     * In one fight the stance gives its charge once (the new rules of the Focus, Dec 25): battle mode off and
+     * on five times brings the quarter one time. The next fight has its own.
+     * <p>
+     * The fight is opened directly on the stand-in player's combat state, and the stance is taken by the call
+     * the mode switch makes.
+     */
+    @GameTest(template = "empty")
+    public static void inOneFightTheStanceChargesOnce(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-stance-once-test");
+        SorceryData data = SorceryPlayers.get(player);
+        float level = SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get().floatValue();
+        int windupTicks = (int) Math.round(SorceryConfig.FOCUS_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
+        player.setHealth(player.getMaxHealth());
+        // The game keeps a stand-in player between tests, and with it what its last stance remembers.
+        player.setData(SorceryAttachments.STANCE_WINDUP, new StanceWindup());
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        data.awaken();
+        if (!(level > 0.0F)) {
+            // The config switched the stance off: nothing to check here.
+            data.reset();
+            helper.succeed();
+            return;
+        }
+
+        player.getData(SorceryAttachments.COMBAT_STATE).opponentAttacked(UUID.randomUUID());
+        helper.assertTrue(CombatTracker.isInCombat(player), "an attack did not start a fight");
+        int given = 0;
+        for (int time = 1; time <= 5; time++) {
+            data.setFocus(0.0F);
+            completeStance(player, windupTicks);
+            if (data.getFocus() > 0.0F) {
+                given++;
+            }
+        }
+        helper.assertTrue(given == 1, "in one fight the stance charged the Focus " + given + " times");
+        helper.assertTrue(!isSlowedByStance(player), "a stance that may not be taken slowed the player");
+
+        // The fight is over: the stance charges again.
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        helper.assertTrue(!CombatTracker.isInCombat(player), "the fight did not end");
+        data.setFocus(0.0F);
+        completeStance(player, windupTicks);
+        helper.assertTrue(data.getFocus() > 0.0F, "after the fight the stance charged nothing");
+
+        player.setData(SorceryAttachments.STANCE_WINDUP, new StanceWindup());
+        data.reset();
+        helper.succeed();
     }
 
     /**

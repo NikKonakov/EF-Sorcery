@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.registry;
 
 import com.mojang.serialization.Codec;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.ce.EnergyKey;
 import com.sorcery.epicfightsorcery.ce.HitReport;
 import com.sorcery.epicfightsorcery.ce.StanceWindup;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
@@ -103,13 +104,13 @@ public final class SorceryAttachments {
         REGISTRY.register("show_all_style_goals", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
 
     /**
-     * {@code epicfight_sorcery:charge_key_held}: on the server, whether a player holds the Charge
-     * key right now (roadmap step 2.6). Use {@link com.sorcery.epicfightsorcery.ce.FocusCharge}
-     * to read and set it. Unsaved and not copied on death: after a relog or a respawn the key
-     * counts as released until the client says it is down.
+     * {@code epicfight_sorcery:energy_key}: on the server, a player's energy key: held or not, and whether a
+     * short press is waiting for a blow. Until Dec 25 it was {@code charge_key_held}, a yes or no. Use
+     * {@link com.sorcery.epicfightsorcery.ce.FocusCharge} to read and set it. Unsaved and not copied on death:
+     * after a relog or a respawn the key counts as released, and nothing waits, until the client says otherwise.
      */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> CHARGE_KEY_HELD =
-        REGISTRY.register("charge_key_held", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<EnergyKey>> ENERGY_KEY =
+        REGISTRY.register("energy_key", () -> AttachmentType.builder(() -> new EnergyKey()).build());
 
     /**
      * {@code epicfight_sorcery:view_sent}: on the server, what this player's clients were last told

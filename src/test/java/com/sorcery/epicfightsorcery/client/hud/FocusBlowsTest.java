@@ -110,17 +110,24 @@ class FocusBlowsTest {
     }
 
     @Test
-    void aWeaponTakesTheWholeFocusHoweverLittle() {
-        CeTuning ce = new CeTuning(7, 20, 0.7F, 0.5F, 0.25F, 1.0F, 3.0F, 100.0F, 30.0F, 0.02F, 1.0F, 1.0F, 20.0F, 6.0F);
-        WeaponTuning weapon = new WeaponTuning(0.5F, 2, 0.5F, 0.5F);
-        FocusBlows blows = FocusBlows.ofWeapon(0.4F, 50.0F, 1.0F, CeModel.Carrier.WEAPON, ce, weapon);
+    void aWeaponTakesTheWholeFocusFromAnAlmostFullOne() {
+        CeTuning ce = new CeTuning(7, 20, 0.7F, 0.5F, 0.25F, 1.0F, 3.0F, 100.0F, 30.0F, 0.02F, 6.0F);
+        WeaponTuning weapon = new WeaponTuning(0.5F, 2);
+        FocusBlows blows = FocusBlows.ofWeapon(1.0F, 1.0F, CeModel.Carrier.WEAPON, ce, weapon, TUNING);
         assertEquals(1, blows.parts());
         assertEquals(1, blows.ready());
-        assertEquals(new FocusBlows.Share(0.0F, 0.4F), blows.next());
-        assertEquals("1.2", blows.damageText());
-        assertEquals(0, blows.marks().length);
+        assertEquals(new FocusBlows.Share(0.0F, 1.0F), blows.next());
+        assertEquals("3", blows.damageText());
+        // One mark, where Lag has its own: the level from which the hit takes the Focus.
+        assertEquals(1, blows.marks().length);
+        assertEquals(DivergentFistRules.weaponFocusNeeded(TUNING), blows.marks()[0], 0.0001F);
 
-        FocusBlows empty = FocusBlows.ofWeapon(0.0F, 50.0F, 1.0F, CeModel.Carrier.WEAPON, ce, weapon);
+        // Until Dec 25 a weapon took whatever was there. Now less than that level is not ready.
+        FocusBlows little = FocusBlows.ofWeapon(0.4F, 1.0F, CeModel.Carrier.WEAPON, ce, weapon, TUNING);
+        assertEquals(0, little.ready());
+        assertNull(little.next());
+
+        FocusBlows empty = FocusBlows.ofWeapon(0.0F, 1.0F, CeModel.Carrier.WEAPON, ce, weapon, TUNING);
         assertEquals(0, empty.ready());
         assertNull(empty.strongest());
     }

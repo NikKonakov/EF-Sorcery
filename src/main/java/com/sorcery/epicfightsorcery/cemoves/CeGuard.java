@@ -1,6 +1,5 @@
 package com.sorcery.epicfightsorcery.cemoves;
 
-import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.ForearmBlock;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -24,9 +23,10 @@ import yesman.epicfight.skill.guard.GuardSkill;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * CE Guard, the second step of the cursed energy track (roadmap step 6.1): when a Sorcerer blocks
- * with Epic Fight's guard, the Focus pays the stamina the block costs. The feat that opens it is
- * blocking a hit worth more than half of your health.
+ * CE Guard, the second step of the cursed energy track (roadmap step 6.1). Until Dec 25 the Focus paid the
+ * stamina a block costs; with the new rules of the Focus that fell away, and a block costs stamina again
+ * until cursed energy pays for it (a later step of those rules: while the aura of the body burns). The feat
+ * that opens the step is blocking a hit worth more than half of your health, and that stays.
  * <p>
  * This class only listens to Epic Fight and checks who is asking; the numbers are in
  * {@link CeGuardRules}. Everything here runs on the server.
@@ -62,8 +62,7 @@ public final class CeGuard {
      * <p>
      * A block is recognised by three things together: the skill is a guard (parry and impact
      * guard extend {@link GuardSkill}), it asks for stamina, and the player is holding that guard
-     * right now. Raising the guard costs 0 stamina, and a cost of 0 leaves the Focus alone, so
-     * only a blocked hit draws on it.
+     * right now. Raising the guard costs 0 stamina, so only a blocked hit is noted.
      */
     private static void onConsumeSkill(SkillConsumeEvent event) {
         if (!(event.getEntityPatch() instanceof ServerPlayerPatch playerPatch)
@@ -73,26 +72,19 @@ public final class CeGuard {
             return;
         }
         ServerPlayer player = playerPatch.getOriginal();
-        SorceryData data = SorceryPlayers.get(player);
-        float staminaPerFullFocus = SorceryConfig.GUARD_STAMINA_PER_FULL_FOCUS.get().floatValue();
         float cost = event.getAmount();
-        float focusBefore = data.getFocus();
-        // The armor rule (design section 3): cursed energy is weaker in heavy armor, so the
-        // same Focus pays for less stamina. The curve is the one every CE feature uses.
-        float ceStrength = CeModel.armorStrength(player.getArmorValue(), SorceryConfig.ceTuning());
-        float staminaLeftToPay = CeGuardRules.payFromFocus(data, cost, staminaPerFullFocus, ceStrength);
-        // setAmount is read back by Epic Fight right after the listeners ran.
-        event.setAmount(staminaLeftToPay);
-
+        // Since Dec 25 nothing but stamina pays: the Focus is kept for blows (the new rules of the Focus).
+        // Cursed energy will pay while the aura of the strengthened body burns; that step puts its payer here,
+        // and CeGuardRules.payFromFocus and GuardDebugText.payment wait for it.
+        float focus = SorceryPlayers.get(player).getFocus();
         if (cost > 0.0F) {
-            // Remembered for the test panel. The payment above is done by now.
-            GuardDebug.blockPaid(player, cost, focusBefore, data.getFocus(), staminaLeftToPay);
+            // Remembered for the test panel.
+            GuardDebug.blockPaid(player, cost, focus, focus, cost);
         }
         // Only for a player with debug mode on.
         if (cost > 0.0F && FightLog.reaches(player)) {
-            FightLog.add(player, FightLogText.blockPaid(cost, focusBefore, data.getFocus()),
-                GuardDebugText.payment(data.isSorcerer(), data.hasCeStep(CeStep.CE_GUARD),
-                    cost, focusBefore, data.getFocus(), staminaLeftToPay));
+            FightLog.add(player, FightLogText.blockPaid(cost, focus, focus),
+                "Block cost " + cost + " stamina. Stamina pays all of it: the Focus no longer pays for a block.");
         }
     }
 

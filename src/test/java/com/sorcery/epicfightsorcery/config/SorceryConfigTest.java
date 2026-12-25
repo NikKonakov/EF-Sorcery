@@ -53,10 +53,7 @@ class SorceryConfigTest {
         keys.put("focus.leakPerSecond", null);
         // The author's word of Dec 21: a charged Focus keeps its level for 20 seconds before it leaks.
         keys.put("focus.holdSeconds", 20.0);
-        keys.put("focus.chargeSpeedInCombat", null);
         // Added by step 2.1 as well.
-        keys.put("focus.chargeSpeedOutOfCombat", null);
-        keys.put("focus.ceCostFull", null);
         // Added by step 2.6 (charged hit).
         keys.put("focus.chargedHitDamage", null);
         // Added after the author's play-test of milestone M2: the stance on entering battle mode.
@@ -73,6 +70,9 @@ class SorceryConfigTest {
         keys.put("focus.gain.mixed", null);
         keys.put("focus.gain.defenceOnly", null);
         keys.put("focus.gain.spawnerMobs", true);
+        // The key puts energy into the next move (the author, Dec 25). The three seconds are a first guess.
+        keys.put("energyKey.pressLastsSeconds", null);
+        keys.put("energyKey.toggle", false);
         // Added by step 2.2 (combat tracker). Not in the design doc's section 12 yet; first guesses.
         keys.put("combat.nearRadius", null);
         keys.put("combat.memorySeconds", null);
@@ -82,8 +82,6 @@ class SorceryConfigTest {
         keys.put("weapon.efficiency", null);
         keys.put("weapon.extraDurabilityLoss", null);
         // Added by step 2.7 (weapons). Not in the design doc's section 12 yet; first guesses.
-        keys.put("weapon.extraCeCost", null);
-        keys.put("weapon.unbreakableExtraCeCost", null);
         keys.put("guard.feat.hpFraction", 0.5);
         keys.put("rush.feat.windowSeconds", 1.0);
         keys.put("rush.feat.minEnemies", 3);
@@ -197,7 +195,6 @@ class SorceryConfigTest {
                 keys.put(section + "attackBlocks", null);
             }
         }
-        keys.put("special.chargedFrom", null);
         keys.put("special.waveRadius", null);
         keys.put("special.elbowDamagePerBlock", null);
         keys.put("special.elbowMostDamage", null);
@@ -323,27 +320,6 @@ class SorceryConfigTest {
      * (1 at Lag to 4 at Mastery) and every fighting style. The second impacts give nothing back.
      */
     @Test
-    void aChargeNeverPaysForItselfWithTheConfigsDefaults() {
-        // A bare fist deals 1 in Minecraft; Reinforcement adds its bonus and then multiplies.
-        double punch = (1.0 + SorceryConfig.REINFORCEMENT_FIST_DAMAGE_BONUS.getDefault())
-            * SorceryConfig.REINFORCEMENT_FIST_DAMAGE_MULTIPLIER.getDefault();
-        assertEquals(3.75, punch, 0.0001, "the plain punch of a Sorcerer (plan decision 1.4)");
-        double[] styleFists = {1.0, SorceryConfig.STYLE_ITADORI_FIST_DAMAGE.getDefault(),
-            SorceryConfig.STYLE_TODO_FIST_DAMAGE.getDefault(), SorceryConfig.STYLE_MAHITO_FIST_DAMAGE.getDefault()};
-        double cost = SorceryConfig.FOCUS_CE_COST_FULL.getDefault();
-        for (BalanceProfile profile : BalanceProfile.values()) {
-            double perDamage = defaultOf("profile." + profile.id() + ".ceGainOnHitDealt");
-            for (int punches = 1; punches <= 4; punches++) {
-                for (double styleFist : styleFists) {
-                    double back = punches * punch * styleFist * perDamage;
-                    assertTrue(back < cost, profile.id() + ", " + punches + " punches, fist x" + styleFist
-                        + ": " + back + " cursed energy back for a charge of " + cost);
-                }
-            }
-        }
-    }
-
-    @Test
     void theWeakestSecondImpactIsStillWorthMoreThanAPlainPunch() {
         // The charge left the fist and travels in the second impact. It must stay the bigger
         // part, or charging is not worth its cursed energy: the smallest energy of a full Focus
@@ -377,15 +353,10 @@ class SorceryConfigTest {
     }
 
     @Test
-    void chargingIsFasterInCombatThanOutOfCombat() {
-        // Design doc section 4: "Charging speed: faster in combat than out of combat."
-        assertTrue(SorceryConfig.FOCUS_CHARGE_SPEED_IN_COMBAT.getDefault() > SorceryConfig.FOCUS_CHARGE_SPEED_OUT_OF_COMBAT.getDefault());
-    }
-
-    @Test
-    void theReserveIsEnoughForOneChargedHitAndFitsIntoThePool() {
-        // Design doc section 3: a relic gives "a small permanent CE reserve: enough for one charged hit".
-        assertTrue(SorceryConfig.CE_RESERVE.getDefault() >= SorceryConfig.FOCUS_CE_COST_FULL.getDefault());
+    void theReserveFitsIntoThePool() {
+        // Design doc section 3: a relic gives "a small permanent CE reserve". Until Dec 25 it also had to pay for one
+        // full charge of the Focus; the Focus has no price any more.
+        assertTrue(SorceryConfig.CE_RESERVE.getDefault() > 0.0);
         assertTrue(SorceryConfig.CE_RESERVE.getDefault() <= SorceryConfig.CE_CAPACITY.getDefault());
     }
 

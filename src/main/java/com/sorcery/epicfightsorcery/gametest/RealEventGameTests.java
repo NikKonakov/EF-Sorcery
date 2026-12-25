@@ -27,6 +27,7 @@ import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
 import com.sorcery.epicfightsorcery.network.SorceryStatePayload;
 import com.sorcery.epicfightsorcery.special.ChasePayload;
 import com.sorcery.epicfightsorcery.special.OutcomePayload;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import com.sorcery.epicfightsorcery.testui.TestPanelPayload;
 import java.util.HashMap;
@@ -196,6 +197,96 @@ public final class RealEventGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    /**
+     * The energy key (the new rules of the Focus, Dec 25), with real punches. Without it a punch is plain and
+     * a full Focus stays full, however many land. A short press goes into the next punch that lands and is used
+     * up by it. A second press takes the first one back.
+     */
+    @GameTest(template = "empty", batch = BATCH)
+    public static void withoutTheEnergyKeyAPunchIsPlainAndAPressGoesIntoTheNextOne(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.join(helper);
+        SorceryData data = SorceryPlayers.get(player);
+        data.awaken();
+        FocusGain.forget(player);
+        Husk husk = helper.spawnWithNoFreeWill(EntityType.HUSK, MIDDLE);
+
+        // Twenty punches with a full Focus and no key: no second impact, and the Focus is still full.
+        TestPlayers.letTheEnergyKeyGo(player);
+        data.setFocus(1.0F);
+        for (int number = 1; number <= 20; number++) {
+            helper.assertTrue(damageDealt(husk, () -> punch(player, husk)) > 0.0F, "punch " + number + " did no damage");
+        }
+        helper.assertTrue(data.getFocus() == 1.0F, "twenty punches without the key left the Focus at " + data.getFocus());
+        helper.assertTrue(DivergentFist.waiting(player) == 0, "a punch without the key sent a second impact");
+
+        // A short press. A miss reaches nobody and asks nothing, so the press is still there for the punch that lands.
+        FocusCharge.setKeyHeld(player, true);
+        FocusCharge.setKeyHeld(player, false);
+        helper.assertTrue(FocusCharge.asksEnergy(player), "a short press does not wait");
+        helper.assertTrue(damageDealt(husk, () -> punch(player, husk)) > 0.0F, "the punch after the press did no damage");
+        // A new Sorcerer is at Lag, where the punch sends the whole Focus.
+        helper.assertTrue(data.getFocus() == 0.0F && DivergentFist.waiting(player) == 1,
+            "the punch after a press left the Focus at " + data.getFocus() + " and sent " + DivergentFist.waiting(player) + " impacts");
+        helper.assertTrue(!FocusCharge.asksEnergy(player), "the press was not used up by the punch it went into");
+
+        // The punch after it is plain again.
+        data.setFocus(1.0F);
+        damageDealt(husk, () -> punch(player, husk));
+        helper.assertTrue(data.getFocus() == 1.0F && DivergentFist.waiting(player) == 1, "one press went into two punches");
+
+        // Press, and press again: taken back.
+        FocusCharge.setKeyHeld(player, true);
+        FocusCharge.setKeyHeld(player, false);
+        FocusCharge.setKeyHeld(player, true);
+        FocusCharge.setKeyHeld(player, false);
+        helper.assertTrue(!FocusCharge.asksEnergy(player), "a second press did not take the first one back");
+        damageDealt(husk, () -> punch(player, husk));
+        helper.assertTrue(data.getFocus() == 1.0F, "a press that was taken back went into a punch");
+
+        DivergentFist.forgetAfterDeath(player);
+        husk.discard();
+        helper.succeed();
+    }
+
+    /**
+     * With the key held everything gets energy: at Mastery a full Focus is four punches, each with its second
+     * impact, and the fifth punch is plain because nothing is left.
+     */
+    @GameTest(template = "empty", batch = BATCH)
+    public static void withTheKeyHeldAFullFocusAtMasteryIsFourImpacts(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.join(helper);
+        SorceryData data = SorceryPlayers.get(player);
+        data.awaken();
+        data.setStyleStep(StyleStep.MASTERY);
+        FocusGain.forget(player);
+        Husk husk = helper.spawnWithNoFreeWill(EntityType.HUSK, MIDDLE);
+        helper.assertTrue(FocusCharge.isKeyHeld(player), "a test player does not hold the energy key");
+        data.setFocus(1.0F);
+        int delay = DivergentFistRules.delayTicks(SorceryConfig.divergentTuning());
+        helper.assertTrue(delay > 5, "the second impact comes after " + delay + " ticks: too soon to count five punches before the first");
+        // One punch a tick: one tick holds one blow for the rule.
+        punchesInARow(helper, player, husk, 1, () -> {
+            helper.assertTrue(DivergentFist.waiting(player) == 4,
+                "five punches at Mastery sent " + DivergentFist.waiting(player) + " impacts, expected four");
+            // The fifth was plain and filled the Focus like any blow that lands.
+            float piece = SorceryConfig.focusGainTuning().blow();
+            helper.assertTrue(Math.abs(data.getFocus() - piece) < SMALL, "after four impacts and a plain punch the Focus is " + data.getFocus());
+            DivergentFist.forgetAfterDeath(player);
+            husk.discard();
+            helper.succeed();
+        });
+    }
+
+    /** Five punches, one a tick, then {@code after}. */
+    private static void punchesInARow(GameTestHelper helper, ServerPlayer player, LivingEntity target, int number, Runnable after) {
+        helper.assertTrue(damageDealt(target, () -> punch(player, target)) > 0.0F, "punch " + number + " did no damage");
+        if (number == 5) {
+            after.run();
+        } else {
+            helper.runAfterDelay(1, () -> punchesInARow(helper, player, target, number + 1, after));
+        }
     }
 
     /** With a full Focus this punch must do damage, give cursed energy and spend the Focus. */
@@ -424,7 +515,7 @@ public final class RealEventGameTests {
         helper.assertTrue(kept.isSorcerer() && kept.hasCeStep(CeStep.REINFORCEMENT), "death took the path or a CE step");
         helper.assertTrue(kept.getCursedEnergy() == energy, "death changed the cursed energy: " + kept.getCursedEnergy());
         helper.assertTrue(kept.getFocus() == 0.0F, "death did not empty the Focus: " + kept.getFocus());
-        helper.assertTrue(!FocusCharge.isCharging(reborn), "the new player entity still holds the Charge key");
+        helper.assertTrue(!FocusCharge.isKeyHeld(reborn) && !FocusCharge.asksEnergy(reborn), "the new player entity still holds the energy key");
 
         SorceryView told = null;
         for (SorceryStatePayload payload : TestPlayers.received(reborn, SorceryStatePayload.class)) {
@@ -466,10 +557,12 @@ public final class RealEventGameTests {
             "a player who logged in was not sent their state");
 
         // The Charge key.
-        TestPlayers.sendFromClient(player, new ChargeKeyPayload(true));
-        helper.assertTrue(FocusCharge.isCharging(player), "the \"Charge key down\" packet did not reach the server's rules");
-        TestPlayers.sendFromClient(player, new ChargeKeyPayload(false));
-        helper.assertTrue(!FocusCharge.isCharging(player), "the \"Charge key up\" packet did not reach the server's rules");
+        // A joined test player holds the key (TestPlayers.join), so the first packet lets it go.
+        TestPlayers.sendFromClient(player, new ChargeKeyPayload(false, false));
+        helper.assertTrue(!FocusCharge.isKeyHeld(player), "the \"energy key up\" packet did not reach the server's rules");
+        TestPlayers.sendFromClient(player, new ChargeKeyPayload(true, true));
+        helper.assertTrue(FocusCharge.isKeyHeld(player) && FocusCharge.asksEnergy(player),
+            "the \"energy key down\" packet did not reach the server's rules");
 
         // The book's one-time path choice.
         TestPlayers.forgetReceived(player);
