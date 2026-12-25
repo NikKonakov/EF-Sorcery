@@ -41,7 +41,9 @@ class SoundFilesTest {
             assertTrue(lang.has(entry.get("subtitle").getAsString()), event.getKey() + " has a subtitle with no text");
             assertFalse(entry.getAsJsonArray("sounds").isEmpty(), event.getKey() + " plays nothing");
             for (JsonElement sound : entry.getAsJsonArray("sounds")) {
-                played.add(sound.getAsJsonObject().get("name").getAsString());
+                // Epic Fight's own sounds play at full volume, and the files are made as loud as those.
+                assertTrue(sound.isJsonPrimitive(), event.getKey() + ": give the file's name alone, so that it plays at full volume");
+                played.add(sound.getAsString());
             }
         }
         try (Stream<Path> files = Files.walk(ASSETS.resolve("sounds"))) {

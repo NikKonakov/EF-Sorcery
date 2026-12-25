@@ -8,10 +8,10 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * The mod's own sounds, the author's picks of Dec 25. Which files an event plays, one of them at random,
- * is in {@code assets/epicfight_sorcery/sounds.json}, with their volume.
+ * is in {@code assets/epicfight_sorcery/sounds.json}.
  * <p>
  * Epic Fight plays a hit always at the same volume and pitch, so what varies has to be the files: an
- * event that comes often has two or three.
+ * event that comes often has two or three. The files are as loud as Epic Fight's own, so they need no volume.
  * <p>
  * Every file was made from scratch, in code: no recording, no library, nothing out of the anime.
  */

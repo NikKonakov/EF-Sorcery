@@ -546,7 +546,9 @@ public final class DivergentFist {
         boolean stunned = DivergentFistRules.impactStuns(landed, killed, targetDown) && stun(target, tuning.stunSeconds());
         if (landed) {
             standInEffects(player, target);
-            target.playSound(BlowSounds.secondImpact(focusSpent), 1.0F, 1.0F);
+            // Through the level and not target.playSound: that one leaves out a player who is the target himself.
+            target.level().playSound(null, target.getX(), target.getY(), target.getZ(), BlowSounds.secondImpact(focusSpent),
+                target.getSoundSource(), 1.0F, 1.0F);
             HitStop.secondImpactLanded(player, target);
         }
 
