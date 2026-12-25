@@ -278,6 +278,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue SPECIAL_DROPKICK_CHASE_BLOCKS;
     public static final ModConfigSpec.DoubleValue SPECIAL_HAMMER_RADIUS;
     private static final ModConfigSpec.DoubleValue SPECIAL_HAMMER_CATCH_UP;
+    public static final ModConfigSpec.DoubleValue SPECIAL_RARE_STANCE_CHANCE;
     public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_CROWD_SHARE;
     public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_HEIGHT;
@@ -755,7 +756,7 @@ public final class SorceryConfig {
             .defineInRange("chargedExtraSeconds", 0.04, 0.0, 1.0));
         hitStopSeconds(builder, HitKind.SECOND_IMPACT, "secondImpactSeconds", 0.15, "The second impact of Divergent Fist. Only the target is held.");
         hitStopSeconds(builder, HitKind.SPECIAL, "specialSeconds", 0.22, "A special move, or the skill of an Epic Fight weapon.");
-        hitStopSeconds(builder, HitKind.HEAVY, "heavySeconds", 0.32, "A special that puts all its weight into one blow: Final Blow, and three quarters of it the kick of the slide, the Brawler's cartwheel and the Trickster's headbutt, stomp and spinning top. The style's hitStopStrength does not count for it.",
+        hitStopSeconds(builder, HitKind.HEAVY, "heavySeconds", 0.32, "A special that puts all its weight into one blow: Final Blow, and three quarters of it the kick of the slide, the Brawler's cartwheel, the last blow of Counter Barrage and the Trickster's headbutt, stomp and spinning top. The style's hitStopStrength does not count for it.",
             "Here not only the picture waits: the attacker goes on, and the enemy flies away, when it is over.");
         builder.pop();
 
@@ -838,6 +839,10 @@ public final class SorceryConfig {
             .comment("What every enemy after the first one gets of the Trickster's stomp and spinning top: this part of the damage,",
                 "the stagger and the push, and he is not thrown. 1.0 = as much as the first one, the throw too. A crowd is the Powerhouse's work.")
             .defineInRange("crowdShare", 0.4, 0.0, 1.0));
+        SPECIAL_RARE_STANCE_CHANCE = track(builder
+            .comment("How often the Brawler takes a rare stance when he waits for a blow (Counter Barrage), 0 to 1. All rare ones share",
+                "this number evenly. Only the picture differs.")
+            .defineInRange("rareStanceChance", 0.15, 0.0, 1.0));
         SPECIAL_BROKEN_BLOCK_SECONDS = track(builder
             .comment("Seconds whoever blocked staggers on the spot when the Trickster's stomp or spinning top breaks his block. Without a block it throws him.",
                 "Long enough for a leap or a hit that follows at once.")

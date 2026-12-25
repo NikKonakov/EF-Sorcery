@@ -15,6 +15,7 @@ import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.special.SpecialTiming;
+import com.sorcery.epicfightsorcery.special.StanceAnimation;
 import com.sorcery.epicfightsorcery.special.TurnRound;
 import java.util.ArrayList;
 import java.util.List;
@@ -72,6 +73,10 @@ public final class SorcerySpecials {
     public static AnimationAccessor<MissAnimation> SLIDE_MISS;
     /** The end of the slide when the sole has touched somebody. */
     public static AnimationAccessor<SpecialAnimation> SLIDE_KICK;
+    /** Itadori waits for a blow: the usual stance first, then the rare ones. They differ in the picture only. */
+    public static List<AnimationAccessor<StanceAnimation>> COUNTER_STANCES;
+    /** Somebody has struck at him there: slip, hook, seventeen punches, and the last blow throws. */
+    public static AnimationAccessor<SpecialAnimation> COUNTER_ANSWER;
     public static AnimationAccessor<SpecialAnimation> GROUND_BLOW;
     public static AnimationAccessor<MissAnimation> GROUND_BLOW_MISS;
     /** The second movement after a charged blow on the ground: he tears the wave out. */
@@ -223,6 +228,23 @@ public final class SorcerySpecials {
         new SpecialPaths.Beside(1.085F, 1.20F, 1.38F), new SpecialPaths.Beside(1.155F, 1.10F, 1.70F), new SpecialPaths.Beside(1.225F, 0.82F, 1.76F),
         new SpecialPaths.Beside(1.290F, 0.75F, 1.58F), new SpecialPaths.Beside(1.360F, 0.52F, 1.04F), new SpecialPaths.Beside(STORM_FLOOR, 0.39F, 0.0F));
 
+    /** Seconds from any picture of any stance into the slip. Shorter, and an arm that is stretched out would jump. */
+    private static final float ANSWER_BLEND = 0.08F;
+    /** In {@link #COUNTER_ANSWER}: the hook, the seventeen punches, right fist first, and the last blow arrive; and the hit window closes. */
+    private static final float ANSWER_HOOK = 0.255F;
+    private static final float[] ANSWER_PUNCHES = {0.700F, 0.800F, 0.890F, 0.970F, 1.038F, 1.105F, 1.172F, 1.238F, 1.305F, 1.372F, 1.439F,
+        1.505F, 1.572F, 1.639F, 1.705F, 1.772F, 1.839F};
+    private static final float ANSWER_LAST = 2.095F;
+    private static final float ANSWER_CLOSES = 2.120F;
+    /** Seconds before and after its moment in which one of these can meet him, and what parts two that follow at once. */
+    private static final float ANSWER_WINDOW = 0.035F;
+    private static final float A_HAIR = 0.001F;
+    /** Blocks he goes further than drawn at most, to get to whoever struck from further away. */
+    private static final float ANSWER_CATCHES_UP = 1.5F;
+    /** How far from the enemy's middle he is drawn, from the hook to the last blow. */
+    private static final List<SpecialPaths.Beside> ANSWER_PLACES = List.of(new SpecialPaths.Beside(ANSWER_HOOK, 0.95F, 0.0F),
+        new SpecialPaths.Beside(2.000F, 1.00F, 0.0F), new SpecialPaths.Beside(ANSWER_LAST, 0.80F, 0.0F));
+
     /** In {@link #GUARD_CRASH}: with nobody hit by now, {@link #GUARD_CRASH_MISS} goes on from this picture. */
     public static final float CRASH_MISSED = 1.800F;
     /** In {@link #DROPKICK}: the kick is over, and with nobody hit {@link #DROPKICK_MISS} goes on from this picture. */
@@ -335,6 +357,7 @@ public final class SorcerySpecials {
             case FINAL_BLOW -> FINAL_BLOW;
             case SLIDE -> SLIDE;
             case CARTWHEEL_KICK -> cartwheelRight.kick();
+            case COUNTER_BARRAGE -> COUNTER_STANCES.getFirst();
             case GROUND_BLOW -> GROUND_BLOW;
             case DROPKICK -> DROPKICK;
             case ELBOW_DROP -> ELBOW_DROP;
@@ -711,6 +734,14 @@ public final class SorcerySpecials {
             pressed.addProperty(ActionAnimationProperty.COORD_GET, (self, patch, sheet, before, now) -> new Vec3f());
             return pressed;
         });
+        // --- Step-in, after a hit with "back" held ---
+        COUNTER_STANCES = List.of(builder.nextAccessor("biped/skill/compact_b_counter_stance", SorcerySpecials::stance),
+            builder.nextAccessor("biped/skill/compact_b_counter_stance_brim", SorcerySpecials::stance),
+            builder.nextAccessor("biped/skill/compact_b_counter_stance_point", SorcerySpecials::stance),
+            builder.nextAccessor("biped/skill/compact_b_counter_stance_frame", SorcerySpecials::stance),
+            builder.nextAccessor("biped/skill/compact_b_counter_stance_side", SorcerySpecials::stance),
+            builder.nextAccessor("biped/skill/compact_b_counter_stance_lean", SorcerySpecials::stance));
+        COUNTER_ANSWER = builder.nextAccessor("biped/skill/compact_b_counter_barrage", SorcerySpecials::answer);
     }
 
     /**
@@ -749,6 +780,42 @@ public final class SorcerySpecials {
             CHASE_TAKES_LONGER, SpecialPaths.runsUpTo(0.960F, HAMMER_STAND_OFF));
         run.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD);
         return run;
+    }
+
+    /** He stands ready from 0.12 to 1.25 and lets the arms sink after that. All stances share these times. */
+    private static StanceAnimation stance(AnimationAccessor<StanceAnimation> clip) {
+        StanceAnimation stance = new StanceAnimation(BLEND, clip,
+            SpecialTiming.of(SpecialPhases.COUNTER_STANCE, 0.120F, 0.120F, 1.250F, 1.300F, 1.700F).movingOn());
+        stance.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        return stance;
+    }
+
+    /**
+     * His head leaves the line of the blow, and the left fist is there. Then he steps in and punches with both hands in turn, and after
+     * one breath the whole body goes through the right fist. All blows meet the same enemy, and he stays in front of him.
+     */
+    private static SpecialAnimation answer(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.COUNTER_ANSWER, 0.200F, 0.220F, ANSWER_CLOSES, 2.160F, 2.900F);
+        List<SpecialHit> hits = new ArrayList<>(List.of(SpecialHit.COUNTER_HOOK));
+        List<Phase> strikes = new ArrayList<>();
+        float begins = (ANSWER_HOOK + ANSWER_PUNCHES[0]) / 2.0F;
+        strikes.add(new Phase(0.0F, 0.0F, ANSWER_HOOK - ANSWER_WINDOW, ANSWER_HOOK + ANSWER_WINDOW, begins, begins, InteractionHand.MAIN_HAND, fist(body().toolL)));
+        for (int punch = 0; punch < ANSWER_PUNCHES.length; punch++) {
+            float at = ANSWER_PUNCHES[punch];
+            float ends = punch + 1 < ANSWER_PUNCHES.length ? (at + ANSWER_PUNCHES[punch + 1]) / 2.0F : at + ANSWER_WINDOW;
+            // The fast ones follow each other within little more than a tick, so their windows touch and none is ever skipped.
+            strikes.add(new Phase(begins, begins, Math.max(begins, at - ANSWER_WINDOW), Math.min(ends - A_HAIR, at + ANSWER_WINDOW), ends, ends,
+                InteractionHand.MAIN_HAND, fist(punch % 2 == 0 ? body().toolR : body().toolL)));
+            hits.add(SpecialHit.COUNTER_PUNCH);
+            begins = ends;
+        }
+        strikes.add(strike(timing, begins, begins, ANSWER_LAST - ANSWER_WINDOW, fist(body().toolR)));
+        hits.add(SpecialHit.COUNTER_LAST);
+        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.goesAlongWith(ANSWER_PLACES, 0.100F, () -> ANSWER_CATCHES_UP, ANSWER_LAST);
+        return new SpecialAnimation(ANSWER_BLEND, clip, timing, List.copyOf(hits), SpecialAims::strikeTheSameAgain, strikes.toArray(Phase[]::new))
+            .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
+            .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
+            .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
     }
 
     private static MissAnimation fliesPast(AnimationAccessor<MissAnimation> clip, SpecialPhases phases) {
@@ -897,7 +964,7 @@ public final class SorcerySpecials {
     /**
      * He hangs in front of the enemy and kicks him seven times, left and right, high and low, pushes off his face into a
      * somersault and comes down on him with the heel. Nothing pulls him to the floor before that. All eight blows meet the same
-     * enemy ({@link SpecialAims#kickTheSameAgain}), and on his way he stays with him, however he gives way.
+     * enemy ({@link SpecialAims#strikeTheSameAgain}), and on his way he stays with him, however he gives way.
      *
      * @param later  seconds by which everything comes later than in {@link #CHASE_STORM}
      * @param leaves seconds until he is off the floor
@@ -916,11 +983,11 @@ public final class SorcerySpecials {
         }
         strikes.add(strike(timing, begins, begins, later + STORM_HEEL, foot(body().legR)));
         hits.add(SpecialHit.CHASE_STORM_HEEL);
-        SpecialAnimation storm = new SpecialAnimation(LEAP_BLEND, clip, timing, List.copyOf(hits), SpecialAims::kickTheSameAgain, strikes.toArray(Phase[]::new));
+        SpecialAnimation storm = new SpecialAnimation(LEAP_BLEND, clip, timing, List.copyOf(hits), SpecialAims::strikeTheSameAgain, strikes.toArray(Phase[]::new));
         storm.addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, later + STORM_FLOOR));
         List<SpecialPaths.Beside> places = STORM_PLACES.stream()
             .map(place -> new SpecialPaths.Beside(later + place.time(), place.gap(), place.above())).toList();
-        return offTheFloor(storm, SpecialPaths.goesAlongWith(places, leaves, SorceryConfig::chaseCatchUp), 4.0);
+        return offTheFloor(storm, SpecialPaths.goesAlongWith(places, leaves, SorceryConfig::chaseCatchUp, Float.MAX_VALUE), 4.0);
     }
 
     /**

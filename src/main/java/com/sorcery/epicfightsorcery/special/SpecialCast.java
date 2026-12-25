@@ -26,7 +26,7 @@ public final class SpecialCast {
         KICK,
         /** Todo's blow on the ground was charged: he tears the wave out. */
         WAVE,
-        /** Todo was braced and somebody has struck him: the answer. */
+        /** Todo was braced, or Itadori in his stance, and somebody has struck at him: the answer. */
         ANSWER,
         /** Mahito has pushed off the enemy with energy, and the long rush carries him back. */
         RUSH,
@@ -49,7 +49,7 @@ public final class SpecialCast {
     final List<LivingEntity> blockers = new ArrayList<>();
     /**
      * The one enemy this move is about: whom the slide touched, whom the cartwheel is meant for, who stood right under a blow on the floor, or
-     * who struck him while he was braced.
+     * who struck him while he waited for it.
      */
     @Nullable LivingEntity target;
     /** Guard Crash: who is in front of the forearms and goes along. */
@@ -116,6 +116,8 @@ public final class SpecialCast {
     boolean outOfARun;
     /** Mahito stands on the floor when his storm of kicks begins: a clip of its own, in which he hops up to the first kick. */
     boolean hopsUp;
+    /** Which stance Itadori waits in: 0 is the usual one, the others come rarely ({@link CounterRules#stance}). */
+    int stance;
     /** Seconds at the beginning of the clip that were not played, because an enemy is near or he is in the air. */
     float leavesOut;
 

@@ -311,7 +311,8 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.GROUND_WAVE, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER,
             SorcerySpecials.SHOULDER_SHOVE, SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.SIDE_SWEEP_LEFT, SorcerySpecials.BRACE_ANSWER_STRIKE,
             SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
-            SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_RUSH, SorcerySpecials.CHASE_TOP));
+            SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_RUSH, SorcerySpecials.CHASE_TOP,
+            SorcerySpecials.COUNTER_ANSWER));
         for (boolean toTheLeft : new boolean[] {false, true}) {
             clips.add(SorcerySpecials.cartwheel(toTheLeft).kick());
         }
@@ -1644,6 +1645,9 @@ public final class SpecialMoveGameTests {
     public static void everySpecialStandsForHalfASecondAndOnlyAHitFreesHimInThePose(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         for (SpecialMove move : SpecialMove.values()) {
+            if (move == SpecialMove.COUNTER_BARRAGE) {
+                continue; // It begins with a stance and strikes only when somebody struck at him: CounterGameTests.
+            }
             ServerPlayer player = sorcerer(helper, "sorcery_test_special_phases", styleOf(move));
             ServerPlayerPatch patch = patchOf(helper, player);
             Mob far = move == SpecialMove.BRACE_ANSWER ? put(helper, EntityType.ZOMBIE, 6.0) : null;

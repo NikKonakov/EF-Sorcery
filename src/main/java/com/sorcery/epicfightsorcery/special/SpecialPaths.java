@@ -303,14 +303,15 @@ public final class SpecialPaths {
     private static final float FINDS_HIS_HEIGHT = 1.2F;
 
     /**
-     * The way of the storm of kicks: up to the first kick he finds the place and the height from which it is drawn, whatever the
+     * The way of many quick blows at one enemy, drawn for the storm of kicks: up to the first kick he finds the place and the height from which it is drawn, whatever the
      * jump before, and then he stays with the enemy, who gives way a little at every kick. With nobody there it is as drawn.
      *
      * @param places in the order of time; the first one is the first kick
      * @param leaves seconds until he is off the floor: what is added to the drawn way belongs after it, so that no foot slides
      * @param most   blocks he goes further than drawn at most up to the first kick
+     * @param until  from then on he goes as drawn, because the enemy flies away
      */
-    public static MoveCoordSetter goesAlongWith(List<Beside> places, float leaves, Supplier<Float> most) {
+    public static MoveCoordSetter goesAlongWith(List<Beside> places, float leaves, Supplier<Float> most, float until) {
         return (self, patch, sheet) -> {
             AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
             if (!(self.getRealAnimation().get() instanceof ActionAnimation clip)) {
@@ -330,7 +331,7 @@ public final class SpecialPaths {
                 aside = after.x - before.x;
                 float first = places.getFirst().time();
                 float left = from < first ? drawn(clip, from, first) : blocks;
-                Ahead enemy = first(mover, mover.position(), patch.getYRot(), Math.max(0.0F, left) + places.getFirst().gap() + most.get() + 1.0,
+                Ahead enemy = to > until ? null : first(mover, mover.position(), patch.getYRot(), Math.max(0.0F, left) + places.getFirst().gap() + most.get() + 1.0,
                     LivingEntity::isAlive);
                 if (enemy != null) {
                     Beside wanted = at(places, Math.max(to, first));

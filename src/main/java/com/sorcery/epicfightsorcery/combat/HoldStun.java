@@ -135,6 +135,13 @@ public final class HoldStun {
         }
     }
 
+    /** This enemy's blow went past a player who waited for it: he has had his chance, and what follows is counted anew. */
+    public static void hisBlowMissed(LivingEntity attacker) {
+        if (attacker.hasData(SorceryAttachments.HOLD_RULES)) {
+            rulesOf(attacker).acted(now(attacker));
+        }
+    }
+
     private static void hold(ServerPlayer player, LivingEntity enemy, int ticks, String why) {
         int granted = rulesOf(enemy).contact(now(enemy), player.getUUID(), ticks, limits());
         if (granted > 0 && Stuns.apply(enemy, granted / 20.0F)) {

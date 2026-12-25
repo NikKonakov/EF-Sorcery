@@ -22,6 +22,11 @@ public enum SpecialMove {
      * the enemy over that way.
      */
     CARTWHEEL_KICK("cartwheel_kick", 0.0F, 0.0F),
+    /**
+     * Step-in, after a combo hit with "back" held: a stance that waits. Whoever strikes at him from close by then meets nobody and gets
+     * a hook, seventeen quick punches and one heavy one ({@link Counter}). When nobody strikes it is over, and he has lost time.
+     */
+    COUNTER_BARRAGE("counter_barrage", 0.0F, 0.0F),
     /** Braced, standing: the hands joined into one fist come down on the floor, and it bursts around them. */
     GROUND_BLOW("ground_blow", 0.0F, 0.0F),
     /** Braced, running: both soles first. */

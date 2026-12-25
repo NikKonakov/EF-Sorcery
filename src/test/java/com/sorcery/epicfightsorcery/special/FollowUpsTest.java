@@ -55,6 +55,17 @@ class FollowUpsTest {
         }
     }
 
+    /** Itadori waits for a blow with "back" held, inside the series only, and with no other key. */
+    @Test
+    void backGivesItadorisStance() {
+        for (Opening hit : Opening.values()) {
+            for (Held held : Held.values()) {
+                boolean waits = hit == Opening.COMBO && held == Held.BACK;
+                assertEquals(waits, FollowUps.of(FightingStyle.STEP_IN, hit, held).equals(Optional.of(SpecialMove.COUNTER_BARRAGE)), hit + " " + held);
+            }
+        }
+    }
+
     /** Whoever holds a key without a row gets the move without a key; with no such move either, the key gives nothing new. */
     @Test
     void aKeyWithoutARowGivesTheMoveWithoutAKey() {

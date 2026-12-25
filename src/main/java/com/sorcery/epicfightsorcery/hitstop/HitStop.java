@@ -107,7 +107,7 @@ public final class HitStop {
      * @param charged the hit spent Focus
      */
     public static void playerHitLanded(ServerPlayer player, LivingEntity target, float damage, boolean charged) {
-        if (!(damage > 0.0F)) {
+        if (!(damage > 0.0F) || SpecialMoves.hitOfBlow().filter(SpecialHit::holdsNoPicture).isPresent()) {
             return;
         }
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);

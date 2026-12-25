@@ -10,7 +10,7 @@ import yesman.epicfight.api.utils.datastructure.ParameterizedHashMap;
 import yesman.epicfight.gameasset.Armatures;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
-/** The ending of a blow that met nobody, where that has a clip of its own: nothing but the endlag. For specials and for the hit out of a sprint. */
+/** The ending of a blow that met nobody, where that has a clip of its own: nothing but the endlag. For specials and for the hit out of a sprint. Also {@link StanceAnimation}. */
 public class MissAnimation extends ActionAnimation implements PhasedClip {
 
     private final float opens;
@@ -18,7 +18,7 @@ public class MissAnimation extends ActionAnimation implements PhasedClip {
 
     /** @param timing its struck pose is the one in which he has caught himself and stands open; the attack is over at 0 */
     public MissAnimation(AnimationAccessor<? extends MissAnimation> accessor, SpecialTiming timing) {
-        this(accessor, timing.stands(), timing.onHisFeet(), timing::clock);
+        this(0.0F, accessor, timing.stands(), timing.onHisFeet(), timing::clock, 0.0F);
     }
 
     /**
@@ -29,10 +29,16 @@ public class MissAnimation extends ActionAnimation implements PhasedClip {
      * @param clock     how long it lasts for this fighter now; asked while the clip plays
      */
     public MissAnimation(AnimationAccessor<? extends MissAnimation> accessor, float stands, boolean onHisFeet, Function<LivingEntityPatch<?>, PhaseClock> clock) {
-        super(0.0F, PhasedClip.opensAt(stands), accessor, Armatures.BIPED);
+        this(0.0F, accessor, stands, onHisFeet, clock, 0.0F);
+    }
+
+    /** @param turnsUntil seconds in the clip from which the player cannot turn any more */
+    protected MissAnimation(float blend, AnimationAccessor<? extends MissAnimation> accessor, float stands, boolean onHisFeet,
+                            Function<LivingEntityPatch<?>, PhaseClock> clock, float turnsUntil) {
+        super(blend, PhasedClip.opensAt(stands), accessor, Armatures.BIPED);
         this.opens = PhasedClip.opensAt(stands);
         this.clock = clock;
-        PhasedClip.hold(this, 0.0F, stands, onHisFeet, null);
+        PhasedClip.hold(this, turnsUntil, stands, onHisFeet, null);
     }
 
     @Override

@@ -22,6 +22,13 @@ public enum SpecialPhases {
     SLIDE("slideRush", new Lengths(0.95F, 0.60F, 0.25F, 0.80F, 1.10F), 7.2F),
     /** To the side: slip, wheel and kick in one. The landing is the same after a hit and a block. */
     CARTWHEEL_KICK("cartwheelKick", new Lengths(0.45F, 0.08F, 0.45F, 0.50F, 1.05F)),
+    /**
+     * The stance of Counter Barrage. Its attack is the time in which it answers a blow; the endlag comes when nobody struck. It listens a
+     * third longer than drawn: the enemy is still held by the hit before it, for half a second, and a zombie's blow needs another half.
+     */
+    COUNTER_STANCE("counterStance", new Lengths(0.20F, 1.50F, 0.45F, 0.45F, 0.45F)),
+    /** Its answer: slip and hook, then the punches up to the last blow. Its impact comes on top. */
+    COUNTER_ANSWER("counterAnswer", new Lengths(0.27F, 1.90F, 0.13F, 0.60F, 0.80F)),
     GROUND_BLOW("groundBlow", new Lengths(1.00F, 0.20F, 0.50F, 0.50F, 1.10F)),
     /**
      * The second movement of a charged blow on the ground, in place of its endlag: he tears the wave out. He makes it
@@ -90,9 +97,9 @@ public enum SpecialPhases {
         return defaults;
     }
 
-    /** False for a movement that cannot fail: it has one endlag, the one after a hit. */
+    /** False for a movement that strikes nobody or cannot fail: it has one endlag, whatever comes of it. */
     public boolean canFail() {
-        return this != GROUND_WAVE;
+        return this != GROUND_WAVE && this != COUNTER_STANCE;
     }
 
     /** True for a move out of a sprint that covers ground ({@code attackBlocks} in the config). */
@@ -113,6 +120,7 @@ public enum SpecialPhases {
             case FINAL_BLOW -> FINAL_BLOW;
             case SLIDE -> SLIDE;
             case CARTWHEEL_KICK -> CARTWHEEL_KICK;
+            case COUNTER_BARRAGE -> COUNTER_STANCE;
             case GROUND_BLOW -> GROUND_BLOW;
             case DROPKICK -> DROPKICK;
             case ELBOW_DROP -> ELBOW_DROP;

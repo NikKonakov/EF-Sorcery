@@ -30,7 +30,7 @@ public final class SpecialAims {
     /** Blocks from the middle of the slide to the middle of whom its sole touches, and how much further he may be. */
     public static final float SOLE_REACHES = 0.95F;
     private static final double NEARLY_THERE = 0.35;
-    /** The storm of kicks: how far ahead its enemy is looked for, and how far off he may be once the kicks run. */
+    /** Many quick blows: how far ahead their enemy is looked for, and how far off he may be once they run. */
     private static final double STORM_FINDS = 1.9;
     private static final double STORM_REACH = 3.0;
     /** The long rush: how far from the take-off its enemy is looked for, and how near the fist has to be. */
@@ -68,11 +68,12 @@ public final class SpecialAims {
     }
 
     /**
-     * The storm of kicks: all of them meet the same enemy, whoever stands first in front of him at the first one. The leg is not
+     * Many quick blows, the storm of kicks and Itadori's punches: all of them meet the same enemy, whoever struck at him before, or else
+     * whoever stands first in front of him at the first one. The limb is not
      * asked: what the player's screen shows and where the server sees the two differ by more than a shoe with some lag, and
-     * then every second kick would go past. When he falls, the next one in front gets the rest.
+     * then every second blow would go past. When he falls, the next one in front gets the rest.
      */
-    public static void kickTheSameAgain(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+    public static void strikeTheSameAgain(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         SpecialCast cast = castOf(patch);
         ServerPlayer player = patch.getOriginal();
         if (cast.target == null || !cast.target.isAlive() || cast.target.level() != player.level() || cast.target.distanceTo(player) > STORM_REACH) {

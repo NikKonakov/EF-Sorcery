@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -69,7 +70,8 @@ class SpecialRulesTest {
         // What needs a hit first is not among them (FollowUps).
         assertEquals(EnumSet.complementOf(EnumSet.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN,
             SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF, SpecialMove.CHASE_LOW, SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STORM,
-            SpecialMove.CHASE_STOMP, SpecialMove.HAMMER, SpecialMove.SHOULDER_SHOVE, SpecialMove.SIDE_SWEEP, SpecialMove.BRACE_ANSWER)), given);
+            SpecialMove.CHASE_STOMP, SpecialMove.HAMMER, SpecialMove.SHOULDER_SHOVE, SpecialMove.SIDE_SWEEP, SpecialMove.BRACE_ANSWER,
+            SpecialMove.COUNTER_BARRAGE)), given);
         // Every other one has a row of its own, or it could never be begun. The second and third leap follow a leap.
         for (SpecialMove move : EnumSet.complementOf(EnumSet.copyOf(given))) {
             assertTrue(Arrays.stream(FightingStyle.values()).anyMatch(style -> FollowUps.gives(style, move)) || move == SpecialMove.CHASE_STOMP
@@ -238,6 +240,12 @@ class SpecialRulesTest {
         assertWorth(stepIn, SpecialPhases.SLIDE.defaults().windUp() + 0.44 + 0.39 + 0.9 * 0.32 * SpecialHit.SLIDE_KICK.impactShare(),
             SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.CARTWHEEL_KICK) + 0.9 * 0.32 * SpecialHit.CARTWHEEL_KICK.impactShare(), SpecialHit.CARTWHEEL_KICK);
+        // From the enemy's blow on. The wait before it is the risk of this one.
+        SpecialHit[] answer = new SpecialHit[19];
+        Arrays.fill(answer, SpecialHit.COUNTER_PUNCH);
+        answer[0] = SpecialHit.COUNTER_HOOK;
+        answer[18] = SpecialHit.COUNTER_LAST;
+        assertWorth(stepIn, secondsOfAHit(SpecialPhases.COUNTER_ANSWER) + 0.9 * 0.32 * SpecialHit.COUNTER_LAST.impactShare(), answer);
         double braced = 1.0 / 0.70;
         assertWorth(braced, secondsOfAHit(SpecialPhases.GROUND_BLOW), SpecialHit.GROUND_BLOW);
         assertWorth(braced, secondsOfAHit(SpecialPhases.DROPKICK), SpecialHit.DROPKICK);
@@ -312,6 +320,10 @@ double share = damage / (punchesPerSecond * seconds);
         assertEquals(0.0, SpecialHit.CHASE_FORWARD.defaultLift(), 0.0);
         // Knocked down he would be out of reach of the next punch, and the energy goes with the blow that counts.
         assertTrue(SpecialHit.CHASE_STORM_HEEL.bounces() && !SpecialHit.CHASE_STORM_HEEL.knocksDown() && SpecialHit.CHASE_STORM_HEEL.carriesFocus());
+        for (SpecialHit before : List.of(SpecialHit.COUNTER_HOOK, SpecialHit.COUNTER_PUNCH)) {
+            assertTrue(before.leadsOn() && !before.carriesFocus() && !before.knocksDown(), before.key());
+        }
+        assertTrue(SpecialHit.COUNTER_LAST.carriesFocus() && SpecialHit.COUNTER_LAST.knocksDown() && SpecialHit.COUNTER_LAST.isHeavy());
         assertTrue(SpecialHit.CHASE_STORM_KICK.leadsOn() && !SpecialHit.CHASE_STORM_KICK.carriesFocus());
         assertTrue(SpecialHit.CARTWHEEL_KICK.throwsToHisSide() && SpecialHit.CARTWHEEL_KICK.knocksDown() && SpecialHit.CARTWHEEL_KICK.carriesFocus());
         // Pushed away by a quick kick nobody would be there for the last one.
@@ -413,7 +425,8 @@ double share = damage / (punchesPerSecond * seconds);
     @Test
     void onlyTheHeaviestBlowsGoThroughABlock() {
         assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.GROUND_BLOW, SpecialHit.DROPKICK, SpecialHit.DROPKICK_CHASE, SpecialHit.HAMMER,
-                SpecialHit.BRACE_ANSWER, SpecialHit.CHASE_HEADBUTT, SpecialHit.CHASE_STOMP, SpecialHit.CHASE_TOP),
+                SpecialHit.BRACE_ANSWER, SpecialHit.CHASE_HEADBUTT, SpecialHit.CHASE_STOMP, SpecialHit.CHASE_TOP,
+                SpecialHit.COUNTER_HOOK, SpecialHit.COUNTER_LAST),
             Arrays.stream(SpecialHit.values()).filter(SpecialHit::breaksBlockByDefault).collect(Collectors.toCollection(() -> EnumSet.noneOf(SpecialHit.class))));
         for (SpecialHit hit : SpecialHit.values()) {
             assertTrue(hit.defaultBlockDamage() >= 1.0, hit.key());

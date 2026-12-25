@@ -326,6 +326,9 @@ public final class SpecialMoves {
             AirDrop.begins(player, cast);
             AirDrop.tellsWhom(patch, cast);
         }
+        if (move == SpecialMove.COUNTER_BARRAGE) {
+            Counter.begins(player, cast);
+        }
         player.setData(SorceryAttachments.SPECIAL_CAST, cast);
         // Before the clip: the clock of both sides begins with "nobody hit yet".
         tellOutcome(player, BlowOutcome.MISSED);
@@ -394,6 +397,9 @@ public final class SpecialMoves {
             // The clip is over, or a blow or another skill has ended it. Whoever was carried only staggers on, and a wave
             // that has not left yet never does. Whom a heavy blow has met flies at once.
             HeavyImpact.throwThem(patch, cast);
+            if (cast.move == SpecialMove.COUNTER_BARRAGE && cast.part == SpecialCast.Part.ANSWER && patch.getEntityState().hurt()) {
+                Counter.brokenOff(cast);
+            }
             if (cast.inTheChase && cast.hits == 0 && cast.part != SpecialCast.Part.MISSED) {
                 Chasing.leapMissed(player);
             }
@@ -551,13 +557,14 @@ public final class SpecialMoves {
             case WAVE -> SorcerySpecials.GROUND_WAVE;
             case RUSH -> SorcerySpecials.CHASE_RUSH;
             case RUN -> SorcerySpecials.DROPKICK_CHASE;
-            case ANSWER -> SorcerySpecials.BRACE_ANSWER_STRIKE;
+            case ANSWER -> cast.move == SpecialMove.COUNTER_BARRAGE ? SorcerySpecials.COUNTER_ANSWER : SorcerySpecials.BRACE_ANSWER_STRIKE;
             case DROP -> AirDrop.clipOf(cast);
             case MISSED -> missOf(cast).orElseThrow().clip();
             default -> cast.air != null ? AirDrop.clipOf(cast)
                 : cast.flipsFar ? SorcerySpecials.CHASE_OFF_FAR : cast.outOfARun ? SorcerySpecials.CHASE_RUN
                 : cast.toTheLeft ? SorcerySpecials.leftOf(cast.move).orElseThrow()
-                : cast.hopsUp ? SorcerySpecials.CHASE_STORM_HOP : SorcerySpecials.of(cast.move);
+                : cast.hopsUp ? SorcerySpecials.CHASE_STORM_HOP
+                : cast.move == SpecialMove.COUNTER_BARRAGE ? SorcerySpecials.COUNTER_STANCES.get(cast.stance) : SorcerySpecials.of(cast.move);
         };
     }
 
@@ -948,8 +955,8 @@ public final class SpecialMoves {
                 fallsOver(target, hit);
             } else if (hit.bounces()) {
                 Stuns.bounce(target, BOUNCES_SECONDS);
-            } else if (hit.stopsWhereThePushEnds() || cast.flipsFar && hit.staggers()) {
-                // After the push-off the rush is drawn for somebody who is still about there.
+            } else if (hit.stopsWhereThePushEnds() || (cast.flipsFar || hit.leadsOn()) && hit.staggers()) {
+                // What follows is drawn for somebody who is still about there.
                 Stuns.staggerNear(target, hit.stunSeconds());
             } else if (hit.staggers()) {
                 Stuns.stagger(target, hit.stunSeconds());
@@ -1045,6 +1052,10 @@ public final class SpecialMoves {
         SpecialCast cast = castOf(player);
         if (isBraced(patch) && !event.isCanceled()) {
             cast.target = ForearmBlock.couldStop(patch, event);
+            return;
+        }
+        if (cast.move == SpecialMove.COUNTER_BARRAGE && cast.part != SpecialCast.Part.OVER) {
+            Counter.isStruckAt(patch, cast, event);
             return;
         }
         if (!shortBlockUp(patch)) {

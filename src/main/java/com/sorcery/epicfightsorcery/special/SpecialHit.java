@@ -45,6 +45,13 @@ public enum SpecialHit {
      * ({@link #throwsToHisSide}). A block stops it, because he comes at it out of a dodge.
      */
     CARTWHEEL_KICK("cartwheelKick", 4.0, 1.5, SpecialHit.KNOCKDOWN),
+    /**
+     * The answer of {@link SpecialMove#COUNTER_BARRAGE}: a hook, seventeen of these punches and one last blow count as one special. The hook
+     * goes through a guard, because the enemy's own blow is still out, and he staggers on his feet until the last blow throws him.
+     */
+    COUNTER_HOOK("counterHook", 2.5, 0.3, SpecialHit.STAGGER_SECONDS, SpecialHit.BREAKS),
+    COUNTER_PUNCH("counterPunch", 0.22, 0.0, 0.15F),
+    COUNTER_LAST("counterLast", 2.8, 2.4, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Todo's joined fists on the floor: whoever stands right there. */
     GROUND_BLOW("groundBlow", 3.0, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Its splash, all around. */
@@ -144,7 +151,7 @@ public enum SpecialHit {
     public FightingStyle style() {
         return switch (this) {
             case RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_HOOK, CRASH_RAM -> FightingStyle.DIVERGENT;
-            case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK, CARTWHEEL_KICK -> FightingStyle.STEP_IN;
+            case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_HOOK, COUNTER_PUNCH, COUNTER_LAST -> FightingStyle.STEP_IN;
             case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_STOMP, ELBOW_DROP, ELBOW_SPLASH, SHOULDER_SHOVE,
                  SIDE_SWEEP, BRACE_ANSWER -> FightingStyle.BRACED;
             case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_RUSH, CHASE_LOW, CHASE_START, CHASE_HEADBUTT,
@@ -192,7 +199,7 @@ public enum SpecialHit {
     public double defaultLift() {
         return switch (this) {
             case CHASE_UP -> 1.5;
-            case FINAL_BLOW -> 0.3;
+            case FINAL_BLOW, COUNTER_LAST -> 0.3;
             case SLIDE_KICK, CARTWHEEL_KICK, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP, CHASE_RUSH -> 0.4;
             default -> 0.0;
         };
@@ -212,7 +219,7 @@ public enum SpecialHit {
     public float impactShare() {
         return switch (this) {
             case FINAL_BLOW -> 1.0F;
-            case SLIDE_KICK, CARTWHEEL_KICK, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP -> 0.75F;
+            case SLIDE_KICK, CARTWHEEL_KICK, COUNTER_LAST, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP -> 0.75F;
             default -> 0.0F;
         };
     }
@@ -222,7 +229,7 @@ public enum SpecialHit {
      * For how long is {@code SorceryConfig.brokenBlockSeconds}.
      */
     public boolean staggersWhoeverBlocks() {
-        return this == CHASE_STOMP || this == CHASE_TOP || this == DROPKICK;
+        return this == CHASE_STOMP || this == CHASE_TOP || this == DROPKICK || this == COUNTER_LAST;
     }
 
     /** The same, and he does not keep his place: he staggers far back ({@code special.dropkickBrokenPushBlocks}). */
@@ -237,12 +244,18 @@ public enum SpecialHit {
 
     /** A blow that only leads to the one that counts: it carries no energy, fills nothing, and is no landed leap yet. */
     public boolean leadsOn() {
-        return this == CHASE_STORM_KICK || this == CHASE_TOP_KICK || this == ELBOW_STOMP;
+        return this == CHASE_STORM_KICK || this == CHASE_TOP_KICK || this == ELBOW_STOMP
+            || this == COUNTER_HOOK || this == COUNTER_PUNCH;
     }
 
     /** A blow that goes round him: everybody it meets flies away from him, and not the way he faces. */
     public boolean goesRound() {
         return this == CHASE_TOP;
+    }
+
+    /** Fifteen of these come in a second: were the picture held for each of them, it would stand still ({@code hitstop/HitStop}). */
+    public boolean holdsNoPicture() {
+        return this == COUNTER_PUNCH;
     }
 
     /**
@@ -292,6 +305,11 @@ public enum SpecialHit {
     /** What the floor around a blow does. It sounds like a light blow, because it can reach many at once. */
     public boolean isSplash() {
         return this == GROUND_SPLASH || this == HAMMER_SPLASH || this == ELBOW_SPLASH || this == CHASE_STOMP_SPLASH;
+    }
+
+    /** It goes over the floor or comes down on it, so nobody gets out of its way with a step to the side ({@link Counter}). */
+    public boolean hitsTheFloor() {
+        return isSplash() || this == GROUND_BLOW || this == HAMMER || this == DROPKICK_CHASE || this == ELBOW_DROP || this == CHASE_STOMP || this == CHASE_LOW;
     }
 
     /** False for a splash, because the Focus goes into the enemy the move was meant for, and for a kick before the last one. */

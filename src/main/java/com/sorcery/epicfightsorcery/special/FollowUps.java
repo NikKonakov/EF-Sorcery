@@ -38,6 +38,8 @@ public final class FollowUps {
         new Row(FightingStyle.BRACED, Opening.COMBO, Held.LEFT, SpecialMove.SIDE_SWEEP),
         new Row(FightingStyle.BRACED, Opening.COMBO, Held.RIGHT, SpecialMove.SIDE_SWEEP),
         new Row(FightingStyle.BRACED, Opening.COMBO, Held.BACK, SpecialMove.BRACE_ANSWER),
+        // Itadori waits for the enemy's blow. Without the key Final Blow stays.
+        new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.BACK, SpecialMove.COUNTER_BARRAGE),
         // The chase: after the enemy, round him, off him, low round himself.
         new Row(FightingStyle.FOLDING, Opening.COMBO, Held.NONE, SpecialMove.CHASE_FORWARD),
         new Row(FightingStyle.FOLDING, Opening.COMBO, Held.LEFT, SpecialMove.CHASE_ROUND),
