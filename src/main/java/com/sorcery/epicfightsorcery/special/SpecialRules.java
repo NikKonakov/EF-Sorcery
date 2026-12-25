@@ -34,6 +34,10 @@ public final class SpecialRules {
     /** Blocks from the middle of a blow on the floor to the edge of a body that still gets the full blow. Further out it is the splash. */
     public static final double FULL_BLOW_BLOCKS = 0.9;
 
+    /** Under a blow that breaks nothing off the shoulders give for so many seconds, and at most by about half as many degrees. */
+    private static final float SHOULDERS_GIVE = 0.35F;
+    private static final float SHOULDERS_GIVE_DEGREES = 14.0F;
+
     /**
      * The move of a style in a situation, or empty when it has none. Folding has two here, for a
      * moment in which no hit has landed; its core is the leap out of a hit that did ({@link ChaseRules}).
@@ -74,6 +78,20 @@ public final class SpecialRules {
         boolean toTheSide = held == ChaseRules.Held.LEFT || held == ChaseRules.Held.RIGHT;
         return style == FightingStyle.STEP_IN && situation == Situation.STANDING && toTheSide ? Optional.of(SpecialMove.CARTWHEEL_KICK)
             : pick(style, situation);
+    }
+
+    /**
+     * Whoever has hyper armor and is struck: his chest is knocked back a little and swings in again, while his feet and the blow go on.
+     *
+     * @param since seconds since he was struck
+     * @return degrees he leans on; below 0 back
+     */
+    static float shouldersGive(float since) {
+        if (!(since > 0.0F) || since >= SHOULDERS_GIVE) {
+            return 0.0F;
+        }
+        float left = 1.0F - since / SHOULDERS_GIVE;
+        return -SHOULDERS_GIVE_DEGREES * left * left * (float) Math.sin(3.0 * Math.PI * since / SHOULDERS_GIVE);
     }
 
     /** The special of a style that comes out of the crouch when the jump key is held ({@link CrouchJump}); the special key never gives it. */

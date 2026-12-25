@@ -831,17 +831,19 @@ public final class SpecialMoves {
     }
 
     /**
-     * Is he between the touch of the slide and its kick? A blow of somebody else hurts him then, but breaks nothing off: the
-     * two are one blow, and whoever was touched gets the kick (the author, Dec 25).
+     * Does a blow that reaches this one now only hurt him? He neither staggers nor flies, and what he does goes on: a clip with
+     * {@link SpecialAnimation#withHyperArmor hyper armor} until its blow has landed, and Todo when the blow he was braced for has come.
+     * Everything that stuns or pushes asks here ({@code combat/Stuns}, {@link #push}, Epic Fight's own events).
      */
-    private static boolean kicksRightAway(ServerPlayer player) {
+    public static boolean cannotBeBrokenOff(LivingEntity target) {
+        return target instanceof ServerPlayer player && player.isAlive() && (hasHyperArmor(player) || standsFirm(player));
+    }
+
+    private static boolean hasHyperArmor(ServerPlayer player) {
         SpecialCast cast = castOf(player);
-        // Not "touched": Epic Fight's list still holds whom the slide has touched until the kick's own strike begins.
-        boolean kicks = cast.part == SpecialCast.Part.KICK && cast.outcome() == BlowOutcome.MISSED;
-        ServerPlayerPatch patch = kicks ? EpicFightCapabilities.getServerPlayerPatch(player) : null;
-        SpecialAnimation kick = SorcerySpecials.SLIDE_KICK.get();
-        float time = patch == null ? -1.0F : timeIn(patch, SorcerySpecials.SLIDE_KICK);
-        return time >= 0.0F && time < kick.phases[0].contact;
+        ServerPlayerPatch patch = cast.part == SpecialCast.Part.OVER || cast.outcome() != BlowOutcome.MISSED ? null
+            : EpicFightCapabilities.getServerPlayerPatch(player);
+        return patch != null && clipOf(cast).get() instanceof SpecialAnimation clip && clip.hasHyperArmorAt(timeIn(patch, clipOf(cast)));
     }
 
     /** Has the blow he was braced for just come? It costs him its damage, but he neither staggers nor flies. */
@@ -851,13 +853,13 @@ public final class SpecialMoves {
     }
 
     private static void beforeHeIsStunned(StunnedEvent event) {
-        if (event.getEntityPatch().getOriginal() instanceof ServerPlayer player && (kicksRightAway(player) || standsFirm(player))) {
+        if (cannotBeBrokenOff(event.getEntityPatch().getOriginal())) {
             event.cancel();
         }
     }
 
     private static void beforeHeIsPushed(LivingKnockBackEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && (kicksRightAway(player) || standsFirm(player))) {
+        if (cannotBeBrokenOff(event.getEntity())) {
             event.setCanceled(true);
         }
     }
@@ -1034,7 +1036,7 @@ public final class SpecialMoves {
     /** Slides somebody away from a place, as many blocks as a target of a zombie's weight goes. */
     public static void push(LivingEntity target, float blocks, Vec3 from) {
         HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
-        if (patch == null) {
+        if (patch == null || cannotBeBrokenOff(target)) {
             return;
         }
         float strength = FightingStyleRules.pushStrength(blocks, patch.getWeight());

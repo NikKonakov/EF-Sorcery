@@ -432,6 +432,13 @@ public final class SpecialMoveGameTests {
         return event.isCanceled();
     }
 
+    /** Asks as Epic Fight does before every stun. */
+    static boolean stunsHim(ServerPlayerPatch patch) {
+        var event = new yesman.epicfight.api.event.types.entity.StunnedEvent(null, patch, yesman.epicfight.world.damagesource.StunType.SHORT);
+        yesman.epicfight.api.event.EpicFightEventHooks.Entity.ON_STUNNED.postWithListener(event, patch.getEventListener());
+        return !event.isCanceled();
+    }
+
     /** One collision; the enemy goes along on the forearms, then flies. With nobody there he stumbles. */
     @GameTest(template = "empty")
     public static void guardCrashCarriesAndThrowsOrStumbles(GameTestHelper helper) {
@@ -472,6 +479,63 @@ public final class SpecialMoveGameTests {
         zombie.discard();
         SorceryPlayers.get(player).reset();
         helper.assertTrue(losses.size() == 1 && losses.get(0) > 6.0F, "Final Blow took " + losses);
+        helper.succeed();
+    }
+
+    /**
+     * The author, Dec 25: while he charges he can be hurt, but the attack cannot be broken off. From the press until the blow has landed
+     * or gone past no blow stuns or pushes him, and each one costs him its damage. After that he can be stunned like anybody.
+     */
+    @GameTest(template = "empty")
+    public static void nothingBreaksFinalBlowOff(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (double away : new double[] {1.2, 6.0}) {
+            ServerPlayer player = sorcerer(helper, "sorcery_test_hyper_armor", FightingStyle.STEP_IN);
+            ServerPlayerPatch patch = patchOf(helper, player);
+            Mob zombie = put(helper, EntityType.ZOMBIE, away);
+            zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+            zombie.setHealth(200.0F);
+            List<Integer> firm = new ArrayList<>();
+            List<Integer> stands = new ArrayList<>();
+            int[] tick = {0};
+            int[] landed = {-1};
+            boolean[] stopped = {false, false, false};
+            play(patch, SpecialMove.FINAL_BLOW, time -> {
+                if (landed[0] < 0 && zombie.getHealth() < 200.0F) {
+                    landed[0] = tick[0];
+                }
+                if (!stunsHim(patch)) {
+                    firm.add(tick[0]);
+                }
+                Vec3 speed = player.getDeltaMovement();
+                player.knockback(1.0, 0.0, 1.0);
+                if (player.getDeltaMovement().equals(speed)) {
+                    stands.add(tick[0]);
+                }
+                player.setDeltaMovement(speed);
+                stopped[0] |= isStopped(patch, zombie);
+                if (tick[0] == 20) {
+                    // The way our own stuns go, for example those of another Sorcerer's special.
+                    stopped[1] = Stuns.apply(player, 0.5F);
+                    float health = player.getHealth();
+                    player.setHealth(0.0F);
+                    stopped[2] = !stunsHim(patch);
+                    player.setHealth(health);
+                }
+                tick[0]++;
+            });
+            float lost = 200.0F - zombie.getHealth();
+            zombie.discard();
+            SorceryPlayers.get(player).reset();
+            // The wind-up lasts two seconds, and the window of the blow is short.
+            boolean asLong = firm.size() >= 38 && firm.size() <= 48 && firm.getLast() == firm.size() - 1 && stands.equals(firm);
+            boolean lands = away > 2.0 ? landed[0] < 0 : landed[0] == firm.size() && lost > 6.0F;
+            if (!asLong || !lands || stopped[0] || stopped[1] || stopped[2]) {
+                wrong.add("a zombie " + away + " blocks away: no stun in the ticks " + firm + ", no push in " + stands + ", landed in " + landed[0] + " for " + lost
+                    + ", a blow at him was stopped " + stopped[0] + ", our own stun worked " + stopped[1] + ", he stood dead " + stopped[2]);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 

@@ -28,13 +28,10 @@ import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.TransformSheet;
-import yesman.epicfight.api.event.EpicFightEventHooks;
-import yesman.epicfight.api.event.types.entity.StunnedEvent;
 import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
-import yesman.epicfight.world.damagesource.StunType;
 
 /**
  * GameTests of Itadori's slide and its kick. The author, Dec 25: whoever was touched gets the kick, and only a block stops
@@ -251,7 +248,7 @@ public final class SlideGameTests {
         List<Integer> firm = new ArrayList<>();
         List<Integer> stands = new ArrayList<>();
         slide.play(tick -> {
-            if (!stunsHim(slide.patch)) {
+            if (!SpecialMoveGameTests.stunsHim(slide.patch)) {
                 firm.add(tick);
             }
             Vec3 speed = slide.player.getDeltaMovement();
@@ -270,13 +267,6 @@ public final class SlideGameTests {
         helper.succeed();
     }
 
-    /** Asks as Epic Fight does before every stun. */
-    private static boolean stunsHim(ServerPlayerPatch patch) {
-        StunnedEvent event = new StunnedEvent(null, patch, StunType.SHORT);
-        EpicFightEventHooks.Entity.ON_STUNNED.postWithListener(event, patch.getEventListener());
-        return !event.isCanceled();
-    }
-
     /** Nobody there: no kick, but a roll, and in it he can be hit and stunned like anybody. */
     @GameTest(template = "empty")
     public static void aSlideThatMeetsNobodyEndsInARollInWhichHeCanBeHit(GameTestHelper helper) {
@@ -289,7 +279,7 @@ public final class SlideGameTests {
             if (SpecialMoveGameTests.plays(slide.patch, SorcerySpecials.SLIDE_MISS)) {
                 rolls[0]++;
                 boolean hit = slide.patch.getEntityState().attackResult(slide.player.damageSources().generic()) == AttackResult.ResultType.SUCCESS;
-                safe[0] += hit && stunsHim(slide.patch) ? 0 : 1;
+                safe[0] += hit && SpecialMoveGameTests.stunsHim(slide.patch) ? 0 : 1;
             }
         });
         SpecialMoveGameTests.runway(helper, Blocks.AIR, 20, null);

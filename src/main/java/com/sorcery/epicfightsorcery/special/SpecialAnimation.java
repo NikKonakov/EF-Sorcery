@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.special;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fist.BodySettles;
 import com.sorcery.epicfightsorcery.fist.PhaseClock;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.fist.RunUp;
@@ -22,6 +23,8 @@ import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.PlaybackSpeedModifier;
+import yesman.epicfight.api.animation.property.AnimationProperty.PoseModifier;
+import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 import yesman.epicfight.api.animation.property.MoveCoordFunctions;
 import yesman.epicfight.api.animation.property.MoveCoordFunctions.MoveCoordGetter;
 import yesman.epicfight.api.animation.types.AttackAnimation;
@@ -75,6 +78,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     @Nullable
     private RunUp run;
     private boolean movedByCode;
+    private boolean hyperArmor;
 
     /**
      * @param timing where wind-up, attack and struck pose lie in the clip
@@ -182,6 +186,32 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         at.x = height.x;
         at.y = height.y;
         at.z = height.z;
+    }
+
+    /**
+     * Hyper armor, as in For Honor (the author, Dec 25): from the press until its last blow has landed or gone past, whoever strikes him
+     * hurts him and breaks nothing off. No stun, no push, only his shoulders give for a moment ({@link SpecialMoves#cannotBeBrokenOff}).
+     * What comes after the blow is his punishment, and there he can be stunned like anybody.
+     */
+    public SpecialAnimation withHyperArmor() {
+        this.hyperArmor = true;
+        PoseModifier drawn = getProperty(StaticAnimationProperty.POSE_MODIFIER).orElse(null);
+        addProperty(StaticAnimationProperty.POSE_MODIFIER, (playing, pose, patch, time, partialTicks) -> {
+            if (drawn != null) {
+                drawn.modify(playing, pose, patch, time, partialTicks);
+            }
+            int left = patch.getOriginal().hurtTime;
+            // Only the picture: the server asks the same pose where the fist is.
+            if (left > 0 && patch.isLogicalClient() && hasHyperArmorAt(playing.isLinkAnimation() ? 0.0F : time)) {
+                BodySettles.leanOn(pose, SpecialRules.shouldersGive((patch.getOriginal().hurtDuration - left + partialTicks) / 20.0F));
+            }
+        });
+        return this;
+    }
+
+    /** Is he past stopping at this moment of the clip, as long as the blow has not landed? */
+    boolean hasHyperArmorAt(float time) {
+        return hyperArmor && time >= 0.0F && time < phases[phases.length - 1].contact;
     }
 
     /** No ordinary hit before this moment of the clip, also when he is free for everything else. */

@@ -535,7 +535,7 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.stepsBackAndEndsInFront(timing.stands(), 1.20F))
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.stepsBackAndEndsInFront(timing.stands(), 1.20F))
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
-            return HitSplash.cracksTheFloor(blow, 2.100F, 0.45, () -> 1.0);
+            return HitSplash.cracksTheFloor(blow.withHyperArmor(), 2.100F, 0.45, () -> 1.0);
         });
         SLIDE = builder.nextAccessor("biped/skill/compact_b_slide_rush", clip -> slide(clip));
         // Back onto the shoulders, and out of them he jumps feet first into the enemy, flies on behind him and lands on his
@@ -543,8 +543,9 @@ public final class SorcerySpecials {
         SLIDE_KICK = builder.nextAccessor("biped/skill/compact_b_slide_kick_kip", clip -> {
             SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.SLIDE, 0.390F, 0.780F, 0.900F);
             MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.kicksWhomHeTouched(0.330F, 0.74F, 1.5F);
+            // The touch and the kick are one blow, so nothing gets in between (the author, Dec 25).
             return new SpecialAnimation(0.05F, clip, timing, List.of(SpecialHit.SLIDE_KICK), SpecialAims::strikeTouched,
-                strike(timing, 0.0F, 0.0F, 0.310F, foot(body().legR), foot(body().legL)))
+                strike(timing, 0.0F, 0.0F, 0.310F, foot(body().legR), foot(body().legL))).withHyperArmor()
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 3.2));

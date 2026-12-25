@@ -132,7 +132,7 @@ public final class BodySettles {
     }
 
     /** Leans the chest on, the way Epic Fight itself bends it when the player looks up or down, and on top of that. */
-    static void leanOn(Pose pose, float degrees) {
+    public static void leanOn(Pose pose, float degrees) {
         pose.orElseEmpty("Chest").frontResult(JointTransform.rotation(QuaternionUtils.XP.rotationDegrees(-degrees)),
             OpenMatrix4f::mulAsOriginInverse);
     }
