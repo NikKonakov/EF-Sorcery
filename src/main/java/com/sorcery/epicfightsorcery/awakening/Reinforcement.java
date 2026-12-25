@@ -25,8 +25,8 @@ import yesman.epicfight.api.utils.math.ValueModifier;
  * <p>
  * It belongs to the player's own blow and to nothing else, so it asks {@link MeleeHits} whose blow
  * it was. It used to hang on Epic Fight's base-damage hook, {@code MODIFY_ATTACK_DAMAGE}, which
- * runs for every damage a player causes and does not say which: thorns and a thrown trident got the
- * fist's bonus too.
+ * runs for every damage a player causes and does not say which: thorns, a thrown trident and lit
+ * TNT got the fist's bonus too.
  */
 public final class Reinforcement {
 

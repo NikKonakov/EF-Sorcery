@@ -114,7 +114,8 @@ public final class SorceryPlayers {
      * Sends the whole state to the player's own client and the shown part to every player who can
      * see them, whether or not anything changed. Normally the player tick sends changes by itself
      * ({@link #syncIfChanged}); call this only when the client entity was replaced, as after login,
-     * respawn or a portal, or when a value of the config or a debug switch changed the view.
+     * respawn or a portal, or when a debug switch changed the progress part. A goal of the style
+     * ladder that is changed in the config reaches the book with the next such update.
      */
     public static void syncToAll(ServerPlayer player) {
         SorceryView view = fullView(player);

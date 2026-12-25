@@ -20,8 +20,8 @@ import net.minecraft.resources.ResourceLocation;
  *   <li>{@link Progress}: also only the player's own client, and only when it changed, because
  *       it holds two lists. The book reads it.</li>
  * </ul>
- * Hidden values (Flow, Spark, combat time) are in none of them on purpose, so a modified client
- * cannot read them.
+ * Hidden values (Flow, Spark, the exact combat time) are in none of them on purpose, so a modified
+ * client cannot read them.
  * <p>
  * The server builds the view in {@code SorceryPlayers} and the player tick sends it whenever it
  * differs from the one sent last ({@link SyncPlan}). So a new value needs a place here, in the two

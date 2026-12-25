@@ -69,7 +69,8 @@ import yesman.epicfight.world.damagesource.EpicFightDamageSource;
  * the mod listens to the right event, or tells an arrow from a punch: two bugs of that kind
  * (an arrow gave cursed energy; thorns got the fist bonus) passed every one of them.
  * <p>
- * Here nothing of the mod is called to make a thing happen. A real survival player
+ * Here a hit, a kill, a respawn or a packet is a real one, and no listener of the mod is called by
+ * hand. Only what is there beforehand (a stance, a held key, a feat) is set up directly. A real survival player
  * ({@link TestPlayers}) punches, is bitten, logs in, respawns and "sends" packets, and the test
  * then looks at what the mod did about it. If a listener for punches, damage taken, the player tick,
  * respawn, coming into view or a kill were removed from the mod's set-up, or registered for the

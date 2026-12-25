@@ -25,7 +25,8 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * <p>
  * This class also handles the state packet, which carries what clients know about a player. State
  * that clients must know gets no packet of its own: it becomes a value of {@link SorceryView}. A
- * packet of its own is for a moment, such as a feat that was earned, or for a key of a client.
+ * packet of its own is for a moment, such as a feat that was earned, or for a key of a client. The
+ * one exception is {@code special/ChasePayload}, what the special key may follow right now.
  */
 public final class SorceryPayloads {
     private SorceryPayloads() {}
