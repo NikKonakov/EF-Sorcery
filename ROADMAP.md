@@ -60,7 +60,7 @@ If a step doesn't fit one session, split it before the agent starts. If an agent
 
 ## Milestones and AI skills
 
-**Nine milestones, about 43 sessions (estimate); each milestone practices one AI skill, so the learning comes with the work.**
+**Nine milestones, about 44 sessions (estimate); each milestone practices one AI skill, so the learning comes with the work.**
 
 | Milestone | Ships | AI skill practiced | Sessions |
 |---|---|---|---|
@@ -72,7 +72,7 @@ If a step doesn't fit one session, split it before the agent starts. If an agent
 | M5 World and awakening | Cursed mobs, relics, the awakening | **Run agents in parallel:** separate branches for mobs, loot and items, then choose the merge order | 6 |
 | M6 CE moves and ladder | CE Guard, CE Rush, Control, Mastery, Maximum | **Design with AI:** ask for 2 or 3 options, pick one, write the decision down | 5 |
 | M7 Book and path choice | The Sorcery book screen | **Iterate with screenshots:** show the agent what you see, change one thing at a time | 4 |
-| M8 Playtest and release | Balance, server checks, **v0.1** | **Automate the boring part:** changelog and release files from merged pull requests | 3 |
+| M8 Playtest and release | The rest of the interface's style, balance, server checks, **v0.1** | **Automate the boring part:** changelog and release files from merged pull requests | 4 |
 
 The milestone order and every step stay as in [docs/roadmap-v0.1.md](docs/roadmap-v0.1.md). Black Flash comes early (M4), right after Divergent Fist, because the debug command lets you play as a Sorcerer before the awakening exists.
 
