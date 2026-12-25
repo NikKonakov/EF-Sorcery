@@ -557,7 +557,7 @@ public final class SorcerySpecials {
         DROPKICK_CHASE = builder.nextAccessor("biped/skill/planted_b_dropkick_chase", SorcerySpecials::runsAfter);
         DROPKICK_CHASE_MISS = builder.nextAccessor(DROPKICK_CHASE_MISS_ID, clip ->
             hammerMissed(clip, SpecialPhases.DROPKICK_CHASE).setResourceLocation(EpicFightSorcery.MOD_ID, HAMMER_MISS_FILE));
-        // Out of the pose of the last hit. That hit has thrown the enemy back, and the one long step takes Todo after him.
+        // Out of the pose of the last hit. That hit has thrown the enemy back, and a short heavy leap takes Todo after him.
         HAMMER = builder.nextAccessor("biped/skill/planted_b_sledge", clip -> {
             float topOfTheSwing = 0.455F;
             return hammer(clip, BLEND, SpecialPhases.HAMMER, SpecialHit.HAMMER, topOfTheSwing, topOfTheSwing, 0.0F,
