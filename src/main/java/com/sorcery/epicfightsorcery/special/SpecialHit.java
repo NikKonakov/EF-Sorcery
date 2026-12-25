@@ -6,51 +6,54 @@ package com.sorcery.epicfightsorcery.special;
  * numbers below are their defaults, all of them calculated first guesses.
  * <p>
  * Damage is a multiplier of the player's plain punch, so Reinforcement, the fighting style and
- * strength effects count in a special too. The defaults keep one rule: against one
- * enemy a special is no way to deal much more damage than punching for the same time (less in the
- * plain style and in Step-in, up to 1.6 times as much in slow Braced; a high fall adds to the
- * elbow drop). What it gives is reach, a push, a knockdown or a block.
+ * strength effects count in a special too. The defaults keep one rule (Dec 25, 2026): a special that
+ * lands is worth as much as the punches its style lands in the same time, from the press until he is free again,
+ * and at most a third more. Nobody loses by using one, and a miss still costs its endlag. A high fall adds to
+ * the elbow drop, and a splash or the sweep hurts more than one enemy.
+ * {@code SpecialRulesTest} checks the rule: whoever changes a phase or a pace changes the damage with it.
  * <p>
  * Plain Java without a Minecraft import.
  */
 public enum SpecialHit {
     /** Return Blow, right out of the block. The two jabs push nobody, or the hook would come too short. */
-    RETURN_RIGHT_JAB("returnRightJab", 0.6, 0.0, 0.5F),
-    RETURN_LEFT_JAB("returnLeftJab", 0.6, 0.0, 0.5F),
+    RETURN_RIGHT_JAB("returnRightJab", 1.2, 0.0, 0.5F),
+    RETURN_LEFT_JAB("returnLeftJab", 1.2, 0.0, 0.5F),
     /** Ends the series: the target flies to the player's left ({@link #throwsToTheLeft}). */
-    RETURN_HOOK("returnHook", 1.3, 3.0, 0.8F, 1.5),
+    RETURN_HOOK("returnHook", 2.4, 3.0, 0.8F, 1.5),
     /**
      * Guard Crash, the crossed forearms: one collision. The target is carried in front of them for a
      * few steps; the push is how far he then flies ({@link Ramming}).
      */
-    CRASH_RAM("crashRam", 2.0, 3.5, 1.2F, 1.5),
-    FINAL_BLOW("finalBlow", 3.0, 3.0, 1.0F, SpecialHit.BREAKS),
+    CRASH_RAM("crashRam", 4.5, 3.5, 1.2F, 1.5),
+    FINAL_BLOW("finalBlow", 5.5, 3.0, 1.0F, SpecialHit.BREAKS),
     /** The slide's sole at the shin: hardly any damage, the target bends forward over the feet. */
-    SLIDE_TOUCH("slideTouch", 0.4, 0.4, 0.8F),
-    SLIDE_KICK("slideKick", 1.8, 4.5, SpecialHit.KNOCKDOWN),
+    SLIDE_TOUCH("slideTouch", 0.5, 0.4, 0.8F),
+    SLIDE_KICK("slideKick", 5.1, 4.5, SpecialHit.KNOCKDOWN),
     /** Todo's joined fists on the floor: whoever stands right there. */
     GROUND_BLOW("groundBlow", 3.0, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Its splash, all around. */
     GROUND_SPLASH("groundSplash", 1.0, 1.5, 0.5F, 2.0),
-    DROPKICK("dropkick", 2.0, 6.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
+    DROPKICK("dropkick", 3.2, 6.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Grows with the fall, see {@link SpecialRules#elbowDamage}. */
     ELBOW_DROP("elbowDrop", 2.0, 0.0, SpecialHit.KNOCKDOWN, 2.0),
     ELBOW_SPLASH("elbowSplash", 0.75, 1.5, 0.5F),
     /**
-     * The three kicks of Mahito's chase. Each one is weak: three of them do about as much as one slam
-     * and take a little longer. The enemy stumbles but keeps his feet, so that the next one can
+     * The three kicks of Mahito's chase. Each one is weak; three of them do about as much as one big blow
+     * of another style. The enemy stumbles but keeps his feet, so that the next one can
      * land; only the last of a chase lays him down ({@link ChaseRules#laysDown}).
      */
-    CHASE_FORWARD("chaseForward", 1.0, 2.0, SpecialHit.STAGGER_SECONDS),
-    CHASE_UP("chaseUp", 1.0, 0.3, SpecialHit.STAGGER_SECONDS),
-    CHASE_DOWN("chaseDown", 1.0, 0.3, SpecialHit.STAGGER_SECONDS),
+    CHASE_FORWARD("chaseForward", 1.6, 2.0, SpecialHit.STAGGER_SECONDS),
+    CHASE_UP("chaseUp", 1.6, 0.3, SpecialHit.STAGGER_SECONDS),
+    CHASE_DOWN("chaseDown", 1.6, 0.3, SpecialHit.STAGGER_SECONDS),
     /**
      * The three a movement key chooses. The heel in the back pushes the enemy to where Mahito came from;
-     * the push-off hurts least and parts the two; the sweep hits everybody round him, each of them once.
+     * the push-off parts the two; the sweep hits everybody round him, each of them once.
      */
-    CHASE_ROUND("chaseRound", 1.0, 2.0, SpecialHit.STAGGER_SECONDS),
-    CHASE_OFF("chaseOff", 0.5, 1.6, SpecialHit.STAGGER_SECONDS),
-    CHASE_LOW("chaseLow", 0.6, 0.4, SpecialHit.STAGGER_SECONDS);
+    CHASE_ROUND("chaseRound", 2.1, 2.0, SpecialHit.STAGGER_SECONDS),
+    CHASE_OFF("chaseOff", 1.9, 1.6, SpecialHit.STAGGER_SECONDS),
+    CHASE_LOW("chaseLow", 1.8, 0.4, SpecialHit.STAGGER_SECONDS),
+    /** The first leap of a chase no hit has opened: the kick of {@link #CHASE_FORWARD} after a wind-up one can see. */
+    CHASE_START("chaseStart", 3.0, 2.0, SpecialHit.STAGGER_SECONDS);
 
     /** In place of a stun time: the target is thrown on its back and gets up again. */
     private static final float KNOCKDOWN = -1.0F;
@@ -78,7 +81,7 @@ public enum SpecialHit {
         this.blockDamage = blockDamage;
     }
 
-    /** The name of its part of the config: {@code special.<key>.damage} and {@code special.<key>.pushBlocks}. */
+    /** The name of its part of the config: {@code special.<key>.damageInPunches} and {@code special.<key>.pushBlocks}. */
     public String key() {
         return key;
     }

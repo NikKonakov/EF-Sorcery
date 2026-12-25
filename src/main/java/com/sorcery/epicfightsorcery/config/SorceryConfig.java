@@ -699,13 +699,13 @@ public final class SorceryConfig {
         builder.pop();
 
         builder.comment("The special moves of the bare-hand fighting styles, one part for each blow.",
-            "damage: multiplier of the player's plain punch (3.75 with the default Reinforcement); the style's fistDamage",
-            "is applied on top. pushBlocks: how far a zombie-weight target slides over flat ground.",
+            "damageInPunches: how many of the player's plain punches it is worth (one is 3.75 with the default Reinforcement);",
+            "the style's fistDamage is applied on top. pushBlocks: how far a zombie-weight target slides over flat ground.",
             "All of these are calculated first guesses; nobody has measured them in game.").push("special");
         for (SpecialHit hit : SpecialHit.values()) {
             builder.push(hit.key());
-            SPECIAL_DAMAGE.put(hit, track(builder.comment("Damage of this blow, as a multiplier of a plain punch.")
-                .defineInRange("damage", hit.defaultDamage(), 0.0, 100.0)));
+            SPECIAL_DAMAGE.put(hit, track(builder.comment("Damage of this blow, in plain punches.")
+                .defineInRange("damageInPunches", hit.defaultDamage(), 0.0, 100.0)));
             SPECIAL_PUSH.put(hit, track(builder.comment("Blocks this blow pushes its target. 0 = no push.")
                 .defineInRange("pushBlocks", hit.defaultPush(), 0.0, 20.0)));
             SPECIAL_BLOCK_DAMAGE.put(hit, track(builder.comment("What a block of this blow costs the blocker, as a multiplier. 1.0 = like a punch.")
@@ -748,7 +748,7 @@ public final class SorceryConfig {
             .comment("Blocks from the middle of Todo's blows on the floor (standing, and the elbow drop) within which their splash reaches enemies.")
             .defineInRange("waveRadius", 3.0, 0.0, 16.0));
         SPECIAL_ELBOW_PER_BLOCK = track(builder
-            .comment("What each block of fall adds to elbowDrop.damage.")
+            .comment("What each block of fall adds to elbowDrop.damageInPunches.")
             .defineInRange("elbowDamagePerBlock", 0.25, 0.0, 100.0));
         SPECIAL_ELBOW_MOST = track(builder
             .comment("The damage of the elbow drop never grows above this, however far the fall was.")

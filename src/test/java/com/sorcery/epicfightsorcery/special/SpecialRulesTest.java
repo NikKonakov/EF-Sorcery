@@ -203,31 +203,30 @@ class SpecialRulesTest {
     }
 
     /**
-     * Damage per second against one enemy, from the key press to the next punch, compared with the
-     * ground combo of the same style: four hits in the time their "next" moments add up to
-     * ({@code registry/SorceryStyleHits}) at the style's attack speed.
+     * What a special that lands is worth against one enemy: at least the ordinary hits of its style in the same time
+     * (the author's builds until Dec 25 had half of that and less), and no more than a third above them.
+     * The seconds are what one ground hit of each style takes, on average ({@code docs/animations.md}, "Pace").
      */
     @Test
-    void aSpecialIsNotAWayToDealMuchMoreDamageThanPunching() {
-        double plain = 4.0 / (0.260 + 0.255 + 0.240 + 0.383);
-        assertAtMost(plain, secondsOfAHit(SpecialPhases.RETURN_BLOW), SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_HOOK);
-        assertAtMost(plain, secondsOfAHit(SpecialPhases.GUARD_CRASH), SpecialHit.CRASH_RAM);
-        double stepIn = 4.0 / (0.230 + 0.203 + 0.223 + 0.350) * 1.15;
-        assertAtMost(stepIn, secondsOfAHit(SpecialPhases.FINAL_BLOW), SpecialHit.FINAL_BLOW);
-        // The slide touches as soon as its window opens; the kick needs 0.49 seconds.
+    void aSpecialThatLandsIsWorthThePunchesOfTheSameTime() {
+        double plain = 1.0 / 0.39;
+        assertWorth(plain, secondsOfAHit(SpecialPhases.RETURN_BLOW), SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_HOOK);
+        assertWorth(plain, secondsOfAHit(SpecialPhases.GUARD_CRASH), SpecialHit.CRASH_RAM);
+        double stepIn = 1.0 / 0.31;
+        assertWorth(stepIn, secondsOfAHit(SpecialPhases.FINAL_BLOW), SpecialHit.FINAL_BLOW);
+        // The slide touches as soon as its window opens, 0.16 seconds after the drop; the kick needs 0.49 more.
         SpecialPhases slide = SpecialPhases.SLIDE;
-        assertAtMost(stepIn, slide.defaults().windUp() + 0.49 + slide.defaults().endlagHit(), SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
-        // Todo punches slowly, and his specials take the longest: up to 1.6 times his punching.
-        double braced = 4.0 / (0.440 + 0.357 + 0.400 + 0.750) * 0.85 * 1.6;
-        assertAtMost(braced, secondsOfAHit(SpecialPhases.GROUND_BLOW), SpecialHit.GROUND_BLOW);
-        assertAtMost(braced, secondsOfAHit(SpecialPhases.DROPKICK), SpecialHit.DROPKICK);
-        assertAtMost(braced, secondsOfAHit(SpecialPhases.ELBOW_DROP), SpecialHit.ELBOW_DROP);
-        // Mahito: from the press out of a combo hit to the moment the next leap may follow, all three.
-        double folding = 4.0 / (0.250 + 0.367 + 0.260 + 0.583);
-        assertAtMost(folding, 3 * secondsOfAHit(SpecialPhases.CHASE_LEAP), SpecialHit.CHASE_FORWARD, SpecialHit.CHASE_UP, SpecialHit.CHASE_DOWN);
-        assertAtMost(folding, secondsOfAHit(SpecialPhases.CHASE_ROUND), SpecialHit.CHASE_ROUND);
-        assertAtMost(folding, secondsOfAHit(SpecialPhases.CHASE_OFF), SpecialHit.CHASE_OFF);
-        assertAtMost(folding, secondsOfAHit(SpecialPhases.CHASE_LOW), SpecialHit.CHASE_LOW);
+        assertWorth(stepIn, slide.defaults().windUp() + 0.16 + 0.49 + slide.defaults().endlagHit(), SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
+        double braced = 1.0 / 0.70;
+        assertWorth(braced, secondsOfAHit(SpecialPhases.GROUND_BLOW), SpecialHit.GROUND_BLOW);
+        assertWorth(braced, secondsOfAHit(SpecialPhases.DROPKICK), SpecialHit.DROPKICK);
+        assertWorth(braced, secondsOfAHit(SpecialPhases.ELBOW_DROP), SpecialHit.ELBOW_DROP);
+        double folding = 1.0 / 0.46;
+        assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_START), SpecialHit.CHASE_START);
+        assertWorth(folding, 3 * secondsOfAHit(SpecialPhases.CHASE_LEAP), SpecialHit.CHASE_FORWARD, SpecialHit.CHASE_UP, SpecialHit.CHASE_DOWN);
+        assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_ROUND), SpecialHit.CHASE_ROUND);
+        assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_OFF), SpecialHit.CHASE_OFF);
+        assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_LOW), SpecialHit.CHASE_LOW);
     }
 
     /** From the press to the moment he is free after a hit, with the config's defaults. */
@@ -235,12 +234,13 @@ class SpecialRulesTest {
         return phases.defaults().windUp() + phases.defaults().attack() + phases.defaults().endlagHit();
     }
 
-    private static void assertAtMost(double punchesPerSecond, double seconds, SpecialHit... hits) {
+    private static void assertWorth(double punchesPerSecond, double seconds, SpecialHit... hits) {
         double damage = 0.0;
         for (SpecialHit hit : hits) {
             damage += hit.defaultDamage();
         }
-        assertTrue(damage / seconds <= punchesPerSecond, hits[0] + ": " + damage / seconds + " against " + punchesPerSecond);
+double share = damage / (punchesPerSecond * seconds);
+        assertTrue(share >= 1.0 && share <= 4.0 / 3.0, hits[0] + " is worth " + share + " of the punches in the same time");
     }
 
     @Test
