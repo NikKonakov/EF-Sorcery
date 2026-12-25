@@ -4,7 +4,7 @@ import java.util.Random;
 
 /**
  * The Style page: a slow galaxy that turns around the first step of the diagram. Its arms wind the
- * same way as the diagram.
+ * same way as the diagram. Its {@link StarTrail} says in which colours it shines.
  */
 public final class StyleBackdrop extends Backdrop {
 
@@ -12,17 +12,21 @@ public final class StyleBackdrop extends Backdrop {
     public static final int CENTER_X = WIDTH / 2;
     public static final int CENTER_Y = 98;
 
+    /** The one the book draws, on the Style page and in the window where a style is chosen. */
+    public static final StyleBackdrop GALAXY = new StyleBackdrop();
+
     /** Half the height of the light in the middle. */
     private static final int CORE = 48;
     private static final int DUST = 620;
     private static final int ARMS = 2;
     private static final int TURN_MILLIS = 90_000;
-    private static final int[] COLORS = {0x9A5CFF, 0x6D3BE0, 0x4A56D8, 0x3A7AD0};
 
     private final double[] distance = new double[DUST];
     private final double[] angle = new double[DUST];
     private final double[] strength = new double[DUST];
     private final int[] size = new int[DUST];
+    /** The colours of the frame being drawn. */
+    private StarTrail trail = StarTrail.VIOLET;
 
     public StyleBackdrop() {
         super(0xFF04040B, new StarField(37L, 110, 0xC08CFF));
@@ -37,6 +41,13 @@ public final class StyleBackdrop extends Backdrop {
         }
     }
 
+    /** Paints the frame for this moment in these colours. */
+    public void draw(Canvas target, long millis, StarTrail colours) {
+        this.trail = colours;
+        this.draw(target, millis);
+        this.trail = StarTrail.VIOLET;
+    }
+
     @Override
     protected void drawEnergy(long millis) {
         double pulse = breathe(millis, 5200, 0.0);
@@ -47,7 +58,7 @@ public final class StyleBackdrop extends Backdrop {
                 double part = (row + 1) / high;
                 if (Math.abs(part) < 1.0) {
                     int half = (int) Math.round(Math.sqrt(1.0 - part * part) * high * 1.9);
-                    this.glow(CENTER_X - half, CENTER_Y + row, 2 * half, 2, 0x4B22A8, 0.06 + 0.035 * pulse);
+                    this.glow(CENTER_X - half, CENTER_Y + row, 2 * half, 2, this.trail.core(), 0.06 + 0.035 * pulse);
                 }
             }
         }
@@ -59,8 +70,7 @@ public final class StyleBackdrop extends Backdrop {
             int y = CENTER_Y + (int) Math.round(Math.sin(at) * out * 92.0);
             // A wave of light runs outwards along the arms.
             double wave = breathe(millis, 4600, -out * 1.5);
-            int rgb = COLORS[Math.min(COLORS.length - 1, (int) (out * COLORS.length))];
-            this.glow(x, y, this.size[i], this.size[i], rgb, this.strength[i] * (0.65 + 0.95 * wave));
+            this.glow(x, y, this.size[i], this.size[i], this.trail.at(out), this.trail.strength() * this.strength[i] * (0.65 + 0.95 * wave));
         }
     }
 }

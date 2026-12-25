@@ -23,14 +23,16 @@ final class BookTabButton extends AbstractButton {
     private static final int SPRITE_SIZE = 16;
 
     private final BookTab tab;
-    /** The open tab: it says in which colour all the tabs' frames are. */
     private final BookTab open;
+    /** The open page: all the tabs' frames are in its colour. */
+    private final PageLook page;
     private final Runnable action;
 
-    BookTabButton(int x, int y, BookTab tab, BookTab open, Runnable action) {
+    BookTabButton(int x, int y, BookTab tab, BookTab open, PageLook page, Runnable action) {
         super(x, y, WIDTH, HEIGHT, Component.translatable(tab.titleKey()));
         this.tab = tab;
         this.open = open;
+        this.page = page;
         this.action = action;
         // The tooltip: the tab's name, and under it one grey line that says what the tab is for.
         this.setTooltip(Tooltip.create(Component.empty()
@@ -60,7 +62,7 @@ final class BookTabButton extends AbstractButton {
         int y = this.getY();
         BookPictures.Tab look = this.tab == this.open ? BookPictures.Tab.OPEN
                 : this.isHoveredOrFocused() ? BookPictures.Tab.HOVERED : BookPictures.Tab.CLOSED;
-        BookPictures.tab(graphics, x, y, this.open, look);
+        BookPictures.tab(graphics, x, y, this.page, look);
         graphics.blitSprite(this.tab.sprite(),
                 x + (WIDTH - SPRITE_SIZE) / 2, y + (HEIGHT - SPRITE_SIZE) / 2, SPRITE_SIZE, SPRITE_SIZE);
     }

@@ -1,0 +1,92 @@
+package com.sorcery.epicfightsorcery.book;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.sorcery.epicfightsorcery.book.BookMove.Group;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.ToDoubleFunction;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+
+/** The bars of the window where a style is chosen say what the numbers of the code say, and not what a style should be. */
+class StyleStrengthsTest {
+
+    private static final List<ToDoubleFunction<StyleStrengths>> NUMBERS =
+            List.of(StyleStrengths::damage, StyleStrengths::reach, StyleStrengths::enemies);
+
+    /** The rule of {@code SpecialHit}: a special is worth the punches of the same time, at most a third more. Wrong seconds or hits break it. */
+    @Test
+    void everySpecialIsCountedWithItsOwnHitsAndSeconds() {
+        for (FightingStyle style : FightingStyle.values()) {
+            for (BookMove move : StyleStrengths.movesOf(style)) {
+                if (move.group() == Group.SPECIALS) {
+                    double share = StyleStrengths.punchesPerSecond(style, move) * StyleStrengths.secondsPerHit(style);
+                    assertTrue(share >= 1.0 && share <= 4.0 / 3.0, move.id() + " " + move.when() + " is worth " + share + " of the punches");
+                }
+            }
+        }
+    }
+
+    /** Whoever gives a move a second blow finds it here. Not counted are the splashes, the rush, which costs Focus, what follows a broken block, and Todo's jump onto an enemy before his elbow. */
+    @Test
+    void everyBlowBelongsToAMove() {
+        Set<SpecialHit> left = EnumSet.of(SpecialHit.CHASE_RUSH, SpecialHit.DROPKICK_CHASE, SpecialHit.ELBOW_STOMP);
+        List<SpecialHit> counted = Arrays.stream(SpecialMove.values()).flatMap(move -> StyleStrengths.hitsOf(move).stream()).toList();
+        for (SpecialHit hit : SpecialHit.values()) {
+            assertEquals(!hit.isSplash() && !left.contains(hit), counted.contains(hit), hit.name());
+        }
+        for (FightingStyle style : FightingStyle.values()) {
+            Stream<SpecialHit> hits = Arrays.stream(SpecialMove.values()).filter(move -> StyleStrengths.movesOf(style).stream()
+                    .anyMatch(listed -> listed.id().equals(move.id()))).flatMap(move -> StyleStrengths.hitsOf(move).stream());
+            assertTrue(hits.allMatch(hit -> hit.style() == style), style.name());
+        }
+    }
+
+    @Test
+    void theBlocksAndTheImpactAreThoseOfTheConfig() {
+        assertEquals(startValue("hitStop.heavySeconds"), StyleStrengths.HEAVY_SECONDS);
+        assertEquals(startValue("special.chase.catchUpBlocks"), StyleStrengths.CATCHES_UP);
+        assertEquals(startValue("special.hammerCatchUpBlocks"), StyleStrengths.HAMMER_CATCHES_UP);
+        assertEquals(startValue("special.followUpCatchUpBlocks"), StyleStrengths.FOLLOWS_UP);
+        assertEquals(startValue("special.sweepReachBlocks"), StyleStrengths.SWEEP_REACH);
+        assertEquals(startValue("special.topRadius"), StyleStrengths.TOP_RADIUS);
+        assertEquals(startValue("special.cartwheelReach"), StyleStrengths.CARTWHEEL_REACH);
+        assertEquals(startValue("special.crowdShare"), StyleStrengths.CROWD_SHARE);
+    }
+
+    private static double startValue(String path) {
+        return SorceryConfig.all().stream().filter(value -> String.join(".", value.getPath()).equals(path))
+                .mapToDouble(value -> ((Number) value.getDefault()).doubleValue()).findFirst().orElseThrow();
+    }
+
+    @Test
+    void theWeakestHasTwoPartsAndTheStrongestFour() {
+        List<StyleStrengths> bars = Arrays.stream(FightingStyle.values()).map(style -> StyleStrengths.of(style).inParts()).toList();
+        for (ToDoubleFunction<StyleStrengths> number : NUMBERS) {
+            assertEquals(2.0, bars.stream().mapToDouble(number).min().orElseThrow());
+            assertEquals(4.0, bars.stream().mapToDouble(number).max().orElseThrow());
+        }
+    }
+
+    /** The author, Dec 25: every value of the Base is exactly in the middle of the other three. A tenth of a part cannot be seen. */
+    @Disabled("Only the damage is there today. Take this line away when the new specials of the Base bring its reach and its enemies there")
+    @Test
+    void theBaseIsInTheMiddle() {
+        for (ToDoubleFunction<StyleStrengths> number : NUMBERS) {
+            List<Double> others = Stream.of(FightingStyle.STEP_IN, FightingStyle.BRACED, FightingStyle.FOLDING)
+                    .map(style -> number.applyAsDouble(StyleStrengths.of(style))).sorted().toList();
+            double middle = (others.getFirst() + others.getLast()) / 2.0;
+            double part = (others.getLast() - others.getFirst()) / (StyleStrengths.MOST - StyleStrengths.FEWEST);
+            assertEquals(middle, number.applyAsDouble(StyleStrengths.of(FightingStyle.DIVERGENT)), 0.1 * part);
+        }
+    }
+}

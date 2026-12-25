@@ -22,17 +22,23 @@ final class StyleSign {
     /** The plate on the Style page that names the player's style. */
     static final int PLATE_WIDTH = 66;
     static final int PLATE_HEIGHT = 54;
+    private static final int SOLID = 0xFF000000;
 
     static void drawIcon(GuiGraphics graphics, FightingStyle style, int x, int y) {
         graphics.blit(SpecialIcons.of(moveOf(style)), x, y, 0.0F, 0.0F, SIZE, SIZE, SIZE, SIZE);
     }
 
     /** The plate with the icon and the name under it. */
-    static void drawPlate(GuiGraphics graphics, Font font, FightingStyle style, int x, int y, UiAccent accent) {
+    static void drawPlate(GuiGraphics graphics, Font font, FightingStyle style, int x, int y) {
+        UiAccent accent = StyleLook.of(style).accent();
         UiTheme.hint(graphics, x, y, PLATE_WIDTH, PLATE_HEIGHT, accent);
         drawIcon(graphics, style, x + (PLATE_WIDTH - SIZE) / 2, y + 4);
-        Component name = Component.translatable(BookText.nameKey(style));
-        graphics.drawString(font, name, x + (PLATE_WIDTH - font.width(name) + 1) / 2, y + PLATE_HEIGHT - 12, colorOf(style), false);
+        Component name = nameOf(style);
+        graphics.drawString(font, name, x + (PLATE_WIDTH - font.width(name) + 1) / 2, y + PLATE_HEIGHT - 12, SOLID | accent.light(), false);
+    }
+
+    static Component nameOf(FightingStyle style) {
+        return Component.translatable(BookText.nameKey(style));
     }
 
     private static SpecialMove moveOf(FightingStyle style) {
@@ -41,15 +47,6 @@ final class StyleSign {
             case STEP_IN -> SpecialMove.FINAL_BLOW;
             case BRACED -> SpecialMove.GROUND_BLOW;
             case FOLDING -> SpecialMove.CHASE_FORWARD;
-        };
-    }
-
-    private static int colorOf(FightingStyle style) {
-        return switch (style) {
-            case DIVERGENT -> 0xFF7CBCFF;
-            case STEP_IN -> 0xFFFF7A78;
-            case BRACED -> 0xFFFFC850;
-            case FOLDING -> 0xFF78F2D2;
         };
     }
 

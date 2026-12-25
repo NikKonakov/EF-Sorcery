@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.book.StyleStrengths;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -20,6 +21,7 @@ import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -46,6 +48,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
+import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.ComboAttackAnimation;
 import yesman.epicfight.api.animation.types.DashAttackAnimation;
@@ -173,6 +176,33 @@ public final class StyleHitGameTests {
             helper.assertTrue(!SorceryStyleHits.isGroundHit(SorceryStyleHits.of(style).sprint()), "the sprint attack counts as a ground hit");
         }
         SorceryPlayers.get(player).reset();
+        helper.succeed();
+    }
+
+    /**
+     * The bars of the window where a style is chosen hold two things by hand that the clips decide: how long a hit of the
+     * series takes, and how many enemies it meets. A blend, the time until the next hit may start, and the wait for the next tick.
+     */
+    @GameTest(template = "empty")
+    public static void theBarsOfTheStylesFollowTheClips(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            float speed = SorceryConfig.styleModifiers(style).attackSpeed();
+            double seconds = 0.0;
+            Iterator<Integer> enemies = StyleStrengths.enemiesOfTheSeries(style).iterator();
+            for (AnimationAccessor<ComboAttackAnimation> hit : SorceryStyleHits.of(style).combo()) {
+                ComboAttackAnimation clip = hit.get();
+                seconds += Math.ceil((clip.getTransitionTime() + clip.phases[0].recovery) / speed / TICK - 0.001) * TICK / FightingStyleRules.GROUND_COMBO_HITS;
+                boolean meetsMore = clip.phases[0].getProperty(AttackPhaseProperty.MAX_STRIKES_MODIFIER).isPresent();
+                if (meetsMore != enemies.next() > 1) {
+                    wrong.add(hit.registryName().getPath() + " meets more than one enemy: " + meetsMore);
+                }
+            }
+            if (Math.abs(seconds - StyleStrengths.secondsPerHit(style)) > 0.03) {
+                wrong.add("a hit of " + style.id() + " takes " + seconds + " s, the bars count with " + StyleStrengths.secondsPerHit(style));
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 

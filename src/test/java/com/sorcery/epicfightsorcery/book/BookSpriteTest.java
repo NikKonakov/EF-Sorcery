@@ -31,16 +31,17 @@ class BookSpriteTest {
     /** The window's pictures and sheets, with the sizes that client/book/BookWindow and BookPictures cut them by. */
     @Test
     void theWindowsPicturesHaveTheSizesTheCodeCutsThemBy() throws IOException {
-        for (String page : List.of("path", "ce", "style", "feats")) {
+        for (String page : List.of("path", "ce", "style", "feats", "style_base", "style_powerhouse", "style_trickster")) {
             assertSize("window_" + page, WindowArea.WIDTH, WindowArea.HEIGHT);
             assertSize("window_" + page + "_light", WindowArea.WIDTH, WindowArea.HEIGHT);
         }
-        assertSize("window_parts", 68, 56);
-        assertSize("tabs", 3 * 36, 4 * 34);
+        // A row for each colour of a page (client/book/PageLook): seven eyes and two streamers, seven rows of tabs.
+        assertSize("window_parts", 68, 7 * 9 + 2 * 10);
+        assertSize("tabs", 3 * 36, 7 * 34);
         assertSize("path_cards", 6 * 97, 3 * 122);
         assertSize("nodes", 128, 58);
-        // Four looks side by side, a row for each fighting style.
-        assertSize("style_cards", 4 * 76, 4 * 146);
+        // Three arrows, and under them four rows of medals beside the signs.
+        assertSize("style_triangle", 224, 3 * 56 + 4 * 48);
     }
 
     private static void assertSize(String name, int width, int height) throws IOException {

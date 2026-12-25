@@ -1,12 +1,15 @@
 package com.sorcery.epicfightsorcery.client.book.backdrop;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -24,12 +27,29 @@ class BackdropTest {
         return List.of(new PathBackdrop(), new EnergyBackdrop(), new StyleBackdrop(), new FeatsBackdrop());
     }
 
+    /** The galaxy in the colours of each fighting style, and halfway between two of them. */
+    private static final List<StarTrail> TRAILS = List.of(StarTrail.VIOLET, StarTrail.BLUE, StarTrail.RED, StarTrail.AMBER, StarTrail.MINT,
+            StarTrail.RED.towards(StarTrail.MINT, 0.5));
+
+    /** A backdrop, and in the galaxy's case its colours. */
+    private record Painting(String name, BiConsumer<Canvas, Long> draw) {
+        static Painting of(Backdrop page) {
+            return new Painting(page.getClass().getSimpleName(), page::draw);
+        }
+    }
+
+    private static List<Painting> paintings() {
+        StyleBackdrop galaxy = new StyleBackdrop();
+        return Stream.concat(pages().stream().filter(page -> !(page instanceof StyleBackdrop)).map(Painting::of),
+                TRAILS.stream().map(trail -> new Painting("the galaxy in " + trail, (canvas, millis) -> galaxy.draw(canvas, millis, trail)))).toList();
+    }
+
     /** One frame as 0xRRGGBB. Fails when anything is painted outside the page. */
-    private static int[] paint(Backdrop page, long millis) {
+    private static int[] paint(Painting page, long millis) {
         int[] pixels = new int[SIZE];
-        page.draw((x0, y0, x1, y1, color) -> {
+        page.draw().accept((x0, y0, x1, y1, color) -> {
             if (x0 < 0 || y0 < 0 || x1 > Backdrop.WIDTH || y1 > Backdrop.HEIGHT || x0 >= x1 || y0 >= y1) {
-                fail(page.getClass().getSimpleName() + " paints outside the page");
+                fail(page.name() + " paints outside the page");
             }
             for (int y = y0; y < y1; y++) {
                 for (int x = x0; x < x1; x++) {
@@ -67,19 +87,19 @@ class BackdropTest {
 
     @Test
     void everyPageIsNearlyBlackAndHasStarsThatShine() {
-        for (Backdrop page : pages()) {
+        for (Painting page : paintings()) {
             for (long time = 0; time < 30_000; time += 3000) {
                 int[] pixels = paint(page, time);
-                assertTrue(average(pixels) < 0.02, page.getClass().getSimpleName() + " is too light: " + average(pixels));
+                assertTrue(average(pixels) < 0.02, page.name() + " is too light: " + average(pixels));
                 long bright = Arrays.stream(pixels).filter(rgb -> light(rgb) > 0.25).count();
-                assertTrue(bright >= 5, page.getClass().getSimpleName() + " has only " + bright + " bright pixels");
+                assertTrue(bright >= 5, page.name() + " has only " + bright + " bright pixels");
             }
         }
     }
 
     @Test
     void everyPageMovesAndTheSameMomentLooksTheSame() {
-        for (Backdrop page : pages()) {
+        for (Painting page : paintings()) {
             int[] now = paint(page, 5000);
             assertArrayEquals(now, paint(page, 5000));
             int changed = 0;
@@ -87,7 +107,7 @@ class BackdropTest {
             for (int i = 0; i < SIZE; i++) {
                 changed += now[i] != later[i] ? 1 : 0;
             }
-            assertTrue(changed > 200, page.getClass().getSimpleName() + " stands still: " + changed);
+            assertTrue(changed > 200, page.name() + " stands still: " + changed);
         }
     }
 
@@ -97,18 +117,42 @@ class BackdropTest {
         for (int a = 0; a < pages.size(); a++) {
             for (int b = a + 1; b < pages.size(); b++) {
                 assertFalse(pages.get(a).base() == pages.get(b).base());
-                assertFalse(Arrays.equals(paint(pages.get(a), 5000), paint(pages.get(b), 5000)));
+                assertFalse(Arrays.equals(paint(Painting.of(pages.get(a)), 5000), paint(Painting.of(pages.get(b)), 5000)));
             }
         }
     }
 
+    /** The trail of stars tells the style at a glance: its colour stands out of the whole page. */
+    @Test
+    void theGalaxyIsInTheColourOfItsTrail() {
+        List<Painting> all = paintings();
+        for (int i = 0; i < 5; i++) {
+            Painting galaxy = all.get(all.size() - TRAILS.size() + i);
+            int wanted = TRAILS.get(i).far();
+            int ground = new StyleBackdrop().base();
+            int[] sum = new int[3];
+            for (int rgb : paint(galaxy, 5000)) {
+                for (int part = 0; part < 3; part++) {
+                    // What the galaxy adds to the page's own near-black.
+                    sum[part] += (rgb >> 16 - 8 * part & 255) - (ground >> 16 - 8 * part & 255);
+                }
+            }
+            int strongest = strongest(wanted >> 16 & 255, wanted >> 8 & 255, wanted & 255);
+            assertEquals(strongest, strongest(sum), galaxy.name());
+        }
+    }
+
+    private static int strongest(int... parts) {
+        return parts[0] >= parts[1] && parts[0] >= parts[2] ? 0 : parts[1] >= parts[2] ? 1 : 2;
+    }
+
     @Test
     void thePageAsAWholeNeverFlashes() {
-        for (Backdrop page : pages()) {
+        for (Painting page : paintings()) {
             double before = average(paint(page, 0));
             for (long time = 50; time < 8_000; time += 50) {
                 double now = average(paint(page, time));
-                assertTrue(Math.abs(now - before) < 0.001, page.getClass().getSimpleName() + " flashes at " + time);
+                assertTrue(Math.abs(now - before) < 0.001, page.name() + " flashes at " + time);
                 before = now;
             }
         }
@@ -117,18 +161,18 @@ class BackdropTest {
     /** 4.5 to 1 is what web pages ask for small text. The palest text of the book is measured against the brightest star. */
     @Test
     void textOnAPlateIsReadableOverTheBrightestPixel() {
-        for (Backdrop page : pages()) {
+        for (Painting page : paintings()) {
             for (long time = 0; time < 30_000; time += 1000) {
                 double lightest = Arrays.stream(paint(page, time)).mapToDouble(rgb -> light(blend(rgb, PLATE))).max().orElseThrow();
                 double contrast = (light(TEXT_DIM) + 0.05) / (lightest + 0.05);
-                assertTrue(contrast >= 4.5, page.getClass().getSimpleName() + ": contrast " + contrast + " at " + time);
+                assertTrue(contrast >= 4.5, page.name() + ": contrast " + contrast + " at " + time);
             }
         }
     }
 
     @Test
     void theClockMayBeAnything() {
-        for (Backdrop page : pages()) {
+        for (Painting page : paintings()) {
             paint(page, -12_345L);
             paint(page, Long.MAX_VALUE / 2);
         }

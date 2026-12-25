@@ -42,8 +42,6 @@ public final class SpecialAims {
     /** Blocks since the last tick; less and something has stopped him. */
     private static final double STILL_RUSHING = 0.3;
     private static final float ONE_TICK = 0.05F;
-    /** Blocks from the middle of a blow on the floor to the edge of a body that still gets the full blow. */
-    private static final double FULL_BLOW_REACH = 0.9;
     /** Blocks ahead of the player where the joined fists, and the elbow, meet the floor, as drawn. */
     private static final double FISTS_AHEAD = 0.7;
     private static final double ELBOW_AHEAD = 0.66;
@@ -272,11 +270,11 @@ public final class SpecialAims {
         }
 
         // Enemies before everybody else and the nearest first: he is the one the move was meant for.
-        List<LivingEntity> near = FloorWave.touched(player, middle, Math.max(radius, FULL_BLOW_REACH));
+        List<LivingEntity> near = FloorWave.touched(player, middle, Math.max(radius, SpecialRules.FULL_BLOW_BLOCKS));
         near.sort(Comparator.comparing(other -> !FloorWave.isEnemyOf(player, other)));
         for (LivingEntity other : near) {
             double distance = FloorWave.distance(middle, other);
-            if (distance <= FULL_BLOW_REACH) {
+            if (distance <= SpecialRules.FULL_BLOW_BLOCKS) {
                 // Only the first one gives cursed energy, or a crowd under the fists would pay for the next blow.
                 boolean first = cast.target == null || cast.target == other;
                 if (first) {

@@ -1,0 +1,104 @@
+package com.sorcery.epicfightsorcery.client.book;
+
+import com.sorcery.epicfightsorcery.book.BookText;
+import com.sorcery.epicfightsorcery.book.StyleStrengths;
+import com.sorcery.epicfightsorcery.client.ui.UiAccent;
+import com.sorcery.epicfightsorcery.client.ui.UiTheme;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+
+/**
+ * The panel right of the triangle in {@link StyleChoiceScreen}: how one style fights, the enemy it is good against, and three
+ * bars with its {@link StyleStrengths}. The bars compare the four styles with each other.
+ */
+final class StylePanel {
+
+    static final int WIDTH = 97;
+    static final int HEIGHT = 141;
+    /** How wide a line of the description may be, and how many there is room for ({@code StyleChoiceTextTest}). */
+    static final int TEXT_WIDTH = WIDTH - 13;
+    static final int LINES = 4;
+    /** The same for the words beside the charm, and for the name of a bar. */
+    static final int AGAINST_WIDTH = WIDTH - 45;
+    static final int AGAINST_LINES = 3;
+    static final int BAR_NAME_WIDTH = 44;
+
+    private static final int PADDING = 7;
+    private static final int NAME_Y = 8;
+    private static final int RULE_Y = 18;
+    private static final int TEXT_Y = 24;
+    private static final int AGAINST_Y = 66;
+    private static final int BARS_Y = 100;
+    private static final int BAR_STEP = 13;
+    private static final int BAR_X = WIDTH - 45;
+    private static final int PART_WIDTH = 6;
+    private static final int PART_HEIGHT = 6;
+    private static final int PART_STEP = 8;
+    private static final int EMPTY = 0xFF2A2536;
+    private static final int GROOVE = 0xFF050409;
+    private static final int SOLID = 0xFF000000;
+
+    /** Worked out once, from the numbers the mod starts with: a changed config does not move the bars. */
+    private static final Map<FightingStyle, StyleStrengths> STRENGTHS = new EnumMap<>(FightingStyle.class);
+
+    static {
+        for (FightingStyle style : FightingStyle.values()) {
+            STRENGTHS.put(style, StyleStrengths.of(style).inParts());
+        }
+    }
+
+    static Component goodAgainst(FightingStyle style) {
+        return Component.translatable(BookText.againstKey(style));
+    }
+
+    static void draw(GuiGraphics graphics, Font font, FightingStyle style, int x, int y) {
+        UiAccent accent = StyleLook.of(style).accent();
+        UiTheme.hint(graphics, x, y, WIDTH, HEIGHT, accent);
+        Component name = StyleSign.nameOf(style);
+        graphics.drawString(font, name, x + (WIDTH - font.width(name) + 1) / 2, y + NAME_Y, BookColors.GOLD, false);
+        graphics.fill(x + PADDING, y + RULE_Y, x + WIDTH - PADDING, y + RULE_Y + 1, SOLID | accent.dark());
+        drawLines(graphics, font, Component.translatable(BookText.descriptionKey(style)), x + PADDING, y + TEXT_Y, TEXT_WIDTH, LINES, BookColors.TEXT);
+
+        boolean corner = StyleTriangle.isCorner(style);
+        drawLines(graphics, font, goodAgainst(style), x + PADDING, y + AGAINST_Y + 1, corner ? AGAINST_WIDTH : TEXT_WIDTH, AGAINST_LINES, BookColors.TEXT_DIM);
+        if (corner) {
+            BookPictures.looseStyleSign(graphics, x + WIDTH - PADDING - BookPictures.LOOSE_SIGN + 1, y + AGAINST_Y, style);
+        }
+
+        StyleStrengths strengths = STRENGTHS.get(style);
+        drawBar(graphics, font, "damage", strengths.damage(), x, y + BARS_Y, accent);
+        drawBar(graphics, font, "reach", strengths.reach(), x, y + BARS_Y + BAR_STEP, accent);
+        drawBar(graphics, font, "crowds", strengths.enemies(), x, y + BARS_Y + 2 * BAR_STEP, accent);
+    }
+
+    /** @param filledParts how many parts are filled; the last one may be filled in part */
+    private static void drawBar(GuiGraphics graphics, Font font, String id, double filledParts, int x, int y, UiAccent accent) {
+        graphics.drawString(font, Component.translatable("book.epicfight_sorcery.styles.bar." + id), x + PADDING, y, BookColors.TEXT, false);
+        for (int part = 0; part < StyleStrengths.PARTS; part++) {
+            int left = x + BAR_X + part * PART_STEP;
+            int filled = (int) Math.round(Math.clamp(filledParts - part, 0.0, 1.0) * PART_WIDTH);
+            graphics.fill(left - 1, y - 1, left + PART_WIDTH + 1, y + PART_HEIGHT + 1, GROOVE);
+            graphics.fill(left, y, left + PART_WIDTH, y + PART_HEIGHT, EMPTY);
+            if (filled > 0) {
+                graphics.fill(left, y, left + filled, y + PART_HEIGHT, SOLID | accent.base());
+                graphics.fill(left, y, left + filled, y + 1, SOLID | accent.light());
+            }
+        }
+    }
+
+    private static void drawLines(GuiGraphics graphics, Font font, Component text, int x, int y, int width, int most, int color) {
+        List<FormattedCharSequence> lines = font.split(text, width);
+        for (int i = 0; i < Math.min(most, lines.size()); i++) {
+            graphics.drawString(font, lines.get(i), x, y + i * font.lineHeight, color, false);
+        }
+    }
+
+    private StylePanel() {
+    }
+}

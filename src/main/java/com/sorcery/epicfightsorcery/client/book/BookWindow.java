@@ -22,7 +22,7 @@ import org.slf4j.Logger;
  * The window around one page of the book: a gothic frame of dark iron, bound with a shrine's rope
  * and closed with a paper charm (the author's choice of 2026-12-22 out of three designs).
  * <p>
- * The frame is a picture, one per page in the page's colour. On it lie three things that move: the
+ * The frame is a picture, one for each {@link PageLook}. On it lie three things that move: the
  * eye that blinks, the two paper streamers, and the page's {@link LivingEdge}. The light of the
  * living edge is a second picture that holds how much each pixel answers to light; a strip of it is
  * drawn as strongly as the light shines there.
@@ -33,7 +33,7 @@ final class BookWindow {
 
     private static final ResourceLocation PARTS = BookPictures.picture("textures/gui/book/window_parts.png");
     private static final int PARTS_WIDTH = 68;
-    private static final int PARTS_HEIGHT = 56;
+    private static final int PARTS_HEIGHT = 83;
 
     /** The eye in the arch: its place in the window, its size, and how far it is closed over one blink. */
     static final int EYE_X = 243;
@@ -50,12 +50,12 @@ final class BookWindow {
     private static final int STREAMER_Y = 36;
     private static final int STREAMER_WIDTH = 16;
     private static final int STREAMER_HEIGHT = 10;
-    private static final int STREAMERS_FROM = 36;
+    private static final int STREAMERS_FROM = PageLook.ROWS * EYE_HEIGHT;
     private static final int SWING_MILLIS = 4200;
 
     private final ResourceLocation frame;
     private final ResourceLocation light;
-    private final int page;
+    private final int row;
     private final Function<Supplier<FrameShape>, LivingEdge> makeEdge;
     /** Both made when they are first asked for, and kept until the game is closed. */
     private LivingEdge edge;
@@ -63,13 +63,13 @@ final class BookWindow {
 
     /**
      * @param file the frame's picture; the light's lies beside it with "_light" at the end of its name
-     * @param page the page's place among the tabs, which is its row on the sheets
+     * @param row  the row of its colour on the sheets ({@link PageLook})
      * @param edge makes what moves on the frame. It asks for the frame's shape only if it needs it: that reads two pictures
      */
-    BookWindow(String file, int page, Function<Supplier<FrameShape>, LivingEdge> edge) {
+    BookWindow(String file, int row, Function<Supplier<FrameShape>, LivingEdge> edge) {
         this.frame = BookPictures.picture(file);
         this.light = BookPictures.picture(file.replace(".png", "_light.png"));
-        this.page = page;
+        this.row = row;
         this.makeEdge = edge;
     }
 
@@ -116,7 +116,7 @@ final class BookWindow {
     private void drawBlink(GuiGraphics graphics, long now) {
         int step = (int) (Math.floorMod(now, (long) BLINK_EVERY) / BLINK_STEP);
         if (step < BLINK.length) {
-            graphics.blit(PARTS, EYE_X, EYE_Y, BLINK[step] * (float) EYE_WIDTH, this.page * (float) EYE_HEIGHT,
+            graphics.blit(PARTS, EYE_X, EYE_Y, BLINK[step] * (float) EYE_WIDTH, this.row * (float) EYE_HEIGHT,
                     EYE_WIDTH, EYE_HEIGHT, PARTS_WIDTH, PARTS_HEIGHT);
         }
     }

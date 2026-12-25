@@ -11,7 +11,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * The frames inside the book: the tabs, the cards of the paths and the panes of the steps. They are
+ * The frames inside the book: the tabs, the cards of the paths, the panes of the steps and the triangle of the styles. They are
  * cut from sheets in {@code textures/gui/book/}, one picture beside the other.
  * <p>
  * The pictures are a few pixels larger than the button or the tile they belong to, because roofs,
@@ -40,11 +40,20 @@ final class BookPictures {
     private static final int CARD_HEIGHT = 122;
     private static final int CARD_EDGE = 4;
 
-    /** The narrow cards of the fighting styles: open, hovered, selected, selected and hovered; a row for each style. */
-    private static final ResourceLocation STYLE_CARDS = picture("textures/gui/book/style_cards.png");
-    private static final int STYLE_CARD_WIDTH = StyleCardButton.WIDTH + 2 * CARD_EDGE;
-    private static final int STYLE_CARD_HEIGHT = StyleCardButton.HEIGHT + 2 * CARD_EDGE;
-    private static final int STYLE_CARD_LOOKS = 4;
+    /** The parts of the window where a style is chosen ({@link StyleTriangle}): arrows, under them the medals, right of those the signs. */
+    private static final ResourceLocation TRIANGLE = picture("textures/gui/book/style_triangle.png");
+    private static final int TRIANGLE_WIDTH = 224;
+    private static final int TRIANGLE_HEIGHT = 360;
+    private static final int ARROW_WIDTH = 100;
+    private static final int ARROW_HEIGHT = 56;
+    private static final int MEDALS_Y = 3 * ARROW_HEIGHT;
+    private static final int MEDAL = 48;
+    private static final int SIGNS_X = 3 * MEDAL;
+    private static final int SIGN_WIDTH = 40;
+    private static final int SIGN_HEIGHT = 36;
+    /** The signs once more, without their cords. */
+    private static final int LOOSE_SIGNS_Y = MEDALS_Y + 3 * SIGN_HEIGHT;
+    static final int LOOSE_SIGN = 28;
 
     private static final ResourceLocation NODES = picture("textures/gui/book/nodes.png");
     private static final int NODES_WIDTH = 128;
@@ -60,11 +69,11 @@ final class BookPictures {
 
     /**
      * @param x    the button's corner
-     * @param open the open tab: all frames are in its page's colour, so there is a row for each on the sheet
+     * @param page the open page: all frames are in its colour, so there is a row for each on the sheet
      */
-    static void tab(GuiGraphics graphics, int x, int y, BookTab open, Tab look) {
-        graphics.blit(TABS, x - TAB_X, y - TAB_Y, look.ordinal() * (float) TAB_WIDTH, open.ordinal() * (float) TAB_HEIGHT,
-                TAB_WIDTH, TAB_HEIGHT, Tab.values().length * TAB_WIDTH, BookTab.values().length * TAB_HEIGHT);
+    static void tab(GuiGraphics graphics, int x, int y, PageLook page, Tab look) {
+        graphics.blit(TABS, x - TAB_X, y - TAB_Y, look.ordinal() * (float) TAB_WIDTH, page.row() * (float) TAB_HEIGHT,
+                TAB_WIDTH, TAB_HEIGHT, Tab.values().length * TAB_WIDTH, PageLook.ROWS * TAB_HEIGHT);
     }
 
     /** Adds the closed tabs to the frame's shape, where they stand on the window. */
@@ -81,10 +90,36 @@ final class BookPictures {
                 CARD_WIDTH, CARD_HEIGHT, Card.values().length * CARD_WIDTH, SorceryPath.values().length * CARD_HEIGHT);
     }
 
-    static void styleCard(GuiGraphics graphics, int x, int y, FightingStyle style, boolean selected, boolean hovered) {
-        int look = (selected ? 2 : 0) + (hovered ? 1 : 0);
-        graphics.blit(STYLE_CARDS, x - CARD_EDGE, y - CARD_EDGE, look * (float) STYLE_CARD_WIDTH, style.ordinal() * (float) STYLE_CARD_HEIGHT,
-                STYLE_CARD_WIDTH, STYLE_CARD_HEIGHT, STYLE_CARD_LOOKS * STYLE_CARD_WIDTH, FightingStyle.values().length * STYLE_CARD_HEIGHT);
+    /** The arrow from a style to the one it beats, with two swords on it. Base has none, here and below. */
+    static void styleArrow(GuiGraphics graphics, int x, int y, FightingStyle style, boolean lit) {
+        triangle(graphics, x, y, lit ? ARROW_WIDTH : 0, cornerOf(style) * ARROW_HEIGHT, ARROW_WIDTH, ARROW_HEIGHT);
+    }
+
+    /** How a medal looks. The order is the one on the sheet. */
+    enum Medal { QUIET, HOVERED, SELECTED }
+
+    /** @param x the middle of the medal */
+    static void styleMedal(GuiGraphics graphics, int x, int y, FightingStyle style, Medal look) {
+        triangle(graphics, x - MEDAL / 2, y - MEDAL / 2, look.ordinal() * MEDAL, MEDALS_Y + style.ordinal() * MEDAL, MEDAL, MEDAL);
+    }
+
+    /** The paper charm with the kind of enemy a style is good against, on its cord. */
+    static void styleSign(GuiGraphics graphics, int x, int y, FightingStyle style, boolean lit) {
+        triangle(graphics, x, y, SIGNS_X + (lit ? SIGN_WIDTH : 0), MEDALS_Y + cornerOf(style) * SIGN_HEIGHT, SIGN_WIDTH, SIGN_HEIGHT);
+    }
+
+    /** The same without its cord. */
+    static void looseStyleSign(GuiGraphics graphics, int x, int y, FightingStyle style) {
+        triangle(graphics, x, y, SIGNS_X, LOOSE_SIGNS_Y + cornerOf(style) * LOOSE_SIGN, LOOSE_SIGN, LOOSE_SIGN);
+    }
+
+    private static void triangle(GuiGraphics graphics, int x, int y, int fromX, int fromY, int width, int height) {
+        graphics.blit(TRIANGLE, x, y, fromX, fromY, width, height, TRIANGLE_WIDTH, TRIANGLE_HEIGHT);
+    }
+
+    /** The row of a style that stands at a corner. */
+    private static int cornerOf(FightingStyle style) {
+        return style.ordinal() - 1;
     }
 
     /** @param x the middle of the pane */

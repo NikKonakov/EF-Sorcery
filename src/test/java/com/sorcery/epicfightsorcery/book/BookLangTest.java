@@ -120,7 +120,7 @@ class BookLangTest {
         keys.add("book.epicfight_sorcery.style.view.steps");
         keys.add("book.epicfight_sorcery.style.view.moves");
         keys.add("book.epicfight_sorcery.style.view.styles");
-        for (String text : List.of("title", "title.change", "calls", "click", "select", "selected", "back", "yes", "first", "free",
+        for (String text : List.of("title", "title.change", "calls", "click", "bar.damage", "bar.reach", "bar.crowds", "back", "yes", "first", "free",
                 "cost", "closed", "price.none", "price.one", "price.many", "ask.keep", "ask.take", "ask.cost")) {
             keys.add("book.epicfight_sorcery.styles." + text);
         }

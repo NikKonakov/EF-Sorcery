@@ -31,6 +31,9 @@ public final class SpecialRules {
     /** A floor this close under the feet still counts as standing: a step down is not a jump. */
     public static final float AIR_FROM_BLOCKS = 0.3F;
 
+    /** Blocks from the middle of a blow on the floor to the edge of a body that still gets the full blow. Further out it is the splash. */
+    public static final double FULL_BLOW_BLOCKS = 0.9;
+
     /**
      * The move of a style in a situation, or empty when it has none. Folding has two here, for a
      * moment in which no hit has landed; its core is the leap out of a hit that did ({@link ChaseRules}).

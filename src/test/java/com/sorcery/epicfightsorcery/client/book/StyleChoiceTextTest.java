@@ -11,22 +11,31 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** The cards of the four styles are narrow: a description that needs a seventh line would lose it. */
+/** The panel about a style is small: a text that needs one more line than there is room for would lose it. */
 class StyleChoiceTextTest {
 
     @Test
-    void everyDescriptionFitsItsCard() throws IOException {
+    void everyTextFitsThePanel() throws IOException {
         JsonObject lang;
         try (InputStream in = StyleChoiceTextTest.class.getResourceAsStream("/assets/epicfight_sorcery/lang/en_us.json")) {
             assertNotNull(in, "en_us.json is not on the test classpath");
             lang = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
         }
         for (FightingStyle style : FightingStyle.values()) {
-            int lines = lines(lang.get(BookText.descriptionKey(style)).getAsString(), StyleCardButton.TEXT_WIDTH);
-            assertTrue(lines <= StyleCardButton.LINES, style.id() + " needs " + lines + " lines");
+            assertFits(lang, BookText.descriptionKey(style), StylePanel.TEXT_WIDTH, StylePanel.LINES);
+            assertFits(lang, BookText.againstKey(style), StylePanel.AGAINST_WIDTH, StylePanel.AGAINST_LINES);
         }
+        for (String bar : List.of("damage", "reach", "crowds")) {
+            assertFits(lang, "book.epicfight_sorcery.styles.bar." + bar, StylePanel.BAR_NAME_WIDTH, 1);
+        }
+    }
+
+    private static void assertFits(JsonObject lang, String key, int width, int most) {
+        int lines = lines(lang.get(key).getAsString(), width);
+        assertTrue(lines <= most, key + " needs " + lines + " lines");
     }
 
     /** The lines a text needs in this width, as Minecraft breaks it. */

@@ -194,7 +194,7 @@ public class SorceryBookScreen extends Screen {
 
         for (BookTab bookTab : BookTab.values()) {
             this.addRenderableWidget(new BookTabButton(this.left + BookTabButton.leftOf(bookTab), this.top + BookTabButton.TOP,
-                    bookTab, this.tab, () -> this.selectTab(bookTab)));
+                    bookTab, this.tab, this.look(), () -> this.selectTab(bookTab)));
         }
 
         if (this.tab == BookTab.PATH) {
@@ -207,7 +207,7 @@ public class SorceryBookScreen extends Screen {
             this.initStyleTab();
         }
         this.moves = stylePage && lastShowsMoves
-                ? new MovesView(this.font, this.tab.accent(), this.shown.fightingStyle(), this.left, this.top) : null;
+                ? new MovesView(this.font, this.look().accent(), this.shown.fightingStyle(), this.left, this.top) : null;
         this.diagram = this.shown.isSorcerer() && this.moves == null ? this.createDiagram() : null;
         if (stylePage && this.diagram != null && this.shown.styleCalls()) {
             int step = StyleChoiceRules.FROM.place();
@@ -216,7 +216,7 @@ public class SorceryBookScreen extends Screen {
             this.addRenderableWidget(this.brand);
         }
         this.trials = this.tab == BookTab.FEATS
-                ? new TrialsView(this.font, this.tab.accent(), this.shown, this.left, this.top) : null;
+                ? new TrialsView(this.font, this.look().accent(), this.shown, this.left, this.top) : null;
         this.widgetsTab = this.tab;
     }
 
@@ -252,7 +252,7 @@ public class SorceryBookScreen extends Screen {
         if (this.shown.style().chosen()) {
             Component styles = Component.translatable("book.epicfight_sorcery.style.view.styles");
             right -= StyleViewButton.widthOf(this.font, styles);
-            this.stylesButton = new StyleViewButton(this.font, right, this.top + STYLE_VIEWS_Y, styles, false,
+            this.stylesButton = new StyleViewButton(this.font, right, this.top + STYLE_VIEWS_Y, styles, false, this.look().accent(),
                     () -> STYLES_LOCK.motion(stylesClosed(), Util.getMillis()), this::chooseStyle);
             this.stylesButton.active = !stylesClosed();
             this.addRenderableWidget(this.stylesButton);
@@ -261,10 +261,15 @@ public class SorceryBookScreen extends Screen {
         }
         int movesX = right - StyleViewButton.widthOf(this.font, moves);
         int stepsX = movesX - StyleViewButton.widthOf(this.font, steps);
-        this.addRenderableWidget(new StyleViewButton(this.font, stepsX, this.top + STYLE_VIEWS_Y, steps, !lastShowsMoves,
+        this.addRenderableWidget(new StyleViewButton(this.font, stepsX, this.top + STYLE_VIEWS_Y, steps, !lastShowsMoves, this.look().accent(),
                 () -> this.showMoves(false)));
-        this.addRenderableWidget(new StyleViewButton(this.font, movesX, this.top + STYLE_VIEWS_Y, moves, lastShowsMoves,
+        this.addRenderableWidget(new StyleViewButton(this.font, movesX, this.top + STYLE_VIEWS_Y, moves, lastShowsMoves, this.look().accent(),
                 () -> this.showMoves(true)));
+    }
+
+    /** The colour of the open page and its frame. The Style page has the one of the player's style. */
+    private PageLook look() {
+        return this.tab == BookTab.STYLE ? StyleLook.of(this.shown).page() : this.tab.look();
     }
 
     /** True while the player does not carry what a change of the style uses up. */
@@ -417,7 +422,7 @@ public class SorceryBookScreen extends Screen {
         super.renderBackground(graphics, mouseX, mouseY, partialTick); // the usual blur and dimming
 
         // From the back to the front: flames and sparks, the page, the dark ground of its title, the frame.
-        BookWindow window = this.tab.window();
+        BookWindow window = this.look().window();
         window.drawBehind(graphics, this.left, this.top);
         this.drawBackdrop(graphics);
         graphics.fill(this.left, this.top, this.left + PANEL_WIDTH, this.top + TITLE_Y + 12, BookColors.PLATE);
@@ -478,7 +483,7 @@ public class SorceryBookScreen extends Screen {
     /** The hint of the step that calls: what it is, as always, and what a click does. */
     private HintBox brandHint() {
         BookStep step = StylePage.LADDER.get(StyleChoiceRules.FROM.place());
-        return new HintBox(this.font, this.tab.accent())
+        return new HintBox(this.font, this.look().accent())
                 .add(Component.translatable(step.nameKey()), BookColors.GREEN, 0)
                 .add(Component.translatable(step.descriptionKey()), BookColors.TEXT, HintBox.GAP)
                 .add(Component.translatable("book.epicfight_sorcery.styles.click"), BookColors.GOLD, HintBox.GAP);
@@ -486,7 +491,7 @@ public class SorceryBookScreen extends Screen {
 
     private HintBox stylesHint() {
         Component price = StyleChoiceScreen.price(ClientStyleChoice.now());
-        return new HintBox(this.font, this.tab.accent())
+        return new HintBox(this.font, this.look().accent())
                 .add(Component.translatable("book.epicfight_sorcery.styles.title.change"), BookColors.GOLD, 0)
                 .add(Component.translatable(stylesClosed()
                         ? "book.epicfight_sorcery.styles.closed" : "book.epicfight_sorcery.styles.cost", price), BookColors.TEXT, HintBox.GAP);
@@ -497,7 +502,11 @@ public class SorceryBookScreen extends Screen {
         graphics.pose().pushPose();
         graphics.pose().translate(this.left, this.top, 0.0F);
         graphics.drawManaged(() -> {
-            this.tab.backdrop().draw(graphics::fill, Util.getMillis());
+            if (this.tab == BookTab.STYLE) {
+                StyleBackdrop.GALAXY.draw(graphics::fill, Util.getMillis(), StyleLook.of(this.shown).trail());
+            } else {
+                this.tab.backdrop().draw(graphics::fill, Util.getMillis());
+            }
             if (this.pathIsLit()) {
                 PathBackdrop.lightRoad(graphics::fill, this.shown.path().ordinal(), Util.getMillis());
             }
@@ -580,12 +589,12 @@ public class SorceryBookScreen extends Screen {
         return switch (this.tab) {
             case CE -> {
                 List<StepNode> nodes = EnergyPage.nodes(this.shown.ceSteps());
-                yield new StepDiagramView(this.font, this.tab.accent(), nodes, SunArms.place(StepNode.parents(nodes),
+                yield new StepDiagramView(this.font, this.look().accent(), nodes, SunArms.place(StepNode.parents(nodes),
                         this.left + CORE_X, this.top + CORE_Y, CORE, ARMS_X, ARMS_Y));
             }
             case STYLE -> {
                 List<StepNode> nodes = StylePage.nodes(this.shown.style());
-                yield new StepDiagramView(this.font, this.tab.accent(), nodes, SpiralTree.place(StepNode.parents(nodes),
+                yield new StepDiagramView(this.font, this.look().accent(), nodes, SpiralTree.place(StepNode.parents(nodes),
                         this.left + StyleBackdrop.CENTER_X, this.top + StyleBackdrop.CENTER_Y, SPIRAL_X, SPIRAL_Y));
             }
             case PATH, FEATS -> null;
@@ -614,8 +623,7 @@ public class SorceryBookScreen extends Screen {
             }
             this.drawDiagram(graphics, mouseX, mouseY);
             if (this.shown.style().chosen()) {
-                StyleSign.drawPlate(graphics, this.font, this.shown.fightingStyle(), this.left + MARGIN, this.top + STYLE_PLATE_Y,
-                        this.tab.accent());
+                StyleSign.drawPlate(graphics, this.font, this.shown.fightingStyle(), this.left + MARGIN, this.top + STYLE_PLATE_Y);
             }
         }
         this.drawStyleNote(graphics);

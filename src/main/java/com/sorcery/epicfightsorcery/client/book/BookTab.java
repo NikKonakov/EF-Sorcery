@@ -32,7 +32,7 @@ public enum BookTab {
     CE("ce", new EnergyBackdrop(), UiAccent.ENERGY, "textures/gui/book/window_ce.png",
             shape -> new FireEdge(UiAccent.ENERGY, shape.get(), WindowArea.PAGE_X + GhostTab.left())),
     /** Divergent Fist and its steps. */
-    STYLE("style", new StyleBackdrop(), UiAccent.STRIKE, "textures/gui/book/window_style.png",
+    STYLE("style", StyleBackdrop.GALAXY, UiAccent.STRIKE, "textures/gui/book/window_style.png",
             shape -> new StrikeEdge(UiAccent.STRIKE, shape.get())),
     /** The Trials page. It was called Feats at first; the files and texts still have that id. */
     FEATS("feats", new FeatsBackdrop(), UiAccent.DEEDS, "textures/gui/book/window_feats.png",
@@ -44,14 +44,12 @@ public enum BookTab {
     private final String id;
     private final ResourceLocation sprite;
     private final Backdrop backdrop;
-    private final UiAccent accent;
-    private final BookWindow window;
+    private final PageLook look;
 
     BookTab(String id, Backdrop backdrop, UiAccent accent, String windowFile, Function<Supplier<FrameShape>, LivingEdge> edge) {
         this.id = id;
         this.backdrop = backdrop;
-        this.accent = accent;
-        this.window = new BookWindow(windowFile, this.ordinal(), edge);
+        this.look = PageLook.of(accent, this.ordinal(), windowFile, edge);
         // A GUI sprite id is the file's path under textures/gui/sprites/, without ".png".
         this.sprite = ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "book/tab_" + id);
     }
@@ -66,14 +64,9 @@ public enum BookTab {
         return this.backdrop;
     }
 
-    /** The colour of the tab's page. Whatever a page draws in its own colour takes it from here. */
-    UiAccent accent() {
-        return this.accent;
-    }
-
-    /** The frame around the tab's page. */
-    BookWindow window() {
-        return this.window;
+    /** The colour of the tab's page and the frame around it. The Style page takes it from {@link StyleLook} instead. */
+    PageLook look() {
+        return this.look;
     }
 
     public String titleKey() {

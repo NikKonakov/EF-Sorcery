@@ -22,18 +22,21 @@ final class StyleViewButton extends AbstractButton {
     private static final int SOLID = 0xFF000000;
 
     private final boolean open;
+    /** The colour of the page. */
+    private final UiAccent accent;
     /** The chain on the button at this moment, or null when there is none. */
     private final Supplier<ChainMotion> chain;
     private final Runnable action;
 
     /** @param open true for the button whose view is on the page now */
-    StyleViewButton(Font font, int x, int y, Component name, boolean open, Runnable action) {
-        this(font, x, y, name, open, () -> null, action);
+    StyleViewButton(Font font, int x, int y, Component name, boolean open, UiAccent accent, Runnable action) {
+        this(font, x, y, name, open, accent, () -> null, action);
     }
 
-    StyleViewButton(Font font, int x, int y, Component name, boolean open, Supplier<ChainMotion> chain, Runnable action) {
+    StyleViewButton(Font font, int x, int y, Component name, boolean open, UiAccent accent, Supplier<ChainMotion> chain, Runnable action) {
         super(x, y, widthOf(font, name), HEIGHT, name);
         this.open = open;
+        this.accent = accent;
         this.chain = chain;
         this.action = action;
     }
@@ -49,7 +52,7 @@ final class StyleViewButton extends AbstractButton {
 
     @Override
     protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        UiAccent accent = BookTab.STYLE.accent();
+        UiAccent accent = this.accent;
         boolean lit = this.active && this.isHoveredOrFocused();
         int right = this.getX() + this.getWidth();
         int bottom = this.getY() + HEIGHT;

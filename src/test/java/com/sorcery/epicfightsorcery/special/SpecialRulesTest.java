@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sorcery.epicfightsorcery.book.StyleStrengths;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
@@ -228,12 +229,12 @@ class SpecialRulesTest {
      */
     @Test
     void aSpecialThatLandsIsWorthThePunchesOfTheSameTime() {
-        double plain = 1.0 / 0.39;
+        double plain = 1.0 / StyleStrengths.secondsPerHit(FightingStyle.DIVERGENT);
         assertWorth(plain, secondsOfAHit(SpecialPhases.RETURN_BLOW), SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_HOOK);
         // Three quarters of a second of wind-up with an enemy within six blocks. Further away nobody could punch him either.
         SpecialPhases ram = SpecialPhases.GUARD_CRASH;
         assertWorth(plain, 0.75 + ram.defaults().attack() + ram.defaults().endlagHit(), SpecialHit.CRASH_RAM);
-        double stepIn = 1.0 / 0.31;
+        double stepIn = 1.0 / StyleStrengths.secondsPerHit(FightingStyle.STEP_IN);
         // After a hit he waits in the impact: hitStop.heavySeconds without the tenth of it that the clip plays meanwhile.
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.FINAL_BLOW) + 0.9 * 0.32, SpecialHit.FINAL_BLOW);
         // The slide touches as soon as its window opens. The kick needs 0.44 more, the landing 0.39, and its impact is shorter.
@@ -248,7 +249,7 @@ class SpecialRulesTest {
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.COUNTER_ANSWER) + 0.9 * 0.32 * SpecialHit.COUNTER_LAST.impactShare(), answer);
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.RISING_UPPERCUT), SpecialHit.RISING_UPPERCUT);
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.AIR_KICK) + 0.9 * 0.32 * SpecialHit.AIR_KICK.impactShare(), SpecialHit.AIR_KICK);
-        double braced = 1.0 / 0.70;
+        double braced = 1.0 / StyleStrengths.secondsPerHit(FightingStyle.BRACED);
         assertWorth(braced, secondsOfAHit(SpecialPhases.GROUND_BLOW), SpecialHit.GROUND_BLOW);
         assertWorth(braced, secondsOfAHit(SpecialPhases.DROPKICK), SpecialHit.DROPKICK);
         assertWorth(braced, secondsOfAHit(SpecialPhases.DROPKICK_CHASE), SpecialHit.DROPKICK_CHASE);
@@ -264,7 +265,7 @@ class SpecialRulesTest {
         double both = SpecialHit.ELBOW_STOMP.defaultDamage()
             + SpecialRules.elbowDamage((float) SpecialHit.ELBOW_DROP.defaultDamage(), AirDropRules.LONG_FALL, 0.25F, 4.0F);
         assertTrue(both >= braced * seconds && both <= braced * seconds * 4.0 / 3.0, "the jump and the elbow are worth " + both / (braced * seconds));
-        double folding = 1.0 / 0.46;
+        double folding = 1.0 / StyleStrengths.secondsPerHit(FightingStyle.FOLDING);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_START), SpecialHit.CHASE_START);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_RUN), SpecialHit.CHASE_START);
         assertWorth(folding, 3 * secondsOfAHit(SpecialPhases.CHASE_LEAP), SpecialHit.CHASE_FORWARD, SpecialHit.CHASE_UP, SpecialHit.CHASE_DOWN);
