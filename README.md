@@ -114,7 +114,8 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── text/                        # one way to write a number in chat, the fight log and the test panel
 ├── hitstop/                     # hit-stop: which hit holds the picture, and for how long
 ├── sound/                       # the mod's own sounds: which blow sounds how
-├── mixin/                       # the few changes made inside Epic Fight's own classes (client/: only on a game client)
+├── hotbar/                      # the empty slot beside a Sorcerer's hotbar: bare hands whatever he picks up
+├── mixin/                       # the few changes made inside Epic Fight's own classes and, for the empty slot, the game's (client/: only on a game client)
 ├── book/                        # the Sorcery book: path choice rule, what the tabs show
 ├── item/                        # the Cursed Relic, the Sorcery Book as an item
 ├── entity/                      # the Cursed mobs

@@ -1,0 +1,161 @@
+package com.sorcery.epicfightsorcery.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.client.hud.EmptySlotCell;
+import com.sorcery.epicfightsorcery.hotbar.EmptySlot;
+import com.sorcery.epicfightsorcery.hotbar.EmptySlotPayload;
+import com.sorcery.epicfightsorcery.hotbar.EmptySlotRules;
+import com.sorcery.epicfightsorcery.mixin.client.MultiPlayerGameModeInvoker;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
+import yesman.epicfight.client.events.engine.ControlEngine;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+
+/**
+ * How a player gets into the empty slot and out of it ({@link EmptySlot}): with the key 0, the
+ * mouse wheel, the number keys and the pick key. The empty slot is chosen here at once and the
+ * server is told; it says no only to somebody who may not have the slot.
+ * <p>
+ * Like the hotbar itself, it cannot be reached while Epic Fight locks the held item, which it does
+ * during a blow.
+ * <p>
+ * Client only. {@code dist = Dist.CLIENT} makes NeoForge load this class only on a game client.
+ */
+@Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
+public final class EmptySlotClient {
+
+    /**
+     * Default: 0, the key right of the 9. Vanilla, Epic Fight and the addons in docs/checks.md
+     * (section 2) leave it free.
+     */
+    public static final KeyMapping KEY = new KeyMapping("key.epicfight_sorcery.empty_slot",
+        KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_0, "key.categories.epicfight_sorcery");
+
+    /** What the server knows of the choice, and for which player entity it knows it. */
+    private static boolean told;
+    private static LocalPlayer toldFor;
+
+    public EmptySlotClient(IEventBus modEventBus) {
+        modEventBus.addListener(EmptySlotClient::registerKeys);
+        NeoForge.EVENT_BUS.addListener(EmptySlotClient::onClientTick);
+        EmptySlotCell.register();
+    }
+
+    private static void registerKeys(RegisterKeyMappingsEvent event) {
+        event.register(KEY);
+    }
+
+    /** Is there an empty slot beside this player's hotbar? */
+    public static boolean isThere() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player != null && EmptySlot.isAllowed(player);
+    }
+
+    /** Is the empty slot the player's choice right now? */
+    public static boolean isChosen() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player != null && EmptySlot.isChosen(player);
+    }
+
+    /** Before the game looks at the number keys: of two keys pressed in one tick the number key counts. */
+    private static void onClientTick(ClientTickEvent.Pre event) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        // Every press is taken off the key's count, also one that may do nothing: it must not work later.
+        while (KEY.consumeClick()) {
+            if (player != null && isThere() && !isItemLocked()) {
+                choose(player);
+            }
+        }
+        if (player != null) {
+            // Whatever ended the choice, a pick in creative mode or another mod: the server learns it here at the latest.
+            tellServer(player);
+        }
+    }
+
+    /** The same rule Epic Fight has for the number keys. */
+    private static boolean isItemLocked() {
+        return EpicFightCapabilities.getCachedLocalPlayerPatch() != null && ControlEngine.getInstance().isSwitchOrDropBlocked();
+    }
+
+    /**
+     * The wheel was turned by one slot.
+     *
+     * @param direction above 0 goes to the left, below 0 to the right
+     * @return true when this was a step into the empty slot or out of it, and the game has nothing left to do
+     */
+    public static boolean turn(Inventory inventory, double direction) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        // Epic Fight stops the wheel in the same method; which of the two is asked first is not fixed.
+        if (player == null || inventory != player.getInventory() || ControlEngine.isHotbarCyclingDisabled()) {
+            return false;
+        }
+        boolean chosen = EmptySlot.isChosen(player);
+        if (!chosen && !isThere()) {
+            return false;
+        }
+        int slots = Inventory.getSelectionSize();
+        return switch (EmptySlotRules.turn(chosen, inventory.selected, direction, slots)) {
+            case LEFT_TO_THE_GAME -> false;
+            case TO_EMPTY -> choose(player);
+            case TO_FIRST -> select(player, 0);
+            case TO_LAST -> select(player, slots - 1);
+        };
+    }
+
+    /** A number key or the pick key has just selected a slot, maybe the one that was selected all the time. */
+    public static void onSlotSelected() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null) {
+            select(player, player.getInventory().selected);
+        }
+    }
+
+    /** @return false when it cannot be chosen: a mod with a longer hotbar may have a slot selected that the server would not take */
+    private static boolean choose(LocalPlayer player) {
+        if (!Inventory.isHotbarSlot(player.getInventory().selected)) {
+            return false;
+        }
+        EmptySlot.choose(player);
+        tellServer(player);
+        return true;
+    }
+
+    private static boolean select(LocalPlayer player, int slot) {
+        player.getInventory().selected = slot;
+        EmptySlot.leave(player);
+        tellServer(player);
+        return true;
+    }
+
+    /**
+     * Tells the server the choice, if that is news. Minecraft sends the number of the selected slot
+     * only once a tick; it goes out first here, because the choice belongs to that slot.
+     */
+    private static void tellServer(LocalPlayer player) {
+        boolean chosen = EmptySlot.isChosen(player);
+        if (player != toldFor) {
+            // A new player entity, after a death or in another dimension: the choice starts anew.
+            toldFor = player;
+            told = false;
+        }
+        MultiPlayerGameMode gameMode = Minecraft.getInstance().gameMode;
+        if (chosen != told && gameMode != null) {
+            told = chosen;
+            ((MultiPlayerGameModeInvoker) gameMode).sorcery$sendSelectedSlot();
+            PacketDistributor.sendToServer(new EmptySlotPayload(chosen));
+        }
+    }
+}

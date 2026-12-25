@@ -215,6 +215,20 @@ final class TestPlayers {
         return found;
     }
 
+    /** The same for a kind of Minecraft's own packets. */
+    static <T extends Packet<?>> List<T> receivedFromTheGame(ServerPlayer player, Class<T> kind) {
+        List<T> found = new ArrayList<>();
+        for (Object message : channel(player).outboundMessages()) {
+            Iterable<?> packets = message instanceof ClientboundBundlePacket bundle ? bundle.subPackets() : List.of(message);
+            for (Object packet : packets) {
+                if (kind.isInstance(packet)) {
+                    found.add(kind.cast(packet));
+                }
+            }
+        }
+        return found;
+    }
+
     /** Empties the list of packets sent to this player, so that a test sees only what comes next. */
     static void forgetReceived(ServerPlayer player) {
         channel(player).releaseOutbound();

@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.FxShape;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
+import com.sorcery.epicfightsorcery.hotbar.EmptySlotPayload;
 import com.sorcery.epicfightsorcery.special.ChasePayload;
 import com.sorcery.epicfightsorcery.special.CrouchJumpPayload;
 import com.sorcery.epicfightsorcery.special.LeapChoice;
@@ -84,6 +85,7 @@ class PayloadsTest {
         new Sent<>(new FightLogPayload("Zombie hit you: 3.0"), FightLogPayload.STREAM_CODEC),
         new Sent<>(new ChargeKeyPayload(true, true), ChargeKeyPayload.STREAM_CODEC),
         new Sent<>(new FocusSignsPayload(true, 120, 0.12F, true), FocusSignsPayload.STREAM_CODEC),
+        new Sent<>(new EmptySlotPayload(true), EmptySlotPayload.STREAM_CODEC),
         new Sent<>(new GuardPressPayload(true), GuardPressPayload.STREAM_CODEC),
         new Sent<>(new ChoosePathPayload(SorceryPath.SORCERER), ChoosePathPayload.STREAM_CODEC),
         new Sent<>(new ChooseStylePayload(FightingStyle.BRACED), ChooseStylePayload.STREAM_CODEC),

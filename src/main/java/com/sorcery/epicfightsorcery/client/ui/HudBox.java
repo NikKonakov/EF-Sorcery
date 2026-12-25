@@ -12,7 +12,7 @@ public record HudBox(int x, int y, int width, int height) {
     }
 
     /** True when the two rectangles have any part in common. */
-    boolean overlaps(HudBox other) {
+    public boolean overlaps(HudBox other) {
         return sharedArea(other) > 0;
     }
 

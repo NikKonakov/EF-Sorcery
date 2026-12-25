@@ -25,6 +25,7 @@ import com.sorcery.epicfightsorcery.fightlog.FightLogPayload;
 import com.sorcery.epicfightsorcery.fist.SprintStartPayload;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
+import com.sorcery.epicfightsorcery.hotbar.EmptySlotPayload;
 import com.sorcery.epicfightsorcery.network.SorceryStatePayload;
 import com.sorcery.epicfightsorcery.special.ChasePayload;
 import com.sorcery.epicfightsorcery.special.OutcomePayload;
@@ -604,9 +605,9 @@ public final class RealEventGameTests {
         // CLIENTBOUND: a client receives it. SERVERBOUND: the server receives it.
         List.of(SorceryStatePayload.TYPE, FeatEarnedPayload.TYPE, HitStopPayload.TYPE, ChasePayload.TYPE, OutcomePayload.TYPE,
             SprintStartPayload.TYPE, FocusSignsPayload.TYPE,
-            SpecialFxPayload.TYPE, TestPanelPayload.TYPE, FightLogPayload.TYPE)
+            SpecialFxPayload.TYPE, TestPanelPayload.TYPE, FightLogPayload.TYPE, EmptySlotPayload.TYPE)
             .forEach(type -> assertRegistered(helper, type, PacketFlow.CLIENTBOUND));
-        List.of(ChargeKeyPayload.TYPE, GuardPressPayload.TYPE, ChoosePathPayload.TYPE, BookOpenedPayload.TYPE)
+        List.of(ChargeKeyPayload.TYPE, GuardPressPayload.TYPE, ChoosePathPayload.TYPE, BookOpenedPayload.TYPE, EmptySlotPayload.TYPE)
             .forEach(type -> assertRegistered(helper, type, PacketFlow.SERVERBOUND));
 
         ServerPlayer player = TestPlayers.join(helper);

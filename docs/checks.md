@@ -40,6 +40,7 @@ Keys already taken:
 | Source | Default keys |
 | --- | --- |
 | Vanilla 1.21.1 | W A S D, Space, Left Shift, Left Ctrl, E, Q, F, T, L, P, C, X, Tab, /, 1 to 9, F2, F5, F11, all three mouse buttons |
+| Epic Fight: Sorcery | H (book), mouse button 4 (energy), F7 (arrange the interface), 0 (the empty slot beside the hotbar, since Dec 25) |
 | Epic Fight 21.17.3 | K (skill editor), Y (emotes), R (switch mode), G (lock on), Left Alt (dodge), Space (mover skill), Left Shift (tooltip, in menus), Left and Right arrows, all three mouse buttons |
 | Epic Fight: Skill Tree 21.3.3 | N |
 | Drawlade Counter | V, N |

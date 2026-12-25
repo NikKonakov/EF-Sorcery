@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.fist.MountedLanding;
 import com.sorcery.epicfightsorcery.fist.StyleLadder;
+import com.sorcery.epicfightsorcery.hotbar.EmptySlot;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -34,6 +35,8 @@ final class SorceryFightSetup {
         StyleLadder.register(NeoForge.EVENT_BUS);
         // The styles' landing clip is for a player on foot; a rider keeps Epic Fight's reaction.
         MountedLanding.register(NeoForge.EVENT_BUS);
+        // The empty hotbar slot for bare hands (the author's request of Dec 25).
+        EmptySlot.register(NeoForge.EVENT_BUS);
         // A testing tool, not a game feature: the training dummy of /sorcery dummy reports
         // the hits, second impacts and stuns it takes.
         TrainingDummy.register(NeoForge.EVENT_BUS);

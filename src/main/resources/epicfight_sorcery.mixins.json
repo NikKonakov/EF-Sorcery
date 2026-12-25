@@ -5,7 +5,9 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "DeathHarvestOrbMixin",
+    "InventoryMixin",
     "LivingEntityPatchMixin",
+    "PlayerMixin",
     "SkillContainerMixin",
     "SkillReloadListenerMixin"
   ],
@@ -13,7 +15,11 @@
     "client.BattleModeGuiMixin",
     "client.ClientAnimatorMixin",
     "client.ControlEngineMixin",
+    "client.GuiMixin",
+    "client.InventoryWheelMixin",
     "client.LocalPlayerPatchMixin",
+    "client.MinecraftMixin",
+    "client.MultiPlayerGameModeInvoker",
     "client.SkillEditScreenMixin",
     "client.SkillBookScreenAccessor",
     "client.SkillRowButtonMixin",

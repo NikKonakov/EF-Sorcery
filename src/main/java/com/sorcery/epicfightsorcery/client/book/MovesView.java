@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.book;
 import com.sorcery.epicfightsorcery.book.BookMove;
 import com.sorcery.epicfightsorcery.book.BookMove.Group;
 import com.sorcery.epicfightsorcery.book.MovesPage;
+import com.sorcery.epicfightsorcery.client.EmptySlotClient;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -210,6 +211,10 @@ final class MovesView {
             hint.add(Component.translatable(LEAPS_BEFORE, listOf(leapsBefore)), SOLID | this.accent.light(), 0);
         }
         hint.add(how, BookColors.TEXT_DIM, HintBox.GAP).add(Component.translatable(move.descriptionKey()), BookColors.TEXT, HintBox.GAP);
+        if (move.when() == BookMove.When.IN_A_ROW && EmptySlotClient.isThere()) {
+            hint.add(Component.translatable("book.epicfight_sorcery.moves.empty_slot", EmptySlotClient.KEY.getTranslatedKeyMessage()),
+                    BookColors.TEXT_DIM, HintBox.GAP);
+        }
         MovesPage.styleKey(this.style, move).ifPresent(own -> hint.add(Component.translatable(own), BookColors.TEXT, HintBox.GAP));
         return hint;
     }

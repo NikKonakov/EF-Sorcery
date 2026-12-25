@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.hotbar.EmptySlot;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
@@ -112,7 +113,7 @@ final class CoreTestPanelRows {
             return;
         }
         String hand = switch (FocusCharge.carrierOf(player.getMainHandItem())) {
-            case FIST -> "a fist";
+            case FIST -> EmptySlot.isChosen(player) ? "a fist, in the empty slot" : "a fist";
             case WEAPON -> "a weapon";
             case UNBREAKABLE_WEAPON -> "a weapon that cannot break";
         };

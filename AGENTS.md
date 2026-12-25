@@ -135,6 +135,7 @@ From Epic Fight 21.17.3:
 - Epic Fight's knockdown clip takes every push away, in each tick. A blow that shall throw somebody plays `SorcerySpecials.THROWN`, the same file with that rule off (`Stuns.knockDown`).
 - On the server a player with no clip plays Epic Fight's empty one, and its `registryName()` is null. Compare names from your own clip's side: `MY_CLIP.registryName().equals(...)`.
 - Epic Fight's list of who was hit (`getCurrentlyActuallyHitEntities`) is emptied only when the first strike of the next clip begins. Whoever asks it earlier hears the targets of the last punch: call `removeHurtEntities()` when the move starts.
+- What is in the main hand is what `getMainHandItem()` says, never `inventory.getItem(inventory.selected)`: while a Sorcerer has the empty slot chosen, a real slot stays selected and its item is not in the hand (`hotbar/EmptySlot`). The number of the selected slot is always 0 to 8, on purpose: Minecraft and other mods look into the inventory with it. Epic Fight lays the off hand's weapon into the main hand for the moment of an off-hand hit, so whoever watches `setItemInHand` must wait for the next tick before he takes an item away.
 - The full table of gaps is section 10 of `docs/research/epic-fight-guide.md`. Read it before a step that uses an Epic Fight API new to this repo.
 
 From the first version of this mod (2025), as checks for any player-data code:

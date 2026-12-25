@@ -338,6 +338,14 @@ The mod's items keep their GameTests in `gametest/ItemGameTests.java`:
 
 A test that needs a player uses NeoForge's fake player (`gametest/TestPlayers.standIn`): a real server-side player object with no client behind it.
 
+The empty slot beside the hotbar has `gametest/EmptySlotGameTests.java`, with a real player who has a sword in the selected slot:
+
+- `inTheEmptySlotTheHandIsEmptyForEverybody`: Epic Fight gives him the fists of his style, the special of the bare hands is in its slot, the sword's damage is off, and another player is sent an empty hand. `theBareHandDigsAsABareHand`: a pickaxe beside it does not help.
+- `lootAndTheKeysLeaveTheHandEmpty`, `whatIsPutIntoTheHandMovesIntoTheInventory` (a command; with a full inventory it falls to the floor), `aHitWithTheOffHandDoublesNothing`, `aDeathLosesNoItemAndADimensionKeepsTheChoice`: nothing stays in it, and every item is there once.
+- `thePickKeyLeavesTheEmptySlot`, `anotherSlotLeavesTheEmptyOne`, `onlyASorcererHasItAndOnlyWhileItIsSwitchedOn`: when it is left, and that the client is told.
+
+`EmptySlotRulesTest` turns the wheel through all ten places, `EmptySlotPlaceTest` puts the cell beside everything else that is drawn there, and `EmptySlotMixinsTest` looks into the compiled Minecraft for the places the client mixins hang on. The keys, the wheel and the picture themselves show only in game.
+
 ## 7. AI review and other options
 
 **Quality here rests on three things: the three CI checks, a critic round by Claude in the project chat, and your test in game. The two free AI reviewers on this repository do not work and are ignored (the author's decision, 2026-12-20).**

@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.SprintStartPayload;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
+import com.sorcery.epicfightsorcery.hotbar.EmptySlot;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.Chasing;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
@@ -39,7 +40,7 @@ public final class SorceryPayloads {
      * when a packet is added or its layout changes, and when an enum that a packet sends gains,
      * loses or reorders a value (enums travel as their place in the list).
      */
-    private static final String PROTOCOL_VERSION = "19";
+    private static final String PROTOCOL_VERSION = "20";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -61,6 +62,9 @@ public final class SorceryPayloads {
         FocusSignals.registerPayloads(registrar); // to the player's own game: the key is on, the mix runs, a gain came
         CeGuardSkill.registerPayloads(registrar); // was the guard button pressed for this block
         SorceryBook.registerPayloads(registrar); // the book was opened, a path or a style was confirmed
+
+        // In both directions (playBidirectional).
+        EmptySlot.registerPayloads(registrar);   // the empty hotbar slot was chosen or left
     }
 
     /**

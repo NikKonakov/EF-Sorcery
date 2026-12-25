@@ -143,6 +143,9 @@ public final class SorceryConfig {
     public static final ModConfigSpec.ConfigValue<List<? extends String>> SKILLS_FORBIDDEN;
     public static final ModConfigSpec.BooleanValue SKILLS_WEAPON_SKILLS;
 
+    // ---- hotbar (the author's request of Dec 25; not in the design doc) ----
+    public static final ModConfigSpec.BooleanValue HOTBAR_EMPTY_SLOT;
+
     // ---- CE track feats ----
     public static final ModConfigSpec.DoubleValue GUARD_FEAT_HP_FRACTION;
     public static final ModConfigSpec.DoubleValue RUSH_FEAT_WINDOW_SECONDS;
@@ -543,6 +546,13 @@ public final class SorceryConfig {
             .comment("May a Sorcerer use the special skill of the weapon in the hand? false = no. The weapon's ordinary hits work either way.",
                 "Switched on, a weapon that is in the hand already has to be taken into the hand anew.")
             .define("weaponSkills", false));
+        builder.pop();
+
+        builder.comment("The hotbar of a Sorcerer.").push("hotbar");
+        HOTBAR_EMPTY_SLOT = track(builder
+            .comment("true = a Sorcerer has an empty slot right of the ninth. It never holds an item, so the hands stay bare whatever he picks up.",
+                "Reached with the mouse wheel or the key 0. Switch it off if another mod changes the hotbar and the two do not get along.")
+            .define("emptySlot", true));
         builder.pop();
 
         builder.comment("Divergent Fist, the bare-hand style of a Sorcerer: a second impact of cursed energy a moment after the fist lands.").push("divergent");
