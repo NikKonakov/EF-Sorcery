@@ -39,6 +39,7 @@ import yesman.epicfight.gameasset.Armatures;
 import yesman.epicfight.gameasset.ColliderPreset;
 import yesman.epicfight.model.armature.HumanoidArmature;
 import yesman.epicfight.registry.entries.EpicFightSounds;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The clips of the special moves (build plan, block 3; package {@code special/} runs them): the
@@ -103,7 +104,11 @@ public final class SorcerySpecials {
     /** In {@link #ELBOW_DROP}: the whole body lies flat; both its endings begin in this picture. */
     private static final float ELBOW_DROP_ENDS = 0.800F;
     /** In {@link #ELBOW_DROP}: what is left out when the key is pressed in the air, the crouch before a jump. */
-    public static final float ELBOW_SKIPS = 0.12F;
+    private static final float ELBOW_SKIPS = 0.12F;
+    /** The way of {@link #SLIDE}. In the picture at 0.27 the right foot carries him, as the left one does in the first. */
+    private static final SpecialPaths.Run SLIDE_RUN = new SpecialPaths.Run(SpecialPhases.SLIDE, 0.900F, 0.95F, 0.270F);
+    /** The way of {@link #DROPKICK}. His second step comes down at 0.47. */
+    private static final SpecialPaths.Run DROPKICK_RUN = new SpecialPaths.Run(SpecialPhases.DROPKICK, 1.290F, 1.05F, 0.470F);
 
     /** Seconds the body takes to blend into a special, as into a combo hit and into a sprint attack. */
     private static final float BLEND = 0.08F;
@@ -156,6 +161,17 @@ public final class SorcerySpecials {
         };
     }
 
+    /** Server, at the press: seconds at the beginning of the move's clip that are left out. */
+    public static float leavesOut(ServerPlayerPatch patch, SpecialMove move) {
+        return switch (move) {
+            // In the air he has left the floor already.
+            case ELBOW_DROP -> ELBOW_SKIPS;
+            case SLIDE -> SLIDE_RUN.leavesOut(patch, SLIDE.get());
+            case DROPKICK -> DROPKICK_RUN.leavesOut(patch, DROPKICK.get());
+            default -> 0.0F;
+        };
+    }
+
     /**
      * The ending of a move that met nobody.
      *
@@ -196,11 +212,12 @@ public final class SorcerySpecials {
         // The burst is never shortened: whoever is hit goes along.
         GUARD_CRASH = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_long", clip -> {
             SpecialTiming timing = SpecialTiming.of(SpecialPhases.GUARD_CRASH, 0.600F, 0.750F, CRASH_MISSED, 1.300F, 1.450F);
+            SpecialPaths.Run run = new SpecialPaths.Run(SpecialPhases.GUARD_CRASH, timing.loads(), 1.0F, 0.0F);
             return new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.CRASH_RAM), null,
                 strike(timing, 0.0F, timing.loads(), timing.loads(), fist(body().handR), fist(body().handL))
                     .addProperty(AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.setter(3.0F)))
-                .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.runsUpTo(SpecialPhases.GUARD_CRASH, timing.loads(), 1.0F))
-                .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.runsUpTo(SpecialPhases.GUARD_CRASH, timing.loads(), 1.0F))
+                .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, run.way())
+                .addProperty(ActionAnimationProperty.COORD_SET_TICK, run.way())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         });
         GUARD_CRASH_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_miss", clip ->
@@ -218,7 +235,7 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.endsInFront(timing.stands(), 1.20F))
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.endsInFront(timing.stands(), 1.20F));
         });
-        SLIDE = builder.nextAccessor("biped/skill/compact_b_slide_long", clip -> slide(clip));
+        SLIDE = builder.nextAccessor("biped/skill/compact_b_slide_far", clip -> slide(clip));
         // Both feet at once, and the whole body flies after them: 2.1 blocks through the place where the
         // enemy stood bent over the feet. The way is never shortened in front of the enemy, who is thrown
         // ahead faster than that. A wall stops him, and so does an edge.
@@ -243,7 +260,7 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, null);
         });
-        DROPKICK = builder.nextAccessor("biped/skill/planted_b_dropkick_long", clip -> dropkick(clip));
+        DROPKICK = builder.nextAccessor("biped/skill/planted_b_dropkick_far", clip -> dropkick(clip));
         ELBOW_DROP = builder.nextAccessor("biped/skill/planted_b_elbow_drop_heavy", clip -> elbowDrop(clip));
         ELBOW_DROP_MISS = builder.nextAccessor("biped/skill/planted_b_elbow_drop_heavy_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.ELBOW_DROP, 0.100F, 0.750F).down()));
@@ -254,7 +271,7 @@ public final class SorcerySpecials {
         // run. The numbers in the last line: when the heel arrives, and how far he is from the enemy's middle then.
         CHASE_START = builder.nextAccessor("biped/skill/chase_b_forward_start", clip ->
             leap(clip, SpecialHit.CHASE_FORWARD, startsTheChase(), 0.40F, 0.727F,
-                SpecialPaths.runsUpTo(null, 0.760F, 1.05F), foot(body().legR)));
+                SpecialPaths.leapsUpTo(0.760F, 1.05F), foot(body().legR)));
         CHASE_FORWARD = builder.nextAccessor("biped/skill/chase_b_forward", clip ->
             leap(clip, SpecialHit.CHASE_FORWARD, SpecialTiming.of(SpecialPhases.CHASE_LEAP, 0.100F, 0.317F, FORWARD_KICKED, 0.600F, 0.650F), 0.10F, 0.367F,
                 SpecialPaths.fittedTo(0.400F, 1.05F, SorceryConfig::chaseCatchUp), foot(body().legR)));
@@ -286,7 +303,7 @@ public final class SorcerySpecials {
         // At the end, so that no id of the clips above has moved.
         CHASE_RUN = builder.nextAccessor(CHASE_RUN_ID, clip -> {
             SpecialAnimation leap = leap(clip, SpecialHit.CHASE_FORWARD, startsTheChase(), 0.40F, 0.727F,
-                SpecialPaths.runsUpTo(SpecialPhases.CHASE_START, 0.760F, 1.05F), foot(body().legR));
+                new SpecialPaths.Run(SpecialPhases.CHASE_START, 0.760F, 1.05F, 0.0F).way(), foot(body().legR));
             return leap.setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_START_FILE);
         });
         CHASE_FORWARD_MISS = builder.nextAccessor(CHASE_FORWARD_MISS_ID, clip ->
@@ -310,19 +327,20 @@ public final class SorcerySpecials {
      * on: walking is free when the clip is over, and the sprint is given back.
      */
     private static SpecialAnimation slide(AnimationAccessor<SpecialAnimation> clip) {
-        float opens = 0.900F;
-        float end = 1.483F;
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.SLIDE, 0.600F, 0.750F, 1.100F, 1.117F, 1.250F).down();
+        float opens = SLIDE_RUN.hitTime();
+        float end = 2.083F;
+        // The left foot, the last one on the floor, lets go at 0.69.
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.SLIDE, 0.690F, 0.750F, 1.450F, 1.620F, 1.853F).down();
         SpecialAnimation slide = new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.SLIDE_TOUCH), null,
             // He can still aim while he runs on.
-            strike(timing, 0.0F, timing.loads(), opens, foot(body().legR))
+            strike(timing, 0.0F, 0.600F, opens, foot(body().legR))
                 // One enemy: the sole stops at him.
                 .addProperty(AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.setter(1.0F))) {
             {
                 this.stateSpectrumBlueprint.newTimePair(timing.next(), end).addState(EntityState.MOVEMENT_LOCKED, true);
             }
         };
-        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.runsUpTo(SpecialPhases.SLIDE, opens, 0.95F);
+        MoveCoordFunctions.MoveCoordSetter way = SLIDE_RUN.way();
         slide.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
         slide.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
         slide.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtABlock(SpecialPaths.stopsAtEdges(0.0F, 2.5)));
@@ -356,15 +374,15 @@ public final class SorcerySpecials {
 
     /**
      * The one clip that lifts the player: its file has a track of its own for the way ("Coord"),
-     * with a hop of 0.6 blocks. He runs, flies and slides on his hip as far as there is a floor, never over an edge.
+     * with a hop of one block. He runs, flies and slides on his hip as far as there is a floor, never over an edge.
      */
     private static SpecialAnimation dropkick(AnimationAccessor<SpecialAnimation> clip) {
-        float opens = 1.220F;
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.DROPKICK, 0.940F, 0.940F, 1.300F, 1.640F, 1.940F).down();
+        float opens = DROPKICK_RUN.hitTime();
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.DROPKICK, 0.940F, 0.940F, 1.370F, 1.710F, 2.010F).down();
         SpecialAnimation kick = new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.DROPKICK), null,
             strike(timing, 0.0F, timing.strikes(), opens, foot(body().legR), foot(body().legL))
                 .addProperty(AttackPhaseProperty.SWING_SOUND, EpicFightSounds.ROCKET_JUMP.get()));
-        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.runsUpTo(SpecialPhases.DROPKICK, opens, 1.05F);
+        MoveCoordFunctions.MoveCoordSetter way = DROPKICK_RUN.way();
         kick.addProperty(ActionAnimationProperty.MOVE_VERTICAL, true);
         kick.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
         kick.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);

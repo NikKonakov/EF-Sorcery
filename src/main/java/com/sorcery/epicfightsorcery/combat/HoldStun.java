@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.Locale;
@@ -222,7 +223,9 @@ public final class HoldStun {
      */
     public static int ticksToContact(LivingEntityPatch<?> patch, AttackAnimation clip) {
         if (clip instanceof PhasedClip phased) {
-            return (int) Math.ceil(phased.clock(patch).secondsUntil(clip.phases[0].contact) * 20.0F - 0.001F);
+            float shorter = clip instanceof SpecialAnimation special && patch instanceof ServerPlayerPatch player
+                ? SpecialMoves.shorterWindUp(player, special) : 0.0F;
+            return (int) Math.ceil((phased.clock(patch).secondsUntil(clip.phases[0].contact) - shorter) * 20.0F - 0.001F);
         }
         float speed = clip.getPlaySpeed(patch, clip);
         PlaybackSpeedModifier modifier = clip.getProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER).orElse(null);

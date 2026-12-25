@@ -16,14 +16,15 @@ public enum SpecialPhases {
     RETURN_BLOW("returnSeries", new Lengths(0.60F, 0.90F, 0.30F, 0.50F, 0.80F)),
     GUARD_CRASH("guardCrash", new Lengths(0.80F, 0.60F, 0.30F, 0.60F, 0.90F), 5.0F),
     FINAL_BLOW("finalBlow", new Lengths(1.00F, 0.15F, 0.40F, 0.40F, 1.10F)),
-    SLIDE("slide", new Lengths(0.80F, 0.50F, 0.25F, 0.80F, 0.80F), 5.0F),
+    /** Not "slide" and "dropkick": a file with the times of the shorter ones of before would play these too fast. */
+    SLIDE("slideRun", new Lengths(0.80F, 0.75F, 0.25F, 0.80F, 0.80F), 6.0F),
     GROUND_BLOW("groundBlow", new Lengths(1.00F, 0.20F, 0.50F, 0.50F, 1.10F)),
     /**
      * The second movement of a charged blow on the ground, in place of its endlag: he tears the wave out. He makes it
      * only with an enemy in the wave's reach, so it has no endlag for a block or a miss.
      */
     GROUND_WAVE("groundWave", new Lengths(0.375F, 0.10F, 0.40F, 0.40F, 0.40F)),
-    DROPKICK("dropkick", new Lengths(1.00F, 0.50F, 0.50F, 0.50F, 1.20F), 5.0F),
+    DROPKICK("dropkickRun", new Lengths(1.00F, 0.60F, 0.50F, 0.50F, 1.20F), 6.0F),
     /** The wind-up is that of a drop from a low hop; from higher up he waits for the floor. */
     ELBOW_DROP("elbowDrop", new Lengths(0.65F, 0.10F, 0.35F, 0.60F, 0.90F)),
     CHASE_START("chaseStart", new Lengths(0.80F, 0.20F, 0.30F, 0.60F, 0.90F), 5.0F),
