@@ -207,7 +207,7 @@
   "book.epicfight_sorcery.moves.how.either": "Press or hold %s",
   "book.epicfight_sorcery.moves.how.in_time": "Press %s just before a blow lands",
   "book.epicfight_sorcery.moves.note.after_punch": "A special can come right after a hit on the ground.",
-  "book.epicfight_sorcery.moves.note.chase": "A leap that lands opens the next: %3$s. Up to %1$s with the energy key, else %2$s.",
+  "book.epicfight_sorcery.moves.note.chase": "A leap that lands opens the next: %3$s. Hit plain first, then hold the energy key: up to %1$s leaps, else %2$s.",
   "book.epicfight_sorcery.move.divergent.combo": "Four punches",
   "book.epicfight_sorcery.move.divergent.combo.desc": "A straight, a straight to the body, a hook, then a full step into the last straight. The last punch stuns longer and pushes the enemy back.",
   "book.epicfight_sorcery.move.divergent.sprint": "Straight",
