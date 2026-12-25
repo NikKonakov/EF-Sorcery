@@ -2,7 +2,6 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.RUNWAY;
 import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.patchOf;
-import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.plays;
 import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.put;
 import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.runway;
 import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.sorcerer;
@@ -21,7 +20,6 @@ import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -88,22 +86,35 @@ public final class AirDropGameTests {
     private static final String STOMP = "stomp";
     private static final String MISS = "drop_miss";
 
+    private interface Meanwhile {
+        void at(int tick, ServerPlayerPatch patch, @Nullable Mob enemy);
+    }
+
     /** Where he is, whom he meets, and what happens meanwhile. */
     private static final class Scene {
         private final double height;
         private final float fallen;
         @Nullable
-        private final Mob enemy;
-        private BiConsumer<Integer, ServerPlayerPatch> eachTick = (tick, patch) -> { };
+        private EntityType<? extends Mob> enemy;
+        private double ahead;
+        private double aside;
+        private Meanwhile eachTick = (tick, patch, enemy) -> { };
 
         /** @param height of his feet above the floor when he presses the key */
-        private Scene(double height, float fallen, @Nullable Mob enemy) {
+        private Scene(double height, float fallen) {
             this.height = height;
             this.fallen = fallen;
-            this.enemy = enemy;
         }
 
-        private Scene meanwhile(BiConsumer<Integer, ServerPlayerPatch> what) {
+        /** Who stands so many blocks in front of him, and so many to his left. */
+        private Scene with(EntityType<? extends Mob> enemy, double ahead, double aside) {
+            this.enemy = enemy;
+            this.ahead = ahead;
+            this.aside = aside;
+            return this;
+        }
+
+        private Scene meanwhile(Meanwhile what) {
             this.eachTick = what;
             return this;
         }
@@ -112,7 +123,8 @@ public final class AirDropGameTests {
     private static Seen play(GameTestHelper helper, Scene scene) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_air_drop", FightingStyle.BRACED);
         ServerPlayerPatch patch = patchOf(helper, player);
-        Mob enemy = scene.enemy;
+        // Only now: the stand-in clears the place of mobs when he comes.
+        Mob enemy = scene.enemy == null ? null : mob(helper, scene.enemy, scene.ahead, scene.aside);
         player.setPos(RUNWAY.add(0.0, scene.height, 0.0));
         player.setYRot(0.0F);
         patch.setModelYRot(0.0F, false);
@@ -172,7 +184,7 @@ public final class AirDropGameTests {
                     free += elbow < 0 ? 1 : 0;
                     freed = freed < 0 ? tick : freed;
                 }
-                scene.eachTick.accept(tick, patch);
+                scene.eachTick.at(tick, patch, enemy);
                 if (enemy != null && enemy.isAlive() && !enemy.isRemoved()) {
                     DropkickChaseGameTests.tick(enemy);
                 }
@@ -196,14 +208,14 @@ public final class AirDropGameTests {
         return new Seen(clips, losses, feet, elbow, top, aside, free, freed, struck, fell, paid[0]);
     }
 
-    private static Mob mob(GameTestHelper helper, EntityType<? extends Mob> type, double ahead) {
+    private static Mob mob(GameTestHelper helper, EntityType<? extends Mob> type, double ahead, double aside) {
         Mob mob = put(helper, type, 0.0);
         mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
         mob.setHealth(400.0F);
         mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
         mob.goalSelector.removeAllGoals(goal -> true);
         mob.targetSelector.removeAllGoals(goal -> true);
-        mob.setPos(RUNWAY.add(0.0, 0.0, ahead));
+        mob.setPos(RUNWAY.add(aside, 0.0, ahead));
         mob.setOnGround(true);
         return mob;
     }
@@ -239,7 +251,7 @@ public final class AirDropGameTests {
         runway(helper, Blocks.STONE, LENGTH, null);
         List<String> wrong = new ArrayList<>();
         for (double ahead : new double[] {0.9, 1.8, 2.8}) {
-            Seen seen = play(helper, new Scene(1.0, 0.0F, mob(helper, EntityType.HUSK, ahead)));
+            Seen seen = play(helper, new Scene(1.0, 0.0F).with(EntityType.HUSK, ahead, 0.0));
             expect(wrong, "a husk " + ahead + " blocks ahead", seen, seen.played(STOMP, TURNED) && seen.losses.size() == 2
                 && seen.losses.get(1) > seen.losses.get(0) * 1.8F && seen.feet <= 11 && seen.elbow - seen.feet >= 26 && seen.elbow - seen.feet <= 40
                 && Math.abs(seen.top - ZOMBIE - 5.5) < 0.3 && seen.aside < 1.1 && seen.free == 0 && seen.fell && seen.paid <= 0.0F);
@@ -252,15 +264,13 @@ public final class AirDropGameTests {
     public static void withNobodyToJumpOnHeDropsAtOnce(GameTestHelper helper) {
         runway(helper, Blocks.STONE, LENGTH, null);
         List<String> wrong = new ArrayList<>();
-        Seen nobody = play(helper, new Scene(1.2, 0.0F, null));
+        Seen nobody = play(helper, new Scene(1.2, 0.0F));
         expect(wrong, "nobody near", nobody, nobody.played(SHORT, MISS) && nobody.struck <= 11 && nobody.top < 1.4 && Math.abs(nobody.paid - 1.2F) < 0.1F);
-        Seen behind = play(helper, new Scene(1.0, 0.0F, mob(helper, EntityType.HUSK, -2.4)));
+        Seen behind = play(helper, new Scene(1.0, 0.0F).with(EntityType.HUSK, -2.4, 0.0));
         expect(wrong, "a husk behind him", behind, behind.played(SHORT, MISS));
         // The boss of a raid has no flinch, and a spider is too low.
         for (EntityType<? extends Mob> type : List.of(EntityType.RAVAGER, EntityType.SPIDER)) {
-            Mob enemy = mob(helper, type, type == EntityType.SPIDER ? 1.0 : 1.7);
-            enemy.setPos(RUNWAY.add(-0.8, 0.0, enemy.getZ() - RUNWAY.z));
-            Seen seen = play(helper, new Scene(1.0, 0.0F, enemy));
+            Seen seen = play(helper, new Scene(1.0, 0.0F).with(type, type == EntityType.SPIDER ? 1.0 : 1.7, -0.8));
             expect(wrong, type.toShortString(), seen, seen.played(SHORT) && seen.losses.size() == 1 && seen.feet <= 11);
         }
         done(helper, wrong);
@@ -271,14 +281,14 @@ public final class AirDropGameTests {
     public static void afterALongFallHeDropsLikeAStone(GameTestHelper helper) {
         runway(helper, Blocks.STONE, LENGTH, null);
         List<String> wrong = new ArrayList<>();
-        Seen hop = play(helper, new Scene(1.0, 0.0F, mob(helper, EntityType.SPIDER, 0.9)));
-        Seen hit = play(helper, new Scene(6.0, 5.0F, mob(helper, EntityType.SPIDER, 0.9)));
+        Seen hop = play(helper, new Scene(1.0, 0.0F).with(EntityType.SPIDER, 0.9, 0.0));
+        Seen hit = play(helper, new Scene(6.0, 5.0F).with(EntityType.SPIDER, 0.9, 0.0));
         expect(wrong, "a long fall onto a spider", hit, hit.played(LONG) && hit.losses.size() == 1 && hop.losses.size() == 1
             && hit.losses.getFirst() > hop.losses.getFirst() * 1.5F && hit.paid <= 0.0F && hit.struck <= 16);
-        Seen miss = play(helper, new Scene(6.0, 5.0F, null));
+        Seen miss = play(helper, new Scene(6.0, 5.0F));
         expect(wrong, "a long fall onto nobody", miss, miss.played(LONG, MISS) && Math.abs(miss.paid - 11.0F) < 0.1F);
         // An enemy at his feet changes nothing: he falls too fast to jump on him.
-        Seen fast = play(helper, new Scene(1.0, 5.0F, mob(helper, EntityType.HUSK, 1.5)));
+        Seen fast = play(helper, new Scene(1.0, 5.0F).with(EntityType.HUSK, 1.5, 0.0));
         expect(wrong, "a long fall past an enemy", fast, fast.clips.getFirst().equals(LONG));
         done(helper, wrong);
     }
@@ -290,12 +300,12 @@ public final class AirDropGameTests {
         List<String> wrong = new ArrayList<>();
         try {
             ceiling(helper, Blocks.STONE, 6);
-            Seen low = play(helper, new Scene(1.0, 0.0F, mob(helper, EntityType.HUSK, 1.5)));
+            Seen low = play(helper, new Scene(1.0, 0.0F).with(EntityType.HUSK, 1.5, 0.0));
             expect(wrong, "a ceiling at six blocks", low, low.played(STOMP, SHORT) && low.losses.size() == 2 && low.free == 0 && low.fell
                 && low.top > ZOMBIE + 1.0 && low.top < 4.25);
             ceiling(helper, Blocks.AIR, 6);
             ceiling(helper, Blocks.STONE, 4);
-            Seen none = play(helper, new Scene(1.0, 0.0F, mob(helper, EntityType.HUSK, 0.9)));
+            Seen none = play(helper, new Scene(1.0, 0.0F).with(EntityType.HUSK, 0.9, 0.0));
             expect(wrong, "a ceiling at four blocks", none, none.played(SHORT) && none.losses.size() == 1);
         } finally {
             ceiling(helper, Blocks.AIR, 6);
@@ -312,17 +322,15 @@ public final class AirDropGameTests {
     public static void whoeverIsGoneMeanwhileIsNotHeld(GameTestHelper helper) {
         runway(helper, Blocks.STONE, LENGTH, null);
         List<String> wrong = new ArrayList<>();
-        Mob early = mob(helper, EntityType.HUSK, 2.0);
-        Seen before = play(helper, new Scene(1.0, 0.0F, early).meanwhile((tick, patch) -> {
+        Seen before = play(helper, new Scene(1.0, 0.0F).with(EntityType.HUSK, 2.0, 0.0).meanwhile((tick, patch, enemy) -> {
             if (tick == 4) {
-                early.discard();
+                enemy.discard();
             }
         }));
         expect(wrong, "gone before he lands", before, before.played(STOMP, SHORT, MISS) && before.losses.isEmpty());
-        Mob moved = mob(helper, EntityType.HUSK, 1.8);
-        Seen meanwhile = play(helper, new Scene(1.0, 0.0F, moved).meanwhile((tick, patch) -> {
+        Seen meanwhile = play(helper, new Scene(1.0, 0.0F).with(EntityType.HUSK, 1.8, 0.0).meanwhile((tick, patch, enemy) -> {
             if (tick == 25) {
-                moved.setPos(RUNWAY.add(0.0, 0.0, 9.0));
+                enemy.setPos(RUNWAY.add(0.0, 0.0, 9.0));
             }
         }));
         expect(wrong, "taken away while he is up there", meanwhile, meanwhile.played(STOMP, TURNED, MISS) && meanwhile.losses.size() == 1
@@ -334,10 +342,9 @@ public final class AirDropGameTests {
     @GameTest(template = "empty")
     public static void whenTodoIsStoppedTheEnemyIsFree(GameTestHelper helper) {
         runway(helper, Blocks.STONE, LENGTH, null);
-        ServerPlayer player = sorcerer(helper, "sorcery_test_air_drop", FightingStyle.BRACED);
-        Mob enemy = mob(helper, EntityType.HUSK, 1.8);
         int[] freeAfter = {-1};
-        play(helper, new Scene(1.0, 0.0F, enemy).meanwhile((tick, patch) -> {
+        boolean[] over = {false};
+        play(helper, new Scene(1.0, 0.0F).with(EntityType.HUSK, 1.8, 0.0).meanwhile((tick, patch, enemy) -> {
             if (tick == 24) {
                 patch.playAnimationInstantly(Animations.BIPED_HIT_SHORT);
                 boolean held = TrainingDummy.isStunned(enemy);
@@ -349,12 +356,12 @@ public final class AirDropGameTests {
                     DropkickChaseGameTests.tick(enemy);
                     freeAfter[0] = TrainingDummy.isStunned(enemy) ? -1 : after;
                 }
+                over[0] = !SpecialMoves.isUnderWay(patch.getOriginal());
             }
         }));
         LOGGER.info("In the air, stopped: the enemy is free after {} ticks", freeAfter[0]);
-        boolean over = !plays(patchOf(helper, player), SorcerySpecials.ELBOW_STOMP);
         runway(helper, Blocks.AIR, LENGTH, null);
-        helper.assertTrue(over && freeAfter[0] > 2 && freeAfter[0] <= 10, "free after " + freeAfter[0] + " ticks, the special over " + over);
+        helper.assertTrue(over[0] && freeAfter[0] > 2 && freeAfter[0] <= 10, "free after " + freeAfter[0] + " ticks, the special over " + over[0]);
         helper.succeed();
     }
 
@@ -363,7 +370,7 @@ public final class AirDropGameTests {
     public static void theFallWaitsForTheElbow(GameTestHelper helper) {
         runway(helper, Blocks.STONE, LENGTH, null);
         float[] atOnce = {-1.0F};
-        Seen seen = play(helper, new Scene(6.0, 5.0F, null).meanwhile((tick, patch) -> {
+        Seen seen = play(helper, new Scene(6.0, 5.0F).meanwhile((tick, patch, enemy) -> {
             if (atOnce[0] < 0.0F && patch.getOriginal().onGround()) {
                 LivingFallEvent fall = new LivingFallEvent(patch.getOriginal(), 11.0F, 1.0F);
                 NeoForge.EVENT_BUS.post(fall);
