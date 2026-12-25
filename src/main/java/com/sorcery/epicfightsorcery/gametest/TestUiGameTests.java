@@ -157,7 +157,7 @@ public final class TestUiGameTests {
         helper.assertTrue(next != null && next.startsWith("echo: 0 of "), "the kills toward Echo do not start at 0: " + next);
         helper.assertTrue(value(before, "Style ladder", "Combat minutes here") != null, "the Style ladder group does not show the combat minutes");
         helper.assertTrue(value(before, "Style ladder", "Clean fights now") != null, "the Style ladder group does not show the clean fights");
-        helper.assertTrue(data.getFightingStyle().id().equals(value(before, "Fighting style", "Style")),
+        helper.assertTrue(data.getFightingStyle().shownName().equals(value(before, "Fighting style", "Style")),
             "the Fighting style group does not show the player's style");
         helper.assertTrue("none yet".equals(value(before, "Fighting style", "Last time it landed")), "a combo's last hit landed before any punch");
 
