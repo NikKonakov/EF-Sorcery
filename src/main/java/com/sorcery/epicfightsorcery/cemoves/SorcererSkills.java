@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -27,12 +28,14 @@ import yesman.epicfight.network.EpicFightNetworkManager;
 import yesman.epicfight.network.server.SPRemoveSkillAndLearn;
 import yesman.epicfight.registry.EpicFightRegistries;
 import yesman.epicfight.skill.Skill;
+import yesman.epicfight.skill.SkillCategories;
 import yesman.epicfight.skill.SkillContainer;
 import yesman.epicfight.skill.SkillSlot;
 import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.capabilities.skill.PlayerSkills;
+import yesman.epicfight.world.gamerule.EpicFightGameRules;
 
 /**
  * Gives a Sorcerer the skills of a Sorcerer, and a Human their own back (the author's request of
@@ -64,6 +67,10 @@ public final class SorcererSkills {
 
     /** Once a second is quick enough to feel instant and costs one comparison per player. */
     private static final int CHECK_EVERY_TICKS = 20;
+
+    /** The slots that Epic Fight's rule {@code maxPassiveSkills} counts, first to last. */
+    private static final List<String> PASSIVE_SLOTS = Arrays.stream(SkillSlots.values())
+        .filter(slot -> slot.category() == SkillCategories.PASSIVE).map(SorcererSlots::nameOf).toList();
 
     /** True only while this class itself changes a slot. Read and written on the server thread alone. */
     private static boolean ownChange;
@@ -150,6 +157,7 @@ public final class SorcererSkills {
             Skill skill = skillById(id);
             return skill != null && skills.hasLearned(skill);
         });
+        next = SkillSlotRules.atMost(EpicFightGameRules.MAX_PASSIVE_SKILLS.getRuleValue(player.level()), PASSIVE_SLOTS, next, human);
         for (ResourceLocation id : rules.forgottenByAHuman(human)) {
             Skill skill = skillById(id);
             if (skill == null) {
@@ -174,7 +182,9 @@ public final class SorcererSkills {
         ownChange = true;
         try {
             // First all out, then all in: a skill that moves from one slot to another must not be in two at once.
+            // The clients hear of both steps. Of the last one alone, they would empty the skill's old slot after filling the new one and lose it.
             changed.forEach(slot -> slot.setSkill(null));
+            changed.forEach(slot -> tellClients(player, slot));
             changed.forEach(slot -> slot.setSkill(skillById(next.get(nameOf(slot)))));
         } finally {
             ownChange = false;

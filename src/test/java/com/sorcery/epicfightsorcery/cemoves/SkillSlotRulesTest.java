@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.sorcery.epicfightsorcery.cemoves.SkillSlotRules.Hold;
 import com.sorcery.epicfightsorcery.cemoves.SkillSlotRules.SlotRule;
 import com.sorcery.epicfightsorcery.data.HumanSkills;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
@@ -118,6 +119,19 @@ class SkillSlotRulesTest {
         assertFalse(RULES.refuses("guard", PARRYING, null), "a Human swaps or drops his own");
         assertFalse(RULES.refuses("dodge", STEP, ROLL), "a lent skill may be swapped");
         assertFalse(RULES.refuses("passive1", BERSERKER, null), "a slot the mod has no skill for");
+    }
+
+    @Test
+    void moreThanTheLimitGoesButNeverWhatWasThereBefore() {
+        List<String> passive = List.of("passive1", "passive2", "passive3");
+        Map<String, ResourceLocation> next = Map.of("dodge", ROLL, "passive1", BERSERKER, "passive3", ENDURANCE);
+
+        assertEquals(next, SkillSlotRules.atMost(2, passive, next, wereEquipped(Map.of("passive1", BERSERKER))));
+        assertEquals(Map.of("dodge", ROLL, "passive1", BERSERKER),
+            SkillSlotRules.atMost(1, passive, next, wereEquipped(Map.of("passive1", BERSERKER))));
+        assertEquals(Map.of("dodge", ROLL, "passive3", ENDURANCE),
+            SkillSlotRules.atMost(1, passive, next, wereEquipped(Map.of("passive3", ENDURANCE))));
+        assertEquals(next, SkillSlotRules.atMost(1, passive, next, wereEquipped(Map.of("passive1", BERSERKER, "passive3", ENDURANCE))));
     }
 
     // ---------------------------------------------------------------
