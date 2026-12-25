@@ -1290,27 +1290,27 @@ public final class ChaseGameTests {
             ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_round_miss");
             readyToPay(patch.getOriginal());
             patch.preTick();
-            float yawBefore = patch.getYRot();
-            Vec3 facedBefore = chestFaces(patch);
+            // He starts along his view. A stand-in's view stays as it is, and Epic Fight turns his body back to it once he is free.
+            float view = patch.getOriginal().getYRot();
+            Vec3 viewed = Vec3.directionFromRotation(0.0F, view);
             SpecialMoves.start(patch, SpecialMove.CHASE_ROUND, left);
             AnimationAccessor<? extends StaticAnimation> clip = left ? SorcerySpecials.CHASE_ROUND_LEFT : SorcerySpecials.CHASE_ROUND_RIGHT;
             AnimationAccessor<? extends StaticAnimation> miss = left ? SorcerySpecials.CHASE_ROUND_LEFT_MISS : SorcerySpecials.CHASE_ROUND_RIGHT_MISS;
-            boolean missed = false;
             int turns = 0;
-            Vec3 facesAtTheEnd = facedBefore;
+            float turned = 0.0F;
+            Vec3 faces = viewed;
             for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && (plays(patch, clip) || plays(patch, miss)); tick++) {
                 float yaw = patch.getYRot();
                 tick(patch);
                 turns += Math.abs(Mth.wrapDegrees(patch.getYRot() - yaw)) > 90.0F ? 1 : 0;
-                if (plays(patch, miss)) {
-                    missed = true;
-                    facesAtTheEnd = chestFaces(patch);
+                if (plays(patch, miss) && patch.getAnimator().getPlayerFor(null).getElapsedTime() < 0.8F) {
+                    turned = Math.abs(Mth.wrapDegrees(patch.getYRot() - view));
+                    faces = chestFaces(patch);
                 }
             }
-            float turned = Math.abs(Mth.wrapDegrees(patch.getYRot() - yawBefore));
-            if (!missed || turns != 1 || turned < 170.0F || facesAtTheEnd.dot(facedBefore) > -0.5) {
-                wrong.add(miss.registryName().getPath() + ": played " + missed + ", turned " + turns + " times, by " + turned
-                    + " degrees, the chest looked along " + facedBefore + " and looks along " + facesAtTheEnd);
+            if (turns != 1 || turned < 170.0F || faces.dot(viewed) > -0.5) {
+                wrong.add(miss.registryName().getPath() + ": turned " + turns + " times, stands " + turned + " degrees from his view "
+                    + viewed + ", and the chest looks along " + faces);
             }
             leave(patch);
         }
