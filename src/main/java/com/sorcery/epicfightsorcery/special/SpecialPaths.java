@@ -116,14 +116,16 @@ public final class SpecialPaths {
      * the first one in front of where he is now and looks now.
      *
      * @param phases   whose distance counts
-     * @param hitTime  seconds in the clip when the limb arrives; what comes after it keeps its shape
-     * @param standOff blocks between the player and the enemy's middle at that moment
+     * @param hitTime  seconds in the clip when the limb arrives at the earliest
+     * @param stopsTo  up to here somebody in the way stops him, and what comes after it keeps its shape. {@code hitTime}
+     *                 for a kick that carries him on; the end of the attack for the slide, whose sole stays at the shin
+     * @param standOff blocks between the player and the enemy's middle when the limb arrives
      * @param later    where the clip begins when somebody is near: a picture in the middle of the wind-up in which a foot
      *                 carries him, as in the first one. 0 = always at the first picture
      */
-    public record Run(SpecialPhases phases, float hitTime, float standOff, float later) {
+    public record Run(SpecialPhases phases, float hitTime, float stopsTo, float standOff, float later) {
 
-        public MoveCoordSetter way() {
+        MoveCoordSetter way() {
             return (self, patch, sheet) -> {
                 TransformSheet path = self.getCoord().copyAll();
                 if (self.isLinkAnimation()) {
@@ -131,11 +133,11 @@ public final class SpecialPaths {
                     for (Keyframe key : path.getKeyframes()) {
                         key.transform().translation().z = -SorceryConfig.specialRunUpSpeed() * key.time();
                     }
-                    shorten(self, patch, path, self.getTotalTime(), self.getTotalTime(), standOff);
+                    shorten(self, patch, path, self.getTotalTime(), self.getTotalTime(), self.getTotalTime(), standOff);
                 } else if (self instanceof PhasedClip clip) {
                     PhaseClock clock = clip.clock(patch);
                     runsOn(path, clock, SorceryConfig.specialAttackBlocks(phases));
-                    shorten(self, patch, path, clock.drawn().loads(), hitTime, standOff);
+                    shorten(self, patch, path, clock.drawn().loads(), hitTime, stopsTo, standOff);
                 }
                 sheet.readFrom(path);
             };
@@ -145,7 +147,7 @@ public final class SpecialPaths {
          * Server, at the press. How many seconds of the wind-up are left out. With the whole wind-up in front of a near
          * enemy he would run on the spot; with half of it his steps stay quick.
          */
-        public float leavesOut(LivingEntityPatch<?> patch, PhasedClip clip) {
+        float leavesOut(LivingEntityPatch<?> patch, PhasedClip clip) {
             PhaseClock clock = clip.clock(patch);
             float speed = SorceryConfig.specialRunUpSpeed();
             float takesOff = clock.drawn().loads();
@@ -165,7 +167,7 @@ public final class SpecialPaths {
         return (self, patch, sheet) -> {
             TransformSheet path = self.getCoord().copyAll();
             if (!self.isLinkAnimation()) {
-                shorten(self, patch, path, 0.0F, hitTime, standOff);
+                shorten(self, patch, path, 0.0F, hitTime, hitTime, standOff);
             }
             sheet.readFrom(path);
         };
@@ -194,29 +196,32 @@ public final class SpecialPaths {
     /**
      * @param takesOff the run-up is over. Somebody near takes away from the attack first, and from the steps of the
      *                 run-up only what is still too much then: nobody runs on the spot
+     * @param stopsTo  see {@link Run}
      */
-    private static void shorten(DynamicAnimation self, LivingEntityPatch<?> patch, TransformSheet path, float takesOff, float hitTime, float standOff) {
+    private static void shorten(DynamicAnimation self, LivingEntityPatch<?> patch, TransformSheet path, float takesOff, float hitTime,
+                                float stopsTo, float standOff) {
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
         // Where he stands is where the last tick has brought him.
         float now = playing.getAnimation().get() == self ? playing.getPrevElapsedTime() : 0.0F;
-        if (now >= hitTime) {
+        if (now >= stopsTo) {
             return;
         }
         float gone = -path.getInterpolatedTranslation(now).z;
         float steps = now >= takesOff ? 0.0F : -path.getInterpolatedTranslation(takesOff).z - gone;
-        float left = -path.getInterpolatedTranslation(hitTime).z - gone;
-        float share = SpecialRules.shareOfTheWay((float) distanceToFirst(patch.getOriginal(), patch.getOriginal().position(),
-            patch.getYRot(), left + standOff, other -> true), left, standOff);
-        if (share >= 1.0F) {
+        float untilTheHit = Math.max(0.0F, -path.getInterpolatedTranslation(hitTime).z - gone);
+        float whole = -path.getInterpolatedTranslation(stopsTo).z - gone;
+        float room = whole * SpecialRules.shareOfTheWay((float) distanceToFirst(patch.getOriginal(), patch.getOriginal().position(),
+            patch.getYRot(), whole + standOff, other -> true), whole, standOff);
+        if (room >= whole) {
             return;
         }
-        float room = left * share;
         float ofTheSteps = steps > room ? room / steps : 1.0F;
-        float ofTheAttack = left > steps ? Math.max(0.0F, room - steps) / (left - steps) : 1.0F;
+        float ofTheAttack = untilTheHit > steps ? Mth.clamp((room - steps) / (untilTheHit - steps), 0.0F, 1.0F) : 1.0F;
         for (Keyframe key : path.getKeyframes()) {
             Vec3f at = key.transform().translation();
             float ahead = -at.z - gone;
-            at.z = key.time() > hitTime ? at.z + left - room
+            at.z = key.time() > stopsTo ? at.z + whole - room
+                : key.time() > hitTime ? -gone - Math.min(ahead, room)
                 : -gone - (ahead <= steps ? ahead * ofTheSteps : steps * ofTheSteps + (ahead - steps) * ofTheAttack);
         }
     }
@@ -328,7 +333,7 @@ public final class SpecialPaths {
     /**
      * The way of the clip, but from {@code fromTime} on nobody slides over an edge: with no floor
      * within {@code depth} blocks under the next step, the player stays where he is. What the clip
-     * has lifted him since it began does not count as depth.
+     * has lifted him since it began does not count as depth, also when he flies down a hill.
      */
     public static MoveCoordGetter stopsAtEdges(float fromTime, double depth) {
         return (self, patch, sheet, prevElapsedTime, elapsedTime) -> {
@@ -338,7 +343,8 @@ public final class SpecialPaths {
             if (self.isLinkAnimation() ? mover.onGround() : elapsedTime >= fromTime) {
                 Vec3 start = patch.getAnimator().getVariables()
                     .getOrDefault(ActionAnimation.BEGINNING_LOCATION, self.getRealAnimation());
-                double lifted = start == null ? 0.0 : Math.max(0.0, mover.getY() - start.y);
+                double lifted = Math.max(start == null ? 0.0 : Math.max(0.0, mover.getY() - start.y),
+                    mover.onGround() ? 0.0 : sheet.getInterpolatedTranslation(elapsedTime).y);
                 AABB below = mover.getBoundingBox().move(move.x, 0.0, move.z).expandTowards(0.0, -depth - lifted, 0.0);
                 if (mover.level().noCollision(mover, below)) {
                     move.x = 0.0F;

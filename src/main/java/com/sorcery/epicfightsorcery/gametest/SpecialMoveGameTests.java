@@ -499,7 +499,8 @@ public final class SpecialMoveGameTests {
     private enum Running {
         SLIDE(SpecialMove.SLIDE, SorcerySpecials.SLIDE, 5.9),
         RAM(SpecialMove.GUARD_CRASH, SorcerySpecials.GUARD_CRASH, 4.9),
-        DROPKICK(SpecialMove.DROPKICK, SorcerySpecials.DROPKICK, 5.9);
+        DROPKICK(SpecialMove.DROPKICK, SorcerySpecials.DROPKICK, 5.9),
+        LEAP(SpecialMove.CHASE_START, SorcerySpecials.CHASE_RUN, 4.9);
 
         private final SpecialMove move;
         private final AnimationAccessor<SpecialAnimation> clip;
@@ -509,6 +510,15 @@ public final class SpecialMoveGameTests {
             this.move = move;
             this.clip = clip;
             this.least = least;
+        }
+
+        private FightingStyle style() {
+            return switch (this) {
+                case SLIDE -> FightingStyle.STEP_IN;
+                case RAM -> FightingStyle.DIVERGENT;
+                case DROPKICK -> FightingStyle.BRACED;
+                case LEAP -> FightingStyle.FOLDING;
+            };
         }
     }
 
@@ -537,10 +547,11 @@ public final class SpecialMoveGameTests {
         // A dedicated server leaves out the track that lifts him in the dropkick. Here it is read from the clip's file.
         boolean lifted = clip.getProperty(ActionAnimationProperty.MOVE_VERTICAL).orElse(false);
         if (lifted) {
-            clip.addProperty(ActionAnimationProperty.COORD, wayInTheFile(running.clip));
+            // The leap out of a run plays the file of the leap from standing.
+            clip.addProperty(ActionAnimationProperty.COORD, wayInTheFile(running == Running.LEAP ? SorcerySpecials.CHASE_START : running.clip));
         }
         try {
-            return walk(patch, running.move, clip);
+            return walk(patch, running, clip);
         } finally {
             if (lifted) {
                 clip.removeProperty(ActionAnimationProperty.COORD);
@@ -548,13 +559,21 @@ public final class SpecialMoveGameTests {
         }
     }
 
-    private static Way walk(ServerPlayerPatch patch, SpecialMove move, SpecialAnimation clip) {
+    private static Way walk(ServerPlayerPatch patch, Running running, SpecialAnimation clip) {
         ServerPlayer player = patch.getOriginal();
+        SorceryPlayers.get(player).setFightingStyle(running.style());
+        if (running == Running.LEAP) {
+            player.setSprinting(true);
+            for (int tick = 0; tick <= SpecialRules.SPRINT_TICKS; tick++) {
+                patch.preTick();
+                patch.preTickServer();
+            }
+        }
         player.setPos(RUNWAY);
         player.setOnGround(true);
         patch.setModelYRot(0.0F, false);
         patch.preTick();
-        SpecialMoves.start(patch, move);
+        SpecialMoves.start(patch, running.move);
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
         List<Double> places = new ArrayList<>();
         int takesOff = -1;
@@ -583,8 +602,13 @@ public final class SpecialMoveGameTests {
                 falls = player.onGround() ? 0.0 : (falls - 0.08) * 0.98;
                 places.add(player.getZ() - RUNWAY.z);
             }
-            SpecialMoves.tick(patch);
+            // On a server the kick after the slide reaches the player a little later than the touch. Until then he must not
+            // slide on through the enemy.
+            if (running != Running.SLIDE || tick % 4 == 3) {
+                SpecialMoves.tick(patch);
+            }
         }
+        player.setSprinting(false);
         int last = places.size() - 1;
         return new Way(places, takesOff < 0 ? last : takesOff, closes < 0 ? last : closes);
     }
@@ -661,12 +685,38 @@ public final class SpecialMoveGameTests {
                     wrong.add(running + " with one " + distance + " blocks away: after the wind-up he is at " + way.afterTheRunUp()
                         + ", it lost " + (before - zombie.getHealth()));
                 }
+                // His sole stays at the shin. All others go on through the place where the enemy stood.
+                if (running == Running.SLIDE && way.end() > Math.max(0.05, distance - 0.9)) {
+                    wrong.add("the slide goes on to " + way.end() + " with one " + distance + " blocks away");
+                }
                 zombie.discard();
             }
         }
         runway(helper, Blocks.AIR, 18, null);
         SorceryPlayers.get(player).reset();
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Down a hill he flies on: the floor is far below him only because he was lifted. */
+    @GameTest(template = "empty")
+    public static void theDropkickFliesDownAHill(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_hill", FightingStyle.BRACED);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        // Level for the run-up, then one block down for every two ahead.
+        BlockPos start = BlockPos.containing(RUNWAY).below();
+        List<BlockPos> hill = new ArrayList<>();
+        for (int side = -2; side <= 2; side++) {
+            for (int ahead = -2; ahead <= 18; ahead++) {
+                hill.add(start.offset(side, -Math.max(0, ahead - 4) / 2, ahead));
+            }
+        }
+        hill.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+        Way way = run(patch, Running.DROPKICK);
+        double attack = way.places().get(way.closes()) - way.afterTheRunUp();
+        hill.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(attack > 5.5, "down a hill he goes " + attack + " blocks after the take-off");
         helper.succeed();
     }
 

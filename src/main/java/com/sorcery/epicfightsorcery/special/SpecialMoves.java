@@ -247,7 +247,7 @@ public final class SpecialMoves {
         player.setData(SorceryAttachments.SPECIAL_CAST, cast);
         // Before the clip: the clock of both sides begins with "nobody hit yet".
         tellOutcome(player, BlowOutcome.MISSED);
-        cast.leavesOut = SorcerySpecials.leavesOut(patch, move);
+        cast.leavesOut = clipOf(cast).get() instanceof SpecialAnimation clip ? clip.leavesOut(patch) : 0.0F;
         // A negative time lets a clip begin later on its own timeline.
         patch.playAnimationSynchronized(clipOf(cast), -cast.leavesOut);
         if (move != SpecialMove.SLIDE) {
