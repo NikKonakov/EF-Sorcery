@@ -61,8 +61,8 @@ public final class ParryFollowUpGameTests {
     private ParryFollowUpGameTests() {
     }
 
-    /** Longer than every recoil, punch and special. */
-    private static final int MORE_TICKS_THAN_ANY_CLIP = 60;
+    /** Longer than every recoil, punch and special; Final Blow charges for two seconds. */
+    private static final int MORE_TICKS_THAN_ANY_CLIP = SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE;
 
     private static final float CLOSE = 0.001F;
 
