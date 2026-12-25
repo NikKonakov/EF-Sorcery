@@ -11,7 +11,6 @@ import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
-import com.sorcery.epicfightsorcery.special.SpecialPaths.Dash;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +23,6 @@ import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimation
 import yesman.epicfight.api.animation.property.AnimationProperty.AttackAnimationProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
-import yesman.epicfight.api.animation.property.MoveCoordFunctions.MoveCoordSetter;
 import yesman.epicfight.api.animation.types.AirSlashAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation.JointColliderPair;
@@ -136,8 +134,8 @@ public final class SorceryStyleHits {
 
     /** From here on a sprinting player cannot turn any more: the number of the old dash punch. */
     private static final float SPRINT_COMMITS = 0.1F;
-    /** How far a hit out of a sprint goes that is drawn as one charge. */
-    private static final float SPRINT_BLOCKS_DRAWN = 3.0F;
+    /** The wind-up of a hit out of a sprint that stands in no moveset, in seconds. */
+    private static final float SPRINT_WIND_UP_OF_BEFORE = 0.45F;
 
     /**
      * Epic Fight's fist box (0.8 blocks wide), moved from the knee to the foot. A leg's joint is the
@@ -195,8 +193,9 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/divergent_fist_b_auto_2", clip -> series(clip, 0.150F, 0.255F, RIGHT_FIST)),
             builder.nextAccessor("biped/combat/divergent_fist_b_auto_3_follow", clip -> series(clip, 0.135F, 0.240F, LEFT_FIST)),
             builder.nextAccessor("biped/combat/divergent_fist_b_auto_4_follow", clip -> combo(clip, 0.200F, 0.330F, 0.383F, 0.383F, RIGHT_FIST))),
-            // The front leg brakes, the running mass goes into a lead straight.
-            builder.nextAccessor("biped/combat/divergent_fist_b_dash_follow", clip -> sprint(clip, 0.270F, 0.360F, 0.450F, 0.480F, 0.560F, LEFT_FIST, 1.20F)),
+            // Ducks behind his fists over one long step, then a low lunge carries the lead straight.
+            builder.nextAccessor("biped/combat/divergent_fist_b_dash_charge", clip -> sprintCharge(clip, FightingStyle.DIVERGENT,
+                0.590F, 0.640F, 0.710F, 0.860F, 1.000F, LEFT_FIST, 1.20F, 0.60F, new RunUp.Later(3.4F, 0.220F, 0.66F), new RunUp.Later(4.2F, 0.120F, 0.82F))),
             // Arches back, then a straight downward.
             builder.nextAccessor("biped/combat/divergent_fist_b_air", clip -> air(clip, 0.275F, 0.370F, 0.400F, 0.600F, RIGHT_FIST))));
 
@@ -207,8 +206,9 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/compact_b_auto_2", clip -> series(clip, 0.107F, 0.203F, RIGHT_FIST)),
             builder.nextAccessor("biped/combat/compact_b_auto_3", clip -> series(clip, 0.127F, 0.223F, LEFT_FIST)),
             builder.nextAccessor("biped/combat/compact_b_auto_4", clip -> combo(clip, 0.158F, 0.272F, 0.395F, 0.350F, RIGHT_FIST))),
-            // A long bound, the straight lands together with the front foot.
-            builder.nextAccessor("biped/combat/compact_b_dash", clip -> sprint(clip, 0.240F, 0.300F, 0.360F, 0.420F, 0.600F, RIGHT_FIST, 1.20F)),
+            // Gathers low, then a flying bound with the straight in the air. He lands on the front foot, the fist still in.
+            builder.nextAccessor("biped/combat/compact_b_dash_charge", clip -> sprintCharge(clip, FightingStyle.STEP_IN,
+                0.590F, 0.640F, 0.710F, 0.860F, 1.020F, RIGHT_FIST, 1.20F, 0.60F, new RunUp.Later(3.4F, 0.220F, 0.66F), new RunUp.Later(4.2F, 0.120F, 0.82F))),
             // Knees up, a cross aimed at the ground in front.
             builder.nextAccessor("biped/combat/compact_b_air", clip -> air(clip, 0.275F, 0.370F, 0.440F, 0.600F, RIGHT_FIST))));
 
@@ -222,8 +222,8 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/planted_b_auto_3_follow", clip -> wide(series(clip, 0.300F, 0.400F, 0.433F, BRACED_LEFT))),
             builder.nextAccessor("biped/combat/planted_b_auto_4", clip -> wide(combo(clip, 0.415F, 0.500F, 0.750F, 0.750F, BRACED_RIGHT)))),
             // A ram with shoulder and elbow, drawn as one charge from the run on.
-            builder.nextAccessor("biped/combat/planted_b_dash_charge", clip -> sprintCharge(clip, 0.390F, 0.440F, 0.510F, 0.640F, 0.740F, LEFT_ELBOW,
-                1.10F, 0.67F, new RunUp.Later(2.45F, 0.270F, 0.400F), new RunUp.Later(3.1F, 0.150F, 0.667F))),
+            builder.nextAccessor("biped/combat/planted_b_dash_charge", clip -> sprintCharge(clip, FightingStyle.BRACED,
+                0.390F, 0.440F, 0.510F, 0.640F, 0.740F, LEFT_ELBOW, 1.10F, 0.67F, new RunUp.Later(2.45F, 0.270F, 0.400F), new RunUp.Later(3.1F, 0.150F, 0.667F))),
             // A hammer with both fists side by side. The floor cracks where they come down.
             builder.nextAccessor("biped/combat/planted_b_air", clip ->
                 HitSplash.cracksTheFloor(wide(air(clip, 0.360F, 0.450F, 0.550F, 0.650F, BRACED_BOTH)), 0.450F, 0.85))));
@@ -238,11 +238,12 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/chase_b_auto_2", clip -> series(clip, 0.283F, 0.367F, 0.540F, RIGHT_FOOT)),
             builder.nextAccessor("biped/combat/chase_b_auto_3", clip -> series(clip, 0.180F, 0.260F, RIGHT_FIST)),
             builder.nextAccessor("biped/combat/chase_b_auto_4", clip -> combo(clip, 0.267F, 0.367F, 0.583F, 0.583F, BOTH_FEET))),
-            // Bursts off one foot, the knee goes in with hips and chest behind it.
-            builder.nextAccessor("biped/combat/chase_b_dash", clip -> sprintStagger(clip, 0.220F, 0.250F, 0.330F, 0.467F, 0.850F, RIGHT_KNEE, 0.65F)),
+            // Drops to the floor over one step, leaps, and pulls both arms down as the knee comes up.
+            builder.nextAccessor("biped/combat/chase_b_dash_charge", clip -> staggers(sprintCharge(clip, FightingStyle.FOLDING,
+                0.590F, 0.640F, 0.710F, 0.860F, 1.060F, RIGHT_KNEE, 0.72F, 0.60F, new RunUp.Later(2.95F, 0.220F, 0.66F), new RunUp.Later(3.75F, 0.120F, 0.82F)))),
             // Tips over to the left, the right leg comes round from the right. Seen from behind it stands out
             // of the body, which the two soles of the first drawing did not (the author's test of 2026-12-24).
-            builder.nextAccessor("biped/combat/chase_b_air", clip -> airStagger(clip, 0.233F, 0.367F, 0.700F, 0.420F, RIGHT_FOOT))));
+            builder.nextAccessor("biped/combat/chase_b_air", clip -> staggers(air(clip, 0.233F, 0.367F, 0.700F, 0.420F, RIGHT_FOOT)))));
 
         // Folding's six hits before the chase, the files' "loose", in no moveset. The author keeps them for
         // Mahito's cursed technique in a later release. They play by command.
@@ -336,42 +337,26 @@ public final class SorceryStyleHits {
     }
 
     /**
-     * The hit out of a sprint. It knocks down, and attack speed does not change it. Every style covers the same
-     * ground with it, {@code style.sprint.sprintBlocks}, stops at the first one in the way and at an edge, and
-     * neither its wind-up nor the rest after it follows the drawing ({@link SprintHit}).
+     * The hit out of a sprint, drawn as one charge ({@link RunUp}): he runs on from the click, and with somebody near the clip
+     * begins later. It knocks down, and attack speed does not change it. How long the wind-up lasts and how far he goes are
+     * settings of the style, {@code style.<name>.sprint}; the rest after it is the same for all ({@link SprintHit}).
      *
-     * @param arrives  the moment the limb is drawn to arrive
-     * @param standOff blocks between the player and the enemy's middle then
-     */
-    private static DashAttackAnimation sprint(AnimationAccessor<DashAttackAnimation> clip, float opens, float arrives, float closes,
-                                              float stands, float next, Limb limb, float standOff) {
-        DashAttackAnimation hit = sprintAsDrawn(clip, opens, closes, stands, next, limb);
-        MoveCoordSetter way = SpecialPaths.dashesUpTo(new Dash(closes, () -> SorceryConfig.STYLE_SPRINT_BLOCKS.get().floatValue()),
-            arrives, standOff, true);
-        hit.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
-        hit.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
-        hit.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
-        return hit;
-    }
-
-    /**
-     * The same for a clip drawn as one charge ({@link RunUp}): he runs on from the click, and with somebody near the clip begins
-     * later. As drawn it goes the three blocks of {@code sprintBlocks}.
-     *
+     * @param arrives     the moment the limb is drawn to arrive
+     * @param standOff    blocks between the player and the enemy's middle then
      * @param drawnBlocks how far the clip goes in the hit window
      */
-    private static DashAttackAnimation sprintCharge(AnimationAccessor<DashAttackAnimation> clip, float opens, float arrives, float closes,
-                                                    float stands, float next, Limb limb, float standOff, float drawnBlocks, RunUp.Later... later) {
-        Supplier<Float> longer = () -> SorceryConfig.STYLE_SPRINT_BLOCKS.get().floatValue() / SPRINT_BLOCKS_DRAWN;
-        SprintHit hit = sprintAsDrawn(clip, opens, closes, stands, next, limb);
-        hit.goes(new RunUp(() -> RunUp.SPRINT * longer.get(), () -> drawnBlocks * longer.get(), drawnBlocks, standOff, arrives, arrives, List.of(later)));
+    private static SprintHit sprintCharge(AnimationAccessor<DashAttackAnimation> clip, FightingStyle style, float opens, float arrives, float closes,
+                                          float stands, float next, Limb limb, float standOff, float drawnBlocks, RunUp.Later... later) {
+        SorceryConfig.SprintKeys wanted = SorceryConfig.sprintOf(style);
+        SprintHit hit = sprintAsDrawn(clip, () -> wanted.windUp().get().floatValue(), opens, closes, stands, next, limb);
+        hit.goes(new RunUp(() -> RunUp.SPRINT * wanted.longer(), () -> drawnBlocks * wanted.longer(), drawnBlocks, standOff, arrives, arrives, List.of(later)));
         hit.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         return hit;
     }
 
-    private static SprintHit sprintAsDrawn(AnimationAccessor<DashAttackAnimation> clip, float opens, float closes, float stands,
-                                                     float next, Limb limb) {
-        SprintHit hit = new SprintHit(SPRINT_BLEND, clip, stands, next, strike(SPRINT_COMMITS, opens, closes, stands, stands + PhasedClip.A_MOMENT, limb)
+    private static SprintHit sprintAsDrawn(AnimationAccessor<DashAttackAnimation> clip, Supplier<Float> windUp, float opens, float closes,
+                                           float stands, float next, Limb limb) {
+        SprintHit hit = new SprintHit(SPRINT_BLEND, clip, stands, next, windUp, strike(SPRINT_COMMITS, opens, closes, stands, stands + PhasedClip.A_MOMENT, limb)
             .addProperty(AttackPhaseProperty.STUN_TYPE, StunType.KNOCKDOWN)
             .addProperty(AttackPhaseProperty.SWING_SOUND, EpicFightSounds.ROCKET_JUMP.get()));
         damageFromTheProfile(hit);
@@ -384,25 +369,13 @@ public final class SorceryStyleHits {
      * of the enemy, where this swing does not reach, and hit nobody who is more than 1.6 blocks away.
      */
     private static DashAttackAnimation sprintPast(AnimationAccessor<DashAttackAnimation> clip, float opens, float closes, float stands, float next, Limb limb) {
-        DashAttackAnimation hit = sprintAsDrawn(clip, opens, closes, stands, next, limb);
+        DashAttackAnimation hit = sprintAsDrawn(clip, () -> SPRINT_WIND_UP_OF_BEFORE, opens, closes, stands, next, limb);
         hit.addProperty(AttackAnimationProperty.FIXED_MOVE_DISTANCE, true);
         return hit;
     }
 
-    /**
-     * A sprint attack after which the enemy stays on his feet, bent over, one block further back: Epic
-     * Fight's long stagger.
-     */
-    private static DashAttackAnimation sprintStagger(AnimationAccessor<DashAttackAnimation> clip, float opens, float arrives, float closes,
-                                                     float stands, float next, Limb limb, float standOff) {
-        DashAttackAnimation hit = sprint(clip, opens, arrives, closes, stands, next, limb, standOff);
-        hit.addProperty(AttackPhaseProperty.STUN_TYPE, StunType.LONG);
-        return hit;
-    }
-
-    /** An attack in the air with the same stagger. */
-    private static AirSlashAnimation airStagger(AnimationAccessor<AirSlashAnimation> clip, float opens, float closes, float stands, float next, Limb limb) {
-        AirSlashAnimation hit = air(clip, opens, closes, stands, next, limb);
+    /** After such a hit the enemy stays on his feet, bent over, one block further back: Epic Fight's long stagger. */
+    private static <A extends AttackAnimation> A staggers(A hit) {
         hit.addProperty(AttackPhaseProperty.STUN_TYPE, StunType.LONG);
         return hit;
     }

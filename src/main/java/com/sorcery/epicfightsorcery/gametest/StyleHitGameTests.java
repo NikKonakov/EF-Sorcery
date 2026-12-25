@@ -295,24 +295,57 @@ public final class StyleHitGameTests {
     }
 
     /**
-     * The author, Dec 25: Todo's hit out of a sprint shuffled its feet and then burst forward. He runs on from the click,
-     * with somebody near too, hits as the shoulder arrives, and stops at an edge and at a wall.
+     * What is asked of a hit out of a sprint.
+     *
+     * @param opens    seconds in the clip at which the hit window opens
+     * @param arrives  the limb is there
+     * @param standOff blocks to the enemy's middle then
+     * @param goes     blocks he goes with nobody there, at least; half a block more at most
+     * @param standing how far away somebody stands
+     * @param walking  from how far away a zombie walks towards him
+     */
+    private record Charge(FightingStyle style, double opens, double arrives, double standOff, double goes, double[] standing, double[] walking) {}
+
+    /**
+     * The author, Dec 25, of all four: he shuffled his feet and then burst forward, too fast and not far enough. He runs on
+     * from the click, with somebody near too, hits as the limb arrives, and stops at an edge and at a wall.
      */
     @GameTest(template = "empty")
-    public static void theRamOfBracedIsOneCharge(GameTestHelper helper) {
-        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_shoulder", FightingStyle.BRACED);
+    public static void everyHitOutOfASprintIsOneCharge(GameTestHelper helper) {
+        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_charge", FightingStyle.BRACED);
         ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
         List<String> wrong = new ArrayList<>();
-        SpecialMoveGameTests.runway(helper, Blocks.STONE, 8, null);
-        List<Double> alone = ram(patch, null);
-        if (alone.getLast() < 2.8 || alone.getLast() > 3.8 || alone.getFirst() < 0.2) {
+        double[] standing = {2.4, 3.0, 3.38, 3.8, 4.18, 4.6, 5.2};
+        for (Charge charge : List.of(
+                new Charge(FightingStyle.DIVERGENT, 0.59, 0.64, 1.20, 4.0, standing, new double[] {3.8, 4.6, 5.4}),
+                new Charge(FightingStyle.STEP_IN, 0.59, 0.64, 1.20, 4.0, standing, new double[] {3.8, 4.6, 5.4}),
+                new Charge(FightingStyle.BRACED, 0.39, 0.44, 1.10, 3.0, new double[] {1.6, 2.0, 2.4, 3.0, 3.6}, new double[] {2.6, 3.5, 4.5}),
+                new Charge(FightingStyle.FOLDING, 0.59, 0.64, 0.72, 4.0, new double[] {2.0, 2.5, 2.93, 3.4, 3.73, 4.2, 4.8}, new double[] {3.2, 4.2, 5.2}))) {
+            SorceryPlayers.get(player).setFightingStyle(charge.style());
+            List<String> faults = new ArrayList<>();
+            SpecialMoveGameTests.runway(helper, Blocks.STONE, 8, null);
+            checkTheWay(helper, patch, charge, faults);
+            SpecialMoveGameTests.runway(helper, Blocks.AIR, 8, null);
+            checkTheEnds(helper, patch, charge, faults);
+            faults.forEach(fault -> wrong.add(charge.style().id() + ": " + fault));
+        }
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** With nobody there, at somebody who stands, and at somebody who walks towards him. */
+    private static void checkTheWay(GameTestHelper helper, ServerPlayerPatch patch, Charge charge, List<String> wrong) {
+        ServerPlayer player = patch.getOriginal();
+        List<Double> alone = charge(patch, charge.style(), null);
+        if (alone.getLast() < charge.goes() || alone.getLast() > charge.goes() + 0.5 || alone.getFirst() < 0.2) {
             wrong.add("with nobody there he goes " + alone);
         }
-        for (double distance : new double[] {1.6, 2.0, 2.4, 3.0, 3.6}) {
+        for (double distance : charge.standing()) {
             Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 0.0);
             zombie.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, distance));
             double[] hit = {-1.0, 0.0};
-            List<Double> places = ram(patch, clipTime -> {
+            List<Double> places = charge(patch, charge.style(), clipTime -> {
                 if (hit[0] < 0.0 && zombie.getHealth() < zombie.getMaxHealth()) {
                     hit[0] = clipTime;
                     hit[1] = player.getZ() - SpecialMoveGameTests.RUNWAY.z;
@@ -320,74 +353,75 @@ public final class StyleHitGameTests {
             });
             zombie.discard();
             String what = "one " + distance + " blocks away: hit at " + hit[0] + " s, he was at " + hit[1] + ", went " + places;
-            // The window opens at 0.39, the shoulder arrives at 0.44.
-            if (hit[0] < 0.38 || hit[0] > 0.50 || hit[1] > distance - 0.8) {
-                wrong.add("not hit by the shoulder, " + what);
+            if (hit[0] < charge.opens() - 0.01 || hit[0] > charge.arrives() + 0.06 || hit[1] > distance - charge.standOff() + 0.3) {
+                wrong.add("the limb does not meet, " + what);
             }
-            double before = 0.28;
-            for (int tick = 0; tick < places.size() && places.get(tick) < distance - 1.1; tick++) {
-                double step = places.get(tick) - (tick == 0 ? 0.0 : places.get(tick - 1));
-                if (step - before > 0.085 || step < 0.03) {
-                    wrong.add("goes " + step + " after " + before + ", " + what);
-                }
-                before = step;
+            if (!isOneCurve(places, distance - charge.standOff(), 0.03)) {
+                wrong.add("he bursts forward or stands, " + what);
             }
         }
         // One who walks towards him: he never brakes to nothing and bursts forward then.
-        for (double distance : new double[] {2.6, 3.5, 4.5}) {
+        for (double distance : charge.walking()) {
             player.setPos(SpecialMoveGameTests.RUNWAY);
             SpecialMoveGameTests.Walker walker = new SpecialMoveGameTests.Walker(helper, player, distance);
-            List<Double> places = ram(patch, clipTime -> walker.walks());
+            List<Double> places = charge(patch, charge.style(), clipTime -> walker.walks());
             boolean met = walker.mob.getHealth() < walker.mob.getMaxHealth();
-            double reached = walker.mob.getZ() - SpecialMoveGameTests.RUNWAY.z - 1.1;
+            double stood = walker.mob.getZ() - SpecialMoveGameTests.RUNWAY.z;
             walker.mob.discard();
-            double before = 0.28;
-            for (int tick = 0; tick < places.size() && places.get(tick) < reached; tick++) {
-                double step = places.get(tick) - (tick == 0 ? 0.0 : places.get(tick - 1));
-                met &= step >= 0.04 && step - before <= 0.085;
-                before = step;
-            }
-            if (!met) {
-                wrong.add("one who walks from " + distance + " blocks away: went " + places + ", hit " + (reached + 1.1));
+            if (!met || !isOneCurve(places, stood - charge.standOff(), 0.04)) {
+                wrong.add("one who walks from " + distance + " blocks away: went " + places + ", at last at " + stood + ", hit " + met);
             }
         }
-        SpecialMoveGameTests.runway(helper, Blocks.AIR, 8, null);
+    }
+
+    /** In no tick before {@code until} he stands or gets much faster at once. A sprint goes 0.28 blocks in a tick. */
+    private static boolean isOneCurve(List<Double> places, double until, double slowest) {
+        double before = 0.28;
+        for (int tick = 0; tick < places.size() && places.get(tick) < until; tick++) {
+            double step = places.get(tick) - (tick == 0 ? 0.0 : places.get(tick - 1));
+            if (step - before > 0.085 || step < slowest) {
+                return false;
+            }
+            before = step;
+        }
+        return true;
+    }
+
+    /** An edge and a wall, both a block and a half ahead. */
+    private static void checkTheEnds(GameTestHelper helper, ServerPlayerPatch patch, Charge charge, List<String> wrong) {
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 1, null);
-        double edge = ram(patch, null).getLast();
+        double edge = charge(patch, charge.style(), null).getLast();
         SpecialMoveGameTests.runway(helper, Blocks.AIR, 1, null);
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 8, 2);
-        double wall = ram(patch, null).getLast();
+        double wall = charge(patch, charge.style(), null).getLast();
         SpecialMoveGameTests.runway(helper, Blocks.AIR, 8, 2);
-        SorceryPlayers.get(player).reset();
         // The last floor block ends half a block further, and his feet are 0.3 to each side.
         if (edge < 0.5 || edge > 1.85 || wall < 0.6 || wall > 1.25) {
             wrong.add("with an edge at 1.5 he ends at " + edge + ", with a wall at 1.5 at " + wall);
         }
-        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
-        helper.succeed();
     }
 
     /** Plays the hit out of a sprint along the runway. Answers how far he was after each tick; {@code eachTick} hears the clip's time. */
-    private static List<Double> ram(ServerPlayerPatch patch, @Nullable DoubleConsumer eachTick) {
-        AnimationAccessor<DashAttackAnimation> ram = SorceryStyleHits.of(FightingStyle.BRACED).sprint();
+    private static List<Double> charge(ServerPlayerPatch patch, FightingStyle style, @Nullable DoubleConsumer eachTick) {
+        AnimationAccessor<DashAttackAnimation> hit = SorceryStyleHits.of(style).sprint();
         ServerPlayer player = patch.getOriginal();
         player.setPos(SpecialMoveGameTests.RUNWAY);
         player.setOnGround(true);
         patch.setModelYRot(0.0F, false);
         patch.preTick();
-        patch.playAnimationSynchronized(ram, 0.0F);
+        patch.playAnimationSynchronized(hit, 0.0F);
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
         SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
         List<Double> places = new ArrayList<>();
-        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && SpecialMoveGameTests.plays(patch, ram); tick++) {
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && SpecialMoveGameTests.plays(patch, hit); tick++) {
             patch.preTick();
-            if (!SpecialMoveGameTests.plays(patch, ram)) {
+            if (!SpecialMoveGameTests.plays(patch, hit)) {
                 break;
             }
             if (eachTick != null) {
                 eachTick.accept(playing.getAnimation().get().isLinkAnimation() ? 0.0 : playing.getElapsedTime());
             }
-            traveller.go(patch, ram.get());
+            traveller.go(patch, hit.get());
             places.add(player.getZ() - SpecialMoveGameTests.RUNWAY.z);
         }
         return places;

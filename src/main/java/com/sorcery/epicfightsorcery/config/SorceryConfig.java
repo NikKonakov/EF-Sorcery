@@ -198,9 +198,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_HIT_PAUSE_SECONDS;
     public static final ModConfigSpec.IntValue STYLE_CHANGE_RELICS;
     public static final ModConfigSpec.DoubleValue STYLE_ANSWER_SECONDS;
-    public static final ModConfigSpec.DoubleValue STYLE_SPRINT_WIND_UP_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_SPRINT_NEXT_HIT_SECONDS;
-    public static final ModConfigSpec.DoubleValue STYLE_SPRINT_BLOCKS;
     public static final ModConfigSpec.DoubleValue STYLE_DIVERGENT_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_DIVERGENT_FINISHER_KNOCKBACK;
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_ATTACK_SPEED;
@@ -226,6 +224,20 @@ public final class SorceryConfig {
     // ---- block, dash and dodge of the fighting styles (the author's pick of Dec 24; not in the design doc) ----
     /** Read them through {@link #defense}. */
     private static final Map<FightingStyle, DefenseKeys> STYLE_DEFENSE = new EnumMap<>(FightingStyle.class);
+    private static final Map<FightingStyle, SprintKeys> STYLE_SPRINT = new EnumMap<>(FightingStyle.class);
+
+    /**
+     * The hit out of a sprint of one style. The start values are those the clip was drawn with, so with them it plays as drawn.
+     *
+     * @param windUp seconds from the click until the hit can land
+     * @param blocks how far he goes until the end of the blow with nobody in the way
+     */
+    public record SprintKeys(ModConfigSpec.DoubleValue windUp, ModConfigSpec.DoubleValue blocks) {
+        /** 1 = he goes as far as drawn, 2 = twice as far. */
+        public float longer() {
+            return (float) (blocks.get() / blocks.getDefault());
+        }
+    }
 
     /** The config values of one style's {@link DefenseNumbers}, in the same order. */
     private record DefenseKeys(ModConfigSpec.DoubleValue blockCost, ModConfigSpec.DoubleValue guardWalk,
@@ -635,18 +647,15 @@ public final class SorceryConfig {
         STYLE_ANSWER_SECONDS = track(builder.comment("How long after a blow that was blocked, parried or dodged the next punch is the style's counter, in seconds.",
             "Every style has a section 'defense': its block, its dash and its dodge on Epic Fight's dodge key, and what the counter does. 0 = no counter.")
             .defineInRange("answerSeconds", 1.0, 0.0, 5.0));
-        builder.comment("The hit out of a sprint, the same for every style: it closes the distance and opens no series at once.").push("sprint");
-        STYLE_SPRINT_WIND_UP_SECONDS = track(builder.comment("Seconds from the click until the hit can land. As drawn it is 0.22 to 0.28.")
-            .defineInRange("windUpSeconds", 0.45, 0.05, BlowPauseRules.LONGEST));
+        builder.comment("The hit out of a sprint, the same for every style: it closes the distance and opens no series at once.",
+            "Its wind-up and its distance belong to each style, section 'sprint' there.").push("sprint");
         STYLE_SPRINT_NEXT_HIT_SECONDS = track(builder.comment("Seconds after the contact until the next hit, a special or a step. A dodge, a block and the leap after a knee of Folding that landed may come sooner.")
             .defineInRange("nextHitSeconds", 0.45, 0.0, BlowPauseRules.LONGEST));
-        STYLE_SPRINT_BLOCKS = track(builder.comment("Blocks he covers by the end of the blow when nobody is in the way. He stops at the first one who is.",
-            "The specials out of a sprint have a distance of their own (special.phases, attackBlocks and runUpSpeed).")
-            .defineInRange("sprintBlocks", 3.0, 0.5, 10.0));
         builder.pop();
         builder.comment("Base, the default style: holds its ground. A middling stun and a one-block push.").push("divergent");
         STYLE_DIVERGENT_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.6, 0.0, 5.0));
         STYLE_DIVERGENT_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 1.0, 0.0, 10.0));
+        sprint(builder, FightingStyle.DIVERGENT, 0.65, 3.8);
         defense(builder, FightingStyle.DIVERGENT);
         builder.pop();
         builder.comment("Step-in: close-range pressure. Faster hits, each a little weaker. The last hit barely moves the target, so the next combo can start at once.").push("itadori");
@@ -654,6 +663,7 @@ public final class SorceryConfig {
         STYLE_ITADORI_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.5, 0.0, 5.0));
         STYLE_ITADORI_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 0.2, 0.0, 10.0));
         STYLE_ITADORI_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 0.8, 0.0, 5.0));
+        sprint(builder, FightingStyle.STEP_IN, 0.65, 3.8);
         defense(builder, FightingStyle.STEP_IN);
         builder.pop();
         builder.comment("Braced: heavy hits. Slower, each one stronger. The last hit stuns longest and sends the target flying.").push("todo");
@@ -670,6 +680,7 @@ public final class SorceryConfig {
             .defineInRange("shoveRestSeconds", 2.0, 0.0, 60.0));
         STYLE_TODO_BARGE_BLOCKS = track(builder.comment("His dash pushes whoever stands in its way aside: how many blocks. 0 = no push.")
             .defineInRange("bargeBlocks", 1.5, 0.0, 10.0));
+        sprint(builder, FightingStyle.BRACED, 0.45, 3.0);
         defense(builder, FightingStyle.BRACED);
         builder.pop();
         builder.comment("Folding: the second impact first. Weaker fists, a stronger second impact. The last hit sends the target back two blocks",
@@ -680,6 +691,7 @@ public final class SorceryConfig {
         STYLE_MAHITO_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 1.0, 0.0, 5.0));
         STYLE_MAHITO_GIVE_WAY_BLOCKS = track(builder.comment("How many blocks a blocked blow takes him back. 0 = he stands.")
             .defineInRange("giveWayBlocks", 0.9, 0.0, 10.0));
+        sprint(builder, FightingStyle.FOLDING, 0.65, 3.8);
         defense(builder, FightingStyle.FOLDING);
         builder.pop();
         builder.pop();
@@ -1057,6 +1069,11 @@ public final class SorceryConfig {
             STEPS_COMBAT_MINUTES.get());
     }
 
+    /** The hit out of a sprint of this style. The numbers are asked while the clip plays. */
+    public static SprintKeys sprintOf(FightingStyle style) {
+        return STYLE_SPRINT.get(style);
+    }
+
     /** How a style blocks, dashes, dodges and answers. */
     public static DefenseNumbers defense(FightingStyle style) {
         DefenseKeys keys = STYLE_DEFENSE.get(style);
@@ -1219,6 +1236,17 @@ public final class SorceryConfig {
     }
 
     /** Defines the section "defense" of one style; only the static block above calls it. */
+    private static void sprint(ModConfigSpec.Builder builder, FightingStyle style, double windUp, double blocks) {
+        builder.comment("The hit out of a sprint of this style. With the start values it plays as it was drawn.").push("sprint");
+        STYLE_SPRINT.put(style, new SprintKeys(
+            track(builder.comment("Seconds from the click until the hit can land. With somebody near it is shorter by up to a third, for Todo by up to 60%.")
+                .defineInRange("windUpSeconds", windUp, 0.05, BlowPauseRules.LONGEST)),
+            track(builder.comment("Blocks he covers by the end of the blow when nobody is in the way; he brakes a little further. He stops at the first one who is.",
+                "The specials out of a sprint have a distance of their own (special.phases, attackBlocks and runUpSpeed).")
+                .defineInRange("sprintBlocks", blocks, 0.5, 10.0))));
+        builder.pop();
+    }
+
     private static void defense(ModConfigSpec.Builder builder, FightingStyle style) {
         DefenseNumbers first = DefenseNumbers.defaultsOf(style);
         builder.comment("Block, dash and dodge of this style with bare hands, and its counter. First guesses, to be tuned in the game.").push("defense");

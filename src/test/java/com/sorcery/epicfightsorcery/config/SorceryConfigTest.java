@@ -158,9 +158,11 @@ class SorceryConfigTest {
             keys.put("style." + key, null);
         }
         // The hit out of a sprint (his words of Dec 24: a dash goes several blocks and opens no series at once). First guesses.
-        keys.put("style.sprint.windUpSeconds", null);
         keys.put("style.sprint.nextHitSeconds", null);
-        keys.put("style.sprint.sprintBlocks", null);
+        for (String style : List.of("divergent", "itadori", "todo", "mahito")) {
+            keys.put("style." + style + ".sprint.windUpSeconds", null);
+            keys.put("style." + style + ".sprint.sprintBlocks", null);
+        }
         // The small splash of Braced's last ground hit (the author's wish of Dec 24). First guesses.
         keys.put("style.todo.splashRadius", null);
         keys.put("style.mahito.hitStopStrength", null);

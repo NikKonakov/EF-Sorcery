@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Moments;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Start;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -31,20 +32,24 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
     private final Start start;
     private final float stands;
     private final float next;
+    private final Supplier<Float> windUp;
     @Nullable
     private RunUp run;
 
     /**
      * @param stands seconds in the clip at which he stands in the struck pose
      * @param next   the way back is over
+     * @param windUp seconds from the click until the hit can land; asked while the clip plays, because it is a config value
      * @param strike its {@code antic} is the moment up to which the wind-up may be shown slowly, its
      *               {@code recovery} is {@link PhasedClip#opensAt}
      */
-    public SprintHit(float blend, AnimationAccessor<DashAttackAnimation> accessor, float stands, float next, Phase strike) {
+    public SprintHit(float blend, AnimationAccessor<DashAttackAnimation> accessor, float stands, float next,
+                     Supplier<Float> windUp, Phase strike) {
         super(blend, accessor, Armatures.BIPED, strike);
         this.start = Start.AT_ONCE.blendedIn(blend);
         this.stands = stands;
         this.next = next;
+        this.windUp = windUp;
         PhasedClip.hold(this, strike.antic, stands, true, null);
     }
 
@@ -91,7 +96,7 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
         float rest = SorceryConfig.STYLE_SPRINT_NEXT_HIT_SECONDS.get().floatValue();
         // It is the same whether it lands or not, so it is never asked what it has come to.
         return new PhaseClock(new Moments(this.start, strike.antic, strike.preDelay, strike.contact, this.stands, this.next),
-            new Lengths(SorceryConfig.STYLE_SPRINT_WIND_UP_SECONDS.get().floatValue(), strike.contact - strike.preDelay, rest, rest, rest),
+            new Lengths(this.windUp.get(), strike.contact - strike.preDelay, rest, rest, rest),
             BlowOutcome.HIT, SorceryConfig.STYLE_HIT_PAUSE_SECONDS.get().floatValue());
     }
 

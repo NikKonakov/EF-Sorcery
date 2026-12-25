@@ -1,6 +1,5 @@
 package com.sorcery.epicfightsorcery.special;
 
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.fist.RunUp;
@@ -61,7 +60,7 @@ public final class SpecialPaths {
      * does not move on after it either; with nobody there it is as drawn.
      */
     public static MoveCoordSetter endsInFront(float until, float standOff) {
-        return way(null, until, standOff, () -> 0.0F, true, false);
+        return way(until, standOff, () -> 0.0F, true, false);
     }
 
     /**
@@ -69,57 +68,18 @@ public final class SpecialPaths {
      * right in front of him there is still a way to burst forward.
      */
     public static MoveCoordSetter stepsBackAndEndsInFront(float until, float standOff) {
-        return way(null, until, standOff, () -> 0.0F, true, true);
+        return way(until, standOff, () -> 0.0F, true, true);
     }
 
     /**
-     * Like {@link #dashesUpTo} with the way as drawn, but an enemy who is further away than the clip travels is
+     * Like {@link #endsInFront}, but after the hit he moves on as drawn, and an enemy who is further away than the clip travels is
      * reached too, up to {@code most} blocks more: the leaps of Mahito's chase go after somebody who has just been
      * pushed away. For a villager or a pet nobody goes further than drawn.
      *
      * @param most asked while the move plays, because it is a config value
      */
     public static MoveCoordSetter fittedTo(float hitTime, float standOff, Supplier<Float> most) {
-        return way(null, hitTime, standOff, most, false, false);
-    }
-
-    /**
-     * How far the hit out of a sprint carries him: the way up to {@code until} is made longer or shorter so that
-     * it is {@code blocks} long. What comes after it stays as drawn.
-     *
-     * @param until  seconds in the clip at which the attack is over
-     * @param blocks asked while the move plays, because it is a config value
-     */
-    public record Dash(float until, Supplier<Float> blocks) {
-
-        /** The clip's own way with the new length. */
-        private void stretch(TransformSheet path) {
-            float drawn = -path.getInterpolatedTranslation(until).z;
-            if (!(drawn > 0.0F)) {
-                return;
-            }
-            float longer = blocks.get() - drawn;
-            for (Keyframe key : path.getKeyframes()) {
-                Vec3f at = key.transform().translation();
-                at.z = key.time() <= until ? at.z * (blocks.get() / drawn) : at.z - longer;
-            }
-        }
-    }
-
-    /**
-     * A dash that stops at the first one in the way, so that the foot arrives at him and not behind him.
-     * <p>
-     * Epic Fight's own rule ({@code TRACE_TARGET_DISTANCE}) shortens the whole clip, the way after
-     * the hit included, and only for the enemy in the crosshair. For a slide that is wrong twice: it
-     * would stop short of an enemy it was going to reach, and slide through one nobody aimed at.
-     *
-     * @param hitTime    seconds in the clip when the limb arrives
-     * @param standOff   blocks between the player and the enemy's middle at that moment; negative when the
-     *                   player has gone past the enemy by then
-     * @param staysThere true = with somebody in the way he does not move on after the hit either
-     */
-    public static MoveCoordSetter dashesUpTo(Dash dash, float hitTime, float standOff, boolean staysThere) {
-        return way(dash, hitTime, standOff, () -> 0.0F, staysThere, false);
+        return way(hitTime, standOff, most, false, false);
     }
 
     /**
@@ -208,14 +168,11 @@ public final class SpecialPaths {
         return clip.getCoord().getInterpolatedTranslation(from).z - clip.getCoord().getInterpolatedTranslation(to).z;
     }
 
-    private static MoveCoordSetter way(@Nullable Dash dash, float hitTime, float standOff, Supplier<Float> most, boolean staysThere,
+    private static MoveCoordSetter way(float hitTime, float standOff, Supplier<Float> most, boolean staysThere,
                                        boolean keepsTheStepBack) {
         return (self, patch, sheet) -> {
             TransformSheet path = self.getCoord().copyAll();
             if (!self.isLinkAnimation()) {
-                if (dash != null) {
-                    dash.stretch(path);
-                }
                 // In a loaded clip "forward" is minus z.
                 float way = -path.getInterpolatedTranslation(hitTime).z;
                 Vec3 start = patch.getAnimator().getVariables()
