@@ -473,12 +473,8 @@ public final class ChaseGameTests {
         player.setOnGround(waits != LEAPS_AT_ONCE);
         patch.setModelYRot(0.0F, false);
         patch.preTick();
-        Mob husk = SpecialMoveGameTests.put(helper, EntityType.HUSK, 0.0);
-        husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
-        husk.setHealth(400.0F);
-        husk.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
-        husk.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, away));
-        husk.setOnGround(true);
+        // One who does not strike back: a blow of his own would end the hold on him.
+        Mob husk = DropkickChaseGameTests.husk(helper, away);
         ServerLevelData clock = (ServerLevelData) helper.getLevel().getLevelData();
         long now = clock.getGameTime();
         Stormed seen = SpecialMoveGameTests.withItsWay(waits == LEAPS_AT_ONCE ? SorcerySpecials.CHASE_STORM : SorcerySpecials.CHASE_STORM_HOP,
