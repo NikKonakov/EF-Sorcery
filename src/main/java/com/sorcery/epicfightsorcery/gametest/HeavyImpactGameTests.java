@@ -33,7 +33,7 @@ import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the impact of a heavy blow ({@code special/HeavyImpact}), with Final Blow and Mahito's headbutt. The kick of the slide, the other
+ * GameTests of the impact of a heavy blow ({@code special/HeavyImpact}), with Final Blow and Mahito's headbutt and stomp. The kick of the slide, the other
  * one, is in {@link SlideGameTests}. The player's way and the ticks of the enemy are played here, one after the other, as in
  * the game. What the held picture, the shudder and the sound are like is the author's check in game.
  */
@@ -46,11 +46,12 @@ public final class HeavyImpactGameTests {
 
     /**
      * The blows that are measured: from how far away, and how far and how high the enemy flies. The headbutt jumps after
-     * whoever the last hit of the series has pushed away.
+     * whoever the last hit of the series has pushed away, the stomp less far.
      */
     private enum Blow {
         FINAL_BLOW(FightingStyle.STEP_IN, SpecialMove.FINAL_BLOW, SorcerySpecials.FINAL_BLOW, SpecialHit.FINAL_BLOW, new double[] {0.8, 2.2}, 3.0, 5.0),
-        HEADBUTT(FightingStyle.FOLDING, SpecialMove.CHASE_HEADBUTT, SorcerySpecials.CHASE_HEADBUTT, SpecialHit.CHASE_HEADBUTT, new double[] {0.8, 2.5, 4.5}, 4.0, 7.0);
+        HEADBUTT(FightingStyle.FOLDING, SpecialMove.CHASE_HEADBUTT, SorcerySpecials.CHASE_HEADBUTT, SpecialHit.CHASE_HEADBUTT, new double[] {0.8, 2.5, 4.5}, 4.0, 7.0),
+        STOMP(FightingStyle.FOLDING, SpecialMove.CHASE_STOMP, SorcerySpecials.CHASE_STOMP, SpecialHit.CHASE_STOMP, new double[] {0.8, 2.2, 3.5}, 4.0, 7.0);
 
         private final FightingStyle style;
         private final SpecialMove move;

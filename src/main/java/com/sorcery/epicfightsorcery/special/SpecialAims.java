@@ -18,7 +18,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The blows of the specials that do not simply hit whomever a limb touches: the kick that only goes to the enemy
- * the slide has touched, and Todo's two blows against the floor. Each {@code strike...} method is a
+ * the slide has touched, Todo's two blows against the floor, and Mahito's one. Each {@code strike...} method is a
  * {@link SpecialAnimation.Aim}, asked on the server in every tick of the hit window.
  */
 public final class SpecialAims {
@@ -34,6 +34,7 @@ public final class SpecialAims {
     /** Blocks ahead of the player where the joined fists, and the elbow, meet the floor, as drawn. */
     private static final double FISTS_AHEAD = 0.7;
     private static final double ELBOW_AHEAD = 0.8;
+    private static final double STOMP_AHEAD = 0.4;
     /** The server may still see a falling player this far above the floor when he is down on his own screen. */
     private static final double MOST_ABOVE_FLOOR = 4.0;
 
@@ -60,7 +61,14 @@ public final class SpecialAims {
 
     /** The joined fists on the floor. When the blow is charged, his second movement will send the wave ({@link #tearOutTheWave}). */
     public static void strikeFloor(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
-        strikeFloor(patch, clip, phase, FISTS_AHEAD, SorceryConfig.specialDamage(clip.hitOf(phase)), SpecialHit.GROUND_SPLASH);
+        strikeFloor(patch, clip, phase, FISTS_AHEAD, SorceryConfig.specialDamage(clip.hitOf(phase)), SpecialHit.GROUND_SPLASH,
+            SorceryConfig.SPECIAL_WAVE_RADIUS.get(), true);
+    }
+
+    /** Mahito's feet and fists. The energy of this one goes into the enemy under them, as with every leap of his: no wave. */
+    public static void stomp(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+        strikeFloor(patch, clip, phase, STOMP_AHEAD, SorceryConfig.specialDamage(clip.hitOf(phase)), SpecialHit.CHASE_STOMP_SPLASH,
+            SorceryConfig.SPECIAL_STOMP_RADIUS.get(), false);
     }
 
     /**
@@ -72,7 +80,7 @@ public final class SpecialAims {
         double fallen = cast.highest - patch.getOriginal().getY();
         float damage = SpecialRules.elbowDamage(SorceryConfig.specialDamage(clip.hitOf(phase)), (float) fallen,
             SorceryConfig.damage(DamageKey.ELBOW_PER_BLOCK), SorceryConfig.damage(DamageKey.ELBOW_MOST));
-        strikeFloor(patch, clip, phase, ELBOW_AHEAD, damage, SpecialHit.ELBOW_SPLASH);
+        strikeFloor(patch, clip, phase, ELBOW_AHEAD, damage, SpecialHit.ELBOW_SPLASH, SorceryConfig.SPECIAL_WAVE_RADIUS.get(), true);
         if (cast.held != null) {
             cast.waves.add(cast.held.leavingIn(DivergentFistRules.delayTicks(SorceryConfig.divergentTuning())));
             cast.held = null;
@@ -96,8 +104,11 @@ public final class SpecialAims {
      * @param ahead  blocks ahead of the player where it comes down
      * @param damage of the full hit, as a multiplier of a punch
      * @param splash what the enemies around get
+     * @param plainRadius how far that reaches, in blocks
+     * @param sendsAWave  a charged one goes wider and is followed by a wave
      */
-    private static void strikeFloor(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase, double ahead, float damage, SpecialHit splash) {
+    private static void strikeFloor(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase, double ahead, float damage, SpecialHit splash,
+                                    double plainRadius, boolean sendsAWave) {
         ServerPlayer player = patch.getOriginal();
         SpecialCast cast = castOf(patch);
         if (cast.struckFloor) {
@@ -112,12 +123,11 @@ public final class SpecialAims {
             .or(() -> FloorWave.floorUnder(player, player.position(), depth)).orElse(place);
 
         // Before the first hit, because the charge decides how wide the splash is.
-        double plainRadius = SorceryConfig.SPECIAL_WAVE_RADIUS.get();
         double radius = plainRadius;
         float strength = CeModel.armorStrength(player.getArmorValue(), SorceryConfig.ceTuning());
         double waveBlocks = SorceryConfig.SPECIAL_CHARGED_WAVE_BLOCKS.get();
         float energy = 0.0F;
-        if (SpecialCharge.isCharged(player) && GroundWave.wouldMeet(player, middle, plainRadius + waveBlocks * strength)) {
+        if (sendsAWave && SpecialCharge.isCharged(player) && GroundWave.wouldMeet(player, middle, plainRadius + waveBlocks * strength)) {
             energy = SpecialCharge.pay(player);
             cast.charged = true;
             radius += SorceryConfig.SPECIAL_CHARGED_SPLASH_BLOCKS.get() * energy * strength;

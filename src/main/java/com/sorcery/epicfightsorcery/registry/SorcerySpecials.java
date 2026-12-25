@@ -16,6 +16,7 @@ import com.sorcery.epicfightsorcery.special.SpecialTiming;
 import com.sorcery.epicfightsorcery.special.TurnRound;
 import java.util.List;
 import java.util.Optional;
+import javax.annotation.Nullable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -75,7 +76,10 @@ public final class SorcerySpecials {
     public static AnimationAccessor<MissAnimation> DROPKICK_MISS;
     public static AnimationAccessor<SpecialAnimation> ELBOW_DROP;
     public static AnimationAccessor<MissAnimation> ELBOW_DROP_MISS;
-    /** Mahito's chase: the slow leap from standing, and the three that follow a hit that landed. */
+    /**
+     * Mahito's chase: the slow leap from standing, which no key gives any more (the author likes it and keeps it for a
+     * follow-up after the attack in the air), and the three that follow a hit that landed.
+     */
     public static AnimationAccessor<SpecialAnimation> CHASE_START;
     /** {@link #CHASE_START} out of a run: the same drawing, but it carries him as far as a dash. */
     public static AnimationAccessor<SpecialAnimation> CHASE_RUN;
@@ -91,6 +95,10 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> CHASE_HEADBUTT;
     /** Nobody was there: his own momentum pulls him on, three stumbling steps and a hand on the floor. */
     public static AnimationAccessor<MissAnimation> CHASE_HEADBUTT_MISS;
+    /** Mahito out of standing: up, one roll forward, and down with feet and fists. */
+    public static AnimationAccessor<SpecialAnimation> CHASE_STOMP;
+    /** Nobody was near: the blow goes up his own arms, he hangs over his fists and gets up slowly. */
+    public static AnimationAccessor<MissAnimation> CHASE_STOMP_MISS;
     /** The end of the slow first leap when the kick met nobody: he flies past and stands open. */
     public static AnimationAccessor<MissAnimation> CHASE_MISS;
     /** The same after {@link #CHASE_RUN}: he comes down, falls forward over his foot and catches himself. */
@@ -119,6 +127,11 @@ public final class SorcerySpecials {
     private static final float START_KICKED = 0.827F;
     /** In {@link #CHASE_HEADBUTT}: the head has swung through; with nobody hit, {@link #CHASE_HEADBUTT_MISS} goes on from here. */
     private static final float HEADBUTT_SWUNG = 0.620F;
+    /** In {@link #CHASE_STOMP}: feet and fists meet the floor; and what he does next begins in the second picture. */
+    private static final float STOMP_LANDS = 1.280F;
+    private static final float STOMP_LANDED = 1.370F;
+    /** Blocks the jump of the stomp goes further than drawn at most: more would look like flying. */
+    private static final float STOMP_CATCHES_UP = 1.5F;
     /** In {@link #CHASE_ROUND_RIGHT} and {@link #CHASE_ROUND_LEFT}: the heel is at the enemy's back. */
     public static final float ROUND_HEEL_ARRIVES = 0.52F;
     /** In {@link #GROUND_BLOW}: he is still down on his fists, and all its endings begin in this picture. */
@@ -181,6 +194,7 @@ public final class SorcerySpecials {
             case CHASE_OFF -> CHASE_OFF;
             case CHASE_LOW -> CHASE_LOW;
             case CHASE_HEADBUTT -> CHASE_HEADBUTT;
+            case CHASE_STOMP -> CHASE_STOMP;
         };
     }
 
@@ -205,6 +219,7 @@ public final class SorcerySpecials {
             case ELBOW_DROP -> new Miss(ELBOW_DROP_MISS, ELBOW_DROP_ENDS);
             case CHASE_FORWARD -> new Miss(CHASE_FORWARD_MISS, FORWARD_KICKED);
             case CHASE_HEADBUTT -> new Miss(CHASE_HEADBUTT_MISS, HEADBUTT_SWUNG);
+            case CHASE_STOMP -> new Miss(CHASE_STOMP_MISS, STOMP_LANDED);
             case CHASE_START -> new Miss(outOfARun ? CHASE_RUN_MISS : CHASE_MISS, START_KICKED);
             default -> null;
         });
@@ -368,6 +383,17 @@ public final class SorcerySpecials {
         CHASE_HEADBUTT_MISS = builder.nextAccessor("biped/skill/chase_b_headbutt_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_HEADBUTT, 0.980F, 1.000F).movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
+        // --- Folding, out of standing ---
+        // Sinks deep while his arms wind up, and is in the air from 0.875 to 1.235: one roll forward. The floor breaks and the
+        // enemy is hit in one moment. He can aim until just before he takes off.
+        CHASE_STOMP = builder.nextAccessor("biped/skill/chase_b_ground_stomp", clip ->
+            leap(clip, SpecialHit.CHASE_STOMP, SpecialAims::stomp,
+                SpecialTiming.of(SpecialPhases.CHASE_STOMP, 0.620F, STOMP_LANDS, STOMP_LANDED, 1.620F, 1.700F).down(), 0.80F, STOMP_LANDS,
+                SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.875F, 1.235F), STOMP_LANDS, 1.30F,
+                    () -> Math.min(STOMP_CATCHES_UP, SorceryConfig.chaseCatchUp())),
+                fist(body().toolR), fist(body().toolL)));
+        CHASE_STOMP_MISS = builder.nextAccessor("biped/skill/chase_b_ground_stomp_miss", clip ->
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_STOMP, 1.130F, 1.150F).down().movingOn()));
     }
 
     private static MissAnimation fliesPast(AnimationAccessor<MissAnimation> clip, SpecialPhases phases) {
@@ -473,7 +499,13 @@ public final class SorcerySpecials {
      */
     private static SpecialAnimation leap(AnimationAccessor<SpecialAnimation> clip, SpecialHit hit, SpecialTiming timing, float commits, float opens,
                                          MoveCoordFunctions.MoveCoordSetter way, JointColliderPair... limbs) {
-        SpecialAnimation leap = new SpecialAnimation(LEAP_BLEND, clip, timing, List.of(hit), null,
+        return leap(clip, hit, null, timing, commits, opens, way, limbs);
+    }
+
+    /** @param aim who is hit; null = whoever the limb touches */
+    private static SpecialAnimation leap(AnimationAccessor<SpecialAnimation> clip, SpecialHit hit, @Nullable SpecialAnimation.Aim aim, SpecialTiming timing,
+                                         float commits, float opens, MoveCoordFunctions.MoveCoordSetter way, JointColliderPair... limbs) {
+        SpecialAnimation leap = new SpecialAnimation(LEAP_BLEND, clip, timing, List.of(hit), aim,
             strike(timing, 0.0F, commits, opens, limbs));
         leap.addProperty(ActionAnimationProperty.MOVE_VERTICAL, true);
         leap.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);

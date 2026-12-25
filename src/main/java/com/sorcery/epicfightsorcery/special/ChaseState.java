@@ -68,7 +68,7 @@ public final class ChaseState {
     }
 
     /**
-     * A leap begins. Returns its number in the chase, or 0 for the slow leap when it belongs to
+     * A leap begins. Returns its number in the chase, or 0 for the special out of standing or a run when it belongs to
      * none: the last chase ended a moment ago, or this leap would have to be paid and is not.
      *
      * @param canPay the energy key was on when it began, and the Focus held a leap's share: this leap carries
@@ -79,7 +79,7 @@ public final class ChaseState {
         energy(canPay, limits);
         next = null;
         if (!over && !ChaseRules.goesOn(leaps, canPay, limits)) {
-            // The slow leap from standing, pressed in a chase that has had its plain leaps: it is no way round the price.
+            // The special out of standing or a run, pressed in a chase that has had its plain leaps: it is no way round the price.
             end();
         }
         if (over) {

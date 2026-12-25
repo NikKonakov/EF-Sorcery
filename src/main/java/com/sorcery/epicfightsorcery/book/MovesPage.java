@@ -47,27 +47,22 @@ public final class MovesPage {
     }
 
     /**
-     * The specials as the rules give them: first the leaps out of a hit that landed, for a style that
-     * has them, then what the key gives without one. {@code special/} is asked, so this list cannot
+     * The specials as the rules give them: first what the key gives standing, running and in the air, then the
+     * leaps out of a hit that landed, for a style that has them. {@code special/} is asked, so this list cannot
      * say anything else than the game does.
      */
     private static List<BookMove> specials(FightingStyle style) {
         List<BookMove> specials = new ArrayList<>();
-        boolean chases = ChaseRules.chases(style);
-        if (chases) {
+        for (Situation situation : Situation.values()) {
+            SpecialRules.pick(style, situation).map(move -> special(move, whenIn(situation))).ifPresent(specials::add);
+        }
+        if (ChaseRules.chases(style)) {
             for (ChaseRules.Opening landed : ChaseRules.Opening.values()) {
                 specials.add(special(ChaseRules.after(landed), whenAfter(landed)));
                 if (landed == ChaseRules.Opening.COMBO) {
                     addLeapsByKey(specials);
                 }
             }
-        }
-        for (Situation situation : Situation.values()) {
-            // For a style that chases, standing or running matters less than that no hit has landed.
-            SpecialRules.pick(style, situation)
-                    .map(move -> special(move, chases ? When.NO_HIT : whenIn(situation)))
-                    .filter(move -> !specials.contains(move))
-                    .ifPresent(specials::add);
         }
         return specials;
     }

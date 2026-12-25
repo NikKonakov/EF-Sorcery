@@ -205,7 +205,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     @Override
     public SoundEvent getHitSound(LivingEntityPatch<?> patch, Phase phase) {
         SpecialHit hit = SpecialMoves.hitOfBlow().orElse(hitOf(phase));
-        HitKind kind = hit == SpecialHit.GROUND_SPLASH || hit == SpecialHit.ELBOW_SPLASH ? HitKind.COMBO : kindOf(hit);
+        HitKind kind = hit.isSplash() ? HitKind.COMBO : kindOf(hit);
         return styleOf(patch).map(style -> BlowSounds.hit(style, kind)).orElseGet(() -> super.getHitSound(patch, phase));
     }
 

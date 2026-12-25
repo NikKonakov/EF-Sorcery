@@ -69,7 +69,11 @@ public enum SpecialHit {
      * Mahito's forehead, the end of his series: heavy as the kick of the slide, and with the lift he flies as far. It breaks a
      * block, and then he does not fly ({@link #staggersWhoeverBlocks}).
      */
-    CHASE_HEADBUTT("chaseHeadbutt", 3.6, 2.8, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS);
+    CHASE_HEADBUTT("chaseHeadbutt", 3.6, 2.8, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
+    /** Mahito comes down on the floor with everything: whoever stands right there. A block breaks as under the headbutt. */
+    CHASE_STOMP("chaseStomp", 5.6, 2.8, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
+    /** Its splash, all around. */
+    CHASE_STOMP_SPLASH("chaseStompSplash", 1.5, 1.2, 0.5F, 2.0);
 
     /** In place of a stun time: the target is thrown on its back and gets up again. */
     private static final float KNOCKDOWN = -1.0F;
@@ -108,7 +112,8 @@ public enum SpecialHit {
             case RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_HOOK, CRASH_RAM -> FightingStyle.DIVERGENT;
             case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK -> FightingStyle.STEP_IN;
             case GROUND_BLOW, GROUND_SPLASH, DROPKICK, ELBOW_DROP, ELBOW_SPLASH -> FightingStyle.BRACED;
-            case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_LOW, CHASE_START, CHASE_HEADBUTT -> FightingStyle.FOLDING;
+            case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_LOW, CHASE_START, CHASE_HEADBUTT,
+                 CHASE_STOMP, CHASE_STOMP_SPLASH -> FightingStyle.FOLDING;
         };
     }
 
@@ -153,7 +158,7 @@ public enum SpecialHit {
         return switch (this) {
             case CHASE_UP -> 1.5;
             case FINAL_BLOW -> 0.3;
-            case SLIDE_KICK, CHASE_HEADBUTT -> 0.4;
+            case SLIDE_KICK, CHASE_HEADBUTT, CHASE_STOMP -> 0.4;
             default -> 0.0;
         };
     }
@@ -172,7 +177,7 @@ public enum SpecialHit {
     public float impactShare() {
         return switch (this) {
             case FINAL_BLOW -> 1.0F;
-            case SLIDE_KICK, CHASE_HEADBUTT -> 0.75F;
+            case SLIDE_KICK, CHASE_HEADBUTT, CHASE_STOMP -> 0.75F;
             default -> 0.0F;
         };
     }
@@ -182,7 +187,7 @@ public enum SpecialHit {
      * author, Dec 25). For how long is {@code special.brokenBlockSeconds}.
      */
     public boolean staggersWhoeverBlocks() {
-        return this == CHASE_HEADBUTT;
+        return this == CHASE_HEADBUTT || this == CHASE_STOMP;
     }
 
     /** The push goes to the left of the player, and not away from him. */
@@ -190,8 +195,13 @@ public enum SpecialHit {
         return this == RETURN_HOOK;
     }
 
+    /** What the floor around a blow does. It sounds like a light blow, because it can reach many at once. */
+    public boolean isSplash() {
+        return this == GROUND_SPLASH || this == ELBOW_SPLASH || this == CHASE_STOMP_SPLASH;
+    }
+
     /** False for a splash: the Focus goes into the enemy the move was meant for. */
     public boolean carriesFocus() {
-        return this != GROUND_SPLASH && this != ELBOW_SPLASH;
+        return !isSplash();
     }
 }

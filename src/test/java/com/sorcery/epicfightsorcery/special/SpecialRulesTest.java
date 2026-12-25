@@ -32,8 +32,8 @@ class SpecialRulesTest {
         assertEquals(Optional.of(SpecialMove.GROUND_BLOW), SpecialRules.pick(FightingStyle.BRACED, Situation.STANDING));
         assertEquals(Optional.of(SpecialMove.DROPKICK), SpecialRules.pick(FightingStyle.BRACED, Situation.RUNNING));
         assertEquals(Optional.of(SpecialMove.ELBOW_DROP), SpecialRules.pick(FightingStyle.BRACED, Situation.AIR));
-        // Mahito's slow leap, standing or running; his others follow a hit that landed (ChaseRulesTest).
-        assertEquals(Optional.of(SpecialMove.CHASE_START), SpecialRules.pick(FightingStyle.FOLDING, Situation.STANDING));
+        // Mahito's others follow a hit that landed (ChaseRulesTest).
+        assertEquals(Optional.of(SpecialMove.CHASE_STOMP), SpecialRules.pick(FightingStyle.FOLDING, Situation.STANDING));
         assertEquals(Optional.of(SpecialMove.CHASE_START), SpecialRules.pick(FightingStyle.FOLDING, Situation.RUNNING));
         assertEquals(Optional.empty(), SpecialRules.pick(FightingStyle.FOLDING, Situation.AIR));
     }
@@ -44,7 +44,7 @@ class SpecialRulesTest {
         for (FightingStyle style : FightingStyle.values()) {
             for (Situation situation : Situation.values()) {
                 SpecialRules.pick(style, situation)
-                    .ifPresent(move -> assertTrue(given.add(move) || move == SpecialMove.CHASE_START, move + " is given twice"));
+                    .ifPresent(move -> assertTrue(given.add(move), move + " is given twice"));
             }
             assertEquals(Optional.empty(), SpecialRules.pick(style, Situation.NONE));
             assertTrue(SpecialRules.hasSpecials(style), style.id());
@@ -201,6 +201,7 @@ class SpecialRulesTest {
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_OFF), SpecialHit.CHASE_OFF);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_LOW), SpecialHit.CHASE_LOW);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_HEADBUTT) + 0.9 * 0.32 * SpecialHit.CHASE_HEADBUTT.impactShare(), SpecialHit.CHASE_HEADBUTT);
+        assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_STOMP) + 0.9 * 0.32 * SpecialHit.CHASE_STOMP.impactShare(), SpecialHit.CHASE_STOMP);
     }
 
     /** From the press to the moment he is free after a hit, with the config's defaults. */
@@ -225,7 +226,7 @@ double share = damage / (punchesPerSecond * seconds);
             assertTrue(hit.defaultDamage() > 0.0, hit.key());
             assertTrue(hit.stunSeconds() >= 0.0F, hit.key());
         }
-        assertFalse(SpecialHit.GROUND_SPLASH.carriesFocus());
+        assertFalse(SpecialHit.GROUND_SPLASH.carriesFocus() || SpecialHit.CHASE_STOMP_SPLASH.carriesFocus());
         assertTrue(SpecialHit.GROUND_BLOW.carriesFocus());
         assertTrue(SpecialHit.DROPKICK.knocksDown());
         assertTrue(SpecialHit.FINAL_BLOW.knocksDown() && SpecialHit.FINAL_BLOW.isHeavy());
@@ -273,7 +274,8 @@ double share = damage / (punchesPerSecond * seconds);
 
     @Test
     void onlyTheHeaviestBlowsGoThroughABlock() {
-        assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.GROUND_BLOW, SpecialHit.DROPKICK, SpecialHit.CHASE_HEADBUTT),
+        assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.GROUND_BLOW, SpecialHit.DROPKICK, SpecialHit.CHASE_HEADBUTT,
+                SpecialHit.CHASE_STOMP),
             Arrays.stream(SpecialHit.values()).filter(SpecialHit::breaksBlockByDefault).collect(Collectors.toCollection(() -> EnumSet.noneOf(SpecialHit.class))));
         for (SpecialHit hit : SpecialHit.values()) {
             assertTrue(hit.defaultBlockDamage() >= 1.0, hit.key());

@@ -23,7 +23,7 @@ public enum SpecialMove {
     DROPKICK("dropkick", 0.0F, 0.0F),
     /** Braced, in the air: falls on the enemy with the elbow. */
     ELBOW_DROP("elbow_drop", 0.0F, 0.0F),
-    /** Folding, no hit has landed: a wind-up the enemy can see, then the same leap as {@link #CHASE_FORWARD}. */
+    /** Folding, running, no hit has landed: a wind-up the enemy can see, then the same leap as {@link #CHASE_FORWARD}. */
     CHASE_START("chase_start", 0.0F, 0.0F),
     /** Folding, after a combo hit before the last: he leaps after the enemy, turns once in the air and kicks his chest. */
     CHASE_FORWARD("chase_forward", 0.0F, 0.0F),
@@ -38,7 +38,9 @@ public enum SpecialMove {
     /** Folding, after a combo hit with "sneak" held: down on his hands, one leg sweeps everybody round him. */
     CHASE_LOW("chase_low", 0.0F, 0.0F),
     /** Folding, after the last hit of the combo: shoots off the floor and drives his forehead into the enemy's face. */
-    CHASE_HEADBUTT("chase_headbutt", 0.0F, 0.0F);
+    CHASE_HEADBUTT("chase_headbutt", 0.0F, 0.0F),
+    /** Folding, standing, no hit has landed: gathers, one roll forward in the air, feet and fists break the floor. */
+    CHASE_STOMP("chase_stomp", 0.0F, 0.0F);
 
     private final String id;
     private final float blockFrom;
@@ -64,7 +66,7 @@ public enum SpecialMove {
     /** True for the leaps of Mahito's chase ({@link ChaseRules}). */
     public boolean isLeap() {
         return switch (this) {
-            case CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_LOW, CHASE_HEADBUTT -> true;
+            case CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_LOW, CHASE_HEADBUTT, CHASE_STOMP -> true;
             default -> false;
         };
     }

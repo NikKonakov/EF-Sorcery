@@ -44,8 +44,6 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
         /** Right after the hit out of a run has landed, and right after the one in the air. */
         AFTER_SPRINT("after_sprint"),
         AFTER_AIR("after_air"),
-        /** On the floor, and no hit has landed just now. */
-        NO_HIT("no_hit"),
         /** Nothing has to be said about it. */
         ALWAYS("always");
 

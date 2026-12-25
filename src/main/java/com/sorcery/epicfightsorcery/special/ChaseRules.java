@@ -101,7 +101,7 @@ public final class ChaseRules {
      * that breaks, he staggers where he stands ({@link SpecialHit#staggersWhoeverBlocks}), and the chase goes on.
      */
     public static boolean leavesHimStanding(SpecialMove leap) {
-        return leap != SpecialMove.CHASE_HEADBUTT;
+        return leap != SpecialMove.CHASE_HEADBUTT && leap != SpecialMove.CHASE_STOMP;
     }
 
     /** The leap that follows a leap: forward, up, down, forward. After the others: forward. */
@@ -121,7 +121,7 @@ public final class ChaseRules {
      */
     public static SpecialMove pick(Opening landed, @Nullable SpecialMove last) {
         SpecialMove fits = after(landed);
-        // The slow leap from standing is the same kick as the one forward.
+        // The first leap out of a run is the same kick as the one forward.
         boolean again = fits == last || fits == SpecialMove.CHASE_FORWARD && last == SpecialMove.CHASE_START;
         return again ? after(fits) : fits;
     }

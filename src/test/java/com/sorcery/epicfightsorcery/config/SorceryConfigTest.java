@@ -183,6 +183,7 @@ class SorceryConfigTest {
         // The phases of the specials: the proposal the author took as a start on Dec 24.
         keys.put("special.phases.runUpSpeed", null);
         keys.put("special.brokenBlockSeconds", null);
+        keys.put("special.stompRadius", null);
         for (SpecialPhases phases : SpecialPhases.values()) {
             String section = "special.phases." + phases.key() + ".";
             keys.put(section + "windUpSeconds", null);

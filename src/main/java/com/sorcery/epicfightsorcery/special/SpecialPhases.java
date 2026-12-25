@@ -30,6 +30,7 @@ public enum SpecialPhases {
     DROPKICK("dropkickLeap", new Lengths(1.00F, 0.66F, 0.50F, 0.50F, 1.20F), 6.1F),
     /** The wind-up is that of a drop from a low hop; from higher up he waits for the floor. */
     ELBOW_DROP("elbowDrop", new Lengths(0.65F, 0.10F, 0.35F, 0.60F, 0.90F)),
+    /** The slow leap from standing. No key gives it since the stomp took its place; the author keeps it for a later follow-up. */
     CHASE_START("chaseStart", new Lengths(0.80F, 0.20F, 0.30F, 0.60F, 0.90F)),
     /** The same leap out of a run. Its attack begins with the crouch before the jump. */
     CHASE_RUN("chaseRun", new Lengths(0.56F, 0.43F, 0.30F, 0.60F, 0.90F), 5.0F),
@@ -38,7 +39,8 @@ public enum SpecialPhases {
     CHASE_ROUND("chaseRound", new Lengths(0.60F, 0.12F, 0.20F, 0.70F, 0.90F)),
     CHASE_OFF("chaseOff", new Lengths(0.30F, 0.08F, 0.46F, 0.60F, 0.70F)),
     CHASE_LOW("chaseLow", new Lengths(0.25F, 0.39F, 0.15F, 0.70F, 1.00F)),
-    CHASE_HEADBUTT("chaseHeadbutt", new Lengths(0.60F, 0.10F, 0.40F, 0.60F, 1.00F));
+    CHASE_HEADBUTT("chaseHeadbutt", new Lengths(0.60F, 0.10F, 0.40F, 0.60F, 1.00F)),
+    CHASE_STOMP("chaseStomp", new Lengths(1.38F, 0.10F, 0.35F, 0.45F, 1.15F));
 
     private final String key;
     private final Lengths defaults;
@@ -94,6 +96,7 @@ public enum SpecialPhases {
             case CHASE_OFF -> CHASE_OFF;
             case CHASE_LOW -> CHASE_LOW;
             case CHASE_HEADBUTT -> CHASE_HEADBUTT;
+            case CHASE_STOMP -> CHASE_STOMP;
         };
     }
 }

@@ -226,7 +226,7 @@ public final class ChaseGameTests {
         // Until the pause after the hit: out of it a special may start whatever the hit met.
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, hit) && !BlowPause.hasBegun(patch); tick++) {
             followed |= SpecialMoves.mayFollow(patch);
-            leapOffered |= SpecialMoves.moveNow(patch).orElse(null) != SpecialMove.CHASE_START;
+            leapOffered |= SpecialMoves.moveNow(patch).orElse(null) != SpecialMove.CHASE_STOMP;
             tick(patch);
         }
         leave(patch);
@@ -236,7 +236,7 @@ public final class ChaseGameTests {
 
     /** The hit landed, but the key was not pressed while its clip lasted. */
     @GameTest(template = "empty")
-    public static void tooLateGivesTheSlowLeap(GameTestHelper helper) {
+    public static void tooLateGivesTheStomp(GameTestHelper helper) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_late");
         AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
         Mob zombie = toughZombie(helper);
@@ -247,7 +247,7 @@ public final class ChaseGameTests {
         SpecialMove now = SpecialMoves.moveNow(patch).orElse(null);
         zombie.discard();
         leave(patch);
-        helper.assertTrue(landed && now == SpecialMove.CHASE_START, "landed: " + landed + ", the key gives " + now);
+        helper.assertTrue(landed && now == SpecialMove.CHASE_STOMP, "landed: " + landed + ", the key gives " + now);
         helper.succeed();
     }
 
@@ -555,13 +555,13 @@ public final class ChaseGameTests {
     }
 
     /**
-     * The end of the series (the author, Dec 25). Without a block it throws the enemy away, and no leap follows. A raised
+     * The headbutt that ends the series and the stomp out of standing (the author, Dec 25). Without a block it throws the enemy away, and no leap follows. A raised
      * shield breaks: he keeps his place, staggers for the config's time, and Leap Forward follows.
      */
     @GameTest(template = "empty")
     public static void aHeavySpecialThrowsAndBehindABrokenBlockHeStaggersOnTheSpot(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        for (SpecialMove blow : List.of(SpecialMove.CHASE_HEADBUTT)) {
+        for (SpecialMove blow : List.of(SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STOMP)) {
             for (boolean blocks : new boolean[] {false, true}) {
                 ServerPlayerPatch patch = mahito(helper, "sorcery_test_heavy_special");
                 ServerPlayer player = patch.getOriginal();
@@ -602,6 +602,34 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
+    /**
+     * Whoever stands beside the place where the stomp comes down is hurt and pushed a little, a villager is not, and somebody
+     * further away feels nothing. The splash alone opens no leap.
+     */
+    @GameTest(template = "empty")
+    public static void theStompHurtsWhoeverStandsBeside(GameTestHelper helper) {
+        ServerPlayerPatch patch = mahito(helper, "sorcery_test_stomp");
+        // His fists come down 0.4 blocks ahead of him, and the splash ends 2.5 blocks from there, at the edge of a body.
+        Mob beside = SpecialMoveGameTests.put(helper, EntityType.HUSK, 2.4);
+        Mob villager = SpecialMoveGameTests.put(helper, EntityType.VILLAGER, 2.0);
+        Mob far = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 3.8);
+        float villagerBefore = villager.getHealth();
+        float farBefore = far.getHealth();
+        float besideBefore = beside.getHealth();
+        SpecialMoveGameTests.play(patch, SpecialMove.CHASE_STOMP, time -> { });
+        float lost = besideBefore - beside.getHealth();
+        double push = beside.getDeltaMovement().z;
+        SpecialMove next = patch.getOriginal().getData(SorceryAttachments.CHASE).next();
+        boolean down = Stuns.isKnockedDown(beside);
+        boolean othersUnhurt = villager.getHealth() == villagerBefore && far.getHealth() == farBefore;
+        List.of(beside, villager, far).forEach(Mob::discard);
+        leave(patch);
+        helper.assertTrue(lost > 2.0F && lost < 8.0F && push > 0.2 && !down, "beside: lost " + lost + ", pushed " + push + ", down " + down);
+        helper.assertTrue(othersUnhurt, "a villager or somebody far away was hurt");
+        helper.assertTrue(next == null, "the splash opened " + next);
+        helper.succeed();
+    }
+
     /** Out of a run the slow leap is a clip of its own, which goes further. The chase goes on out of it as well. */
     @GameTest(template = "empty")
     public static void theLeapOutOfARunOpensTheChaseToo(GameTestHelper helper) {
@@ -634,7 +662,8 @@ public final class ChaseGameTests {
             ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_miss");
             boolean[] past = {false};
             SpecialMoveGameTests.play(patch, leap, time -> past[0] |= SorcerySpecials.missOf(leap, false).filter(miss -> plays(patch, miss.clip())).isPresent());
-            boolean expected = leap == SpecialMove.CHASE_START || leap == SpecialMove.CHASE_FORWARD || leap == SpecialMove.CHASE_HEADBUTT;
+            boolean expected = leap == SpecialMove.CHASE_START || leap == SpecialMove.CHASE_FORWARD || leap == SpecialMove.CHASE_HEADBUTT
+                || leap == SpecialMove.CHASE_STOMP;
             ChaseState chase = patch.getOriginal().getData(SorceryAttachments.CHASE);
             if (past[0] != expected || !chase.isOver() || chase.next() != null) {
                 wrong.add(leap + ": flies past " + past[0] + ", over " + chase.isOver() + ", next " + chase.next());

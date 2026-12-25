@@ -31,13 +31,12 @@ class MovesPageTest {
     @Test
     void whatTheKeyGivesStandsInTheGuideAtItsMoment() {
         for (FightingStyle style : FightingStyle.values()) {
-            boolean chases = ChaseRules.chases(style);
             SpecialRules.pick(style, Situation.STANDING).ifPresent(move ->
-                assertTrue(lists(style, move, chases ? When.NO_HIT : When.STANDING), style + ": " + move));
+                assertTrue(lists(style, move, When.STANDING), style + ": " + move));
             SpecialRules.pick(style, Situation.RUNNING).ifPresent(move ->
-                assertTrue(lists(style, move, chases ? When.NO_HIT : When.RUNNING), style + ": " + move));
+                assertTrue(lists(style, move, When.RUNNING), style + ": " + move));
             SpecialRules.pick(style, Situation.AIR).ifPresent(move ->
-                assertTrue(lists(style, move, chases ? When.NO_HIT : When.IN_THE_AIR), style + ": " + move));
+                assertTrue(lists(style, move, When.IN_THE_AIR), style + ": " + move));
         }
     }
 
@@ -66,7 +65,7 @@ class MovesPageTest {
         assertEquals(BookMove.nameKey(ChaseRules.after(ChaseRules.Opening.COMBO).id()), MovesPage.chain().get(0));
     }
 
-    /** Standing, running, in the air, or for a chase: after the hits, then without one. That is the order of {@link When}. */
+    /** Standing, running, in the air, and for a chase: after the hits. That is the order of {@link When}. */
     @Test
     void everySpecialHasItsMomentAndTheyComeInOrder() {
         for (FightingStyle style : FightingStyle.values()) {
