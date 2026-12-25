@@ -309,7 +309,7 @@ public final class FightingStyleEffects {
     public static Finished finish(LivingEntity target, FightingStyleRules.Finisher finisher, boolean bends, Vec3 from) {
         boolean stunned = false;
         if (finisher.stuns()) {
-            stunned = bends ? Stuns.staggerNear(target, finisher.stunSeconds()) : Stuns.apply(target, finisher.stunSeconds());
+            stunned = bends ? Stuns.bendOver(target, finisher.stunSeconds()) : Stuns.apply(target, finisher.stunSeconds());
             if (!stunned && !HoldStun.mustGetHisTurn(target)) {
                 return Finished.NOTHING;
             }

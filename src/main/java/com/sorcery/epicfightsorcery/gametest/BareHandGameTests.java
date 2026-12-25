@@ -374,7 +374,7 @@ public final class BareHandGameTests {
             Zombie hit = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
             hit.hurt(patch.getDamageSource(combo.get(place), InteractionHand.MAIN_HAND), 4.0F);
             LivingEntityPatch<?> hitPatch = EpicFightCapabilities.getEntityPatch(hit, LivingEntityPatch.class);
-            boolean bends = hitPatch != null && SpecialMoveGameTests.plays(hitPatch, SorcerySpecials.STAGGERED_NEAR);
+            boolean bends = hitPatch != null && SpecialMoveGameTests.plays(hitPatch, SorcerySpecials.BENT_OVER);
             helper.assertTrue(bends == (place == last), "hit " + (place + 1) + " of the Step-in series " + (bends ? "bends" : "does not bend") + " the zombie");
             helper.assertTrue(hit.getDeltaMovement().y < 0.05, "hit " + (place + 1) + " of the Step-in series lifts the zombie");
             hit.discard();

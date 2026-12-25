@@ -200,6 +200,9 @@ public final class SorcerySpecials {
     /** Whoever that heel has met: he hits the floor, comes up half a block, lands and gets up. A stagger to Epic Fight, and no knockdown. */
     public static AnimationAccessor<LongHitAnimation> BOUNCED;
 
+    /** Whoever Itadori's last hit has met in the body: folds over the fist, holds his belly and gives half a block. */
+    public static AnimationAccessor<LongHitAnimation> BENT_OVER;
+
     /** In {@link #CHASE_OFF_FAR}: {@link #CHASE_RUSH} begins with this picture. */
     public static final float RUSH_BEGINS = 0.830F;
     /** In {@link #CHASE_RUSH}: off the floor; the fist is at the enemy; and past him, where {@link #CHASE_RUSH_MISS} goes on. */
@@ -783,6 +786,7 @@ public final class SorcerySpecials {
                 SpecialPaths.waitsForTheFloor(AIR_KICK_WAITS - AIR_KICKED, 0.790F - AIR_KICKED))
                 .addProperty(ActionAnimationProperty.MOVE_VERTICAL, false)
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 4.0)));
+        BENT_OVER = builder.nextAccessor("biped/skill/bent_over", clip -> bounced(clip));
     }
 
     /**
