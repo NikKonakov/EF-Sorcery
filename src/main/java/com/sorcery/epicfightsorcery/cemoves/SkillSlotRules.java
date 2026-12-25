@@ -48,6 +48,11 @@ public final class SkillSlotRules {
         this.forbidden = Set.copyOf(forbidden);
     }
 
+    /** The same slots with another list of forbidden skills. */
+    public SkillSlotRules withForbidden(Set<ResourceLocation> skills) {
+        return new SkillSlotRules(slots, skills);
+    }
+
     // =====================================================================
     // Going from one path to the other
     // =====================================================================
@@ -81,7 +86,7 @@ public final class SkillSlotRules {
         slots.forEach((slot, rule) -> {
             if (rule.hold() == Hold.LOCKED) {
                 next.put(slot, rule.skill());
-            } else {
+            } else if (!forbids(rule.skill())) {
                 next.putIfAbsent(slot, rule.skill());
             }
         });
@@ -93,7 +98,7 @@ public final class SkillSlotRules {
      * <ul>
      *   <li>A skill from before comes back, if the player still knows it.</li>
      *   <li>Where there was none, the mod's skill goes, and one the player put in stays.</li>
-     *   <li>No skill ends up in two slots: Epic Fight finds a slot by its skill.</li>
+     *   <li>The rule puts no skill into a second slot: Epic Fight finds a slot by its skill.</li>
      * </ul>
      *
      * @param held   what the slots hold now
@@ -143,9 +148,9 @@ public final class SkillSlotRules {
         return isLocked(slot) && held != null && isOfTheMod(slot, held) != isOfTheMod(slot, next);
     }
 
-    /** True for a skill no Sorcerer may equip. */
+    /** True for a skill no Sorcerer may equip, never for one the mod locks into a slot. The caller knows whether the player is one. */
     public boolean forbids(@Nullable ResourceLocation skill) {
-        return skill != null && forbidden.contains(skill);
+        return skill != null && forbidden.contains(skill) && !isOnlyForSorcerers(skill);
     }
 
     /** True for a slot whose skill a Sorcerer cannot change. */

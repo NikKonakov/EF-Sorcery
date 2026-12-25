@@ -121,21 +121,30 @@ class SkillSlotRulesTest {
     }
 
     // ---------------------------------------------------------------
-    // The two steps that come next, as other lists for the same rule
+    // A forbidden skill, and the step that comes next: a locked dodge slot
     // ---------------------------------------------------------------
 
     @Test
     void aForbiddenSkillGoesAndComesBack() {
-        SkillSlotRules rules = new SkillSlotRules(Map.of("guard", new SlotRule(Hold.LOCKED, CE_GUARD)), Set.of(BANNED));
-        Map<String, ResourceLocation> before = Map.of("passive1", BANNED, "passive2", BERSERKER);
+        SkillSlotRules rules = RULES.withForbidden(Set.of(BANNED));
+        Map<String, ResourceLocation> before = Map.of("dodge", ROLL, "passive1", BANNED, "passive2", BERSERKER);
 
         Map<String, ResourceLocation> sorcerer = rules.asSorcerer(before);
-        assertEquals(Map.of("guard", CE_GUARD, "passive2", BERSERKER), sorcerer);
+        assertEquals(Map.of("guard", CE_GUARD, "dodge", ROLL, "passive2", BERSERKER), sorcerer);
         assertTrue(rules.forbids(BANNED));
         assertFalse(rules.forbids(BERSERKER));
         assertFalse(rules.forbids(null));
 
         assertEquals(before, rules.asHuman(sorcerer, rules.remember(before, Map.of()), skill -> true));
+    }
+
+    @Test
+    void theModDoesNotLendAForbiddenSkillAndItsLockedOneCannotBeForbidden() {
+        SkillSlotRules rules = RULES.withForbidden(Set.of(STEP, CE_GUARD));
+
+        assertEquals(Map.of("guard", CE_GUARD), rules.asSorcerer(Map.of("dodge", STEP)));
+        assertTrue(rules.forbids(STEP));
+        assertFalse(rules.forbids(CE_GUARD));
     }
 
     @Test
