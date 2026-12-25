@@ -401,8 +401,8 @@ public final class FocusCharge {
     /** A Sorcerer's own melee attack is about to deal damage: with the key, it takes from the Focus. */
     private static void beforeHitDealt(DealDamageEvent.Pre event) {
         ServerPlayer player = MeleeHits.epicFightAttacker(event);
-        if (player == null) {
-            return; // An arrow or a thrown trident too: the Focus stays for the next fist.
+        if (player == null || !(event.getOriginalDamage() > 0.0F)) {
+            return; // An arrow or a thrown trident too, and a blow a shield has stopped: the Focus stays for the next fist.
         }
         // Epic Fight records the item the attack was made with; an empty stack is a bare hand.
         float extraDamage = energyOfBlow(player, event.getTarget(), event.getDamageSource().getUsedItem());
@@ -417,7 +417,7 @@ public final class FocusCharge {
     /** The same for a vanilla melee hit made outside battle mode: the item is the one in the main hand. */
     private static void beforeVanillaHitDealt(LivingDamageEvent.Pre event) {
         ServerPlayer player = MeleeHits.vanillaAttacker(event.getSource());
-        if (player == null) {
+        if (player == null || !(event.getNewDamage() > 0.0F)) {
             return;
         }
         float extraDamage = energyOfBlow(player, event.getEntity(), player.getMainHandItem());

@@ -56,7 +56,8 @@ public final class Reinforcement {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player) || !MeleeHits.isBlowOf(event.getSource(), player)) {
             return;
         }
-        ValueModifier modifier = fistModifier(player);
+        // A raised shield has stopped the blow: the game asks all the same, with 0, and what is added now would go through it.
+        ValueModifier modifier = event.getNewDamage() > 0.0F ? fistModifier(player) : null;
         if (modifier != null) {
             event.setNewDamage(ValueModifier.calculator().attach(modifier).getResult(event.getNewDamage()));
         }

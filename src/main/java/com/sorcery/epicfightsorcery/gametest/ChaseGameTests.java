@@ -901,6 +901,29 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
+    /** A shield in front of him stops every ordinary hit, with the energy key held too: no health is lost, the shield stays up, and so does the Focus. */
+    @GameTest(template = "empty")
+    public static void aRaisedShieldStopsAnOrdinaryHit(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (AnimationAccessor<? extends AttackAnimation> hit : SorceryStyleHits.of(FightingStyle.FOLDING).combo()) {
+            ServerPlayerPatch patch = mahito(helper, "sorcery_test_shield");
+            ServerPlayer player = patch.getOriginal();
+            readyToPay(player);
+            FocusCharge.setKeyHeld(player, true);
+            Mob zombie = zombieBehindAShield(helper);
+            boolean hurt = hitLands(patch, hit, zombie);
+            float focus = SorceryPlayers.get(player).getFocus();
+            if (hurt || !zombie.isBlocking() || focus < 0.999F) {
+                wrong.add(hit.registryName().getPath() + ": hurt " + hurt + ", shield up " + zombie.isBlocking() + ", Focus " + focus);
+            }
+            zombie.discard();
+            TestPlayers.letTheEnergyKeyGo(player);
+            leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
     /**
      * The headbutt that ends the series, the stomp and the last kick of the spinning top (the author, Dec 25). Without a block they
      * throw the enemy away, and no leap follows. A raised shield breaks, and he keeps his place: under the headbutt he falls over
@@ -923,10 +946,14 @@ public final class ChaseGameTests {
                 patch.preTick();
                 SpecialMoves.start(patch, blow);
                 AnimationAccessor<? extends StaticAnimation> clip = SorcerySpecials.of(blow);
-                // The quick kicks of the spinning top come first, and hurt too.
+                // The quick kicks of the spinning top come first. They hurt too, but the shield stops them.
+                float last = before;
+                int blows = 0;
                 for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && !plays(hurt, SorcerySpecials.STAGGERED)
                         && !plays(hurt, SorcerySpecials.THROWN_AFTER); tick++) {
                     tick(patch);
+                    blows += zombie.getHealth() < last ? 1 : 0;
+                    last = zombie.getHealth();
                 }
                 // Until the impact is over: only then does he fly.
                 for (int tick = 0; tick < 10; tick++) {
@@ -938,10 +965,10 @@ public final class ChaseGameTests {
                 SpecialMove next = pressUntilItLeaps(patch, clip) ? SpecialMoves.moveRunning(player).orElse(null) : null;
                 // With no leap to follow the key gives the special out of standing.
                 SpecialMove expected = staysUp ? SpecialMove.CHASE_FORWARD : SpecialRules.pick(FightingStyle.FOLDING, SpecialRules.Situation.STANDING).orElseThrow();
-                String now = String.format(Locale.ROOT, "%s, blocks %s: lost %.1f, staggers %s, falls %s, shield up %s, speed %s, then %s", blow.id(), blocks,
-                    before - zombie.getHealth(), staggers, falls, zombie.isBlocking(), speed, next);
+                String now = String.format(Locale.ROOT, "%s, blocks %s: lost %.1f in %d blows, staggers %s, falls %s, shield up %s, speed %s, then %s", blow.id(), blocks,
+                    before - zombie.getHealth(), blows, staggers, falls, zombie.isBlocking(), speed, next);
                 boolean right = before - zombie.getHealth() > 3.0F && !zombie.isBlocking() && next == expected
-                    && (staysUp ? staggers : falls)
+                    && (staysUp ? staggers : falls) && (!blocks || blows == 1)
                     && (blocks ? speed.horizontalDistance() < 0.01 && zombie.position().distanceTo(stood) < 0.05 : speed.z > 0.3 && speed.y > 0.1);
                 if (!right) {
                     wrong.add(now);
