@@ -77,11 +77,8 @@ public enum SpecialPhases {
     CHASE_RUSH("chaseRush", new Lengths(0.60F, 0.16F, 0.76F, 0.90F, 1.80F)),
     CHASE_LOW("chaseLow", new Lengths(0.25F, 0.39F, 0.15F, 0.70F, 1.00F)),
     CHASE_HEADBUTT("chaseHeadbutt", new Lengths(0.60F, 0.10F, 0.40F, 0.60F, 1.00F)),
-    /**
-     * Not "chaseStomp": a file with the times of the low hop of before would play this too fast. The jump key has to be held for
-     * the wind-up without the flight, which lasts 0.7 seconds: about one second.
-     */
-    CHASE_STOMP("chaseStompLeap", new Lengths(1.72F, 0.10F, 0.35F, 0.45F, 1.15F)),
+    /** Not "chaseStompLeap": a file with the times of the leap off the floor would play this one half as fast. The fall from high up comes on top. */
+    CHASE_STOMP("chaseStompHop", new Lengths(0.63F, 0.10F, 0.35F, 0.45F, 1.15F)),
     /** The spinning top. Its attack is all of it, from the first quick kick to the last one. */
     CHASE_TOP("chaseTop", new Lengths(0.96F, 0.99F, 0.35F, 0.45F, 1.25F));
 

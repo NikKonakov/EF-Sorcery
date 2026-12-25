@@ -451,7 +451,7 @@ public final class SpecialPaths {
      * Is this somebody to leap after? A monster, a player, or whoever the player aims at. It runs on
      * the player's own client, which does not know whom a mob is angry at.
      */
-    private static boolean isWorthAChase(LivingEntityPatch<?> patch, LivingEntity other) {
+    static boolean isWorthAChase(LivingEntityPatch<?> patch, LivingEntity other) {
         return other instanceof Enemy || other instanceof Player || other == patch.getTarget();
     }
 

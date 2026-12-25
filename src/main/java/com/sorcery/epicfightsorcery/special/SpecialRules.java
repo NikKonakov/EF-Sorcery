@@ -39,7 +39,7 @@ public final class SpecialRules {
     private static final float SHOULDERS_GIVE_DEGREES = 14.0F;
 
     /**
-     * The move of a style in a situation, or empty when it has none. Folding has two here, for a
+     * The move of a style in a situation, or empty when it has none. Folding has three here, for a
      * moment in which no hit has landed; its core is the leap out of a hit that did ({@link ChaseRules}).
      */
     public static Optional<SpecialMove> pick(FightingStyle style, Situation situation) {
@@ -65,6 +65,7 @@ public final class SpecialRules {
             case FOLDING -> switch (situation) {
                 case STANDING -> SpecialMove.CHASE_TOP;
                 case RUNNING -> SpecialMove.CHASE_START;
+                case AIR -> SpecialMove.CHASE_STOMP;
                 default -> null;
             };
         };
@@ -93,11 +94,6 @@ public final class SpecialRules {
         }
         float left = 1.0F - since / SHOULDERS_GIVE;
         return -SHOULDERS_GIVE_DEGREES * left * left * (float) Math.sin(3.0 * Math.PI * since / SHOULDERS_GIVE);
-    }
-
-    /** The special of a style that comes out of the crouch when the jump key is held ({@link CrouchJump}); the special key never gives it. */
-    public static Optional<SpecialMove> ofTheJumpKey(FightingStyle style) {
-        return style == FightingStyle.FOLDING && !PutAside.is(SpecialMove.CHASE_STOMP) ? Optional.of(SpecialMove.CHASE_STOMP) : Optional.empty();
     }
 
     /**

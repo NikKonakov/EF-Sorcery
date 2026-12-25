@@ -123,7 +123,7 @@ public enum SpecialHit {
      */
     CHASE_HEADBUTT("chaseHeadbutt", 3.6, 2.8, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Mahito comes down on the floor with everything: whoever stands right there. A block breaks ({@link #staggersWhoeverBlocks}). */
-    CHASE_STOMP("chaseStomp", 5.6, 2.8, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
+    CHASE_STOMP("chaseStomp", 3.7, 2.8, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Its splash, all around. */
     CHASE_STOMP_SPLASH("chaseStompSplash", 1.5, 1.2, 0.5F, 2.0),
     /**

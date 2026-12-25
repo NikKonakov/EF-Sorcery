@@ -201,6 +201,7 @@ Folding's chase has `gametest/ChaseGameTests.java`, which presses the key throug
 - `aHeldKeyPicksTheLeap`: each movement key its clip; without a floor behind the enemy, and at a spider, the leap forward. `roundTheEnemyHeEndsTurnedRound`: the heel lands, and the drawn chest does not jump when the body turns. `theLowSweepHitsEverybodyOnce`: four enemies, one hit each, nobody falls. `theSpinningTopMeetsEverybodyAndThrowsTheNearest`: in front, behind and beside him, five quick kicks each, and the last one throws each of them away from him.
 - `everyLeapTakesAThirdOfTheFocus`, at Mastery. `beforeMasteryOnlyOnePlainLeapFollows`: a full Focus and the held key open no second leap at Lag, Echo and Rhythm. `theStaggerIsEpicFightsOwnClip`.
 
+- `theStompIsTheSpecialInTheAir`, `theStompHopsUpOutOfAnyHeightAndComesDown`, `theFallBeforeTheStompStillCounts`: the stomp from just above the floor, from the top of a jump and from nine blocks, with its way; a low ceiling; and what of the fall counts.
 - `aRaisedShieldStopsAnOrdinaryHit`: each hit of the series at a zombie behind a plain shield, with the energy key held. No health is lost, the shield stays up, the Focus stays. That only the last kick of the spinning top gets through one stands in `aHeavySpecialThrowsAndBehindABrokenBlockHeKeepsHisPlace`.
 - `aSlowChaseHoldsHimFromTheFirstKickToTheLast`: the only one in real time. The chase begins with the last hit of the series, and every leap is pressed as late as it can be: the enemy is stunned from that hit to the last kick without a gap, and free after it.
 

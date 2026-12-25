@@ -23,7 +23,6 @@ import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
 import com.sorcery.epicfightsorcery.hotbar.EmptySlotPayload;
 import com.sorcery.epicfightsorcery.special.ChasePayload;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
-import com.sorcery.epicfightsorcery.special.CrouchJumpPayload;
 import com.sorcery.epicfightsorcery.special.FollowUpChoice;
 import com.sorcery.epicfightsorcery.special.OutcomePayload;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -80,7 +79,6 @@ class PayloadsTest {
             0.1F, 0.2F, 0.3F, 4.0F, 5.0F, 6.0F, 0.7F, 8, 9_000_000_000L, -10), SpecialFxPayload.STREAM_CODEC),
         new Sent<>(new SprintStartPayload(7, 0.27F), SprintStartPayload.STREAM_CODEC),
         new Sent<>(new OutcomePayload(7, BlowOutcome.BLOCKED), OutcomePayload.STREAM_CODEC),
-        new Sent<>(new CrouchJumpPayload(true), CrouchJumpPayload.STREAM_CODEC),
         new Sent<>(new TestPanelPayload(new TestPanel.Builder().section("Focus").row("Focus", "85%").build()),
             TestPanelPayload.STREAM_CODEC),
         new Sent<>(new TestSwitchPayload(TestSwitch.VOICES), TestSwitchPayload.STREAM_CODEC),

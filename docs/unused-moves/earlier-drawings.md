@@ -29,6 +29,7 @@ No moves of their own, only older pictures of moves the game still has. The clip
 | | `combat/planted_b_dash`, Todo | `bf648c0` | Too short |
 | Base, hits 3 and 4 | `combat/divergent_fist_b_auto_3`, `combat/divergent_fist_b_auto_4` | `2e9e50f` | The body did not follow; see [the first series](base-first-series.md) |
 | Todo, hit 3 | `combat/planted_b_auto_3` | `1b1ba31` | The body did not follow |
+| Mahito, stomp | `chase_b_ground_stomp` | `6f46f53` | Began on the floor, out of the crouch with the jump key held for a second; nobody finds that. Three blocks up. Now it begins in the air |
 | Block | `cross_guard_temp`, `cross_guard_temp_hit` | `3d0c348` | A stand-in until every style had a guard of its own |
 
 Clips that kept their name when they were drawn again are not listed. The history of the file has them.

@@ -16,6 +16,7 @@ import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.special.SpecialTiming;
 import com.sorcery.epicfightsorcery.special.StanceAnimation;
+import com.sorcery.epicfightsorcery.special.StompPath;
 import com.sorcery.epicfightsorcery.special.TurnRound;
 import java.util.ArrayList;
 import java.util.List;
@@ -339,13 +340,11 @@ public final class SorcerySpecials {
     /** In {@link #CHASE_HEADBUTT}: the head has swung through; with nobody hit, {@link #CHASE_HEADBUTT_MISS} goes on from here. */
     private static final float HEADBUTT_SWUNG = 0.620F;
     /** In {@link #CHASE_STOMP}: feet and fists meet the floor; and what he does next begins in the second picture. */
-    private static final float STOMP_LANDS = 1.560F;
-    private static final float STOMP_LANDED = 1.650F;
-    /** In the same clip: he leaves the floor, and the jump key may be let go. Up to there letting go stops him. */
-    public static final float STOMP_TAKES_OFF = 0.835F;
-    /** Blocks the drawing lifts him; {@code special.stompHeight} makes more or less of it. */
-    private static final float STOMP_DRAWN_HEIGHT = 3.0F;
-    /** Blocks the jump of the stomp and the fall into the spinning top go further than drawn at most: more would look like flying. */
+    private static final float STOMP_LANDS = StompPath.LANDS;
+    private static final float STOMP_LANDED = 0.616F;
+    /** The picture of the fall that waits for the floor. */
+    private static final float STOMP_WAITS = 0.423F;
+    /** Blocks the fall into the spinning top goes further than drawn at most: more would look like flying. */
     private static final float HEAVY_CATCHES_UP = 1.5F;
     /** In {@link #CHASE_TOP}: seconds at which a leg goes past whoever stands in front, when the last kick arrives, and when it is over. */
     private static final float[] TOP_KICKS = {0.960F, 1.140F, 1.280F, 1.400F, 1.520F};
@@ -710,17 +709,17 @@ public final class SorcerySpecials {
         CHASE_HEADBUTT_MISS = builder.nextAccessor("biped/skill/chase_b_headbutt_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_HEADBUTT, 0.980F, 1.000F).movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
-        // --- Folding, out of the crouch ---
-        // Sinks deep while his arms go back, and is in the air from 0.84 to 1.56: a roll forward on the way up, a moment at the
-        // top, and down like a stone. The floor breaks and the enemy is hit in one moment. He can aim until just before he takes off.
-        CHASE_STOMP = builder.nextAccessor("biped/skill/chase_b_ground_stomp", clip ->
-            leap(clip, SpecialHit.CHASE_STOMP, SpecialAims::stomp,
-                SpecialTiming.of(SpecialPhases.CHASE_STOMP, 0.620F, STOMP_LANDS, STOMP_LANDED, 1.900F, 1.980F).down(), STOMP_TAKES_OFF, STOMP_LANDS,
-                SpecialPaths.asHighAs(SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.875F, 1.530F), STOMP_LANDS, 1.30F,
-                    () -> Math.min(HEAVY_CATCHES_UP, SorceryConfig.chaseCatchUp())), STOMP_DRAWN_HEIGHT, SorceryConfig.SPECIAL_STOMP_HEIGHT::get),
-                fist(body().toolR), fist(body().toolL))
-                // Without the pull of the ground the drawing alone lifts and lowers him, so it can be made higher or lower.
-                .addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, STOMP_LANDED)));
+        // --- Folding, in the air ---
+        // A hop up out of any height with one tight roll, head first; then he hangs there like a frog, knees wide and arms up, and
+        // drops ({@link StompPath}). The floor breaks and the enemy is hit in one moment. He can aim until the roll is over.
+        CHASE_STOMP = builder.nextAccessor("biped/skill/chase_b_air_stomp", clip -> {
+            AnimationEvent.E0 asFastAsHeWas = (patch, self, params) -> StompPath.begins(patch, self);
+            SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_STOMP, 0.325F, STOMP_LANDS, STOMP_LANDED, 0.866F, 0.946F).down();
+            return new SpecialAnimation(LEAP_BLEND, clip, timing, List.of(SpecialHit.CHASE_STOMP), SpecialAims::stomp,
+                SpecialPaths.waitsForTheFloor(STOMP_WAITS, STOMP_LANDS), strike(timing, 0.0F, 0.280F, STOMP_LANDS, fist(body().toolR), fist(body().toolL)))
+                .movedBy(StompPath::goes, STOMP_LANDED)
+                .addEvents(StaticAnimationProperty.ON_BEGIN_EVENTS, AnimationEvent.SimpleEvent.create(asFastAsHeWas, AnimationEvent.Side.LOCAL_CLIENT));
+        });
         CHASE_STOMP_MISS = builder.nextAccessor("biped/skill/chase_b_ground_stomp_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_STOMP, 1.130F, 1.150F).down().movingOn()));
         // --- Folding, out of the air ---

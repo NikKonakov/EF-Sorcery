@@ -60,7 +60,6 @@ record KeySign(Component name, int mouse) {
             case GUARD -> EpicFightInputAction.GUARD.keyMapping();
             case DODGE -> EpicFightInputAction.DODGE.keyMapping();
             case CHARGE -> ChargeKey.CHARGE;
-            case JUMP -> Minecraft.getInstance().options.keyJump;
         };
     }
 

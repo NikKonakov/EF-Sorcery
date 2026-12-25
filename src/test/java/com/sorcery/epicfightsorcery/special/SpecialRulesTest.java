@@ -53,7 +53,7 @@ class SpecialRulesTest {
         // Mahito's others follow a hit that landed (ChaseRulesTest).
         assertEquals(Optional.of(SpecialMove.CHASE_TOP), SpecialRules.pick(FightingStyle.FOLDING, Situation.STANDING));
         assertEquals(Optional.of(SpecialMove.CHASE_START), SpecialRules.pick(FightingStyle.FOLDING, Situation.RUNNING));
-        assertEquals(Optional.empty(), SpecialRules.pick(FightingStyle.FOLDING, Situation.AIR));
+        assertEquals(Optional.of(SpecialMove.CHASE_STOMP), SpecialRules.pick(FightingStyle.FOLDING, Situation.AIR));
     }
 
     @Test
@@ -71,20 +71,12 @@ class SpecialRulesTest {
         // What needs a hit first is not among them (FollowUps).
         assertEquals(EnumSet.complementOf(EnumSet.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN,
             SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF, SpecialMove.CHASE_LOW, SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STORM,
-            SpecialMove.CHASE_STOMP, SpecialMove.HAMMER, SpecialMove.SHOULDER_SHOVE, SpecialMove.SIDE_SWEEP, SpecialMove.BRACE_ANSWER,
+            SpecialMove.HAMMER, SpecialMove.SHOULDER_SHOVE, SpecialMove.SIDE_SWEEP, SpecialMove.BRACE_ANSWER,
             SpecialMove.COUNTER_BARRAGE, SpecialMove.RISING_UPPERCUT, SpecialMove.RETURN_BLOW, SpecialMove.BACK_KICK, SpecialMove.GUARD_CRASH)), given);
         // Every other one has a row of its own, or it could never be begun. The second and third leap follow a leap.
         for (SpecialMove move : EnumSet.complementOf(EnumSet.copyOf(given))) {
-            assertTrue(Arrays.stream(FightingStyle.values()).anyMatch(style -> FollowUps.gives(style, move)) || move == SpecialMove.CHASE_STOMP
+            assertTrue(Arrays.stream(FightingStyle.values()).anyMatch(style -> FollowUps.gives(style, move))
                 || move == SpecialMove.CHASE_UP || move == SpecialMove.CHASE_DOWN || PutAside.is(move), move + " can never be begun");
-        }
-    }
-
-    /** The author's words of Dec 25: the stomp comes only out of the crouch, with the jump key. */
-    @Test
-    void theStompBelongsToTheJumpKeyAlone() {
-        for (FightingStyle style : FightingStyle.values()) {
-            assertEquals(style == FightingStyle.FOLDING ? Optional.of(SpecialMove.CHASE_STOMP) : Optional.empty(), SpecialRules.ofTheJumpKey(style));
         }
     }
 

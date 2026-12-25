@@ -289,7 +289,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue SPECIAL_UPPERCUT_HEIGHT;
     public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_CROWD_SHARE;
-    public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_HEIGHT;
+    public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_HOP;
     public static final ModConfigSpec.DoubleValue SPECIAL_TOP_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_CARTWHEEL_REACH;
     public static final ModConfigSpec.DoubleValue SPECIAL_PUSH_REACH;
@@ -859,10 +859,10 @@ public final class SorceryConfig {
         SPECIAL_STOMP_RADIUS = track(builder
             .comment("Blocks from the middle of the Trickster's stomp on the floor within which its splash reaches enemies.")
             .defineInRange("stompRadius", 2.5, 0.0, 16.0));
-        SPECIAL_STOMP_HEIGHT = track(builder
-            .comment("Blocks the Trickster leaps up for the stomp, less under a low ceiling. This fall does not hurt him.",
-                "How long the jump key has to be held for it: phases.chaseStompLeap.windUpSeconds, without the 0.7 seconds of the flight.")
-            .defineInRange("stompHeight", 3.0, 0.5, 8.0));
+        SPECIAL_STOMP_HOP = track(builder
+            .comment("Blocks the Trickster hops up in the air before he drops onto the floor with feet and fists, less under a low ceiling.",
+                "That much of the fall does not hurt him, the rest does as always.")
+            .defineInRange("stompHopBlocks", 1.5, 0.5, 6.0));
         SPECIAL_TOP_RADIUS = track(builder
             .comment("Blocks from the Trickster to the edge of an enemy's body within which his spinning top reaches. Drawn, his feet go round at 1.0 to 1.2.")
             .defineInRange("topRadius", 1.4, 0.5, 8.0));

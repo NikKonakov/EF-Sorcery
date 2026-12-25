@@ -39,7 +39,6 @@ class PutAsideTest {
                         assertTrue(SpecialRules.pick(style, situation, held).filter(move::equals).isEmpty(), move + ", " + style + ", " + situation);
                     }
                 }
-                assertTrue(SpecialRules.ofTheJumpKey(style).filter(move::equals).isEmpty(), move + " with the jump key, " + style);
                 assertTrue(MovesPage.of(style).stream().noneMatch(line -> line.id().equals(move.id())), move + " stands in the book, " + style);
             }
         }
