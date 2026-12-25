@@ -61,6 +61,7 @@ class TestPanelPayloadTest {
     void aPacketThatNamesMoreGroupsThanPossibleIsRefused() {
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         buffer.writeBoolean(true);
+        buffer.writeVarInt(0); // no switch is on
         buffer.writeVarInt(TestPanel.MAX_SECTIONS_IN_PACKET + 1);
         assertThrows(DecoderException.class, () -> TestPanelPayload.STREAM_CODEC.decode(buffer));
     }
