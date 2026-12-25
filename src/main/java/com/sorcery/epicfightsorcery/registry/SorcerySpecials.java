@@ -268,11 +268,12 @@ public final class SorcerySpecials {
         // The three with a movement key begin in the first picture of the leap forward.
         CHASE_ROUND_RIGHT = builder.nextAccessor("biped/skill/chase_b_round_right", clip -> round(clip, body().legR, true));
         CHASE_ROUND_LEFT = builder.nextAccessor("biped/skill/chase_b_round_left", clip -> round(clip, body().legL, false));
-        // One foot on the enemy, then the other, and both legs push. After that the way leads back. He lands late, so
-        // he is free again while he still rises: with the whole way back a miss would cost more than one of the sweep.
+        // One foot on the enemy, then the other, he crouches on him, and both legs push. Then one backflip carries him
+        // away: an attack with a retreat. He lands late, so he is free again while he still rises: with the whole way
+        // back a miss would cost more than one of the sweep.
         CHASE_OFF = builder.nextAccessor("biped/skill/chase_b_off", clip ->
-            leap(clip, SpecialHit.CHASE_OFF, SpecialTiming.of(SpecialPhases.CHASE_OFF, 0.100F, 0.200F, 0.280F, 0.720F, 0.800F), 0.10F, 0.200F,
-                SpecialPaths.fittedTo(0.200F, 0.76F, SorceryConfig::chaseCatchUp), foot(body().legR), foot(body().legL)));
+            leap(clip, SpecialHit.CHASE_OFF, SpecialTiming.of(SpecialPhases.CHASE_OFF, 0.100F, 0.200F, 0.280F, 0.810F, 0.890F), 0.10F, 0.200F,
+                SpecialPaths.fittedTo(0.200F, 0.69F, SorceryConfig::chaseCatchUp), foot(body().legR), foot(body().legL)));
         CHASE_LOW = builder.nextAccessor("biped/skill/chase_b_low_circle", SorcerySpecials::sweep);
         // Begins in the picture the kick ends with, a third of a block up; the game's gravity brings him down.
         CHASE_MISS = builder.nextAccessor("biped/skill/chase_b_forward_miss", clip -> fliesPast(clip, SpecialPhases.CHASE_START));

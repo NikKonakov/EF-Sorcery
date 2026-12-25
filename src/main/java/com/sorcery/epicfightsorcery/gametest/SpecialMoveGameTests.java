@@ -553,22 +553,6 @@ public final class SpecialMoveGameTests {
      * client does.
      */
     private static Way run(ServerPlayerPatch patch, Running running) {
-        SpecialAnimation clip = running.clip.get();
-        // A dedicated server leaves out the track that lifts him in the dropkick. Here it is read from the clip's file.
-        boolean lifted = clip.getProperty(ActionAnimationProperty.MOVE_VERTICAL).orElse(false);
-        if (lifted) {
-            clip.addProperty(ActionAnimationProperty.COORD, wayInTheFile(running.clip));
-        }
-        try {
-            return walk(patch, running, clip);
-        } finally {
-            if (lifted) {
-                clip.removeProperty(ActionAnimationProperty.COORD);
-            }
-        }
-    }
-
-    private static Way walk(ServerPlayerPatch patch, Running running, SpecialAnimation clip) {
         ServerPlayer player = patch.getOriginal();
         SorceryPlayers.get(player).setFightingStyle(running.style());
         if (running == Running.LEAP) {
@@ -578,11 +562,33 @@ public final class SpecialMoveGameTests {
                 patch.preTickServer();
             }
         }
+        return follow(patch, running.move, running.clip, 0.0F);
+    }
+
+    /** The same for any move. The places are counted along the runway; with a yaw of 180 he has his back to it. */
+    private static Way follow(ServerPlayerPatch patch, SpecialMove move, AnimationAccessor<SpecialAnimation> accessor, float yaw) {
+        SpecialAnimation clip = accessor.get();
+        // A dedicated server leaves out the track that lifts him in the dropkick. Here it is read from the clip's file.
+        boolean lifted = clip.getProperty(ActionAnimationProperty.MOVE_VERTICAL).orElse(false);
+        if (lifted) {
+            clip.addProperty(ActionAnimationProperty.COORD, wayInTheFile(accessor));
+        }
+        try {
+            return walk(patch, move, clip, yaw);
+        } finally {
+            if (lifted) {
+                clip.removeProperty(ActionAnimationProperty.COORD);
+            }
+        }
+    }
+
+    private static Way walk(ServerPlayerPatch patch, SpecialMove move, SpecialAnimation clip, float yaw) {
+        ServerPlayer player = patch.getOriginal();
         player.setPos(RUNWAY);
         player.setOnGround(true);
-        patch.setModelYRot(0.0F, false);
+        patch.setModelYRot(yaw, false);
         patch.preTick();
-        SpecialMoves.start(patch, running.move);
+        SpecialMoves.start(patch, move);
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
         List<Double> places = new ArrayList<>();
         int takesOff = -1;
@@ -613,7 +619,7 @@ public final class SpecialMoveGameTests {
             }
             // On a server the kick after the slide reaches the player a little later than the touch. Until then he must not
             // slide on through the enemy.
-            if (running != Running.SLIDE || tick % 4 == 3) {
+            if (move != SpecialMove.SLIDE || tick % 4 == 3) {
                 SpecialMoves.tick(patch);
             }
         }
@@ -824,6 +830,28 @@ public final class SpecialMoveGameTests {
         }
         SorceryPlayers.get(player).reset();
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** The author, Dec 25: off the enemy he gets well away, as in an attack with a retreat. Backwards an edge or a wall stops him as well. */
+    @GameTest(template = "empty")
+    public static void offTheEnemyHeGetsFarAwayAndStopsAtEdgesAndWalls(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_retreat", FightingStyle.FOLDING);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        runway(helper, Blocks.STONE, 8, null);
+        double free = follow(patch, SpecialMove.CHASE_OFF, SorcerySpecials.CHASE_OFF, 180.0F).end();
+        runway(helper, Blocks.AIR, 8, null);
+        runway(helper, Blocks.STONE, 2, null);
+        double edge = follow(patch, SpecialMove.CHASE_OFF, SorcerySpecials.CHASE_OFF, 180.0F).end();
+        runway(helper, Blocks.AIR, 2, null);
+        runway(helper, Blocks.STONE, 8, 3);
+        double wall = follow(patch, SpecialMove.CHASE_OFF, SorcerySpecials.CHASE_OFF, 180.0F).end();
+        runway(helper, Blocks.AIR, 8, 3);
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(free > 3.7 && free < 4.3, "with nothing behind him he ends " + free + " blocks back");
+        // As in the test above: the last floor block ends half a block further, and his feet are 0.3 to each side.
+        helper.assertTrue(edge > 1.5 && edge < 2.85, "with an edge 2.5 blocks behind him he ends at " + edge);
+        helper.assertTrue(wall > 1.6 && wall < 2.25, "with a wall 2.5 blocks behind him he ends at " + wall);
         helper.succeed();
     }
 
