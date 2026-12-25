@@ -122,6 +122,8 @@ public final class EnergyKeyGameTests {
         // The first blow with energy. A new Sorcerer is at Lag, where a punch takes the whole Focus.
         Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
         FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+        // The punch has landed: only now is its second impact on its way, as in the game, where the hit follows the plan.
+        DivergentFist.landed(player, zombie, 1.0F);
         helper.assertTrue(data.getFocus() == 0.0F && DivergentFist.waiting(player) == 1,
             "the blow with the first Focus left " + data.getFocus() + " and sent " + DivergentFist.waiting(player) + " impacts");
         helper.assertTrue(!data.hasFocusGift(), "the first Focus is still a gift after a blow took it");
