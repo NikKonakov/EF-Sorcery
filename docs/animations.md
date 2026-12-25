@@ -137,7 +137,7 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
 | `divergent_fist_b_three_blows` | Plain, standing: Return Blow. Forearms up, then right jab, left jab, right hook | 2.05 s | block 0.15 to 0.50; 0.667 to 0.780, 0.967 to 1.080 and 1.383 to 1.483 s | 1.800 |
 | `divergent_fist_b_guard_ram_long` | Plain, running (Guard Crash). Brakes on the front foot, sits down onto the rear leg behind shut forearms, then one long drive, one collision; the enemy is carried along and thrown | 1.58 s | block 0.40 to 1.25 (to 1.183 when nobody is met); both forearms 0.600 to 1.183 s, drawn for 1.105; attack from 0.750 | 1.450 |
 | `divergent_fist_b_guard_ram_miss` | The same with nobody there: he stumbles on | 0.75 s | none; follows at 1.183 s | 0.600 |
-| `compact_b_final_blow` | Step-in, standing. Aims with the open hand, one lunge, one straight | 2.02 s | 1.040 to 1.100 s, right fist | 1.760 |
+| `compact_b_final_blow_long` | Step-in, standing. Hunched, the right fist at the waist and the left hand on it for the whole charge, then a short lunge and one straight | 3.00 s | 2.000 to 2.070 s, right fist | 2.740 |
 | `compact_b_slide_far` | Step-in, running. Three steps at the speed of the sprint, sinks with the arm behind him, then slides on the hip. Nobody touched: he runs on | 2.08 s | touch 0.900 to 1.450 s, right sole; pushes off at 0.690, drops from 0.750 | 1.853 |
 | `compact_b_slide_kick_follow` | Follows the touch at once: both feet into the chest, the body flies after them | 1.20 s | 0.400 to 0.490 s, both feet | 0.950 |
 | `planted_b_ground_blow` | Braced, standing. Both hands joined into one fist, up behind the head and into the floor. From 1.20 s on it is the ending after a hit or a block | 1.70 s | floor at 1.000 s | 1.700 |
@@ -183,7 +183,7 @@ The defaults, in seconds. They come from the proposal the author took as a start
 |---|---|---:|---:|---:|---:|---:|---|---:|
 | Return Blow | `returnSeries` | 0.60 | 0.90 | 0.30 | 0.50 | 0.80 | 1.5 times as much (the hook) | |
 | Guard Crash | `guardCrash` | 0.80 | 0.60 | 0.30 | 0.60 | 0.90 | 1.5 times, and he is pushed back | 5 |
-| Final Blow | `finalBlow` | 1.00 | 0.15 | 0.40 | 0.40 | 1.10 | goes through | |
+| Final Blow | `finalBlowLong` | 2.00 | 0.15 | 0.40 | 0.40 | 1.10 | goes through | |
 | Slide | `slideRun` | 0.80 | 0.75 | 0.25 | 0.80 | 0.80 | as a punch; no kick follows | 6 |
 | Blow on the ground | `groundBlow` | 1.00 | 0.20 | 0.50 | 0.50 | 1.10 | goes through; its splash 2 times | |
 | Tearing out the wave (charged) | `groundWave` | 0.375 | 0.10 | 0.40 | | | | |

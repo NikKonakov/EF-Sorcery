@@ -32,7 +32,7 @@ class FightLogTextTest {
         assertEquals("Slide kick", FightLogText.moveName("compact_b_slide_kick_follow"));
         assertEquals("Guard ram", FightLogText.moveName("divergent_fist_b_guard_ram_long"));
         assertEquals("Slide", FightLogText.moveName("compact_b_slide_far"));
-        assertEquals("Final blow", FightLogText.moveName("compact_b_final_blow"));
+        assertEquals("Final blow", FightLogText.moveName("compact_b_final_blow_long"));
         assertEquals("Leap low circle", FightLogText.moveName("chase_b_low_circle"));
         assertEquals("Leap forward", FightLogText.moveName("chase_b_forward"));
         assertEquals("Dash attack", FightLogText.moveName("chase_b_dash"));

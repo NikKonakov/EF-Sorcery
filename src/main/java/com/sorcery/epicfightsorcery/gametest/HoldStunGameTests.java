@@ -299,7 +299,7 @@ public final class HoldStunGameTests {
     }
 
     /** The player ends the series with a special, begun late in the pause after the last hit. It never lands: then it is his turn. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", timeoutTicks = 150)
     public static void aSpecialOutOfTheLastPauseHoldsHimUntilItLands(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_hold_last_special");
         ServerPlayerPatch patch = patchOf(player);
@@ -310,7 +310,7 @@ public final class HoldStunGameTests {
         int begins = ticks(SorceryConfig.HOLD_AFTER_HIT_SECONDS) - 4;
         int contact = HoldStun.ticksToContact(patch, SorcerySpecials.FINAL_BLOW.get());
         helper.runAfterDelay(begins, () -> patch.playAnimationSynchronized(SorcerySpecials.FINAL_BLOW, 0.0F));
-        helper.runAfterDelay(65, () -> {
+        helper.runAfterDelay(begins + contact + 30, () -> {
             about(helper, "with a special on its way the zombie was held", watch.first(), begins + contact + SLACK);
             helper.assertTrue(watch.longest(false) > 15, "the zombie did not get free");
             done(helper, player, zombie);
