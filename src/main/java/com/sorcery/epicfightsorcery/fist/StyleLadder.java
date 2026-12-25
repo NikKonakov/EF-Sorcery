@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.combat.CombatState;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.combat.FightVerdict;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -14,7 +15,6 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.feat.FeatEarnedPayload;
-import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.ProgressNotice;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
@@ -23,6 +23,8 @@ import com.sorcery.epicfightsorcery.registry.SorceryTags;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -57,7 +59,7 @@ import yesman.epicfight.api.event.types.entity.DealDamageEvent;
  *       counts into the player data.</li>
  * </ul>
  * Only a real fight counts: the shared rules of {@code feat/FeatGrants} (a Sorcerer, not in
- * creative, a mob that attacked, not from a spawner). Everything runs on the server. The
+ * creative, a mob that attacked, not from a spawner; debug mode lifts all but the first). Everything runs on the server. The
  * player's own client learns the step and the count of the next goal with the player data, for
  * the book.
  */
@@ -69,6 +71,9 @@ public final class StyleLadder {
 
     /** One swing is one hit of the clean series, however many enemies it meets. */
     private static final OncePerSwing COUNTED_IN_SWING = new OncePerSwing();
+
+    /** What became of each player's last kill, as the fight log said it: only for the test panel. */
+    private static final Map<ServerPlayer, String> LAST_KILL = new WeakHashMap<>();
 
     /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
     public static void register(IEventBus gameBus) {
@@ -110,14 +115,46 @@ public final class StyleLadder {
     // =====================================================================
 
     /**
-     * A second impact killed its target in a real fight (the caller has asked
-     * {@code FeatGrants}). At Lag this is what Echo asks for.
+     * A second impact killed its target. At Lag this is what Echo asks for; at every other step
+     * the game's death event has told {@link #onDeath} already.
+     *
+     * @param fight         was it a real fight? Asked before the impact: a dead mob is in no fight any more
+     * @param countsAsAKill false when the same wave has given its one kill already
      */
-    public static void impactKilled(ServerPlayer player) {
+    public static void impactKilled(ServerPlayer player, FightVerdict fight, boolean countsAsAKill) {
         SorceryData data = SorceryPlayers.get(player);
-        if (data.isSorcerer() && data.getStyleStep() == StyleStep.LAG) {
-            data.setStyleCount(data.getStyleCount() + 1);
-            checkGate(player);
+        if (!data.isSorcerer() || data.getStyleStep() != StyleStep.LAG) {
+            return;
+        }
+        if (!fight.counts()) {
+            doesNotCount(player, fight.limit().words());
+        } else if (!countsAsAKill) {
+            doesNotCount(player, "one kill for each wave");
+        } else {
+            countKill(player, fight);
+        }
+    }
+
+    /** One more kill toward the next step, and the tester is told. */
+    private static void countKill(ServerPlayer player, FightVerdict fight) {
+        SorceryData data = SorceryPlayers.get(player);
+        StyleStep step = data.getStyleStep();
+        int count = data.getStyleCount() + 1;
+        data.setStyleCount(count);
+        tellKill(player, FightLogText.killCounts(step.next().orElseThrow(), count,
+            StyleLadderRules.goal(step, SorceryConfig.styleLadderTuning()), fight.onlyByDebugMode() ? fight.limit().words() : ""));
+        checkGate(player);
+    }
+
+    /** The tester is told why a kill was not one toward the next step: a kill that silently does not count looks like a bug. */
+    private static void doesNotCount(ServerPlayer player, String why) {
+        tellKill(player, FightLogText.killDoesNotCount(SorceryPlayers.get(player).getStyleStep().next().orElseThrow(), why));
+    }
+
+    private static void tellKill(ServerPlayer player, String line) {
+        FightLog.add(player, line, "");
+        if (FightLog.reaches(player)) {
+            LAST_KILL.put(player, line);
         }
     }
 
@@ -159,7 +196,8 @@ public final class StyleLadder {
             // The ladder is the bare-hand style's: a sword hit is no part of its series (roadmap question 86).
             return;
         }
-        if (!FeatGrants.mayEarn(player) || !FeatGrants.counts(player, target)) {
+        FightVerdict fight = CombatTracker.verdict(player, target);
+        if (!data.isSorcerer() || !fight.counts()) {
             return;
         }
         if (COUNTED_IN_SWING.isDone(player)) {
@@ -170,6 +208,9 @@ public final class StyleLadder {
         int hits = player.getData(SorceryAttachments.CLEAN_SERIES)
             .hit(player.level().getGameTime(), StyleLadderRules.seriesGapTicks(tuning));
         data.setStyleCount(hits);
+        if (fight.onlyByDebugMode()) {
+            FightLog.note(player, "This hit is " + hits + " of the clean series only because debug mode is on: " + fight.limit().words() + ".");
+        }
         checkGate(player);
     }
 
@@ -193,6 +234,12 @@ public final class StyleLadder {
             boolean byImpact = source.is(DivergentFist.DAMAGE_TYPE);
             boolean byBareHand = MeleeHits.isBlowOf(source, player)
                 && FocusCharge.carrierOf(player.getMainHandItem()) == CeModel.Carrier.FIST;
+            SorceryData data = SorceryPlayers.get(player);
+            if (data.usesDivergentFist() && data.getStyleStep() == StyleStep.LAG && !byImpact) {
+                doesNotCount(player, "not by the second impact");
+            } else if (data.usesDivergentFist() && data.getStyleStep() == StyleStep.ECHO) {
+                doesNotCount(player, "it asks for hits in a row");
+            }
             mobKilled(player, event.getEntity(), byImpact || byBareHand);
         }
     }
@@ -205,29 +252,28 @@ public final class StyleLadder {
      */
     public static void mobKilled(ServerPlayer player, LivingEntity dead, boolean byBareHands) {
         SorceryData data = SorceryPlayers.get(player);
-        if (data.getStyleStep() != StyleStep.RHYTHM || !data.usesDivergentFist() || !byBareHands) {
+        if (data.getStyleStep() != StyleStep.RHYTHM || !data.usesDivergentFist()) {
+            return;
+        }
+        if (!byBareHands) {
+            doesNotCount(player, "not by the bare hands");
             return;
         }
         if (!dead.getType().is(SorceryTags.CURSED_MOBS)) {
+            doesNotCount(player, "not a Cursed mob");
             return;
         }
-        if (!FeatGrants.mayEarn(player)) {
-            // Creative and the like: nothing is earned there, and the tester knows it.
-            return;
-        }
-        // The fight is asked first: counts() is true only for a mob that attacked, and the clean
+        // The fight is asked first: it counts only with a mob that attacked, and the clean
         // fight is one in which the player has lost no health since that first attack and which
         // began after this step opened.
-        boolean fought = FeatGrants.counts(player, dead);
+        FightVerdict fight = CombatTracker.verdict(player, dead);
         CombatState.Clean clean = CombatTracker.cleanOf(player, dead);
-        boolean counted = fought && clean == CombatState.Clean.CLEAN;
-        // The tester is told either way: a kill that silently does not count looks like a bug.
-        FightLog.add(player, FightLogText.cleanKill(counted, fought, clean == CombatState.Clean.HEALTH_LOST),
-            counted ? "" : "Mastery asks for the kill of a Cursed mob in a real fight: the mob attacked you, you lost no"
-                + " health since then, and the fight began after you reached Rhythm.");
-        if (counted) {
-            data.setStyleCount(data.getStyleCount() + 1);
-            checkGate(player);
+        if (!fight.counts()) {
+            doesNotCount(player, fight.limit().words());
+        } else if (clean != CombatState.Clean.CLEAN) {
+            doesNotCount(player, clean == CombatState.Clean.HEALTH_LOST ? "you lost health in this fight" : "the fight began before this step");
+        } else {
+            countKill(player, fight);
         }
     }
 
@@ -349,6 +395,7 @@ public final class StyleLadder {
             .row("Step", step.id() + ", " + StyleLadderRules.impacts(step, tuning) + " per Focus")
             .row("Style chosen in the book", data.isStyleChosen() ? "yes" : StyleChoiceRules.calls(true, step, false) ? "no, the book calls" : "not yet")
             .row("Next step", next)
+            .row("Last kill", LAST_KILL.getOrDefault(player, "none yet"))
             .row("Combat minutes here", clock)
             .row("Clean fights now", clean);
     }

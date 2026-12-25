@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.HitReport;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.combat.FightVerdict;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -19,7 +20,6 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -65,25 +65,19 @@ final class CoreTestPanelRows {
             .row("CE steps", steps.isEmpty() ? "none" : String.join(", ", steps))
             .row("Feats", String.valueOf(data.getFeats().size()))
             .row("Book has news (!)", yesNo(data.hasUnseenProgress()))
-            // Why "In combat" stays "no" and nothing is earned: the mod counts no fight in these cases.
+            // Why "In combat" stays "no" and nothing is earned, or that only debug mode lifts the limits.
             .row("Fights count here", fightsCount(player));
     }
 
-    /** The first reason a fight does not count for this player, in the order the rule checks them. */
+    /** Whether a fight counts for this player, and what stops it, or would without debug mode. */
     private static String fightsCount(ServerPlayer player) {
-        if (CombatTracker.canFight(player)) {
-            return "yes";
+        FightVerdict verdict = CombatTracker.verdict(player);
+        if (!verdict.counts()) {
+            return "no: " + verdict.limit().words();
         }
-        if (player.isCreative()) {
-            return "no: creative";
-        }
-        if (player.isSpectator()) {
-            return "no: spectator";
-        }
-        if (player.level().getDifficulty() == Difficulty.PEACEFUL) {
-            return "no: peaceful";
-        }
-        return "no: dead";
+        return verdict.onlyByDebugMode()
+            ? "yes, only by debug mode (" + verdict.limit().words() + ")"
+            : "yes, with any mob (debug mode)"; // The panel is sent only in debug mode.
     }
 
     private static void cursedEnergy(ServerPlayer player, TestPanel.Builder panel) {

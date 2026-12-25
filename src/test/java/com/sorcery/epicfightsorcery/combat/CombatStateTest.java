@@ -421,4 +421,35 @@ class CombatStateTest {
         }
         assertEquals(1200, combatTicks);
     }
+
+    @Test
+    void aFightThePlayerOpenedInDebugModeEndsWithDebugModeAndARealOneDoesNot() {
+        state.opensInDebugMode(ZOMBIE);
+        state.opponentAttacked(SKELETON);
+        state.opensInDebugMode(SKELETON);
+        assertTrue(state.isFighting(ZOMBIE) && state.isCleanFight(ZOMBIE));
+        assertFalse(state.isRealFight(ZOMBIE));
+        assertTrue(state.isRealFight(SKELETON), "a hit back does not change who began");
+
+        state.endFightsOfDebugMode();
+        assertFalse(state.isFighting(ZOMBIE));
+        assertTrue(state.isFighting(SKELETON));
+    }
+
+    @Test
+    void aMobThatAttacksAfterThePlayersHitIsInARealFight() {
+        state.opensInDebugMode(ZOMBIE);
+        state.playerLostHealth();
+        state.cleanFightsStartOver();
+        state.opponentAttacked(ZOMBIE);
+        assertTrue(state.isCleanFight(ZOMBIE), "debug mode is stricter than ordinary play, where the fight begins now");
+        state.endFightsOfDebugMode();
+        assertTrue(state.isRealFight(ZOMBIE));
+
+        // Nothing of a fight that is over is remembered: the same mob begins the next one.
+        state.opensInDebugMode(SKELETON);
+        state.opponentDied(SKELETON, 0);
+        state.opponentAttacked(SKELETON);
+        assertTrue(state.isRealFight(SKELETON));
+    }
 }

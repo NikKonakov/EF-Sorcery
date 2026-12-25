@@ -91,12 +91,12 @@ public final class RealEventGameTests {
      * These tests run by themselves, after or before all others: a real player can be hit by a mob
      * of a test next door.
      */
-    private static final String BATCH = "sorcery_real_players";
+    static final String BATCH = "sorcery_real_players";
 
     private static final BlockPos MIDDLE = new BlockPos(1, 1, 1);
 
     /** Vanilla protects a player from all damage for 60 ticks after joining; a little more to be safe. */
-    private static final int SPAWN_PROTECTION_TICKS = 70;
+    static final int SPAWN_PROTECTION_TICKS = 70;
 
     private static final float SMALL = 0.001F;
 
@@ -522,7 +522,7 @@ public final class RealEventGameTests {
      * client reports a left click on an entity. The attack cooldown is reset first, so every
      * punch of a test is made at the same, low, strength.
      */
-    private static void punch(ServerPlayer player, Entity target) {
+    static void punch(ServerPlayer player, Entity target) {
         player.resetAttackStrengthTicker();
         player.attack(target);
     }

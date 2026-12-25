@@ -7,6 +7,8 @@ import static com.sorcery.epicfightsorcery.text.NumberText.percent;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.combat.FightVerdict;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
@@ -15,7 +17,6 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
-import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
@@ -491,7 +492,7 @@ public final class DivergentFist {
         float damage = FightingStyleEffects.impactDamage(player,
             DivergentFistRules.impactDamage(step, focusSpent, strength, tuning));
         // Asked before the damage: a mob that is dead a moment later is no longer "being fought".
-        boolean countsForFeats = FeatGrants.mayEarn(player) && FeatGrants.counts(player, target);
+        FightVerdict fight = CombatTracker.verdict(player, target);
         // Absorption hearts (the yellow ones) are counted with the health: damage they soak up is damage dealt.
         float healthBefore = target.getHealth() + target.getAbsorptionAmount();
 
@@ -576,9 +577,9 @@ public final class DivergentFist {
             }
         }
 
-        if (killed && countsForFeats && countsAsAKill) {
+        if (killed) {
             // The way to Echo: kills by the second impact, in a real fight.
-            StyleLadder.impactKilled(player);
+            StyleLadder.impactKilled(player, fight, countsAsAKill);
         }
         Impact impact = new Impact(landed, dealt, stunned, killed);
         // Remembered for the test panel; the rules are done with this impact.

@@ -4,6 +4,7 @@ import static com.sorcery.epicfightsorcery.text.NumberText.inSeconds;
 import static com.sorcery.epicfightsorcery.text.NumberText.oneDecimal;
 import static com.sorcery.epicfightsorcery.text.NumberText.percent;
 
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -107,24 +108,27 @@ public final class FightLogText {
     }
 
     /**
-     * At the step Rhythm, a Cursed mob died by the bare hands: did the kill count toward Mastery,
-     * and if not, why not. Without this line a kill that does not count looks like a bug.
+     * A kill counted toward the next step of the style ladder.
      *
-     * @param counted     the kill counted
-     * @param fought      a real fight with the mob was open: it had attacked the player, and the
-     *                    fight had not gone quiet since
-     * @param healthLost  the player lost health in that fight; when false and the kill did not
-     *                    count, the fight was already open when the step opened
+     * @param next      the step it counts toward
+     * @param count     how many of the kills are done now
+     * @param goal      how many the step asks for
+     * @param onlyDebug what would have stopped it in ordinary play, when debug mode was the only
+     *                  reason it counted; empty when it counts for every player
      */
-    public static String cleanKill(boolean counted, boolean fought, boolean healthLost) {
-        if (counted) {
-            return "Clean kill of a Cursed mob: counts toward Mastery";
-        }
-        if (!fought) {
-            return "Kill not counted toward Mastery: no open fight, the mob has to attack first";
-        }
-        return healthLost ? "Kill not counted toward Mastery: you lost health in this fight"
-            : "Kill not counted toward Mastery: the fight began before this step";
+    public static String killCounts(StyleStep next, int count, int goal, String onlyDebug) {
+        return "Kill counts for " + stepName(next) + ", " + count + " of " + goal
+            + (onlyDebug.isEmpty() ? "" : ", only by debug mode (" + onlyDebug + ")");
+    }
+
+    /** A kill did not count toward the next step. Without this line it looks like a bug. */
+    public static String killDoesNotCount(StyleStep next, String why) {
+        return "Kill does not count for " + stepName(next) + ": " + why;
+    }
+
+    /** "Echo" for {@code echo}: the fight log is English, like the test panel. */
+    private static String stepName(StyleStep step) {
+        return step.id().substring(0, 1).toUpperCase(Locale.ROOT) + step.id().substring(1);
     }
 
     /**

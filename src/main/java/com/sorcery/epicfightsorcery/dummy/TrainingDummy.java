@@ -71,7 +71,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * <ul>
  *   <li>a player's hit on it opens a real fight with it ({@code CombatTracker}), although it
  *       never attacked, so hits and kills on it count for the steps like those on a mob that
- *       fights back. Nothing else in the mod treats a mob that way;</li>
+ *       fights back. Without debug mode nothing else in the mod treats a mob that way; with it,
+ *       every mob ({@code combat/CombatTracker});</li>
  *   <li>it drops nothing when it dies;</li>
  *   <li>a moment after its death a new one stands at the same place
  *       ({@link #RESPAWN_TICKS}), until it is removed with {@code /sorcery debug dummy remove}.

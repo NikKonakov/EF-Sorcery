@@ -176,7 +176,7 @@ public final class HitReport {
         // The combat icon and the regeneration rule follow this answer.
         return line.append(CombatTracker.isInCombat(player)
             ? "Real fight: yes."
-            : "Real fight: no (it starts when a mob attacks you; never in creative mode).").toString();
+            : "Real fight: no.").toString();
     }
 
     private static String carrierName(CeModel.Carrier carrier) {

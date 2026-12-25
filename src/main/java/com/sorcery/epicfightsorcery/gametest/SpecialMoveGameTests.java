@@ -107,6 +107,7 @@ public final class SpecialMoveGameTests {
         ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
             new GameProfile(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), name));
         SorceryData data = SorceryPlayers.get(player);
+        TestPlayers.ordinaryPlay(player);
         data.reset();
         data.awaken();
         data.setFightingStyle(style);

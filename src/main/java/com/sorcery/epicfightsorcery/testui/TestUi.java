@@ -19,13 +19,17 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * shows ({@link TestUiRules#shows}). While it is on, the server sends that player the rows of the test panel a few times a second, and the client
  * draws them ({@code client/testui}).
  * <p>
- * The test UI stands apart from the game a player gets. It only reads: the sources registered
- * in {@link TestPanelSources} ask the mod's own classes for their values. Nothing in the mod's
- * rules asks this package for anything, and for a player with debug mode off no row is built
+ * Debug mode also lifts the limits of a real fight, so that a tester's progress counts in
+ * creative and with every mob (the author, 2026-12-25). That is the one rule of the mod that
+ * asks this package, in one place: {@code combat/CombatTracker.debugLifts}.
+ * <p>
+ * Apart from that the test UI stands apart from the game a player gets. It only reads: the sources
+ * registered in {@link TestPanelSources} ask the mod's own classes for their values. For a player
+ * with debug mode off no row is built
  * and no packet is sent; all that runs here is the one check in {@link #onPlayerTick}.
  * <p>
  * Three things the panel shows are remembered by the features themselves, for every player,
- * because a rule must not ask whether debug mode is on: the last hit given and the last hit
+ * because no other rule may ask whether debug mode is on: the last hit given and the last hit
  * taken ({@code ce/HitReport}) and the last block ({@code cemoves/GuardDebug}). Each is one
  * small record per player, replaced by the next one.
  */
@@ -59,7 +63,7 @@ public final class TestUi {
         player.setData(SorceryAttachments.DEBUG_MODE, on);
     }
 
-    /** True when this player gets the panel and the fight log right now: debug mode on, and not in a built jar. */
+    /** True when debug mode works for this player right now (the panel, the fight log, no limits on a real fight): switched on, and not in a built jar. */
     public static boolean shows(ServerPlayer player) {
         // The switch is asked first: for a player with debug mode off this is all that runs.
         return isOn(player)

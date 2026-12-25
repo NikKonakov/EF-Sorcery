@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.awakening;
 
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
+import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -14,7 +15,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
@@ -53,8 +53,8 @@ public final class Awakening {
     /**
      * The awakening rules, each one from the design doc (sections 3 and 9):
      * a relic was eaten, the victim is a hostile mob, the killing blow is the
-     * player's own melee hit, the fight is a real one (not creative, not
-     * peaceful) and the player is at or below the health limit.
+     * player's own melee hit, the player can be in a real fight (not creative,
+     * not peaceful; debug mode lifts that) and the player is at or below the health limit.
      */
     static boolean isAwakeningKill(ServerPlayer player, LivingEntity victim, DamageSource source) {
         SorceryData data = SorceryPlayers.get(player);
@@ -68,7 +68,7 @@ public final class Awakening {
         if (!MeleeHits.isBlowOf(source, player)) {
             return false;
         }
-        if (player.isCreative() || player.isSpectator() || player.level().getDifficulty() == Difficulty.PEACEFUL) {
+        if (!CombatTracker.canFight(player)) {
             return false;
         }
         double healthLimit = player.getMaxHealth() * SorceryConfig.AWAKENING_HP_FRACTION.get();

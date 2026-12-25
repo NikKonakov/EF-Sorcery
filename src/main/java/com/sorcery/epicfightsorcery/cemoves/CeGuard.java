@@ -147,7 +147,7 @@ public final class CeGuard {
      */
     private static boolean isFeatBlock(ServerPlayer player, TakeDamageEvent.Income event) {
         Entity attacker = event.getDamageSource().getEntity();
-        if (attacker == null || !CombatTracker.canBeOpponent(attacker)) {
+        if (attacker == null || !CombatTracker.canBeOpponent(player, attacker)) {
             return false;
         }
         float hpFraction = SorceryConfig.GUARD_FEAT_HP_FRACTION.get().floatValue();

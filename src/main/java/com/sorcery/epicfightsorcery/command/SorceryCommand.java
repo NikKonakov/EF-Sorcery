@@ -562,15 +562,17 @@ public final class SorceryCommand {
     private static int debugOn(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         TestUi.setOn(target, true);
         say(context, "Debug mode is on for " + name(target) + ": the test panel shows the mod's values and the fight log shows every hit. "
+            + "Progress counts in creative and on Peaceful too, with any mob, also one from a spawner or one that never attacked. "
+            + "Each step still asks for its own goal, and the fight log says why a kill did not count. "
             + "The \"Arrange the interface\" key (F7 unless changed) frees the mouse for the buttons on both windows, "
             + "and arranges them, the bars and the combat icon. "
-            + "/sorcery debug off hides the panel and the log.");
+            + "/sorcery debug off hides the panel and the log and brings the limits of a real fight back.");
         return 1;
     }
 
     private static int debugOff(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         TestUi.setOn(target, false);
-        say(context, "Debug mode is off for " + name(target) + ": no test panel and no fight log, and nothing of them is sent. "
+        say(context, "Debug mode is off for " + name(target) + ": no test panel and no fight log, and only a real fight counts for progress again (a mob that attacked you, not in creative). "
             + "Your arrangement of the screen is kept for when debug mode is on again.");
         return 1;
     }
@@ -592,8 +594,8 @@ public final class SorceryCommand {
         }
         say(context, "A training dummy stands in front of " + name(target) + ". It never moves, attacks or dies. "
             + "The fight log on your screen shows every hit on it, and how long each stun lasted (stuns that overlap are "
-            + "counted as one, so punch once and wait to measure one). It never attacks, so no \"real fight\" starts on it and no feat is earned: "
-            + "so no step of the style ladder is earned on it either; for that use /sorcery debug dummy mortal, or set a step "
+            + "counted as one, so punch once and wait to measure one). With debug mode on, hits on it count for the steps of the style ladder; "
+            + "without it they do not, because it never attacks. For kills use /sorcery debug dummy mortal, or set a step "
             + "with /sorcery stage echo. Remove it with /sorcery debug dummy remove.");
         return 1;
     }
@@ -622,7 +624,7 @@ public final class SorceryCommand {
             + " health. It never moves or attacks. Your hit on it starts a real fight with it, so hits and kills on it count "
             + "for the steps of the style ladder"
             + (kind == TrainingDummy.Kind.CURSED ? ", also the clean kill of a Cursed mob that Mastery asks for" : "")
-            + "; not in creative mode. " + oneDecimal(inSeconds(TrainingDummy.RESPAWN_TICKS)) + " seconds after it dies a new one stands at the same place. "
+            + "; in creative mode only while debug mode is on. " + oneDecimal(inSeconds(TrainingDummy.RESPAWN_TICKS)) + " seconds after it dies a new one stands at the same place. "
             + "Remove it with /sorcery debug dummy remove.");
         return 1;
     }

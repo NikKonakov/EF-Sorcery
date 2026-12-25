@@ -224,6 +224,14 @@ The tests above call the mod's rules with a stand-in player whom the game never 
 - `thePacketsAreRegisteredAndReachTheirHandlers`: every packet is registered in its direction; the Charge key, the path choice and "book opened" reach the server's rules, and the client is told what came of them.
 - `aLowHealthPunchKillAwakensAndAnArrowKillDoesNot`: the awakening through a real kill.
 
+Debug mode starts on in the test server and lifts the limits of a real fight. So `TestPlayers` switches it off for every player it makes, and the tests see the rules of ordinary play. `gametest/DebugProgressGameTests.java` compares the two with real punches and real second impacts:
+
+- `inSurvivalAKillByTheSecondImpactCountsAfterAnAttack`, `inSurvivalAKillWithoutAnAttackDoesNotCount`, `inCreativeNothingCountsWithoutDebugMode`: ordinary play.
+- `inCreativeAKillCountsInDebugMode`: the author's report of Dec 25, and the line of the fight log about it.
+- `debugModeLiftsTheLimitsForEveryGoalUntilItGoesOff`: the other steps, the combat minutes and a spawner mob in creative; with debug mode off the fight it had opened is over.
+
+The rules without the game are in `FightVerdictTest`, `CombatRulesTest` and `CombatStateTest`.
+
 CE Guard's parry and the locked guard slot keep their GameTests in `gametest/CeGuardGameTests.java`. A stand-in player raises the guard with the method Epic Fight's request ends in on the server (`SkillContainer.requestHold`), after the mod's own word about the button, so everything the server checks before a block is checked too; what the client does before it sends is not, and a hit is handed to Epic Fight's own `tryHurt`, which asks the guard; the world's clock stands still inside a test, so "later" is a guard raised at an earlier tick:
 
 - `theFirstMomentOfABlockParries`: a zombie's hit on the tick the guard goes up is stopped, costs neither stamina nor Focus, and the zombie is stunned and pushed; one tick after the window the same hit is a plain block that costs Focus, holds the zombie for a moment and does not push it; a guard raised again at once, or up again by itself while the button stayed down, has no window; a hit from behind is neither parried nor blocked.

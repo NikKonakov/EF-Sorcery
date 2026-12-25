@@ -119,7 +119,7 @@ public final class GuardDebugText {
             return start + " The CE Guard feat is earned: CE Guard is open now.";
         }
         return start + " No feat: it needs a hit above " + oneDecimal(featThreshold)
-            + " from a hostile mob, outside creative mode and peaceful difficulty.";
+            + " from a mob.";
     }
 
     /**

@@ -271,7 +271,7 @@ public final class CeGuardSkill extends ParryingSkill {
      * @param clip     the recoil that plays, for the picture
      */
     private static void fillFocus(ServerPlayer player, @Nullable Entity opponent, Optional<ResourceLocation> clip) {
-        if (!SorceryConfig.GUARD_PARRY_CHARGES_FOCUS.get() || opponent == null || !CombatTracker.canBeOpponent(opponent)) {
+        if (!SorceryConfig.GUARD_PARRY_CHARGES_FOCUS.get() || opponent == null || !CombatTracker.canBeOpponent(player, opponent)) {
             FightLog.note(player, "This parry does not charge the Focus: switched off, or no real opponent.");
             return;
         }

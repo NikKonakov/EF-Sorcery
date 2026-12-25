@@ -24,7 +24,8 @@ public final class FeatGrants {
 
     /**
      * A player did what a feat asks for. Grants it if the shared rules of design doc section 9
-     * allow: the player is a Sorcerer, and not in creative, spectator or peaceful.
+     * allow: the player is a Sorcerer, and not in creative, spectator or peaceful. Debug mode lifts
+     * the last part ({@code combat/CombatTracker}).
      * <p>
      * The caller checks what is special about its own feat (how big the hit was, how many
      * enemies were near) and, for the mob involved, {@link #counts}.
@@ -62,9 +63,9 @@ public final class FeatGrants {
     /**
      * Does this mob count for a feat of this player? Only a mob the player is in a real fight
      * with: one that attacked them, is not a player, not on the exclusion tag and not from a
-     * spawner. A feat about a hit, a kill or "enemies near" asks this for each mob.
+     * spawner. In debug mode every mob counts. A feat about a hit, a kill or "enemies near" asks this for each mob.
      */
     public static boolean counts(ServerPlayer player, Entity opponent) {
-        return CombatTracker.canBeOpponent(opponent) && CombatTracker.isFighting(player, opponent);
+        return CombatTracker.verdict(player, opponent).counts();
     }
 }

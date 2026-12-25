@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import org.junit.jupiter.api.Test;
 
 /** The fight log's lines say what happened in words a tester can read in the middle of a fight. */
@@ -72,18 +73,12 @@ class FightLogTextTest {
     }
 
     @Test
-    void aCursedKillAtRhythmSaysWhetherItCountedAndWhyNot() {
-        assertEquals("Clean kill of a Cursed mob: counts toward Mastery", FightLogText.cleanKill(true, true, false));
-        assertEquals("Kill not counted toward Mastery: no open fight, the mob has to attack first", FightLogText.cleanKill(false, false, false));
-        assertEquals("Kill not counted toward Mastery: you lost health in this fight", FightLogText.cleanKill(false, true, true));
-        assertEquals("Kill not counted toward Mastery: the fight began before this step", FightLogText.cleanKill(false, true, false));
-        // Each one fits the log's line whole.
-        for (boolean fought : new boolean[] {false, true}) {
-            for (boolean lost : new boolean[] {false, true}) {
-                String line = FightLogText.cleanKill(false, fought, lost);
-                assertEquals(line, FightLogLines.fit(line));
-            }
-        }
+    void aKillSaysWhetherItCountedAndWhyNot() {
+        assertEquals("Kill counts for Echo, 2 of 5", FightLogText.killCounts(StyleStep.ECHO, 2, 5, ""));
+        assertEquals("Kill counts for Echo, 2 of 5, only by debug mode (creative)",
+            FightLogText.killCounts(StyleStep.ECHO, 2, 5, "creative"));
+        assertEquals("Kill does not count for Mastery: you lost health in this fight",
+            FightLogText.killDoesNotCount(StyleStep.MASTERY, "you lost health in this fight"));
     }
 
     @Test

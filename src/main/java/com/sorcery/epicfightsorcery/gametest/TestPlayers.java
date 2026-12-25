@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.testui.TestUi;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -62,9 +63,18 @@ final class TestPlayers {
         ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
             new GameProfile(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), name));
         SorceryPlayers.get(player).reset();
+        ordinaryPlay(player);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         return player;
+    }
+
+    /**
+     * Switches debug mode off, which starts on in this run: it lifts the limits of a real fight,
+     * and a test must see the rules an ordinary player gets. A test about debug mode switches it on.
+     */
+    static void ordinaryPlay(ServerPlayer player) {
+        TestUi.setOn(player, false);
     }
 
     /** Player names must differ and be at most 16 characters long. */
@@ -72,7 +82,7 @@ final class TestPlayers {
 
     /**
      * Lets a new survival player join the test's server and puts them in the middle of the
-     * test's 3 x 3 x 3 space. The player leaves again by themselves when the test ends.
+     * test's 3 x 3 x 3 space, with debug mode off. The player leaves again by themselves when the test ends.
      * <p>
      * The player hangs in the air where they are put: a server only moves a player when their
      * client says so, and this one has no client.
@@ -120,6 +130,7 @@ final class TestPlayers {
         // Connections in this list are ticked, and a ticked connection ticks its player.
         server.getConnection().getConnections().add(connection);
         player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+        ordinaryPlay(player);
 
         Vec3 middle = helper.absoluteVec(new Vec3(1.5, 1.0, 1.5));
         player.moveTo(middle.x, middle.y, middle.z);

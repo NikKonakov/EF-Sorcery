@@ -14,8 +14,8 @@ import java.util.function.Predicate;
  * <p>
  * A fight with a mob starts when that mob attacks the player. It goes on while blows are
  * exchanged and the mob stays near, and it is over when the mob dies, falls behind or nothing
- * has happened between the two for a while. Hitting a mob that never attacked opens nothing:
- * that is what keeps a training dummy, a cow or an AFK spot next to a trapped zombie from
+ * has happened between the two for a while. Hitting a mob that never attacked opens nothing
+ * (outside debug mode, see {@link #opensInDebugMode}): that is what keeps a training dummy, a cow or an AFK spot next to a trapped zombie from
  * counting.
  * <p>
  * The player is "in combat" while at least one such fight is open, and a little longer (added
@@ -52,6 +52,12 @@ public final class CombatState {
      */
     private final Set<UUID> beganBeforeGoal = new HashSet<>();
 
+    /**
+     * The open fights that would not be open in ordinary play: with a mob that never attacked, or
+     * one that does not count there ({@link #opensInDebugMode}).
+     */
+    private final Set<UUID> onlyInDebugMode = new HashSet<>();
+
     /** Is the fight with one mob a clean one, and if not, why not. Shown to the tester, see {@link #cleanOf}. */
     public enum Clean {
         /** The fight is open, no health was lost in it and it began after the goal did. */
@@ -83,6 +89,32 @@ public final class CombatState {
     /** A mob's attack reached the player: opens the fight with it, or keeps it going. */
     public void opponentAttacked(UUID opponent) {
         lastBlow.put(opponent, now);
+        if (onlyInDebugMode.remove(opponent)) {
+            // In ordinary play the fight begins only now, so what came before is not held against it.
+            healthLostIn.remove(opponent);
+            beganBeforeGoal.remove(opponent);
+        }
+    }
+
+    /**
+     * A blow that is enough only in debug mode ({@link CombatTracker#debugLifts}), such as the
+     * player's own hit on a mob that never attacked: opens the fight, or keeps it going.
+     */
+    public void opensInDebugMode(UUID opponent) {
+        if (lastBlow.put(opponent, now) == null) {
+            onlyInDebugMode.add(opponent);
+        }
+    }
+
+    /** True while a fight is open that is one in ordinary play too: the mob began it. */
+    public boolean isRealFight(UUID opponent) {
+        return lastBlow.containsKey(opponent) && !onlyInDebugMode.contains(opponent);
+    }
+
+    /** Debug mode is off again: the fights it alone had opened are over. The others go on. */
+    public void endFightsOfDebugMode() {
+        lastBlow.keySet().removeAll(onlyInDebugMode);
+        onlyInDebugMode.clear();
     }
 
     /**
@@ -106,6 +138,7 @@ public final class CombatState {
     public void opponentDied(UUID opponent, int lingerTicks) {
         healthLostIn.remove(opponent);
         beganBeforeGoal.remove(opponent);
+        onlyInDebugMode.remove(opponent);
         if (lastBlow.remove(opponent) != null) {
             combatUntil = Math.max(combatUntil, now + Math.max(0, lingerTicks));
         }
@@ -130,6 +163,7 @@ public final class CombatState {
         // A fight that is over takes its mark with it: if the same mob attacks again later, that is a new fight.
         healthLostIn.retainAll(lastBlow.keySet());
         beganBeforeGoal.retainAll(lastBlow.keySet());
+        onlyInDebugMode.retainAll(lastBlow.keySet());
         if (lastBlow.isEmpty()) {
             // Either the last fight ended on this very tick, or combat is running on borrowed time.
             boolean dueNow = hadFight || (now <= combatUntil && now >= nextThreatCheck);
@@ -237,6 +271,7 @@ public final class CombatState {
         lastBlow.clear();
         healthLostIn.clear();
         beganBeforeGoal.clear();
+        onlyInDebugMode.clear();
         combatUntil = -1;
     }
 }

@@ -1,10 +1,12 @@
 package com.sorcery.epicfightsorcery.combat;
 
+import com.sorcery.epicfightsorcery.combat.FightVerdict.Limit;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
+import com.sorcery.epicfightsorcery.testui.TestUi;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -33,6 +35,9 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * The rules run on the server. A player's own client is told one thing, "you are in a fight"
  * or "you are not", so that it can show the combat indicator; nobody is told about other players.
  * It travels in the synced state ({@code SorceryView.inCombat}).
+ * <p>
+ * Debug mode lifts the limits of a real fight (the author, 2026-12-25), and only here:
+ * {@link #debugLifts}. Every feature that asks this class gets that with it.
  */
 public final class CombatTracker {
     private CombatTracker() {}
@@ -67,7 +72,7 @@ public final class CombatTracker {
     /**
      * The strict answer: true only while a fight with a mob that attacked the player is open.
      * Combat time for the technique ladder counts this, so that it cannot be collected by
-     * waiting next to a mob that cannot reach the player.
+     * waiting next to a mob that cannot reach the player. In debug mode the player's own hit opens a fight too.
      */
     public static boolean isInOpenFight(ServerPlayer player) {
         return state(player).inOpenFight();
@@ -91,7 +96,7 @@ public final class CombatTracker {
             mob.isAlive()
                 && mob.getTarget() == player
                 && mob.distanceToSqr(player) <= radius * radius
-                && canBeOpponent(mob)).isEmpty();
+                && canBeOpponent(player, mob)).isEmpty();
     }
 
     /** How many ticks combat still goes on with no open fight; see {@link CombatState#lingerTicksLeft}. Only shown. */
@@ -120,12 +125,10 @@ public final class CombatTracker {
     /**
      * Opens the fight with a mob that never attacks, or keeps it going: only for the training
      * dummy that can die ({@code dummy/TrainingDummy}), a tool of the development run. The same
-     * limits hold as for a real attacker: no fight in creative or on Peaceful.
+     * limits hold as for a real attacker: no fight in creative or on Peaceful, except in debug mode.
      */
     public static void fightWithDummy(ServerPlayer player, Entity dummy) {
-        if (canFight(player) && canBeOpponent(dummy)) {
-            state(player).opponentAttacked(dummy.getUUID());
-        }
+        attacked(player, dummy);
     }
 
     /**
@@ -149,11 +152,42 @@ public final class CombatTracker {
     }
 
     /**
-     * Can this entity count as an opponent at all? A mob, not a player, not on the exclusion
-     * tag and not from a spawner. It says nothing about whether a fight is going on.
+     * True when the limits of a real fight are lifted for this player: debug mode is on, in the
+     * development run. Then a fight counts in creative and on Peaceful, with every mob, also
+     * one from a spawner, and the player's first hit opens it. What a goal itself asks for (a
+     * kill by the second impact, no health lost, a Cursed mob) stays.
+     * <p>
+     * This is the one place where a rule of the mod asks for debug mode. Do not ask it anywhere
+     * else: ask {@link #canFight}, {@link #canBeOpponent}, {@link #isFighting} or {@link #verdict}.
      */
-    public static boolean canBeOpponent(Entity entity) {
-        return CombatRules.canBeOpponent(
+    private static boolean debugLifts(ServerPlayer player) {
+        return TestUi.shows(player);
+    }
+
+    /**
+     * Does a hit on, or the kill of, this mob count as part of a real fight of this player, and
+     * why (not)? The ladder and the feats ask this; see {@code feat/FeatGrants.counts}.
+     */
+    public static FightVerdict verdict(ServerPlayer player, Entity opponent) {
+        return FightVerdict.of(debugLifts(player), limitOfPlayer(player), limitOfOpponent(opponent),
+            state(player).isRealFight(opponent.getUUID()) ? Limit.NONE : Limit.NO_FIGHT);
+    }
+
+    /** {@link #canFight} with the reason. */
+    public static FightVerdict verdict(ServerPlayer player) {
+        return FightVerdict.of(debugLifts(player), limitOfPlayer(player));
+    }
+
+    /**
+     * Can this entity count as an opponent of this player at all? A mob, not a player, not on
+     * the exclusion tag and not from a spawner. It says nothing about whether a fight is going on.
+     */
+    public static boolean canBeOpponent(ServerPlayer player, Entity entity) {
+        return FightVerdict.of(debugLifts(player), limitOfOpponent(entity)).counts();
+    }
+
+    private static Limit limitOfOpponent(Entity entity) {
+        return CombatRules.limitOfOpponent(
             entity instanceof Mob,
             entity instanceof Player,
             entity.getType().is(SorceryTags.FEAT_EXCLUDED),
@@ -162,7 +196,11 @@ public final class CombatTracker {
 
     /** Can this player be in a real fight? Not in creative, spectator or peaceful. */
     public static boolean canFight(ServerPlayer player) {
-        return CombatRules.canFight(
+        return verdict(player).counts();
+    }
+
+    private static Limit limitOfPlayer(ServerPlayer player) {
+        return CombatRules.limitOfPlayer(
             player.isCreative(),
             player.isSpectator(),
             player.level().getDifficulty() == Difficulty.PEACEFUL,
@@ -188,25 +226,38 @@ public final class CombatTracker {
     /**
      * Something attacked a living entity. NeoForge fires this first, before armor, blocking and
      * the short time of invulnerability after a hit, so it is the moment "the attack reached
-     * the player". If the attacker can be an opponent, the fight with it starts or goes on.
+     * the player". If the attacker can be an opponent, the fight with it starts or goes on. In
+     * debug mode the player's own hit is enough too ({@link #debugLifts}).
      */
     private static void onAttacked(LivingIncomingDamageEvent event) {
+        // getEntity() of a damage source is whoever is responsible: for an arrow, the skeleton.
+        Entity attacker = event.getSource().getEntity();
+        if (attacker instanceof ServerPlayer hitter && debugLifts(hitter) && event.getAmount() > 0.0F
+                && canFight(hitter) && canBeOpponent(hitter, event.getEntity())) {
+            state(hitter).opensInDebugMode(event.getEntity().getUUID());
+        }
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        // getEntity() of a damage source is whoever is responsible: for an arrow, the skeleton.
-        Entity attacker = event.getSource().getEntity();
         if (attacker == null || !(event.getAmount() > 0.0F)) {
             return;
         }
-        if (canFight(player) && canBeOpponent(attacker)) {
+        attacked(player, attacker);
+    }
+
+    /** An attack that opens the fight, or keeps it going, if both can be in one. */
+    private static void attacked(ServerPlayer player, Entity attacker) {
+        if (limitOfPlayer(player) == Limit.NONE && limitOfOpponent(attacker) == Limit.NONE) {
             state(player).opponentAttacked(attacker.getUUID());
+        } else if (canFight(player) && canBeOpponent(player, attacker)) {
+            // Only debug mode lets it count: the fight ends with it.
+            state(player).opensInDebugMode(attacker.getUUID());
         }
     }
 
     /**
      * A living entity lost health. If a player did it to a mob they are already fighting, the
-     * fight goes on. Hitting a mob that never attacked starts nothing. If a player is the one
+     * fight goes on. Hitting a mob that never attacked starts nothing here. If a player is the one
      * who lost the health, none of their open fights is a clean one any more
      * ({@link #isCleanFight}).
      */
@@ -260,6 +311,9 @@ public final class CombatTracker {
         if (!canFight(player)) {
             state.clear();
             return;
+        }
+        if (!debugLifts(player)) {
+            state.endFightsOfDebugMode();
         }
 
         double radius = SorceryConfig.COMBAT_NEAR_RADIUS.get();

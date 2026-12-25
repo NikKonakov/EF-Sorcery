@@ -107,19 +107,20 @@ public final class FightRulesGameTests {
      */
     @GameTest(template = "empty")
     public static void mobsFromASpawnerAreNotOpponents(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-spawner-test");
         BlockPos middle = new BlockPos(1, 1, 1);
 
         Silverfish ordinary = helper.spawn(EntityType.SILVERFISH, middle);
-        helper.assertTrue(CombatTracker.canBeOpponent(ordinary), "an ordinary mob cannot be an opponent");
+        helper.assertTrue(CombatTracker.canBeOpponent(player, ordinary), "an ordinary mob cannot be an opponent");
 
         Silverfish fromSpawner = helper.spawn(EntityType.SILVERFISH, middle);
         // The same call a monster spawner makes for the mob it creates.
         EventHooks.finalizeMobSpawn(fromSpawner, helper.getLevel(),
             helper.getLevel().getCurrentDifficultyAt(helper.absolutePos(middle)), MobSpawnType.SPAWNER, null);
-        helper.assertTrue(!CombatTracker.canBeOpponent(fromSpawner), "a mob from a monster spawner can be an opponent");
+        helper.assertTrue(!CombatTracker.canBeOpponent(player, fromSpawner), "a mob from a monster spawner can be an opponent");
 
         ArmorStand armorStand = helper.spawn(EntityType.ARMOR_STAND, middle);
-        helper.assertTrue(!CombatTracker.canBeOpponent(armorStand), "an armor stand can be an opponent");
+        helper.assertTrue(!CombatTracker.canBeOpponent(player, armorStand), "an armor stand can be an opponent");
 
         ordinary.discard();
         fromSpawner.discard();

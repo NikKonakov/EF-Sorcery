@@ -96,8 +96,7 @@ class GuardDebugTextTest {
         assertEquals("Blocked 13.0 damage from Vindicator. The CE Guard feat is earned: CE Guard is open now.",
             GuardDebugText.blocked("Vindicator", 13.0F, true, false, true, 10.0F));
         assertEquals(
-            "Blocked 3.0 damage from Zombie. No feat: it needs a hit above 10.0 from a hostile mob,"
-                + " outside creative mode and peaceful difficulty.",
+            "Blocked 3.0 damage from Zombie. No feat: it needs a hit above 10.0 from a mob.",
             GuardDebugText.blocked("Zombie", 3.0F, true, false, false, 10.0F));
         // Nothing to add once CE Guard is open, or for a Human.
         assertEquals("Blocked 3.0 damage from Zombie.", GuardDebugText.blocked("Zombie", 3.0F, true, true, false, 10.0F));
