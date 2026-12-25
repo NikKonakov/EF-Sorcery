@@ -52,7 +52,7 @@ class SpecialRulesTest {
         // What needs a hit first is not among them (FollowUps).
         assertEquals(EnumSet.complementOf(EnumSet.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN,
             SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF, SpecialMove.CHASE_LOW, SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STORM,
-            SpecialMove.CHASE_STOMP, SpecialMove.HAMMER, SpecialMove.SHOULDER_SHOVE, SpecialMove.SIDE_SWEEP)), given);
+            SpecialMove.CHASE_STOMP, SpecialMove.HAMMER, SpecialMove.SHOULDER_SHOVE, SpecialMove.SIDE_SWEEP, SpecialMove.BRACE_ANSWER)), given);
         // Every other one has a row of its own, or it could never be begun. The second and third leap follow a leap.
         for (SpecialMove move : EnumSet.complementOf(EnumSet.copyOf(given))) {
             assertTrue(Arrays.stream(FightingStyle.values()).anyMatch(style -> FollowUps.gives(style, move)) || move == SpecialMove.CHASE_STOMP
@@ -234,6 +234,8 @@ class SpecialRulesTest {
         assertWorth(braced, secondsOfAHit(SpecialPhases.SHOULDER_SHOVE), SpecialHit.SHOULDER_SHOVE);
         // Against one enemy. It is his move for a crowd: each of them gets as much.
         assertWorth(braced, secondsOfAHit(SpecialPhases.SIDE_SWEEP), SpecialHit.SIDE_SWEEP);
+        // He sets himself in 0.26, and the blow comes in the middle of the wait of 0.94.
+        assertWorth(braced, 0.26 + 0.47 + secondsOfAHit(SpecialPhases.BRACE_ANSWER), SpecialHit.BRACE_ANSWER);
         double folding = 1.0 / 0.46;
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_START), SpecialHit.CHASE_START);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_RUN), SpecialHit.CHASE_START);
@@ -314,6 +316,21 @@ double share = damage / (punchesPerSecond * seconds);
         }
     }
 
+    @Test
+    void theAnswerIsTwiceTheShoulder() {
+        assertTrue(SpecialHit.BRACE_ANSWER.defaultDamage() >= 2.0 * SpecialHit.SHOULDER_SHOVE.defaultDamage());
+    }
+
+    @Test
+    void onlyTheStillPartOfTheWaitIsStretched() {
+        assertEquals(1.0F, SpecialRules.speedOfTheWait(0.20F, 0.26F, 1.20F, 1.88F), CLOSE);
+        assertEquals(0.5F, SpecialRules.speedOfTheWait(0.26F, 0.26F, 1.20F, 1.88F), CLOSE);
+        assertEquals(2.0F, SpecialRules.speedOfTheWait(1.19F, 0.26F, 1.20F, 0.47F), CLOSE);
+        assertEquals(1.0F, SpecialRules.speedOfTheWait(1.20F, 0.26F, 1.20F, 1.88F), CLOSE);
+        // A wait of nothing is no reason to divide by it.
+        assertEquals(1.0F, SpecialRules.speedOfTheWait(0.50F, 0.26F, 1.20F, 0.0F), CLOSE);
+    }
+
     /** The shoulder sends its target away on his feet, and exactly as far as the config says, or no wall would be in reach by plan. */
     @Test
     void theShoulderShovesAndDoesNotThrow() {
@@ -368,7 +385,7 @@ double share = damage / (punchesPerSecond * seconds);
 
     @Test
     void onlyTheHeaviestBlowsGoThroughABlock() {
-        assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.GROUND_BLOW, SpecialHit.DROPKICK, SpecialHit.DROPKICK_CHASE, SpecialHit.HAMMER,
+        assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.GROUND_BLOW, SpecialHit.DROPKICK, SpecialHit.DROPKICK_CHASE, SpecialHit.HAMMER, SpecialHit.BRACE_ANSWER,
                 SpecialHit.CHASE_HEADBUTT, SpecialHit.CHASE_STOMP),
             Arrays.stream(SpecialHit.values()).filter(SpecialHit::breaksBlockByDefault).collect(Collectors.toCollection(() -> EnumSet.noneOf(SpecialHit.class))));
         for (SpecialHit hit : SpecialHit.values()) {

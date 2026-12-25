@@ -1,0 +1,40 @@
+package com.sorcery.epicfightsorcery.special;
+
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
+import yesman.epicfight.api.animation.types.ActionAnimation;
+import yesman.epicfight.api.animation.types.EntityState;
+import yesman.epicfight.gameasset.Armatures;
+
+/**
+ * Todo stands braced and waits for a blow. It is no attack and has no endlag: when nobody strikes he gets up and is free. What a
+ * blow does to him meanwhile decides {@link SpecialMoves}; its answer is a clip of its own.
+ */
+public class BraceAnimation extends ActionAnimation {
+
+    private final float from;
+    private final float until;
+
+    /**
+     * @param from  he has set himself: from here on a blow is answered
+     * @param until he lets go. How long it is from one to the other says {@code special.braceWaitSeconds}
+     * @param free  he can do something else
+     */
+    public BraceAnimation(float blend, AnimationAccessor<? extends BraceAnimation> accessor, float from, float until, float free) {
+        super(blend, free, accessor, Armatures.BIPED);
+        this.from = from;
+        this.until = until;
+        // While he sets himself he may still choose which side is his front.
+        this.stateSpectrumBlueprint.removeState(EntityState.TURNING_LOCKED);
+        this.stateSpectrumBlueprint.newTimePair(from, free).addState(EntityState.TURNING_LOCKED, true);
+        addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (playing, patch, speed, before, now) ->
+            playing.isLinkAnimation() ? 1.0F
+                : SpecialRules.speedOfTheWait(now, from, until, SorceryConfig.SPECIAL_BRACE_WAIT_SECONDS.get().floatValue()));
+    }
+
+    /** Would a blow be answered at this moment of the clip? */
+    boolean isBracedAt(float time) {
+        return time >= from && time < until;
+    }
+}

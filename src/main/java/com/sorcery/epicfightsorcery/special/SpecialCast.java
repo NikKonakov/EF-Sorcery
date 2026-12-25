@@ -25,6 +25,8 @@ public final class SpecialCast {
         KICK,
         /** Todo's blow on the ground was charged: he tears the wave out. */
         WAVE,
+        /** Todo was braced and somebody has struck him: the answer. */
+        ANSWER,
         /** Mahito has pushed off the enemy with energy, and the long rush carries him back. */
         RUSH,
         /** Todo's dropkick has broken a block, and he runs after the enemy ({@link RunsAfter}). */
@@ -42,7 +44,7 @@ public final class SpecialCast {
     boolean touched;
     /** Who has blocked this part's blow, with a guard or a shield. */
     final List<LivingEntity> blockers = new ArrayList<>();
-    /** The one enemy this move is about: whom the slide touched, or who stood right under a blow on the floor. */
+    /** The one enemy this move is about: whom the slide touched, who stood right under a blow on the floor, or who struck him while he was braced. */
     @Nullable LivingEntity target;
     /** Guard Crash: who is in front of the forearms and goes along. */
     final List<LivingEntity> carried = new ArrayList<>();

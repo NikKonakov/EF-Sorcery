@@ -114,6 +114,14 @@ public final class SpecialRules {
         return hasSpecials(style) && !ChaseRules.chases(style) && step.isAtLeast(from);
     }
 
+    /**
+     * How fast a clip plays in which he waits: its still part, from {@code from} to {@code until}, lasts {@code wanted} seconds,
+     * the way into it and out of it is as drawn.
+     */
+    public static float speedOfTheWait(float clipSeconds, float from, float until, float wanted) {
+        return clipSeconds >= from && clipSeconds < until && wanted > 0.0F ? (until - from) / wanted : 1.0F;
+    }
+
     /** Degrees from straight ahead, towards the side he strikes to: where the sweep has come when its window opens and when it closes. */
     private static final double SWEEP_BEGINS = 60.0;
     private static final double SWEEP_ENDS = 130.0;

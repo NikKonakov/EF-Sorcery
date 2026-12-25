@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.RunUp;
 import com.sorcery.epicfightsorcery.special.HeavyImpact;
+import com.sorcery.epicfightsorcery.special.BraceAnimation;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialAims;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
@@ -94,6 +95,10 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> SIDE_SWEEP_LEFT;
     public static AnimationAccessor<MissAnimation> SIDE_SWEEP_RIGHT_MISS;
     public static AnimationAccessor<MissAnimation> SIDE_SWEEP_LEFT_MISS;
+    /** Todo sets himself against a blow; what follows when one comes, and the end of that when nobody is there any more. */
+    public static AnimationAccessor<BraceAnimation> BRACE;
+    public static AnimationAccessor<SpecialAnimation> BRACE_ANSWER_STRIKE;
+    public static AnimationAccessor<MissAnimation> BRACE_ANSWER_MISS;
     /**
      * Mahito's chase: the slow leap from standing, and the three that follow a hit that landed.
      */
@@ -222,12 +227,16 @@ public final class SorcerySpecials {
     private static final float SHOVE_THROUGH = 0.460F;
     /** In {@link #SIDE_SWEEP_RIGHT} and {@link #SIDE_SWEEP_LEFT}: the arm is behind him; with nobody hit, the ending goes on from here. */
     private static final float SWEPT = 0.580F;
+    /** In {@link #BRACE_ANSWER_STRIKE}: the fist is through; with nobody hit, the ending goes on from here. */
+    private static final float ANSWERED = 0.740F;
     /** In {@link #ELBOW_DROP}: what is left out when the key is pressed in the air, the crouch before a jump. */
     private static final float ELBOW_SKIPS = 0.12F;
 
     /** Seconds the body takes to blend into a special, as into a combo hit and into a sprint attack. */
     private static final float BLEND = 0.08F;
     private static final float RUNNING_BLEND = 0.06F;
+    /** Out of the stand into the blow that meets it: it must be seen at once. */
+    private static final float STRUCK_BLEND = 0.05F;
 
     /** The leaps begin in many poses, so the body gets a little longer. */
     private static final float LEAP_BLEND = 0.10F;
@@ -279,6 +288,7 @@ public final class SorcerySpecials {
             case HAMMER -> HAMMER;
             case SHOULDER_SHOVE -> SHOULDER_SHOVE;
             case SIDE_SWEEP -> SIDE_SWEEP_RIGHT;
+            case BRACE_ANSWER -> BRACE;
             case CHASE_START -> CHASE_START;
             case CHASE_FORWARD -> CHASE_FORWARD;
             case CHASE_UP -> CHASE_UP;
@@ -343,6 +353,7 @@ public final class SorcerySpecials {
             case HAMMER -> new Miss(HAMMER_MISS, HAMMER_STRUCK);
             case SHOULDER_SHOVE -> new Miss(SHOULDER_SHOVE_MISS, SHOVE_THROUGH);
             case SIDE_SWEEP -> new Miss(SIDE_SWEEP_RIGHT_MISS, SWEPT);
+            case BRACE_ANSWER -> new Miss(BRACE_ANSWER_MISS, ANSWERED);
             case CHASE_FORWARD -> new Miss(CHASE_FORWARD_MISS, FORWARD_KICKED);
             case CHASE_HEADBUTT -> new Miss(CHASE_HEADBUTT_MISS, HEADBUTT_SWUNG);
             case CHASE_STOMP -> new Miss(CHASE_STOMP_MISS, STOMP_LANDED);
@@ -573,6 +584,21 @@ public final class SorcerySpecials {
         SIDE_SWEEP_LEFT = builder.nextAccessor("biped/skill/planted_b_clear_l", clip -> sweepsOneSide(clip, body().toolL));
         SIDE_SWEEP_RIGHT_MISS = builder.nextAccessor("biped/skill/planted_b_clear_r_miss", clip -> dragsHimRound(clip));
         SIDE_SWEEP_LEFT_MISS = builder.nextAccessor("biped/skill/planted_b_clear_l_miss", clip -> dragsHimRound(clip));
+        BRACE = builder.nextAccessor("biped/skill/planted_b_brace", clip -> new BraceAnimation(BLEND, clip, 0.260F, 1.200F, 1.450F));
+        // The first picture is the blow that meets him: half a block back on both feet, then the front foot steps in.
+        BRACE_ANSWER_STRIKE = builder.nextAccessor("biped/skill/planted_b_brace_answer", clip -> {
+            SpecialTiming timing = SpecialTiming.of(SpecialPhases.BRACE_ANSWER, 0.430F, 0.690F, ANSWERED, 0.850F, 1.150F);
+            MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.slidesBackAndStepsIn(new SpecialPaths.OffTheFloor(0.430F, 0.690F), 0.700F, 1.10F,
+                SorceryConfig::followUpCatchUp);
+            return new SpecialAnimation(STRUCK_BLEND, clip, timing, List.of(SpecialHit.BRACE_ANSWER), null,
+                strike(timing, 0.0F, 0.0F, timing.strikes(), fist(body().toolR)))
+                .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
+                .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        });
+        BRACE_ANSWER_MISS = builder.nextAccessor("biped/skill/planted_b_brace_answer_miss", clip ->
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.BRACE_ANSWER, 1.000F, 1.090F).movingOn())
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
     }
 
     /**

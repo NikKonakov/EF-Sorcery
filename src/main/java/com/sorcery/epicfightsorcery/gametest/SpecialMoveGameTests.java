@@ -297,9 +297,8 @@ public final class SpecialMoveGameTests {
         List<AnimationAccessor<SpecialAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH,
             SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.GROUND_BLOW,
             SorcerySpecials.GROUND_WAVE, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER, SorcerySpecials.ELBOW_DROP,
+            SorcerySpecials.SHOULDER_SHOVE, SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.SIDE_SWEEP_LEFT, SorcerySpecials.BRACE_ANSWER_STRIKE,
             SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
-            SorcerySpecials.SHOULDER_SHOVE,
-            SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.SIDE_SWEEP_LEFT,
             SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_RUSH));
         clips.addAll(lifting);
         for (AnimationAccessor<SpecialAnimation> accessor : clips) {
@@ -1375,6 +1374,62 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
+    /**
+     * Braced he answers the first blow from the front, and harder than the shoulder. A blow from behind or before he has set
+     * himself is not answered, and when nobody strikes he is free again with all of his Focus.
+     */
+    @GameTest(template = "empty")
+    public static void bracedHeAnswersOneBlowFromTheFront(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_brace", FightingStyle.BRACED);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        SorceryData data = SorceryPlayers.get(player);
+        List<String> wrong = new ArrayList<>();
+        Mob shoved = put(helper, EntityType.ZOMBIE, 1.2);
+        float shove = lossesOf(patch, SpecialMove.SHOULDER_SHOVE, shoved).stream().reduce(0.0F, Float::sum);
+        shoved.discard();
+
+        // When the blow comes in the clip, from how many blocks ahead, and whether it is answered.
+        double[][] blows = {{0.5, 1.4, 1}, {1.1, 1.4, 1}, {0.1, 1.4, 0}, {0.5, -1.4, 0}, {9.0, 1.4, 0}};
+        for (double[] blow : blows) {
+            Mob zombie = put(helper, EntityType.ZOMBIE, blow[1]);
+            zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+            zombie.setHealth(200.0F);
+            data.setFocus(0.5F);
+            boolean[] struck = {false, false};
+            int[] answers = {0};
+            int[] ticks = {0};
+            int[] freeAfter = {0};
+            boolean[] answering = {false};
+            play(patch, SpecialMove.BRACE_ANSWER, time -> {
+                ticks[0]++;
+                boolean braces = plays(patch, SorcerySpecials.BRACE);
+                if (braces && !struck[0] && time >= blow[0]) {
+                    struck[0] = true;
+                    struck[1] = isStopped(patch, zombie);
+                } else if (answering[0] && time > 0.2) {
+                    // One more while he winds up: it starts nothing anew.
+                    isStopped(patch, zombie);
+                }
+                boolean answersNow = plays(patch, SorcerySpecials.BRACE_ANSWER_STRIKE);
+                answers[0] += answersNow && !answering[0] ? 1 : 0;
+                answering[0] = answersNow;
+                freeAfter[0] = freeAfter[0] == 0 && patch.getEntityState().canUseSkill() ? ticks[0] : freeAfter[0];
+            });
+            float lost = 200.0F - zombie.getHealth();
+            boolean answered = blow[2] > 0.0;
+            boolean right = answered ? answers[0] == 1 && lost >= 2.0F * shove - 0.01F
+                : answers[0] == 0 && lost == 0.0F && data.getFocus() == 0.5F && freeAfter[0] > 0 && freeAfter[0] <= 34;
+            if (!right || struck[1]) {
+                wrong.add("a blow at " + blow[0] + " s from " + blow[1] + ": " + answers[0] + " answers, " + lost + " damage against " + shove
+                    + " of the shoulder, stopped " + struck[1] + ", free after " + freeAfter[0] + " ticks, Focus " + data.getFocus());
+            }
+            zombie.discard();
+        }
+        data.reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
     /** Thrown again as soon as he is up, he would never get to strike: the second throw in a row only makes him stagger. */
     @GameTest(template = "empty")
     public static void aSecondThrowInARowOnlyStaggers(GameTestHelper helper) {
@@ -1481,8 +1536,12 @@ public final class SpecialMoveGameTests {
     /** The author's rule of Dec 24: every attack freezes in its struck pose for half a second at least. */
     private static final float SHORTEST_POSE = 0.5F;
 
-    /** Plays a special once and names what is wrong with its ending. */
-    private static String faultsOfTheEnding(ServerPlayerPatch patch, SpecialMove move, BlowOutcome expected) {
+    /**
+     * Plays a special once and names what is wrong with its ending.
+     *
+     * @param far the brace strikes only after a blow: it comes from him, who stands too far away to be hit himself
+     */
+    private static String faultsOfTheEnding(ServerPlayerPatch patch, SpecialMove move, BlowOutcome expected, @Nullable Mob far) {
         int[] windUp = {0};
         int[] untilItLands = {0};
         int[] stood = {0};
@@ -1494,6 +1553,9 @@ public final class SpecialMoveGameTests {
         String[] ending = {""};
         ServerPlayer player = patch.getOriginal();
         play(patch, move, time -> {
+            if (far != null && struck[0] == null && time > 0.4) {
+                isStopped(patch, far);
+            }
             if (over[0] || !(patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof PhasedClip clip)) {
                 return;
             }
@@ -1528,7 +1590,8 @@ public final class SpecialMoveGameTests {
         // He stands on the floor here, so his storm of kicks begins with the hop.
         SpecialPhases phases = move == SpecialMove.CHASE_STORM ? SpecialPhases.CHASE_STORM_HOP : SpecialPhases.of(move);
         // With somebody near a run-up begins in its middle.
-        float wanted = SorceryConfig.specialLengths(phases).windUp() - SpecialMoves.shorterWindUp(patch, (SpecialAnimation) SorcerySpecials.of(move).get());
+        float wanted = SorceryConfig.specialLengths(phases).windUp()
+            - (SorcerySpecials.of(move).get() instanceof SpecialAnimation first ? SpecialMoves.shorterWindUp(patch, first) : 0.0F);
         if (Math.abs(windUp[0] * TICK - wanted) > 2.0F * TICK + 0.001F) {
             faults.add("wind-up " + windUp[0] * TICK + " s, not " + wanted);
         }
@@ -1540,8 +1603,7 @@ public final class SpecialMoveGameTests {
         // Only an ending in which he loses his balance has no pose: it moves all the time.
         boolean staggersOn = expected == BlowOutcome.MISSED && (move == SpecialMove.GUARD_CRASH || move == SpecialMove.DROPKICK
             || move == SpecialMove.SLIDE || move == SpecialMove.HAMMER || move == SpecialMove.CHASE_HEADBUTT || move == SpecialMove.CHASE_STOMP
-            || move == SpecialMove.SHOULDER_SHOVE
-            || move == SpecialMove.SIDE_SWEEP);
+            || move == SpecialMove.SHOULDER_SHOVE || move == SpecialMove.SIDE_SWEEP || move == SpecialMove.BRACE_ANSWER);
         if (staggersOn ? stood[0] > 0 : stood[0] * TICK < SHORTEST_POSE - 0.001F) {
             faults.add("stood for " + stood[0] * TICK + " s");
         }
@@ -1569,18 +1631,22 @@ public final class SpecialMoveGameTests {
         for (SpecialMove move : SpecialMove.values()) {
             ServerPlayer player = sorcerer(helper, "sorcery_test_special_phases", styleOf(move));
             ServerPlayerPatch patch = patchOf(helper, player);
-            String missed = faultsOfTheEnding(patch, move, BlowOutcome.MISSED);
+            Mob far = move == SpecialMove.BRACE_ANSWER ? put(helper, EntityType.ZOMBIE, 6.0) : null;
+            String missed = faultsOfTheEnding(patch, move, BlowOutcome.MISSED, far);
             // No stand-in is moved by his clips, so the enemy stands where he would be when Mahito's heel comes from behind.
             double away = move == SpecialMove.CHASE_ROUND ? -SpecialPaths.BEHIND_THE_ENEMY : 0.8;
             Mob zombie = put(helper, EntityType.ZOMBIE, away);
             zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
             zombie.setHealth(200.0F);
-            String hit = faultsOfTheEnding(patch, move, BlowOutcome.HIT);
+            String hit = faultsOfTheEnding(patch, move, BlowOutcome.HIT, far);
             zombie.discard();
             Mob blocker = put(helper, EntityType.ZOMBIE, away);
             blocksEverything(blocker);
-            String blocked = faultsOfTheEnding(patch, move, BlowOutcome.BLOCKED);
+            String blocked = faultsOfTheEnding(patch, move, BlowOutcome.BLOCKED, far);
             blocker.discard();
+            if (far != null) {
+                far.discard();
+            }
             DivergentFist.forgetAfterDeath(player);
             player.setData(SorceryAttachments.CHASE, new ChaseState());
             SorceryPlayers.get(player).reset();
@@ -1639,9 +1705,8 @@ public final class SpecialMoveGameTests {
         List<String> wrong = new ArrayList<>();
         List<AnimationAccessor<SpecialAnimation>> clips = List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH, SorcerySpecials.FINAL_BLOW,
             SorcerySpecials.SLIDE, SorcerySpecials.GROUND_BLOW, SorcerySpecials.DROPKICK, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER,
-            SorcerySpecials.ELBOW_DROP, SorcerySpecials.CHASE_FORWARD,
-            SorcerySpecials.SHOULDER_SHOVE,
-            SorcerySpecials.SIDE_SWEEP_RIGHT,
+            SorcerySpecials.ELBOW_DROP, SorcerySpecials.SHOULDER_SHOVE, SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.BRACE_ANSWER_STRIKE,
+            SorcerySpecials.CHASE_FORWARD,
             SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP);
         AnimationAccessor<ComboAttackAnimation> punch = SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(0);
         float punched = punch.get().getEpicFightDamageSource(striker, blocker, punch.get().phases[0]).calculateImpact();

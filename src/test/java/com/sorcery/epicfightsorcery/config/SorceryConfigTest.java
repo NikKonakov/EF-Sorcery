@@ -214,6 +214,7 @@ class SorceryConfigTest {
         keys.put("special.followUpCatchUpBlocks", null);
         keys.put("special.shoveWallSeconds", null);
         keys.put("special.sweepReachBlocks", null);
+        keys.put("special.braceWaitSeconds", null);
         keys.put("special.shoveWallWithinSeconds", null);
         // Todo's charged blows (his picks of Dec 24): prepared, switched on only for the test.
         for (String key : List.of("splashBlocks", "waveBlocks", "waveSeconds", "pushBlocks")) {

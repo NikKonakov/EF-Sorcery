@@ -30,6 +30,16 @@ public final class ForearmBlock {
     private static WeakReference<TakeDamageEvent.Income> last = new WeakReference<>(null);
 
     /**
+     * Who deals this blow, if it comes from the front and Epic Fight's guard could stop it; null for any other. Nothing is
+     * stopped: a special that only stands firm asks this too.
+     */
+    @Nullable
+    public static LivingEntity couldStop(ServerPlayerPatch patch, TakeDamageEvent.Income event) {
+        DamageSource source = event.getDamageSource();
+        return source.getDirectEntity() instanceof LivingEntity attacker && canBeBlocked(source) && isInFront(patch, attacker) ? attacker : null;
+    }
+
+    /**
      * Stops this blow if it comes from the front and Epic Fight's guard could stop it too.
      *
      * @return who dealt it, or null when it goes through
@@ -37,7 +47,8 @@ public final class ForearmBlock {
     @Nullable
     public static LivingEntity stop(ServerPlayerPatch patch, TakeDamageEvent.Income event) {
         DamageSource source = event.getDamageSource();
-        if (!(source.getDirectEntity() instanceof LivingEntity attacker) || !canBeBlocked(source) || !isInFront(patch, attacker)) {
+        LivingEntity attacker = couldStop(patch, event);
+        if (attacker == null) {
             return null;
         }
         ServerPlayer player = patch.getOriginal();

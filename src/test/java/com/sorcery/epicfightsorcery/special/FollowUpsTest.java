@@ -79,6 +79,7 @@ class FollowUpsTest {
         for (Held side : new Held[] {Held.LEFT, Held.RIGHT}) {
             assertEquals(Optional.of(SpecialMove.SIDE_SWEEP), FollowUps.of(FightingStyle.BRACED, Opening.COMBO, side));
         }
+        assertEquals(Optional.of(SpecialMove.BRACE_ANSWER), FollowUps.of(FightingStyle.BRACED, Opening.COMBO, Held.BACK));
     }
 
     /** One hit opens one follow-up, for as long as its clip plays, and a blow taken closes it. */

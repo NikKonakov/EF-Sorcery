@@ -59,6 +59,8 @@ public enum SpecialHit {
     SHOULDER_SHOVE("shoulderShove", 1.3, 4.5, SpecialHit.STAGGER_SECONDS, 1.5),
     /** The whole arm, for each one it meets. */
     SIDE_SWEEP("sideSweep", 1.5, 3.0, SpecialHit.STAGGER_SECONDS),
+    /** The answer to a blow he has taken: twice the shoulder and a little more, and no block holds it. */
+    BRACE_ANSWER("braceAnswer", 2.8, 5.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /**
      * The three kicks of Mahito's chase. Each one is weak; three of them do about as much as one big blow
      * of another style. The enemy stumbles but keeps his feet, so that the next one can
@@ -130,7 +132,7 @@ public enum SpecialHit {
         return switch (this) {
             case RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_HOOK, CRASH_RAM -> FightingStyle.DIVERGENT;
             case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK -> FightingStyle.STEP_IN;
-            case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_DROP, ELBOW_SPLASH, SHOULDER_SHOVE, SIDE_SWEEP -> FightingStyle.BRACED;
+            case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_DROP, ELBOW_SPLASH, SHOULDER_SHOVE, SIDE_SWEEP, BRACE_ANSWER -> FightingStyle.BRACED;
             case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_RUSH, CHASE_LOW, CHASE_START, CHASE_HEADBUTT,
                  CHASE_STOMP, CHASE_STOMP_SPLASH, CHASE_STORM_KICK, CHASE_STORM_HEEL -> FightingStyle.FOLDING;
         };

@@ -284,6 +284,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue SPECIAL_FOLLOW_UP_CATCH_UP;
     public static final ModConfigSpec.DoubleValue SPECIAL_SHOVE_WALL_SECONDS;
     public static final ModConfigSpec.DoubleValue SPECIAL_SWEEP_REACH;
+    public static final ModConfigSpec.DoubleValue SPECIAL_BRACE_WAIT_SECONDS;
     public static final ModConfigSpec.DoubleValue SPECIAL_SHOVE_WALL_WITHIN_SECONDS;
     // A charged blow of Todo on the floor (special/SpecialCharge, special/GroundWave).
     public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_SPLASH_BLOCKS;
@@ -851,6 +852,10 @@ public final class SorceryConfig {
             .comment("Blocks from the middle of the Powerhouse to the edge of a body that his side sweep still reaches.",
                 "Everybody there is hit, from straight ahead round one side to a little behind him.")
             .defineInRange("sweepReachBlocks", 2.1, 0.5, 8.0));
+        SPECIAL_BRACE_WAIT_SECONDS = track(builder
+            .comment("Seconds the Powerhouse stands braced and waits for a blow, after a quarter of a second in which he sets himself.",
+                "The first blow from the front that a guard could stop starts his answer. When none comes he is free again.")
+            .defineInRange("braceWaitSeconds", 0.94, 0.1, 5.0));
         SPECIAL_SHOVE_WALL_WITHIN_SECONDS = track(builder
             .comment("For so many seconds after the shove a wall counts. 0 = never.")
             .defineInRange("shoveWallWithinSeconds", 0.6, 0.0, 5.0));

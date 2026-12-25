@@ -75,7 +75,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  *       {@link SpecialHit} says.</li>
  *   <li>{@link #tellOutcome}: hit, blocked or missed. How long the player stands open after the move depends
  *       on it ({@code fist/PhaseClock}), and his own client has to know.</li>
- *   <li>{@link #beforeDamageTaken}: the two moves with raised forearms stop a blow from the front.</li>
+ *   <li>{@link #beforeDamageTaken}: the two moves with raised forearms stop a blow from the front, and Todo, braced, takes one
+ *       and answers it.</li>
  * </ol>
  * The energy of the Focus is not dealt here: {@code technique/DivergentFist} asks
  * {@link #isStriking} and gives a special one impact, about a second after the blow.
@@ -398,6 +399,14 @@ public final class SpecialMoves {
             Ramming.pushBack(patch, cast.blockers);
         }
 
+        if (cast.move == SpecialMove.BRACE_ANSWER && cast.part == SpecialCast.Part.MOVE) {
+            // No blow yet, so there is nothing to miss.
+            if (cast.target != null && player.isAlive()) {
+                beginAnswer(patch, cast, cast.target);
+            }
+            return;
+        }
+
         // The author, Dec 25: whoever was touched gets the kick. Only somebody who blocks stops the slide: no kick, and he sits
         // there in front of him. Whom the touch alone has killed he leaves behind and slides on.
         Optional<LivingEntity> kicked = cast.part == SpecialCast.Part.MOVE && cast.move == SpecialMove.SLIDE && cast.blockers.isEmpty()
@@ -433,7 +442,8 @@ public final class SpecialMoves {
             stops(patch, cast);
             FightLog.note(player, "Nobody is there any more: he stops in the run.");
             return;
-        } else if ((cast.part == SpecialCast.Part.MOVE || cast.part == SpecialCast.Part.RUSH || cast.part == SpecialCast.Part.RUN) && !cast.touched) {
+        } else if ((cast.part == SpecialCast.Part.MOVE || cast.part == SpecialCast.Part.RUSH || cast.part == SpecialCast.Part.RUN
+                || cast.part == SpecialCast.Part.ANSWER) && !cast.touched) {
             missOf(cast).filter(miss -> time >= miss.from() - 0.001F).ifPresent(miss -> {
                 cast.part = SpecialCast.Part.MISSED;
                 patch.playAnimationInstantly(miss.clip());
@@ -480,6 +490,20 @@ public final class SpecialMoves {
         FightLog.note(player, "The long rush at " + enemy.getName().getString() + " follows.");
     }
 
+    /** The blow has come, he slides back under it, and whoever dealt it stands there until the answer arrives. */
+    private static void beginAnswer(ServerPlayerPatch patch, SpecialCast cast, LivingEntity attacker) {
+        ServerPlayer player = patch.getOriginal();
+        SpecialAnimation answer = SorcerySpecials.BRACE_ANSWER_STRIKE.get();
+        cast.next(SpecialCast.Part.ANSWER);
+        patch.playAnimationSynchronized(SorcerySpecials.BRACE_ANSWER_STRIKE, 0.0F);
+        patch.setModelYRot(SpecialPaths.yawTo(player, attacker), true);
+        patch.removeHurtEntities();
+        if (attacker.isAlive()) {
+            HoldStun.afterParry(player, attacker, answer.clock(patch).after(BlowOutcome.MISSED).secondsUntil(answer.phases[0].contact));
+        }
+        FightLog.note(player, "Braced against " + attacker.getName().getString() + ": the answer follows.");
+    }
+
     /** The clip that goes on when this part of the move has met nobody. */
     private static Optional<SorcerySpecials.Miss> missOf(SpecialCast cast) {
         return cast.ran ? Optional.of(SorcerySpecials.missOfTheChase())
@@ -495,6 +519,7 @@ public final class SpecialMoves {
             case WAVE -> SorcerySpecials.GROUND_WAVE;
             case RUSH -> SorcerySpecials.CHASE_RUSH;
             case RUN -> SorcerySpecials.DROPKICK_CHASE;
+            case ANSWER -> SorcerySpecials.BRACE_ANSWER_STRIKE;
             case MISSED -> missOf(cast).orElseThrow().clip();
             default -> cast.flipsFar ? SorcerySpecials.CHASE_OFF_FAR : cast.outOfARun ? SorcerySpecials.CHASE_RUN
                 : cast.toTheLeft ? SorcerySpecials.leftOf(cast.move).orElseThrow()
@@ -755,14 +780,20 @@ public final class SpecialMoves {
         return time >= 0.0F && time < kick.phases[0].contact;
     }
 
+    /** Has the blow he was braced for just come? It costs him its damage, but he neither staggers nor flies. */
+    private static boolean standsFirm(ServerPlayer player) {
+        SpecialCast cast = castOf(player);
+        return cast.move == SpecialMove.BRACE_ANSWER && cast.part == SpecialCast.Part.MOVE && cast.target != null;
+    }
+
     private static void beforeHeIsStunned(StunnedEvent event) {
-        if (event.getEntityPatch().getOriginal() instanceof ServerPlayer player && kicksRightAway(player)) {
+        if (event.getEntityPatch().getOriginal() instanceof ServerPlayer player && (kicksRightAway(player) || standsFirm(player))) {
             event.cancel();
         }
     }
 
     private static void beforeHeIsPushed(LivingKnockBackEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && kicksRightAway(player)) {
+        if (event.getEntity() instanceof ServerPlayer player && (kicksRightAway(player) || standsFirm(player))) {
             event.setCanceled(true);
         }
     }
@@ -919,13 +950,14 @@ public final class SpecialMoves {
     }
 
     // =====================================================================
-    // The short block of Return Blow and Guard Crash
+    // The short block of Return Blow and Guard Crash, and Todo's stand
     // =====================================================================
 
     /**
      * Server. A blow is about to reach a player. While the forearms are up it is stopped, if it
      * comes from the front and Epic Fight's guard could stop it too. It costs nothing: the
-     * player has given up moving and dodging for it.
+     * player has given up moving and dodging for it. When Todo stands braced, the first such blow goes through and
+     * is answered in the next tick.
      */
     private static void beforeDamageTaken(TakeDamageEvent.Income event) {
         if (!(event.getEntityPatch() instanceof ServerPlayerPatch patch)) {
@@ -933,6 +965,10 @@ public final class SpecialMoves {
         }
         ServerPlayer player = patch.getOriginal();
         SpecialCast cast = castOf(player);
+        if (isBraced(patch) && !event.isCanceled()) {
+            cast.target = ForearmBlock.couldStop(patch, event);
+            return;
+        }
         if (!shortBlockUp(patch)) {
             return;
         }
@@ -942,6 +978,13 @@ public final class SpecialMoves {
         }
         FightLog.add(player, cast.move.words() + " blocked " + attacker.getName().getString(),
             "Stopped with the raised forearms, at no cost.");
+    }
+
+    /** Server. True while he stands braced and nobody has struck him yet. */
+    private static boolean isBraced(ServerPlayerPatch patch) {
+        SpecialCast cast = castOf(patch.getOriginal());
+        return cast.move == SpecialMove.BRACE_ANSWER && cast.part == SpecialCast.Part.MOVE && cast.target == null
+            && SorcerySpecials.BRACE.get().isBracedAt(timeIn(patch, SorcerySpecials.BRACE));
     }
 
     /** Server. True while a special of this player holds the forearms up. */

@@ -36,6 +36,8 @@ public enum SpecialPhases {
     HAMMER("hammer", new Lengths(0.53F, 0.10F, 0.30F, 0.50F, 0.90F)),
     SHOULDER_SHOVE("shoulderShove", new Lengths(0.40F, 0.12F, 0.35F, 0.55F, 0.95F)),
     SIDE_SWEEP("sideSweep", new Lengths(0.45F, 0.18F, 0.35F, 0.60F, 1.00F)),
+    /** Only the answer: its wind-up begins with the enemy's blow. How long he waits for that is {@code special.braceWaitSeconds}. */
+    BRACE_ANSWER("braceAnswer", new Lengths(0.72F, 0.06F, 0.35F, 0.55F, 1.05F)),
     /** The slow leap from standing. */
     CHASE_START("chaseStart", new Lengths(0.80F, 0.20F, 0.30F, 0.60F, 0.90F)),
     /** The same leap out of a run. Its attack begins with the crouch before the jump. */
@@ -109,6 +111,7 @@ public enum SpecialPhases {
             case HAMMER -> HAMMER;
             case SHOULDER_SHOVE -> SHOULDER_SHOVE;
             case SIDE_SWEEP -> SIDE_SWEEP;
+            case BRACE_ANSWER -> BRACE_ANSWER;
             case CHASE_START -> CHASE_START;
             case CHASE_FORWARD, CHASE_UP, CHASE_DOWN -> CHASE_LEAP;
             case CHASE_STORM -> CHASE_STORM;

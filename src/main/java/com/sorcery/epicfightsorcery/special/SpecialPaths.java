@@ -101,6 +101,15 @@ public final class SpecialPaths {
     }
 
     /**
+     * The same for a blow that begins with a slide back. The slide stays as drawn however near the enemy stands.
+     *
+     * @param step the part of the clip in which the front foot is in the air: it alone goes further than drawn
+     */
+    public static MoveCoordSetter slidesBackAndStepsIn(OffTheFloor step, float hitTime, float standOff, Supplier<Float> most) {
+        return way(hitTime, standOff, most, false, true, step);
+    }
+
+    /**
      * The same way, but as high as the config says and no higher than there is room above the place where he begins. The
      * drawing's own times stay.
      *
@@ -389,6 +398,7 @@ public final class SpecialPaths {
                     for (Keyframe key : path.getKeyframes()) {
                         Vec3f at = key.transform().translation();
                         if (keepsTheStepBack && key.time() <= hitTime && at.z > 0.0F) {
+                            at.z -= jump == null ? 0.0F : extra * jump.share(key.time());
                             continue;
                         }
                         // The extra way is spread evenly up to the hit, or over the jump; what comes after the hit keeps its shape.
