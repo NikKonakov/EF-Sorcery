@@ -19,7 +19,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
  * Draws a closed slot and a forbidden skill in Epic Fight's skill screen, over what Epic Fight has
  * drawn there: chains, a padlock and cursed fire ({@link ClosedArt}). In a fight it draws the
  * closed skill of a weapon, with the chains alone. It decides nothing. What is
- * closed, and why, is answered by {@link SkillLocks}. At the end of a button's own drawing the
+ * closed, and why, is answered by {@link SkillLocks}, and which skill a weapon loses by {@link SpecialSlot}. At the end of a button's own drawing the
  * mixin {@code SkillRowButtonMixin} calls this class, and {@code SkillSlotButtonMixin} does so
  * through {@link GuardSkillLock}, which adds the text under the mouse.
  */
