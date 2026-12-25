@@ -511,8 +511,11 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
-    /** Where a stand-in begins a long way, so that all of it lies in the chunk that is kept loaded. */
-    static final Vec3 RUNWAY = FIELD.add(0.0, 0.0, -7.0);
+    /**
+     * Where a stand-in begins a long way: at the edge of the chunk that is kept loaded, and four blocks beside the place of
+     * the other tests. A mob left there by one that takes a few ticks stood in the way now and then.
+     */
+    static final Vec3 RUNWAY = FIELD.add(-4.0, 0.0, -7.0);
 
     /** Stone under the runway up to this many blocks ahead, and a wall there if wanted; air takes both away again. */
     static void runway(GameTestHelper helper, Block floor, int blocks, @Nullable Integer wallAt) {
@@ -915,8 +918,7 @@ public final class SpecialMoveGameTests {
                 float before = mob.getHealth();
                 Way way = run(patch, Running.DROPKICK);
                 if (mob.getHealth() >= before) {
-                    wrong.add(type.toShortString() + " " + distance + " blocks away, " + mob.getBbHeight() + " high, now at "
-                        + mob.position().subtract(RUNWAY) + ", alive " + mob.isAlive() + "; he looks to " + patch.getYRot() + " and went " + way);
+                    wrong.add(type.toShortString() + " " + distance + " blocks away, " + mob.getBbHeight() + " high; he went " + way);
                 }
                 mob.discard();
             }
