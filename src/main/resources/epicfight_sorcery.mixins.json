@@ -10,11 +10,13 @@
     "SkillReloadListenerMixin"
   ],
   "client": [
+    "client.BattleModeGuiMixin",
     "client.ClientAnimatorMixin",
     "client.ControlEngineMixin",
     "client.LocalPlayerPatchMixin",
     "client.SkillEditScreenMixin",
     "client.SkillBookScreenAccessor",
+    "client.SkillRowButtonMixin",
     "client.SkillSlotButtonMixin"
   ],
   "injectors": {

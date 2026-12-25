@@ -2,7 +2,6 @@ package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
-import com.sorcery.epicfightsorcery.client.ui.UiIcon;
 import com.sorcery.epicfightsorcery.mixin.client.SkillBookScreenAccessor;
 import java.util.Optional;
 import net.minecraft.client.gui.GuiGraphics;
@@ -15,6 +14,8 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import yesman.epicfight.client.gui.screen.SkillBookScreen;
 import yesman.epicfight.skill.Skill;
+import yesman.epicfight.skill.SkillContainer;
+import yesman.epicfight.skill.SkillSlots;
 
 /**
  * What a Sorcerer sees of the locked guard slot in Epic Fight's two skill screens. What is closed
@@ -31,23 +32,22 @@ import yesman.epicfight.skill.Skill;
 @Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
 public final class GuardSkillLock {
 
-    /** Black at 60%, over the skill's icon. */
-    private static final int SHADE = 0x99000000;
-    private static final int PADLOCK = 0xFFE8E0F0;
     private static final String LENT_KEY = "message.epicfight_sorcery.skill_lent";
 
     public GuardSkillLock() {
         NeoForge.EVENT_BUS.addListener(GuardSkillLock::onScreenOpened);
     }
 
-    /** Called at the end of the slot's own drawing. A widget that is not active takes no click and no key. */
-    public static void drawClosed(GuiGraphics graphics, AbstractWidget slot, Component why) {
-        slot.active = false;
-        graphics.fill(slot.getX() + 1, slot.getY() + 1, slot.getX() + slot.getWidth() - 1, slot.getY() + slot.getHeight() - 1, SHADE);
-        UiIcon.LOCKED.draw(graphics, slot.getX() + (slot.getWidth() - UiIcon.SIZE) / 2, slot.getY() + (slot.getHeight() - UiIcon.SIZE) / 2, PADLOCK);
-        // The closed slot opens no page of the skill, so the parry is explained here.
-        slot.setTooltip(Tooltip.create(why.copy()
-            .append("\n\n").append(Component.translatable("gui.epicfight_sorcery.guard_locked.parry"))));
+    /**
+     * Called at the end of a slot's own drawing. A widget that is not active takes no click and no
+     * key. How a closed slot looks is in {@link ClosedSkillView}.
+     */
+    public static void drawClosed(GuiGraphics graphics, AbstractWidget square, SkillContainer slot, Component why) {
+        square.active = false;
+        ClosedSkillView.drawSlot(graphics, square, slot);
+        // The closed guard slot opens no page of the skill, so the parry is explained here.
+        square.setTooltip(Tooltip.create(slot.getSlot() == SkillSlots.GUARD
+            ? why.copy().append("\n\n").append(Component.translatable("gui.epicfight_sorcery.guard_locked.parry")) : why));
     }
 
     private static void onScreenOpened(ScreenEvent.Init.Post event) {

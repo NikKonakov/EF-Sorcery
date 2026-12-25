@@ -23,7 +23,7 @@ public final class FireEdge implements LivingEdge {
     private static final float UP = 0.42F;
     private static final float SIDEWAYS = 1.0F;
     private static final float DOWN = 2.4F;
-    private static final float TOO_FAR = 99.0F;
+    static final float TOO_FAR = 99.0F;
 
     /** The flames are low above this line and left of the ghost, where the tabs are. */
     private static final int TABS_BOTTOM = 46;
@@ -48,7 +48,7 @@ public final class FireEdge implements LivingEdge {
     public FireEdge(UiAccent accent, FrameShape shape, int ghostX) {
         this.accent = accent;
         this.around = new Flames(heatAround(shape, ghostX - GHOST_LEFT, ghostX + GHOST_RIGHT), REACH, 5L);
-        float[] line = field();
+        float[] line = field(WindowArea.HEIGHT);
         for (int x = 9; x < WindowArea.WIDTH - 9; x++) {
             line[(WindowArea.HEIGHT - WindowArea.AIR + 1) * WindowArea.WIDTH + x] = 0.0F;
         }
@@ -83,15 +83,16 @@ public final class FireEdge implements LivingEdge {
         }
     }
 
-    private static float[] field() {
-        float[] field = new float[WindowArea.WIDTH * WindowArea.HEIGHT];
+    /** Room for the heat of so many rows as wide as the window, all of it cold. */
+    static float[] field(int rows) {
+        float[] field = new float[WindowArea.WIDTH * rows];
         Arrays.fill(field, TOO_FAR);
         return field;
     }
 
     /** How far each pixel around the frame is from it, for heat. The ghost tab stands between the last two numbers. */
     private static float[] heatAround(FrameShape shape, int ghostFrom, int ghostTo) {
-        float[] heat = field();
+        float[] heat = field(WindowArea.HEIGHT);
         for (int y = 0; y < WindowArea.HEIGHT; y++) {
             for (int x = 0; x < WindowArea.WIDTH; x++) {
                 boolean ghost = y < TABS_BOTTOM && x >= ghostFrom && x < ghostTo;
@@ -131,17 +132,18 @@ public final class FireEdge implements LivingEdge {
     }
 
     /** Lets the heat run on from the pixels that have it, until nothing gets warmer. */
-    private static float[] spread(float[] heat) {
+    static float[] spread(float[] heat) {
         int width = WindowArea.WIDTH;
+        int rows = heat.length / width;
         boolean warmer = true;
         while (warmer) {
             warmer = false;
             // Rising heat runs through in one pass from below; the other ways take a few passes.
-            for (int y = WindowArea.HEIGHT - 1; y >= 0; y--) {
+            for (int y = rows - 1; y >= 0; y--) {
                 for (int x = 0; x < width; x++) {
                     int at = y * width + x;
                     float best = heat[at];
-                    best = y + 1 < WindowArea.HEIGHT ? Math.min(best, heat[at + width] + UP) : best;
+                    best = y + 1 < rows ? Math.min(best, heat[at + width] + UP) : best;
                     best = x > 0 ? Math.min(best, heat[at - 1] + SIDEWAYS) : best;
                     best = x + 1 < width ? Math.min(best, heat[at + 1] + SIDEWAYS) : best;
                     best = y > 0 ? Math.min(best, heat[at - width] + DOWN) : best;
