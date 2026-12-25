@@ -58,7 +58,7 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
         }
 
         /** The first moment of the clip that is played. */
-        float enters() {
+        public float enters() {
             return skips + lasts() - blend;
         }
     }
