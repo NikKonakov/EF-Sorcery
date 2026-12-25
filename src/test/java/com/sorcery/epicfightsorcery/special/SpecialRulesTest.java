@@ -14,6 +14,7 @@ import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /** The rules of the special moves, one rule per test. Plain arithmetic, no Minecraft needed. */
@@ -58,8 +59,9 @@ class SpecialRulesTest {
         Set<SpecialMove> given = EnumSet.noneOf(SpecialMove.class);
         for (FightingStyle style : FightingStyle.values()) {
             for (Situation situation : Situation.values()) {
-                SpecialRules.pick(style, situation)
-                    .ifPresent(move -> assertTrue(given.add(move), move + " is given twice"));
+                // A key to the side can give another move than no key at all.
+                Stream.of(SpecialRules.pick(style, situation), SpecialRules.pick(style, situation, ChaseRules.Held.LEFT))
+                    .flatMap(Optional::stream).distinct().forEach(move -> assertTrue(given.add(move), move + " is given twice"));
             }
             assertEquals(Optional.empty(), SpecialRules.pick(style, Situation.NONE));
             assertTrue(SpecialRules.hasSpecials(style), style.id());
