@@ -17,7 +17,7 @@ package com.sorcery.epicfightsorcery.ce;
  * @param capacity                   {@code ce.capacity}: the most cursed energy a Sorcerer can hold
  * @param reserve                    {@code ce.reserve}: the amount cursed energy comes back to fast, out of combat
  * @param focusLeakPerSecond        {@code focus.leakPerSecond}: share of a full Focus lost per second
- * @param chargedHitDamage           {@code focus.chargedHitDamage}: base of the damage a weapon hit adds when it spends a full Focus; a fist adds none
+ * @param chargedHitDamage           {@code chargedHitDamage} of the balance profile ({@code config/DamageKey}): base of the damage a weapon hit adds when it spends a full Focus; a fist adds none
  */
 public record CeTuning(
     int armorFreePoints,

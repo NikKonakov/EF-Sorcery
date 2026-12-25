@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.config;
 
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -17,7 +18,8 @@ import java.util.Optional;
  *       fast.</li>
  * </ul>
  * A third profile, Hardcore (stamina and precise hits), is planned and is not in this list
- * until it is built, so that nobody can pick an unfinished one.
+ * until it is built, so that nobody can pick an unfinished one. It costs one line below: its six numbers of the energy, and
+ * the damage numbers in which it differs from {@link DamageKey#usual}. The config, the menu and the rules follow by themselves.
  * <p>
  * This class has no Minecraft import: {@link #defaults()} holds the numbers a new config file
  * starts with, and {@code BalanceProfileTest} proves the relations between them without a game.
@@ -25,8 +27,8 @@ import java.util.Optional;
  * takes its defaults from here, so each number is written down once.
  */
 public enum BalanceProfile {
-    BALANCED("balanced", new Numbers(6.0F, 9.0F, 10.0F, 12.0F, 0.5F, 0.25F)),
-    CANON("canon", new Numbers(10.0F, 14.0F, 18.0F, 22.0F, 1.0F, 0.5F));
+    BALANCED("balanced", new Numbers(6.0F, 9.0F, 10.0F, 12.0F, 0.5F, 0.25F), Map.of()),
+    CANON("canon", new Numbers(10.0F, 14.0F, 18.0F, 22.0F, 1.0F, 0.5F), Map.of());
 
     /**
      * The numbers of one profile.
@@ -60,10 +62,13 @@ public enum BalanceProfile {
 
     private final String id;
     private final Numbers defaults;
+    private final Map<DamageKey, Double> damage;
 
-    BalanceProfile(String id, Numbers defaults) {
+    /** @param damage the damage numbers that differ from the usual ones */
+    BalanceProfile(String id, Numbers defaults, Map<DamageKey, Double> damage) {
         this.id = id;
         this.defaults = defaults;
+        this.damage = damage;
     }
 
     /** The lower-case name used in commands and texts. */
@@ -74,6 +79,11 @@ public enum BalanceProfile {
     /** The numbers a new config file starts with for this profile. */
     public Numbers defaults() {
         return defaults;
+    }
+
+    /** The damage number a new config file starts with for this profile. The one in use comes from {@code SorceryConfig.damage}. */
+    public double damage(DamageKey key) {
+        return damage.getOrDefault(key, key.usual());
     }
 
     /**

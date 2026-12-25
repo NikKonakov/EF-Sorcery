@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.fist.FightingStyleRules.Finisher;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules.HitSlot;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules.Modifiers;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -45,10 +46,19 @@ class FightingStyleRulesTest {
     }
 
     @Test
-    void theDivergentStyleChangesNoNumberWhateverTheConfigSays() {
-        Modifiers configured = new Modifiers(2.0F, 3.0F, 4.0F);
-        assertTrue(FightingStyleRules.modifiersOf(FightingStyle.DIVERGENT, configured).isPlain());
-        assertEquals(configured, FightingStyleRules.modifiersOf(FightingStyle.STEP_IN, configured));
+    void everyPlaceOfAComboListIsOneOrdinaryHit() {
+        int size = FightingStyleRules.GROUND_COMBO_HITS + 2;
+        List<OrdinaryHit> inOrder = List.of(OrdinaryHit.HIT_1, OrdinaryHit.HIT_2, OrdinaryHit.HIT_3, OrdinaryHit.HIT_4,
+            OrdinaryHit.SPRINT, OrdinaryHit.AIR);
+        for (int place = 0; place < size; place++) {
+            assertEquals(Optional.of(inOrder.get(place)), OrdinaryHit.at(place, size));
+        }
+        assertEquals(Optional.empty(), OrdinaryHit.at(-1, size));
+        assertEquals(Optional.empty(), OrdinaryHit.at(size, size));
+        assertEquals(Optional.empty(), OrdinaryHit.at(-1, 0));
+        // Three ground hits and six: the sprint and the air stay the last two.
+        assertEquals(Optional.of(OrdinaryHit.SPRINT), OrdinaryHit.at(3, 5));
+        assertEquals(Optional.of(OrdinaryHit.HIT_4), OrdinaryHit.at(5, 8));
     }
 
     @Test

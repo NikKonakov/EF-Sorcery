@@ -620,7 +620,7 @@ public final class SorceryData {
 
     /**
      * Kills made by Divergent Fist's second impact while the technique was at the Spark stage.
-     * Enough of them open the Control stage ({@code ladder.control.sparkKills}). Clients are not
+     * Enough of them open the Control stage ({@code notUsedYet.ladder.control.sparkKills}). Clients are not
      * told: like combat time, it is a hidden value.
      */
     public int getTechniqueKills() {

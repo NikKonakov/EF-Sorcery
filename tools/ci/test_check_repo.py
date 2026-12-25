@@ -249,6 +249,10 @@ class CheckRepoTest(unittest.TestCase):
         code = "package com.sorcery.epicfightsorcery.book;\nclass Extra { void hit(Object e) { e.setModifiedDamage(2.0F); } }"
         self.expect("known-traps", "setModifiedDamage", {JAVA + "book/Extra.java": code})
 
+    def test_known_traps_damage_past_the_config(self):
+        code = "package com.sorcery.epicfightsorcery.book;\nclass Extra {\n void hit(E e) { e.hurt(source, 5.0F); } }"
+        self.expect("known-traps", "deals damage by itself", {JAVA + "book/Extra.java": code})
+
     def test_known_traps_placeholder_namespace(self):
         code = 'package com.sorcery.epicfightsorcery.book;\nclass Extra { String id = "efsorcery:black_flash"; }'
         self.expect("known-traps", "placeholder namespace", {JAVA + "book/Extra.java": code})

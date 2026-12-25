@@ -12,7 +12,7 @@ import java.util.Optional;
  *   <li><b>Moves.</b> Each style has its own four hits on the ground, its own attack out of a
  *       sprint and its own attack in the air ({@code registry/SorceryStyleHits}), and its own
  *       stance, walk and run ({@code SorceryFightingStyles.living}).</li>
- *   <li><b>Numbers.</b> Three multipliers from the config section {@code style}
+ *   <li><b>Numbers.</b> Three multipliers from the config, the two for damage from the balance profile
  *       ({@link Modifiers}): how fast the fists swing, how hard a fist hit is, and how hard the
  *       technique's second impact is. They are what makes a style good at one thing and worse
  *       at another, and they are first guesses for the author to change.</li>
@@ -76,14 +76,6 @@ public final class FightingStyleRules {
             return Optional.empty();
         }
         return Optional.of(chosen != null ? chosen : FightingStyle.DEFAULT);
-    }
-
-    /**
-     * The numbers a style really uses. The default style is the baseline the others are measured
-     * against, so it never changes a number, whatever was configured.
-     */
-    public static Modifiers modifiersOf(FightingStyle style, Modifiers configured) {
-        return style == FightingStyle.DIVERGENT || configured == null ? Modifiers.PLAIN : configured;
     }
 
     /** The bare hands' attack speed in this style. Never negative. */

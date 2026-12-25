@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.fist;
 
 import com.sorcery.epicfightsorcery.combat.FloorWave;
+import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
@@ -107,7 +108,7 @@ public final class HitSplash {
 
     private static void splash(ServerPlayerPatch patch, AttackAnimation clip, Phase phase) {
         double radius = SorceryConfig.STYLE_TODO_SPLASH_RADIUS.get();
-        float damage = SorceryConfig.STYLE_TODO_SPLASH_DAMAGE.get().floatValue();
+        float damage = SorceryConfig.damage(DamageKey.LAST_HIT_SPLASH);
         ServerPlayer player = patch.getOriginal();
         Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
         Vec3 middle = aheadOf(patch, AHEAD);

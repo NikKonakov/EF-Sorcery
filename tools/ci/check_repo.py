@@ -558,7 +558,14 @@ def check_known_traps(repo, report):
         (r"\bsetModifiedDamage\s*\(", "calls setModifiedDamage, which Epic Fight never reads back; use attachDamageModifier(...)"),
         (r"\bcom\.example\b", 'still uses the placeholder package "com.example"; the mod\'s package is com.sorcery.epicfightsorcery'),
     )
+    # Every damage number is in the config. These files strike with one of those; a blow somewhere else has a clip,
+    # and its number comes with it.
+    strikes = ("combat/FloorWave.java", "technique/DivergentFist.java")
     for java in repo.java:
+        found = re.search(r"\.hurt\s*\(\s*[^)\s]|\.attack\s*\([^;]*InteractionHand", java.code)
+        if found and "/gametest/" not in java.path and not java.path.endswith(strikes):
+            report.error(java.path, "deals damage by itself; give the blow a number in config/DamageKey and strike through "
+                         "combat/FloorWave.hit (AGENTS.md, \"A damage number\")", java.code.count("\n", 0, found.start()) + 1)
         for pattern, message in traps:
             found = re.search(pattern, java.code)
             if found:

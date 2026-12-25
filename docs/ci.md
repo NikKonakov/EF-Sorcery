@@ -187,6 +187,12 @@ The special moves have `gametest/SpecialMoveGameTests.java`. It plays each move 
 - **The phases and the block:** `everySpecialStandsForHalfASecondAndOnlyAHitFreesHimInThePose` plays every special three times, at nobody, at a zombie and at one who blocks. It fails for a special whose struck pose stands under half a second, for an endlag that is not as long as the config says, and when a miss frees the player early. `theHeaviestBlowsGoThroughABlock` holds a real CE Guard against one clip after the other. `aBlockedSlideGivesNoKick`.
 - **The Focus:** `aSpecialSendsOneImpactWithItsShare`: two blows, one second impact, with one share at Echo and all of it at Rhythm. `aKillWithTheFirstBlowLeavesTheFocusToTheSecond`.
 
+The damage numbers have `gametest/DamageConfigGameTests.java`:
+
+- `everyDamageNumberIsTheDamageOfItsOwnBlow`: in each balance profile every number of `config/DamageKey` gets a value no other has, every blow is struck once and must take exactly what its own numbers say. A number that belongs to another blow, that the other profile answers for, or that no blow uses, fails the test. It strikes with the same method Epic Fight calls, not with played clips.
+- `everyAttackClipHasADamageNumber`: every attack clip of the mod is an ordinary hit of a style, its counter or a special, each of which has a number; the first drawings, which only a command plays, are named in the test.
+- `theFloorTheFallAndTheWaveHaveTheirNumbers`: the splash of Todo's blow on the ground, the elbow drop out of a fall with its limit, and the wave's share for each other enemy.
+
 Folding's chase has `gametest/ChaseGameTests.java`, which presses the key through Epic Fight's own request:
 
 - `aHitThatLandedOpensTheLeapThatFits`: each of the six hits, at Lag. `aHitThatMissedOpensNothing`, `tooLateGivesTheSlowLeap`.

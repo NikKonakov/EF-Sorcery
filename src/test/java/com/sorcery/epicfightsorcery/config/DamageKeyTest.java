@@ -1,0 +1,156 @@
+package com.sorcery.epicfightsorcery.config;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.electronwill.nightconfig.core.CommentedConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.fist.OrdinaryHit;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * The start values of all damage, and what becomes of an older config file. That each number really is the damage of its
+ * blow is proven in the running server by {@code DamageConfigGameTests}.
+ */
+class DamageKeyTest {
+
+    private static final double CLOSE = 0.0001;
+
+    /** What a blow deals before armor with the start values of a profile. */
+    private static double start(BalanceProfile profile, FightingStyle style, DamageKey blow) {
+        return (1.0 + profile.damage(DamageKey.FIST_BONUS)) * profile.damage(DamageKey.FIST_MULTIPLIER)
+            * profile.damage(DamageKey.everyBlow(style)) * profile.damage(blow);
+    }
+
+    /**
+     * On the day all damage moved into the profiles (Dec 25) no blow became stronger or weaker, in either of them. The
+     * numbers are those of the build before, worked out by hand. Whoever changes a start value changes them here.
+     */
+    @Test
+    void bothProfilesStartWithTheDamageOfTheBuildBefore() {
+        Map<FightingStyle, Double> punch = Map.of(FightingStyle.DIVERGENT, 3.75, FightingStyle.STEP_IN, 3.375,
+            FightingStyle.BRACED, 4.6875, FightingStyle.FOLDING, 3.1875);
+        for (BalanceProfile profile : BalanceProfile.values()) {
+            for (FightingStyle style : FightingStyle.values()) {
+                for (OrdinaryHit hit : OrdinaryHit.values()) {
+                    // Epic Fight's own factors for the hit out of a sprint and the one in the air.
+                    double factor = hit == OrdinaryHit.SPRINT ? 1.1 : hit == OrdinaryHit.AIR ? 1.5 : 1.0;
+                    assertEquals(punch.get(style) * factor, start(profile, style, DamageKey.of(style, hit)), CLOSE, style + " " + hit);
+                }
+                assertEquals(style == FightingStyle.FOLDING ? 1.5 : 1.0, profile.damage(DamageKey.secondImpact(style)), CLOSE, style.id());
+            }
+            for (SpecialHit hit : SpecialHit.values()) {
+                assertEquals(punch.get(hit.style()) * hit.defaultDamage(), start(profile, hit.style(), DamageKey.of(hit)), CLOSE, hit.key());
+            }
+            assertEquals(3.6, profile.damage(DamageKey.WEAPON_ENERGY) * profile.damage(DamageKey.WEAPON_SHARE), CLOSE);
+            assertEquals(1.875, start(profile, FightingStyle.BRACED, DamageKey.LAST_HIT_SPLASH), CLOSE);
+            assertEquals(0.25, profile.damage(DamageKey.ELBOW_PER_BLOCK), CLOSE);
+            assertEquals(4.0, profile.damage(DamageKey.ELBOW_MOST), CLOSE);
+            assertEquals(0.5, profile.damage(DamageKey.WAVE_OTHERS_SHARE), CLOSE);
+        }
+    }
+
+    @Test
+    void everyStartValueIsAllowedInTheConfig() {
+        for (BalanceProfile profile : BalanceProfile.values()) {
+            for (DamageKey key : DamageKey.all()) {
+                assertTrue(profile.damage(key) >= key.least() && profile.damage(key) <= key.most(), profile.id() + ", " + key);
+            }
+        }
+    }
+
+    /** "1.1 punches" says little: the menu names the damage too. */
+    @Test
+    void theMenuSaysWhatABlowDealsInDamage() {
+        String finalBlow = String.join("\n", DamageKey.of(SpecialHit.FINAL_BLOW).comment(BalanceProfile.BALANCED));
+        assertTrue(finalBlow.contains("9.4 = 31.7 damage"), finalBlow);
+        String sprint = String.join("\n", DamageKey.of(FightingStyle.STEP_IN, OrdinaryHit.SPRINT).comment(BalanceProfile.CANON));
+        assertTrue(sprint.contains("1.1 = 3.7 damage"), sprint);
+    }
+
+    // ---- an older file ----
+
+    @Test
+    void aChangedNumberOfAnOlderFileIsKeptInEveryProfile() {
+        CommentedConfig file = CommentedConfig.inMemory();
+        file.set("style.itadori.fistDamage", 1.3);
+        file.set("special.finalBlowWeight.damageInPunches", 5);
+        file.set("reinforcement.fistDamageBonus", 1.0);
+        file.set("special.finalBlowWeight.pushBlocks", 7.0);
+        assertEquals(3 * BalanceProfile.values().length, OldConfigKeys.bringOver(file));
+        SorceryConfig.SPEC.correct(file);
+        for (BalanceProfile profile : BalanceProfile.values()) {
+            String damage = "profile." + profile.id() + ".damage.";
+            assertEquals(1.3, file.<Double>get(damage + "itadori.everyBlow"), CLOSE);
+            assertEquals(5.0, file.<Double>get(damage + "itadori.finalBlowWeight"), CLOSE);
+            assertEquals(1.0, file.<Double>get(damage + "common.fistDamageBonus"), CLOSE);
+            // Not in the old file: the start value.
+            assertEquals(1.1, file.<Double>get(damage + "itadori.sprintHit"), CLOSE);
+        }
+        assertEquals(7.0, file.<Double>get("special.finalBlowWeight.pushBlocks"), CLOSE);
+        assertTrue(!file.contains("style.itadori.fistDamage") && !file.contains("reinforcement"), "NeoForge left the old places in the file");
+        // The next start of the game finds nothing to do.
+        assertEquals(0, OldConfigKeys.bringOver(file));
+    }
+
+    @Test
+    void aNumberAtItsNewPlaceIsNotOverwritten() {
+        CommentedConfig file = CommentedConfig.inMemory();
+        file.set("style.todo.fistDamage", 2.0);
+        file.set("profile.balanced.damage.todo.everyBlow", 1.1);
+        OldConfigKeys.bringOver(file);
+        assertEquals(1.1, file.<Double>get("profile.balanced.damage.todo.everyBlow"), CLOSE);
+        assertEquals(2.0, file.<Double>get("profile.canon.damage.todo.everyBlow"), CLOSE);
+    }
+
+    @Test
+    void theFileItselfIsRewrittenAndABrokenOneIsLeftAlone(@TempDir Path folder) throws java.io.IOException {
+        Path file = folder.resolve("old.toml");
+        Files.writeString(file, "[style]\n\t[style.mahito]\n\t\t#A comment\n\t\tfistDamage = 0.5\n");
+        OldConfigKeys.bringOver(file);
+        String now = Files.readString(file);
+        assertTrue(now.contains("everyBlow = 0.5") && now.contains("A comment"), now);
+
+        Path broken = folder.resolve("broken.toml");
+        Files.writeString(broken, "[style\nfistDamage = = 3");
+        OldConfigKeys.bringOver(broken);
+        assertEquals("[style\nfistDamage = = 3", Files.readString(broken));
+        OldConfigKeys.bringOver(folder.resolve("none.toml"));
+        assertTrue(!Files.exists(folder.resolve("none.toml")), "a file was made");
+    }
+
+    /** The numbers nothing asks for yet have a section of their own since Dec 25, and keep what somebody has set. */
+    @Test
+    void whatIsNotUsedYetMovesWithItsValue() {
+        CommentedConfig file = CommentedConfig.inMemory();
+        file.set("zone.maxChains", 7);
+        file.set("ladder.mastery.cursedMobKill", false);
+        file.set("ladder.maximum.advancements", List.of("minecraft:story/root"));
+        file.set("hitStop.timedSeconds", 0.3);
+        file.set("hitStop.comboSeconds", 0.07);
+        assertEquals(4, OldConfigKeys.bringOver(file));
+        SorceryConfig.SPEC.correct(file);
+        assertEquals(7, file.<Integer>get("notUsedYet.zone.maxChains"));
+        assertEquals(false, file.<Boolean>get("notUsedYet.ladder.mastery.cursedMobKill"));
+        assertEquals(List.of("minecraft:story/root"), file.<List<String>>get("notUsedYet.ladder.maximum.advancements"));
+        assertEquals(0.3, file.<Double>get("notUsedYet.hitStop.timedSeconds"), CLOSE);
+        assertEquals(0.07, file.<Double>get("hitStop.comboSeconds"), CLOSE);
+        assertTrue(!file.contains("zone") && !file.contains("ladder") && !file.contains("hitStop.timedSeconds"), "the old places stayed in the file");
+    }
+
+    /** Every number that had a place before has one now. */
+    @Test
+    void onlyTheOrdinaryHitsHadNoNumberBefore() {
+        Map<String, DamageKey> places = new LinkedHashMap<>(OldConfigKeys.places());
+        List<DamageKey> fresh = DamageKey.all().stream().filter(key -> !places.containsValue(key)).toList();
+        assertEquals(FightingStyle.values().length * OrdinaryHit.values().length, fresh.size(), fresh.toString());
+        assertTrue(fresh.stream().allMatch(key -> key.style().isPresent()), fresh.toString());
+    }
+}

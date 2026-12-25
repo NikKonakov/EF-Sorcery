@@ -31,7 +31,7 @@ public final class CeGuardRules {
      * @param staminaCost          what Epic Fight wants for this block
      * @param focus               the Focus now, from 0 (empty) to 1 (full)
      * @param staminaPerFullFocus how much stamina a full Focus can pay for (config
-     *                             {@code guard.staminaPerFullFocus}); 0 switches the payment off
+     *                             {@code notUsedYet.guard.staminaPerFullFocus}); 0 switches the payment off
      * @param ceStrength           the armor rule: 1 in light armor, down to 0.3 in heavy armor. A
      *                             weaker Focus pays for less stamina
      */

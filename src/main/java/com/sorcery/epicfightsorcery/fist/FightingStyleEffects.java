@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.fist;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -43,7 +44,7 @@ import yesman.epicfight.world.damagesource.StunType;
 
 /**
  * Connects the numbers of a fighting style to the game ({@link FightingStyleRules} has the
- * rules, the config section {@code style} the numbers).
+ * rules, the config section {@code style} and the damage of the balance profile the numbers).
  * <p>
  * Four places:
  * <ol>
@@ -52,7 +53,8 @@ import yesman.epicfight.world.damagesource.StunType;
  *       a Sorcerer's fists, the speed is multiplied. The hook runs on the server and on
  *       clients, because both play the clip; the style and the config are known on both.</li>
  *   <li><b>Fist damage.</b> When a Sorcerer's own punch is about to deal its damage, the whole
- *       hit is multiplied: the fist, Reinforcement's bonus and what a charged Focus adds. A
+ *       hit is multiplied: the fist and Reinforcement's bonus, by the style's number and by the
+ *       number of this very hit ({@link OrdinaryHit}, {@code config/DamageKey}). A
  *       punch reaches the mod on one of two roads. In battle mode it is Epic Fight's "deliver
  *       damage" hook, where the multiplier is attached to the damage itself; Epic Fight works
  *       such modifiers out as (damage + everything added) x everything multiplied, whatever
@@ -70,8 +72,7 @@ import yesman.epicfight.world.damagesource.StunType;
  *       stun and push are applied, if the hit took health. See {@link #finish}. The counter after a
  *       block, a parry or a dodge goes the same way with numbers of its own ({@code defense/DefenseNumbers}).</li>
  * </ol>
- * The default style has no multipliers, so its damage and speed are exactly what they were
- * before styles existed. It does have finisher numbers of its own.
+ * The default style starts with multipliers of 1, so its damage and speed are what they were before styles existed.
  */
 public final class FightingStyleEffects {
     private FightingStyleEffects() {}
@@ -112,7 +113,7 @@ public final class FightingStyleEffects {
             return;
         }
         FightingStyle style = inUse.get();
-        FightingStyleRules.Modifiers numbers = FightingStyleRules.modifiersOf(style, SorceryConfig.styleModifiers(style));
+        FightingStyleRules.Modifiers numbers = SorceryConfig.styleModifiers(style);
         FightingStyleRules.Finisher finisher = SorceryConfig.styleFinisher(style);
         String last = "none yet";
         LastFinisher done = player.getData(SorceryAttachments.LAST_FINISHER).orElse(null);
@@ -169,7 +170,7 @@ public final class FightingStyleEffects {
 
     /**
      * Server, battle mode. A Sorcerer's own attack is about to deal damage: multiply a fist hit
-     * by the style's number, and if it is the last hit of the ground combo or a counter, take over its stun.
+     * by the style's number and, when it is an ordinary hit, by that hit's own. If it is the last hit of the ground combo or a counter, take over its stun.
      */
     private static void beforeHitDealt(DealDamageEvent.Pre event) {
         pending = null;
@@ -192,6 +193,12 @@ public final class FightingStyleEffects {
         }
 
         boolean isAnswer = source.getAnimation() != null && SorceryDefense.isAnswer(source.getAnimation().registryName());
+        // A splash comes with the clip of the last hit and has a number of its own. A special is in no list: SpecialAnimation has its number.
+        if (!HitSplash.isStriking()) {
+            Optional<OrdinaryHit> hit = isAnswer ? Optional.of(OrdinaryHit.COUNTER) : ordinaryHit(patch, source.getAnimation());
+            hit.map(which -> SorceryConfig.damage(DamageKey.of(style.get(), which))).filter(damage -> damage != 1.0F)
+                .ifPresent(damage -> source.attachDamageModifier(ValueModifier.multiplier(damage)));
+        }
         FightingStyleRules.Finisher finisher = isAnswer ? SorceryConfig.defense(style.get()).answer() : SorceryConfig.styleFinisher(style.get());
         if (finisher.isNone() || HitSplash.isStriking() || !isAnswer && !isLastGroundHit(patch, source.getAnimation())) {
             return;
@@ -259,18 +266,28 @@ public final class FightingStyleEffects {
     }
 
     /**
-     * Is this clip the last ground hit of the combo the attacker's main hand uses? The combo
-     * list is asked from the weapon's capability, so it is right for every style and for a
-     * combo of any length ({@link FightingStyleRules#finisherIndex}).
+     * The combo list the attacker's main hand uses. It is asked from the weapon's capability, so it is right for every
+     * style and for a combo of any length. Empty for a mob.
      */
-    private static boolean isLastGroundHit(LivingEntityPatch<?> patch, @Nullable AnimationAccessor<? extends StaticAnimation> clip) {
+    private static List<AnimationAccessor<? extends AttackAnimation>> comboOf(LivingEntityPatch<?> patch) {
         if (!(patch instanceof PlayerPatch<?> playerPatch)) {
-            return false;
+            return List.of();
         }
         CapabilityItem fists = patch.getHoldingItemCapability(InteractionHand.MAIN_HAND);
-        List<AnimationAccessor<? extends AttackAnimation>> combo = fists.getAutoAttackMotion(playerPatch);
+        return fists.getAutoAttackMotion(playerPatch);
+    }
+
+    /** Is this clip the last ground hit of that combo ({@link FightingStyleRules#finisherIndex})? */
+    private static boolean isLastGroundHit(LivingEntityPatch<?> patch, @Nullable AnimationAccessor<? extends StaticAnimation> clip) {
+        List<AnimationAccessor<? extends AttackAnimation>> combo = comboOf(patch);
         int place = MeleeHits.placeInCombo(clip, combo);
         return place >= 0 && place == FightingStyleRules.finisherIndex(combo.size());
+    }
+
+    /** Which ordinary hit of that combo is this clip? Empty for a special and any other clip. */
+    private static Optional<OrdinaryHit> ordinaryHit(LivingEntityPatch<?> patch, @Nullable AnimationAccessor<? extends StaticAnimation> clip) {
+        List<AnimationAccessor<? extends AttackAnimation>> combo = comboOf(patch);
+        return OrdinaryHit.at(MeleeHits.placeInCombo(clip, combo), combo.size());
     }
 
     /**

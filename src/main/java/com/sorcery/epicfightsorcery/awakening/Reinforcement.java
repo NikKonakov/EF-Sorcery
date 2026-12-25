@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.awakening;
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
+import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -19,8 +20,8 @@ import yesman.epicfight.api.utils.math.ValueModifier;
  * fists hit harder. Every Sorcerer has it from the moment of awakening; the
  * player data stores it as the CE step {@link CeStep#REINFORCEMENT}.
  * <p>
- * "Harder" is two config numbers: {@code reinforcement.fistDamageBonus} is
- * added to the fist's damage, then {@code reinforcement.fistDamageMultiplier}
+ * "Harder" is two numbers of the balance profile: {@link DamageKey#FIST_BONUS} is
+ * added to the fist's damage, then {@link DamageKey#FIST_MULTIPLIER}
  * multiplies the sum. With the defaults a fist of 1 becomes (1 + 2) x 1.25 = 3.75.
  * This needs no charge and costs no cursed energy; the charged hit of
  * {@code FocusCharge} comes on top.
@@ -82,8 +83,8 @@ public final class Reinforcement {
         if (!appliesTo(player)) {
             return null;
         }
-        float bonus = SorceryConfig.REINFORCEMENT_FIST_DAMAGE_BONUS.get().floatValue();
-        float multiplier = SorceryConfig.REINFORCEMENT_FIST_DAMAGE_MULTIPLIER.get().floatValue();
+        float bonus = SorceryConfig.damage(DamageKey.FIST_BONUS);
+        float multiplier = SorceryConfig.damage(DamageKey.FIST_MULTIPLIER);
         return ValueModifier.calculator()
             .attach(ValueModifier.adder(bonus))
             .attach(ValueModifier.multiplier(multiplier));

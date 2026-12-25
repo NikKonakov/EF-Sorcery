@@ -398,8 +398,8 @@ public final class SpecialMoves {
     // A blow lands
     // =====================================================================
 
-    /** Runs {@code strike} as this blow, with the damage of the config. */
-    static void during(ServerPlayerPatch patch, SpecialHit hit, Runnable strike) {
+    /** Runs {@code strike} as this blow, with the damage of the config. Public for the server test of the damage numbers. */
+    public static void during(ServerPlayerPatch patch, SpecialHit hit, Runnable strike) {
         during(patch, hit, SorceryConfig.specialDamage(hit), null, true, strike);
     }
 

@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.gametest;
 import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -10,6 +11,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.CleanSeries;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.fist.OrdinaryHit;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
@@ -19,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.DoubleConsumer;
@@ -431,6 +434,16 @@ public final class StyleHitGameTests {
         float aloneLost = lostBy(alone);
         float focusAfterSplash = data.getFocus();
 
+        // The splash has a damage of its own in the balance profile, and the one of the hit it belongs to does not touch it.
+        float[] byItsNumber = {0.0F};
+        DamageConfigGameTests.with(Map.of(DamageKey.LAST_HIT_SPLASH, 0.8, DamageKey.of(FightingStyle.BRACED, OrdinaryHit.HIT_4), 3.0), () -> {
+            Mob bare = DamageConfigGameTests.withoutArmor(put(helper, EntityType.HUSK, new Vec3(-1.65, 0.0, 1.2)));
+            swing(player, patch, hit);
+            byItsNumber[0] = lostBy(bare);
+        });
+        float expected = 0.8F * (1.0F + SorceryConfig.damage(DamageKey.FIST_BONUS)) * SorceryConfig.damage(DamageKey.FIST_MULTIPLIER)
+            * SorceryConfig.damage(DamageKey.everyBlow(FightingStyle.BRACED));
+
         floor.forEach(block -> level.setBlockAndUpdate(block, Blocks.AIR.defaultBlockState()));
         Mob overTheAir = put(helper, EntityType.HUSK, new Vec3(-1.65, 0.0, 1.2));
         swing(player, patch, hit);
@@ -439,6 +452,7 @@ public final class StyleHitGameTests {
         level.setChunkForced(field.x, field.z, false);
         data.reset();
         helper.assertTrue(besideLost > 0.0F && besideLost < targetLost / 2.0F, "the fist took " + targetLost + ", the splash " + besideLost);
+        helper.assertTrue(Math.abs(byItsNumber[0] - expected) < 0.002F, "the splash at 0.8 punches took " + byItsNumber[0] + ", expected " + expected);
         helper.assertTrue(push < 0.05, "the splash pushed the husk: " + push);
         helper.assertTrue(villagerLost == 0.0F, "the splash hurt a villager: " + villagerLost);
         helper.assertTrue(Math.abs(focusAfterBoth - 0.5F) < 0.001F, "one swing at Echo left a Focus of " + focusAfterBoth);

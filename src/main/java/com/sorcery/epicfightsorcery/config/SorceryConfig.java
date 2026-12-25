@@ -18,8 +18,10 @@ import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -30,16 +32,16 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * The Cursed mob strength, awakening and Reinforcement keys were added by milestone M5, and the
  * cursed energy capacity, reserve, charge cost and out-of-combat charge speed by step 2.1, and
  * the two combat keys by step 2.2 and the charged hit's bonus by step 2.6, and
- * {@code guard.staminaPerFullFocus} by step 6.1, and {@code guard.parry} and the section {@code special} on Dec 23,
- * and {@code guard.parry.chargesFocus} on Dec 24. None of those is in the design doc's list
- * yet; {@code SorceryConfigTest} names them.
+ * {@code staminaPerFullFocus} by step 6.1, and {@code guard.parry} and the section {@code special} on Dec 23,
+ * and {@code guard.parry.chargesFocus} on Dec 24, and the damage of every blow in every profile
+ * ({@link DamageKey}) on Dec 25. None of those is in the design doc's list yet; {@code SorceryConfigTest} names them.
  * <p>
  * This is a NeoForge <b>server</b> config: the file is {@code config/epicfight_sorcery-server.toml},
  * the server's copy is sent to every client that joins, and NeoForge re-reads it when the file
  * changes. A server config is only loaded while a world is running, so call {@code get()} on a
  * value from game code and not while the game is still starting.
  * <p>
- * Read a value like this: {@code SorceryConfig.ZONE_BASE_SECONDS.get()}.
+ * Read a value like this: {@code SorceryConfig.CE_CAPACITY.get()}.
  * <p>
  * Values marked "Playtest" in the design doc have a first guess here, and their comment says so.
  * Step 8.1 replaces the guesses.
@@ -49,6 +51,15 @@ public final class SorceryConfig {
 
     /** The config file's name in the "config" folder of the game or the server. */
     public static final String FILE_NAME = "epicfight_sorcery-server.toml";
+
+    /** Before the name of a section on the settings screen, where the last word of its key would not say enough. */
+    private static final String MENU_NAME = "epicfight_sorcery.configuration.";
+
+    /**
+     * The last section of the file and of the menu: numbers no code asks for yet (the coordinator's order in the menu, Dec 25).
+     * Whoever builds such a feature moves its lines out of it; {@code SorceryConfigTest} says so when he forgets.
+     */
+    static final String NOT_USED_YET = "notUsedYet";
 
     /** Every value in the order it was defined, for the tests. */
     private static final List<ModConfigSpec.ConfigValue<?>> ALL = new ArrayList<>();
@@ -66,6 +77,12 @@ public final class SorceryConfig {
                                ModConfigSpec.DoubleValue energyRhythm, ModConfigSpec.DoubleValue energyMastery,
                                ModConfigSpec.DoubleValue ceGainOnHitDealt, ModConfigSpec.DoubleValue ceGainOnHitTaken) {}
 
+    /**
+     * The damage of every blow, for each profile on its own (the author, Dec 25). The list of them is {@link DamageKey};
+     * read one through {@link #damage(DamageKey)}.
+     */
+    private static final Map<BalanceProfile, Map<DamageKey, ModConfigSpec.DoubleValue>> DAMAGE = new EnumMap<>(BalanceProfile.class);
+
     // ---- armor: the price of being a Sorcerer ----
     public static final ModConfigSpec.IntValue ARMOR_FREE_POINTS;
     public static final ModConfigSpec.IntValue ARMOR_FULL_PENALTY_POINTS;
@@ -81,7 +98,6 @@ public final class SorceryConfig {
     // ---- focus ----
     public static final ModConfigSpec.DoubleValue FOCUS_LEAK_PER_SECOND;
     public static final ModConfigSpec.DoubleValue FOCUS_HOLD_SECONDS;
-    public static final ModConfigSpec.DoubleValue FOCUS_CHARGED_HIT_DAMAGE;
     public static final ModConfigSpec.DoubleValue FOCUS_BATTLE_MODE_CHARGE;
     public static final ModConfigSpec.DoubleValue FOCUS_BATTLE_MODE_WINDUP_SECONDS;
     public static final ModConfigSpec.DoubleValue FOCUS_BATTLE_MODE_SLOW;
@@ -111,7 +127,6 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue HOLD_TURN_SECONDS;
 
     // ---- weapon ----
-    public static final ModConfigSpec.DoubleValue WEAPON_EFFICIENCY;
     public static final ModConfigSpec.IntValue WEAPON_EXTRA_DURABILITY_LOSS;
 
     // ---- CE Guard (step 6.1; not in the design doc's key list yet) ----
@@ -189,27 +204,20 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_DIVERGENT_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_DIVERGENT_FINISHER_KNOCKBACK;
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_ATTACK_SPEED;
-    public static final ModConfigSpec.DoubleValue STYLE_ITADORI_FIST_DAMAGE;
-    public static final ModConfigSpec.DoubleValue STYLE_ITADORI_IMPACT_DAMAGE;
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_FINISHER_KNOCKBACK;
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_HIT_STOP;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_ATTACK_SPEED;
-    public static final ModConfigSpec.DoubleValue STYLE_TODO_FIST_DAMAGE;
-    public static final ModConfigSpec.DoubleValue STYLE_TODO_IMPACT_DAMAGE;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_FINISHER_KNOCKBACK;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_HIT_STOP;
     /** The splash of his last ground hit, and the cracks under his attack in the air ({@code fist/HitSplash}). */
     public static final ModConfigSpec.DoubleValue STYLE_TODO_SPLASH_RADIUS;
-    public static final ModConfigSpec.DoubleValue STYLE_TODO_SPLASH_DAMAGE;
     // What only the block and the dash of this style do (defense/StyleDefense).
     public static final ModConfigSpec.DoubleValue STYLE_TODO_SHOVE_BLOCKS;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_SHOVE_REST_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_BARGE_BLOCKS;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_ATTACK_SPEED;
-    public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FIST_DAMAGE;
-    public static final ModConfigSpec.DoubleValue STYLE_MAHITO_IMPACT_DAMAGE;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FINISHER_KNOCKBACK;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_HIT_STOP;
@@ -227,8 +235,7 @@ public final class SorceryConfig {
                                ModConfigSpec.DoubleValue answerStun, ModConfigSpec.DoubleValue answerPush) {}
 
     // ---- special moves of the fighting styles (build plan block 3; not in the design doc) ----
-    /** Damage, push and what it does to a block, for every blow. Read them through {@link #specialDamage} and the methods beside it. */
-    private static final Map<SpecialHit, ModConfigSpec.DoubleValue> SPECIAL_DAMAGE = new EnumMap<>(SpecialHit.class);
+    /** Push and what it does to a block, for every blow. Read them through {@link #specialPush} and the methods beside it. The damage is in {@link #DAMAGE}. */
     private static final Map<SpecialHit, ModConfigSpec.DoubleValue> SPECIAL_PUSH = new EnumMap<>(SpecialHit.class);
     /** Only for a blow that throws its target up. */
     private static final Map<SpecialHit, ModConfigSpec.DoubleValue> SPECIAL_LIFT = new EnumMap<>(SpecialHit.class);
@@ -243,14 +250,11 @@ public final class SorceryConfig {
                              @Nullable ModConfigSpec.DoubleValue afterMiss, @Nullable ModConfigSpec.DoubleValue attackBlocks) {}
     private static final ModConfigSpec.DoubleValue SPECIAL_RUN_UP_SPEED;
     public static final ModConfigSpec.DoubleValue SPECIAL_WAVE_RADIUS;
-    public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_PER_BLOCK;
-    public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_MOST;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_SAFE_FALL;
     // A charged blow of Todo on the floor (special/SpecialCharge, special/GroundWave).
     public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_SPLASH_BLOCKS;
     public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_WAVE_BLOCKS;
     public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_WAVE_SECONDS;
-    public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_OTHERS_SHARE;
     public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_PUSH_BLOCKS;
     // Mahito's chase. Read them through chaseLimits and chaseCatchUp.
     private static final ModConfigSpec.IntValue SPECIAL_CHASE_LEAPS;
@@ -287,10 +291,9 @@ public final class SorceryConfig {
     public static final ModConfigSpec.BooleanValue HINTS_ENABLED;
     public static final ModConfigSpec.DoubleValue HINTS_LAST_WORDS_CHANCE;
 
-    // ---- awakening and Reinforcement (milestone M5; not in the design doc's key list yet) ----
+    // ---- awakening (milestone M5; not in the design doc's key list yet) ----
+    // reinforcement.fistDamageBonus and reinforcement.fistDamageMultiplier moved into the profiles on 2026-12-25 (DamageKey).
     public static final ModConfigSpec.DoubleValue AWAKENING_HP_FRACTION;
-    public static final ModConfigSpec.DoubleValue REINFORCEMENT_FIST_DAMAGE_BONUS;
-    public static final ModConfigSpec.DoubleValue REINFORCEMENT_FIST_DAMAGE_MULTIPLIER;
 
     /** The finished description of the file. The mod constructor registers it with NeoForge. */
     public static final ModConfigSpec SPEC;
@@ -303,7 +306,7 @@ public final class SorceryConfig {
         builder.push("balance");
         BALANCE_PROFILE = track(builder
             .comment("Which set of balance values the whole world uses: BALANCED (the default) or CANON (close to the anime:",
-                "the energy hits harder and comes back faster). The numbers of each are in the section 'profile' below.",
+                "the energy hits harder and comes back faster). The numbers of each, all damage too, are in the section 'profile' below.",
                 "Change it in game with /sorcery config. A value from an older file, such as PVE,",
                 "is replaced by BALANCED when the file is read.")
             .defineEnum("profile", BalanceProfile.BALANCED));
@@ -313,7 +316,8 @@ public final class SorceryConfig {
             "energyDamage: the damage of the second impacts that one full Focus pays for, added up, before armor.",
             "A step that splits a full Focus over several impacts splits this damage the same way.",
             "The step is the Sorcerer's place on the style ladder (section steps).",
-            "All of these are calculated first guesses; nobody has measured them in game.").push("profile");
+            "damage: the damage of every blow, for each fighting style. A change counts from the next hit.",
+            "All of these are calculated first guesses; nobody has measured them in game.").translation(MENU_NAME + "profiles").push("profile");
         for (BalanceProfile profile : BalanceProfile.values()) {
             BalanceProfile.Numbers defaults = profile.defaults();
             builder.push(profile.id());
@@ -330,6 +334,7 @@ public final class SorceryConfig {
                     .defineInRange("ceGainOnHitDealt", defaults.ceGainOnHitDealt(), 0.0, 1000.0)),
                 track(builder.comment("Cursed energy gained per point of damage taken. Keep it below ceGainOnHitDealt.")
                     .defineInRange("ceGainOnHitTaken", defaults.ceGainOnHitTaken(), 0.0, 1000.0))));
+            damage(builder, profile);
             builder.pop();
         }
         builder.pop();
@@ -383,12 +388,6 @@ public final class SorceryConfig {
                 "The author's word of Dec 21: 'I charged it, and I have 20 seconds of grace'. It is the same for every",
                 "Sorcerer; whether it should belong to a technique stage instead is open (roadmap question 70).")
             .defineInRange("holdSeconds", 20.0, 0.0, 3600.0));
-        FOCUS_CHARGED_HIT_DAMAGE = track(builder
-            .comment("The base of the damage a weapon hit adds when it spends a full Focus: this number times weapon.efficiency",
-                "(6 x 0.6 = 3.6 with the defaults). A part-full Focus adds that part of it.",
-                "A fist hit adds nothing from the Focus since 2026-12-22: the energy of a fist arrives a moment later, as",
-                "the second impact of Divergent Fist (section 'profile'). Not in the design doc. Playtest value: first guess.")
-            .defineInRange("chargedHitDamage", 6.0, 0.0, 1000.0));
         FOCUS_BATTLE_MODE_CHARGE = track(builder
             .comment("How full the Focus is made by the stance a Sorcerer takes on entering Epic Fight's battle mode, from 0 to 1.",
                 "0.25 = a quarter. It is given at the end of the stance's wind-up (battleModeWindupSeconds) and takes no",
@@ -477,19 +476,12 @@ public final class SorceryConfig {
         builder.pop();
 
         builder.comment("A weapon infused with cursed energy, compared with fists.").push("weapon");
-        WEAPON_EFFICIENCY = track(builder
-            .comment("Share of focus.chargedHitDamage a weapon adds on a charged hit (1.0 = all of it). Playtest value: first guess.")
-            .defineInRange("efficiency", 0.6, 0.0, 1.0));
         WEAPON_EXTRA_DURABILITY_LOSS = track(builder
             .comment("Extra durability a weapon loses on a charged hit. Playtest value: first guess.")
             .defineInRange("extraDurabilityLoss", 2, 0, 1000));
         builder.pop();
 
         builder.comment("CE Guard: when a Sorcerer blocks with Epic Fight's guard, the Focus pays the stamina the block costs.").push("guard");
-        GUARD_STAMINA_PER_FULL_FOCUS = track(builder
-            .comment("Stamina a full Focus can pay for. A player has 15 stamina by default, so 3.0 is a fifth of the bar.",
-                "0 switches CE Guard's payment off. Playtest value: first guess.")
-            .defineInRange("staminaPerFullFocus", 3.0, 0.0, 1000.0));
         builder.comment("A hit in the first moment of a Sorcerer's block is parried: it costs nothing and the attacker staggers.").push("parry");
         GUARD_PARRY_WINDOW_SECONDS = track(builder
             .comment("Seconds after the guard goes up in which a hit is parried. 0.4 is the window of Epic Fight's Parrying skill.",
@@ -530,47 +522,6 @@ public final class SorceryConfig {
             .comment("May a Sorcerer use the special skill of the weapon in the hand? false = no. The weapon's ordinary hits work either way.",
                 "Switched on, a weapon that is in the hand already has to be taken into the hand anew.")
             .define("weaponSkills", false));
-        builder.pop();
-
-        builder.push("rush");
-        builder.push("feat");
-        RUSH_FEAT_WINDOW_SECONDS = track(builder
-            .comment("CE Rush feat: seconds after a dodge in which the hit must land.")
-            .defineInRange("windowSeconds", 1.0, 0.05, 60.0));
-        RUSH_FEAT_MIN_ENEMIES = track(builder
-            .comment("CE Rush feat: how many enemies must be near.")
-            .defineInRange("minEnemies", 3, 1, 100));
-        builder.pop();
-        builder.pop();
-
-        builder.comment("The hidden Flow meter, from 0 to 1. A full meter allows a Black Flash.").push("flow");
-        FLOW_LOSS_PER_HP_FRACTION = track(builder
-            .comment("Flow lost per share of max health taken in one hit. 1.8 means a hit worth a third of your health costs 60%.")
-            .defineInRange("lossPerHpFraction", 1.8, 0.0, 100.0));
-        FLOW_DODGE_GAIN = track(builder
-            .comment("Flow gained by an Epic Fight dodge.")
-            .defineInRange("dodgeGain", 0.05, 0.0, 1.0));
-        FLOW_GRACE_SECONDS = track(builder
-            .comment("Seconds without a hit before Flow starts to drain.")
-            .defineInRange("graceSeconds", 3.0, 0.0, 600.0));
-        FLOW_DECAY_PER_SECOND = track(builder
-            .comment("Flow drained per second after the grace time.")
-            .defineInRange("decayPerSecond", 0.05, 0.0, 1.0));
-        builder.pop();
-
-        builder.comment("The Zone after a Black Flash. 7.2 s is 3 bars at 100 BPM, 2.4 s is 1 bar.").push("zone");
-        ZONE_BASE_SECONDS = track(builder
-            .comment("Length of the Zone in seconds.")
-            .defineInRange("baseSeconds", 7.2, 0.05, 600.0));
-        ZONE_CHAIN_SECONDS = track(builder
-            .comment("Seconds each chained Black Flash adds.")
-            .defineInRange("chainSeconds", 2.4, 0.0, 600.0));
-        ZONE_MAX_CHAINS = track(builder
-            .comment("How many Black Flashes can be chained in one Zone.")
-            .defineInRange("maxChains", 4, 0, 100));
-        ZONE_RING_WINDOW_SECONDS = track(builder
-            .comment("How close to the mark a hit must land to chain, in seconds. 0.15 s is 3 game ticks.")
-            .defineInRange("ringWindowSeconds", 0.15, 0.05, 5.0));
         builder.pop();
 
         builder.comment("Divergent Fist, the bare-hand style of a Sorcerer: a second impact of cursed energy a moment after the fist lands.").push("divergent");
@@ -661,10 +612,9 @@ public final class SorceryConfig {
         builder.pop();
 
         builder.comment("Bare-hand fighting styles of a Sorcerer: /sorcery style <base|itadori|todo|mahito>.",
-            "Each style has three multipliers; 1.0 changes nothing. The style 'divergent' is the baseline and has none.",
-            "attackSpeed: how fast the bare hands swing (only clips that follow attack speed change).",
-            "fistDamage: the whole damage of a bare-fist hit: the fist and Reinforcement's bonus.",
-            "impactDamage: the damage of Divergent Fist's second impact (the energy damage of the balance profile).",
+            "All damage of the styles is in the balance profile: profile.<name>.damage.",
+            "attackSpeed: how fast the bare hands swing (only clips that follow attack speed change); 1.0 changes nothing.",
+            "  The style 'divergent' is the baseline and has none.",
             "Every style, 'divergent' too, also sets what the LAST hit of its ground combo does to the target:",
             "finisherStunSeconds: how long the target can do nothing after that hit, at least hold.afterHitSeconds. 0 = the style sets no stun and the",
             "  clip's own Epic Fight stun stays (for a punch that is hold.afterHitSeconds).",
@@ -701,8 +651,6 @@ public final class SorceryConfig {
         builder.pop();
         builder.comment("Step-in: close-range pressure. Faster hits, each a little weaker. The last hit barely moves the target, so the next combo can start at once.").push("itadori");
         STYLE_ITADORI_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 1.15, 0.1, 10.0));
-        STYLE_ITADORI_FIST_DAMAGE = track(builder.comment("Multiplier on the damage of a bare-fist hit in this style. 1.0 = unchanged.").defineInRange("fistDamage", 0.9, 0.1, 10.0));
-        STYLE_ITADORI_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.0, 0.1, 10.0));
         STYLE_ITADORI_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.5, 0.0, 5.0));
         STYLE_ITADORI_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 0.2, 0.0, 10.0));
         STYLE_ITADORI_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 0.8, 0.0, 5.0));
@@ -710,16 +658,12 @@ public final class SorceryConfig {
         builder.pop();
         builder.comment("Braced: heavy hits. Slower, each one stronger. The last hit stuns longest and sends the target flying.").push("todo");
         STYLE_TODO_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 0.85, 0.1, 10.0));
-        STYLE_TODO_FIST_DAMAGE = track(builder.comment("Multiplier on the damage of a bare-fist hit in this style. 1.0 = unchanged.").defineInRange("fistDamage", 1.25, 0.1, 10.0));
-        STYLE_TODO_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.0, 0.1, 10.0));
         STYLE_TODO_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 1.0, 0.0, 5.0));
         STYLE_TODO_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 3.0, 0.0, 10.0));
         STYLE_TODO_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 1.3, 0.0, 5.0));
         STYLE_TODO_SPLASH_RADIUS = track(builder.comment("The last hit of the ground combo and the attack in the air crack the floor: how many blocks around the fist.",
                 "From 1.5 on it is loud and dusty. 0 = no splash and no cracks.")
             .defineInRange("splashRadius", 1.4, 0.0, 8.0));
-        STYLE_TODO_SPLASH_DAMAGE = track(builder.comment("Damage of that splash to enemies the fist itself did not meet, as a multiplier of a plain punch.")
-            .defineInRange("splashDamage", 0.4, 0.0, 10.0));
         STYLE_TODO_SHOVE_BLOCKS = track(builder.comment("After a blocked blow he shoves away whoever stands close in front: how many blocks. 0 = no shove.")
             .defineInRange("shoveBlocks", 1.2, 0.0, 10.0));
         STYLE_TODO_SHOVE_REST_SECONDS = track(builder.comment("Seconds in which the same enemy is not shoved again, by the block or by the dash.")
@@ -731,8 +675,6 @@ public final class SorceryConfig {
         builder.comment("Folding: the second impact first. Weaker fists, a stronger second impact. The last hit sends the target back two blocks",
             "and leaves it standing, so that a leap can follow (special.chase).").push("mahito");
         STYLE_MAHITO_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 1.0, 0.1, 10.0));
-        STYLE_MAHITO_FIST_DAMAGE = track(builder.comment("Multiplier on the damage of a bare-fist hit in this style. 1.0 = unchanged.").defineInRange("fistDamage", 0.85, 0.1, 10.0));
-        STYLE_MAHITO_IMPACT_DAMAGE = track(builder.comment("Multiplier on the damage of the second impact in this style. 1.0 = unchanged.").defineInRange("impactDamage", 1.5, 0.1, 10.0));
         STYLE_MAHITO_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.8, 0.0, 5.0));
         STYLE_MAHITO_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 2.0, 0.0, 10.0));
         STYLE_MAHITO_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 1.0, 0.0, 5.0));
@@ -759,21 +701,17 @@ public final class SorceryConfig {
             .comment("Seconds added to a hit that spends Focus: a punch that sends a second impact, or a charged weapon hit.")
             .defineInRange("chargedExtraSeconds", 0.04, 0.0, 1.0));
         hitStopSeconds(builder, HitKind.SECOND_IMPACT, "secondImpactSeconds", 0.15, "The second impact of Divergent Fist. Only the target is held.");
-        hitStopSeconds(builder, HitKind.TIMED, "timedSeconds", 0.18, "A hit with the right timing. Not used yet: the mod has no timed hits.");
         hitStopSeconds(builder, HitKind.SPECIAL, "specialSeconds", 0.22, "A special move, or the skill of an Epic Fight weapon.");
         hitStopSeconds(builder, HitKind.HEAVY, "heavySeconds", 0.32, "A special that puts all its weight into one blow: Final Blow, and three quarters of it the kick of the slide. The style's hitStopStrength does not count for it.",
             "Here not only the picture waits: the attacker goes on, and the enemy flies away, when it is over.");
-        hitStopSeconds(builder, HitKind.BLACK_FLASH, "blackFlashSeconds", 0.5, "Black Flash. Not used yet: Black Flash is not built.");
         builder.pop();
 
         builder.comment("The special moves of the bare-hand fighting styles, one part for each blow.",
-            "damageInPunches: how many of the player's plain punches it is worth (one is 3.75 with the default Reinforcement);",
-            "the style's fistDamage is applied on top. pushBlocks: how far a zombie-weight target slides over flat ground.",
+            "Their damage is in the balance profile: profile.<name>.damage.",
+            "pushBlocks: how far a zombie-weight target slides over flat ground.",
             "All of these are calculated first guesses; nobody has measured them in game.").push("special");
         for (SpecialHit hit : SpecialHit.values()) {
             builder.push(hit.key());
-            SPECIAL_DAMAGE.put(hit, track(builder.comment("Damage of this blow, in plain punches.")
-                .defineInRange("damageInPunches", hit.defaultDamage(), 0.0, 100.0)));
             SPECIAL_PUSH.put(hit, track(builder.comment("Blocks this blow pushes its target. 0 = no push.")
                 .defineInRange("pushBlocks", hit.defaultPush(), 0.0, 20.0)));
             if (hit.defaultLift() > 0.0) {
@@ -816,12 +754,6 @@ public final class SorceryConfig {
         SPECIAL_WAVE_RADIUS = track(builder
             .comment("Blocks from the middle of Todo's blows on the floor (standing, and the elbow drop) within which their splash reaches enemies.")
             .defineInRange("waveRadius", 3.0, 0.0, 16.0));
-        SPECIAL_ELBOW_PER_BLOCK = track(builder
-            .comment("What each block of fall adds to elbowDrop.damageInPunches.")
-            .defineInRange("elbowDamagePerBlock", 0.25, 0.0, 100.0));
-        SPECIAL_ELBOW_MOST = track(builder
-            .comment("The damage of the elbow drop never grows above this, however far the fall was.")
-            .defineInRange("elbowMostDamage", 4.0, 0.0, 100.0));
         SPECIAL_ELBOW_SAFE_FALL = track(builder
             .comment("Blocks of a fall that do not hurt whoever lands on his elbow. What is above that hurts as always.")
             .defineInRange("elbowSafeFall", 12.0, 0.0, 1000.0));
@@ -833,9 +765,6 @@ public final class SorceryConfig {
             .comment("Blocks the wave runs further than a plain splash with a full charge.").defineInRange("waveBlocks", 4.0, 0.0, 16.0));
         SPECIAL_CHARGED_WAVE_SECONDS = track(builder
             .comment("Seconds the wave needs to its edge.").defineInRange("waveSeconds", 0.4, 0.05, 5.0));
-        SPECIAL_CHARGED_OTHERS_SHARE = track(builder
-            .comment("The part of the energy damage each enemy gets who did not stand under the blow. All of them together get one whole at most.")
-            .defineInRange("othersShare", 0.5, 0.0, 1.0));
         SPECIAL_CHARGED_PUSH_BLOCKS = track(builder
             .comment("Blocks the wave pushes an enemy.").defineInRange("pushBlocks", 2.0, 0.0, 20.0));
         builder.pop();
@@ -865,43 +794,6 @@ public final class SorceryConfig {
                 "back pushes off him, sneak sweeps everybody near. false = always the leap forward.")
             .define("movementKeys", true));
         builder.pop();
-        builder.pop();
-
-        builder.comment("Gates of the technique ladder (Spark, Control, Mastery, Maximum). Not read in v0.1: the bare hands use the",
-            "style ladder, section steps. The keys are kept for the innate techniques of later releases.").push("ladder");
-        builder.push("control");
-        LADDER_CONTROL_SPARK_KILLS = track(builder
-            .comment("Control stage of the technique ladder: kills needed, counted at the Spark stage (or the combat minutes below). Not read in v0.1.")
-            .defineInRange("sparkKills", 5, 0, 10000));
-        LADDER_CONTROL_COMBAT_MINUTES = track(builder
-            .comment("Control stage: minutes of real combat at the Spark stage that also open it.")
-            .defineInRange("combatMinutes", 60, 0, 100000));
-        builder.pop();
-        builder.push("mastery");
-        LADDER_MASTERY_ADVANCEMENTS = track(builder
-            .comment("Mastery stage: advancements the player must have. The default is \"Into Fire\".")
-            .defineListAllowEmpty("advancements", List.of("minecraft:nether/obtain_blaze_rod"), () -> "minecraft:story/root", SorceryConfig::isResourceLocation));
-        LADDER_MASTERY_CURSED_MOB_KILL = track(builder
-            .comment("Mastery stage: also require that the player has killed any Cursed mob.")
-            .define("cursedMobKill", true));
-        LADDER_MASTERY_COMBAT_MINUTES = track(builder
-            .comment("Mastery stage: minutes of real combat in the Control stage that also open it.")
-            .defineInRange("combatMinutes", 60, 0, 100000));
-        builder.pop();
-        builder.push("maximum");
-        LADDER_MAXIMUM_ADVANCEMENTS = track(builder
-            .comment("Maximum stage: advancements the player must have. The default is \"The End?\".")
-            .defineListAllowEmpty("advancements", List.of("minecraft:end/root"), () -> "minecraft:story/root", SorceryConfig::isResourceLocation));
-        LADDER_MAXIMUM_COMBAT_MINUTES = track(builder
-            .comment("Maximum stage: minutes of real combat in the Mastery stage that also open it.")
-            .defineInRange("combatMinutes", 120, 0, 100000));
-        builder.pop();
-        builder.pop();
-
-        builder.push("technique");
-        TECHNIQUE_POINT_BUDGET = track(builder
-            .comment("Total of the seven stat letters of a technique (E = 1 up to S = 6).")
-            .defineInRange("pointBudget", 21, 7, 42));
         builder.pop();
 
         builder.comment("Cursed mobs: rare cursed versions of vanilla hostile mobs.").push("cursedMob");
@@ -949,17 +841,94 @@ public final class SorceryConfig {
             .defineInRange("hpFraction", 0.5, 0.0, 1.0));
         builder.pop();
 
-        builder.comment("Reinforcement: the passive every Sorcerer gets at awakening.").push("reinforcement");
-        REINFORCEMENT_FIST_DAMAGE_BONUS = track(builder
-            .comment("Damage added to every bare-fist hit of a Sorcerer, with or without a charge. A Human's fist deals 1.",
-                "It is added first and reinforcement.fistDamageMultiplier is applied after it: (1 + 2) x 1.25 = 3.75.",
-                "0 switches it off. Not in the design doc; asked for by the author after the first play-test.",
-                "Playtest value: first guess.")
-            .defineInRange("fistDamageBonus", 2.0, 0.0, 1000.0));
-        REINFORCEMENT_FIST_DAMAGE_MULTIPLIER = track(builder
-            .comment("Bare-fist damage of a Sorcerer compared with a Human, after fistDamageBonus is added. 1.25 = 25% more.",
-                "Playtest value: first guess.")
-            .defineInRange("fistDamageMultiplier", 1.25, 1.0, 100.0));
+        builder.comment("Numbers of things that are planned and not built. Nothing here changes the game yet.",
+            "Each part keeps the name it will have when its feature is there.").push(NOT_USED_YET);
+        builder.comment("CE Guard: the Focus pays the stamina a block costs. Every style has a price of its own for a block since Dec 25.").push("guard");
+        GUARD_STAMINA_PER_FULL_FOCUS = track(builder
+            .comment("Stamina a full Focus can pay for. A player has 15 stamina by default, so 3.0 is a fifth of the bar.",
+                "0 switches CE Guard's payment off. Playtest value: first guess.")
+            .defineInRange("staminaPerFullFocus", 3.0, 0.0, 1000.0));
+        builder.pop();
+        builder.push("rush");
+        builder.push("feat");
+        RUSH_FEAT_WINDOW_SECONDS = track(builder
+            .comment("CE Rush feat: seconds after a dodge in which the hit must land.")
+            .defineInRange("windowSeconds", 1.0, 0.05, 60.0));
+        RUSH_FEAT_MIN_ENEMIES = track(builder
+            .comment("CE Rush feat: how many enemies must be near.")
+            .defineInRange("minEnemies", 3, 1, 100));
+        builder.pop();
+        builder.pop();
+
+        builder.comment("The hidden Flow meter, from 0 to 1. A full meter allows a Black Flash.").push("flow");
+        FLOW_LOSS_PER_HP_FRACTION = track(builder
+            .comment("Flow lost per share of max health taken in one hit. 1.8 means a hit worth a third of your health costs 60%.")
+            .defineInRange("lossPerHpFraction", 1.8, 0.0, 100.0));
+        FLOW_DODGE_GAIN = track(builder
+            .comment("Flow gained by an Epic Fight dodge.")
+            .defineInRange("dodgeGain", 0.05, 0.0, 1.0));
+        FLOW_GRACE_SECONDS = track(builder
+            .comment("Seconds without a hit before Flow starts to drain.")
+            .defineInRange("graceSeconds", 3.0, 0.0, 600.0));
+        FLOW_DECAY_PER_SECOND = track(builder
+            .comment("Flow drained per second after the grace time.")
+            .defineInRange("decayPerSecond", 0.05, 0.0, 1.0));
+        builder.pop();
+
+        builder.comment("The Zone after a Black Flash. 7.2 s is 3 bars at 100 BPM, 2.4 s is 1 bar.").push("zone");
+        ZONE_BASE_SECONDS = track(builder
+            .comment("Length of the Zone in seconds.")
+            .defineInRange("baseSeconds", 7.2, 0.05, 600.0));
+        ZONE_CHAIN_SECONDS = track(builder
+            .comment("Seconds each chained Black Flash adds.")
+            .defineInRange("chainSeconds", 2.4, 0.0, 600.0));
+        ZONE_MAX_CHAINS = track(builder
+            .comment("How many Black Flashes can be chained in one Zone.")
+            .defineInRange("maxChains", 4, 0, 100));
+        ZONE_RING_WINDOW_SECONDS = track(builder
+            .comment("How close to the mark a hit must land to chain, in seconds. 0.15 s is 3 game ticks.")
+            .defineInRange("ringWindowSeconds", 0.15, 0.05, 5.0));
+        builder.pop();
+        builder.comment("Gates of the technique ladder (Spark, Control, Mastery, Maximum). The bare hands use the",
+            "style ladder, section steps; these are kept for the innate techniques of later releases.").push("ladder");
+        builder.push("control");
+        LADDER_CONTROL_SPARK_KILLS = track(builder
+            .comment("Control stage of the technique ladder: kills needed, counted at the Spark stage (or the combat minutes below).")
+            .defineInRange("sparkKills", 5, 0, 10000));
+        LADDER_CONTROL_COMBAT_MINUTES = track(builder
+            .comment("Control stage: minutes of real combat at the Spark stage that also open it.")
+            .defineInRange("combatMinutes", 60, 0, 100000));
+        builder.pop();
+        builder.push("mastery");
+        LADDER_MASTERY_ADVANCEMENTS = track(builder
+            .comment("Mastery stage: advancements the player must have. The default is \"Into Fire\".")
+            .defineListAllowEmpty("advancements", List.of("minecraft:nether/obtain_blaze_rod"), () -> "minecraft:story/root", SorceryConfig::isResourceLocation));
+        LADDER_MASTERY_CURSED_MOB_KILL = track(builder
+            .comment("Mastery stage: also require that the player has killed any Cursed mob.")
+            .define("cursedMobKill", true));
+        LADDER_MASTERY_COMBAT_MINUTES = track(builder
+            .comment("Mastery stage: minutes of real combat in the Control stage that also open it.")
+            .defineInRange("combatMinutes", 60, 0, 100000));
+        builder.pop();
+        builder.push("maximum");
+        LADDER_MAXIMUM_ADVANCEMENTS = track(builder
+            .comment("Maximum stage: advancements the player must have. The default is \"The End?\".")
+            .defineListAllowEmpty("advancements", List.of("minecraft:end/root"), () -> "minecraft:story/root", SorceryConfig::isResourceLocation));
+        LADDER_MAXIMUM_COMBAT_MINUTES = track(builder
+            .comment("Maximum stage: minutes of real combat in the Mastery stage that also open it.")
+            .defineInRange("combatMinutes", 120, 0, 100000));
+        builder.pop();
+        builder.pop();
+
+        builder.push("technique");
+        TECHNIQUE_POINT_BUDGET = track(builder
+            .comment("Total of the seven stat letters of a technique (E = 1 up to S = 6).")
+            .defineInRange("pointBudget", 21, 7, 42));
+        builder.pop();
+        builder.comment("Hit-stop for hits that do not exist yet.").push("hitStop");
+        hitStopSeconds(builder, HitKind.TIMED, "timedSeconds", 0.18, "A hit with the right timing.");
+        hitStopSeconds(builder, HitKind.BLACK_FLASH, "blackFlashSeconds", 0.5, "Black Flash.");
+        builder.pop();
         builder.pop();
 
         SPEC = builder.build();
@@ -983,6 +952,14 @@ public final class SorceryConfig {
             keys.energyMastery().get().floatValue(),
             keys.ceGainOnHitDealt().get().floatValue(),
             keys.ceGainOnHitTaken().get().floatValue());
+    }
+
+    /**
+     * One damage number of the profile in use, as the config has it right now: a change in the menu or another profile
+     * counts from the next hit. Call it only while a world is running.
+     */
+    public static float damage(DamageKey key) {
+        return DAMAGE.get(profile()).get(key).get().floatValue();
     }
 
     /**
@@ -1017,13 +994,13 @@ public final class SorceryConfig {
             CE_CAPACITY.get().floatValue(),
             CE_RESERVE.get().floatValue(),
             FOCUS_LEAK_PER_SECOND.get().floatValue(),
-            FOCUS_CHARGED_HIT_DAMAGE.get().floatValue());
+            damage(DamageKey.WEAPON_ENERGY));
     }
 
     /** The weapon numbers as plain values, for the charged hit in {@link com.sorcery.epicfightsorcery.ce.CeModel}. */
     public static WeaponTuning weaponTuning() {
         return new WeaponTuning(
-            WEAPON_EFFICIENCY.get().floatValue(),
+            damage(DamageKey.WEAPON_SHARE),
             WEAPON_EXTRA_DURABILITY_LOSS.get());
     }
 
@@ -1090,32 +1067,22 @@ public final class SorceryConfig {
     }
 
     /**
-     * The three multipliers of a fighting style, read from the config and handed to
-     * {@link FightingStyleRules}. The default style has no keys and changes nothing. Like
-     * {@link #ceTuning()}, call it only while a world is running.
+     * The three multipliers of a fighting style: the attack speed from the section {@code style}, the two for damage
+     * from the balance profile in use. The default style has no attack speed of its own. Like {@link #ceTuning()}, call
+     * it only while a world is running.
      */
     public static FightingStyleRules.Modifiers styleModifiers(FightingStyle style) {
-        FightingStyleRules.Modifiers configured = switch (style) {
-            case DIVERGENT -> FightingStyleRules.Modifiers.PLAIN;
-            case STEP_IN -> new FightingStyleRules.Modifiers(
-                STYLE_ITADORI_ATTACK_SPEED.get().floatValue(),
-                STYLE_ITADORI_FIST_DAMAGE.get().floatValue(),
-                STYLE_ITADORI_IMPACT_DAMAGE.get().floatValue());
-            case BRACED -> new FightingStyleRules.Modifiers(
-                STYLE_TODO_ATTACK_SPEED.get().floatValue(),
-                STYLE_TODO_FIST_DAMAGE.get().floatValue(),
-                STYLE_TODO_IMPACT_DAMAGE.get().floatValue());
-            case FOLDING -> new FightingStyleRules.Modifiers(
-                STYLE_MAHITO_ATTACK_SPEED.get().floatValue(),
-                STYLE_MAHITO_FIST_DAMAGE.get().floatValue(),
-                STYLE_MAHITO_IMPACT_DAMAGE.get().floatValue());
+        float attackSpeed = switch (style) {
+            case DIVERGENT -> 1.0F;
+            case STEP_IN -> STYLE_ITADORI_ATTACK_SPEED.get().floatValue();
+            case BRACED -> STYLE_TODO_ATTACK_SPEED.get().floatValue();
+            case FOLDING -> STYLE_MAHITO_ATTACK_SPEED.get().floatValue();
         };
-        return FightingStyleRules.modifiersOf(style, configured);
+        return new FightingStyleRules.Modifiers(attackSpeed, damage(DamageKey.everyBlow(style)), damage(DamageKey.secondImpact(style)));
     }
 
     /**
-     * What the last hit of a style's ground combo does, read from the config. Unlike the three
-     * multipliers, the default style has numbers of its own here.
+     * What the last hit of a style's ground combo does, read from the config.
      */
     public static FightingStyleRules.Finisher styleFinisher(FightingStyle style) {
         return switch (style) {
@@ -1162,7 +1129,7 @@ public final class SorceryConfig {
 
     /** The damage of a special move's blow, as a multiplier of a plain punch. */
     public static float specialDamage(SpecialHit hit) {
-        return SPECIAL_DAMAGE.get(hit).get().floatValue();
+        return damage(DamageKey.of(hit));
     }
 
     /** The blocks a special move's blow pushes a zombie-weight target. */
@@ -1218,6 +1185,37 @@ public final class SorceryConfig {
     /** How many blocks further than drawn a leap of the chase goes after the enemy. Asked on the player's client too. */
     public static float chaseCatchUp() {
         return SPECIAL_CHASE_CATCH_UP.get().floatValue();
+    }
+
+    /**
+     * Defines the section "damage" of one profile: what all styles share, then a part for each style. Only the static
+     * block above calls it. The start values come from {@link BalanceProfile#damage}.
+     */
+    private static void damage(ModConfigSpec.Builder builder, BalanceProfile profile) {
+        Map<DamageKey, ModConfigSpec.DoubleValue> values = new LinkedHashMap<>();
+        builder.comment("The damage of every blow in this profile. First what all styles share, then a part for each fighting style.",
+            "The hits and specials count in plain punches: 1.0 = one plain punch. What one is worth is in the part for all styles.").push("damage");
+        damage(builder, profile, Optional.empty(), values);
+        for (FightingStyle style : FightingStyle.values()) {
+            damage(builder, profile, Optional.of(style), values);
+        }
+        builder.pop();
+        DAMAGE.put(profile, values);
+    }
+
+    private static void damage(ModConfigSpec.Builder builder, BalanceProfile profile, Optional<FightingStyle> style,
+                               Map<DamageKey, ModConfigSpec.DoubleValue> values) {
+        builder.comment(style.isPresent() ? "The damage of every hit and every special of this style, and of its second impact."
+            : "What all styles share: one plain punch, and the energy in a weapon.");
+        if (style.filter(FightingStyle.DIVERGENT::equals).isPresent()) {
+            // The section's own word is the name of the technique as well, and the menu would show that.
+            builder.translation(MENU_NAME + "baseStyle");
+        }
+        builder.push(DamageKey.sectionOf(style));
+        for (DamageKey key : DamageKey.inSection(style)) {
+            values.put(key, track(builder.comment(key.comment(profile)).defineInRange(key.name(), profile.damage(key), key.least(), key.most())));
+        }
+        builder.pop();
     }
 
     /** Defines the section "defense" of one style; only the static block above calls it. */

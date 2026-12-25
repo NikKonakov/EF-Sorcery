@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.ce.StanceWindup;
 import com.sorcery.epicfightsorcery.ce.WeaponTuning;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
+import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -278,8 +279,8 @@ public final class FightRulesGameTests {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-focus-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning tuning = SorceryConfig.ceTuning();
-        helper.assertTrue(tuning.chargedHitDamage() == SorceryConfig.FOCUS_CHARGED_HIT_DAMAGE.get().floatValue(),
-            "focus.chargedHitDamage did not reach the CE numbers");
+        helper.assertTrue(tuning.chargedHitDamage() == SorceryConfig.damage(DamageKey.WEAPON_ENERGY),
+            "chargedHitDamage of the balance profile did not reach the CE numbers");
 
         // The energy key is remembered. Holding it charges nothing: since Dec 25 there is no charging.
         TestPlayers.letTheEnergyKeyGo(player);
@@ -303,7 +304,7 @@ public final class FightRulesGameTests {
         helper.assertTrue(addedToFist == 0.0F, "a full Focus adds " + addedToFist + " damage to a fist hit, expected none");
         helper.assertTrue(data.getFocus() == 1.0F, "a fist hit that fired nothing took from the Focus: " + data.getFocus());
 
-        // One weapon hit spends everything, for the weapon's share of focus.chargedHitDamage.
+        // One weapon hit spends everything, for the weapon's share of chargedHitDamage.
         // The stand-in player wears no armor.
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         player.setItemInHand(InteractionHand.MAIN_HAND, sword);
@@ -610,8 +611,8 @@ public final class FightRulesGameTests {
         data.awaken();
         ValueModifier modifier = Reinforcement.fistModifier(player);
         helper.assertTrue(modifier != null, "a Sorcerer's bare fist was not reinforced");
-        float bonus = SorceryConfig.REINFORCEMENT_FIST_DAMAGE_BONUS.get().floatValue();
-        float multiplier = SorceryConfig.REINFORCEMENT_FIST_DAMAGE_MULTIPLIER.get().floatValue();
+        float bonus = SorceryConfig.damage(DamageKey.FIST_BONUS);
+        float multiplier = SorceryConfig.damage(DamageKey.FIST_MULTIPLIER);
         float fist = ValueModifier.calculator().attach(modifier).getResult(1.0F);
         float expected = (1.0F + bonus) * multiplier;
         helper.assertTrue(Math.abs(fist - expected) < 0.0001F,

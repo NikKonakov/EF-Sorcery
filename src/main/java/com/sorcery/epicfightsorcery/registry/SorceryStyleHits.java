@@ -374,6 +374,7 @@ public final class SorceryStyleHits {
         SprintHit hit = new SprintHit(SPRINT_BLEND, clip, stands, next, strike(SPRINT_COMMITS, opens, closes, stands, stands + PhasedClip.A_MOMENT, limb)
             .addProperty(AttackPhaseProperty.STUN_TYPE, StunType.KNOCKDOWN)
             .addProperty(AttackPhaseProperty.SWING_SOUND, EpicFightSounds.ROCKET_JUMP.get()));
+        damageFromTheProfile(hit);
         sounding(clip, hit);
         return hit;
     }
@@ -407,8 +408,8 @@ public final class SorceryStyleHits {
     }
 
     /**
-     * The attack in the air. {@code AirSlashAnimation} brings Epic Fight's rules for it: half again
-     * the damage, and half as sensitive to attack speed.
+     * The attack in the air. {@code AirSlashAnimation} brings Epic Fight's rules for it: half as sensitive to attack
+     * speed. Its half again of the damage is a number of the balance profile here.
      * <p>
      * It also turns {@code MOVE_VERTICAL} on, which moves the player up whenever the hips rise in
      * the clip, for example when he stands up from the landing. Jump and fall are the game's here,
@@ -420,7 +421,18 @@ public final class SorceryStyleHits {
         hit.addProperty(AttackAnimationProperty.BASIS_ATTACK_SPEED, SorceryAnimations.BARE_HAND_ATTACK_SPEED);
         // The chest follows the player's look up and down. The short constructors of Epic Fight's class do the same.
         hit.addProperty(StaticAnimationProperty.POSE_MODIFIER, Animations.ReusableSources.COMBO_ATTACK_DIRECTION_MODIFIER);
+        damageFromTheProfile(hit);
         return sounding(clip, pause(hit, opens, stands, next));
+    }
+
+    /**
+     * Epic Fight's classes for the attack out of a sprint and the one in the air multiply the damage by 1.1 and by 1.5.
+     * All damage of the mod is a config value (the author, Dec 25), so that is taken off again here:
+     * {@code fist/OrdinaryHit} holds both as start values and {@code fist/FightingStyleEffects} puts in what the config
+     * says. A clip that stands in no moveset (the old hits of Folding, by command only) deals one plain punch.
+     */
+    private static void damageFromTheProfile(AttackAnimation hit) {
+        hit.addProperty(AttackPhaseProperty.DAMAGE_MODIFIER, ValueModifier.multiplier(1.0F));
     }
 
     /**

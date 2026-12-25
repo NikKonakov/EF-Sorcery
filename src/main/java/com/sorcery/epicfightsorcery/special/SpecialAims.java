@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
+import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
@@ -70,7 +71,7 @@ public final class SpecialAims {
         SpecialCast cast = castOf(patch);
         double fallen = cast.highest - patch.getOriginal().getY();
         float damage = SpecialRules.elbowDamage(SorceryConfig.specialDamage(clip.hitOf(phase)), (float) fallen,
-            SorceryConfig.SPECIAL_ELBOW_PER_BLOCK.get().floatValue(), SorceryConfig.SPECIAL_ELBOW_MOST.get().floatValue());
+            SorceryConfig.damage(DamageKey.ELBOW_PER_BLOCK), SorceryConfig.damage(DamageKey.ELBOW_MOST));
         strikeFloor(patch, clip, phase, ELBOW_AHEAD, damage, SpecialHit.ELBOW_SPLASH);
         if (cast.held != null) {
             cast.waves.add(cast.held.leavingIn(DivergentFistRules.delayTicks(SorceryConfig.divergentTuning())));

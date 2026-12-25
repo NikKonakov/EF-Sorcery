@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import java.util.LinkedHashMap;
@@ -40,6 +41,12 @@ class SorceryConfigTest {
         keys.put("profile.canon.energyDamageMastery", 22.0);
         keys.put("profile.canon.ceGainOnHitDealt", 1.0);
         keys.put("profile.canon.ceGainOnHitTaken", 0.5);
+        // All damage, in every profile (the author's wish of Dec 25). DamageKeyTest pins the start values.
+        for (BalanceProfile profile : BalanceProfile.values()) {
+            for (DamageKey key : DamageKey.all()) {
+                keys.put("profile." + profile.id() + "." + key.path(), profile.damage(key));
+            }
+        }
         keys.put("armor.freePoints", 7);
         keys.put("armor.fullPenaltyPoints", 20);
         keys.put("armor.maxPenalty", 0.70);
@@ -54,8 +61,6 @@ class SorceryConfigTest {
         // The author's word of Dec 21: a charged Focus keeps its level for 20 seconds before it leaks.
         keys.put("focus.holdSeconds", 20.0);
         // Added by step 2.1 as well.
-        // Added by step 2.6 (charged hit).
-        keys.put("focus.chargedHitDamage", null);
         // Added after the author's play-test of milestone M2: the stance on entering battle mode.
         keys.put("focus.battleModeCharge", null);
         keys.put("focus.battleModeWindupSeconds", null);
@@ -79,20 +84,19 @@ class SorceryConfigTest {
         // Added after the author's play-test of milestone M2: combat does not end on the tick of a kill.
         keys.put("combat.lingerAfterKillSeconds", null);
         keys.put("combat.threatRadius", null);
-        keys.put("weapon.efficiency", null);
         keys.put("weapon.extraDurabilityLoss", null);
         // Added by step 2.7 (weapons). Not in the design doc's section 12 yet; first guesses.
         keys.put("guard.feat.hpFraction", 0.5);
-        keys.put("rush.feat.windowSeconds", 1.0);
-        keys.put("rush.feat.minEnemies", 3);
-        keys.put("flow.lossPerHpFraction", 1.8);
-        keys.put("flow.dodgeGain", 0.05);
-        keys.put("flow.graceSeconds", 3.0);
-        keys.put("flow.decayPerSecond", 0.05);
-        keys.put("zone.baseSeconds", 7.2);
-        keys.put("zone.chainSeconds", 2.4);
-        keys.put("zone.maxChains", 4);
-        keys.put("zone.ringWindowSeconds", 0.15);
+        keys.put("notUsedYet.rush.feat.windowSeconds", 1.0);
+        keys.put("notUsedYet.rush.feat.minEnemies", 3);
+        keys.put("notUsedYet.flow.lossPerHpFraction", 1.8);
+        keys.put("notUsedYet.flow.dodgeGain", 0.05);
+        keys.put("notUsedYet.flow.graceSeconds", 3.0);
+        keys.put("notUsedYet.flow.decayPerSecond", 0.05);
+        keys.put("notUsedYet.zone.baseSeconds", 7.2);
+        keys.put("notUsedYet.zone.chainSeconds", 2.4);
+        keys.put("notUsedYet.zone.maxChains", 4);
+        keys.put("notUsedYet.zone.ringWindowSeconds", 0.15);
         // The design doc's divergent.delaySeconds (0.3) became impactDelaySeconds (1.0) on the author's
         // word of Dec 21, after he played it: at 0.3 seconds the impact fell together with the punch.
         keys.put("divergent.impactDelaySeconds", 1.0);
@@ -115,16 +119,10 @@ class SorceryConfigTest {
         keys.put("steps.masteryCleanKills", 1);
         keys.put("steps.combatMinutes", 60);
         // Added with the bare-hand fighting styles (the author's request of Dec 20). Not in the
-        // design doc; all nine are first guesses.
+        // design doc; all three are first guesses.
         keys.put("style.itadori.attackSpeed", null);
-        keys.put("style.itadori.fistDamage", null);
-        keys.put("style.itadori.impactDamage", null);
         keys.put("style.todo.attackSpeed", null);
-        keys.put("style.todo.fistDamage", null);
-        keys.put("style.todo.impactDamage", null);
         keys.put("style.mahito.attackSpeed", null);
-        keys.put("style.mahito.fistDamage", null);
-        keys.put("style.mahito.impactDamage", null);
         // The last hit of each style's ground combo: stun and push. Proposed to the author on
         // Dec 21 and not confirmed by him; the defaults are pinned here so a change is a decision.
         keys.put("style.divergent.finisherStunSeconds", 0.6);
@@ -137,9 +135,11 @@ class SorceryConfigTest {
         keys.put("style.mahito.finisherKnockbackBlocks", 2.0);
         // Hit-stop (the author's request of Dec 23). Not in the design doc; first guesses for the playtest.
         for (String key : List.of("enabled", "strength", "takenSeconds", "comboSeconds", "sprintSeconds", "airSeconds",
-            "lastHitSeconds", "chargedExtraSeconds", "secondImpactSeconds", "timedSeconds", "specialSeconds", "heavySeconds", "blackFlashSeconds")) {
+            "lastHitSeconds", "chargedExtraSeconds", "secondImpactSeconds", "specialSeconds", "heavySeconds")) {
             keys.put("hitStop." + key, null);
         }
+        keys.put("notUsedYet.hitStop.timedSeconds", null);
+        keys.put("notUsedYet.hitStop.blackFlashSeconds", null);
         keys.put("style.itadori.hitStopStrength", null);
         keys.put("style.todo.hitStopStrength", null);
         // The pause after every ordinary hit (the author's rule of Dec 24: half a second).
@@ -163,16 +163,14 @@ class SorceryConfigTest {
         keys.put("style.sprint.sprintBlocks", null);
         // The small splash of Braced's last ground hit (the author's wish of Dec 24). First guesses.
         keys.put("style.todo.splashRadius", null);
-        keys.put("style.todo.splashDamage", null);
         keys.put("style.mahito.hitStopStrength", null);
         // An enemy is held while the answer to him runs (the author's request of Dec 24). First guesses.
         for (String key : List.of("afterBlockSeconds", "afterHitSeconds", "longestAnswerSeconds", "mostInARowSeconds", "turnSeconds")) {
             keys.put("hold." + key, null);
         }
         // The special moves of the fighting styles (build plan block 3). Not in the design doc; first
-        // guesses for the playtest. SpecialRulesTest holds the rule the damage numbers follow.
+        // guesses for the playtest. Their damage is in the profiles above.
         for (SpecialHit hit : SpecialHit.values()) {
-            keys.put("special." + hit.key() + ".damageInPunches", hit.defaultDamage());
             keys.put("special." + hit.key() + ".pushBlocks", hit.defaultPush());
             if (hit.defaultLift() > 0.0) {
                 keys.put("special." + hit.key() + ".liftBlocks", hit.defaultLift());
@@ -196,11 +194,9 @@ class SorceryConfigTest {
             }
         }
         keys.put("special.waveRadius", null);
-        keys.put("special.elbowDamagePerBlock", null);
-        keys.put("special.elbowMostDamage", null);
         keys.put("special.elbowSafeFall", null);
         // Todo's charged blows (his picks of Dec 24): prepared, switched on only for the test.
-        for (String key : List.of("splashBlocks", "waveBlocks", "waveSeconds", "othersShare", "pushBlocks")) {
+        for (String key : List.of("splashBlocks", "waveBlocks", "waveSeconds", "pushBlocks")) {
             keys.put("special.charged." + key, null);
         }
         // Mahito's chase: first guesses of the clips' author, ChaseRulesTest has the rules.
@@ -210,15 +206,15 @@ class SorceryConfigTest {
         keys.put("special.chase.pauseSeconds", 2.0);
         keys.put("special.chase.catchUpBlocks", null);
         keys.put("special.chase.movementKeys", true);
-        keys.put("ladder.control.sparkKills", 5);
-        keys.put("ladder.control.combatMinutes", 60);
-        keys.put("ladder.mastery.advancements", List.of("minecraft:nether/obtain_blaze_rod"));
+        keys.put("notUsedYet.ladder.control.sparkKills", 5);
+        keys.put("notUsedYet.ladder.control.combatMinutes", 60);
+        keys.put("notUsedYet.ladder.mastery.advancements", List.of("minecraft:nether/obtain_blaze_rod"));
         // Not a key of its own in the design doc: its "advancements" row says "plus any Cursed mob kill".
-        keys.put("ladder.mastery.cursedMobKill", true);
-        keys.put("ladder.mastery.combatMinutes", 60);
-        keys.put("ladder.maximum.advancements", List.of("minecraft:end/root"));
-        keys.put("ladder.maximum.combatMinutes", 120);
-        keys.put("technique.pointBudget", 21);
+        keys.put("notUsedYet.ladder.mastery.cursedMobKill", true);
+        keys.put("notUsedYet.ladder.mastery.combatMinutes", 60);
+        keys.put("notUsedYet.ladder.maximum.advancements", List.of("minecraft:end/root"));
+        keys.put("notUsedYet.ladder.maximum.combatMinutes", 120);
+        keys.put("notUsedYet.technique.pointBudget", 21);
         // The doc's hud.bookIconPosition is left out on purpose: it is a display setting of one
         // player and belongs in a client config, not in this server config.
         keys.put("cursedMob.chanceWorld", null);
@@ -236,11 +232,8 @@ class SorceryConfigTest {
         // The book says "at half your health or less" (feat.epicfight_sorcery.back_from_the_brink.desc), as it says
         // "over half your health" for guard.feat.hpFraction.
         keys.put("awakening.hpFraction", 0.5);
-        // Added after the author's play-test of milestone M2: a Sorcerer's plain fist hits harder.
-        keys.put("reinforcement.fistDamageBonus", null);
-        keys.put("reinforcement.fistDamageMultiplier", null);
         // Added by step 6.1 (CE Guard). Not in the design doc's section 12 yet; a first guess.
-        keys.put("guard.staminaPerFullFocus", null);
+        keys.put("notUsedYet.guard.staminaPerFullFocus", null);
         // Added with the parry of CE Guard (the author's request of Dec 23); first guesses.
         keys.put("guard.parry.windowSeconds", null);
         keys.put("guard.parry.restSeconds", null);
@@ -324,9 +317,8 @@ class SorceryConfigTest {
         // The charge left the fist and travels in the second impact. It must stay the bigger
         // part, or charging is not worth its cursed energy: the smallest energy of a full Focus
         // (Balanced, Lag) is more than the plain punch it follows.
-        double punch = (1.0 + SorceryConfig.REINFORCEMENT_FIST_DAMAGE_BONUS.getDefault())
-            * SorceryConfig.REINFORCEMENT_FIST_DAMAGE_MULTIPLIER.getDefault();
         for (BalanceProfile profile : BalanceProfile.values()) {
+            double punch = (1.0 + profile.damage(DamageKey.FIST_BONUS)) * profile.damage(DamageKey.FIST_MULTIPLIER);
             assertTrue(defaultOf("profile." + profile.id() + ".energyDamageLag") > punch, profile.id());
         }
     }
@@ -389,18 +381,13 @@ class SorceryConfigTest {
     @Test
     void everyCharacterStyleGivesSomethingUpForWhatItGains() {
         // A style with every number at 1 or above would simply be better than the default one.
-        double[][] styles = {
-            {SorceryConfig.STYLE_ITADORI_ATTACK_SPEED.getDefault(), SorceryConfig.STYLE_ITADORI_FIST_DAMAGE.getDefault(),
-                SorceryConfig.STYLE_ITADORI_IMPACT_DAMAGE.getDefault()},
-            {SorceryConfig.STYLE_TODO_ATTACK_SPEED.getDefault(), SorceryConfig.STYLE_TODO_FIST_DAMAGE.getDefault(),
-                SorceryConfig.STYLE_TODO_IMPACT_DAMAGE.getDefault()},
-            {SorceryConfig.STYLE_MAHITO_ATTACK_SPEED.getDefault(), SorceryConfig.STYLE_MAHITO_FIST_DAMAGE.getDefault(),
-                SorceryConfig.STYLE_MAHITO_IMPACT_DAMAGE.getDefault()},
-        };
-        for (double[] style : styles) {
-            boolean gains = style[0] > 1.0 || style[1] > 1.0 || style[2] > 1.0;
-            boolean pays = style[0] < 1.0 || style[1] < 1.0 || style[2] < 1.0;
-            assertTrue(gains && pays, "a character style must be better at one thing and worse at another");
+        for (BalanceProfile profile : BalanceProfile.values()) {
+            for (FightingStyle style : List.of(FightingStyle.STEP_IN, FightingStyle.BRACED, FightingStyle.FOLDING)) {
+                List<Double> numbers = List.of(defaultOf("style." + style.id() + ".attackSpeed"),
+                    profile.damage(DamageKey.everyBlow(style)), profile.damage(DamageKey.secondImpact(style)));
+                assertTrue(numbers.stream().anyMatch(number -> number > 1.0) && numbers.stream().anyMatch(number -> number < 1.0),
+                    style.id() + " must be better at one thing and worse at another: " + numbers);
+            }
         }
     }
 
@@ -427,6 +414,56 @@ class SorceryConfigTest {
                     "en_us.json has no name for \"" + part + "\" of the config key " + key);
             }
         }
+    }
+
+    /** Two sections have a name of their own on the screen, because the last word of their key says too little there. */
+    @Test
+    void theSectionsWithAnotherNameHaveItInTheLanguageFile() throws java.io.IOException {
+        String language = java.nio.file.Files.readString(
+            java.nio.file.Path.of("src/main/resources/assets/epicfight_sorcery/lang/en_us.json"));
+        for (List<String> section : List.of(List.of("profile"), List.of("profile", "canon", "damage", "divergent"))) {
+            String name = SorceryConfig.SPEC.getLevelTranslationKey(section);
+            assertTrue(name != null && language.contains("\"" + name + "\""), section + " is called " + name);
+        }
+    }
+
+    /** Whoever opens a profile's damage sees five parts and not one long list. */
+    @Test
+    void noPartOfTheDamageMenuIsLong() {
+        assertEquals(DamageKey.all().size(), DamageKey.all().stream().map(DamageKey::path).distinct().count(), "two damage numbers share a place");
+        for (FightingStyle style : FightingStyle.values()) {
+            assertTrue(DamageKey.inSection(java.util.Optional.of(style)).size() <= 30, style.id());
+        }
+    }
+
+    /**
+     * What nothing asks for stands in the last section, and nothing else does: whoever builds Flow moves its lines out
+     * of there. It looks for the constant's name in the code; the tests in the running server do not count as use.
+     */
+    @Test
+    void theSectionNotUsedYetHoldsExactlyWhatNoCodeAsksFor() throws Exception {
+        java.nio.file.Path root = java.nio.file.Path.of("src/main/java/com/sorcery/epicfightsorcery");
+        StringBuilder code = new StringBuilder();
+        try (var files = java.nio.file.Files.walk(root)) {
+            for (java.nio.file.Path file : files.filter(path -> path.toString().endsWith(".java") && !path.startsWith(root.resolve("gametest"))).toList()) {
+                code.append(java.nio.file.Files.readString(file));
+            }
+        }
+        List<String> wrong = new java.util.ArrayList<>();
+        for (java.lang.reflect.Field field : SorceryConfig.class.getDeclaredFields()) {
+            if (!ModConfigSpec.ConfigValue.class.isAssignableFrom(field.getType())) {
+                continue;
+            }
+            field.setAccessible(true);
+            String key = SorceryConfig.keyOf((ModConfigSpec.ConfigValue<?>) field.get(null));
+            // Once where it is declared, once where it is defined; every other place asks for it.
+            long asked = java.util.regex.Pattern.compile("\\b" + field.getName() + "\\b(?!\\s*(=|;))").matcher(code).results().count();
+            if (asked > 0 == key.startsWith(SorceryConfig.NOT_USED_YET + ".")) {
+                wrong.add(key + (asked > 0 ? " is used: move it out of the section" : " is used nowhere: it belongs into the section"));
+            }
+        }
+        assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        assertTrue(SorceryConfig.keyOf(SorceryConfig.all().get(SorceryConfig.all().size() - 1)).startsWith(SorceryConfig.NOT_USED_YET + "."), "the section is not the last one");
     }
 
     @Test

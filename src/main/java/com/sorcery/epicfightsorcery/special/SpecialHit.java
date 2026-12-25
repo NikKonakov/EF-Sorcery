@@ -1,9 +1,12 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+
 /**
- * Every blow a special move can land, with what it does. Damage, push and what it does to a block are config values
- * (section {@code special}, one part for each blow here, {@code config/SorceryConfig}); the
- * numbers below are their defaults, all of them calculated first guesses.
+ * Every blow a special move can land, with what it does. Damage, push and what it does to a block are config values: the
+ * damage in every balance profile, under the style it belongs to ({@code config/DamageKey}), the others in the section
+ * {@code special}, one part for each blow here ({@code config/SorceryConfig}). The numbers below are their defaults, all of
+ * them calculated first guesses.
  * <p>
  * Damage is a multiplier of the player's plain punch, so Reinforcement, the fighting style and
  * strength effects count in a special too. The defaults keep one rule (Dec 25, 2026): a special that
@@ -89,9 +92,19 @@ public enum SpecialHit {
         this.blockDamage = blockDamage;
     }
 
-    /** The name of its part of the config: {@code special.<key>.damageInPunches} and {@code special.<key>.pushBlocks}. */
+    /** Its name in the config: {@code special.<key>.pushBlocks}, and {@code damage.<style>.<key>} in every balance profile. */
     public String key() {
         return key;
+    }
+
+    /** Whose special it belongs to. */
+    public FightingStyle style() {
+        return switch (this) {
+            case RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_HOOK, CRASH_RAM -> FightingStyle.DIVERGENT;
+            case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK -> FightingStyle.STEP_IN;
+            case GROUND_BLOW, GROUND_SPLASH, DROPKICK, ELBOW_DROP, ELBOW_SPLASH -> FightingStyle.BRACED;
+            case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_LOW, CHASE_START -> FightingStyle.FOLDING;
+        };
     }
 
     public double defaultDamage() {

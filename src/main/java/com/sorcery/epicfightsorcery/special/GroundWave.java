@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.special;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
@@ -107,7 +108,7 @@ final class GroundWave {
     /** The parts are fixed now: whoever walks into the wave later gets only what is left. */
     private void leave(ServerPlayer player) {
         int others = (int) enemiesWithin(player, middle, reach).stream().filter(other -> other != main).count();
-        shareOfEach = SpecialRules.shareOfOthers(Math.max(1, others), SorceryConfig.SPECIAL_CHARGED_OTHERS_SHARE.get().floatValue());
+        shareOfEach = SpecialRules.shareOfOthers(Math.max(1, others), SorceryConfig.damage(DamageKey.WAVE_OTHERS_SHARE));
         FloorWave.crack(player, middle, reach);
     }
 

@@ -6,6 +6,7 @@ import static com.sorcery.epicfightsorcery.text.NumberText.twoDecimals;
 
 import com.sorcery.epicfightsorcery.awakening.Reinforcement;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.AttackClip;
@@ -155,8 +156,8 @@ public final class HitReport {
         }
         if (Reinforcement.appliesTo(player)) {
             // The two numbers that make a Sorcerer's plain punch stronger than a Human's.
-            line.append("Bare fist: +").append(oneDecimal(SorceryConfig.REINFORCEMENT_FIST_DAMAGE_BONUS.get().floatValue()))
-                .append(", then x").append(twoDecimals(SorceryConfig.REINFORCEMENT_FIST_DAMAGE_MULTIPLIER.get().floatValue()))
+            line.append("Bare fist: +").append(oneDecimal(SorceryConfig.damage(DamageKey.FIST_BONUS)))
+                .append(", then x").append(twoDecimals(SorceryConfig.damage(DamageKey.FIST_MULTIPLIER)))
                 .append(" (Reinforcement). ");
         }
         if (charged != null && charged.carrier() == CeModel.Carrier.FIST) {
