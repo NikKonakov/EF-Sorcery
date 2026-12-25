@@ -48,10 +48,10 @@ In the previews the right side of the body is red and the left side is blue. The
 
 | Prefix | Style | Stance | Walk | Run | How it should read |
 |---|---|---:|---:|---:|---|
-| `divergent_fist_b` | Plain | 2.50 s | 0.60 s | 0.70 s | Guarded and calm: side-on with both fists under the chin. Walking and running, the hands come down between belt and ribs and swing with the step |
-| `compact_b` | Step-in | 2.40 s | 1.20 s, four steps | 1.30 s, four steps | Compact and quick, on the balls of the feet. Walking, the fists stay ready at the chest and both elbows drive with every step |
-| `planted_b` | Braced | 3.00 s | 0.62 s | 0.75 s | Broad and heavy: the walk puts its weight over every step, chest open, breathes deep |
-| `loose_b` | Folding | 2.80 s | 1.20 s, four steps | 0.67 s | Loose: a slouching stroll with late arms, a run with the arms trailing behind, a head that looks aside slowly |
+| `divergent_fist_b` | Plain | 5.00 s | 0.60 s | 0.70 s | Guarded and calm: side-on with both fists under the chin. Walking and running, the hands come down between belt and ribs and swing with the step |
+| `compact_b` | Step-in | 4.80 s | 1.20 s, four steps | 1.30 s, four steps | Compact and quick, on the balls of the feet. Walking, the fists stay ready at the chest and both elbows drive with every step |
+| `planted_b` | Braced | 6.00 s | 0.62 s | 0.75 s | Broad and heavy: the walk puts its weight over every step, chest open, breathes deep |
+| `loose_b` | Folding | 5.60 s | 1.20 s, four steps | 0.67 s | Loose: a slouching stroll with late arms, a run with the arms trailing behind, a head that looks aside slowly |
 
 ![stances](animations/styles_b_idle.png)
 
@@ -68,7 +68,12 @@ In the previews the right side of the body is red and the left side is blue. The
   - **Arms that come from the step.** In the walk and run of Plain and the walk of Step-in the foot turns the hips, the hips the shoulders, and both arms swing from the shoulders, the same half a loop apart. The author picked both walks from sketches on Dec 24, after he rejected a version in which the front hand moved for no reason. Plain's stance holds the fists 0.10 blocks lower, so that they come up from the walk without a jump. No hand is inside chin, chest or trunk any more, in the three runs of Plain, Step-in and Braced too.
   - The crouch, crouched step, jump and landing of all four styles follow their new stances. In the crouch Step-in and Folding hold the back straighter, so that the head no longer hangs in front of the feet.
   - Braced's trunk turns a little less in the run, 180 degrees per second instead of 211. Left as it was: his walk, 224. Folding's hands brush its own thighs in the crouched step and the landing, by 0.08 blocks at most.
-- **Size:** 20 to 60 keys per second, 53 to 146 KB a clip.
+- **Standing is work** (the author, Dec 25: "more life in every animation"). Stance, crouch and block of all four styles move two to four times as far as before, slowly and with the feet on the floor. Hips lead, shoulders answer, hands come last, and the eyes stay on the enemy:
+  - **Step-in** steps in and out: the front foot goes out, he sinks behind it and slips to both sides, then the rear foot goes back and he rises. The body stays over its place, because Epic Fight throws away where the hips are the moment a blow begins.
+  - **Braced** rolls his weight from one leg to the other, the open arms follow. **Plain** shifts its weight and tightens the guard. **Folding** sways, and the head hangs after the shoulders.
+  - **The first picture is the one of before,** and every blow, parry and landing begins and ends in it. Keep it, and keep the hips within 0.07 blocks of it, or he jumps when a blow begins.
+  - In the block only the trunk and the arms move: the legs come from the stance below it.
+- **Size:** 20 to 60 keys per second, 53 to 225 KB a clip.
 - **Not in these twelve:** crouch, crouched step, jump, fall and landing have clips of their own (further down in this section, since #55); swimming stays Epic Fight's.
 
 ### The ordinary hits of the four fighting styles
@@ -350,7 +355,7 @@ Run, `divergent_fist_run`
 
 | Ending | Motion | Length | What it is |
 |---|---|---:|---|
-| `_kneel` | Crouching on the spot | 2.40 to 3.00 s loop | The style's stance, lower: same feet, same guard |
+| `_kneel` | Crouching on the spot | 4.80 to 6.00 s loop | The style's stance, lower: same feet, same guard |
 | `_sneak` | Crouched step | 0.80 to 1.07 s loop | Made for 1.30 blocks per second, the normal sneaking speed. A play speed modifier keeps the planted foot on its spot at any speed |
 | `_jump` | Jump | 0.50 s | Pose only: the game lifts the player. Ends in the stance as the feet come down |
 | `_fall` | Falling fast | 1.00 to 1.60 s loop | Starts in a drop of more than a block, never in a plain jump |
