@@ -568,9 +568,9 @@ public final class FightRulesGameTests {
      * multiplier is applied to the sum. A Human gets nothing, and neither does a Sorcerer who
      * holds something in the main hand.
      * <p>
-     * No punch is thrown: the test asks for the modifier that Epic Fight's base-damage hook
-     * attaches and lets Epic Fight's own calculator work it out for a fist of 1. That the hook
-     * fires on a real punch shows only in game.
+     * No punch is thrown: the test asks for the modifier that is attached to a punch and lets
+     * Epic Fight's own calculator work it out for a fist of 1. Real punches are in
+     * {@link RealEventGameTests}.
      */
     @GameTest(template = "empty")
     public static void aSorcerersBareFistHitsHarderThanAHumans(GameTestHelper helper) {
@@ -611,18 +611,20 @@ public final class FightRulesGameTests {
     public static void theClientIsToldWhenAFightStartsAndEnds(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-combat-test");
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
-        player.setData(SorceryAttachments.COMBAT_STATE_SENT, false);
+        // The first look tells the client whatever is there.
+        SorceryPlayers.syncIfChanged(player);
 
-        helper.assertTrue(!CombatTracker.tellClient(player), "a player at peace was sent a combat packet");
+        helper.assertTrue(!SorceryPlayers.syncIfChanged(player), "a player at peace was sent a packet");
 
         player.getData(SorceryAttachments.COMBAT_STATE).opponentAttacked(UUID.randomUUID());
         helper.assertTrue(CombatTracker.isInCombat(player), "an attack did not start a fight");
-        helper.assertTrue(CombatTracker.tellClient(player), "the start of a fight was not sent to the client");
-        helper.assertTrue(!CombatTracker.tellClient(player), "the same answer was sent twice");
+        helper.assertTrue(SorceryPlayers.view(player).inCombat(), "the view of a fighting player does not say \"in combat\"");
+        helper.assertTrue(SorceryPlayers.syncIfChanged(player), "the start of a fight was not sent to the client");
+        helper.assertTrue(!SorceryPlayers.syncIfChanged(player), "the same answer was sent twice");
 
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
-        helper.assertTrue(CombatTracker.tellClient(player), "the end of a fight was not sent to the client");
-        helper.assertTrue(!CombatTracker.tellClient(player), "the same answer was sent twice");
+        helper.assertTrue(SorceryPlayers.syncIfChanged(player), "the end of a fight was not sent to the client");
+        helper.assertTrue(!SorceryPlayers.syncIfChanged(player), "the same answer was sent twice");
 
         helper.succeed();
     }

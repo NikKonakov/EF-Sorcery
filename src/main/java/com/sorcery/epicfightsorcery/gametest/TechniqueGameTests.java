@@ -594,7 +594,7 @@ public final class TechniqueGameTests {
         helper.assertTrue(data.getStyleStep() == StyleStep.ECHO,
             goal + " kills by the second impact did not open Echo: " + data.getStyleStep());
         helper.assertTrue(data.getStyleCount() == 0, "Echo's own count did not start from zero: " + data.getStyleCount());
-        helper.assertTrue(data.needsProgressSync() && data.needsViewSync(),
+        helper.assertTrue(data.needsProgressSync(),
             "the new step is not marked to be sent to the client, so the book would not show it");
         helper.assertTrue(data.hasUnseenProgress(), "a new step did not put the \"!\" on the book");
         // The old technique ladder is not touched by the fists any more (decision 2.11).

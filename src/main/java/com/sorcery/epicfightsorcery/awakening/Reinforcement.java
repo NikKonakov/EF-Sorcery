@@ -1,13 +1,17 @@
 package com.sorcery.epicfightsorcery.awakening;
 
+import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.technique.DivergentFist;
-import net.minecraft.server.level.ServerPlayer;
 import javax.annotation.Nullable;
-import yesman.epicfight.api.event.types.entity.ModifyBaseDamageEvent;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import yesman.epicfight.api.event.EpicFightEventHooks;
+import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.api.utils.math.ValueModifier;
 
 /**
@@ -20,36 +24,45 @@ import yesman.epicfight.api.utils.math.ValueModifier;
  * multiplies the sum. With the defaults a fist of 1 becomes (1 + 2) x 1.25 = 3.75.
  * This needs no charge and costs no cursed energy; the charged hit of
  * {@code FocusCharge} comes on top.
+ * <p>
+ * It belongs to the player's own blow and to nothing else, so it stands where the game names the
+ * damage it is dealing ({@link MeleeHits}). It used to hang on Epic Fight's base-damage hook,
+ * {@code MODIFY_ATTACK_DAMAGE}, which runs for every damage a player causes and does not say
+ * which: thorns and a thrown trident got the fist's bonus too.
  */
 public final class Reinforcement {
 
     private Reinforcement() {
     }
 
-    /**
-     * Epic Fight fires this hook whenever it works out the base damage of an
-     * attacker (VanillaEntityEventHooks#onCalculateDamagePre). On a client it
-     * also fires for tooltips; the check for ServerPlayer keeps this
-     * server-only, because the server decides damage.
-     * <p>
-     * The hook does not say which attack the damage belongs to, so "fists"
-     * is read as "the main hand is empty".
-     */
-    public static void onModifyAttackDamage(ModifyBaseDamageEvent event) {
-        if (!(event.getEntityPatch().getOriginal() instanceof ServerPlayer player)) {
-            return;
-        }
-        if (DivergentFist.isStriking()) {
-            // Epic Fight also asks for the "base damage" of the technique's second impact,
-            // because the player causes it. That impact is not a punch: its number is
-            // the balance profile's energy damage, and Reinforcement leaves it alone.
+    /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
+    public static void register(IEventBus gameBus) {
+        // An attack of Epic Fight's battle mode.
+        EpicFightEventHooks.Entity.DELIVER_DAMAGE_PRE.registerEvent(Reinforcement::beforeHitDealt);
+        // A plain vanilla punch, made outside battle mode. HIGH = before Epic Fight's own listener, the
+        // style's multiplier (LOW) and the charge (LOWEST), which all work on the reinforced number.
+        gameBus.addListener(EventPriority.HIGH, Reinforcement::beforeVanillaHitDealt);
+    }
+
+    private static void beforeHitDealt(DealDamageEvent.Pre event) {
+        // False for an arrow, a thrown trident and the second impact of Divergent Fist. In "mirror mode"
+        // the main hand is empty and a weapon in the off hand does the swinging: that is no fist either.
+        if (!(event.getEntityPatch().getOriginal() instanceof ServerPlayer player)
+            || !MeleeHits.isBlowOf(event.getDamageSource(), player) || event.getEntityPatch().isMirrorMode()) {
             return;
         }
         ValueModifier modifier = fistModifier(player);
         if (modifier != null) {
-            // attachValueModifier is the way to change damage here; Epic Fight
-            // combines all attached modifiers into the final number.
-            event.attachValueModifier(modifier);
+            // attachDamageModifier is the way to change damage here (AGENTS.md, known traps).
+            event.getDamageSource().attachDamageModifier(modifier);
+        }
+    }
+
+    private static void beforeVanillaHitDealt(LivingDamageEvent.Pre event) {
+        ServerPlayer player = MeleeHits.vanillaAttacker(event.getSource());
+        ValueModifier modifier = player == null ? null : fistModifier(player);
+        if (modifier != null) {
+            event.setNewDamage(ValueModifier.calculator().attach(modifier).getResult(event.getNewDamage()));
         }
     }
 

@@ -496,7 +496,7 @@ Blocks 5 to 7:
 
 **Each of these already cost time once.**
 
-- Epic Fight runs the attacker's base-damage hook for every damage a player causes. `DivergentFist.isStriking()` keeps the fist bonus off the second impact.
+- Epic Fight runs the attacker's base-damage hook for every damage a player causes. The fist bonus therefore stands on the punch itself (`Reinforcement`, `combat/MeleeHits`), and the second impact is no punch.
 - The second impact has its own damage type. With vanilla's "player attack" type it would spend Focus and earn CE like a punch.
 - `target.invulnerableTime` is cleared before the impact and put back after it.
 - One swing that touches several mobs fires the technique once (`FIRED_AT`).

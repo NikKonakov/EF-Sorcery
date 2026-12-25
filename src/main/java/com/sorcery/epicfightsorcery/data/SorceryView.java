@@ -8,38 +8,50 @@ import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * What a client knows about one player: a read-only copy of the parts of {@link SorceryData}
+ * What a client knows about one player: a read-only copy of the parts of the player's state
  * that a client has to draw (roadmap step 1.3).
  * <p>
- * The server builds it with {@link SorceryData#toView} and sends it; the client only stores and
- * reads it. Hidden values (Flow, Spark, combat time) are not in here on purpose, so a modified
- * client cannot read them.
+ * It has three parts, by who is told:
+ * <ul>
+ *   <li>the values of the record itself: everyone who sees the player. Only what their clients
+ *       draw, such as the fighting style, which decides the moves Epic Fight shows;</li>
+ *   <li>{@link Own}: only the player's own client, every time it changes. The numbers of the HUD
+ *       and "in combat", so that another player's client never learns them;</li>
+ *   <li>{@link Progress}: also only the player's own client, and only when it changed, because
+ *       it holds two lists. The book reads it.</li>
+ * </ul>
+ * Hidden values (Flow, Spark, combat time) are in none of them on purpose, so a modified client
+ * cannot read them.
+ * <p>
+ * The server builds the view in {@code SorceryPlayers} and the player tick sends it whenever it
+ * differs from the one sent last ({@link SyncPlan}). So a new value needs a place here, in the two
+ * codec methods of {@code SorceryStatePayload} and in {@link SorceryData#toUpdate} or
+ * {@link #withUnsaved}, and no packet and no "did I send this" memory of its own.
  *
  * @param path           the player's path
- * @param cursedEnergy   the cursed energy the player holds
- * @param focus         the Focus charge, 0 to 1 (the HUD bar)
  * @param techniqueStage the stage on the old technique ladder; the fists no longer read it
  * @param divergentFist  true when the player's bare hands use the Divergent Fist moveset
- * @param fightingStyle  the fighting style of those bare hands; clients need it for every player
- *                       they see, because it decides which moves Epic Fight shows
+ * @param fightingStyle  the fighting style of those bare hands
  * @param styleStep      the step on the style ladder (Lag, Echo, Rhythm, Mastery)
- * @param progress       only for your own player: CE steps, feats, the relic flag, the path
- *                       choice flag and the two flags of the book. Empty for other players.
+ * @param inStance       true while the player winds up the battle-mode stance; clients draw its pose
+ * @param own            the numbers of the HUD; empty for other players
+ * @param progress       CE steps, feats and the book's flags; empty for other players
  */
-public record SorceryView(SorceryPath path, float cursedEnergy, float focus, TechniqueStage techniqueStage,
-                          boolean divergentFist, FightingStyle fightingStyle, StyleStep styleStep,
-                          Optional<Progress> progress) {
+public record SorceryView(SorceryPath path, TechniqueStage techniqueStage, boolean divergentFist, FightingStyle fightingStyle,
+                          StyleStep styleStep, boolean inStance, Optional<Own> own, Optional<Progress> progress) {
 
     /** The view of a player nothing is known about yet: a plain Human. */
-    public static final SorceryView DEFAULT =
-        new SorceryView(SorceryPath.HUMAN, 0.0F, 0.0F, TechniqueStage.NONE, false, FightingStyle.DEFAULT, StyleStep.LAG,
-            Optional.empty());
+    public static final SorceryView DEFAULT = new SorceryView(SorceryPath.HUMAN, TechniqueStage.NONE, false, FightingStyle.DEFAULT,
+        StyleStep.LAG, false, Optional.empty(), Optional.empty());
 
-    /** A view at the first step of the style ladder, for code and tests that do not care about the ladder. */
-    public SorceryView(SorceryPath path, float cursedEnergy, float focus, TechniqueStage techniqueStage,
-                       boolean divergentFist, FightingStyle fightingStyle, Optional<Progress> progress) {
-        this(path, cursedEnergy, focus, techniqueStage, divergentFist, fightingStyle, StyleStep.LAG, progress);
-    }
+    /**
+     * The numbers that only the player's own client gets.
+     *
+     * @param cursedEnergy the cursed energy the player holds
+     * @param focus        the Focus charge, 0 to 1
+     * @param inCombat     true while the server counts the player as in a real fight (the combat icon)
+     */
+    public record Own(float cursedEnergy, float focus, boolean inCombat) {}
 
     /**
      * The numbers of the style ladder that the player's own client gets. They are the numbers
@@ -95,6 +107,37 @@ public record SorceryView(SorceryPath path, float cursedEnergy, float focus, Tec
         return path == SorceryPath.SORCERER;
     }
 
+    /** The player's cursed energy. 0 for another player: only a player's own client is told the number. */
+    public float cursedEnergy() {
+        return own.map(Own::cursedEnergy).orElse(0.0F);
+    }
+
+    /** The player's Focus, 0 to 1. 0 for another player, for the same reason. */
+    public float focus() {
+        return own.map(Own::focus).orElse(0.0F);
+    }
+
+    /** True while the player is in a real fight. False for another player: nobody is told about others' fights. */
+    public boolean inCombat() {
+        return own.map(Own::inCombat).orElse(false);
+    }
+
+    /** This view with the two flags that are worked out on the server and not stored in {@link SorceryData}. */
+    public SorceryView withUnsaved(boolean nowInStance, boolean nowInCombat) {
+        return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, nowInStance,
+            own.map(numbers -> new Own(numbers.cursedEnergy(), numbers.focus(), nowInCombat)), progress);
+    }
+
+    /** The same view with this progress. */
+    public SorceryView withProgress(Optional<Progress> newProgress) {
+        return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, inStance, own, newProgress);
+    }
+
+    /** What the clients of other players are sent: this view without the two parts that are the player's own. */
+    public SorceryView forWatchers() {
+        return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, inStance, Optional.empty(), Optional.empty());
+    }
+
     /**
      * Returns this view, keeping the progress of {@code previous} when this one has none.
      * <p>
@@ -102,10 +145,6 @@ public record SorceryView(SorceryPath path, float cursedEnergy, float focus, Tec
      * wipe the progress the client already has.
      */
     public SorceryView keepProgressFrom(SorceryView previous) {
-        if (progress.isPresent() || previous.progress.isEmpty()) {
-            return this;
-        }
-        return new SorceryView(path, cursedEnergy, focus, techniqueStage, divergentFist, fightingStyle, styleStep,
-            previous.progress);
+        return progress.isPresent() ? this : withProgress(previous.progress);
     }
 }

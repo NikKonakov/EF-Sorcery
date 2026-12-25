@@ -111,21 +111,12 @@ public final class SorceryAttachments {
         REGISTRY.register("charge_key_held", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
 
     /**
-     * {@code epicfight_sorcery:combat_state_sent}: on the server, the last "in combat" answer
-     * that was sent to this player's client. {@code CombatTracker} compares it with the real
-     * answer every tick and sends a packet only when the two differ. Unsaved and not copied on
-     * death, like the fight itself.
+     * {@code epicfight_sorcery:view_sent}: on the server, what this player's clients were last told
+     * ({@code SorceryPlayers.syncIfChanged} compares it with the player every tick). Empty until
+     * the first sync; unsaved, so a new player entity starts empty.
      */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> COMBAT_STATE_SENT =
-        REGISTRY.register("combat_state_sent", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
-
-    /**
-     * {@code epicfight_sorcery:client_in_combat}: on a client, whether the server last said that
-     * the local player is in a real fight. The combat indicator reads it. Unsaved; a new player
-     * entity, after a respawn for example, starts with "no".
-     */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> CLIENT_IN_COMBAT =
-        REGISTRY.register("client_in_combat", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<SorceryView>>> VIEW_SENT =
+        REGISTRY.register("view_sent", () -> AttachmentType.builder(() -> Optional.<SorceryView>empty()).build());
 
     /**
      * {@code epicfight_sorcery:stance_windup}: on the server, the wind-up of the stance a

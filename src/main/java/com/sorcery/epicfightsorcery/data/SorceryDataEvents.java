@@ -71,8 +71,8 @@ public final class SorceryDataEvents {
     }
 
     /**
-     * Once per tick per player: if the data changed, send it. This is the player tick and not
-     * the level tick, which runs once for every loaded dimension.
+     * Once per tick per player: if anything a client draws changed, send it. This is the player
+     * tick and not the level tick, which runs once for every loaded dimension.
      */
     private static void onPlayerTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player) {

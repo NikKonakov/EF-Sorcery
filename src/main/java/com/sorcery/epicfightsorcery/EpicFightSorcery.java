@@ -20,7 +20,6 @@ import com.sorcery.epicfightsorcery.registry.SorceryMovesets;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
-import com.sorcery.epicfightsorcery.stance.StanceSync;
 import com.sorcery.epicfightsorcery.testui.TestUi;
 import com.sorcery.epicfightsorcery.world.SorceryWorld;
 import net.neoforged.bus.api.IEventBus;
@@ -106,8 +105,6 @@ public class EpicFightSorcery {
         SorcererDodgeSkill.init();
         // Test help: the guard check of /sorcery debug guard, and what the test panel and the fight log say about blocks.
         GuardDebug.init();
-        // Clients are told who is taking the battle-mode stance of M2, so they can draw the pose.
-        StanceSync.init();
 
         // TODO: register entity patches (EntityPatchRegistryEvent)
         // on modEventBus as the addon grows. See

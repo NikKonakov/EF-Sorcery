@@ -93,12 +93,27 @@ class SorceryStatePayloadTest {
     }
 
     @Test
-    void anotherPlayersStateArrivesWithoutProgress() {
+    void theStanceAndTheFightArriveInTheirOwnPlaces() {
+        SorceryView view = mixedData().toUpdate();
+
+        SorceryView inStance = throughTheWire(new SorceryStatePayload(7, view.withUnsaved(true, false))).view();
+        assertTrue(inStance.inStance());
+        assertFalse(inStance.inCombat());
+        SorceryView inCombat = throughTheWire(new SorceryStatePayload(7, view.withUnsaved(false, true))).view();
+        assertFalse(inCombat.inStance());
+        assertTrue(inCombat.inCombat());
+        assertEquals(42.0F, inCombat.cursedEnergy());
+        assertEquals(0.75F, inCombat.focus());
+    }
+
+    @Test
+    void anotherPlayersStateArrivesWithoutNumbersAndProgress() {
         SorceryStatePayload sent = new SorceryStatePayload(12, mixedData().toView(false));
 
         SorceryStatePayload received = throughTheWire(sent);
 
         assertEquals(sent, received);
+        assertTrue(received.view().own().isEmpty());
         assertTrue(received.view().progress().isEmpty());
     }
 }

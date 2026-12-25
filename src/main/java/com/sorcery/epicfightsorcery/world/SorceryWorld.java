@@ -33,7 +33,7 @@ public final class SorceryWorld {
         // Epic Fight's own event system. It asks for entity patches during
         // common setup, so the listeners have to be added this early.
         EpicFightEventHooks.Registry.ENTITY_PATCH.registerEvent(SorceryEntities::registerEntityPatches);
-        EpicFightEventHooks.Entity.MODIFY_ATTACK_DAMAGE.registerEvent(Reinforcement::onModifyAttackDamage);
+        Reinforcement.register(NeoForge.EVENT_BUS);
 
         // NeoForge.EVENT_BUS carries events of the running game.
         // LOWEST = after every other mod's listeners. A spawn that another mod vetoes, or a

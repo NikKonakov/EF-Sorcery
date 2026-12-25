@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 class SorceryDataTest {
 
     /** The two flags that only track "changed since the last sync". They are not player state. */
-    private static final Set<String> NOT_STATE = Set.of("viewDirty", "progressDirty");
+    private static final Set<String> NOT_STATE = Set.of("progressDirty");
 
     private static final ResourceLocation FEAT = ResourceLocation.fromNamespaceAndPath("epicfight_sorcery", "test_feat");
 
@@ -217,7 +217,7 @@ class SorceryDataTest {
         SorceryData original = new SorceryData();
         original.debugFill();
 
-        assertFalse(saveAndLoad(original).needsSync(), "login sends the data anyway; loading must not send it twice");
+        assertFalse(saveAndLoad(original).needsProgressSync(), "login sends the data anyway; loading must not send it twice");
     }
 
     // ---------------------------------------------------------------
@@ -270,7 +270,7 @@ class SorceryDataTest {
         assertEquals(TechniqueStage.NONE, data.getTechniqueStage());
         assertTrue(data.getFeats().isEmpty());
         assertTrue(data.hasUnseenProgress(), "the book has not been opened yet");
-        assertFalse(data.needsSync());
+        assertFalse(data.needsProgressSync());
     }
 
     @Test
@@ -369,7 +369,7 @@ class SorceryDataTest {
         assertEquals(StyleStep.ECHO, data.getStyleStep());
         assertEquals(0, data.getStyleCount(), "each goal counts only while it is the next one");
         assertTrue(data.hasUnseenProgress());
-        assertTrue(data.needsViewSync(), "everyone who sees the player is told the step");
+        assertEquals(StyleStep.ECHO, data.toView(false).styleStep(), "everyone who sees the player is told the step");
         assertTrue(data.needsProgressSync());
     }
 
@@ -392,12 +392,12 @@ class SorceryDataTest {
         data.setStyleCount(2);
 
         assertTrue(data.needsProgressSync());
-        assertFalse(data.needsViewSync(), "other players are not told how far someone is");
+        assertEquals(new SorceryData().toView(false), data.toView(false), "other players are not told how far someone is");
         assertEquals(2, data.toView(true, 5, 60, false).progress().orElseThrow().style().count());
 
         data.clearSyncFlags();
         data.setStyleCount(2);
-        assertFalse(data.needsSync(), "the same number again is no news");
+        assertFalse(data.needsProgressSync(), "the same number again is no news");
         data.setStyleCount(-3);
         assertEquals(0, data.getStyleCount());
     }
@@ -408,10 +408,9 @@ class SorceryDataTest {
         data.clearSyncFlags();
 
         data.addStyleCombatTicks(StyleStep.LAG, 600);
-        assertFalse(data.needsSync(), "half a minute is not shown yet");
+        assertFalse(data.needsProgressSync(), "half a minute is not shown yet");
         data.addStyleCombatTicks(StyleStep.LAG, 600);
         assertTrue(data.needsProgressSync(), "a full minute at the step the player is on is shown");
-        assertFalse(data.needsViewSync());
 
         assertEquals(1200, data.getStyleCombatTicks(StyleStep.LAG));
         assertEquals(1.0F, data.getStyleCombatMinutes(StyleStep.LAG));
@@ -420,7 +419,7 @@ class SorceryDataTest {
 
         data.clearSyncFlags();
         data.addStyleCombatTicks(StyleStep.ECHO, 5 * SorceryData.TICKS_PER_MINUTE);
-        assertFalse(data.needsSync(), "time at another step than the player's is not shown");
+        assertFalse(data.needsProgressSync(), "time at another step than the player's is not shown");
     }
 
     @Test
@@ -466,7 +465,8 @@ class SorceryDataTest {
 
         data.setTechniqueKills(4);
         assertEquals(4, data.getTechniqueKills());
-        assertFalse(data.needsSync(), "the kill count is hidden from clients, like combat time");
+        assertFalse(data.needsProgressSync());
+        assertEquals(new SorceryData().toView(true), data.toView(true), "the kill count is hidden from clients, like combat time");
 
         data.clearOnDeath();
         assertEquals(4, data.getTechniqueKills(), "death keeps all progress");
@@ -482,9 +482,8 @@ class SorceryDataTest {
         data.clearSyncFlags();
 
         data.setFightingStyle(FightingStyle.STEP_IN);
-        assertTrue(data.needsViewSync(), "other players see the moves, so every watcher is told");
         assertFalse(data.needsProgressSync());
-        assertEquals(FightingStyle.STEP_IN, data.toView(false).fightingStyle());
+        assertEquals(FightingStyle.STEP_IN, data.toView(false).fightingStyle(), "other players see the moves, so every watcher is told");
 
         data.clearOnDeath();
         assertEquals(FightingStyle.STEP_IN, data.getFightingStyle(), "death keeps the style");
@@ -536,21 +535,19 @@ class SorceryDataTest {
     }
 
     // ---------------------------------------------------------------
-    // Sync flags and the client view
+    // The sync mark and the client view
     // ---------------------------------------------------------------
 
     @Test
-    void aVisibleChangeAsksForASyncOnce() {
+    void aChangedNumberIsInTheOwnUpdateAndNotInWhatOthersAreTold() {
         SorceryData data = new SorceryData();
+        SorceryView before = data.toUpdate();
 
         data.setCursedEnergy(10.0F);
-        assertTrue(data.needsSync());
-        assertTrue(data.needsViewSync());
+
+        assertNotEquals(before, data.toUpdate());
+        assertEquals(before.forWatchers(), data.toUpdate().forWatchers());
         assertFalse(data.needsProgressSync(), "cursed energy is not part of the progress block");
-
-        data.clearSyncFlags();
-        data.setCursedEnergy(10.0F);
-        assertFalse(data.needsSync(), "setting the same value again changes nothing, so nothing is sent");
     }
 
     @Test
@@ -560,22 +557,24 @@ class SorceryDataTest {
         data.grantFeat(FEAT);
 
         assertTrue(data.needsProgressSync());
-        assertFalse(data.needsViewSync(), "other players do not get the feat list");
+        assertEquals(new SorceryData().toView(false), data.toView(false), "other players do not get the feat list");
     }
 
     @Test
-    void hiddenMetersNeverAskForASync() {
+    void hiddenMetersAreInNoView() {
         SorceryData data = new SorceryData();
+        SorceryView before = data.toView(true);
 
         data.setFlow(0.9F);
         data.setSpark(0.9F);
         data.addCombatTicks(TechniqueStage.NONE, 100);
 
-        assertFalse(data.needsSync(), "Flow, Spark and combat time are hidden from clients");
+        assertFalse(data.needsProgressSync());
+        assertEquals(before, data.toView(true), "Flow, Spark and combat time are hidden from clients");
     }
 
     @Test
-    void theViewForOtherPlayersHasNoProgress() {
+    void theViewForOtherPlayersHasNoNumbersAndNoProgress() {
         SorceryData data = new SorceryData();
         data.debugFill();
 
@@ -583,12 +582,13 @@ class SorceryDataTest {
         SorceryView forSelf = data.toView(true);
 
         assertTrue(forOthers.progress().isEmpty());
+        assertTrue(forOthers.own().isEmpty(), "how much energy and Focus somebody has is not for other players");
         assertEquals(SorceryPath.SORCERER, forOthers.path());
-        assertEquals(data.getCursedEnergy(), forOthers.cursedEnergy());
-        assertEquals(data.getFocus(), forOthers.focus());
         assertEquals(data.getTechniqueStage(), forOthers.techniqueStage());
         assertTrue(forOthers.divergentFist());
 
+        assertEquals(data.getCursedEnergy(), forSelf.cursedEnergy());
+        assertEquals(data.getFocus(), forSelf.focus());
         assertTrue(forSelf.progress().isPresent());
         assertEquals(data.getCeSteps(), forSelf.progress().get().ceSteps());
         assertEquals(data.getFeats(), forSelf.progress().get().feats());
@@ -612,7 +612,7 @@ class SorceryDataTest {
         data.debugFill();
         SorceryView full = data.toView(true);
         data.setCursedEnergy(1.0F);
-        SorceryView update = data.toView(false);
+        SorceryView update = data.toUpdate();
 
         SorceryView merged = update.keepProgressFrom(full);
 
@@ -681,7 +681,7 @@ class SorceryDataTest {
 
         data.clearSyncFlags();
         data.markBookSeen();
-        assertFalse(data.needsSync(), "marking a seen book as seen again changes nothing");
+        assertFalse(data.needsProgressSync(), "marking a seen book as seen again changes nothing");
     }
 
     @Test
