@@ -19,7 +19,8 @@ import yesman.epicfight.skill.SkillSlots;
  * How it is done is in {@link SkillSlotRules} and {@link SorcererSkills}; a change of the list
  * needs no change there.
  * <ul>
- *   <li><b>To lock another slot</b>, give it {@link Hold#LOCKED} and a skill of the mod's own.</li>
+ *   <li><b>To lock another slot</b>, give it {@link Hold#LOCKED} and a skill of the mod's own, and
+ *       the reason a player reads in {@code client/SkillLocks} and {@code SorcererSkills#refuses}.</li>
  *   <li><b>To forbid a skill of Epic Fight's</b>, such as a passive one, put its id into the
  *       config value {@code skills.forbidden}. It is taken out of the slot, refused in it, and
  *       comes back with the Human path.</li>

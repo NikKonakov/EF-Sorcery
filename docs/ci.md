@@ -228,10 +228,11 @@ What comes and goes with the path in Epic Fight's skill slots has `gametest/Skil
 - `whatADeathTookStaysLost`: with the rule that takes skills away, the Sorcerer gets the mod's skills again and the Human nothing.
 - `theSkillsFromBeforeSurviveASave`, `anOldSaveGivesTheGuardSkillBackAndFreesTheDodgeSlot`: a save and a load in between, and a save from before all slots were written down.
 - `aForbiddenSkillWaitsForTheHuman`: each of the three passive skills the config forbids leaves the slot of a Sorcerer, cannot be put in again, and is back as a Human; other passive skills stay.
+- `aSaveWithAForbiddenSkillLoads`: a Sorcerer's save with such a skill in a slot loads while the player is not connected yet; the skill leaves the slot, and the Human has it back.
 - `theSkillOfAWeaponIsClosedToASorcerer`: with an iron sword in the hand the slot for its skill is empty and the key begins nothing; the skill is back as soon as he is Human, and stays with `skills.weaponSkills` on.
 - `thePathWaitsForARaisedGuard`: nothing changes while a skill is held.
 
-They do not see that the player's client is told, and a stand-in player has no ticks, so that a slot is looked at in the tick after a change of path is not proved either.
+They do not see that the player's client is told or that its open skill screen follows (`mixin/client/SkillEditScreenMixin`; no check starts a client), and a stand-in player has no ticks, so that a slot is looked at in the tick after a change of path is not proved either.
 
 What a parry opens has `gametest/ParryFollowUpGameTests.java`, with the same stand-in player:
 

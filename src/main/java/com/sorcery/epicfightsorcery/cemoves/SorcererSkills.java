@@ -229,17 +229,18 @@ public final class SorcererSkills {
 
     /**
      * Asked by {@code mixin/SkillContainerMixin} before any slot of any player changes. Only the
-     * server refuses: a client's copy follows what the server says.
+     * server refuses: a client's copy follows what the server says. While a player's save loads
+     * nothing is refused, although the path is known by then: the player cannot be told anything
+     * before the connection is there, and {@link #settle} has to see a skill to write it down.
      */
     public static boolean refuses(SkillContainer slot, @Nullable Skill next) {
-        if (!(slot.getExecutor() instanceof ServerPlayerPatch patch) || ownChange) {
+        if (ownChange || !(slot.getExecutor() instanceof ServerPlayerPatch patch) || patch.getOriginal().connection == null) {
             return false;
         }
         ResourceLocation heldId = idOf(slot.getSkill());
         ResourceLocation nextId = idOf(next);
         ServerPlayer player = patch.getOriginal();
         boolean locked = SorcererSlots.inUse().refuses(nameOf(slot), heldId, nextId);
-        // The path is asked last and only for a forbidden skill, because Epic Fight also fills the slots while a save loads.
         if (!locked && !(SorcererSlots.inUse().forbids(nextId) && SorceryPlayers.get(player).isSorcerer())) {
             return false;
         }

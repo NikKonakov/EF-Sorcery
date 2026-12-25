@@ -472,7 +472,7 @@ public final class SorceryConfig {
         builder.comment("Epic Fight skills a Sorcerer cannot use. A Human has them all, and gets back what was equipped before.").push("skills");
         SKILLS_FORBIDDEN = track(builder
             .comment("Skills a Sorcerer cannot equip, by their ids. The three get around stamina, which is what limits a Sorcerer's defence.",
-                "One that is equipped already is put away until the player is Human again. An empty list forbids none.")
+                "One that was equipped before the Sorcerer path comes back with the Human path. An empty list forbids none.")
             .defineListAllowEmpty("forbidden", List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend"),
                 () -> "epicfight:forbidden_strength", SorceryConfig::isResourceLocation));
         SKILLS_WEAPON_SKILLS = track(builder

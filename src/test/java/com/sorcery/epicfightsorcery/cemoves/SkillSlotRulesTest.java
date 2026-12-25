@@ -139,6 +139,15 @@ class SkillSlotRulesTest {
     }
 
     @Test
+    void theModDoesNotLendAForbiddenSkillAndItsLockedOneCannotBeForbidden() {
+        SkillSlotRules rules = RULES.withForbidden(Set.of(STEP, CE_GUARD));
+
+        assertEquals(Map.of("guard", CE_GUARD), rules.asSorcerer(Map.of("dodge", STEP)));
+        assertTrue(rules.forbids(STEP));
+        assertFalse(rules.forbids(CE_GUARD));
+    }
+
+    @Test
     void aLockedDodgeSlotFollowsTheSameRule() {
         SkillSlotRules rules = new SkillSlotRules(Map.of("dodge", new SlotRule(Hold.LOCKED, OWN_DASH)), Set.of());
         Map<String, ResourceLocation> before = Map.of("dodge", ROLL);

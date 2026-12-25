@@ -15,9 +15,9 @@ import yesman.epicfight.skill.SkillContainer;
  * change with in Epic Fight 21.17.3, so the mod asks its own rule at the start of the method.
  * "Refused" is the method's own answer {@code false}, which every caller already handles.
  * <p>
- * The rule is {@link SorcererSkills#refuses}; it says no only for a locked slot, today
- * the guard slot with CE Guard in it, on the server, and never to the mod itself. The dodge and
- * all other slots pass untouched.
+ * The rule is {@link SorcererSkills#refuses}; it says no only on the server and never
+ * to the mod itself: for a locked slot, today the guard slot with CE Guard in it, and for a skill
+ * that the config forbids to a Sorcerer.
  */
 @Mixin(value = SkillContainer.class, remap = false)
 public abstract class SkillContainerMixin {

@@ -86,7 +86,7 @@ public final class SkillSlotRules {
         slots.forEach((slot, rule) -> {
             if (rule.hold() == Hold.LOCKED) {
                 next.put(slot, rule.skill());
-            } else {
+            } else if (!forbids(rule.skill())) {
                 next.putIfAbsent(slot, rule.skill());
             }
         });
@@ -148,9 +148,9 @@ public final class SkillSlotRules {
         return isLocked(slot) && held != null && isOfTheMod(slot, held) != isOfTheMod(slot, next);
     }
 
-    /** True for a skill no Sorcerer may equip. The caller knows whether the player is one. */
+    /** True for a skill no Sorcerer may equip, never for one the mod locks into a slot. The caller knows whether the player is one. */
     public boolean forbids(@Nullable ResourceLocation skill) {
-        return skill != null && forbidden.contains(skill);
+        return skill != null && forbidden.contains(skill) && !isOnlyForSorcerers(skill);
     }
 
     /** True for a slot whose skill a Sorcerer cannot change. */

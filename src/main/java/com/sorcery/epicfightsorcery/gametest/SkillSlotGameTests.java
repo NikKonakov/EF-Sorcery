@@ -20,6 +20,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -259,6 +260,34 @@ public final class SkillSlotGameTests {
             becomeHuman(player);
             assertHolds(helper, player, "Human again", null, null, forbidden, berserker, null);
         }
+        helper.succeed();
+    }
+
+    /**
+     * A Sorcerer's save from before the ban, with a forbidden skill in a slot. The game reads the
+     * path first, then Epic Fight's slots, and only then connects the player: nothing may be sent
+     * to him while it reads, and the skill has to be noticed, or the Human would not have it back.
+     */
+    @GameTest(template = "empty")
+    public static void aSaveWithAForbiddenSkillLoads(GameTestHelper helper) {
+        Skill forbidden = EpicFightSkills.FORBIDDEN_STRENGTH.get();
+        ServerPlayer player = human(helper, "sorcery_slots_forbidden_save");
+        equip(helper, player, SkillSlots.PASSIVE1, forbidden);
+        CompoundTag slots = skills(helper, player).write(new CompoundTag());
+        skills(helper, player).clearContainersAndLearnedSkills(true);
+
+        SorceryPlayers.get(player).awaken();
+        ServerGamePacketListenerImpl connection = player.connection;
+        player.connection = null;
+        try {
+            skills(helper, player).read(slots);
+        } finally {
+            player.connection = connection;
+        }
+        SorcererSkills.settle(player);
+        assertHolds(helper, player, "the loaded Sorcerer", SorcerySkills.CE_GUARD.get(), EpicFightSkills.STEP.get(), null, null, null);
+        becomeHuman(player);
+        assertHolds(helper, player, "Human after a save", null, null, forbidden, null, null);
         helper.succeed();
     }
 
