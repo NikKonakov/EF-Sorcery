@@ -251,7 +251,9 @@ public final class SorcererSkills {
         ResourceLocation nextId = idOf(next);
         ServerPlayer player = patch.getOriginal();
         boolean locked = SorcererSlots.inUse().refuses(nameOf(slot), heldId, nextId);
-        if (!locked && !(SorcererSlots.inUse().forbids(nextId) && SorceryPlayers.get(player).isSorcerer())) {
+        // Only a slot the player fills himself: the ordinary attacks, for one, are a skill too, and Epic Fight puts them in.
+        boolean forbidden = slot.getSlot().category().learnable() && SorcererSlots.inUse().forbids(nextId) && SorceryPlayers.get(player).isSorcerer();
+        if (!locked && !forbidden) {
             return false;
         }
         TELL_AGAIN.computeIfAbsent(player.getUUID(), id -> new HashSet<>()).add(slot.getSlot());

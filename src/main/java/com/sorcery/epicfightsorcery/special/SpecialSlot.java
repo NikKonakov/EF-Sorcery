@@ -81,6 +81,10 @@ public final class SpecialSlot {
         if (wanted ? slot.getSkill() == ours && !slot.isDisabled() : !slot.hasSkill() || staysWithTheWeapon) {
             return false;
         }
+        if (slot.hasSkill() && slot.getSkill() != ours && slot.isActivated()) {
+            // A skill that is switched on, such as the longsword's stance, puts the player's clips back when it is switched off.
+            slot.getSkill().cancelOnServer(slot, null);
+        }
         slot.setSkill(wanted ? ours : null);
         slot.setDisabled(!wanted);
         // The client takes the skill over and switches the slot on with the same packet.
