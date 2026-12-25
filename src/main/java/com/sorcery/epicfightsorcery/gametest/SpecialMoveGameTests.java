@@ -586,6 +586,8 @@ public final class SpecialMoveGameTests {
         ServerPlayer player = patch.getOriginal();
         player.setPos(RUNWAY);
         player.setOnGround(true);
+        // Epic Fight turns the body to where the player looks as soon as it may.
+        player.setYRot(yaw);
         patch.setModelYRot(yaw, false);
         patch.preTick();
         SpecialMoves.start(patch, move);
