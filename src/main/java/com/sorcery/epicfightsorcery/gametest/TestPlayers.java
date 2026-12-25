@@ -206,7 +206,10 @@ final class TestPlayers {
     }
 
     private static EmbeddedChannel channel(ServerPlayer player) {
-        return (EmbeddedChannel) player.connection.getConnection().channel();
+        EmbeddedChannel channel = (EmbeddedChannel) player.connection.getConnection().channel();
+        // Within a tick the server holds its packets back until the tick is over.
+        channel.flush();
+        return channel;
     }
 
     /** The server may wrap several packets in one "bundle"; look inside those too. */
