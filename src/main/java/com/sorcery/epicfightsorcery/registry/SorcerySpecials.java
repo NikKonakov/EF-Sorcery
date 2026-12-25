@@ -253,8 +253,8 @@ public final class SorcerySpecials {
     private static final List<SpecialPaths.Beside> ANSWER_PLACES = List.of(new SpecialPaths.Beside(ANSWER_HOOK, 0.95F, 0.0F),
         new SpecialPaths.Beside(2.000F, 1.00F, 0.0F), new SpecialPaths.Beside(ANSWER_LAST, 0.80F, 0.0F));
 
-    /** In {@link #RISING_UPPERCUT}: with nobody hit {@link #RISING_UPPERCUT_MISS} goes on from here. */
-    private static final float UPPERCUT_MISSED = 0.550F;
+    /** In {@link #RISING_UPPERCUT}: the attack is over, and with nobody hit {@link #RISING_UPPERCUT_MISS} goes on from this picture. */
+    private static final float UPPERCUT_MISSED = 0.400F;
     /** In the same clip: the fist arrives; he is down again; and how high the drawing lifts him. */
     private static final float UPPERCUT_ARRIVES = 0.315F;
     private static final float UPPERCUT_LANDS = 0.980F;
@@ -773,7 +773,7 @@ public final class SorcerySpecials {
         // --- Step-in, after the last hit and in the air ---
         RISING_UPPERCUT = builder.nextAccessor("biped/skill/compact_b_rising_uppercut", SorcerySpecials::uppercut);
         RISING_UPPERCUT_MISS = builder.nextAccessor("biped/skill/compact_b_rising_uppercut_miss", clip ->
-            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.RISING_UPPERCUT, 0.870F, 1.030F).down().movingOn())
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.RISING_UPPERCUT, 1.020F, 1.180F).down().movingOn())
                 .addProperty(ActionAnimationProperty.MOVE_VERTICAL, true)
                 .addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, UPPERCUT_LANDS - UPPERCUT_MISSED))
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 4.0)));
