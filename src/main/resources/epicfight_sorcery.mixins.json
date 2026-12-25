@@ -13,6 +13,7 @@
     "client.ControlEngineMixin",
     "client.LocalPlayerPatchMixin",
     "client.SkillBookScreenAccessor",
+    "client.SkillRowButtonMixin",
     "client.SkillSlotButtonMixin"
   ],
   "injectors": {

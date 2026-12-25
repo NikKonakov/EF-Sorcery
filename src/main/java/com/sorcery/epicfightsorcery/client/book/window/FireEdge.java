@@ -23,7 +23,7 @@ public final class FireEdge implements LivingEdge {
     private static final float UP = 0.42F;
     private static final float SIDEWAYS = 1.0F;
     private static final float DOWN = 2.4F;
-    private static final float TOO_FAR = 99.0F;
+    static final float TOO_FAR = 99.0F;
 
     /** The flames are low above this line and left of the ghost, where the tabs are. */
     private static final int TABS_BOTTOM = 46;
@@ -83,7 +83,8 @@ public final class FireEdge implements LivingEdge {
         }
     }
 
-    private static float[] field() {
+    /** Room for the heat of a whole window, all of it cold. */
+    static float[] field() {
         float[] field = new float[WindowArea.WIDTH * WindowArea.HEIGHT];
         Arrays.fill(field, TOO_FAR);
         return field;
@@ -131,7 +132,7 @@ public final class FireEdge implements LivingEdge {
     }
 
     /** Lets the heat run on from the pixels that have it, until nothing gets warmer. */
-    private static float[] spread(float[] heat) {
+    static float[] spread(float[] heat) {
         int width = WindowArea.WIDTH;
         boolean warmer = true;
         while (warmer) {

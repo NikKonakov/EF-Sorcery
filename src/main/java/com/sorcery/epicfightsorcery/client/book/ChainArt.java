@@ -10,6 +10,8 @@ import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
  * <p>
  * One chain lies over the line under the card's name, the other hangs across the card's foot and
  * carries the padlock. Both keep off the text. Nothing is painted outside the card.
+ * <p>
+ * {@link ClosedArt} closes the places of Epic Fight's skill screen with the same links and padlock.
  */
 final class ChainArt {
 
@@ -20,7 +22,7 @@ final class ChainArt {
     private static final double SAG = 3.0;
 
     /** From the middle of one link to the middle of the next. */
-    private static final int LINK = 7;
+    static final int LINK = 7;
     /** Links this near to the padlock go along with its swing. */
     private static final double FOLLOWS = 24.0;
 
@@ -59,24 +61,30 @@ final class ChainArt {
             "kyggggkkkgggook",
             "kggggggggoooook",
             ".kkkkkkkkkkkkk."};
-    private static final int LOCK_WIDTH = 15;
-    private static final int LOCK_HEIGHT = 17;
-    private static final int BODY_Y = LOCK_HEIGHT - BODY.length;
+    /** A drawing of a padlock. The body hides the last two rows of the shackle. */
+    record Padlock(String[] shackle, String[] body) {
+
+        int width() {
+            return this.body[0].length();
+        }
+
+        int bodyY() {
+            return this.shackle.length - 2;
+        }
+
+        int height() {
+            return this.bodyY() + this.body.length;
+        }
+    }
+
+    static final Padlock PADLOCK = new Padlock(SHACKLE, BODY);
     /** The open shackle stands this much higher. */
     private static final int OPEN = 4;
 
     private static final int SPARKS = 8;
 
     static void draw(Canvas canvas, int left, int top, int width, int height, ChainMotion motion) {
-        Canvas card = (x0, y0, x1, y1, color) -> {
-            int fromX = Math.max(x0, left);
-            int fromY = Math.max(y0, top);
-            int toX = Math.min(x1, left + width);
-            int toY = Math.min(y1, top + height);
-            if (fromX < toX && fromY < toY) {
-                canvas.fill(fromX, fromY, toX, toY, color);
-            }
-        };
+        Canvas card = inside(canvas, left, top, width, height);
         double middle = left + width / 2.0;
         int half = width / 2;
         double outside = (1.0 - motion.reach()) * (half + LINK);
@@ -100,11 +108,24 @@ final class ChainArt {
         }
         if (motion.shown()) {
             double hook = top + height - LOWER_Y + SAG + motion.slack() - 1.0;
-            drawLock(card, middle + pull, hook - motion.drop(), motion);
+            drawLock(card, PADLOCK, middle + pull, hook - motion.drop(), motion);
         }
         if (motion.sparks() >= 0.0) {
             drawSparks(card, middle, top + height - LOWER_Y + 12, motion.sparks());
         }
+    }
+
+    /** The same canvas, but nothing is painted outside this rectangle. */
+    static Canvas inside(Canvas canvas, int left, int top, int width, int height) {
+        return (x0, y0, x1, y1, color) -> {
+            int fromX = Math.max(x0, left);
+            int fromY = Math.max(y0, top);
+            int toX = Math.min(x1, left + width);
+            int toY = Math.min(y1, top + height);
+            if (fromX < toX && fromY < toY) {
+                canvas.fill(fromX, fromY, toX, toY, color);
+            }
+        };
     }
 
     /** How far a link of a torn chain has fallen. The links in the middle, where it snapped, go first. */
@@ -122,10 +143,15 @@ final class ChainArt {
         return Math.max(0.0, 1.0 - way * way);
     }
 
-    private static void drawLink(Canvas canvas, int number, double x, double y) {
+    static void drawLink(Canvas canvas, int number, double x, double y) {
         String[] rows = number % 2 == 0 ? RING : EDGE;
         int left = (int) Math.round(x - rows[0].length() / 2.0);
         int top = (int) Math.round(y - rows.length / 2.0);
+        drawRows(canvas, rows, left, top);
+    }
+
+    /** A drawing of characters, one for each pixel. */
+    static void drawRows(Canvas canvas, String[] rows, int left, int top) {
         for (int row = 0; row < rows.length; row++) {
             String line = rows[row];
             drawRow(canvas, left, top + row, line.length(), column -> color(line.charAt(column)));
@@ -149,40 +175,41 @@ final class ChainArt {
     }
 
     /** Turns the padlock around the top of its shackle and keeps its pixels square. */
-    private static void drawLock(Canvas canvas, double hookX, double hookY, ChainMotion motion) {
+    static void drawLock(Canvas canvas, Padlock lock, double hookX, double hookY, ChainMotion motion) {
         double turn = Math.toRadians(motion.angle());
         double cos = Math.cos(turn);
         double sin = Math.sin(turn);
         int open = motion.shut() ? 0 : OPEN;
         int x0 = (int) Math.floor(hookX);
         int y0 = (int) Math.round(hookY);
-        for (int i = -OPEN - 2; i <= LOCK_HEIGHT + 2; i++) {
+        for (int i = -OPEN - 2; i <= lock.height() + 2; i++) {
             int dy = i;
-            drawRow(canvas, x0 - LOCK_WIDTH, y0 + dy, 2 * LOCK_WIDTH + 1, at -> {
+            drawRow(canvas, x0 - lock.width(), y0 + dy, 2 * lock.width() + 1, at -> {
                 // For each pixel of the screen: which pixel of the drawing is there?
                 // Asked for the middle of the pixel, so that a very small turn changes nothing.
-                int dx = at - LOCK_WIDTH;
-                double column = dx * cos - (dy + 0.5) * sin + LOCK_WIDTH / 2.0;
+                int dx = at - lock.width();
+                double column = dx * cos - (dy + 0.5) * sin + lock.width() / 2.0;
                 double row = dx * sin + (dy + 0.5) * cos;
-                return lockColor((int) Math.floor(column), (int) Math.floor(row), open);
+                return lockColor(lock, (int) Math.floor(column), (int) Math.floor(row), open);
             });
         }
     }
 
-    private static int lockColor(int column, int row, int open) {
-        if (column < 0 || column >= LOCK_WIDTH) {
+    private static int lockColor(Padlock lock, int column, int row, int open) {
+        if (column < 0 || column >= lock.width()) {
             return 0;
         }
-        int inBody = row - BODY_Y;
-        if (inBody >= 0 && inBody < BODY.length && BODY[inBody].charAt(column) != '.') {
-            return color(BODY[inBody].charAt(column));
+        int inBody = row - lock.bodyY();
+        if (inBody >= 0 && inBody < lock.body().length && lock.body()[inBody].charAt(column) != '.') {
+            return color(lock.body()[inBody].charAt(column));
         }
         // The open shackle stands higher. Its left leg still reaches into the padlock, its right leg ends in the air.
+        String[] shackle = lock.shackle();
         int inShackle = row + open;
-        if (open > 0 && column < LOCK_WIDTH / 2 && row < BODY_Y + 1) {
-            inShackle = Math.min(inShackle, SHACKLE.length - 1);
+        if (open > 0 && column < lock.width() / 2 && row < lock.bodyY() + 1) {
+            inShackle = Math.min(inShackle, shackle.length - 1);
         }
-        return inShackle >= 0 && inShackle < SHACKLE.length ? color(SHACKLE[inShackle].charAt(column)) : 0;
+        return inShackle >= 0 && inShackle < shackle.length ? color(shackle[inShackle].charAt(column)) : 0;
     }
 
     private static void drawSparks(Canvas canvas, double x, double y, double way) {

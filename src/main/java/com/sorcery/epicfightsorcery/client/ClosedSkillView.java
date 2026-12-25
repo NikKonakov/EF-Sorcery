@@ -1,0 +1,76 @@
+package com.sorcery.epicfightsorcery.client;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.sorcery.epicfightsorcery.client.book.ClosedArt;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.resources.ResourceLocation;
+import yesman.epicfight.client.gui.screen.SkillEditScreen;
+import yesman.epicfight.skill.Skill;
+import yesman.epicfight.skill.SkillContainer;
+
+/**
+ * Draws a closed slot and a forbidden skill in Epic Fight's skill screen, over what Epic Fight has
+ * drawn there: chains, a padlock and cursed fire ({@link ClosedArt}). It decides nothing. What is
+ * closed, and why, is answered by {@link SkillLocks}; the mixins {@code SkillSlotButtonMixin} and
+ * {@code SkillRowButtonMixin} ask there and call this class at the end of the button's drawing.
+ */
+public final class ClosedSkillView {
+    private ClosedSkillView() {}
+
+    /** Epic Fight's icon size on this screen, and how its textures are cut. */
+    private static final int ICON = 16;
+    private static final int TEXTURE = 128;
+    /** Where Epic Fight puts the icon and the name on a row. */
+    private static final int ROW_ICON_X = 5;
+    private static final int ROW_ICON_Y = 4;
+    private static final int ROW_NAME_X = 26;
+    private static final int ROW_NAME_Y = 2;
+
+    /** How strong the icon behind the chains is. */
+    private static final float ICON_STRENGTH = 0.6F;
+    private static final int NAME = 0xFFB9AECF;
+
+    /** One of the squares at the left edge. */
+    public static void drawSlot(GuiGraphics graphics, AbstractWidget square, SkillContainer slot) {
+        int x = square.getX();
+        int y = square.getY();
+        long millis = Util.getMillis();
+        ClosedArt art = ClosedArt.slot(slot.getSlotId());
+        // drawManaged sends the many small rectangles to the graphics card in one go.
+        graphics.drawManaged(() -> art.drawGround(graphics::fill, x, y, millis, square.isHovered()));
+        drawIcon(graphics, slot.isEmpty() ? SkillEditScreen.EMPTY_SKILL_SLOT_ICON : slot.getSkill().getSkillTexture(), x + 1, y + 1);
+        graphics.drawManaged(() -> {
+            art.drawFlames(graphics::fill, x, y, millis);
+            art.drawChains(graphics::fill, x, y, millis);
+        });
+    }
+
+    /** One row of the list of skills. */
+    public static void drawRow(GuiGraphics graphics, AbstractWidget row, Skill skill) {
+        int x = row.getX();
+        int y = row.getY();
+        long millis = Util.getMillis();
+        ClosedArt art = ClosedArt.row(skill.getTranslationKey().hashCode());
+        int iconX = x + ROW_ICON_X;
+        int iconY = y + ROW_ICON_Y;
+        graphics.drawManaged(() -> {
+            art.drawGround(graphics::fill, x, y, millis, row.isHoveredOrFocused());
+            art.drawFlames(graphics::fill, x, y, millis);
+            graphics.fill(iconX - 1, iconY - 1, iconX + ICON + 1, iconY + ICON + 1, ClosedArt.INK);
+        });
+        drawIcon(graphics, skill.getSkillTexture(), iconX, iconY);
+        graphics.drawString(Minecraft.getInstance().font, row.getMessage(), x + ROW_NAME_X, y + ROW_NAME_Y, NAME, false);
+        graphics.drawManaged(() -> art.drawChains(graphics::fill, x, y, millis));
+    }
+
+    private static void drawIcon(GuiGraphics graphics, ResourceLocation icon, int x, int y) {
+        RenderSystem.enableBlend();
+        graphics.setColor(1.0F, 1.0F, 1.0F, ICON_STRENGTH);
+        graphics.blit(icon, x, y, ICON, ICON, 0, 0, TEXTURE, TEXTURE, TEXTURE, TEXTURE);
+        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.disableBlend();
+    }
+}
