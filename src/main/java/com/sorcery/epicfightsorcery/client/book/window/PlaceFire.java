@@ -28,7 +28,8 @@ public final class PlaceFire {
      * @param seed        another number is another fire
      */
     public PlaceFire(int width, int height, double aroundReach, double insideReach, long seed) {
-        float[] outer = FireEdge.field();
+        int rows = height + 2 * AIR;
+        float[] outer = FireEdge.field(rows);
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 outer[at(x, y)] = 0.0F;
@@ -36,12 +37,12 @@ public final class PlaceFire {
         }
         this.around = new Flames(FireEdge.spread(outer), aroundReach, seed);
 
-        float[] foot = FireEdge.field();
+        float[] foot = FireEdge.field(rows);
         for (int x = 1; x < width - 1; x++) {
             foot[at(x, height - 1)] = 0.0F;
         }
         FireEdge.spread(foot);
-        float[] inner = FireEdge.field();
+        float[] inner = FireEdge.field(rows);
         for (int y = 1; y < height - 1; y++) {
             for (int x = 1; x < width - 1; x++) {
                 inner[at(x, y)] = foot[at(x, y)];

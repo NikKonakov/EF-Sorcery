@@ -14,8 +14,9 @@ import yesman.epicfight.skill.SkillContainer;
 /**
  * Draws a closed slot and a forbidden skill in Epic Fight's skill screen, over what Epic Fight has
  * drawn there: chains, a padlock and cursed fire ({@link ClosedArt}). It decides nothing. What is
- * closed, and why, is answered by {@link SkillLocks}; the mixins {@code SkillSlotButtonMixin} and
- * {@code SkillRowButtonMixin} ask there and call this class at the end of the button's drawing.
+ * closed, and why, is answered by {@link SkillLocks}. At the end of a button's own drawing the
+ * mixin {@code SkillRowButtonMixin} calls this class, and {@code SkillSlotButtonMixin} does so
+ * through {@link GuardSkillLock}, which adds the text under the mouse.
  */
 public final class ClosedSkillView {
     private ClosedSkillView() {}

@@ -24,7 +24,10 @@ final class ChainArt {
     /** From the middle of one link to the middle of the next. */
     static final int LINK = 7;
     /** Links this near to the padlock go along with its swing. */
-    private static final double FOLLOWS = 24.0;
+    static final double FOLLOWS = 24.0;
+
+    /** The outline of every link and padlock. */
+    static final int INK = 0xFF1B1230;
 
     /** A link seen from the front, and one seen from its edge. */
     private static final String[] RING = {
@@ -226,7 +229,7 @@ final class ChainArt {
     /** The ink outline of the paper charms, violet iron for the chain, gold for the padlock. */
     private static int color(char sign) {
         return switch (sign) {
-            case 'k' -> 0xFF1B1230;
+            case 'k' -> INK;
             case 'h' -> 0xFFD9D0F0;
             case 'm' -> 0xFF9A8CC4;
             case 'd' -> 0xFF5E5088;

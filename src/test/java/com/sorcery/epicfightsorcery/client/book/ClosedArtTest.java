@@ -70,7 +70,7 @@ class ClosedArtTest {
     }
 
     @Test
-    void theIconCanStillBeSeenBetweenTheChains() {
+    void theChainsLeaveAThirdOfTheIconFree() {
         int[] pixels = paint((canvas, x, y) -> ClosedArt.slot(0).drawChains(canvas, x, y, 0));
         long free = IntStream.range(0, ClosedArt.SLOT * ClosedArt.SLOT)
                 .filter(i -> at(pixels, i % ClosedArt.SLOT, i / ClosedArt.SLOT) == 0).count();
@@ -83,7 +83,7 @@ class ClosedArtTest {
             long now = time;
             int[] pixels = paint((canvas, x, y) -> ClosedArt.row(2).drawChains(canvas, x, y, now));
             assertInside(pixels, 23, 0, ClosedArt.ROW_WIDTH, ClosedArt.ROW_HEIGHT, "chain at " + time);
-            // Epic Fight writes the name from 26, 2 on; the longest forbidden one, Forbidden Strength, is 98 wide.
+            // Epic Fight writes the name from 26, 2 on; a long one, "Forbidden Strength", is 98 wide.
             assertFalse(painted(pixels, 26, 2, 124, 11), "over the name at " + time);
             for (int x = 23; x < ClosedArt.ROW_WIDTH; x++) {
                 assertTrue(painted(pixels, x, 11, x + 1, ClosedArt.ROW_HEIGHT), "a gap at " + x + ", " + time);
@@ -116,6 +116,38 @@ class ClosedArtTest {
             int[] slot = paint((canvas, x, y) -> ClosedArt.slot(3).drawFlames(canvas, x, y, now));
             assertInside(slot, 1, 1, ClosedArt.SLOT - 1, ClosedArt.SLOT - 1, "slot at " + time);
             assertTrue(painted(slot, 0, 0, ClosedArt.SLOT, ClosedArt.SLOT), "no fire at " + time);
+        }
+    }
+
+    @Test
+    void aRowHasTheCardsPadlockAndBurnsToo() {
+        for (long time = 0; time < 15_000; time += 50) {
+            long now = time;
+            int[] chains = paint((canvas, x, y) -> ClosedArt.row(3).drawChains(canvas, x, y, now));
+            long gold = IntStream.range(0, 24 * 24).filter(i -> at(chains, 122 + i % 24, i / 24) == GOLD).count();
+            assertTrue(gold > 30, "the padlock has only " + gold + " golden pixels at " + time);
+            int[] flames = paint((canvas, x, y) -> ClosedArt.row(3).drawFlames(canvas, x, y, now));
+            assertInside(flames, 1, 1, ClosedArt.ROW_WIDTH - 1, ClosedArt.ROW_HEIGHT - 1, "row at " + time);
+            assertTrue(painted(flames, 0, 0, ClosedArt.ROW_WIDTH, ClosedArt.ROW_HEIGHT), "no fire at " + time);
+        }
+    }
+
+    @Test
+    void theFireAroundMovesAndThePadlockSwingsNowAndThen() {
+        for (ClosedArt place : new ClosedArt[] {ClosedArt.slot(2), ClosedArt.row(2)}) {
+            int[] around = paint((canvas, x, y) -> place.drawGround(canvas, x, y, 1_000, false));
+            assertFalse(Arrays.equals(around, paint((canvas, x, y) -> place.drawGround(canvas, x, y, 1_500, false))));
+            long looks = IntStream.range(0, 400).mapToObj(i -> Arrays.hashCode(
+                    paint((canvas, x, y) -> place.drawChains(canvas, x, y, i * 50L)))).distinct().count();
+            assertTrue(looks > 3, "the padlock hangs still");
+        }
+    }
+
+    @Test
+    void theGroundHidesWhatEpicFightHasDrawn() {
+        int[] pixels = paint((canvas, x, y) -> ClosedArt.slot(0).drawGround(canvas, x, y, 0, false));
+        for (int i = 0; i < ClosedArt.SLOT * ClosedArt.SLOT; i++) {
+            assertEquals(0xFF, at(pixels, i % ClosedArt.SLOT, i / ClosedArt.SLOT) >>> 24);
         }
     }
 

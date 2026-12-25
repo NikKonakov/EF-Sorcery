@@ -23,7 +23,9 @@ import yesman.epicfight.skill.SkillContainer;
  * outside; the mixin adds to the end of its drawing. What the closed slot looks like is in
  * {@code client/ClosedSkillView}. The rows of the list are closed by {@link SkillRowButtonMixin}.
  * <p>
- * The one square of all passive slots draws itself in a class of its own, which this mixin does not reach.
+ * The one square of all passive slots is a subclass that draws itself, so it would get no chains
+ * here, but it does take over {@link #onPress} and asks for the first passive slot. So a passive
+ * slot must not be closed as a whole; forbid single skills instead ({@code SkillLocks.whyForbidden}).
  */
 @Mixin(targets = "yesman.epicfight.client.gui.screen.SkillEditScreen$SlotButton", remap = false)
 public abstract class SkillSlotButtonMixin extends Button {

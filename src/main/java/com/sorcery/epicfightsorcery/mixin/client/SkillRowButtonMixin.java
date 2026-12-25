@@ -52,7 +52,7 @@ public abstract class SkillRowButtonMixin extends Button {
         return super.isValidClickButton(button) && SkillLocks.whyForbidden(this.skill).isEmpty();
     }
 
-    /** New in this class: the same for the Enter key. */
+    /** New in this class: the Enter key does nothing either, apart from its sound. */
     @Override
     public void onPress() {
         if (SkillLocks.whyForbidden(this.skill).isEmpty()) {

@@ -24,7 +24,7 @@ public final class ClosedArt {
     public static final int ROW_HEIGHT = 24;
 
     /** The colours of the ink outline and of a closed path card's inside. */
-    public static final int INK = 0xFF1B1230;
+    public static final int INK = ChainArt.INK;
     private static final int GROUND = 0xFF120C22;
     private static final int LIT = 0xFF000000 | UiAccent.ENERGY.light();
 
@@ -68,9 +68,8 @@ public final class ClosedArt {
     private static final int CHAIN_Y = 16;
     private static final int PADLOCK_X = 133;
     private static final int PADLOCK_Y = 6;
-    /** How far the row's chain goes along with a swing, and how near to the padlock a link has to be for it. */
+    /** How far the row's chain goes along with a swing of the padlock. */
     private static final double PULL = 3.0;
-    private static final double FOLLOWS = 24.0;
 
     /** So many fires of each shape, so that closed places next to each other do not burn alike. */
     private static final int FIRES = 4;
@@ -137,7 +136,7 @@ public final class ClosedArt {
         // Counted from the padlock to both sides, and drawn from the ends to the padlock.
         for (int link = (PADLOCK_X - CHAIN_X) / ChainArt.LINK + 1; link >= 0; link--) {
             int away = link * ChainArt.LINK;
-            double follow = pull * Math.max(0.0, 1.0 - away / FOLLOWS);
+            double follow = pull * Math.max(0.0, 1.0 - away / ChainArt.FOLLOWS);
             ChainArt.drawLink(row, link, x + PADLOCK_X - away + follow, y + CHAIN_Y);
             ChainArt.drawLink(row, link, x + PADLOCK_X + away + follow, y + CHAIN_Y);
         }
