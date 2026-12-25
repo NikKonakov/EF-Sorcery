@@ -67,7 +67,7 @@ public final class SpecialRules {
                 default -> null;
             };
         };
-        return Optional.ofNullable(move);
+        return Optional.ofNullable(move).filter(given -> !PutAside.is(given));
     }
 
     /**
@@ -76,7 +76,7 @@ public final class SpecialRules {
      */
     public static Optional<SpecialMove> pick(FightingStyle style, Situation situation, ChaseRules.Held held) {
         boolean toTheSide = held == ChaseRules.Held.LEFT || held == ChaseRules.Held.RIGHT;
-        return style == FightingStyle.STEP_IN && situation == Situation.STANDING && toTheSide ? Optional.of(SpecialMove.CARTWHEEL_KICK)
+        return style == FightingStyle.STEP_IN && situation == Situation.STANDING && toTheSide && !PutAside.is(SpecialMove.CARTWHEEL_KICK) ? Optional.of(SpecialMove.CARTWHEEL_KICK)
             : pick(style, situation);
     }
 
@@ -96,7 +96,7 @@ public final class SpecialRules {
 
     /** The special of a style that comes out of the crouch when the jump key is held ({@link CrouchJump}); the special key never gives it. */
     public static Optional<SpecialMove> ofTheJumpKey(FightingStyle style) {
-        return style == FightingStyle.FOLDING ? Optional.of(SpecialMove.CHASE_STOMP) : Optional.empty();
+        return style == FightingStyle.FOLDING && !PutAside.is(SpecialMove.CHASE_STOMP) ? Optional.of(SpecialMove.CHASE_STOMP) : Optional.empty();
     }
 
     /**

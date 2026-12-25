@@ -64,7 +64,7 @@ public enum SpecialMove {
     CHASE_ROUND("chase_round", 0.0F, 0.0F),
     /** Folding, after a combo hit with "back" held: steps on the enemy, pushes off with both legs and is out of reach. */
     CHASE_OFF("chase_off", 0.0F, 0.0F),
-    /** Folding, after a combo hit with "sneak" held: down on his hands, one leg sweeps everybody round him. */
+    /** Put aside ({@link PutAside}). Folding, after a combo hit with "sneak" held: down on his hands, one leg sweeps everybody round him. */
     CHASE_LOW("chase_low", 0.0F, 0.0F),
     /** Folding, after the last hit of the combo: shoots off the floor and drives his forehead into the enemy's face. */
     CHASE_HEADBUTT("chase_headbutt", 0.0F, 0.0F),

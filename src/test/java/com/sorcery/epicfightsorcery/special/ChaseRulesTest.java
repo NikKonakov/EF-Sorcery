@@ -88,7 +88,8 @@ class ChaseRulesTest {
         assertEquals(SpecialMove.CHASE_ROUND, chase.choice().with(Held.LEFT));
         assertEquals(SpecialMove.CHASE_ROUND, chase.choice().with(Held.RIGHT));
         assertEquals(SpecialMove.CHASE_OFF, chase.choice().with(Held.BACK));
-        assertEquals(SpecialMove.CHASE_LOW, chase.choice().with(Held.SNEAK));
+        // His sweep is put aside: the key says nothing.
+        assertEquals(SpecialMove.CHASE_FORWARD, chase.choice().with(Held.SNEAK));
         chase.leapBegins(SpecialMove.CHASE_OFF, PAID, 1005L, LIMITS);
         assertNull(chase.choice());
         chase.leapLanded(STANDS, PAID, 1010L, LIMITS);
@@ -108,7 +109,7 @@ class ChaseRulesTest {
         assertEquals(SpecialMove.CHASE_HEADBUTT, chase.choice().with(Held.NONE));
         assertEquals(SpecialMove.CHASE_ROUND, chase.choice().with(Held.LEFT));
         assertEquals(SpecialMove.CHASE_OFF, chase.choice().with(Held.BACK));
-        assertEquals(SpecialMove.CHASE_LOW, chase.choice().with(Held.SNEAK));
+        assertEquals(SpecialMove.CHASE_HEADBUTT, chase.choice().with(Held.SNEAK));
     }
 
     /** Whoever the headbutt throws is out of reach; whoever blocked it staggers on the spot, and the leap forward follows. */
@@ -146,7 +147,7 @@ class ChaseRulesTest {
         chase.hitLanded(Opening.COMBO, PAID, 1030L, LIMITS);
         assertEquals(SpecialMove.CHASE_FORWARD, chase.choice().with(Held.LEFT));
         assertEquals(SpecialMove.CHASE_FORWARD, chase.choice().with(Held.RIGHT));
-        assertEquals(SpecialMove.CHASE_LOW, chase.choice().with(Held.SNEAK));
+        assertEquals(SpecialMove.CHASE_OFF, chase.choice().with(Held.BACK));
     }
 
     @Test

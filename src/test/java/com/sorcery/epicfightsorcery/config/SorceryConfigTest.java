@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.special.PutAside;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import java.util.LinkedHashMap;
@@ -176,6 +177,9 @@ class SorceryConfigTest {
         // The special moves of the fighting styles (build plan block 3). Not in the design doc; first
         // guesses for the playtest. Their damage is in the profiles above.
         for (SpecialHit hit : SpecialHit.values()) {
+            if (PutAside.is(hit)) {
+                continue;
+            }
             keys.put("special." + hit.key() + ".pushBlocks", hit.defaultPush());
             if (hit.defaultLift() > 0.0) {
                 keys.put("special." + hit.key() + ".liftBlocks", hit.defaultLift());
@@ -202,6 +206,9 @@ class SorceryConfigTest {
         keys.put("special.headbuttCrackBlocks", null);
         keys.put("special.headbuttBrokenCrackBlocks", null);
         for (SpecialPhases phases : SpecialPhases.values()) {
+            if (PutAside.is(phases)) {
+                continue;
+            }
             String section = "special.phases." + phases.key() + ".";
             keys.put(section + "windUpSeconds", null);
             keys.put(section + "attackSeconds", null);

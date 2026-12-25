@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.special.ChaseRules.Held;
 import com.sorcery.epicfightsorcery.special.ChaseRules.Opening;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * What the special key gives after an ordinary hit that landed, for every fighting style: one table with the style, the hit,
@@ -28,8 +29,8 @@ public final class FollowUps {
      */
     public record Row(FightingStyle style, Opening hit, Held held, SpecialMove move) {}
 
-    /** One row for a style, a hit and a key, never two: {@code FollowUpsTest}. */
-    static final List<Row> TABLE = List.of(
+    /** One row for a style, a hit and a key, never two: {@code FollowUpsTest}. A move that is put aside keeps its row here and counts for nothing. */
+    static final List<Row> TABLE = Stream.of(
         // Both hands from above, on whom the last hit has driven back.
         new Row(FightingStyle.BRACED, Opening.LAST, Held.NONE, SpecialMove.HAMMER),
         // Between two hits of the series: the shoulder, which sends one enemy away, the arm for everybody at one side, and
@@ -60,7 +61,7 @@ public final class FollowUps {
         new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.LEFT, SpecialMove.CARTWHEEL_KICK),
         new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.RIGHT, SpecialMove.CARTWHEEL_KICK),
         new Row(FightingStyle.STEP_IN, Opening.LAST, Held.LEFT, SpecialMove.CARTWHEEL_KICK),
-        new Row(FightingStyle.STEP_IN, Opening.LAST, Held.RIGHT, SpecialMove.CARTWHEEL_KICK));
+        new Row(FightingStyle.STEP_IN, Opening.LAST, Held.RIGHT, SpecialMove.CARTWHEEL_KICK)).filter(row -> !PutAside.is(row.move())).toList();
 
     /** The row for exactly this key. Empty when the style has none for it. */
     public static Optional<SpecialMove> of(FightingStyle style, Opening hit, Held held) {

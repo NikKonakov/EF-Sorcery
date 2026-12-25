@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
+import com.sorcery.epicfightsorcery.special.PutAside;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
@@ -253,7 +254,7 @@ public final class SorceryConfig {
                                ModConfigSpec.DoubleValue answerStun, ModConfigSpec.DoubleValue answerPush) {}
 
     // ---- special moves of the fighting styles (build plan block 3; not in the design doc) ----
-    /** Push and what it does to a block, for every blow. Read them through {@link #specialPush} and the methods beside it. The damage is in {@link #DAMAGE}. */
+    /** Push and what it does to a block, for every blow; a move that is put aside ({@link PutAside}) has its start values and no line here. Read them through {@link #specialPush} and the methods beside it. The damage is in {@link #DAMAGE}. */
     private static final Map<SpecialHit, ModConfigSpec.DoubleValue> SPECIAL_PUSH = new EnumMap<>(SpecialHit.class);
     /** Only for a blow that throws its target up. */
     private static final Map<SpecialHit, ModConfigSpec.DoubleValue> SPECIAL_LIFT = new EnumMap<>(SpecialHit.class);
@@ -771,6 +772,9 @@ public final class SorceryConfig {
                 "impact, and the Trickster has only his plain leaps (chase.leapsUncharged) and no long rush. The author's rule: MASTERY.")
             .defineEnum("energyFrom", StyleStep.MASTERY));
         for (SpecialHit hit : SpecialHit.values()) {
+            if (PutAside.is(hit)) {
+                continue;
+            }
             builder.push(hit.key());
             SPECIAL_PUSH.put(hit, track(builder.comment("Blocks this blow pushes its target. 0 = no push.")
                 .defineInRange("pushBlocks", hit.defaultPush(), 0.0, 20.0)));
@@ -799,6 +803,9 @@ public final class SorceryConfig {
         SPECIAL_RUN_UP_SPEED = track(builder.comment("How fast he runs on in the wind-up of a special out of a sprint, in blocks per second. A sprint is 5.6.")
             .defineInRange("runUpSpeed", 5.6, 0.0, 20.0));
         for (SpecialPhases phases : SpecialPhases.values()) {
+            if (PutAside.is(phases)) {
+                continue;
+            }
             builder.push(phases.key());
             Lengths lengths = phases.defaults();
             SPECIAL_PHASES.put(phases, new PhaseKeys(
@@ -928,7 +935,7 @@ public final class SorceryConfig {
             .defineInRange("catchUpBlocks", 2.5, 0.0, 10.0));
         SPECIAL_CHASE_STEERED = track(builder
             .comment("After a combo hit the movement key held with the special picks the leap: left or right goes round the enemy,",
-                "back pushes off him, sneak sweeps everybody near. false = always the leap forward.")
+                "back pushes off him. false = always the leap forward.")
             .define("movementKeys", true));
         builder.pop();
         builder.pop();
@@ -1271,7 +1278,8 @@ public final class SorceryConfig {
 
     /** The damage of a special move's blow, as a multiplier of a plain punch. */
     public static float specialDamage(SpecialHit hit) {
-        return damage(DamageKey.of(hit));
+        DamageKey key = DamageKey.of(hit);
+        return key == null ? (float) hit.defaultDamage() : damage(key);
     }
 
     /** The part of a blow that weakens in a crowd which everybody after the first enemy gets ({@link SpecialHit#weakensInACrowd}). */
@@ -1281,13 +1289,12 @@ public final class SorceryConfig {
 
     /** The blocks a special move's blow pushes a zombie-weight target. */
     public static float specialPush(SpecialHit hit) {
-        return SPECIAL_PUSH.get(hit).get().floatValue();
+        return number(SPECIAL_PUSH.get(hit), (float) hit.defaultPush());
     }
 
     /** The blocks a special move's blow throws a zombie-weight target up; 0 for most of them. */
     public static float specialLift(SpecialHit hit) {
-        ModConfigSpec.DoubleValue lift = SPECIAL_LIFT.get(hit);
-        return lift == null ? 0.0F : lift.get().floatValue();
+        return number(SPECIAL_LIFT.get(hit), (float) hit.defaultLift());
     }
 
     /** Blocks a special after a hit of the Powerhouse goes further than drawn. */
@@ -1297,12 +1304,13 @@ public final class SorceryConfig {
 
     /** What a block of this blow costs the blocker, as a multiplier of what a punch costs him. */
     public static float specialBlockDamage(SpecialHit hit) {
-        return SPECIAL_BLOCK_DAMAGE.get(hit).get().floatValue();
+        return number(SPECIAL_BLOCK_DAMAGE.get(hit), (float) hit.defaultBlockDamage());
     }
 
     /** Does this blow go through a raised guard? */
     public static boolean specialBreaksBlock(SpecialHit hit) {
-        return SPECIAL_BREAKS_BLOCK.get(hit).get();
+        ModConfigSpec.BooleanValue breaks = SPECIAL_BREAKS_BLOCK.get(hit);
+        return breaks == null ? hit.breaksBlockByDefault() : breaks.get();
     }
 
     /** How long whoever keeps his feet staggers when this blow has broken his block ({@link SpecialHit#staggersWhoeverBlocks}). */
@@ -1313,6 +1321,9 @@ public final class SorceryConfig {
     /** How long the phases of a special last. */
     public static Lengths specialLengths(SpecialPhases phases) {
         PhaseKeys keys = SPECIAL_PHASES.get(phases);
+        if (keys == null) {
+            return phases.defaults();
+        }
         float afterHit = number(keys.afterHit(), 0.0F);
         return new Lengths(number(keys.windUp(), 0.0F), number(keys.attack(), 0.0F), afterHit,
             number(keys.afterBlock(), afterHit), number(keys.afterMiss(), afterHit));
@@ -1320,7 +1331,8 @@ public final class SorceryConfig {
 
     /** Blocks a special out of a sprint covers from its take-off to the end of its attack when nobody is in the way. */
     public static float specialAttackBlocks(SpecialPhases phases) {
-        return number(SPECIAL_PHASES.get(phases).attackBlocks(), 0.0F);
+        PhaseKeys keys = SPECIAL_PHASES.get(phases);
+        return keys == null ? phases.defaultAttackBlocks() : number(keys.attackBlocks(), 0.0F);
     }
 
     /** From this step of the style ladder on a special may carry energy, whatever the style. */

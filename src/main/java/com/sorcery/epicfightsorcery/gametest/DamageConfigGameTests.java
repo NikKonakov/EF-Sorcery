@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.special.PutAside;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialCharge;
@@ -202,7 +203,7 @@ public final class DamageConfigGameTests {
             }
 
             for (SpecialHit hit : SpecialHit.values()) {
-                if (hit.style() == style) {
+                if (hit.style() == style && !PutAside.is(hit)) {
                     // Which clip it is does not matter: the number goes by the blow. A special of its own each time, or everybody
                     // after the first would be one more in the crowd (SpecialHit.weakensInACrowd).
                     player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());

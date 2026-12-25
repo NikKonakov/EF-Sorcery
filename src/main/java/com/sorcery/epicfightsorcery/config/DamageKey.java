@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.config;
 
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.fist.OrdinaryHit;
+import com.sorcery.epicfightsorcery.special.PutAside;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -67,7 +68,7 @@ public final class DamageKey {
             }
             ORDINARY.put(style, hits);
             for (SpecialHit hit : SpecialHit.values()) {
-                if (hit.style() == style) {
+                if (hit.style() == style && !PutAside.is(hit)) {
                     SPECIAL.put(hit, new DamageKey(style, hit.key(), hit.defaultDamage(), 0.0, 100.0, "Special move."));
                 }
             }
@@ -156,6 +157,8 @@ public final class DamageKey {
         return ORDINARY.get(style).get(hit);
     }
 
+    /** Null for a blow of a move that is put aside: nobody can set its number ({@link PutAside}). */
+    @Nullable
     public static DamageKey of(SpecialHit hit) {
         return SPECIAL.get(hit);
     }

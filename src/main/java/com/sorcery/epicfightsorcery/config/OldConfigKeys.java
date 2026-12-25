@@ -7,6 +7,7 @@ import com.electronwill.nightconfig.core.io.WritingMode;
 import com.electronwill.nightconfig.toml.TomlFormat;
 import com.mojang.logging.LogUtils;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.special.PutAside;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -45,7 +46,9 @@ public final class OldConfigKeys {
         }
         places.put("style.todo.splashDamage", DamageKey.LAST_HIT_SPLASH);
         for (SpecialHit hit : SpecialHit.values()) {
-            places.put("special." + hit.key() + ".damageInPunches", DamageKey.of(hit));
+            if (!PutAside.is(hit)) {
+                places.put("special." + hit.key() + ".damageInPunches", DamageKey.of(hit));
+            }
         }
         places.put("special.elbowDamagePerBlock", DamageKey.ELBOW_PER_BLOCK);
         places.put("special.elbowMostDamage", DamageKey.ELBOW_MOST);

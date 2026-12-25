@@ -1,0 +1,53 @@
+package com.sorcery.epicfightsorcery.special;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.sorcery.epicfightsorcery.book.MovesPage;
+import com.sorcery.epicfightsorcery.config.DamageKey;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
+import java.util.Arrays;
+import org.junit.jupiter.api.Test;
+
+/** A move that is put aside is nowhere: no key, no line in the book, no number. Plain Java, no Minecraft needed. */
+class PutAsideTest {
+
+    @Test
+    void mahitosSweepIsPutAside() {
+        assertTrue(PutAside.is(SpecialMove.CHASE_LOW) && PutAside.is(SpecialHit.CHASE_LOW) && PutAside.is(SpecialPhases.CHASE_LOW));
+        assertFalse(PutAside.is(SpecialMove.CHASE_START));
+    }
+
+    @Test
+    void noKeyGivesItAndTheBookDoesNotNameIt() {
+        for (SpecialMove move : SpecialMove.values()) {
+            if (!PutAside.is(move)) {
+                continue;
+            }
+            for (FightingStyle style : FightingStyle.values()) {
+                assertFalse(FollowUps.gives(style, move), move + " after a hit, " + style);
+                for (Situation situation : Situation.values()) {
+                    for (ChaseRules.Held held : ChaseRules.Held.values()) {
+                        assertTrue(SpecialRules.pick(style, situation, held).filter(move::equals).isEmpty(), move + ", " + style + ", " + situation);
+                    }
+                }
+                assertTrue(SpecialRules.ofTheJumpKey(style).filter(move::equals).isEmpty(), move + " with the jump key, " + style);
+                assertTrue(MovesPage.of(style).stream().noneMatch(line -> line.id().equals(move.id())), move + " stands in the book, " + style);
+            }
+        }
+    }
+
+    /** What is put aside belongs to no move that is still there, or that one would lose its numbers. */
+    @Test
+    void nobodyElseLosesItsNumbers() {
+        for (SpecialHit hit : SpecialHit.values()) {
+            assertEquals(PutAside.is(hit), DamageKey.of(hit) == null, hit.key());
+        }
+        assertNull(DamageKey.of(SpecialHit.CHASE_LOW));
+        assertTrue(Arrays.stream(SpecialMove.values()).filter(move -> !PutAside.is(move) && move != SpecialMove.CHASE_START)
+            .map(SpecialPhases::of).noneMatch(PutAside::is));
+    }
+}

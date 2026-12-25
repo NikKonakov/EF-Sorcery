@@ -76,7 +76,7 @@ class SpecialRulesTest {
         // Every other one has a row of its own, or it could never be begun. The second and third leap follow a leap.
         for (SpecialMove move : EnumSet.complementOf(EnumSet.copyOf(given))) {
             assertTrue(Arrays.stream(FightingStyle.values()).anyMatch(style -> FollowUps.gives(style, move)) || move == SpecialMove.CHASE_STOMP
-                || move == SpecialMove.CHASE_UP || move == SpecialMove.CHASE_DOWN, move + " can never be begun");
+                || move == SpecialMove.CHASE_UP || move == SpecialMove.CHASE_DOWN || PutAside.is(move), move + " can never be begun");
         }
     }
 

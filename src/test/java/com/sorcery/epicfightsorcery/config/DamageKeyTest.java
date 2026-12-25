@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.fist.OrdinaryHit;
+import com.sorcery.epicfightsorcery.special.PutAside;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -50,6 +51,9 @@ class DamageKeyTest {
                 assertEquals(style == FightingStyle.FOLDING ? 1.5 : 1.0, profile.damage(DamageKey.secondImpact(style)), CLOSE, style.id());
             }
             for (SpecialHit hit : SpecialHit.values()) {
+                if (PutAside.is(hit)) {
+                    continue;
+                }
                 assertEquals(punch.get(hit.style()) * hit.defaultDamage(), start(profile, hit.style(), DamageKey.of(hit)), CLOSE, hit.key());
             }
             assertEquals(3.6, profile.damage(DamageKey.WEAPON_ENERGY) * profile.damage(DamageKey.WEAPON_SHARE), CLOSE);
