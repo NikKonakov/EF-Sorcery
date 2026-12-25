@@ -5,13 +5,16 @@ import com.sorcery.epicfightsorcery.client.GuardPress;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
+import com.sorcery.epicfightsorcery.registry.HiddenCreativeTab;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import java.util.List;
 import java.util.Optional;
@@ -116,24 +119,12 @@ public final class CeGuardSkill extends ParryingSkill {
     }
 
     /**
-     * STAND-IN for the parry of bare hands, a plain item or a tool: two of Epic Fight's sword
-     * parries, in turn. Played without a sword they read as a parry with the arm: the first
-     * swings the right forearm outward, the second brings the left forearm across. The other
-     * parry clips Epic Fight has keep both hands on a handle that is not there.
-     * <p>
-     * What the real clip needs (for the animation owner): it starts from the crossed forearms of
-     * the held guard, and within 0.1 s one forearm strikes outward and turns the attack aside,
-     * while the other hand stays at the chest; the contact is on the first frames, because the
-     * clip starts when the hit lands. Two versions, one for each arm, played in turn. About 0.5 s
-     * long, back in the crossed guard at the end, feet in place, facing straight ahead. A
-     * {@code GuardAnimation} with a lock time of {@link DashRules#GUARD_RECOIL_LOCK_SECONDS}, so
-     * that the player can punch while the attacker still staggers. With the hits of Dec 23 that
-     * punch lands 0.45 to 0.65 s after the parry in three styles and 0.75 to 0.85 s after it in
-     * Braced, against a stagger of 0.8 s ({@code guard.parry.stunSeconds}): in Braced it is tight.
+     * The parry with a plain item or a tool in hand: the plain style's, one arm and the other in turn. Bare hands have
+     * those of their own style in the moveset, which wins over this.
      */
     private static List<AnimationAccessor<? extends StaticAnimation>> bareHandParry(PlayerPatch<?> patch) {
         return SorceryPlayers.isSorcerer(patch.getOriginal())
-            ? List.of(Animations.SWORD_GUARD_ACTIVE_HIT1, Animations.SWORD_GUARD_ACTIVE_HIT3)
+            ? List.copyOf(SorceryDefense.of(FightingStyle.DEFAULT).parries())
             : null;
     }
 
@@ -378,11 +369,6 @@ public final class CeGuardSkill extends ParryingSkill {
      */
     @Override
     public CreativeModeTab getCreativeTab() {
-        return NoTab.INSTANCE;
-    }
-
-    /** Built on the first question, which comes while the creative tabs are filled. */
-    private static final class NoTab {
-        private static final CreativeModeTab INSTANCE = CreativeModeTab.builder().build();
+        return HiddenCreativeTab.get();
     }
 }

@@ -85,14 +85,16 @@ class FightLogTextTest {
     @Test
     void theLastHitOfAComboSaysWhoGotWhichEffect() {
         assertEquals("Last hit: Zombie stunned 0.6 s, pushed 1.0 blocks",
-            FightLogText.finisher("Zombie", true, true, 0.6F, true, true, 1.0F));
-        assertEquals("Last hit: Zombie stunned 0.5 s", FightLogText.finisher("Zombie", true, true, 0.5F, false, false, 0.0F));
+            FightLogText.finisher("Last hit", "Zombie", true, true, 0.6F, true, true, 1.0F));
+        assertEquals("Last hit: Zombie stunned 0.5 s", FightLogText.finisher("Last hit", "Zombie", true, true, 0.5F, false, false, 0.0F));
         assertEquals("Last hit: Iron Golem cannot be stunned, no push",
-            FightLogText.finisher("Iron Golem", true, false, 0.6F, true, false, 1.0F));
+            FightLogText.finisher("Last hit", "Iron Golem", true, false, 0.6F, true, false, 1.0F));
         assertEquals("Last hit: Zombie takes the clip's stun, pushed 0.5 blocks",
-            FightLogText.finisher("Zombie", false, false, 0.0F, true, true, 0.5F));
+            FightLogText.finisher("Last hit", "Zombie", false, false, 0.0F, true, true, 0.5F));
         assertEquals("Last hit: Zombie stunned 0.6 s, no push on this target",
-            FightLogText.finisher("Zombie", true, true, 0.6F, true, false, 1.0F));
+            FightLogText.finisher("Last hit", "Zombie", true, true, 0.6F, true, false, 1.0F));
+        assertEquals("Counter: Zombie stunned 1.4 s, pushed 0.4 blocks",
+            FightLogText.finisher("Counter", "Zombie", true, true, 1.4F, true, true, 0.4F));
     }
 
     @Test
@@ -117,7 +119,7 @@ class FightLogTextTest {
     void theLinesForTheScreenAreShort() {
         // The screen part is about 60 letters wide at the usual names.
         assertTrue(FightLogText.secondImpact("Zombie", 6.0F, true, 0.8F, false, 20L).length() <= 60);
-        assertTrue(FightLogText.finisher("Zombie", true, true, 0.6F, true, true, 1.0F).length() <= 60);
+        assertTrue(FightLogText.finisher("Last hit", "Zombie", true, true, 0.6F, true, true, 1.0F).length() <= 60);
         assertTrue(FightLogText.hit("Punch 1", 9.75F, "Zombie", true, 6.0F, 1.0F).length() <= 60);
     }
 

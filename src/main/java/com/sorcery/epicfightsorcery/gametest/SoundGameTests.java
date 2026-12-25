@@ -10,7 +10,9 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.defense.DefenseMove;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
@@ -195,7 +197,7 @@ public final class SoundGameTests {
         helper.succeed();
     }
 
-    /** Epic Fight's Step has the mod's sound for a Sorcerer, and only its own for a Human. */
+    /** A Sorcerer's dash, the one of his fighting style, has the mod's sound. A Human's Step has only Epic Fight's own. */
     @GameTest(template = "empty")
     public static void aSorcerersDashIsHeard(GameTestHelper helper) {
         ServerPlayer player = CeGuardGameTests.testPlayer(helper, "sorcery_sound_dash");
@@ -203,7 +205,7 @@ public final class SoundGameTests {
         assertNotHeard(helper, heard(() -> patch.playAnimationSynchronized(Animations.BIPED_STEP_FORWARD, 0.0F)),
             SorcerySounds.DASH_STEP, "a Human's dash");
         SorceryPlayers.get(player).awaken();
-        assertHeard(helper, heard(() -> patch.playAnimationSynchronized(Animations.BIPED_STEP_BACKWARD, 0.0F)),
+        assertHeard(helper, heard(() -> patch.playAnimationSynchronized(SorceryDefense.of(FightingStyle.DIVERGENT).step(DefenseMove.DASH), 0.0F)),
             SorcerySounds.DASH_STEP, "a Sorcerer's dash");
         SorceryPlayers.get(player).reset();
         helper.succeed();

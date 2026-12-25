@@ -10,7 +10,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.minecraft.resources.ResourceLocation;
-import yesman.epicfight.registry.entries.EpicFightSkills;
 import yesman.epicfight.skill.SkillSlot;
 import yesman.epicfight.skill.SkillSlots;
 
@@ -32,16 +31,15 @@ public final class SorcererSlots {
     private SorcererSlots() {}
 
     /**
-     * The guard slot always holds CE Guard (the author's request of Dec 23). An empty dodge slot
-     * gets Epic Fight's Step, its short dash (his request of Dec 22): a Sorcerer who blocks a crowd
-     * is held in place again and again, and a dodge is the way out, because Epic Fight lets one
-     * start during the recoil of a blocked hit. It costs Epic Fight's 3 of 15 stamina, and
-     * {@code client/DashOutOfGuard} gives it its direction out of a block. What is forbidden comes
-     * from the config, see {@link #inUse}.
+     * The guard slot always holds CE Guard (the author's request of Dec 23), the dodge slot the dash
+     * and the dodges of the fighting style (his pick of Dec 24). A dodge is the way out for one who
+     * blocks a crowd and is held in place again and again, because Epic Fight lets one start during
+     * the recoil of a blocked hit. Until Dec 25 an empty dodge slot was lent Epic Fight's Step.
+     * Nothing is lent now. What is forbidden comes from the config, see {@link #inUse}.
      */
     private static final SkillSlotRules RULES = new SkillSlotRules(Map.of(
         nameOf(SkillSlots.GUARD), new SlotRule(Hold.LOCKED, SorcerySkills.CE_GUARD.getId()),
-        nameOf(SkillSlots.DODGE), new SlotRule(Hold.LENT, EpicFightSkills.STEP.getId())
+        nameOf(SkillSlots.DODGE), new SlotRule(Hold.LOCKED, SorcerySkills.STYLE_DODGE.getId())
     ), Set.of());
 
     /** The rules made for one value of the config, so that they are not put together for every question. */

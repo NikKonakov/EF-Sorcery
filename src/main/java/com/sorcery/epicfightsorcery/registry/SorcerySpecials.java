@@ -265,8 +265,8 @@ public final class SorcerySpecials {
             leap(clip, SpecialHit.CHASE_DOWN, SpecialTiming.of(SpecialPhases.CHASE_LEAP, 0.100F, 0.300F, 0.450F, 0.600F, 0.700F), 0.10F, 0.333F,
                 SpecialPaths.fittedTo(0.383F, 0.95F, SorceryConfig::chaseCatchUp), foot(body().legR)));
         // The three with a movement key begin in the first picture of the leap forward.
-        CHASE_ROUND_RIGHT = builder.nextAccessor("biped/skill/chase_b_round_right", clip -> round(clip, body().legR));
-        CHASE_ROUND_LEFT = builder.nextAccessor("biped/skill/chase_b_round_left", clip -> round(clip, body().legL));
+        CHASE_ROUND_RIGHT = builder.nextAccessor("biped/skill/chase_b_round_right", clip -> round(clip, body().legR, true));
+        CHASE_ROUND_LEFT = builder.nextAccessor("biped/skill/chase_b_round_left", clip -> round(clip, body().legL, false));
         // One foot on the enemy, then the other, and both legs push. After that the way leads back. He lands late, so
         // he is free again while he still rises: with the whole way back a miss would cost more than one of the sweep.
         CHASE_OFF = builder.nextAccessor("biped/skill/chase_b_off", clip ->
@@ -407,9 +407,10 @@ public final class SorcerySpecials {
      * floor. The way is fitted so that he ends one block behind the enemy, however near that one stood;
      * half a block to the side is part of the drawing ({@link SpecialPaths#mayGoRound} asks for room).
      *
-     * @param heel the knee of the leg that kicks
+     * @param heel       the knee of the leg that kicks
+     * @param toTheRight of the enemy
      */
-    private static SpecialAnimation round(AnimationAccessor<SpecialAnimation> clip, Joint heel) {
+    private static SpecialAnimation round(AnimationAccessor<SpecialAnimation> clip, Joint heel, boolean toTheRight) {
         // He stands only after TurnRound has turned the body.
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_ROUND, 0.100F, 0.500F, 0.620F, 0.765F, 1.100F);
         SpecialAnimation round = new SpecialAnimation(LEAP_BLEND, clip, timing, List.of(SpecialHit.CHASE_ROUND), null,
@@ -419,7 +420,7 @@ public final class SorcerySpecials {
         round.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
         round.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
         round.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
-        TurnRound.addTo(round);
+        TurnRound.addTo(round, new TurnRound.Turn(0.70F, 0.45F, 0.75F, toTheRight));
         // Gone before one sees it: the sound comes as he leaves, not when the heel lands.
         round.addEvents(AnimationEvent.InTimeEvent.create(timing.loads(), Animations.ReusableSources.PLAY_SOUND, AnimationEvent.Side.SERVER)
             .params(SorcerySounds.DASH_SWIFT.get()));

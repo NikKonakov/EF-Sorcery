@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.ForearmBlock;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -25,10 +26,8 @@ import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -49,7 +48,6 @@ import yesman.epicfight.api.event.EventContext;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
 import yesman.epicfight.api.utils.AttackResult;
-import yesman.epicfight.particle.HitParticleType;
 import yesman.epicfight.registry.entries.EpicFightParticles;
 import yesman.epicfight.registry.entries.EpicFightSounds;
 import yesman.epicfight.skill.guard.GuardSkill;
@@ -58,7 +56,6 @@ import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
-import yesman.epicfight.world.damagesource.EpicFightDamageTypeTags;
 
 /**
  * The special moves in the running game (build plan, block 3). {@link SpecialRules} decides,
@@ -243,6 +240,7 @@ public final class SpecialMoves {
         SpecialCast cast = new SpecialCast(move, SpecialCast.Part.MOVE, player.getY());
         cast.waves.addAll(castOf(player).waves);
         cast.outOfARun = move == SpecialMove.CHASE_START && situation(patch) == SpecialRules.Situation.RUNNING;
+        Optional<Entity> striker = move.isLeap() ? Chasing.strikerOf(player) : Optional.empty();
         if (move.isLeap()) {
             cast.laysDown = Chasing.leapBegins(player, move);
             // He leaves the ground, or the enemy he stood on, anew: only the fall from here on counts.
@@ -257,6 +255,9 @@ public final class SpecialMoves {
         cast.leavesOut = clipOf(cast).get() instanceof SpecialAnimation clip ? clip.leavesOut(patch) : 0.0F;
         // A negative time lets a clip begin later on its own timeline.
         patch.playAnimationSynchronized(clipOf(cast), -cast.leavesOut);
+        striker.ifPresent(enemy -> patch.setModelYRot(SpecialPaths.yawTo(player, enemy), true));
+        // Whatever opened the counter of the style: this move is the answer now.
+        player.getData(SorceryAttachments.DEFENSE_STATE).close();
         if (move != SpecialMove.SLIDE) {
             // As after Epic Fight's own sprint attack. A slide goes on as a run when it meets nobody.
             player.setSprinting(false);
@@ -622,7 +623,7 @@ public final class SpecialMoves {
     }
 
     /** Slides somebody away from a place, as many blocks as a target of a zombie's weight goes. */
-    static void push(LivingEntity target, float blocks, Vec3 from) {
+    public static void push(LivingEntity target, float blocks, Vec3 from) {
         HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
         if (patch == null) {
             return;
@@ -651,48 +652,18 @@ public final class SpecialMoves {
         if (!shortBlockUp(patch)) {
             return;
         }
-        DamageSource source = event.getDamageSource();
-        if (!(source.getDirectEntity() instanceof LivingEntity attacker) || !canBeBlocked(source) || !isInFront(patch, attacker)) {
+        LivingEntity attacker = ForearmBlock.stop(patch, event);
+        if (attacker == null) {
             return;
-        }
-        event.cancel();
-        event.setResult(AttackResult.ResultType.BLOCKED);
-        patch.playSound(SorcerySounds.BLOCK_PLAIN.get(), 0.0F, 0.0F);
-        EpicFightParticles.HIT_BLUNT.get().spawnParticleWithArgument(player.serverLevel(), HitParticleType.FRONT_OF_EYES,
-            HitParticleType.ZERO, player, attacker);
-        // A few mobs have a reaction of their own to a blocked attack (the Vex, the Ravager).
-        LivingEntityPatch<?> attackerPatch = EpicFightCapabilities.getEntityPatch(attacker, LivingEntityPatch.class);
-        if (attackerPatch != null) {
-            attackerPatch.setLastAttackEntity(player);
-            attackerPatch.onAttackBlocked(source, patch);
         }
         FightLog.add(player, cast.move.words() + " blocked " + attacker.getName().getString(),
             "Stopped with the raised forearms, at no cost.");
     }
 
-    /**
-     * Server. True while a special of this player holds the forearms up. A blow from the front
-     * that is stopped in that moment was stopped by the special and not by a guard:
-     * {@code cemoves/CeGuard} asks this, so that such a blow earns no CE Guard feat and gets one
-     * line in the fight log, the special's.
-     */
-    public static boolean shortBlockUp(ServerPlayerPatch patch) {
+    /** Server. True while a special of this player holds the forearms up. */
+    private static boolean shortBlockUp(ServerPlayerPatch patch) {
         SpecialCast cast = castOf(patch.getOriginal());
         return cast.part == SpecialCast.Part.MOVE && cast.move.blocksAt(timeIn(patch, SorcerySpecials.of(cast.move)));
-    }
-
-    /** The same list as Epic Fight's plain guard. */
-    private static boolean canBeBlocked(DamageSource source) {
-        return !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !source.is(EpicFightDamageTypeTags.UNBLOCKALBE)
-            && !source.is(EpicFightDamageTypeTags.GUARD_PUNCTURE) && !source.is(DamageTypeTags.BYPASSES_ARMOR)
-            && !source.is(DamageTypeTags.IS_PROJECTILE) && !source.is(DamageTypeTags.IS_EXPLOSION)
-            && !source.is(DamageTypes.MAGIC) && !source.is(DamageTypeTags.IS_FIRE);
-    }
-
-    private static boolean isInFront(ServerPlayerPatch patch, LivingEntity other) {
-        Vec3 to = other.position().subtract(patch.getOriginal().position());
-        Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
-        return to.x * ahead.x + to.z * ahead.z > 0.0;
     }
 
     // =====================================================================

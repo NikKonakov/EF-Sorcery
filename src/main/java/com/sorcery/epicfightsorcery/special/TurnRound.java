@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import java.util.Optional;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 import yesman.epicfight.api.animation.AnimationPlayer;
@@ -8,7 +9,9 @@ import yesman.epicfight.api.animation.property.AnimationEvent;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 import yesman.epicfight.api.animation.property.MoveCoordFunctions.MoveCoordGetter;
+import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.DynamicAnimation;
+import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.utils.math.OpenMatrix4f;
 import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
@@ -26,20 +29,45 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 public final class TurnRound {
     private TurnRound() {}
 
-    /** Seconds in the clip: the kick is over, and no other clip may follow yet. */
-    static final float BODY_AT = 0.70F;
-    /** Seconds in the clip during which the view goes round. */
-    private static final float VIEW_FROM = 0.45F;
-    private static final float VIEW_UNTIL = 0.75F;
+    /**
+     * When a clip turns.
+     *
+     * @param bodyAt        seconds in the clip: the drawing has gone round, and no other clip may follow yet
+     * @param viewFrom      seconds in the clip at which the player's view begins to go round
+     * @param viewUntil     and at which it is done. Before he is free again: from then on Epic Fight turns the body to the view
+     * @param toTheRight    he goes past on the right of the enemy, who is then to his left, so the view goes round to the left
+     */
+    public record Turn(float bodyAt, float viewFrom, float viewUntil, boolean toTheRight) {
+
+        /** How much of the half circle the view has done, 0 to 1: slow, fast, slow. */
+        public float viewTurned(float seconds) {
+            float done = Mth.clamp((seconds - viewFrom) / (viewUntil - viewFrom), 0.0F, 1.0F);
+            return done * done * (3.0F - 2.0F * done);
+        }
+
+        /** Degrees of the whole turn of the view, with the sign of a yaw. */
+        public float viewDegrees() {
+            return toTheRight ? -180.0F : 180.0F;
+        }
+    }
+
+    /** The turn of a clip, on the clip itself: {@code client/RoundCamera} asks for it. */
+    private static final StaticAnimationProperty<Turn> OF_CLIP = new StaticAnimationProperty<>();
+
+    /** The turn of this clip, if it has one. */
+    public static Optional<Turn> of(StaticAnimation clip) {
+        return clip.getProperty(OF_CLIP);
+    }
 
     /** Adds the turn to a clip whose drawing ends the other way round. */
-    public static void addTo(SpecialAnimation clip) {
+    public static void addTo(ActionAnimation clip, Turn turn) {
+        clip.addProperty(OF_CLIP, turn);
         clip.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partialTick) -> {
-            if (isTurned(self, patch)) {
+            if (isTurned(self, patch, turn)) {
                 turn(pose, patch);
             }
         });
-        clip.addEvents(AnimationEvent.InTimeEvent.create(BODY_AT, (AnimationEvent.E0) (patch, self, params) -> {
+        clip.addEvents(AnimationEvent.InTimeEvent.create(turn.bodyAt(), (AnimationEvent.E0) (patch, self, params) -> {
             if (patch instanceof PlayerPatch<?> player) {
                 float yaw = Mth.wrapDegrees(player.getYRot() + 180.0F);
                 // Where the body faced a tick ago too, or it would be drawn spinning for one tick.
@@ -49,13 +77,13 @@ public final class TurnRound {
             }
         }, AnimationEvent.Side.BOTH));
         clip.getProperty(ActionAnimationProperty.COORD_GET).ifPresent(way ->
-            clip.addProperty(ActionAnimationProperty.COORD_GET, goesOnAsDrawn(way)));
+            clip.addProperty(ActionAnimationProperty.COORD_GET, goesOnAsDrawn(way, turn)));
     }
 
     /** Has the body turned in this clip already? The moment the event above fires, and never while Epic Fight blends. */
-    private static boolean isTurned(DynamicAnimation clip, LivingEntityPatch<?> patch) {
+    private static boolean isTurned(DynamicAnimation clip, LivingEntityPatch<?> patch, Turn turn) {
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
-        return playing.getAnimation().get() == clip && playing.getElapsedTime() > BODY_AT;
+        return playing.getAnimation().get() == clip && playing.getElapsedTime() > turn.bodyAt();
     }
 
     /** Turns a pose by half a circle, seen from above. */
@@ -68,24 +96,14 @@ public final class TurnRound {
     }
 
     /** The last few centimeters of the way are drawn for the old direction of the body. */
-    private static MoveCoordGetter goesOnAsDrawn(MoveCoordGetter way) {
+    private static MoveCoordGetter goesOnAsDrawn(MoveCoordGetter way, Turn turn) {
         return (self, patch, sheet, prevElapsedTime, elapsedTime) -> {
             Vec3f move = way.get(self, patch, sheet, prevElapsedTime, elapsedTime);
-            if (isTurned(self, patch)) {
+            if (isTurned(self, patch, turn)) {
                 move.x = -move.x;
                 move.z = -move.z;
             }
             return move;
         };
-    }
-
-    /**
-     * How much of the half circle the view has done, 0 to 1: slow, fast, slow.
-     *
-     * @param seconds in the clip
-     */
-    public static float viewTurned(float seconds) {
-        float done = Mth.clamp((seconds - VIEW_FROM) / (VIEW_UNTIL - VIEW_FROM), 0.0F, 1.0F);
-        return done * done * (3.0F - 2.0F * done);
     }
 }

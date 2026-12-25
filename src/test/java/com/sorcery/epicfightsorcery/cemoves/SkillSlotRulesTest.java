@@ -25,7 +25,7 @@ class SkillSlotRulesTest {
     private static final ResourceLocation BANNED = id("forbidden_strength");
     private static final ResourceLocation OWN_DASH = id("own_dash");
 
-    /** As in {@link SorcererSlots}: guard locked, dodge lent. */
+    /** One slot of each kind, as {@link SorcererSlots} had it until Dec 25: guard locked, dodge lent. */
     private static final SkillSlotRules RULES = new SkillSlotRules(Map.of(
         "guard", new SlotRule(Hold.LOCKED, CE_GUARD), "dodge", new SlotRule(Hold.LENT, STEP)), Set.of());
 
@@ -135,7 +135,7 @@ class SkillSlotRulesTest {
     }
 
     // ---------------------------------------------------------------
-    // A forbidden skill, and the step that comes next: a locked dodge slot
+    // Other lists for the same rule: a forbidden skill, and the locked dodge slot of SorcererSlots
     // ---------------------------------------------------------------
 
     @Test

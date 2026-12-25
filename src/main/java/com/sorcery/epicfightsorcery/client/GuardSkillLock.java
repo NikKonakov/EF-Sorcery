@@ -15,17 +15,16 @@ import net.neoforged.neoforge.common.NeoForge;
 import yesman.epicfight.client.gui.screen.SkillBookScreen;
 import yesman.epicfight.skill.Skill;
 import yesman.epicfight.skill.SkillContainer;
-import yesman.epicfight.skill.SkillSlots;
 
 /**
- * What a Sorcerer sees of the locked guard slot in Epic Fight's two skill screens. What is closed
+ * What a Sorcerer sees of the locked slots in Epic Fight's two skill screens. What is closed
  * and why is answered by {@link SkillLocks}; this class only shows it, and the server keeps it ({@link SorcererSkills}).
  * <ul>
- *   <li>The skill screen: the guard slot is closed. {@code mixin/client/SkillSlotButtonMixin}
+ *   <li>The skill screen: the guard slot and the dodge slot are closed. {@code mixin/client/SkillSlotButtonMixin}
  *       asks {@link SkillLocks#whyClosed} and draws with {@link #drawClosed}.</li>
- *   <li>A skill book of a guard skill (Guard, Parrying, Impact Guard): it can be read, but its
+ *   <li>A skill book of a guard skill (Guard, Parrying, Impact Guard) or a dodge (Step, Roll): it can be read, but its
  *       "learn" button is off, so the book is not used up for nothing. A Human can still use it.
- *       The same goes for a book of the dash every Sorcerer is lent, and of a forbidden skill.</li>
+ *       The same goes for a book of a skill the mod lends, and of a forbidden skill.</li>
  * </ul>
  * Client only. {@code dist = Dist.CLIENT} makes NeoForge load this class only on a game client.
  */
@@ -45,9 +44,7 @@ public final class GuardSkillLock {
     public static void drawClosed(GuiGraphics graphics, AbstractWidget square, SkillContainer slot, Component why) {
         square.active = false;
         ClosedSkillView.drawSlot(graphics, square, slot);
-        // The closed guard slot opens no page of the skill, so the parry is explained here.
-        square.setTooltip(Tooltip.create(slot.getSlot() == SkillSlots.GUARD
-            ? why.copy().append("\n\n").append(Component.translatable("gui.epicfight_sorcery.guard_locked.parry")) : why));
+        square.setTooltip(Tooltip.create(SkillLocks.aboutClosed(slot).<Component>map(about -> why.copy().append("\n\n").append(about)).orElse(why)));
     }
 
     private static void onScreenOpened(ScreenEvent.Init.Post event) {
@@ -55,7 +52,7 @@ public final class GuardSkillLock {
             return;
         }
         Skill skill = ((SkillBookScreenAccessor) screen).sorcery$skill();
-        // A book of CE Guard itself exists only by command, and teaches nobody.
+        // A book of the mod's own skill exists only by command, and teaches nobody.
         Optional<Component> why = SkillLocks.whyForbidden(skill);
         if (why.isEmpty() && SkillLocks.isSorcerer() && SorcererSkills.isLent(skill)) {
             why = Optional.of(Component.translatable(LENT_KEY));

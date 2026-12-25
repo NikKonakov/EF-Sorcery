@@ -86,7 +86,7 @@ public final class SkillSlotGameTests {
     }
 
     /**
-     * A player with no skills gets CE Guard and Epic Fight's Step, the dash, as a Sorcerer, and has
+     * A player with no skills gets CE Guard and the dash and dodge of the style as a Sorcerer, and has
      * neither of them as a Human again: not in a slot and not on the list of learned skills.
      */
     @GameTest(template = "empty")
@@ -97,7 +97,7 @@ public final class SkillSlotGameTests {
 
         SorceryPlayers.get(player).awaken();
         helper.assertTrue(SorcererSkills.settle(player), "a Sorcerer with empty slots was given nothing");
-        assertHolds(helper, player, "a Sorcerer", SorcerySkills.CE_GUARD.get(), EpicFightSkills.STEP.get(), null, null, null);
+        assertHolds(helper, player, "a Sorcerer", SorcerySkills.CE_GUARD.get(), SorcerySkills.STYLE_DODGE.get(), null, null, null);
         helper.assertFalse(SorcererSkills.settle(player), "the skills were given a second time");
 
         becomeHuman(player);
@@ -109,7 +109,7 @@ public final class SkillSlotGameTests {
 
     /**
      * Whatever a Sorcerer did with the slots, the skills from before are back in their places. What
-     * he learned meanwhile stays learned. A dodge of his own is never replaced by the dash.
+     * he learned meanwhile stays learned. The slots of the guard and of the dodge take nothing else.
      */
     @GameTest(template = "empty")
     public static void everySkillFromBeforeComesBackWithTheHumanPath(GameTestHelper helper) {
@@ -123,9 +123,11 @@ public final class SkillSlotGameTests {
         equip(helper, player, SkillSlots.PASSIVE1, berserker);
 
         becomeSorcerer(player);
-        assertHolds(helper, player, "a Sorcerer", SorcerySkills.CE_GUARD.get(), roll, berserker, null, null);
-        // As in the skill screen: another dodge, another passive skill, and the old one in the next slot.
-        equip(helper, player, SkillSlots.DODGE, EpicFightSkills.STEP.get());
+        assertHolds(helper, player, "a Sorcerer", SorcerySkills.CE_GUARD.get(), SorcerySkills.STYLE_DODGE.get(), berserker, null, null);
+        helper.assertFalse(skills(helper, player).getSkillContainerFor(SkillSlots.DODGE).setSkill(EpicFightSkills.STEP.get()),
+            "a Sorcerer could put another dodge into the locked slot");
+        skills(helper, player).addLearnedSkill(EpicFightSkills.STEP.get());
+        // As in the skill screen: another passive skill, and the old one in the next slot.
         equip(helper, player, SkillSlots.PASSIVE1, endurance);
         equip(helper, player, SkillSlots.PASSIVE2, berserker);
 
@@ -136,7 +138,8 @@ public final class SkillSlotGameTests {
         for (Skill own : List.of(parrying, roll, berserker, endurance, EpicFightSkills.STEP.get())) {
             helper.assertTrue(skills(helper, player).hasLearned(own), own + " is no longer learned");
         }
-        helper.assertFalse(skills(helper, player).hasLearned(SorcerySkills.CE_GUARD.get()), "a Human has CE Guard on the list of learned skills");
+        helper.assertFalse(skills(helper, player).hasLearned(SorcerySkills.CE_GUARD.get())
+            || skills(helper, player).hasLearned(SorcerySkills.STYLE_DODGE.get()), "a Human has a Sorcerer's skill on the list of learned skills");
 
         // And once more: the second way back is as good as the first.
         becomeSorcerer(player);
@@ -177,10 +180,10 @@ public final class SkillSlotGameTests {
         equip(helper, player, SkillSlots.DODGE, EpicFightSkills.STEP.get());
         becomeSorcerer(player);
 
-        // What the new player object starts with after such a death: no skill at all. CE Guard refuses to leave, so it is still there.
+        // What the new player object starts with after such a death: no skill at all. The two locked slots refuse to be emptied, so theirs are still there.
         skills(helper, player).clearContainersAndLearnedSkills(true);
         SorcererSkills.settle(player);
-        assertHolds(helper, player, "after the death", SorcerySkills.CE_GUARD.get(), EpicFightSkills.STEP.get(), null, null, null);
+        assertHolds(helper, player, "after the death", SorcerySkills.CE_GUARD.get(), SorcerySkills.STYLE_DODGE.get(), null, null, null);
 
         becomeHuman(player);
         assertHolds(helper, player, "Human after the death", null, null, null, null, null);
@@ -205,22 +208,23 @@ public final class SkillSlotGameTests {
         skills(helper, loaded).read(slots);
         loaded.setData(SorceryAttachments.PLAYER_DATA, SorceryData.CODEC.parse(NbtOps.INSTANCE, data).getOrThrow());
         helper.assertFalse(SorcererSkills.settle(loaded), "the loaded Sorcerer's slots were not right");
-        assertHolds(helper, loaded, "the loaded Sorcerer", SorcerySkills.CE_GUARD.get(), EpicFightSkills.STEP.get(), null, EpicFightSkills.BERSERKER.get(), null);
+        assertHolds(helper, loaded, "the loaded Sorcerer", SorcerySkills.CE_GUARD.get(), SorcerySkills.STYLE_DODGE.get(), null, EpicFightSkills.BERSERKER.get(), null);
 
         becomeHuman(loaded);
         assertHolds(helper, loaded, "Human after a save", null, null, null, EpicFightSkills.BERSERKER.get(), null);
-        helper.assertFalse(skills(helper, loaded).hasLearned(EpicFightSkills.STEP.get()), "Step stayed learned after a save");
+        helper.assertFalse(skills(helper, loaded).hasLearned(SorcerySkills.STYLE_DODGE.get()), "the dash stayed learned after a save");
         becomeHuman(player);
         helper.succeed();
     }
 
     /**
      * A save of a Sorcerer from before the mod wrote the slots down: only a guard skill is
-     * remembered, and the dash in the slot is taken for the mod's. It leaves the slot, but it stays
-     * learned, because nobody can tell any more whether the player had learned it.
+     * remembered. The dodge in the slot counts as the player's own, because nobody can tell any more
+     * whether the mod had lent it: the Sorcerer gets the dash of the style in its place, and the
+     * Human has it again.
      */
     @GameTest(template = "empty")
-    public static void anOldSaveGivesTheGuardSkillBackAndFreesTheDodgeSlot(GameTestHelper helper) {
+    public static void anOldSaveGivesTheGuardSkillAndTheDodgeBack(GameTestHelper helper) {
         ServerPlayer player = human(helper, "sorcery_slots_old_save");
         PlayerSkills skills = skills(helper, player);
         skills.getSkillContainerFor(SkillSlots.GUARD).setSkill(SorcerySkills.CE_GUARD.get());
@@ -231,9 +235,10 @@ public final class SkillSlotGameTests {
         oldSave.putString("guard_before_ce_guard", "epicfight:parrying");
         player.setData(SorceryAttachments.PLAYER_DATA, SorceryData.CODEC.parse(NbtOps.INSTANCE, oldSave).getOrThrow());
 
-        helper.assertFalse(SorcererSkills.settle(player), "a Sorcerer from an old save had his slots changed");
+        SorcererSkills.settle(player);
+        assertHolds(helper, player, "a Sorcerer from an old save", SorcerySkills.CE_GUARD.get(), SorcerySkills.STYLE_DODGE.get(), null, null, null);
         becomeHuman(player);
-        assertHolds(helper, player, "Human after an old save", EpicFightSkills.PARRYING.get(), null, null, null, null);
+        assertHolds(helper, player, "Human after an old save", EpicFightSkills.PARRYING.get(), EpicFightSkills.STEP.get(), null, null, null);
         helper.assertTrue(skills.hasLearned(EpicFightSkills.STEP.get()), "a skill that may be his own was taken off the list");
         helper.succeed();
     }
@@ -253,7 +258,7 @@ public final class SkillSlotGameTests {
             equip(helper, player, SkillSlots.PASSIVE1, forbidden);
 
             becomeSorcerer(player);
-            assertHolds(helper, player, "a Sorcerer who had " + forbidden, SorcerySkills.CE_GUARD.get(), EpicFightSkills.STEP.get(), null, berserker, null);
+            assertHolds(helper, player, "a Sorcerer who had " + forbidden, SorcerySkills.CE_GUARD.get(), SorcerySkills.STYLE_DODGE.get(), null, berserker, null);
             helper.assertTrue(skills(helper, player).hasLearned(forbidden), forbidden + " was unlearned");
             helper.assertFalse(first.setSkill(forbidden), forbidden + " could be equipped by a Sorcerer");
             helper.assertTrue(first.setSkill(EpicFightSkills.ENDURANCE.get()), "a skill that is not forbidden was refused");
@@ -286,7 +291,7 @@ public final class SkillSlotGameTests {
             player.connection = connection;
         }
         SorcererSkills.settle(player);
-        assertHolds(helper, player, "the loaded Sorcerer", SorcerySkills.CE_GUARD.get(), EpicFightSkills.STEP.get(), null, null, null);
+        assertHolds(helper, player, "the loaded Sorcerer", SorcerySkills.CE_GUARD.get(), SorcerySkills.STYLE_DODGE.get(), null, null, null);
         becomeHuman(player);
         assertHolds(helper, player, "Human after a save", null, null, forbidden, null, null);
         helper.succeed();
@@ -349,7 +354,7 @@ public final class SkillSlotGameTests {
         ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
         CeGuardGameTests.raiseGuard(helper, player);
         becomeHuman(player);
-        assertHolds(helper, player, "with the guard up", SorcerySkills.CE_GUARD.get(), EpicFightSkills.STEP.get(), null, null, null);
+        assertHolds(helper, player, "with the guard up", SorcerySkills.CE_GUARD.get(), SorcerySkills.STYLE_DODGE.get(), null, null, null);
         helper.assertTrue(SorceryPlayers.get(player).getHumanSkills().map(HumanSkills::equipped).filter(Map::isEmpty).isPresent(),
             "what waits for the Human was forgotten");
         patch.resetHolding();

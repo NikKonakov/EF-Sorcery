@@ -138,6 +138,17 @@ class SorceryConfigTest {
         keys.put("style.hitPauseSeconds", 0.5);
         // One relic for a change of style: the author, Dec 25.
         keys.put("style.changeRelics", 1);
+        // Block, dash and dodge of every style, and its counter (the author's pick of Dec 24). First guesses.
+        keys.put("style.answerSeconds", null);
+        for (String style : List.of("divergent", "itadori", "todo", "mahito")) {
+            for (String key : List.of("blockCost", "guardWalk", "dashStamina", "dodgeStamina", "dashProtectedSeconds",
+                "dodgeProtectedSeconds", "dodgeRestSeconds", "answerStunSeconds", "answerPushBlocks")) {
+                keys.put("style." + style + ".defense." + key, null);
+            }
+        }
+        for (String key : List.of("todo.shoveBlocks", "todo.shoveRestSeconds", "todo.bargeBlocks", "mahito.giveWayBlocks")) {
+            keys.put("style." + key, null);
+        }
         // The hit out of a sprint (his words of Dec 24: a dash goes several blocks and opens no series at once). First guesses.
         keys.put("style.sprint.windUpSeconds", null);
         keys.put("style.sprint.nextHitSeconds", null);

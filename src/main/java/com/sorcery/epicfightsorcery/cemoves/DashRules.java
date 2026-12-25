@@ -4,16 +4,16 @@ package com.sorcery.epicfightsorcery.cemoves;
  * The rules of a Sorcerer's dash, in plain Java with no game classes, so they can be tested
  * without a running game.
  * <p>
- * The dash is Epic Fight's own dodge skill "Step" (key: Left Alt by default, 3 stamina).
- * {@link SorcererSlots} gives it to a Sorcerer; {@code client/DashOutOfGuard} sends it
- * backward when it is pressed out of a block with no movement key held.
+ * The dash sits on Epic Fight's dodge key (Left Alt by default). With bare hands it is the dash of
+ * the fighting style ({@code defense/StyleDodgeSkill}), with a weapon Epic Fight's Step, which
+ * {@code client/DashOutOfGuard} sends backward when it is pressed out of a block with no movement key held.
  */
 public final class DashRules {
     private DashRules() {}
 
     /**
      * How long the recoil of a blocked hit keeps a bare-handed Sorcerer in place, in seconds.
-     * The recoil clip is 0.5 s long, and with Epic Fight's default the whole clip locks walking
+     * The recoil clips are 0.4 to 0.8 s long, and with Epic Fight's default the whole clip locks walking
      * and turning. A mob that stays in touch, such as a slime, lands a blocked hit every 0.5 s
      * (Epic Fight gives 10 ticks without a hit after a block), so one recoil ran into the next
      * and the player could neither walk away nor turn (the author's report of Dec 22). Epic

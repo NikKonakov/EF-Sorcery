@@ -209,8 +209,8 @@ public final class CeGuardGameTests {
 
     /**
      * Nothing takes CE Guard out of a Sorcerer's guard slot: not the method Epic Fight's skill
-     * screen and skill books end in, and not its three commands. The dodge slot stays open, and
-     * a Human's guard slot too.
+     * screen and skill books end in, and not its three commands. The dodge slot with the dash of
+     * the style is as firm, and a Human's guard slot is open.
      */
     @GameTest(template = "empty")
     public static void aSorcerersGuardSlotIsLocked(GameTestHelper helper) {
@@ -247,9 +247,8 @@ public final class CeGuardGameTests {
         helper.assertTrue(guard.getSkill() == ceGuard, "after Epic Fight's commands the guard slot holds " + guard.getSkill());
 
         SkillContainer dodge = patchOf(helper, player).getPlayerSkills().getSkillContainerFor(SkillSlots.DODGE);
-        dodge.setSkill(null);
-        helper.assertTrue(dodge.setSkill(EpicFightSkills.ROLL.get()), "the dodge slot is locked too");
-        dodge.setSkill(null);
+        helper.assertTrue(!dodge.setSkill(EpicFightSkills.ROLL.get()) && dodge.getSkill() == SorcerySkills.STYLE_DODGE.get(),
+            "the dodge slot of a Sorcerer holds " + dodge.getSkill());
 
         SorceryPlayers.get(player).reset();
         SorcererSkills.settle(player);

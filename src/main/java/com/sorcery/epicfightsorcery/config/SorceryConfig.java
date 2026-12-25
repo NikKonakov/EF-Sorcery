@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.config;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.WeaponTuning;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.defense.DefenseNumbers;
 import com.sorcery.epicfightsorcery.fist.BlowPauseRules;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
@@ -174,6 +175,7 @@ public final class SorceryConfig {
 
     public static final ModConfigSpec.DoubleValue STYLE_HIT_PAUSE_SECONDS;
     public static final ModConfigSpec.IntValue STYLE_CHANGE_RELICS;
+    public static final ModConfigSpec.DoubleValue STYLE_ANSWER_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_SPRINT_WIND_UP_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_SPRINT_NEXT_HIT_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_SPRINT_BLOCKS;
@@ -194,12 +196,28 @@ public final class SorceryConfig {
     /** The splash of his last ground hit ({@code fist/HitSplash}). */
     public static final ModConfigSpec.DoubleValue STYLE_TODO_SPLASH_RADIUS;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_SPLASH_DAMAGE;
+    // What only the block and the dash of this style do (defense/StyleDefense).
+    public static final ModConfigSpec.DoubleValue STYLE_TODO_SHOVE_BLOCKS;
+    public static final ModConfigSpec.DoubleValue STYLE_TODO_SHOVE_REST_SECONDS;
+    public static final ModConfigSpec.DoubleValue STYLE_TODO_BARGE_BLOCKS;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_ATTACK_SPEED;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FIST_DAMAGE;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_IMPACT_DAMAGE;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FINISHER_KNOCKBACK;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_HIT_STOP;
+    public static final ModConfigSpec.DoubleValue STYLE_MAHITO_GIVE_WAY_BLOCKS;
+
+    // ---- block, dash and dodge of the fighting styles (the author's pick of Dec 24; not in the design doc) ----
+    /** Read them through {@link #defense}. */
+    private static final Map<FightingStyle, DefenseKeys> STYLE_DEFENSE = new EnumMap<>(FightingStyle.class);
+
+    /** The config values of one style's {@link DefenseNumbers}, in the same order. */
+    private record DefenseKeys(ModConfigSpec.DoubleValue blockCost, ModConfigSpec.DoubleValue guardWalk,
+                               ModConfigSpec.DoubleValue dashStamina, ModConfigSpec.DoubleValue dodgeStamina,
+                               ModConfigSpec.DoubleValue dashProtected, ModConfigSpec.DoubleValue dodgeProtected,
+                               ModConfigSpec.DoubleValue dodgeRest,
+                               ModConfigSpec.DoubleValue answerStun, ModConfigSpec.DoubleValue answerPush) {}
 
     // ---- special moves of the fighting styles (build plan block 3; not in the design doc) ----
     /** Damage, push and what it does to a block, for every blow. Read them through {@link #specialDamage} and the methods beside it. */
@@ -632,6 +650,9 @@ public final class SorceryConfig {
         STYLE_CHANGE_RELICS = track(builder.comment("Cursed Relics that a change of the fighting style in the book uses up. The first choice, at the step Rhythm, is free.",
             "0 = a change costs nothing and is always open.")
             .defineInRange("changeRelics", 1, 0, 64));
+        STYLE_ANSWER_SECONDS = track(builder.comment("How long after a blow that was blocked, parried or dodged the next punch is the style's counter, in seconds.",
+            "Every style has a section 'defense': its block, its dash and its dodge on Epic Fight's dodge key, and what the counter does. 0 = no counter.")
+            .defineInRange("answerSeconds", 1.0, 0.0, 5.0));
         builder.comment("The hit out of a sprint, the same for every style: it closes the distance and opens no series at once.").push("sprint");
         STYLE_SPRINT_WIND_UP_SECONDS = track(builder.comment("Seconds from the click until the hit can land. As drawn it is 0.22 to 0.28.")
             .defineInRange("windUpSeconds", 0.45, 0.05, BlowPauseRules.LONGEST));
@@ -644,6 +665,7 @@ public final class SorceryConfig {
         builder.comment("Base, the default style: holds its ground. A middling stun and a one-block push.").push("divergent");
         STYLE_DIVERGENT_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.6, 0.0, 5.0));
         STYLE_DIVERGENT_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 1.0, 0.0, 10.0));
+        defense(builder, FightingStyle.DIVERGENT);
         builder.pop();
         builder.comment("Step-in: close-range pressure. Faster hits, each a little weaker. The last hit barely moves the target, so the next combo can start at once.").push("itadori");
         STYLE_ITADORI_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 1.15, 0.1, 10.0));
@@ -652,6 +674,7 @@ public final class SorceryConfig {
         STYLE_ITADORI_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.5, 0.0, 5.0));
         STYLE_ITADORI_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 0.2, 0.0, 10.0));
         STYLE_ITADORI_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 0.8, 0.0, 5.0));
+        defense(builder, FightingStyle.STEP_IN);
         builder.pop();
         builder.comment("Braced: heavy hits. Slower, each one stronger. The last hit stuns longest and sends the target flying.").push("todo");
         STYLE_TODO_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 0.85, 0.1, 10.0));
@@ -664,6 +687,13 @@ public final class SorceryConfig {
             .defineInRange("splashRadius", 1.4, 0.0, 8.0));
         STYLE_TODO_SPLASH_DAMAGE = track(builder.comment("Damage of that splash to enemies the fist itself did not meet, as a multiplier of a plain punch.")
             .defineInRange("splashDamage", 0.4, 0.0, 10.0));
+        STYLE_TODO_SHOVE_BLOCKS = track(builder.comment("After a blocked blow he shoves away whoever stands close in front: how many blocks. 0 = no shove.")
+            .defineInRange("shoveBlocks", 1.2, 0.0, 10.0));
+        STYLE_TODO_SHOVE_REST_SECONDS = track(builder.comment("Seconds in which the same enemy is not shoved again, by the block or by the dash.")
+            .defineInRange("shoveRestSeconds", 2.0, 0.0, 60.0));
+        STYLE_TODO_BARGE_BLOCKS = track(builder.comment("His dash pushes whoever stands in its way aside: how many blocks. 0 = no push.")
+            .defineInRange("bargeBlocks", 1.5, 0.0, 10.0));
+        defense(builder, FightingStyle.BRACED);
         builder.pop();
         builder.comment("Folding: the second impact first. Weaker fists, a stronger second impact. The last hit sends the target back two blocks",
             "and leaves it standing, so that a leap can follow (special.chase).").push("mahito");
@@ -673,6 +703,9 @@ public final class SorceryConfig {
         STYLE_MAHITO_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.8, 0.0, 5.0));
         STYLE_MAHITO_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 2.0, 0.0, 10.0));
         STYLE_MAHITO_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 1.0, 0.0, 5.0));
+        STYLE_MAHITO_GIVE_WAY_BLOCKS = track(builder.comment("How many blocks a blocked blow takes him back. 0 = he stands.")
+            .defineInRange("giveWayBlocks", 0.9, 0.0, 10.0));
+        defense(builder, FightingStyle.FOLDING);
         builder.pop();
         builder.pop();
 
@@ -993,6 +1026,15 @@ public final class SorceryConfig {
             STEPS_COMBAT_MINUTES.get());
     }
 
+    /** How a style blocks, dashes, dodges and answers. */
+    public static DefenseNumbers defense(FightingStyle style) {
+        DefenseKeys keys = STYLE_DEFENSE.get(style);
+        return new DefenseNumbers(keys.blockCost.get().floatValue(), keys.guardWalk.get().floatValue(),
+            keys.dashStamina.get().floatValue(), keys.dodgeStamina.get().floatValue(),
+            keys.dashProtected.get().floatValue(), keys.dodgeProtected.get().floatValue(),
+            keys.dodgeRest.get().floatValue(), keys.answerStun.get().floatValue(), keys.answerPush.get().floatValue());
+    }
+
     /**
      * The three multipliers of a fighting style, read from the config and handed to
      * {@link FightingStyleRules}. The default style has no keys and changes nothing. Like
@@ -1111,6 +1153,32 @@ public final class SorceryConfig {
     /** How many blocks further than drawn a leap of the chase goes after the enemy. Asked on the player's client too. */
     public static float chaseCatchUp() {
         return SPECIAL_CHASE_CATCH_UP.get().floatValue();
+    }
+
+    /** Defines the section "defense" of one style; only the static block above calls it. */
+    private static void defense(ModConfigSpec.Builder builder, FightingStyle style) {
+        DefenseNumbers first = DefenseNumbers.defaultsOf(style);
+        builder.comment("Block, dash and dodge of this style with bare hands, and its counter. First guesses, to be tuned in the game.").push("defense");
+        STYLE_DEFENSE.put(style, new DefenseKeys(
+            track(builder.comment("Multiplier on the stamina a blocked blow costs. 1.0 = Epic Fight's price.")
+                .defineInRange("blockCost", asWritten(first.blockCost()), 0.0, 10.0)),
+            track(builder.comment("How fast he walks behind his guard, as a share of his walk. Epic Fight's own is 0.5.")
+                .defineInRange("guardWalk", asWritten(first.guardWalk()), 0.0, 1.0)),
+            track(builder.comment("Stamina of the dash: the dodge key with forward held. A full bar is 15.")
+                .defineInRange("dashStamina", asWritten(first.dashStamina()), 0.0, 100.0)),
+            track(builder.comment("Stamina of a dodge: the dodge key with left, right, back or nothing held.")
+                .defineInRange("dodgeStamina", asWritten(first.dodgeStamina()), 0.0, 100.0)),
+            track(builder.comment("Seconds from the start of the dash in which no blow can hurt him.")
+                .defineInRange("dashProtectedSeconds", asWritten(first.dashProtectedSeconds()), 0.0, 2.0)),
+            track(builder.comment("Seconds from the start of a dodge in which no blow can hurt him.")
+                .defineInRange("dodgeProtectedSeconds", asWritten(first.dodgeProtectedSeconds()), 0.0, 2.0)),
+            track(builder.comment("Seconds from the start of one dodge until the next may begin. 0 = as soon as he is free.")
+                .defineInRange("dodgeRestSeconds", asWritten(first.dodgeRestSeconds()), 0.0, 10.0)),
+            track(builder.comment("Seconds the counter holds its target. 0 = like any punch.")
+                .defineInRange("answerStunSeconds", asWritten(first.answerStunSeconds()), 0.0, 5.0)),
+            track(builder.comment("Blocks the counter pushes its target. 0 = no push.")
+                .defineInRange("answerPushBlocks", asWritten(first.answerPushBlocks()), 0.0, 10.0))));
+        builder.pop();
     }
 
     /** Defines the length of one phase; only the static block above calls it. */

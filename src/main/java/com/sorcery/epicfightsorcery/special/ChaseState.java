@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.special;
 
 import java.util.Optional;
+import java.util.OptionalInt;
 import javax.annotation.Nullable;
 
 /**
@@ -8,7 +9,8 @@ import javax.annotation.Nullable;
  * which leap the key would give at this moment. {@link Chasing} tells it what happens in the game;
  * the choices are in {@link ChaseRules}.
  * <p>
- * A chase begins with an ordinary hit that lands, or with the slow leap from standing. It is over
+ * A chase begins with an ordinary hit that lands, with a blow the player dodged, or with the slow
+ * leap from standing. It is over
  * after its last leap, after a leap that hit nobody, after a blow the player takes, or when no hit
  * has landed for a while. Ordinary hits in between do not count as leaps.
  * <p>
@@ -25,8 +27,9 @@ public final class ChaseState {
     /** What the key gives now; null = no leap may follow. */
     @Nullable private LeapChoice next;
 
-    // For Chasing only: the clip in which the hit landed, the recoil clip of a parry that has just
+    // For Chasing only: whose blow has just been dodged, the clip in which the hit landed, the recoil clip of a parry that has just
     // been made (in any style; it belongs to no chase), and what the player's client knows of both.
+    OptionalInt strikerId = OptionalInt.empty();
     @Nullable String openInClip;
     @Nullable String parryClip;
     @Nullable LeapChoice sentNext;
@@ -76,6 +79,17 @@ public final class ChaseState {
         } else {
             end();
         }
+    }
+
+    /** A blow went past the player: the way at that enemy is open, forward only. Nobody was hit, so nothing is charged by it. */
+    void enemyMissed(long now, ChaseRules.Limits limits) {
+        settle(now, limits);
+        if (over) {
+            return;
+        }
+        lastHitAt = now;
+        next = ChaseRules.goesOn(leaps, charged, limits)
+            ? new LeapChoice(SpecialMove.CHASE_FORWARD, false, Optional.ofNullable(last)) : null;
     }
 
     /** A leap hit nobody, a blow reached the player, or the last leap is done. */

@@ -161,14 +161,14 @@ public final class SorceryStyleHits {
 
     /** Which part of the body strikes. Asked when a clip is made, because the body is not loaded before that. */
     @FunctionalInterface
-    private interface Limb {
+    interface Limb {
         JointColliderPair[] of(HumanoidArmature body);
     }
 
-    private static final Limb LEFT_FIST = body -> strikers(JointColliderPair.of(body.toolL, ColliderPreset.FIST));
-    private static final Limb RIGHT_FIST = body -> strikers(JointColliderPair.of(body.toolR, ColliderPreset.FIST));
+    static final Limb LEFT_FIST = body -> strikers(JointColliderPair.of(body.toolL, ColliderPreset.FIST));
+    static final Limb RIGHT_FIST = body -> strikers(JointColliderPair.of(body.toolR, ColliderPreset.FIST));
     private static final Limb BRACED_LEFT = body -> strikers(JointColliderPair.of(body.toolL, BRACED_FIST));
-    private static final Limb BRACED_RIGHT = body -> strikers(JointColliderPair.of(body.toolR, BRACED_FIST));
+    static final Limb BRACED_RIGHT = body -> strikers(JointColliderPair.of(body.toolR, BRACED_FIST));
     private static final Limb BRACED_BOTH = body -> strikers(
         JointColliderPair.of(body.toolR, BRACED_FIST), JointColliderPair.of(body.toolL, BRACED_FIST));
     private static final Limb LEFT_ELBOW = body -> strikers(JointColliderPair.of(body.elbowL, ColliderPreset.FIST));
@@ -288,6 +288,21 @@ public final class SorceryStyleHits {
             }
         }));
         return hit;
+    }
+
+    /**
+     * The answer after a block, a parry or a dodge ({@link SorceryDefense}): a hit like those of the ground combo, with
+     * its pause, that stands in no list. The series goes on after it where it was.
+     * <p>
+     * It stands in no moveset, so {@link #sounding} does not find it: it is given the sounds of its style here, those
+     * of the last hit of a series.
+     */
+    static ComboAttackAnimation answer(AnimationAccessor<ComboAttackAnimation> clip, FightingStyle style, float opens, float closes, float stands, Limb limb) {
+        ComboAttackAnimation answer = series(clip, opens, closes, stands, limb);
+        answer.addProperty(ActionAnimationProperty.RESET_PLAYER_COMBO_COUNTER, false);
+        answer.addProperty(AttackPhaseProperty.HIT_SOUND, BlowSounds.hit(style, HitKind.LAST));
+        answer.addProperty(AttackPhaseProperty.SWING_SOUND, BlowSounds.swing(style, HitKind.LAST));
+        return answer;
     }
 
     /** The pause after the blow. The same length for every hit of every style. */

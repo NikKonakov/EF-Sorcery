@@ -32,11 +32,11 @@ The author asked for this file on Dec 20, after the guard work in pull request #
 | 3 | No way to see whether the block or the skill ran | Epic Fight shows nothing when a guard cannot start | `/sorcery debug guard` prints a checklist and a chat line per block | `cemoves/GuardDebug` |
 | 4 | Food shakes in the hand while blocking | Guard and "use item" are both on the right mouse button. Epic Fight's client setting `ingame.key_conflict_resolve_scope` defaults to a value that lets the item be used next to the guard | The item use is cancelled on the client while a Sorcerer can guard | `client/GuardUseBlocker` |
 | 5 | Even a Sorcerer cannot block until a skill command is typed | Guard is a learned skill. With an empty guard slot there is nothing to cast | The mod keeps its own CE Guard in the guard slot of every Sorcerer | `cemoves/SorcererSkills` |
-| 6 | The guard pose is not a cross: one arm, then arms apart, then hands only meeting | No guard clip Epic Fight ships has crossed forearms. All seven were measured from their clip files | A temporary cross computed from numbers, until the animation owner's clips | `tools/cross-guard/make_cross_guard.py`, `biped/skill/cross_guard_temp*` |
-| 7 | While guarding, the character looks to the right | The first cross moved the torso, head and arms but not the hips. Epic Fight's idle turns the hips 31 degrees to the right and turns the head back (trap 3.3) | The pose uses the mask `root_upper_joints`, as Epic Fight's own guards do, and its hips face straight ahead | `biped/skill/data/cross_guard_temp.json` |
+| 6 | The guard pose is not a cross: one arm, then arms apart, then hands only meeting | No guard clip Epic Fight ships has crossed forearms. All seven were measured from their clip files | A temporary cross computed from numbers; since Dec 25 every fighting style has a block of its own | `registry/SorceryDefense` |
+| 7 | While guarding, the character looks to the right | The first cross moved the torso, head and arms but not the hips. Epic Fight's idle turns the hips 31 degrees to the right and turns the head back (trap 3.3) | The pose uses the mask `root_upper_joints`, as Epic Fight's own guards do, and its hips face straight ahead | `biped/skill/data/<style>_b_guard.json` |
 | 8 | Wanted: a fighting stance while battle mode is being activated | The Divergent Fist moveset, with its stance, is not on a Sorcerer's hands until roadmap step 3.1; the wind-up of the stance runs on the server only | The existing stance clip is played while the wind-up lasts; the server tells the clients who is in it. Since Dec 23 only with a weapon in the main hand: bare hands show the stance and walk of their own fighting style | `client/SorcererStance`, `data/SorceryView` |
-| 9 | Dec 22: after a long block the character cannot get out of it | Not a fault in the mod's guard code: Epic Fight with a sword does the same. Each blocked hit plays a recoil that locks walking and turning; the temporary recoil was registered without a lock time, so it locked for its whole 0.5 s, and a mob in touch lands a blocked hit every 0.5 s (trap 3.13). CE Guard lets a block last longer than stamina alone would, so the chain is met more often | The recoil lets go after 0.2 s, as Epic Fight's parry clips do. Proven from code; what the author felt in game is partly a guess (pull request #45) | `registry/SorceryAnimations` (one line), `cemoves/DashRules` |
-| 10 | Dec 22: wanted, a dash for a Sorcerer, also as the way out of a block | Dodge is a learned skill, like Guard. With no movement key held Epic Fight's dodge goes forward, which out of a block is into the mob (trap 3.14) | Epic Fight's Step is put into a Sorcerer's empty dodge slot; out of a block with no key held it goes backward | `cemoves/SorcererSlots`, `client/DashOutOfGuard`, `cemoves/DashRules` |
+| 9 | Dec 22: after a long block the character cannot get out of it | Not a fault in the mod's guard code: Epic Fight with a sword does the same. Each blocked hit plays a recoil that locks walking and turning; the temporary recoil was registered without a lock time, so it locked for its whole 0.5 s, and a mob in touch lands a blocked hit every 0.5 s (trap 3.13). CE Guard lets a block last longer than stamina alone would, so the chain is met more often | The recoil lets go after 0.2 s, as Epic Fight's parry clips do. Proven from code; what the author felt in game is partly a guess (pull request #45) | `registry/SorceryDefense`, `cemoves/DashRules` |
+| 10 | Dec 22: wanted, a dash for a Sorcerer, also as the way out of a block | Dodge is a learned skill, like Guard. With no movement key held Epic Fight's dodge goes forward, which out of a block is into the mob (trap 3.14) | Epic Fight's Step was put into a Sorcerer's empty dodge slot; since Dec 25 the slot holds the dash and dodges of the fighting style, and with no key held they go back | `cemoves/SorcererSlots`, `client/DashOutOfGuard`, `cemoves/DashRules` |
 
 The author's screenshot of the cross shows rows 1, 5 and 6 at work: a Sorcerer holding the crossed guard with empty hands, with no skill command. Rows 2, 3, 4, 7 and 8 wait for his word. Rows 9 and 10 are of Dec 22 and wait for his test of pull request #45.
 
@@ -81,9 +81,9 @@ The author's screenshot of the cross shows rows 1, 5 and 6 at work: a Sorcerer h
 
 ### 3.4 A whole-body clip brings its own legs
 
-- **What happens:** the recoil of a blocked hit is a `GuardAnimation`. It plays on the base layer and moves every joint for its whole length (0.5 s in Epic Fight's clips and in the temporary one). A clip whose legs are simply straight makes the character stand up for that half second, out of whatever stance it was in.
+- **What happens:** the recoil of a blocked hit is a `GuardAnimation`. It plays on the base layer and moves every joint for its whole length (0.5 s in Epic Fight's clips). A clip whose legs are simply straight makes the character stand up for that half second, out of whatever stance it was in.
 - **Read in:** `GuardAnimation` extends `MainFrameAnimation`. Seen as a number: the temporary recoil has hip height 0.764 against 0.571 of the Divergent Fist idle.
-- **Avoid:** a recoil clip needs legs that fit the stance it interrupts. A pose computed from numbers, as the temporary cross is, does not have that; it is one reason the temporary clips are temporary.
+- **Avoid:** a recoil clip needs legs that fit the stance it interrupts. A pose computed from numbers, as the first cross was, does not have that.
 
 ### 3.5 A joint the clip leaves out goes to its rest pose
 
@@ -135,7 +135,7 @@ The author's screenshot of the cross shows rows 1, 5 and 6 at work: a Sorcerer h
 - A clip is a list of joints; each key is a 4x4 matrix, row by row, relative to the parent joint and including the joint's rest position.
 - Seen from the character: x is to its right, y is forward, z is up, in blocks. Bones run along their own y axis. Upper arm and forearm are 0.3 long each; the shoulders sit at x = 0.375 either side.
 - `Elbow` and `Knee` are helper joints that slide as the limb bends.
-- **Avoid:** computing a pose by hand without drawing it. `tools/cross-guard/make_cross_guard.py` prints where elbows and wrists end up and whether the forearms cross.
+- **Avoid:** computing a pose by hand without drawing it.
 
 ### 3.13 A guard recoil can freeze the player in place
 
@@ -146,7 +146,7 @@ The author's screenshot of the cross shows rows 1, 5 and 6 at work: a Sorcerer h
 - Only hits from the front half are blocked. A hit from behind is a real hit: hit stun, in which no skill can start.
 - Releasing the guard key always ends the guard (`ControlEngine.handleEpicFightKeyMappings`), in any state. What stays is the recoil clip's lock.
 - The short blend into the recoil counts as clip time 0, so a lock time of 0.2 s holds the player for about 0.25 s.
-- **Avoid:** a recoil clip without a lock time. The lock of the temporary cross is `DashRules.GUARD_RECOIL_LOCK_SECONDS`; a GameTest fails when the registered clip still locks after it.
+- **Avoid:** a recoil clip without a lock time. The lock of the styles' recoils is `DashRules.GUARD_RECOIL_LOCK_SECONDS`; a GameTest fails when a registered clip still locks after it.
 
 ### 3.14 A dodge out of a block with no key held goes into the mob
 
@@ -154,22 +154,21 @@ The author's screenshot of the cross shows rows 1, 5 and 6 at work: a Sorcerer h
 - The dodge takes its direction from the movement keys, also while walking is locked: `ControlEngine` empties the input state then, but `DodgeSkill.gatherArguments` reads the keys again (`InputUtils.sneakingTick`) before it works out the direction. With no key held the dodge goes forward.
 - The cast's arguments can be rewritten on the client: `EpicFightEventHooks.Player.CAST_SKILL` fires before the packet is built from `event.getArguments()`. `client/DashOutOfGuard` sets `direction` (0 forward clip, 1 backward clip) to 1 there for a Sorcerer who is guarding and holds no movement key. It reads the keys through `InputManager.getInputState`, which also answers for a controller.
 - **Avoid:** reading `Options.keyUp` and the like for this: it ignores controllers, and Epic Fight has the answer already. A first version of the mod's listener did so on the wrong belief that the dodge had lost its keys; a critic found it before the pull request was ready.
-- **Avoid:** a second dodge skill of the mod's own for this. The stock Step and Roll stay usable, also for a player who learned Roll.
+- Since Dec 25 a Sorcerer has a dodge skill of the mod's own after all (`defense/StyleDodgeSkill`), because each fighting style has a clip for each way. The way still comes from Epic Fight's arguments; the client only adds how far it is from where the player looks.
 
 ## 4. What a replacement guard clip must match
 
-**The animation owner's cross guard replaces the temporary one through three methods at the bottom of `cemoves/BareHandGuard`; the clips have to fit how the guard is played.**
+**Every fighting style has its three clips since Dec 25 (`registry/SorceryDefense`, `<style>_b_guard`, `_guard_hit`, `_parry_r` and `_parry_l`); a new version of one has to fit how the guard is played.**
 
 | Clip | Type | Must have |
 |---|---|---|
-| Held pose, suggested id `biped/skill/divergent_fist_guard` | Looping `StaticAnimation` | A data file with `COMPOSITE_LAYER`, priority `HIGH`, mask `root_upper_joints`. Hips facing straight ahead, or turned with the head turned back by the same angle: the author wants the character to look straight (fix 7). Every upper-body joint keyed. Both forearms crossed in an X in front of the body |
-| Recoil, suggested id `biped/skill/divergent_fist_guard_hit` | `GuardAnimation`, about 0.5 s, registered with the lock time `DashRules.GUARD_RECOIL_LOCK_SECONDS` (trap 3.13) | Whole body. Legs that fit the stance it interrupts (trap 3.4). Starts and ends in the held pose |
+| Held pose, `<style>_b_guard` | Looping `StaticAnimation` | A data file with `COMPOSITE_LAYER`, priority `HIGH`, mask `root_upper_joints`. Hips facing straight ahead, or turned with the head turned back by the same angle: the author wants the character to look straight (fix 7). Every upper-body joint keyed. Both forearms shut in front of the chest: from ahead no opening |
+| Recoil, `<style>_b_guard_hit` | `GuardAnimation`, about 0.5 s, registered with the lock time `DashRules.GUARD_RECOIL_LOCK_SECONDS` (trap 3.13) | Whole body. Legs that fit the stance it interrupts (trap 3.4). Starts and ends in the held pose |
 | Guard break, optional, suggested id `biped/skill/divergent_fist_guard_break` | `LongHitAnimation` | Whole body. Epic Fight's common stagger stays if none is made |
 
 - [ ] Original work: no file of Epic Fight's and no edit of one.
 - [ ] Run `tools/clean_animations.py` on the files.
-- [ ] Register at the end of `registry/SorceryAnimations.build`.
-- [ ] Delete the temporary cross: the two clip files, their data file, the two `TEMP_CROSS_GUARD` entries and `tools/cross-guard/`.
+- [ ] Register in `registry/SorceryDefense`.
 - [ ] Ask the author for an in-game look, also while walking and with an item in the hand.
 
 ## 5. Not verified

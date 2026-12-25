@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.fist.KeptClick;
+import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import javax.annotation.Nullable;
 import net.minecraft.client.player.LocalPlayer;
@@ -46,7 +47,8 @@ public final class EarlyPunch {
         AnimationPlayer playing = patch.getClientAnimator().getPlayerFor(null);
         // "Real animation": while Epic Fight blends into a clip, this is the clip it blends into.
         if (!(playing.getRealAnimation().get() instanceof AttackAnimation hit)
-                || !SorceryStyleHits.isGroundHit(playing.getRealAnimation())) {
+                || !SorceryStyleHits.isGroundHit(playing.getRealAnimation())
+                    && !SorceryDefense.isAnswer(playing.getRealAnimation().registryName())) {
             return epicFightsTicks;
         }
         DynamicAnimation running = playing.getAnimation().get();

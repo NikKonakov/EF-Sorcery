@@ -17,12 +17,13 @@ public final class SorceryMovesets {
 
     /**
      * Divergent Fist, the plain style: its own four combo hits, sprint attack and air attack
-     * ({@link SorceryStyleHits}) and its own stance, walk and run (all since Dec 23).
+     * ({@link SorceryStyleHits}), its own stance, walk and run (all since Dec 23) and its own block
+     * ({@link SorceryDefense}).
      * {@code SorceryFightingStyles.living} names the same stance, walk and run, and a GameTest
      * keeps the two lists equal.
      */
     public static final DeferredMoveset DIVERGENT_FIST = REGISTRY.registerMoveset("divergent_fist",
-        () -> Moveset.builder()
+        () -> SorceryDefense.addTo(Moveset.builder(), FightingStyle.DIVERGENT)
             .addLivingMotionModifier(LivingMotions.IDLE, SorceryAnimations.DIVERGENT_FIST_B_IDLE)
             .addLivingMotionModifier(LivingMotions.WALK, SorceryAnimations.DIVERGENT_FIST_B_WALK)
             .addLivingMotionModifier(LivingMotions.CHASE, SorceryAnimations.DIVERGENT_FIST_B_WALK)

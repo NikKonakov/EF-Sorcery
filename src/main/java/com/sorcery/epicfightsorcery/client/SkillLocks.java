@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
+import java.util.Locale;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -39,7 +40,16 @@ public final class SkillLocks {
         if (slot.getSlot() == SkillSlots.WEAPON_INNATE) {
             return SpecialSlot.isWeaponSkillClosed(slot.getExecutor()) ? Optional.of(Component.translatable(WEAPON_SKILL_KEY)) : Optional.empty();
         }
-        return SorcererSkills.isLocked(slot) ? Optional.of(guardIsLocked()) : Optional.empty();
+        return SorcererSkills.isLocked(slot) ? Optional.of(isLocked(slot.getSlot().category())) : Optional.empty();
+    }
+
+    /**
+     * What a locked slot does for the player. A closed slot opens no page of its skill, so this is
+     * told beside {@link #whyClosed}. Empty for the slot of a weapon's skill, which does nothing.
+     */
+    public static Optional<Component> aboutClosed(SkillContainer slot) {
+        return SorcererSkills.isLocked(slot) ? Optional.of(Component.translatable(
+            "gui.epicfight_sorcery." + slot.getSlot().category().toString().toLowerCase(Locale.ROOT) + "_locked.about")) : Optional.empty();
     }
 
     /**
@@ -51,7 +61,7 @@ public final class SkillLocks {
             return Optional.of(Component.translatable(SorcererSkills.FORBIDDEN_KEY));
         }
         return SorcererSkills.isOnlyForSorcerers(skill) || everySlotIsClosed(skill.getCategory())
-            ? Optional.of(guardIsLocked()) : Optional.empty();
+            ? Optional.of(isLocked(skill.getCategory())) : Optional.empty();
     }
 
     private static boolean everySlotIsClosed(SkillCategory category) {
@@ -68,7 +78,7 @@ public final class SkillLocks {
         return player != null && SorceryPlayers.isSorcerer(player);
     }
 
-    private static Component guardIsLocked() {
-        return Component.translatable(SorcererSkills.LOCKED_KEY);
+    private static Component isLocked(SkillCategory category) {
+        return Component.translatable(SorcererSkills.lockedKey(category));
     }
 }

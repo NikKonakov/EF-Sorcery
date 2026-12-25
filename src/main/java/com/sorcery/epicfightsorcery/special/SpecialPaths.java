@@ -11,6 +11,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
@@ -280,14 +281,15 @@ public final class SpecialPaths {
      * And beside and behind him there has to be room, with a floor. Asked on the server at the press, and on the
      * client for the icon in the slot.
      *
+     * @param yaw  the way he is about to go
      * @param left on the enemy's side that is the player's left
      */
-    static boolean mayGoRound(LivingEntity mover, boolean left) {
-        Ahead enemy = first(mover, mover.position(), mover.getYRot(), ROUND_REACH, other -> true);
+    public static boolean mayGoRound(LivingEntity mover, float yaw, boolean left) {
+        Ahead enemy = first(mover, mover.position(), yaw, ROUND_REACH, other -> true);
         if (enemy == null || enemy.who().getBbWidth() > ROUND_WIDEST || enemy.who().getBbHeight() < ROUND_LOWEST) {
             return false;
         }
-        Vec3 ahead = ahead(mover.getYRot());
+        Vec3 ahead = ahead(yaw);
         Vec3 right = new Vec3(-ahead.z, 0.0, ahead.x);
         Vec3 beside = ahead.scale(enemy.blocks()).add(right.scale(left ? -BESIDE_THE_ENEMY : BESIDE_THE_ENEMY));
         // He swings out a little further than he ends.
@@ -301,8 +303,13 @@ public final class SpecialPaths {
         return mover.level().noCollision(mover, there) && !mover.level().noCollision(mover, there.expandTowards(0.0, -1.5, 0.0));
     }
 
+    /** The yaw at which one looks at the other. */
+    static float yawTo(Entity from, Entity to) {
+        return (float) Math.toDegrees(Mth.atan2(to.getZ() - from.getZ(), to.getX() - from.getX())) - 90.0F;
+    }
+
     /** Blocks along the line to the nearest living thing on it that counts; infinite when nobody is there. */
-    private static double distanceToFirst(LivingEntity mover, Vec3 start, float yaw, double reach, Predicate<LivingEntity> counts) {
+    public static double distanceToFirst(LivingEntity mover, Vec3 start, float yaw, double reach, Predicate<LivingEntity> counts) {
         Ahead first = first(mover, start, yaw, reach, counts);
         return first == null ? Double.POSITIVE_INFINITY : first.blocks();
     }

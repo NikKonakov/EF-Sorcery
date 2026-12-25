@@ -106,6 +106,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── special/                     # the special moves of the fighting styles: which one the key gives, how it runs, what it hits
 ├── fx/                          # one message that tells clients what a move with cursed energy did, to draw it
 ├── cemoves/                     # CE Guard with its parry and the locked guard slot, the bare-hand guard, the dash out of a block
+├── defense/                     # block, parry, counter, dash and dodge of each bare-hand fighting style
 ├── stance/                      # the battle-mode stance
 ├── dummy/                       # the training dummies of the development run: the endless one and the two that can die
 ├── testui/                      # debug mode and the test panel's rows (server side)
