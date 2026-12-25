@@ -91,6 +91,11 @@ final class BookWindow {
         });
     }
 
+    /** A lightning hits the frame. See {@link LivingEdge#struck}. */
+    void struck(long seed, int x, int y, long when) {
+        this.edge().struck(seed, x, y, when);
+    }
+
     private void atWindow(GuiGraphics graphics, int left, int top, Runnable draw) {
         graphics.pose().pushPose();
         graphics.pose().translate(left - WindowArea.PAGE_X, top - WindowArea.PAGE_Y, 0.0F);
