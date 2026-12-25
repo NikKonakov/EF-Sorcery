@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
@@ -628,7 +629,7 @@ public final class SpecialMoves {
         }
         event.cancel();
         event.setResult(AttackResult.ResultType.BLOCKED);
-        patch.playSound(EpicFightSounds.CLASH.get(), -0.05F, 0.1F);
+        patch.playSound(SorcerySounds.BLOCK_PLAIN.get(), 0.0F, 0.0F);
         EpicFightParticles.HIT_BLUNT.get().spawnParticleWithArgument(player.serverLevel(), HitParticleType.FRONT_OF_EYES,
             HitParticleType.ZERO, player, attacker);
         // A few mobs have a reaction of their own to a blocked attack (the Vex, the Ravager).

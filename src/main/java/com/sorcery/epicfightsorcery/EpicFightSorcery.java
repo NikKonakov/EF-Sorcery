@@ -18,6 +18,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
 import com.sorcery.epicfightsorcery.registry.SorceryItemPresets;
 import com.sorcery.epicfightsorcery.registry.SorceryMovesets;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
+import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.stance.StanceSync;
@@ -59,6 +60,9 @@ public class EpicFightSorcery {
         // The test UI (the author's request of Dec 21): debug mode and the panel with the mod's values.
         // It only reads; no rule of the mod depends on it.
         TestUi.init();
+
+        // The mod's own sounds (the author's picks of Dec 25). Before the clips, which name them.
+        SorcerySounds.REGISTRY.register(modEventBus);
 
         // Divergent Fist animations, moveset and weapon preset.
         modEventBus.addListener(SorceryAnimations::registerAnimations);

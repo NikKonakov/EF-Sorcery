@@ -6,11 +6,14 @@ import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.BlowPauseRules;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
+import com.sorcery.epicfightsorcery.hitstop.HitKind;
+import com.sorcery.epicfightsorcery.sound.BlowSounds;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.special.SpecialPaths.Dash;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.world.InteractionHand;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
@@ -99,6 +102,22 @@ public final class SorceryStyleHits {
             all[this.combo.size()] = this.sprint;
             all[this.combo.size() + 1] = this.air;
             return all;
+        }
+
+        /** What kind of hit this clip is, by its place here; empty when it is none of the six. */
+        Optional<HitKind> kindOf(AnimationAccessor<?> clip) {
+            if (clip.registryName().equals(this.sprint.registryName())) {
+                return Optional.of(HitKind.SPRINT);
+            }
+            if (clip.registryName().equals(this.air.registryName())) {
+                return Optional.of(HitKind.AIR);
+            }
+            for (int hit = 0; hit < this.combo.size(); hit++) {
+                if (clip.registryName().equals(this.combo.get(hit).registryName())) {
+                    return Optional.of(hit == this.combo.size() - 1 ? HitKind.LAST : HitKind.COMBO);
+                }
+            }
+            return Optional.empty();
         }
     }
 
@@ -256,8 +275,23 @@ public final class SorceryStyleHits {
 
     /** A hit of the ground combo; the last one has a "next" of its own, a short rest. */
     private static ComboAttackAnimation combo(AnimationAccessor<ComboAttackAnimation> clip, float opens, float closes, float stands, float next, Limb limb) {
-        return pause(struck(new ComboAttackAnimation(COMBO_BLEND, clip, Armatures.BIPED, strike(opens, opens, closes, stands, next, limb))),
-            closes, stands, next);
+        return sounding(clip, pause(struck(new ComboAttackAnimation(COMBO_BLEND, clip, Armatures.BIPED, strike(opens, opens, closes, stands, next, limb))),
+            closes, stands, next));
+    }
+
+    /**
+     * Gives a hit the sounds of its style ({@link BlowSounds}), by its place in {@link #HITS}. A clip is made long
+     * after the table is filled. One that stands in no moveset is not in it and keeps Epic Fight's sounds.
+     */
+    private static <A extends AttackAnimation> A sounding(AnimationAccessor<A> clip, A hit) {
+        HITS.forEach((style, hits) -> hits.kindOf(clip).ifPresent(kind -> {
+            hit.addProperty(AttackPhaseProperty.HIT_SOUND, BlowSounds.hit(style, kind));
+            // The hit out of a sprint keeps the rush it had.
+            if (kind != HitKind.SPRINT) {
+                hit.addProperty(AttackPhaseProperty.SWING_SOUND, BlowSounds.swing(style, kind));
+            }
+        }));
+        return hit;
     }
 
     /** The pause after the blow. The same length for every hit of every style. */
@@ -266,7 +300,7 @@ public final class SorceryStyleHits {
     }
 
     /**
-     * What every hit of the ground combo does. Impact, stun, particle and sound are those of the punches it
+     * What every hit of the ground combo does. Impact, stun and particle are those of the punches it
      * replaces. It follows attack speed and has no speed of its own: the one speed rule of the
      * styles, {@code fist/FightingStyleRules.followsAttackSpeed}.
      */
@@ -304,9 +338,9 @@ public final class SorceryStyleHits {
 
     private static DashAttackAnimation sprintAsDrawn(AnimationAccessor<DashAttackAnimation> clip, float opens, float closes, float stands,
                                                      float next, Limb limb) {
-        return new SprintHit(SPRINT_BLEND, clip, stands, next, strike(SPRINT_COMMITS, opens, closes, stands, stands + PhasedClip.A_MOMENT, limb)
+        return sounding(clip, new SprintHit(SPRINT_BLEND, clip, stands, next, strike(SPRINT_COMMITS, opens, closes, stands, stands + PhasedClip.A_MOMENT, limb)
             .addProperty(AttackPhaseProperty.STUN_TYPE, StunType.KNOCKDOWN)
-            .addProperty(AttackPhaseProperty.SWING_SOUND, EpicFightSounds.ROCKET_JUMP.get()));
+            .addProperty(AttackPhaseProperty.SWING_SOUND, EpicFightSounds.ROCKET_JUMP.get())));
     }
 
     /**
@@ -351,7 +385,7 @@ public final class SorceryStyleHits {
         hit.addProperty(AttackAnimationProperty.BASIS_ATTACK_SPEED, SorceryAnimations.BARE_HAND_ATTACK_SPEED);
         // The chest follows the player's look up and down. The short constructors of Epic Fight's class do the same.
         hit.addProperty(StaticAnimationProperty.POSE_MODIFIER, Animations.ReusableSources.COMBO_ATTACK_DIRECTION_MODIFIER);
-        return pause(hit, opens, stands, next);
+        return sounding(clip, pause(hit, opens, stands, next));
     }
 
     /**

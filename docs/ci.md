@@ -245,6 +245,16 @@ The rules without the game are in `HoldRulesTest`, the length of a stun in `Stun
 
 The plain rules of the guard have unit tests: `ParryTimerTest` (the window, tapping, a button that stays down, one parry per press, no wait after a parry), `GuardSlotRulesTest` (who has which skill in the slot, and which change is refused), `CeModelTest` (filling the Focus at once, and that it never makes cursed energy), `SpecialRulesTest` (what may follow a parry, how much Focus a charged special needs). What nobody checks automatically: the closed slot in Epic Fight's skill screen, the skill book's button, that the client tells a new press from a button that stayed down (`client/GuardPress`) and that nothing fails while it asks, that the client's copy of the slot is right again after a refusal, the sound, the particles and the clip, which need a client.
 
+The mod's own sounds have `gametest/SoundGameTests.java`, which listens to NeoForge's event for every sound the server sends:
+
+- `everyStyleHasItsSetOfSounds`: the 24 ordinary hits, light set or heavy set, the last hit of a series heavier.
+- `aBlockSoundsLikeWhatStopsTheBlow`: bare arms, bare arms with the Focus paying, a sword.
+- `aSecondImpactSoundsLikeItsEnergy`: a whole Focus, half of it, a smaller part.
+- `theStanceHasItsDrum`: the drum at the start, "ready" only when the stance is complete.
+- `aSorcerersDashIsHeard`: Epic Fight's Step, by a Sorcerer and by a Human.
+
+The unit test `SoundFilesTest` reads the files: mono, a subtitle for every event, no file that nothing plays.
+
 The test panel keeps its GameTests in `gametest/TestUiGameTests.java`:
 
 - `thePanelShowsTheValuesTheModTracksForAPlayer`: the panel built for a Sorcerer holds the groups of the mod's own values, and the cursed energy and Focus rows show what the player's data holds. No screen is drawn: a stand-in player has no client.

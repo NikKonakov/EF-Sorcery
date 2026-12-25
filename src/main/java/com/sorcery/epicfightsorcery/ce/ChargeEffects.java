@@ -1,9 +1,12 @@
 package com.sorcery.epicfightsorcery.ce;
 
+import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
@@ -27,7 +30,9 @@ import net.minecraft.world.phys.Vec3;
  * everybody within 32 blocks see the same thing, and the client needs no code and no packet of
  * the mod's own. That is also why it is plain: the server can only say "these particles, here".
  * <p>
- * The five methods are the five moments. Whoever replaces this class keeps the calls in
+ * The stance also has the mod's own sound, a drum (the author's pick of Dec 25), which stays.
+ * <p>
+ * Each public method is one moment. Whoever replaces this class keeps the calls in
  * {@link FocusCharge} and {@link HitReport} and changes what they do.
  */
 public final class ChargeEffects {
@@ -80,6 +85,27 @@ public final class ChargeEffects {
         charging(player, CeModel.ChargeLook.CHARGING);
     }
 
+    /** The stance begins: the drum of the author's pick of Dec 25, as long as the usual wind-up. */
+    public static void stanceBegun(ServerPlayer player) {
+        if (!hidden(player)) {
+            sound(player, SorcerySounds.BATTLE_MODE_ENTER.get());
+        }
+    }
+
+    /**
+     * The stance was broken off, by a blow or by leaving battle mode: the drum stops. The packet names the sound and
+     * not the player, so another Sorcerer's drum near by stops too; that is rare and costs nothing but the sound.
+     */
+    public static void stanceBroken(ServerPlayer player) {
+        // "And send" = to the player too, not only to those who see him.
+        player.serverLevel().getChunkSource().broadcastAndSend(player,
+            new ClientboundStopSoundPacket(SorcerySounds.BATTLE_MODE_ENTER.getId(), player.getSoundSource()));
+    }
+
+    private static void sound(ServerPlayer player, SoundEvent sound) {
+        player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), sound, player.getSoundSource(), 1.0F, 1.0F);
+    }
+
     /** The stance is complete and the Focus took its small charge. */
     public static void stanceCharged(ServerPlayer player) {
         if (hidden(player)) {
@@ -89,6 +115,7 @@ public final class ChargeEffects {
         Vec3 fists = fists(player);
         send(level, ParticleTypes.PORTAL, fists.x, fists.y, fists.z, 20, 0.1, 0.1, 0.1, 1.0);
         send(level, ParticleTypes.WITCH, fists.x, fists.y, fists.z, 6, 0.2, 0.15, 0.2, 0.0);
+        sound(player, SorcerySounds.BATTLE_MODE_READY.get());
     }
 
     /**

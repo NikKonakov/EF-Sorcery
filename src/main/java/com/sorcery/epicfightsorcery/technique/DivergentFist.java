@@ -24,6 +24,7 @@ import com.sorcery.epicfightsorcery.fist.StyleLadder;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.sound.BlowSounds;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
@@ -37,7 +38,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
@@ -546,6 +546,7 @@ public final class DivergentFist {
         boolean stunned = DivergentFistRules.impactStuns(landed, killed, targetDown) && stun(target, tuning.stunSeconds());
         if (landed) {
             standInEffects(player, target);
+            target.playSound(BlowSounds.secondImpact(focusSpent), 1.0F, 1.0F);
             HitStop.secondImpactLanded(player, target);
         }
 
@@ -612,17 +613,14 @@ public final class DivergentFist {
     }
 
     /**
-     * STAND-IN, to be replaced by the mod's own particles (a Claude agent's work since 2026-12-22;
-     * the sound stays with Codex): vanilla's critical-hit sparks
-     * and sound, so that the second impact can be seen and heard at all while it is tested. The
-     * real particles and sound of Divergent Fist are not made yet. The events they would attach
+     * STAND-IN, to be replaced by the mod's own particles (a Claude agent's work since 2026-12-22):
+     * vanilla's critical-hit sparks, so that the second impact can be seen at all while it is tested.
+     * The real particles of Divergent Fist are not made yet. The events they would attach
      * to are named in {@code docs/agent-coordination.md}.
      */
     private static void standInEffects(ServerPlayer player, LivingEntity target) {
         // count 12, spread 0.3 blocks in each direction, speed 0.2.
         player.serverLevel().sendParticles(ParticleTypes.CRIT,
             target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(), 12, 0.3, 0.3, 0.3, 0.2);
-        // Volume 1, pitch 0.6: lower than a normal critical hit, so the two can be told apart.
-        target.playSound(SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.6F);
     }
 }

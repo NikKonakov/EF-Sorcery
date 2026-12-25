@@ -1,0 +1,211 @@
+package com.sorcery.epicfightsorcery.gametest;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.ce.CeTuning;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorcerySounds;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
+import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.registry.entries.EpicFightSounds;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * GameTests of the mod's own sounds: that the right one is sent at the right moment. They listen to NeoForge's
+ * event for every sound the server sends. How a sound sounds is the author's check in game.
+ */
+@GameTestHolder(EpicFightSorcery.MOD_ID)
+// Without this line NeoForge would look for the structure "soundgametests.empty" instead of "empty".
+@PrefixGameTestTemplate(false)
+public final class SoundGameTests {
+
+    private SoundGameTests() {
+    }
+
+    /** The sounds the server sends while {@code moment} runs, after every other listener has had its say. */
+    private static List<SoundEvent> heard(Runnable moment) {
+        List<SoundEvent> sounds = new ArrayList<>();
+        Consumer<PlayLevelSoundEvent.AtPosition> ear = event -> {
+            if (event.getSound() != null) {
+                sounds.add(event.getSound().value());
+            }
+        };
+        // "false" = not for a cancelled event: a sound that is held back is not heard.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, PlayLevelSoundEvent.AtPosition.class, ear);
+        try {
+            moment.run();
+        } finally {
+            NeoForge.EVENT_BUS.unregister(ear);
+        }
+        return sounds;
+    }
+
+    private static void assertHeard(GameTestHelper helper, List<SoundEvent> sounds, Supplier<SoundEvent> wanted, String moment) {
+        helper.assertTrue(sounds.contains(wanted.get()), moment + " did not sound like " + wanted.get().getLocation() + " but like "
+            + sounds.stream().map(SoundEvent::getLocation).toList());
+    }
+
+    private static void assertNotHeard(GameTestHelper helper, List<SoundEvent> sounds, Supplier<SoundEvent> unwanted, String moment) {
+        helper.assertTrue(!sounds.contains(unwanted.get()), moment + " sounded like " + unwanted.get().getLocation());
+    }
+
+    private static void assertHit(GameTestHelper helper, AnimationAccessor<? extends AttackAnimation> hit, Supplier<SoundEvent> lands,
+                                  Supplier<SoundEvent> swings) {
+        AttackAnimation.Phase phase = hit.get().phases[0];
+        helper.assertTrue(phase.getProperty(AttackPhaseProperty.HIT_SOUND).orElse(null) == lands.get(),
+            hit.registryName() + " does not land with " + lands.get().getLocation());
+        helper.assertTrue(phase.getProperty(AttackPhaseProperty.SWING_SOUND).orElse(null) == swings.get(),
+            hit.registryName() + " does not swing with " + swings.get().getLocation());
+    }
+
+    /** The light styles have one set and the heavy ones another, and the last hit of a series is the heavier one of its set. */
+    @GameTest(template = "empty")
+    public static void everyStyleHasItsSetOfSounds(GameTestHelper helper) {
+        for (FightingStyle style : FightingStyle.values()) {
+            boolean quick = style == FightingStyle.STEP_IN || style == FightingStyle.FOLDING;
+            Supplier<SoundEvent> light = quick ? SorcerySounds.HIT_QUICK_LIGHT : SorcerySounds.HIT_MASSIVE_LIGHT;
+            Supplier<SoundEvent> heavy = quick ? SorcerySounds.HIT_QUICK_HEAVY : SorcerySounds.HIT_MASSIVE_HEAVY;
+            Supplier<SoundEvent> lightSwing = quick ? SorcerySounds.SWING_QUICK_LIGHT : SorcerySounds.SWING_MASSIVE_LIGHT;
+            Supplier<SoundEvent> heavySwing = quick ? SorcerySounds.SWING_QUICK_HEAVY : SorcerySounds.SWING_MASSIVE_HEAVY;
+            SorceryStyleHits.Hits hits = SorceryStyleHits.of(style);
+            int last = hits.combo().size() - 1;
+            for (int hit = 0; hit <= last; hit++) {
+                assertHit(helper, hits.combo().get(hit), hit == last ? heavy : light, hit == last ? heavySwing : lightSwing);
+            }
+            assertHit(helper, hits.air(), heavy, heavySwing);
+            assertHit(helper, hits.sprint(), heavy, EpicFightSounds.ROCKET_JUMP);
+        }
+        helper.succeed();
+    }
+
+    /** Bare forearms sound like bone, and like energy once the Focus pays. A sword keeps the clash of Epic Fight. */
+    @GameTest(template = "empty")
+    public static void aBlockSoundsLikeWhatStopsTheBlow(GameTestHelper helper) {
+        ServerPlayer player = CeGuardGameTests.testPlayer(helper, "sorcery_sound_block");
+        SorceryData data = SorceryPlayers.get(player);
+        data.awaken();
+        SorcererGuardSkill.settle(player);
+        ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
+
+        List<SoundEvent> plain = blocked(helper, player, patch, zombie);
+        assertHeard(helper, plain, SorcerySounds.BLOCK_PLAIN, "a plain block");
+        assertNotHeard(helper, plain, EpicFightSounds.CLASH, "a plain block");
+
+        data.unlockCeStep(CeStep.CE_GUARD);
+        data.setFocus(1.0F);
+        List<SoundEvent> charged = blocked(helper, player, patch, zombie);
+        helper.assertTrue(data.getFocus() < 1.0F, "the Focus did not pay for the block");
+        assertHeard(helper, charged, SorcerySounds.BLOCK_CHARGED, "a block the Focus pays for");
+        assertNotHeard(helper, charged, SorcerySounds.BLOCK_PLAIN, "a block the Focus pays for");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        assertHeard(helper, blocked(helper, player, patch, zombie), EpicFightSounds.CLASH, "a block with a sword");
+
+        patch.resetHolding();
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        zombie.discard();
+        data.reset();
+        SorcererGuardSkill.settle(player);
+        helper.succeed();
+    }
+
+    /** One blow against a guard that is up for so long that it does not parry any more. */
+    private static List<SoundEvent> blocked(GameTestHelper helper, ServerPlayer player, ServerPlayerPatch patch, Zombie zombie) {
+        patch.setStamina(patch.getMaxStamina());
+        CeGuardGameTests.raiseGuard(helper, player);
+        player.getData(SorceryAttachments.PARRY_TIMER).raised(player.level().getGameTime() - 100, 0, true);
+        return heard(() -> patch.tryHurt(player.damageSources().mobAttack(zombie), 3.0F));
+    }
+
+    /** One drum for a whole Focus, a burst for a part of it. */
+    @GameTest(template = "empty")
+    public static void aSecondImpactSoundsLikeItsEnergy(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery_sound_impact");
+        SorceryData data = SorceryPlayers.get(player);
+        data.awaken();
+        assertImpact(helper, player, StyleStep.LAG, 1.0F, SorcerySounds.SECOND_IMPACT_WHOLE);
+        assertImpact(helper, player, StyleStep.ECHO, 0.5F, SorcerySounds.SECOND_IMPACT_HALF);
+        assertImpact(helper, player, StyleStep.RHYTHM, 1.0F / 3.0F, SorcerySounds.SECOND_IMPACT_PART);
+        assertImpact(helper, player, StyleStep.MASTERY, 0.25F, SorcerySounds.SECOND_IMPACT_PART);
+        data.reset();
+        helper.succeed();
+    }
+
+    private static void assertImpact(GameTestHelper helper, ServerPlayer player, StyleStep step, float energy, Supplier<SoundEvent> wanted) {
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        assertHeard(helper, heard(() -> DivergentFist.strike(player, zombie, step, energy)), wanted, "the second impact of " + step.id());
+        zombie.discard();
+    }
+
+    /** The drum begins with the stance, and "ready" is heard only when the stance is complete. */
+    @GameTest(template = "empty")
+    public static void theStanceHasItsDrum(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery_sound_stance");
+        SorceryData data = SorceryPlayers.get(player);
+        data.awaken();
+        player.setHealth(player.getMaxHealth());
+        int ticks = (int) Math.round(SorceryConfig.FOCUS_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
+
+        assertHeard(helper, heard(() -> FocusCharge.beginStance(player)), SorcerySounds.BATTLE_MODE_ENTER, "the stance");
+        List<SoundEvent> complete = heard(() -> {
+            for (int tick = 0; tick < ticks; tick++) {
+                FocusCharge.tickStance(player);
+            }
+        });
+        assertHeard(helper, complete, SorcerySounds.BATTLE_MODE_READY, "the end of the stance");
+
+        data.setFocus(0.0F);
+        FocusCharge.beginStance(player);
+        player.setHealth(player.getHealth() - 4.0F);
+        assertNotHeard(helper, heard(() -> FocusCharge.tickStance(player)), SorcerySounds.BATTLE_MODE_READY, "a broken stance");
+
+        player.setHealth(player.getMaxHealth());
+        data.reset();
+        helper.succeed();
+    }
+
+    /** Epic Fight's Step has the mod's sound for a Sorcerer, and only its own for a Human. */
+    @GameTest(template = "empty")
+    public static void aSorcerersDashIsHeard(GameTestHelper helper) {
+        ServerPlayer player = CeGuardGameTests.testPlayer(helper, "sorcery_sound_dash");
+        ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
+        assertNotHeard(helper, heard(() -> patch.playAnimationSynchronized(Animations.BIPED_STEP_FORWARD, 0.0F)),
+            SorcerySounds.DASH_STEP, "a Human's dash");
+        SorceryPlayers.get(player).awaken();
+        assertHeard(helper, heard(() -> patch.playAnimationSynchronized(Animations.BIPED_STEP_BACKWARD, 0.0F)),
+            SorcerySounds.DASH_STEP, "a Sorcerer's dash");
+        SorceryPlayers.get(player).reset();
+        helper.succeed();
+    }
+}

@@ -1,0 +1,64 @@
+package com.sorcery.epicfightsorcery.sound;
+
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.hitstop.HitKind;
+import com.sorcery.epicfightsorcery.registry.SorcerySounds;
+import net.minecraft.sounds.SoundEvent;
+
+/**
+ * Which sound a blow of the bare hands makes. The author's rule of Dec 25: the light, fast styles share one set
+ * of sounds and the heavy ones another. Within a set the kind of the blow decides, the same kind that decides how
+ * long the picture is held ({@link HitKind}), so that what sounds heavy also feels heavy.
+ */
+public final class BlowSounds {
+    private BlowSounds() {}
+
+    /** How strong a blow sounds. */
+    enum Strength { LIGHT, HEAVY, SPECIAL }
+
+    /** The light, fast styles: Itadori's and Mahito's. The plain style and Todo's are the heavy ones. */
+    static boolean isQuick(FightingStyle style) {
+        return switch (style) {
+            case STEP_IN, FOLDING -> true;
+            case DIVERGENT, BRACED -> false;
+        };
+    }
+
+    static Strength strengthOf(HitKind kind) {
+        return switch (kind) {
+            case TAKEN, COMBO -> Strength.LIGHT;
+            case SPRINT, AIR, LAST, SECOND_IMPACT, TIMED -> Strength.HEAVY;
+            case SPECIAL, BLACK_FLASH -> Strength.SPECIAL;
+        };
+    }
+
+    /** The blow lands. Ask only once the game's registries are filled. */
+    public static SoundEvent hit(FightingStyle style, HitKind kind) {
+        boolean quick = isQuick(style);
+        return (switch (strengthOf(kind)) {
+            case LIGHT -> quick ? SorcerySounds.HIT_QUICK_LIGHT : SorcerySounds.HIT_MASSIVE_LIGHT;
+            case HEAVY -> quick ? SorcerySounds.HIT_QUICK_HEAVY : SorcerySounds.HIT_MASSIVE_HEAVY;
+            case SPECIAL -> quick ? SorcerySounds.HIT_QUICK_SPECIAL : SorcerySounds.HIT_MASSIVE_SPECIAL;
+        }).get();
+    }
+
+    /** The limb goes through the air. Epic Fight plays it when the hit window opens, whether the blow lands or not. */
+    public static SoundEvent swing(FightingStyle style, HitKind kind) {
+        boolean quick = isQuick(style);
+        return (strengthOf(kind) == Strength.LIGHT
+            ? quick ? SorcerySounds.SWING_QUICK_LIGHT : SorcerySounds.SWING_MASSIVE_LIGHT
+            : quick ? SorcerySounds.SWING_QUICK_HEAVY : SorcerySounds.SWING_MASSIVE_HEAVY).get();
+    }
+
+    /** From here on a second impact sounds like that of a whole Focus. Lag never sends less than this. */
+    private static final float WHOLE = 0.75F;
+    /** Between this and {@link #WHOLE} it is about half a Focus, as at the step Echo. */
+    private static final float HALF = 0.4F;
+
+    /** @param energy the part of a full Focus in the second impact, 0 to 1 */
+    public static SoundEvent secondImpact(float energy) {
+        return (energy >= WHOLE ? SorcerySounds.SECOND_IMPACT_WHOLE
+            : energy >= HALF ? SorcerySounds.SECOND_IMPACT_HALF
+            : SorcerySounds.SECOND_IMPACT_PART).get();
+    }
+}

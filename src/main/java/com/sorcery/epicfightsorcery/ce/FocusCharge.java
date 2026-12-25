@@ -191,8 +191,7 @@ public final class FocusCharge {
             beginStance(player);
         } else {
             // Leaving battle mode gives the stance up.
-            stance(player).cancel();
-            setSlowed(player, false);
+            cancelStance(player);
         }
     }
 
@@ -219,6 +218,7 @@ public final class FocusCharge {
         }
         stance(player).begin(player.getHealth());
         setSlowed(player, true);
+        ChargeEffects.stanceBegun(player);
         return true;
     }
 
@@ -251,8 +251,7 @@ public final class FocusCharge {
         }
         SorceryData data = SorceryPlayers.get(player);
         if (!data.isSorcerer() || !player.isAlive() || player.isSpectator()) {
-            stance.cancel();
-            setSlowed(player, false);
+            cancelStance(player);
             return StanceWindup.Step.CANCELLED;
         }
         StanceWindup.Step step = stance.tick(player.getHealth(), stanceWindupTicks());
@@ -270,8 +269,19 @@ public final class FocusCharge {
                 hold(player).charged(after, player.level().getGameTime());
                 ChargeEffects.stanceCharged(player);
             }
+        } else {
+            ChargeEffects.stanceBroken(player);
         }
         return step;
+    }
+
+    /** Ends a stance that is being taken, with no charge. Nothing happens when none is. */
+    private static void cancelStance(ServerPlayer player) {
+        if (isInStanceWindup(player)) {
+            stance(player).cancel();
+            ChargeEffects.stanceBroken(player);
+        }
+        setSlowed(player, false);
     }
 
     /**
