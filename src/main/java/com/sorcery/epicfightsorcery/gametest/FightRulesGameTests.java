@@ -347,6 +347,10 @@ public final class FightRulesGameTests {
         helper.assertTrue(FocusCharge.carrierOf(ItemStack.EMPTY) == CeModel.Carrier.FIST, "an empty hand is not a fist");
         helper.assertTrue(FocusCharge.carrierOf(new ItemStack(Items.STICK)) == CeModel.Carrier.FIST, "a stick is not swung like a fist");
         helper.assertTrue(FocusCharge.carrierOf(sword) == CeModel.Carrier.WEAPON, "an iron sword is not a weapon");
+        // Epic Fight 21.17.3 calls the first three fists, because it names no category for them.
+        for (ItemStack tool : List.of(new ItemStack(Items.IRON_AXE), new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.IRON_SHOVEL), new ItemStack(Items.IRON_HOE))) {
+            helper.assertTrue(FocusCharge.carrierOf(tool) == CeModel.Carrier.WEAPON, tool + " is not a weapon");
+        }
         helper.assertTrue(FocusCharge.carrierOf(unbreakable) == CeModel.Carrier.UNBREAKABLE_WEAPON,
             "an unbreakable iron sword is not an unbreakable weapon");
 

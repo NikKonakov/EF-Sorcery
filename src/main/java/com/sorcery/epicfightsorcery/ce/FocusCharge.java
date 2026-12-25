@@ -21,6 +21,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.DiggerItem;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -539,6 +540,9 @@ public final class FocusCharge {
      * moveset of its own such as a stick or a torch, and gloves. Everything with another weapon
      * category (sword, axe, spear, pickaxe, bow and so on) is a weapon. A weapon that vanilla
      * says cannot be damaged, such as one with the Unbreakable tag, is the unbreakable kind.
+     * <p>
+     * An axe, a pickaxe and a shovel are asked for by their item class: Epic Fight 21.17.3 gives them moves and damage of
+     * their own but forgets to name their category, and then answers "fist".
      */
     public static CeModel.Carrier carrierOf(ItemStack usedItem) {
         if (usedItem.isEmpty()) {
@@ -548,7 +552,8 @@ public final class FocusCharge {
         CapabilityItem capability = EpicFightCapabilities.getItemStackCapability(usedItem);
         WeaponCategory category = capability.getWeaponCategory();
         // NOT_WEAPON is Epic Fight's own word for an item that is no weapon.
-        if (category == CapabilityItem.WeaponCategories.FIST || category == CapabilityItem.WeaponCategories.NOT_WEAPON) {
+        boolean isTool = usedItem.getItem() instanceof DiggerItem;
+        if (!isTool && (category == CapabilityItem.WeaponCategories.FIST || category == CapabilityItem.WeaponCategories.NOT_WEAPON)) {
             return CeModel.Carrier.FIST;
         }
         return usedItem.isDamageableItem() ? CeModel.Carrier.WEAPON : CeModel.Carrier.UNBREAKABLE_WEAPON;
