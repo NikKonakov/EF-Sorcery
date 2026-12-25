@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fist.MountedLanding;
+import com.sorcery.epicfightsorcery.registry.SorceryGestures;
 import com.sorcery.epicfightsorcery.registry.SorceryStandardMotions;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
@@ -47,7 +48,7 @@ public final class StandardMotionGameTests {
     }
 
     /**
-     * For each style Epic Fight is asked which clips an empty hand brings. The five of the style
+     * For each style Epic Fight is asked which clips an empty hand brings. The five of the style and its gesture
      * have to come back, and no two styles share one.
      */
     @GameTest(template = "empty")
@@ -69,7 +70,8 @@ public final class StandardMotionGameTests {
                 LivingMotions.SNEAK, motions.sneak(),
                 LivingMotions.JUMP, motions.jump(),
                 LivingMotions.FALL, motions.fall(),
-                LivingMotions.LANDING_RECOVERY, motions.landing());
+                LivingMotions.LANDING_RECOVERY, motions.landing(),
+                SorceryGestures.MOTION, SorceryGestures.of(style));
             expected.forEach((motion, clip) -> {
                 helper.assertTrue(clip.equals(held.get(motion)), "the style " + style.id() + " does not bring its own clip for " + motion);
                 helper.assertTrue(seen.add(clip.registryName()), "two styles share the clip " + clip.registryName());

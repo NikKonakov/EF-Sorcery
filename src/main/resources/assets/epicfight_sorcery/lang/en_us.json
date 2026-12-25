@@ -512,6 +512,7 @@
   "epicfight_sorcery.configuration.hitStop": "Hit-stop",
   "epicfight_sorcery.configuration.hitStopStrength": "Hit-stop strength",
   "epicfight_sorcery.configuration.hitPauseSeconds": "Pause after every hit and every special that hit (seconds)",
+  "epicfight_sorcery.configuration.seriesGesture": "Gesture of the style after the last hit of a series",
   "epicfight_sorcery.configuration.changeRelics": "Relics that a change of style uses up",
   "epicfight_sorcery.configuration.answerSeconds": "Counter: time for it after a block, parry or dodge (seconds)",
   "epicfight_sorcery.configuration.defense": "Block, dash and dodge",

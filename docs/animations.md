@@ -305,6 +305,17 @@ The defaults, in seconds. They come from the proposal the author took as a start
 - **Length:** config `style.hitPauseSeconds`, 0.5; 0 = the arm comes back as soon as the next hit may start. Above about 0.8 the pause outlasts Epic Fight's memory of the series, and a late hit begins it anew.
 - **No new drawing.** The clip itself runs a thousand times slower for that long, so any clip can have a pause. The movement in it comes with the pause: a new clip needs no line for it, the beginning of its file name says whose it is (`compact`, `planted`, `chase` or `loose`; every other name is Plain's).
 
+- **After the last hit of a series** the style has a gesture, when the player presses nothing (the author's pick of Dec 25). It begins when the pause and the way back are over, about a second after the contact:
+
+| Clip, in `biped/living/` | Style | Length | What he does |
+|---|---|---:|---|
+| `compact_b_series_end` | Step-in | 1.37 s | Two light hops, the arms shaken loose, and he is ready |
+| `planted_b_series_end` | Braced | 2.32 s | Straightens up, rolls his shoulders, tips his head aside |
+| `divergent_fist_b_series_end` | Plain | 1.33 s | Breathes out, sets the rear foot anew and snaps the guard shut |
+| `loose_b_series_end` | Folding | 2.36 s | Lets the head roll from one shoulder to the other |
+
+  Any key breaks it off, and so does a blow. It is only drawn (`registry/SorceryGestures`, `client/SeriesGesture`), and `style.seriesGesture` turns it off. Each clip begins and ends in the first picture of the stance (`StanceClipsTest`).
+
 **To give a special or a counter a pause:** build the clip as always and call `BlowPause.hold(clip, turnsUntil, stands, next, seconds)` after its states and its pose modifier are set. `stands` is the moment to stop at, picked by eye: limb out, both feet down or nearly. `next` is the moment from which something else may follow. If `stands` is earlier than `next`, build the clip's own "next" with `BlowPauseRules.freeAt(stands, next)`. `seconds` is a setting. A clip that has a clock of its own already (`ELAPSED_TIME_MODIFIER`) is refused. A clip with an endlag, or with phases that have a length of their own, implements `fist/PhasedClip` instead.
 
 ### Previews

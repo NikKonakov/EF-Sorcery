@@ -35,5 +35,6 @@ public final class SorceryMovesets {
             .addLivingMotionModifier(LivingMotions.JUMP, SorceryStandardMotions.of(FightingStyle.DIVERGENT).jump())
             .addLivingMotionModifier(LivingMotions.FALL, SorceryStandardMotions.of(FightingStyle.DIVERGENT).fall())
             .addLivingMotionModifier(LivingMotions.LANDING_RECOVERY, SorceryStandardMotions.of(FightingStyle.DIVERGENT).landing())
+            .addLivingMotionModifier(SorceryGestures.MOTION, SorceryGestures.of(FightingStyle.DIVERGENT))
     );
 }

@@ -139,6 +139,7 @@ public final class SorceryFightingStyles {
             .addLivingMotionModifier(LivingMotions.JUMP, motions.jump())
             .addLivingMotionModifier(LivingMotions.FALL, motions.fall())
             .addLivingMotionModifier(LivingMotions.LANDING_RECOVERY, motions.landing())
+            .addLivingMotionModifier(SorceryGestures.MOTION, SorceryGestures.of(style))
             .addComboAttacks(SorceryStyleHits.of(style).inEpicFightsOrder());
     }
 

@@ -144,6 +144,8 @@ class SorceryConfigTest {
         keys.put("style.todo.hitStopStrength", null);
         // The pause after every ordinary hit (the author's rule of Dec 24: half a second).
         keys.put("style.hitPauseSeconds", 0.5);
+        // The gesture at the end of a series (the author's pick of Dec 25).
+        keys.put("style.seriesGesture", true);
         // One relic for a change of style: the author, Dec 25.
         keys.put("style.changeRelics", 1);
         // Block, dash and dodge of every style, and its counter (the author's pick of Dec 24). First guesses.

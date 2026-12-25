@@ -148,7 +148,7 @@ public final class BlowPause {
         // After a hit out of a sprint the next one has to wait, but a block may go up while he stands, and it has to
         // be seen. So a client drops the picture; the server's clip goes on and still refuses the next hit.
         boolean raisesHands = patch.isLogicalClient() && rules.isStanding(before) && patch.getEntityState().canUseSkill()
-            && hasBusyHands(patch);
+            && handsEndThePose(patch);
         if (raisesHands || rules.isStandingFree(before) && hasSomethingElseToDo(patch, inTheAir, rules.hasSettled(before))) {
             return Pair.of(before, this.clip.getTotalTime() + TICK);
         }
@@ -157,15 +157,20 @@ public final class BlowPause {
         return Pair.of(before, rules.tick(before, after, inTheAir && this.clip instanceof AirSlashAnimation));
     }
 
-    private boolean hasBusyHands(LivingEntityPatch<?> patch) {
+    /** Both sides. Does he block, eat, or hold the key of a skill? */
+    public static boolean hasBusyHands(LivingEntityPatch<?> patch) {
         // A skill that is held is a block, or a weapon's charged attack. Of another player's skills a client knows
         // only that the guard is active.
-        return patch.getOriginal().isUsingItem() || !this.overTheGuard
-            && patch instanceof PlayerPatch<?> player && (player.isHoldingAny() || player.getSkill(SkillSlots.GUARD).isActivated());
+        return patch.getOriginal().isUsingItem()
+            || patch instanceof PlayerPatch<?> player && (player.isHoldingAny() || player.getSkill(SkillSlots.GUARD).isActivated());
+    }
+
+    private boolean handsEndThePose(LivingEntityPatch<?> patch) {
+        return this.overTheGuard ? patch.getOriginal().isUsingItem() : hasBusyHands(patch);
     }
 
     private boolean hasSomethingElseToDo(LivingEntityPatch<?> patch, boolean inTheAir, boolean settled) {
-        if (hasBusyHands(patch)) {
+        if (handsEndThePose(patch)) {
             return true;
         }
         // Nobody lands here: the pause would wait for the floor for ever.

@@ -196,6 +196,7 @@ public final class SorceryConfig {
         "Blocks the last hit of this style's ground combo pushes a zombie-weight target over flat ground. 0 = no push.";
 
     public static final ModConfigSpec.DoubleValue STYLE_HIT_PAUSE_SECONDS;
+    public static final ModConfigSpec.BooleanValue STYLE_SERIES_GESTURE;
     public static final ModConfigSpec.IntValue STYLE_CHANGE_RELICS;
     public static final ModConfigSpec.DoubleValue STYLE_ANSWER_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_SPRINT_NEXT_HIT_SECONDS;
@@ -643,6 +644,9 @@ public final class SorceryConfig {
             "In it the next hit, a special, a dodge, a block, a jump and crouching start at once; walking waits until it is over.",
             "It is not an endlag, the punishment for a special that missed. 0 = the arm comes back as soon as the next hit may start; a special and a sprint hit still stand for half a second.")
             .defineInRange("hitPauseSeconds", 0.5, 0.0, BlowPauseRules.LONGEST));
+        STYLE_SERIES_GESTURE = track(builder.comment("After the last hit of a series, when the player presses nothing: a short gesture of the fighting style (Itadori hops twice, Todo rolls his shoulders).",
+            "Every key and every blow breaks it off at once. It is only drawn. false = he goes straight back to his stance.")
+            .define("seriesGesture", true));
         STYLE_CHANGE_RELICS = track(builder.comment("Cursed Relics that a change of the fighting style in the book uses up. The first choice, at the step Rhythm, is free.",
             "0 = a change costs nothing and is always open.")
             .defineInRange("changeRelics", 1, 0, 64));

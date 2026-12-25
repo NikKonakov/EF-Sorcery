@@ -267,6 +267,11 @@ public final class SorceryStyleHits {
         return false;
     }
 
+    /** Is this the last hit of a style's ground combo? By name, as above. */
+    public static boolean endsASeries(AssetAccessor<? extends StaticAnimation> clip) {
+        return HITS.values().stream().anyMatch(hits -> hits.combo().getLast().registryName().equals(clip.registryName()));
+    }
+
     /** One of the first three hits of a ground combo. The next one may start as soon as the window closes. */
     private static ComboAttackAnimation series(AnimationAccessor<ComboAttackAnimation> clip, float opens, float closes, Limb limb) {
         return combo(clip, opens, closes, closes, closes, limb);
