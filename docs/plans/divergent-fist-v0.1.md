@@ -209,8 +209,8 @@ If Balanced still feels too strong, the next number to lower is the plain punch.
 |---|--:|---|---|
 | Lag | 1 | Energy lands 1 s late and stuns | Every Sorcerer starts here |
 | Echo | 2 | Two stuns overlap, about 1.3 s together | 5 kills by the second impact |
-| Rhythm | 3 | A special breaks into a dodge, a recoil or the end of a hit without waiting, and takes all the Focus that is left (until Dec 24 also: only from here on out of a series, see roadmap question 146) | One clean series |
-| Mastery | 4 | A choice on every hit: late energy with a stun, or energy at once with more damage | Kill a Cursed mob without being hit |
+| Rhythm | 3 | A special breaks into a dodge, a recoil or the end of a hit without waiting (until Dec 24 also: only from here on out of a series, see roadmap question 146) | One clean series |
+| Mastery | 4 | Specials carry energy, with all the Focus that is left (the author, Dec 25, roadmap question 185). A choice on every hit: late energy with a stun, or energy at once with more damage | Kill a Cursed mob without being hit |
 | ??? | | Locked line, only in the book | Cannot be earned in v0.1 |
 
 Rules:
@@ -255,7 +255,7 @@ Specials of the base style:
 
 1. Both start on Epic Fight's own weapon skill key. No new key. It needs a weapon skill for bare hands and a listener for `CHANGE_INNATE_SKILL`.
 2. They work from Lag. A special is never locked behind a step.
-3. At Lag and Echo a special spends one share, like a punch. From Rhythm on it spends all the Focus that is left, as one impact. The formula of section 5 already gives the damage.
+3. A special carries energy from Mastery on only, in every style (the author, Dec 25, roadmap question 185; until then from Lag on). It spends all the Focus that is left, as one impact. Before Mastery it is plain and the Focus stays. The formula of section 5 already gives the damage.
 4. With no Focus the special still hits, without energy.
 5. Only a Sorcerer with bare hands has them. A weapon keeps its own skill.
 6. Flow, from Rhythm: a series of punches goes into a special with no pause. Fallback if Epic Fight refuses: the special starts right after the last hit ends. Report which one you got.
@@ -443,7 +443,7 @@ Block 3:
 | 3.1 | Standing Return Blow, running ~~Ground launch~~ Guard Crash (the author, Dec 23) | A | Both start on the dummy | Built Dec 23: `special/SpecialMoves`; server tests in `SpecialMoveGameTests`. In game: the author's check |
 | 3.2 | Epic Fight's weapon skill key, no new key | P | Key list unchanged | Built Dec 23: `special/SpecialSlot` keeps the special in that slot for bare hands; server test `onlyASorcerersBareHandsHaveTheSpecialInTheSlot` |
 | 3.3 | Special before Rhythm costs one share | P | Unit test | Built Dec 23: `DivergentFistRules.planSpecial`; unit test `aSpecialTakesOneShareUntilEchoAndFromRhythmOnEverything` |
-| 3.4 | Special from Rhythm takes all the Focus left, as one impact | P | Unit test | The same, and the server test `aSpecialSendsOneImpactWithItsShare`. Folding's leaps take a third of a full Focus each at every step (roadmap question 128) |
+| 3.4 | Special at Mastery takes all the Focus left, as one impact; before it none (roadmap question 185) | P | Unit test | The same, and the server test `onlyAtMasteryASpecialCarriesEnergy`. Folding's leaps take a third of a full Focus each (roadmap question 128) |
 | 3.5 | Series flows into a special with no pause, from Rhythm | A | Server test, or the fallback named in the report | Built Dec 23: from Rhythm on a special starts as soon as the next punch could; before that only when the punch's clip is over. Unit test `onlyFromRhythmOnASpecialBreaksIntoAClipThatStillRuns`. **Changed on Dec 24 by the author:** after every hit there is a pause of half a second, and out of it a special may end the series at every step (roadmap question 146, `aSpecialEndsTheSeriesOutOfEveryPauseAtEveryStep`). How it feels: in game. Note of Dec 23, after the critic of the second test package: "as soon as the next punch could" is not exact, Epic Fight lets a skill in when the punch's hit window has closed, a little earlier; and the recoil of a block ~~or a parry~~ counts as a clip to play out, see roadmap question 125. Since Dec 24 a special may follow a parry at once at every step (roadmap question 142). Folding's leaps are the exception: they follow a hit that landed, at every step (roadmap question 126) |
 | 3.6 | Timed hit: 0.2 s, energy at once, x1.5, no stun, from Mastery | P | Unit and server test | Not built. It is a step of its own |
 | 3.7 | The player chooses on every hit | A | Two punches in a row, one of each kind | Not built. It is a step of its own |

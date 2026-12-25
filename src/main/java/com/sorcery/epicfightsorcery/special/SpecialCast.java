@@ -56,7 +56,7 @@ public final class SpecialCast {
     @Nullable GroundWave held;
     /** The waves that have left or will leave by themselves. They run on through the next special. */
     final List<GroundWave> waves = new ArrayList<>();
-    /** The energy key was on when the move began: its blow may take from the Focus. Letting go later changes nothing. */
+    /** The move began with energy ({@link SpecialCharge#carriesEnergy}): its blow may take from the Focus. Letting the key go later changes nothing. */
     boolean withEnergy;
     boolean focusSpent;
     /** A blow of this special has filled the Focus: a plain special fills like one blow, however many it has. */

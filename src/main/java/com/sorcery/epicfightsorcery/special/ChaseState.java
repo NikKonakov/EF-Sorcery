@@ -47,7 +47,7 @@ public final class ChaseState {
      * Can the next leap be paid at this moment? Told every tick, because the key goes on and off and the
      * Focus changes while the way for a leap is open.
      *
-     * @param canPay the energy key is on and the Focus holds a leap's share ({@link ChaseRules#canPay})
+     * @param canPay a leap that began now would carry energy ({@link SpecialCharge#aLeapCarriesEnergy})
      */
     void energy(boolean canPay, ChaseRules.Limits limits) {
         paid = canPay;
@@ -71,8 +71,8 @@ public final class ChaseState {
      * A leap begins. Returns its number in the chase, or 0 for the special out of standing or a run when it belongs to
      * none: the last chase ended a moment ago, or this leap would have to be paid and is not.
      *
-     * @param canPay the energy key was on when it began, and the Focus held a leap's share: this leap carries
-     *               energy and takes its share when it lands
+     * @param canPay this leap carries energy ({@link SpecialCharge#aLeapCarriesEnergy} when it began)
+     *               and takes its share when it lands
      */
     int leapBegins(SpecialMove leap, boolean canPay, long now, ChaseRules.Limits limits) {
         settle(now, limits);

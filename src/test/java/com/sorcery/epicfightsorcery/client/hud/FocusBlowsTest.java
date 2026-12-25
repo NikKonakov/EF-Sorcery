@@ -59,11 +59,7 @@ class FocusBlowsTest {
     }
 
     @Test
-    void fromRhythmOnTheStrongestBlowIsTheSpecialWithTheWholeFocus() {
-        FocusBlows echo = FocusBlows.ofFists(StyleStep.ECHO, 1.0F, 1.0F, PLAIN, true, TUNING);
-        assertEquals(echo.next(), echo.strongest());
-        assertEquals("4.5", echo.damageText());
-
+    void atMasteryTheStrongestBlowIsTheSpecialWithTheWholeFocus() {
         FocusBlows mastery = FocusBlows.ofFists(StyleStep.MASTERY, 1.0F, 1.0F, PLAIN, true, TUNING);
         assertEquals(new FocusBlows.Share(0.75F, 1.0F), mastery.next());
         assertEquals(new FocusBlows.Share(0.0F, 1.0F), mastery.strongest());

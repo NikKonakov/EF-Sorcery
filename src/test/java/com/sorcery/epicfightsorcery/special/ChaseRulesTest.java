@@ -300,15 +300,6 @@ class ChaseRulesTest {
     }
 
     @Test
-    void aLeapCanBePaidWithTheKeyOnAndAShareInTheFocus() {
-        assertTrue(ChaseRules.canPay(true, 1.0F / 3.0F, LIMITS));
-        assertTrue(ChaseRules.canPay(true, 1.0F - 1.0F / 3.0F - 1.0F / 3.0F, LIMITS), "the last third of a full Focus, as a float leaves it");
-        assertFalse(ChaseRules.canPay(true, 0.3F, LIMITS));
-        assertFalse(ChaseRules.canPay(true, 0.0F, LIMITS));
-        assertFalse(ChaseRules.canPay(false, 1.0F, LIMITS), "without the key a full Focus pays for nothing");
-    }
-
-    @Test
     void thePlainLeapsFollowWithoutPaymentAndTheOthersOnlyWithIt() {
         assertTrue(ChaseRules.goesOn(0, PLAIN, LIMITS));
         assertFalse(ChaseRules.goesOn(1, PLAIN, LIMITS));

@@ -1,6 +1,5 @@
 package com.sorcery.epicfightsorcery.special;
 
-import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
@@ -184,12 +183,12 @@ public final class Chasing {
     }
 
     /**
-     * Server. Can a leap of this player be paid at this moment? The energy key is on, and the Focus holds the
-     * share of one leap. Every leap asks for itself: the plain ones go without, each one after them opens
-     * only with it, and only a leap that began with it carries energy ({@code SpecialMoves.start}).
+     * Server. Can a leap of this player be paid at this moment? Every leap asks for itself: the plain ones go
+     * without, each one after them opens only with it, and only a leap that began with it carries energy
+     * ({@code SpecialMoves.start}). So before the step from which specials carry energy there are the plain ones only.
      */
-    static boolean canPay(ServerPlayer player) {
-        return ChaseRules.canPay(FocusCharge.asksEnergy(player), SorceryPlayers.get(player).getFocus(), SorceryConfig.chaseLimits());
+    private static boolean canPay(ServerPlayer player) {
+        return SpecialCharge.aLeapCarriesEnergy(player);
     }
 
     /** Server. Does the long rush follow the leap that has just begun, going by the Focus he has now? */
@@ -199,13 +198,13 @@ public final class Chasing {
 
     /** Server. Can that rush still be paid? The key was asked when he pushed off, and letting it go later changes nothing. */
     static boolean canPayTheRush(ServerPlayer player) {
-        return ChaseRules.canPay(true, SorceryPlayers.get(player).getFocus(), SorceryConfig.chaseLimits());
+        return SpecialRules.holds(SorceryPlayers.get(player).getFocus(), SorceryConfig.chaseLimits().focusShare());
     }
 
     /**
      * Server. A leap begins. True when it is the last one of its chase, which lays the enemy down.
      *
-     * @param paid {@link #canPay} when it began: it carries energy and takes its share of the Focus when it lands
+     * @param paid it carries energy and takes its share of the Focus when it lands
      */
     static boolean leapBegins(ServerPlayer player, SpecialMove leap, boolean paid) {
         ChaseRules.Limits limits = SorceryConfig.chaseLimits();

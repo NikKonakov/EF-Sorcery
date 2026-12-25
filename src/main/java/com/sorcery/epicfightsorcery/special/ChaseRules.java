@@ -62,7 +62,7 @@ public final class ChaseRules {
     /**
      * The numbers of a chase, from the config section {@code special.chase}.
      *
-     * @param leaps          leaps in one chase when each of them is paid; the last of them lays the enemy down
+     * @param leaps          leaps in one chase when each of them is paid, which needs the step {@code special.energyFrom}; the last of them lays the enemy down
      * @param leapsUncharged how many of them are plain: they need neither the energy key nor the Focus
      * @param focusShare     the part of a full Focus each leap that lands takes, 0 to 1
      * @param pauseTicks     without a landed hit for this long a chase is over; and from the start
@@ -132,7 +132,7 @@ public final class ChaseRules {
     /**
      * May one more leap follow after {@code done} of them?
      *
-     * @param paid the next leap can be paid: {@link #canPay}. The plain leaps follow without it
+     * @param paid the next leap can be paid: it would carry energy ({@link SpecialRules#carriesEnergy}). The plain leaps follow without it
      */
     public static boolean goesOn(int done, boolean paid, Limits limits) {
         return done < (paid ? limits.leaps() : Math.min(limits.leapsUncharged(), limits.leaps()));
@@ -148,16 +148,6 @@ public final class ChaseRules {
     }
 
     /**
-     * Can a leap be paid? Only with the energy key on, and only while the Focus holds the share of one leap.
-     * Every leap asks for itself (the new rules of the Focus): a punch that sent energy, or a Focus that was
-     * full a moment ago, pays for nothing.
-     */
-    public static boolean canPay(boolean keyOn, float focus, Limits limits) {
-        // The small part is rounding: two thirds of a Focus minus one third.
-        return keyOn && focus > 0.0F && focus + 0.0005F >= limits.focusShare();
-    }
-
-    /**
      * Does the long rush follow this push off the enemy? It costs a share of the Focus like every leap and counts as one, so
      * the push-off has to be paid, the Focus has to hold both shares, and the chase one more leap.
      *
@@ -165,6 +155,6 @@ public final class ChaseRules {
      * @param isLast it is the last leap of its chase
      */
     public static boolean rushFollows(SpecialMove leap, boolean paid, boolean isLast, float focus, Limits limits) {
-        return leap == SpecialMove.CHASE_OFF && paid && !isLast && canPay(true, focus - limits.focusShare(), limits);
+        return leap == SpecialMove.CHASE_OFF && paid && !isLast && SpecialRules.holds(focus - limits.focusShare(), limits.focusShare());
     }
 }

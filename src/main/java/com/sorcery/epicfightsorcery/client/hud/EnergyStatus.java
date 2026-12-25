@@ -97,7 +97,7 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
                 SorceryConfig.ceTuning(), SorceryConfig.weaponTuning(), SorceryConfig.divergentTuning());
         }
         return FocusBlows.ofFists(view.styleStep(), view.focus(), strength,
-            SorceryConfig.styleModifiers(view.fightingStyle()), SpecialRules.takesWholeFocus(view.fightingStyle()), SorceryConfig.divergentTuning());
+            SorceryConfig.styleModifiers(view.fightingStyle()), SpecialRules.takesWholeFocus(view.fightingStyle(), view.styleStep(), SorceryConfig.specialEnergyFrom()), SorceryConfig.divergentTuning());
     }
 
     /** The Focus is completely full. */

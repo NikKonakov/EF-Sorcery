@@ -75,11 +75,12 @@ final class MovesView {
     }
 
     private static Component noteOf(FightingStyle style) {
+        Component energyFrom = Component.translatable("book.epicfight_sorcery.style_step." + SorceryConfig.specialEnergyFrom().id());
         if (ChaseRules.chases(style)) {
             ChaseRules.Limits limits = SorceryConfig.chaseLimits();
-            return Component.translatable(MovesPage.noteKey(style), limits.leaps(), Math.min(limits.leaps(), limits.leapsUncharged()));
+            return Component.translatable(MovesPage.noteKey(style), limits.leaps(), Math.min(limits.leaps(), limits.leapsUncharged()), energyFrom);
         }
-        return Component.translatable(MovesPage.noteKey(style));
+        return Component.translatable(MovesPage.noteKey(style), energyFrom);
     }
 
     /** These names with a comma between them. */

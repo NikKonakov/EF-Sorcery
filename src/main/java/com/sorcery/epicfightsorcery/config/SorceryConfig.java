@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.FocusGainRules;
 import com.sorcery.epicfightsorcery.ce.WeaponTuning;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.defense.DefenseNumbers;
 import com.sorcery.epicfightsorcery.fist.BlowPauseRules;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
@@ -261,6 +262,8 @@ public final class SorceryConfig {
     private record PhaseKeys(ModConfigSpec.DoubleValue windUp, ModConfigSpec.DoubleValue attack,
                              ModConfigSpec.DoubleValue afterHit, @Nullable ModConfigSpec.DoubleValue afterBlock,
                              @Nullable ModConfigSpec.DoubleValue afterMiss, @Nullable ModConfigSpec.DoubleValue attackBlocks) {}
+    /** Read it through {@link #specialEnergyFrom}. */
+    private static final ModConfigSpec.EnumValue<StyleStep> SPECIAL_ENERGY_FROM;
     private static final ModConfigSpec.DoubleValue SPECIAL_RUN_UP_SPEED;
     public static final ModConfigSpec.DoubleValue SPECIAL_WAVE_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_SAFE_FALL;
@@ -457,7 +460,7 @@ public final class SorceryConfig {
         builder.pop();
 
         builder.comment("The energy key (until Dec 25 the Charge key; mouse button 4 by default): it puts the energy of the Focus",
-            "into the next blow or special. Held, everything gets energy. Left alone, everything is plain and the Focus stays.").push("energyKey");
+            "into the next blow. Held, every blow gets energy. Specials only from the step special.energyFrom on. Left alone, everything is plain and the Focus stays.").push("energyKey");
         ENERGY_KEY_PRESS_LASTS_SECONDS = track(builder
             .comment("Seconds a short press waits for a blow or special before it goes out. A second press in that time takes it back.",
                 "First guess, not played yet.")
@@ -728,6 +731,11 @@ public final class SorceryConfig {
             "Their damage is in the balance profile: profile.<name>.damage.",
             "pushBlocks: how far a zombie-weight target slides over flat ground.",
             "All of these are calculated first guesses; nobody has measured them in game.").push("special");
+        SPECIAL_ENERGY_FROM = track(builder
+            .comment("The step of the style ladder from which specials can carry cursed energy, in every style: LAG, ECHO, RHYTHM or MASTERY.",
+                "Before it the energy key strengthens ordinary blows only: a special is plain, takes nothing from the Focus and sends no second",
+                "impact, and Mahito has only his plain leaps (chase.leapsUncharged) and no long rush. The author's rule: MASTERY.")
+            .defineEnum("energyFrom", StyleStep.MASTERY));
         for (SpecialHit hit : SpecialHit.values()) {
             builder.push(hit.key());
             SPECIAL_PUSH.put(hit, track(builder.comment("Blocks this blow pushes its target. 0 = no push.")
@@ -782,7 +790,7 @@ public final class SorceryConfig {
             .comment("Seconds whoever blocked staggers on the spot when Mahito's headbutt or his stomp breaks his block. Without a block both throw him.",
                 "Long enough for a leap or a hit that follows at once.")
             .defineInRange("brokenBlockSeconds", 1.3, 0.1, 5.0));
-        builder.comment("What a charged blow of Todo on the floor adds. NOT SWITCHED ON YET: what charges a special is not decided.",
+        builder.comment("What a charged blow of Todo on the floor adds. NOT SWITCHED ON YET, and then only from the step special.energyFrom on.",
             "Until then only /sorcery debug charged (development run) charges one. All of these are first guesses.").push("charged");
         SPECIAL_CHARGED_SPLASH_BLOCKS = track(builder
             .comment("Blocks the splash reaches further (waveRadius) with a full charge.").defineInRange("splashBlocks", 2.0, 0.0, 16.0));
@@ -797,15 +805,17 @@ public final class SorceryConfig {
             "leap again. After a combo hit it goes forward, after the knee out of a sprint up, after the kick in the air",
             "down, and never the same way twice in a row.").push("chase");
         SPECIAL_CHASE_LEAPS = track(builder
-            .comment("Leaps in one chase when each of them is paid: the energy key is on and the Focus holds focusShare when the leap begins.",
+            .comment("Leaps in one chase when each of them is paid: special.energyFrom is reached, the energy key is on and the Focus holds",
+                "focusShare when the leap begins.",
                 "The last of them lays the enemy down, the others leave him standing.")
             .defineInRange("leaps", 3, 1, 10));
         SPECIAL_CHASE_LEAPS_UNCHARGED = track(builder
-            .comment("How many of them are plain: they need neither the energy key nor the Focus, and take nothing.")
+            .comment("How many of them are plain: they need neither the energy key nor the Focus, and take nothing.",
+                "Before the step special.energyFrom these are all he has.")
             .defineInRange("leapsUncharged", 1, 0, 10));
         SPECIAL_CHASE_FOCUS_SHARE = track(builder
-            .comment("The part of a full Focus a paid leap takes when it lands, at every step of the style ladder. A leap that began with",
-                "less than this in the Focus, or without the energy key, is plain.")
+            .comment("The part of a full Focus a paid leap takes when it lands. A leap that began with less than this in the Focus, without the",
+                "energy key or before the step special.energyFrom is plain.")
             .defineInRange("focusShare", 1.0 / 3.0, 0.01, 1.0));
         SPECIAL_CHASE_PAUSE_SECONDS = track(builder
             .comment("A chase is forgotten after this many seconds without a landed hit. When it is over (its last leap, a miss,",
@@ -1194,6 +1204,11 @@ public final class SorceryConfig {
     /** Blocks a special out of a sprint covers from its take-off to the end of its attack when nobody is in the way. */
     public static float specialAttackBlocks(SpecialPhases phases) {
         return number(SPECIAL_PHASES.get(phases).attackBlocks(), 0.0F);
+    }
+
+    /** From this step of the style ladder on a special may carry energy, whatever the style. */
+    public static StyleStep specialEnergyFrom() {
+        return SPECIAL_ENERGY_FROM.get();
     }
 
     /** Blocks per second in the wind-up of a special out of a sprint. */

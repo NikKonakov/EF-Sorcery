@@ -15,7 +15,7 @@ v0.1 is a player-versus-environment (PvE) release with two paths, Sorcerer and H
 
 | Feature | What it does |
 |---|---|
-| **Cursed energy (CE)** | Earned in real fights, not by standing still. Good fighting fills the Focus: blows that land, parries, dodges. A key puts the Focus into the next blow or special. A guard raised at the right moment parries |
+| **Cursed energy (CE)** | Earned in real fights, not by standing still. Good fighting fills the Focus: blows that land, parries, dodges. A key puts the Focus into the next blow, and at the last step of a style into its specials too. A guard raised at the right moment parries |
 | **Divergent Fist** | A Sorcerer's bare hands get their own moveset. A hit lands twice: the punch, then a delayed cursed-energy impact. It grows through the four steps of the style ladder: Lag, Echo, Rhythm and Mastery, one more impact per charge at each |
 | **Black Flash and the Zone** | Keep a clean rhythm of hits to fill Flow, and the next Divergent Fist hit becomes a Black Flash. It opens the Zone, where hits on a timing ring chain more Black Flashes |
 | **Cursed mobs and relics** | Rare cursed variants of hostile mobs, each dropping one Cursed Relic |

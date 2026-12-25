@@ -171,8 +171,9 @@ public final class DivergentFistRules {
     }
 
     /**
-     * The same for a special move of a fighting style (build plan, block 3). It sends one impact
-     * like a punch. At Lag and Echo it takes the same share a punch takes; from Rhythm on it takes
+     * The same for a special move of a fighting style (build plan, block 3) that carries energy; which one does is
+     * decided before ({@code special/SpecialCharge}: from Mastery on). It sends one impact like a punch. Should the
+     * config let specials carry energy earlier: at Lag and Echo it takes the same share a punch takes; from Rhythm on it takes
      * everything that is in the Focus, so that all of it arrives in one blow.
      *
      * @param mayCarry false when this special has sent its impact already, and for a shock wave:

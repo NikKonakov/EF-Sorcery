@@ -52,8 +52,30 @@ class SpecialRulesTest {
         // The leaps that need a hit first are not among them.
         assertEquals(EnumSet.complementOf(EnumSet.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN,
             SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF, SpecialMove.CHASE_LOW, SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STORM)), given);
-        assertTrue(SpecialRules.takesWholeFocus(FightingStyle.BRACED));
-        assertFalse(SpecialRules.takesWholeFocus(FightingStyle.FOLDING));
+    }
+
+    /** The author's rule of Dec 25: every special with cursed energy belongs to the step Mastery. */
+    @Test
+    void aSpecialCarriesEnergyOnlyAtMasteryWithTheKeyAndEnoughFocus() {
+        for (StyleStep step : StyleStep.values()) {
+            boolean mastery = step == StyleStep.MASTERY;
+            assertEquals(mastery, SpecialRules.carriesEnergy(true, step, StyleStep.MASTERY, 1.0F, 0.25F), step.id());
+            assertFalse(SpecialRules.carriesEnergy(false, step, StyleStep.MASTERY, 1.0F, 0.25F), step.id() + " without the key");
+            assertFalse(SpecialRules.carriesEnergy(true, step, StyleStep.MASTERY, 0.2F, 0.25F), step.id() + " with too little Focus");
+            assertEquals(mastery, SpecialRules.takesWholeFocus(FightingStyle.BRACED, step, StyleStep.MASTERY), step.id());
+            assertFalse(SpecialRules.takesWholeFocus(FightingStyle.FOLDING, step, StyleStep.MASTERY), step.id());
+        }
+        // The config can let it begin earlier.
+        assertTrue(SpecialRules.carriesEnergy(true, StyleStep.RHYTHM, StyleStep.ECHO, 1.0F, 1.0F / 3.0F));
+    }
+
+    @Test
+    void theLastThirdOfAFocusIsEnoughAndAnEmptyOneNever() {
+        float third = 1.0F / 3.0F;
+        assertTrue(SpecialRules.holds(third, third));
+        assertTrue(SpecialRules.holds(1.0F - third - third, third), "as a float leaves it");
+        assertFalse(SpecialRules.holds(0.3F, third));
+        assertFalse(SpecialRules.holds(0.0F, 0.0F));
     }
 
     @Test

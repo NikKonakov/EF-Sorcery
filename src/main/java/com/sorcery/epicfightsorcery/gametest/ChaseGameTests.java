@@ -149,8 +149,7 @@ public final class ChaseGameTests {
 
     /**
      * He opens with a plain punch and holds the energy key from then on. That is how three leaps come out of one
-     * Focus: each leap is paid for itself, a third each, and a punch with energy would take its part first (at
-     * Lag all of it).
+     * Focus: each leap is paid for itself, a third each, and a punch with energy would take its part first.
      */
     private static boolean opensPlainThenHoldsTheKey(ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit, Mob target) {
         ServerPlayer player = patch.getOriginal();
@@ -501,24 +500,28 @@ public final class ChaseGameTests {
 
     /**
      * With the energy key and enough Focus for two leaps the push-off goes five blocks back, and the rush carries him past the
-     * enemy, who flies off to the side. It takes two thirds of the Focus. Without the key, and with less Focus, there is none.
+     * enemy, who flies off to the side. It takes two thirds of the Focus. Without the key, with less Focus and before Mastery there is none.
      */
     @GameTest(template = "empty")
     public static void withEnoughFocusTheLongRushFollowsThePushOff(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 18, null);
-        Rushed full = pushOff(helper, 1.0F, true, Meanwhile.STAYS);
+        Rushed full = pushOff(helper, StyleStep.MASTERY, 1.0F, true, Meanwhile.STAYS);
         if (!full.far() || !full.rushed() || full.missed() || full.flippedTo() > -4.3 || full.flippedTo() < -5.7 || full.end() < 2.5 || full.end() > 7.0
                 || full.toHisRight() < 1.0 || !full.thrown() || full.freeBefore() || full.blows() != 2 || Math.abs(full.focusLeft() - 1.0F / 3.0F) > 0.002F) {
             wrong.add("a full Focus: " + full);
         }
-        Rushed little = pushOff(helper, 0.5F, true, Meanwhile.STAYS);
+        Rushed little = pushOff(helper, StyleStep.MASTERY, 0.5F, true, Meanwhile.STAYS);
         if (little.far() || little.rushed() || little.blows() != 1 || Math.abs(little.focusLeft() - 0.5F + 1.0F / 3.0F) > 0.002F) {
             wrong.add("half a Focus: " + little);
         }
-        Rushed plain = pushOff(helper, 1.0F, false, Meanwhile.STAYS);
+        Rushed plain = pushOff(helper, StyleStep.MASTERY, 1.0F, false, Meanwhile.STAYS);
         if (plain.far() || plain.rushed() || plain.blows() != 1) {
             wrong.add("without the key: " + plain);
+        }
+        Rushed early = pushOff(helper, StyleStep.RHYTHM, 1.0F, true, Meanwhile.STAYS);
+        if (early.far() || early.rushed() || early.blows() != 1 || early.focusLeft() < 1.0F) {
+            wrong.add("before Mastery: " + early);
         }
         SpecialMoveGameTests.runway(helper, Blocks.AIR, 18, null);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
@@ -530,20 +533,20 @@ public final class ChaseGameTests {
     public static void aLongRushAtNobodyRollsOnAndStopsAtEdgesAndWalls(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 22, null);
-        Rushed free = pushOff(helper, 1.0F, true, Meanwhile.WALKS_AWAY);
+        Rushed free = pushOff(helper, StyleStep.MASTERY, 1.0F, true, Meanwhile.WALKS_AWAY);
         if (!free.rushed() || !free.missed() || free.blows() != 1 || free.end() < 10.0 || free.end() > 15.0) {
             wrong.add("nobody there: " + free);
         }
         SpecialMoveGameTests.runway(helper, Blocks.AIR, 22, null);
         // The last floor block ends 3.5 blocks after the place where he pushed off, and his feet are 0.3 to each side.
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 9, null);
-        Rushed edge = pushOff(helper, 1.0F, true, Meanwhile.WALKS_AWAY);
+        Rushed edge = pushOff(helper, StyleStep.MASTERY, 1.0F, true, Meanwhile.WALKS_AWAY);
         if (!edge.rushed() || edge.end() < 1.5 || edge.end() > 3.85 || edge.fell() > 0.1) {
             wrong.add("at an edge: " + edge);
         }
         SpecialMoveGameTests.runway(helper, Blocks.AIR, 9, null);
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 18, 10);
-        Rushed wall = pushOff(helper, 1.0F, true, Meanwhile.WALKS_AWAY);
+        Rushed wall = pushOff(helper, StyleStep.MASTERY, 1.0F, true, Meanwhile.WALKS_AWAY);
         if (!wall.rushed() || wall.end() < 2.0 || wall.end() > 3.3) {
             wrong.add("at a wall: " + wall);
         }
@@ -552,11 +555,10 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
-    private static Rushed pushOff(GameTestHelper helper, float focus, boolean energy, Meanwhile meanwhile) {
+    private static Rushed pushOff(GameTestHelper helper, StyleStep step, float focus, boolean energy, Meanwhile meanwhile) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_rush");
         ServerPlayer player = patch.getOriginal();
-        // The author, Dec 25: specials with cursed energy are there from Mastery on.
-        SorceryPlayers.get(player).setStyleStep(StyleStep.MASTERY);
+        SorceryPlayers.get(player).setStyleStep(step);
         SorceryPlayers.get(player).setFocus(focus);
         TestPlayers.letTheEnergyKeyGo(player);
         FocusCharge.setKeyHeld(player, energy);
@@ -740,37 +742,64 @@ public final class ChaseGameTests {
         });
     }
 
-    /** Too little is as good as nothing, also with the key held: the one plain leap follows, it takes nothing, and no second one opens. */
+    /** Too little is as good as nothing, also with the key held at Mastery. */
     @GameTest(template = "empty")
     public static void withTooLittleFocusOnlyOneLeapFollows(GameTestHelper helper) {
-        ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_one");
-        SorceryData data = SorceryPlayers.get(patch.getOriginal());
         // Less than a leap's third also after the punch and the leap, which are plain and fill the Focus a little.
-        float little = 0.1F;
-        data.setFocus(little);
+        String wrong = onlyOnePlainLeap(helper, StyleStep.MASTERY, 0.1F, true);
+        helper.assertTrue(wrong.isEmpty(), wrong);
+        helper.succeed();
+    }
+
+    /** The author's rule of Dec 25: before Mastery he has the plain leaps only, whatever the key and the Focus say. */
+    @GameTest(template = "empty")
+    public static void beforeMasteryOnlyOnePlainLeapFollows(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (StyleStep step : List.of(StyleStep.LAG, StyleStep.ECHO, StyleStep.RHYTHM)) {
+            wrong.add(onlyOnePlainLeap(helper, step, 1.0F, true));
+        }
+        wrong.removeIf(String::isEmpty);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
+     * A plain punch lands and the leap follows. The leap has to be plain: it takes nothing and sends nothing, the enemy
+     * keeps his feet, and no second leap opens. Says what is wrong, or nothing.
+     */
+    private static String onlyOnePlainLeap(GameTestHelper helper, StyleStep step, float focus, boolean energyKey) {
+        ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_one");
+        ServerPlayer player = patch.getOriginal();
+        SorceryData data = SorceryPlayers.get(player);
+        data.setStyleStep(step);
+        data.setFocus(focus);
+        TestPlayers.letTheEnergyKeyGo(player);
         Mob zombie = toughZombie(helper);
         LivingEntityPatch<?> hurt = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
+        ChaseState chase = player.getData(SorceryAttachments.CHASE);
         AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
-        boolean leapt = hitLands(patch, hit, zombie) && pressUntilItLeaps(patch, hit);
+        boolean punched = hitLands(patch, hit, zombie);
+        FocusCharge.setKeyHeld(player, energyKey);
+        boolean leapt = punched && pressUntilItLeaps(patch, hit) && plays(patch, SorcerySpecials.CHASE_FORWARD);
         float before = zombie.getHealth();
         boolean second = false;
         boolean lies = false;
-        // At Lag nothing else may start before the next punch may.
         tick(patch);
         while (plays(patch, SorcerySpecials.CHASE_FORWARD) && patch.getEntityState().inaction()) {
             tick(patch);
-            second |= patch.getEntityState().inaction() && press(patch);
+            second |= chase.next() != null;
+            // Before Rhythm nothing at all may start before the next punch may.
+            second |= !step.isAtLeast(StyleStep.RHYTHM) && patch.getEntityState().inaction() && press(patch);
             lies |= plays(hurt, SorcerySpecials.THROWN);
         }
         boolean landed = zombie.getHealth() < before;
         float left = data.getFocus();
-        int impacts = DivergentFist.waiting(patch.getOriginal());
+        int impacts = DivergentFist.waiting(player);
         zombie.discard();
         leave(patch);
-        helper.assertTrue(leapt && landed, "leapt: " + leapt + ", landed: " + landed);
-        helper.assertTrue(left >= little && impacts == 0, "the Focus left is " + left + " of " + little + ", impacts on their way: " + impacts);
-        helper.assertTrue(!second && !lies, "a second leap: " + second + ", the zombie lies: " + lies);
-        helper.succeed();
+        return leapt && landed && left >= focus && impacts == 0 && !second && !lies ? ""
+            : step.id() + ", a Focus of " + focus + ", key " + energyKey + ": leapt " + leapt + ", landed " + landed + ", the Focus left " + left
+                + ", impacts " + impacts + ", a second leap " + second + ", the zombie lies " + lies;
     }
 
     /** A zombie with a raised shield that looks at the player. A stand-in player with a guard cannot be hit for real. */
@@ -1126,38 +1155,11 @@ public final class ChaseGameTests {
         return Arrays.toString(hits) + ", somebody fell: " + fell[0];
     }
 
-    /**
-     * Without the energy key a full Focus is as good as none for the chase (the new rules of the Focus): one plain
-     * leap follows, it takes nothing, and no impact is sent.
-     */
+    /** Without the energy key a full Focus is as good as none for the chase (the new rules of the Focus), also at Mastery. */
     @GameTest(template = "empty")
     public static void withoutTheEnergyKeyOnlyOnePlainLeapFollows(GameTestHelper helper) {
-        ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_no_key");
-        ServerPlayer player = patch.getOriginal();
-        SorceryData data = SorceryPlayers.get(player);
-        TestPlayers.letTheEnergyKeyGo(player);
-        data.setFocus(1.0F);
-        Mob zombie = toughZombie(helper);
-        LivingEntityPatch<?> hurt = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
-        AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
-        boolean leapt = hitLands(patch, hit, zombie) && pressUntilItLeaps(patch, hit);
-        float before = zombie.getHealth();
-        boolean second = false;
-        boolean lies = false;
-        tick(patch);
-        while (plays(patch, SorcerySpecials.CHASE_FORWARD) && patch.getEntityState().inaction()) {
-            tick(patch);
-            second |= patch.getEntityState().inaction() && press(patch);
-            lies |= plays(hurt, SorcerySpecials.THROWN);
-        }
-        boolean landed = zombie.getHealth() < before;
-        float left = data.getFocus();
-        int impacts = DivergentFist.waiting(player);
-        zombie.discard();
-        leave(patch);
-        helper.assertTrue(leapt && landed, "leapt: " + leapt + ", landed: " + landed);
-        helper.assertTrue(left == 1.0F && impacts == 0, "the Focus left is " + left + ", impacts on their way: " + impacts);
-        helper.assertTrue(!second && !lies, "a second leap: " + second + ", the zombie lies: " + lies);
+        String wrong = onlyOnePlainLeap(helper, StyleStep.MASTERY, 1.0F, false);
+        helper.assertTrue(wrong.isEmpty(), wrong);
         helper.succeed();
     }
 

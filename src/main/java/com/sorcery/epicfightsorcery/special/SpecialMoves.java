@@ -243,9 +243,8 @@ public final class SpecialMoves {
         SpecialCast cast = new SpecialCast(move, SpecialCast.Part.MOVE, player.getY());
         cast.waves.addAll(castOf(player).waves);
         cast.outOfARun = move == SpecialMove.CHASE_START && situation(patch) == SpecialRules.Situation.RUNNING;
-        // A special asks the energy key when it begins: its picture has to be true from the start.
-        // A leap has a price of its own, a share of the Focus: with the key on and less than that in it, the leap is plain.
-        cast.withEnergy = move.isLeap() ? Chasing.canPay(player) : FocusCharge.asksEnergy(player);
+        // A special asks for energy when it begins: its picture has to be true from the start.
+        cast.withEnergy = SpecialCharge.carriesEnergy(player, move);
         Optional<Entity> striker = move.isLeap() ? Chasing.strikerOf(player) : Optional.empty();
         if (move.isLeap()) {
             cast.laysDown = Chasing.leapBegins(player, move, cast.withEnergy);
@@ -272,7 +271,10 @@ public final class SpecialMoves {
         patch.resetSprintTickCount();
         // The list still holds whom the last punch hit until this clip's own first strike begins.
         patch.removeHurtEntities();
-        FightLog.note(player, "Special move: " + move.id() + ".");
+        FightLog.note(player, "Special move: " + move.id() + (cast.withEnergy ? ", with energy." : "."));
+        if (!cast.withEnergy && FocusCharge.asksEnergy(player)) {
+            FightLog.note(player, SpecialCharge.whyPlain(player));
+        }
     }
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
@@ -521,7 +523,10 @@ public final class SpecialMoves {
         castOf(player).focusSpent = true;
     }
 
-    /** Was the energy key on when this player's special began? {@code FocusCharge} asks while {@link #isStriking}. */
+    /**
+     * Did this player's last special begin with energy ({@link SpecialCharge#carriesEnergy})? {@code FocusCharge} asks while
+     * {@link #isStriking}, {@code FocusSignals} while it is {@link #moveRunning running}.
+     */
     public static boolean beganWithEnergy(ServerPlayer player) {
         return castOf(player).withEnergy;
     }

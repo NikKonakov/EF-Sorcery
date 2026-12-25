@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
@@ -1554,7 +1555,7 @@ public final class SpecialMoveGameTests {
         ServerPlayer player = sorcerer(helper, "sorcery_test_special_focus_back", FightingStyle.DIVERGENT);
         ServerPlayerPatch patch = patchOf(helper, player);
         SorceryData data = SorceryPlayers.get(player);
-        data.setStyleStep(StyleStep.RHYTHM);
+        data.setStyleStep(StyleStep.MASTERY);
         data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
         data.setFocus(1.0F);
         Mob weak = put(helper, EntityType.ZOMBIE, 1.2);
@@ -1578,27 +1579,50 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
-    /** Three blows, one impact: a special sends its energy once, from Rhythm on all of it. */
+    /**
+     * The author's rule of Dec 25: every special with cursed energy belongs to Mastery, without exception. Before it a full
+     * Focus and the energy key change nothing about the special of any style, and a press waits for the next blow. At Mastery
+     * the special sends one impact, however many blows it has, with all of the Focus; Mahito's with his third.
+     */
     @GameTest(template = "empty")
-    public static void aSpecialSendsOneImpactWithItsShare(GameTestHelper helper) {
-        ServerPlayer player = sorcerer(helper, "sorcery_test_special_focus", FightingStyle.DIVERGENT);
-        ServerPlayerPatch patch = patchOf(helper, player);
-        SorceryData data = SorceryPlayers.get(player);
-        for (StyleStep step : List.of(StyleStep.ECHO, StyleStep.RHYTHM)) {
-            data.setStyleStep(step);
-            data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
-            data.setFocus(1.0F);
-            Mob zombie = put(helper, EntityType.ZOMBIE, 1.2);
-            play(patch, SpecialMove.RETURN_BLOW, time -> { });
-            int waiting = DivergentFist.waiting(player);
-            float left = data.getFocus();
-            DivergentFist.forgetAfterDeath(player);
-            zombie.discard();
-            helper.assertTrue(waiting == 1, step.id() + ": " + waiting + " impacts are on their way");
-            helper.assertTrue(Math.abs(left - (step == StyleStep.ECHO ? 0.5F : 0.0F)) < 0.001F, step.id() + ": the Focus left is " + left);
+    public static void onlyAtMasteryASpecialCarriesEnergy(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayer player = sorcerer(helper, "sorcery_test_special_energy", style);
+            ServerPlayerPatch patch = patchOf(helper, player);
+            SorceryData data = SorceryPlayers.get(player);
+            SpecialMove move = SpecialRules.pick(style, SpecialRules.Situation.STANDING).orElseThrow();
+            for (StyleStep step : StyleStep.values()) {
+                player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
+                player.setData(SorceryAttachments.CHASE, new ChaseState());
+                data.setStyleStep(step);
+                data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
+                data.setFocus(1.0F);
+                TestPlayers.letTheEnergyKeyGo(player);
+                // One short press.
+                FocusCharge.setKeyHeld(player, true);
+                FocusCharge.setKeyHeld(player, false);
+                Mob zombie = put(helper, EntityType.ZOMBIE, move.isLeap() ? 0.8 : style == FightingStyle.BRACED ? 1.4 : 1.2);
+                zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+                zombie.setHealth(400.0F);
+                play(patch, move, time -> { });
+                boolean hit = zombie.getHealth() < 400.0F;
+                int impacts = DivergentFist.waiting(player);
+                float left = data.getFocus();
+                boolean waits = FocusCharge.asksEnergy(player);
+                DivergentFist.forgetAfterDeath(player);
+                zombie.discard();
+                boolean energy = step == StyleStep.MASTERY;
+                float expected = !energy ? 1.0F : move.isLeap() ? 2.0F / 3.0F : 0.0F;
+                if (!hit || impacts != (energy ? 1 : 0) || Math.abs(left - expected) > 0.002F || waits == energy) {
+                    wrong.add(move.id() + " at " + step.id() + ": hit " + hit + ", impacts " + impacts + ", Focus left " + left + ", the press waits " + waits);
+                }
+            }
+            player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
+            player.setData(SorceryAttachments.CHASE, new ChaseState());
+            data.reset();
         }
-        player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
-        data.reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 }

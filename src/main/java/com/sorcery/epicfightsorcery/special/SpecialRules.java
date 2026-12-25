@@ -78,12 +78,36 @@ public final class SpecialRules {
         return pick(style, Situation.STANDING).isPresent();
     }
 
+    /** Two amounts of Focus this close count as equal: two thirds of a full one minus one third leave a hair less than a third. */
+    private static final float ROUNDING = 0.0005F;
+
     /**
-     * Does a special of this style take the whole Focus from Rhythm on? A leap of the chase takes
-     * its own part instead, at every step. The energy display asks.
+     * Does a special that begins now carry energy? The author's rule of Dec 25: every special with cursed energy
+     * belongs to one step of the style ladder, Mastery, without exception. Before it the energy key strengthens
+     * ordinary blows only. The game asks through {@link SpecialCharge}.
+     *
+     * @param keyOn  the energy key is held or a press waits
+     * @param from   the step from which specials may carry energy, from the config
+     * @param focus  the Focus now, 0 to 1
+     * @param needed what this special needs in it
      */
-    public static boolean takesWholeFocus(FightingStyle style) {
-        return hasSpecials(style) && !ChaseRules.chases(style);
+    public static boolean carriesEnergy(boolean keyOn, StyleStep step, StyleStep from, float focus, float needed) {
+        return keyOn && step.isAtLeast(from) && holds(focus, needed);
+    }
+
+    /** Is there enough in the Focus? An empty one is never enough. */
+    public static boolean holds(float focus, float needed) {
+        return focus > 0.0F && focus + ROUNDING >= needed;
+    }
+
+    /**
+     * May a special of this style take the whole Focus at this step? A leap of the chase takes its own part
+     * instead. The energy display asks.
+     *
+     * @param from as for {@link #carriesEnergy}
+     */
+    public static boolean takesWholeFocus(FightingStyle style, StyleStep step, StyleStep from) {
+        return hasSpecials(style) && !ChaseRules.chases(style) && step.isAtLeast(from);
     }
 
     /** How far a wave has come after so many of its ticks: it is at its edge in the last one. */

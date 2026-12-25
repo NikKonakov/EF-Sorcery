@@ -41,7 +41,7 @@ import yesman.epicfight.world.capabilities.item.WeaponCategory;
 /**
  * The Focus in the running game. Since Dec 25 (the new rules of the Focus) it is earned in the fight
  * ({@link FocusGain}) and no longer charged with a key. The key that used to charge puts the energy into the
- * next blow or special instead ({@link EnergyKey}): without it everything is plain and the Focus stays.
+ * next blow instead, from Mastery on into a special too ({@link EnergyKey}, {@code special/SpecialCharge}): without it everything is plain and the Focus stays.
  * <p>
  * What is here: the key ({@link #setKeyHeld}, {@link #asksEnergy}), the blow that takes from the Focus
  * ({@link #spendOnHit}), the hold and the slow leak of a Focus that is not used, and the stance a Sorcerer
@@ -107,7 +107,8 @@ public final class FocusCharge {
 
     /**
      * The player's energy key goes down or comes up. What a press means is in {@link EnergyKey}: the next blow
-     * or special gets energy, a second press takes that back, a held key gives energy to everything.
+     * gets energy, a second press takes that back, a held key gives energy to every blow. Whether a special
+     * may have some too is asked in {@code special/SpecialCharge}.
      * <p>
      * A client tells a new player entity again what it said before, so "down" for a key that is down
      * already changes nothing: it must not count as the second press.
@@ -124,7 +125,7 @@ public final class FocusCharge {
         EnergyKey.Press press = key.down(player.level().getGameTime(), SorceryConfig.energyKeyPressTicks(),
             OncePerSwing.isSwinging(player), SorceryConfig.ENERGY_KEY_TOGGLE.get());
         FightLog.note(player, press == EnergyKey.Press.ON
-            ? "Energy key: on. The next blow or special gets energy."
+            ? "Energy key: on. The next blow gets energy."
             : "Energy key: taken back. The next blow is plain.");
     }
 
@@ -134,8 +135,8 @@ public final class FocusCharge {
     }
 
     /**
-     * Does a blow of this player that lands now, or a special that begins now, get energy? Yes while the key is
-     * held, and while a short press is waiting.
+     * Does a blow of this player that lands now ask for energy? Yes while the key is held, and while a short press
+     * is waiting. A special asks {@code special/SpecialCharge}, which asks here.
      */
     public static boolean asksEnergy(ServerPlayer player) {
         return player.isAlive() && !player.isSpectator() && key(player).isOn(player.level().getGameTime(),

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import java.util.LinkedHashMap;
@@ -183,6 +184,7 @@ class SorceryConfigTest {
             keys.put("special." + hit.key() + ".breaksBlock", hit.breaksBlockByDefault());
         }
         // The phases of the specials: the proposal the author took as a start on Dec 24.
+        keys.put("special.energyFrom", StyleStep.MASTERY);
         keys.put("special.phases.runUpSpeed", null);
         keys.put("special.brokenBlockSeconds", null);
         keys.put("special.stompRadius", null);
