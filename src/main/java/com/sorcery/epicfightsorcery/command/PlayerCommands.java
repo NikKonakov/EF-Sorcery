@@ -68,9 +68,9 @@ final class PlayerCommands {
                 Commands.argument("trial", ResourceLocationArgument.id()).suggests(TRIAL_SUGGESTIONS), PlayerCommands::passTrial)));
     }
 
-    /** The styles by their names in saves, but the first one is called "base", as the author calls it. */
+    /** The styles by the names a player reads. The names in saves still work ({@link OldNames}). */
     private static Map<String, FightingStyle> styles() {
-        return named(style -> style == FightingStyle.DIVERGENT ? "base" : style.id(), List.of(FightingStyle.values()));
+        return named(FightingStyle::commandWord, List.of(FightingStyle.values()));
     }
 
     private static <T> Map<String, T> named(Function<T, String> name, List<T> values) {

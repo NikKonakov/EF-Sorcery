@@ -20,7 +20,7 @@ final class StyleSign {
     static final int SIZE = 34;
 
     /** The plate on the Style page that names the player's style. */
-    static final int PLATE_WIDTH = 48;
+    static final int PLATE_WIDTH = 66;
     static final int PLATE_HEIGHT = 54;
 
     static void drawIcon(GuiGraphics graphics, FightingStyle style, int x, int y) {

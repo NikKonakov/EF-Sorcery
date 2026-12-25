@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.data;
 
+import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -10,31 +11,44 @@ import java.util.Optional;
  * A style is not a technique stage. The stage (Spark, Control, ...) says how the technique
  * fires; the style says how the fists move and what they are good at. A player has one of each.
  * <p>
- * The constants are named after what the style does. The {@link #id} is the name used in saves,
- * in {@code /sorcery style} and in the config, and for the three character styles it is the
- * character's name. What each style means in play is in {@code fist/FightingStyleRules} and the
+ * Each style has three names. The constants are named after what the style does. The {@link #id} is the name in
+ * saves and config keys; for three styles it is the character they were first built from. The player reads neither:
+ * for him they are Base, Brawler, Powerhouse and Trickster (the author, Dec 25), in {@code en_us.json} and, for
+ * texts that are not in it, {@link #shownName}. A character's name stands in no text a player can see. What each style means in play is in {@code fist/FightingStyleRules} and the
  * config section {@code style}.
  */
 public enum FightingStyle {
     /** The plain Divergent Fist moveset. Every Sorcerer starts with it. The book calls it Base, because all four use the Divergent Fist. */
-    DIVERGENT("divergent"),
+    DIVERGENT("divergent", "Base"),
     /** Close-range pressure: faster hits, each a little weaker. */
-    STEP_IN("itadori"),
+    STEP_IN("itadori", "Brawler"),
     /** Heavy hits: slower, each one stronger. */
-    BRACED("todo"),
+    BRACED("todo", "Powerhouse"),
     /** Relentless follow-up: weaker fists, a stronger second impact, and leaps after an enemy who was hit. */
-    FOLDING("mahito");
+    FOLDING("mahito", "Trickster");
 
     /** The style of a player who never chose one. */
     public static final FightingStyle DEFAULT = DIVERGENT;
 
     private final String id;
+    private final String shownName;
 
-    FightingStyle(String id) {
+    FightingStyle(String id, String shownName) {
         this.id = id;
+        this.shownName = shownName;
     }
 
-    /** The name in saves, commands and config keys. Never changes once released. */
+    /** The name a player reads, in English. {@code BookLangTest} holds it to the one in {@code en_us.json}. */
+    public String shownName() {
+        return shownName;
+    }
+
+    /** The word for it in {@code /sorcery style}: the shown name, in small letters. */
+    public String commandWord() {
+        return shownName.toLowerCase(Locale.ROOT);
+    }
+
+    /** The name in saves and config keys. Never changes once released. */
     public String id() {
         return id;
     }

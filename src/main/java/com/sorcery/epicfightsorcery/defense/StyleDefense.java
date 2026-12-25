@@ -236,7 +236,7 @@ public final class StyleDefense {
                     HoldStun.afterBlock(patch.getOriginal(), attacker);
                     open(patch, "a blow blocked in the dash");
                     FightLog.add(patch.getOriginal(), "Dash blocked " + attacker.getName().getString(),
-                        "The plain style keeps its guard up during the dash, at no cost.");
+                        "Base keeps its guard up during the dash, at no cost.");
                 }
             } else if (step.protectsAt(time) && isDodgeable(event.getDamageSource())) {
                 missed(patch, step, event.getDamageSource());

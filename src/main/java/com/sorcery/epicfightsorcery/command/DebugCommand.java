@@ -82,7 +82,7 @@ final class DebugCommand {
 
     private static int debugCharged(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         say(context, TestSwitch.CHARGED.flip(target)
-            ? "Todo's blow on the ground and his elbow drop now count as charged for " + name(target) + ", at no price: a wider splash, "
+            ? "The Powerhouse's blow on the ground and his elbow drop now count as charged for " + name(target) + ", at no price: a wider splash, "
                 + "and a wave when an enemy is in its reach. Type it again to stop; a death or a relog does that too."
             : "The specials of " + name(target) + " are plain again.");
         return 1;

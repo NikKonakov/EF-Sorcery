@@ -514,7 +514,7 @@ public final class SorceryConfig {
         GUARD_PARRY_STUN_SECONDS = track(builder
             .comment("Seconds a parried melee attacker staggers. 0 = no stagger. Playtest value: first guess.",
                 "With the hits of Dec 23 a first punch after a parry lands about 0.45 to 0.65 s after it in three styles,",
-                "and 0.75 to 0.85 s after it in Braced: there only a well-timed punch still finds the attacker staggering.")
+                "and 0.75 to 0.85 s after it in the style Powerhouse: there only a well-timed punch still finds the attacker staggering.")
             .defineInRange("stunSeconds", 0.8, 0.0, 60.0));
         GUARD_PARRY_PUSH_BLOCKS = track(builder
             .comment("Blocks a parried melee attacker is pushed back, a heavier one than a zombie less far. 0 = no push.",
@@ -622,7 +622,7 @@ public final class SorceryConfig {
             .defineInRange("longestAnswerSeconds", 2.3, 0.0, 5.0));
         HOLD_MOST_IN_A_ROW_SECONDS = track(builder
             .comment("After this many seconds of being held he gets his turn, whatever the player does: in that turn no second impact and",
-                "no other stun of the mod reaches him, but he can be thrown down. Three slow punches of Braced",
+                "no other stun of the mod reaches him, but he can be thrown down. Three slow punches of the Powerhouse",
                 "with the whole pause after each, and then a special, take about 4.4.")
             .defineInRange("mostInARowSeconds", 6.0, 0.5, 30.0));
         HOLD_TURN_SECONDS = track(builder
@@ -631,7 +631,7 @@ public final class SorceryConfig {
             .defineInRange("turnSeconds", 1.2, 0.3, 30.0));
         builder.pop();
 
-        builder.comment("Bare-hand fighting styles of a Sorcerer: /sorcery style <base|itadori|todo|mahito>.",
+        builder.comment("Bare-hand fighting styles of a Sorcerer: /sorcery style <base|brawler|powerhouse|trickster>.",
             "All damage of the styles is in the balance profile: profile.<name>.damage.",
             "attackSpeed: how fast the bare hands swing (only clips that follow attack speed change); 1.0 changes nothing.",
             "  The style 'divergent' is the baseline and has none.",
@@ -649,7 +649,7 @@ public final class SorceryConfig {
             "In it the next hit, a special, a dodge, a block, a jump and crouching start at once; walking waits until it is over.",
             "It is not an endlag, the punishment for a special that missed. 0 = the arm comes back as soon as the next hit may start; a special and a sprint hit still stand for half a second.")
             .defineInRange("hitPauseSeconds", 0.5, 0.0, BlowPauseRules.LONGEST));
-        STYLE_SERIES_GESTURE = track(builder.comment("After the last hit of a series, when the player presses nothing: a short gesture of the fighting style (Itadori hops twice, Todo rolls his shoulders).",
+        STYLE_SERIES_GESTURE = track(builder.comment("After the last hit of a series, when the player presses nothing: a short gesture of the fighting style (the Brawler hops twice, the Powerhouse rolls his shoulders).",
             "Every key and every blow breaks it off at once. It is only drawn. false = he goes straight back to his stance.")
             .define("seriesGesture", true));
         STYLE_CHANGE_RELICS = track(builder.comment("Cursed Relics that a change of the fighting style in the book uses up. The first choice, at the step Rhythm, is free.",
@@ -660,7 +660,7 @@ public final class SorceryConfig {
             .defineInRange("answerSeconds", 1.0, 0.0, 5.0));
         builder.comment("The hit out of a sprint, the same for every style: it closes the distance and opens no series at once.",
             "Its wind-up and its distance belong to each style, section 'sprint' there.").push("sprint");
-        STYLE_SPRINT_NEXT_HIT_SECONDS = track(builder.comment("Seconds after the contact until the next hit, a special or a step. A dodge, a block and the leap after a knee of Folding that landed may come sooner.")
+        STYLE_SPRINT_NEXT_HIT_SECONDS = track(builder.comment("Seconds after the contact until the next hit, a special or a step. A dodge, a block and the leap after a knee of the Trickster that landed may come sooner.")
             .defineInRange("nextHitSeconds", 0.45, 0.0, BlowPauseRules.LONGEST));
         builder.pop();
         builder.comment("Base, the default style: holds its ground. A middling stun and a one-block push.").push("divergent");
@@ -669,7 +669,7 @@ public final class SorceryConfig {
         sprint(builder, FightingStyle.DIVERGENT, 0.65, 3.8);
         defense(builder, FightingStyle.DIVERGENT);
         builder.pop();
-        builder.comment("Step-in: close-range pressure. Faster hits, each a little weaker. The last hit barely moves the target, so the next combo can start at once.").push("itadori");
+        builder.comment("Brawler: close-range pressure. Faster hits, each a little weaker. The last hit barely moves the target, so the next combo can start at once.").push("itadori");
         STYLE_ITADORI_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 1.15, 0.1, 10.0));
         STYLE_ITADORI_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.5, 0.0, 5.0));
         STYLE_ITADORI_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 0.2, 0.0, 10.0));
@@ -677,7 +677,7 @@ public final class SorceryConfig {
         sprint(builder, FightingStyle.STEP_IN, 0.65, 3.8);
         defense(builder, FightingStyle.STEP_IN);
         builder.pop();
-        builder.comment("Braced: heavy hits. Slower, each one stronger. The last hit stuns longest and sends the target flying.").push("todo");
+        builder.comment("Powerhouse: heavy hits. Slower, each one stronger. The last hit stuns longest and sends the target flying.").push("todo");
         STYLE_TODO_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 0.85, 0.1, 10.0));
         STYLE_TODO_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 1.0, 0.0, 5.0));
         STYLE_TODO_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 3.0, 0.0, 10.0));
@@ -694,7 +694,7 @@ public final class SorceryConfig {
         sprint(builder, FightingStyle.BRACED, 0.45, 3.0);
         defense(builder, FightingStyle.BRACED);
         builder.pop();
-        builder.comment("Folding: the second impact first. Weaker fists, a stronger second impact. The last hit sends the target back two blocks",
+        builder.comment("Trickster: the second impact first. Weaker fists, a stronger second impact. The last hit sends the target back two blocks",
             "and leaves it standing, so that a leap can follow (special.chase).").push("mahito");
         STYLE_MAHITO_ATTACK_SPEED = track(builder.comment("Multiplier on the bare hands' attack speed in this style. 1.0 = unchanged.").defineInRange("attackSpeed", 1.0, 0.1, 10.0));
         STYLE_MAHITO_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.8, 0.0, 5.0));
@@ -725,7 +725,7 @@ public final class SorceryConfig {
             .defineInRange("chargedExtraSeconds", 0.04, 0.0, 1.0));
         hitStopSeconds(builder, HitKind.SECOND_IMPACT, "secondImpactSeconds", 0.15, "The second impact of Divergent Fist. Only the target is held.");
         hitStopSeconds(builder, HitKind.SPECIAL, "specialSeconds", 0.22, "A special move, or the skill of an Epic Fight weapon.");
-        hitStopSeconds(builder, HitKind.HEAVY, "heavySeconds", 0.32, "A special that puts all its weight into one blow: Final Blow, and three quarters of it the kick of the slide and Mahito's headbutt and stomp. The style's hitStopStrength does not count for it.",
+        hitStopSeconds(builder, HitKind.HEAVY, "heavySeconds", 0.32, "A special that puts all its weight into one blow: Final Blow, and three quarters of it the kick of the slide and the Trickster's headbutt and stomp. The style's hitStopStrength does not count for it.",
             "Here not only the picture waits: the attacker goes on, and the enemy flies away, when it is over.");
         builder.pop();
 
@@ -736,7 +736,7 @@ public final class SorceryConfig {
         SPECIAL_ENERGY_FROM = track(builder
             .comment("The step of the style ladder from which specials can carry cursed energy, in every style: LAG, ECHO, RHYTHM or MASTERY.",
                 "Before it the energy key strengthens ordinary blows only: a special is plain, takes nothing from the Focus and sends no second",
-                "impact, and Mahito has only his plain leaps (chase.leapsUncharged) and no long rush. The author's rule: MASTERY.")
+                "impact, and the Trickster has only his plain leaps (chase.leapsUncharged) and no long rush. The author's rule: MASTERY.")
             .defineEnum("energyFrom", StyleStep.MASTERY));
         for (SpecialHit hit : SpecialHit.values()) {
             builder.push(hit.key());
@@ -780,25 +780,25 @@ public final class SorceryConfig {
         }
         builder.pop();
         SPECIAL_WAVE_RADIUS = track(builder
-            .comment("Blocks from the middle of Todo's blows on the floor (standing, and the elbow drop) within which their splash reaches enemies.")
+            .comment("Blocks from the middle of the Powerhouse's blows on the floor (standing, and the elbow drop) within which their splash reaches enemies.")
             .defineInRange("waveRadius", 3.0, 0.0, 16.0));
         SPECIAL_ELBOW_SAFE_FALL = track(builder
             .comment("Blocks of a fall that do not hurt whoever lands on his elbow. What is above that hurts as always.")
             .defineInRange("elbowSafeFall", 12.0, 0.0, 1000.0));
         SPECIAL_STOMP_RADIUS = track(builder
-            .comment("Blocks from the middle of Mahito's stomp on the floor (standing) within which its splash reaches enemies.")
+            .comment("Blocks from the middle of the Trickster's stomp on the floor (standing) within which its splash reaches enemies.")
             .defineInRange("stompRadius", 2.5, 0.0, 16.0));
         SPECIAL_BROKEN_BLOCK_SECONDS = track(builder
-            .comment("Seconds whoever blocked staggers on the spot when Mahito's stomp breaks his block. Without a block it throws him.",
+            .comment("Seconds whoever blocked staggers on the spot when the Trickster's stomp breaks his block. Without a block it throws him.",
                 "Long enough for a leap or a hit that follows at once.")
             .defineInRange("brokenBlockSeconds", 1.3, 0.1, 5.0));
         SPECIAL_HEADBUTT_CRACK = track(builder
-            .comment("Blocks round Mahito's foot in which the floor breaks under his headbutt. Only a picture, no block changes. 0 = none.")
+            .comment("Blocks round the Trickster's foot in which the floor breaks under his headbutt. Only a picture, no block changes. 0 = none.")
             .defineInRange("headbuttCrackBlocks", 1.0, 0.0, 8.0));
         SPECIAL_HEADBUTT_BROKEN_CRACK = track(builder
             .comment("The same round an enemy whose block the headbutt has broken. He falls over there.")
             .defineInRange("headbuttBrokenCrackBlocks", 3.0, 0.0, 8.0));
-        builder.comment("What a charged blow of Todo on the floor adds. NOT SWITCHED ON YET, and then only from the step special.energyFrom on.",
+        builder.comment("What a charged blow of the Powerhouse on the floor adds. NOT SWITCHED ON YET, and then only from the step special.energyFrom on.",
             "Until then only /sorcery debug charged (development run) charges one. All of these are first guesses.").push("charged");
         SPECIAL_CHARGED_SPLASH_BLOCKS = track(builder
             .comment("Blocks the splash reaches further (waveRadius) with a full charge.").defineInRange("splashBlocks", 2.0, 0.0, 16.0));
@@ -809,7 +809,7 @@ public final class SorceryConfig {
         SPECIAL_CHARGED_PUSH_BLOCKS = track(builder
             .comment("Blocks the wave pushes an enemy.").defineInRange("pushBlocks", 2.0, 0.0, 20.0));
         builder.pop();
-        builder.comment("Mahito's chase: a hit has landed, the key is pressed, he leaps after the enemy; when the leap lands he may",
+        builder.comment("The Trickster's chase: a hit has landed, the key is pressed, he leaps after the enemy; when the leap lands he may",
             "leap again. After a combo hit it goes forward, after the knee out of a sprint up, after the kick in the air",
             "down, and never the same way twice in a row.").push("chase");
         SPECIAL_CHASE_LEAPS = track(builder
@@ -1275,7 +1275,7 @@ public final class SorceryConfig {
     private static void sprint(ModConfigSpec.Builder builder, FightingStyle style, double windUp, double blocks) {
         builder.comment("The hit out of a sprint of this style. With the start values it plays as it was drawn.").push("sprint");
         STYLE_SPRINT.put(style, new SprintKeys(
-            track(builder.comment("Seconds from the click until the hit can land. With somebody near it is shorter by up to a third, for Todo by up to 60%.")
+            track(builder.comment("Seconds from the click until the hit can land. With somebody near it is shorter by up to a third, for the Powerhouse by up to 60%.")
                 .defineInRange("windUpSeconds", windUp, 0.05, BlowPauseRules.LONGEST)),
             track(builder.comment("Blocks he covers by the end of the blow when nobody is in the way; he brakes a little further. He stops at the first one who is.",
                 "The specials out of a sprint have a distance of their own (special.phases, attackBlocks and runUpSpeed).")

@@ -160,8 +160,8 @@ class BookLangTest {
     void theStylePageNamesTheChosenStyle() throws IOException {
         JsonObject lang = lang();
         Map<FightingStyle, String> titles = Map.of(
-            FightingStyle.DIVERGENT, "Style: Base", FightingStyle.STEP_IN, "Style: Itadori",
-            FightingStyle.BRACED, "Style: Todo", FightingStyle.FOLDING, "Style: Mahito");
+            FightingStyle.DIVERGENT, "Style: Base", FightingStyle.STEP_IN, "Style: Brawler",
+            FightingStyle.BRACED, "Style: Powerhouse", FightingStyle.FOLDING, "Style: Trickster");
         assertEquals(FightingStyle.values().length, titles.size());
         SorceryData data = new SorceryData();
         for (Map.Entry<FightingStyle, String> title : titles.entrySet()) {

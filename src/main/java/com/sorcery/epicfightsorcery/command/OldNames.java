@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.command;
 
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -15,6 +16,9 @@ import net.neoforged.neoforge.event.CommandEvent;
  * The old names are not registered as commands: Minecraft would offer them while typing, and the
  * list would be as long as before. {@link CommandEvent} sees a typed line before it runs, also
  * one that no command fits.
+ * <p>
+ * One kind of old name goes on working: the names of the fighting styles in saves ("/sorcery style todo"). They run
+ * the line with the new word, and like the others they are not offered while typing ({@link #newStyle}).
  */
 public final class OldNames {
     private OldNames() {}
@@ -27,7 +31,7 @@ public final class OldNames {
     static {
         RENAMED.put("melee divergent", "style base");
         RENAMED.put("melee", "style");
-        RENAMED.put("style divergent", "style base"); // the name in saves and on the test panel
+        RENAMED.put("style divergent", "style base");
         RENAMED.put("energy focus", "focus");
         RENAMED.put("feats grant", "trial");
         RENAMED.put("debug dummy", "dummy");
@@ -46,6 +50,22 @@ public final class OldNames {
             source.sendFailure(Component.literal(text));
             event.setCanceled(true);
         });
+        String line = event.getParseResults().getReader().getString();
+        String now = newStyle(line);
+        if (!event.isCanceled() && !now.equals(line)) {
+            event.setParseResults(source.getServer().getCommands().getDispatcher().parse(now.startsWith("/") ? now.substring(1) : now, source));
+        }
+    }
+
+    /** The same line with the style's word of today in place of its name in saves: "sorcery style todo" is "sorcery style powerhouse". */
+    static String newStyle(String line) {
+        for (FightingStyle style : FightingStyle.values()) {
+            String old = "sorcery style " + style.id();
+            if (startsWith(line.startsWith("/") ? line.substring(1) : line, old)) {
+                return line.replaceFirst(old, "sorcery style " + style.commandWord());
+            }
+        }
+        return line;
     }
 
     /**
@@ -69,7 +89,8 @@ public final class OldNames {
         }
         for (Map.Entry<String, String> renamed : RENAMED.entrySet()) {
             if (startsWith(words, renamed.getKey())) {
-                return Optional.of("The command has a new name: /sorcery " + renamed.getValue() + words.substring(renamed.getKey().length()));
+                return Optional.of("The command has a new name: "
+                    + newStyle("/sorcery " + renamed.getValue() + words.substring(renamed.getKey().length())));
             }
         }
         return Optional.empty();

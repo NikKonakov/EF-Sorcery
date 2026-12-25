@@ -1148,10 +1148,10 @@ public final class TechniqueGameTests {
         };
         CommandSourceStack typing = player.createCommandSourceStack().withSource(listener);
         server.getCommands().performPrefixedCommand(typing.withPermission(2), "/sorcery melee todo");
-        helper.assertTrue(heard.equals(List.of("The command has a new name: /sorcery style todo")), "/sorcery melee todo was answered with " + heard);
+        helper.assertTrue(heard.equals(List.of("The command has a new name: /sorcery style powerhouse")), "/sorcery melee todo was answered with " + heard);
         heard.clear();
         server.getCommands().performPrefixedCommand(typing.withPermission(0), "/sorcery melee todo");
-        helper.assertTrue(heard.stream().noneMatch(line -> line.contains("style todo")), "a player without operator rights is told about the command");
+        helper.assertTrue(heard.stream().noneMatch(line -> line.contains("style powerhouse")), "a player without operator rights is told about the command");
         helper.succeed();
     }
 

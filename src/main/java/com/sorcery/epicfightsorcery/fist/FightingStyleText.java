@@ -14,16 +14,6 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 public final class FightingStyleText {
     private FightingStyleText() {}
 
-    /** The name shown to the tester, for example "Step-in (itadori)". */
-    public static String name(FightingStyle style) {
-        return switch (style) {
-            case DIVERGENT -> "Base (divergent)";
-            case STEP_IN -> "Step-in (itadori)";
-            case BRACED -> "Braced (todo)";
-            case FOLDING -> "Folding (mahito)";
-        };
-    }
-
     /** The four hits of the ground combo in words, so a tester can name what they see. */
     public static String moves(FightingStyle style) {
         return switch (style) {
@@ -55,7 +45,7 @@ public final class FightingStyleText {
 
     /** Everything about one style in one line. */
     public static String describe(FightingStyle style, FightingStyleRules.Modifiers modifiers, FightingStyleRules.Finisher finisher) {
-        return name(style) + ". " + moves(style) + " " + numbers(modifiers) + " " + finisher(finisher);
+        return style.shownName() + ". " + moves(style) + " " + numbers(modifiers) + " " + finisher(finisher);
     }
 
     /**
@@ -71,7 +61,7 @@ public final class FightingStyleText {
      */
     public static String finished(String blow, FightingStyle style, FightingStyleRules.Finisher finisher, boolean stunned, boolean pushed,
                                   boolean fixedTarget) {
-        StringBuilder line = new StringBuilder(blow).append(", ").append(name(style)).append(": ");
+        StringBuilder line = new StringBuilder(blow).append(", ").append(style.shownName()).append(": ");
         if (finisher.stuns()) {
             line.append(stunned ? "stun " + oneDecimal(finisher.stunSeconds()) + " s"
                 : "no stun, this target cannot be stunned, so no push either");

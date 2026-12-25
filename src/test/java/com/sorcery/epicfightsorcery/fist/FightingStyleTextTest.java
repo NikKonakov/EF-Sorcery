@@ -16,7 +16,7 @@ class FightingStyleTextTest {
     @Test
     void theLineNamesTheStyleItsHitsAndItsNumbers() {
         assertEquals(
-            "Step-in (itadori). Four hits, each a step forward: straight, cross, hook to the ribs, leaping uppercut. "
+            "Brawler. Four hits, each a step forward: straight, cross, hook to the ribs, leaping uppercut. "
                 + "Attack speed x1.15, fist damage x0.90, second impact x1.00. "
                 + "Last hit of the combo: stuns 0.5 s, pushes 0.2 blocks.",
             FightingStyleText.describe(FightingStyle.STEP_IN, new Modifiers(1.15F, 0.9F, 1.0F), new Finisher(0.5F, 0.2F)));
@@ -25,17 +25,15 @@ class FightingStyleTextTest {
     @Test
     void theDefaultStyleSaysThatItChangesNothing() {
         assertEquals(
-            "Base (divergent). Four hits: lead straight, low rear straight, hook, a full step with a rear straight. It changes no numbers. "
+            "Base. Four hits: lead straight, low rear straight, hook, a full step with a rear straight. It changes no numbers. "
                 + "Last hit of the combo: stuns 0.6 s, pushes 1.0 blocks.",
             FightingStyleText.describe(FightingStyle.DIVERGENT, Modifiers.PLAIN, new Finisher(0.6F, 1.0F)));
     }
 
     @Test
-    void everyStyleNamesItsCommandIdAndHasItsOwnWords() {
+    void everyStyleHasItsOwnWords() {
         Set<String> moves = new HashSet<>();
         for (FightingStyle style : FightingStyle.values()) {
-            assertTrue(FightingStyleText.name(style).endsWith("(" + style.id() + ")"),
-                "the name of " + style + " does not end with the id the command takes");
             assertTrue(moves.add(FightingStyleText.moves(style)), "two styles describe their moves with the same words");
         }
     }
@@ -53,19 +51,19 @@ class FightingStyleTextTest {
     @Test
     void theChatLineOfALastHitSaysWhatHappenedToTheTarget() {
         Finisher heavy = new Finisher(1.0F, 3.0F);
-        assertEquals("Last hit of the combo, Braced (todo): stun 1.0 s, push 3.0 blocks.",
+        assertEquals("Last hit of the combo, Powerhouse: stun 1.0 s, push 3.0 blocks.",
             FightingStyleText.finished("Last hit of the combo", FightingStyle.BRACED, heavy, true, true, false));
         // The training dummy is held in place, and the line says so instead of leaving the tester to wonder.
-        assertEquals("Last hit of the combo, Braced (todo): stun 1.0 s, push 3.0 blocks "
+        assertEquals("Last hit of the combo, Powerhouse: stun 1.0 s, push 3.0 blocks "
                 + "(the dummy is held in place; hit a zombie to see the push).",
             FightingStyleText.finished("Last hit of the combo", FightingStyle.BRACED, heavy, true, true, true));
         // A target that cannot be stunned is not pushed either.
-        assertEquals("Last hit of the combo, Braced (todo): no stun, this target cannot be stunned, so no push either.",
+        assertEquals("Last hit of the combo, Powerhouse: no stun, this target cannot be stunned, so no push either.",
             FightingStyleText.finished("Last hit of the combo", FightingStyle.BRACED, heavy, false, false, false));
         // A style with no stun of its own.
-        assertEquals("Last hit of the combo, Folding (mahito): the clip's own stun, push 0.5 blocks.",
+        assertEquals("Last hit of the combo, Trickster: the clip's own stun, push 0.5 blocks.",
             FightingStyleText.finished("Last hit of the combo", FightingStyle.FOLDING, new Finisher(0.0F, 0.5F), false, true, false));
-        assertEquals("Last hit of the combo, Step-in (itadori): stun 0.5 s.",
+        assertEquals("Last hit of the combo, Brawler: stun 0.5 s.",
             FightingStyleText.finished("Last hit of the combo", FightingStyle.STEP_IN, new Finisher(0.5F, 0.0F), true, false, false));
     }
 }

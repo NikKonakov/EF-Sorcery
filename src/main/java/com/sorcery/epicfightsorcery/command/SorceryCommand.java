@@ -21,7 +21,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * <pre>
  * /sorcery                                          the list below
  * /sorcery path &lt;human|sorcerer&gt; [player]
- * /sorcery style &lt;base|itadori|todo|mahito&gt; [player]   the fighting style of a Sorcerer's bare hands
+ * /sorcery style &lt;base|brawler|powerhouse|trickster&gt; [player]   the fighting style of a Sorcerer's bare hands
  * /sorcery stage &lt;lag|echo|rhythm|mastery&gt; [player] the step on the style ladder of the bare hands
  * /sorcery energy &lt;amount&gt; [player]                 cursed energy
  * /sorcery focus &lt;0 to 100&gt; [player]                the Focus, in percent
@@ -106,7 +106,7 @@ public final class SorceryCommand {
     private static int help(CommandContext<CommandSourceStack> context) {
         List<String> lines = new ArrayList<>();
         lines.add("/sorcery path <human|sorcerer> [player]: the path");
-        lines.add("/sorcery style <base|itadori|todo|mahito> [player]: the fighting style of the bare hands");
+        lines.add("/sorcery style <base|brawler|powerhouse|trickster> [player]: the fighting style of the bare hands");
         lines.add("/sorcery stage <lag|echo|rhythm|mastery> [player]: the step on the style ladder of the bare hands");
         lines.add("/sorcery energy <amount> [player]: cursed energy");
         lines.add("/sorcery focus <0 to 100> [player]: the Focus, in percent");

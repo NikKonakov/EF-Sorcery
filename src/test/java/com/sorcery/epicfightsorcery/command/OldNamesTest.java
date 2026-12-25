@@ -15,7 +15,7 @@ class OldNamesTest {
 
     @Test
     void anOldNameIsAnsweredWithTheNewLine() {
-        becomes("sorcery melee todo", "/sorcery style todo");
+        becomes("sorcery melee todo", "/sorcery style powerhouse");
         becomes("sorcery melee divergent", "/sorcery style base");
         becomes("sorcery style divergent", "/sorcery style base");
         becomes("/sorcery energy focus 50 Nik", "/sorcery focus 50 Nik");
@@ -35,6 +35,16 @@ class OldNamesTest {
         for (String line : new String[] {"sorcery", "sorcery style todo", "sorcery energy 42", "sorcery focus 50", "sorcery debug",
             "sorcery debug steps", "sorcery dummy cursed", "sorcery stats reset", "say sorcery melee todo", "sorcery meleeing"}) {
             assertEquals(Optional.empty(), OldNames.answer(line, true), line);
+        }
+    }
+
+    /** The names of the styles in saves still work, without an answer. */
+    @Test
+    void aStylesNameInSavesIsReadAsTheOneThePlayerSees() {
+        assertEquals("sorcery style brawler", OldNames.newStyle("sorcery style itadori"));
+        assertEquals("/sorcery style trickster Nik", OldNames.newStyle("/sorcery style mahito Nik"));
+        for (String line : new String[] {"sorcery style powerhouse", "sorcery style todos", "say sorcery style todo"}) {
+            assertEquals(line, OldNames.newStyle(line));
         }
     }
 

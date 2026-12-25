@@ -124,7 +124,7 @@ public final class FightingStyleEffects {
                 done.pushStrength() > 0.0F ? "pushed" : "not pushed", secondsAgo);
         }
         panel.section("Fighting style")
-            .row("Style", style.id())
+            .row("Style", style.shownName())
             .row("Attack speed", String.format(Locale.ROOT, "x%.2f", numbers.attackSpeed()))
             .row("Fist damage", String.format(Locale.ROOT, "x%.2f", numbers.fistDamage()))
             .row("2nd impact damage", String.format(Locale.ROOT, "x%.2f", numbers.impactDamage()))

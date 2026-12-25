@@ -508,7 +508,7 @@ public class SorceryBookScreen extends Screen {
     private Component tabTitle() {
         Component title = Component.translatable(this.tab.titleKey());
         if (this.tab == BookTab.STYLE && this.shown.isSorcerer()) {
-            // "Style: Todo" above the steps, "Moves: Todo" above the moves. A Human has no style to name.
+            // "Style: Powerhouse" above the steps, "Moves: Powerhouse" above the moves. A Human has no style to name.
             return Component.translatable("book.epicfight_sorcery.style.title",
                     this.showsMoves() ? Component.translatable("book.epicfight_sorcery.style.view.moves") : title,
                     Component.translatable(BookText.nameKey(this.shown.fightingStyle())));
