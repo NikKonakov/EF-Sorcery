@@ -45,6 +45,7 @@ import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.registry.entries.EpicFightMobEffects;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.capabilities.item.CapabilityItem;
 import yesman.epicfight.world.damagesource.EpicFightDamageSource;
@@ -372,7 +373,7 @@ public final class BareHandGameTests {
         for (int place : new int[] {last - 1, last}) {
             Zombie hit = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
             hit.hurt(patch.getDamageSource(combo.get(place), InteractionHand.MAIN_HAND), 4.0F);
-            HurtableEntityPatch<?> hitPatch = EpicFightCapabilities.getEntityPatch(hit, HurtableEntityPatch.class);
+            LivingEntityPatch<?> hitPatch = EpicFightCapabilities.getEntityPatch(hit, LivingEntityPatch.class);
             boolean bends = hitPatch != null && SpecialMoveGameTests.plays(hitPatch, SorcerySpecials.STAGGERED_NEAR);
             helper.assertTrue(bends == (place == last), "hit " + (place + 1) + " of the Step-in series " + (bends ? "bends" : "does not bend") + " the zombie");
             helper.assertTrue(hit.getDeltaMovement().y < 0.05, "hit " + (place + 1) + " of the Step-in series lifts the zombie");
