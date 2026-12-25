@@ -615,8 +615,9 @@ public final class SorceryConfig {
                 "0 = Epic Fight's own flinch, about 0.15.")
             .defineInRange("afterHitSeconds", 0.8, 0.0, 5.0));
         HOLD_LONGEST_ATTACK_SECONDS = track(builder
-            .comment("An attack begun while he is held holds him until it lands, but no longer than this many seconds. 0 = attacks do not prolong.")
-            .defineInRange("longestAttackSeconds", 2.0, 0.0, 5.0));
+            .comment("An attack begun while he is held holds him until it lands, but no longer than this many seconds. 0 = attacks do not prolong.",
+                "Final Blow, the slowest special, lands 2.2 after the press.")
+            .defineInRange("longestAnswerSeconds", 2.3, 0.0, 5.0));
         HOLD_MOST_IN_A_ROW_SECONDS = track(builder
             .comment("After this many seconds of being held he gets his turn, whatever the player does: in that turn no second impact and",
                 "no other stun of the mod reaches him, but he can be thrown down. Three slow punches of Braced",

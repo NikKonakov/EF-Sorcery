@@ -463,7 +463,8 @@ public final class SpecialMoveGameTests {
         float end = SorcerySpecials.FINAL_BLOW.get().getTotalTime();
         float open = wayOf(patch, SorcerySpecials.FINAL_BLOW, end);
         List<String> wrong = new ArrayList<>();
-        if (open < 1.5F) {
+        // A short lunge: one block and a fifth, as drawn.
+        if (open < 1.1F) {
             wrong.add("with nobody there he goes only " + open);
         }
         for (double distance : new double[] {0.9, 1.5, 2.5}) {
