@@ -1353,7 +1353,10 @@ public final class ChaseGameTests {
         return got;
     }
 
-    /** Each key its clip; without a floor behind him, and at a spider, the leap forward in place of the way round. */
+    /**
+     * Each key its clip; without a floor behind him, and at a spider, the leap forward in place of the way round.
+     * "Sneak" gives it too: its own move, the low sweep, is put aside (special/PutAside).
+     */
     @GameTest(template = "empty")
     public static void aHeldKeyPicksTheLeap(GameTestHelper helper) {
         ServerPlayerPatch place = mahito(helper, "sorcery_test_chase_keys");
@@ -1366,7 +1369,7 @@ public final class ChaseGameTests {
         got.add(leapOf(helper, EntityType.SPIDER, ChaseRules.Held.RIGHT));
         floor(place, false);
         List<String> expected = Stream.of(SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_ROUND_LEFT,
-                SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_OFF, SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_FORWARD)
+                SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_OFF, SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_FORWARD)
             .map(clip -> clip.registryName().getPath()).toList();
         helper.assertTrue(got.equals(expected), "no floor, then the five keys, then a spider: " + got);
         helper.succeed();
