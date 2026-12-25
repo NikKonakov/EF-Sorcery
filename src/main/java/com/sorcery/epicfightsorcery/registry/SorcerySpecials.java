@@ -77,6 +77,14 @@ public final class SorcerySpecials {
     public static List<AnimationAccessor<StanceAnimation>> COUNTER_STANCES;
     /** Somebody has struck at him there: slip, hook, seventeen punches, and the last blow throws. */
     public static AnimationAccessor<SpecialAnimation> COUNTER_ANSWER;
+    /** After the last hit of his series: up behind the right fist. */
+    public static AnimationAccessor<SpecialAnimation> RISING_UPPERCUT;
+    /** Nobody was there: he comes down deep, with a hand near the floor, and stands open. */
+    public static AnimationAccessor<MissAnimation> RISING_UPPERCUT_MISS;
+    /** In the air: the right leg comes round. */
+    public static AnimationAccessor<SpecialAnimation> AIR_KICK;
+    /** Nobody was there: the leg takes him round once more, and he lands low. */
+    public static AnimationAccessor<MissAnimation> AIR_KICK_MISS;
     public static AnimationAccessor<SpecialAnimation> GROUND_BLOW;
     public static AnimationAccessor<MissAnimation> GROUND_BLOW_MISS;
     /** The second movement after a charged blow on the ground: he tears the wave out. */
@@ -245,6 +253,22 @@ public final class SorcerySpecials {
     private static final List<SpecialPaths.Beside> ANSWER_PLACES = List.of(new SpecialPaths.Beside(ANSWER_HOOK, 0.95F, 0.0F),
         new SpecialPaths.Beside(2.000F, 1.00F, 0.0F), new SpecialPaths.Beside(ANSWER_LAST, 0.80F, 0.0F));
 
+    /** In {@link #RISING_UPPERCUT}: with nobody hit {@link #RISING_UPPERCUT_MISS} goes on from here. */
+    private static final float UPPERCUT_MISSED = 0.550F;
+    /** In the same clip: the fist arrives; he is down again; and how high the drawing lifts him. */
+    private static final float UPPERCUT_ARRIVES = 0.315F;
+    private static final float UPPERCUT_LANDS = 0.980F;
+    private static final float UPPERCUT_DRAWN_HEIGHT = 2.2F;
+    /** In {@link #AIR_KICK}: the foot arrives; with nobody hit {@link #AIR_KICK_MISS} goes on from the second picture. */
+    private static final float AIR_KICK_ARRIVES = 0.335F;
+    private static final float AIR_KICKED = 0.433F;
+    /** In the same clip: he hangs until here, then falls; from the second picture on he waits for the floor, and meets it in the third. */
+    private static final float AIR_KICK_HANGS = 0.500F;
+    private static final float AIR_KICK_WAITS = 0.660F;
+    private static final float AIR_KICK_LANDS = 0.785F;
+    /** Blocks these two go further than drawn at most to get to the enemy. */
+    private static final float LEAPS_FURTHER = 1.0F;
+
     /** In {@link #GUARD_CRASH}: with nobody hit by now, {@link #GUARD_CRASH_MISS} goes on from this picture. */
     public static final float CRASH_MISSED = 1.800F;
     /** In {@link #DROPKICK}: the kick is over, and with nobody hit {@link #DROPKICK_MISS} goes on from this picture. */
@@ -358,6 +382,8 @@ public final class SorcerySpecials {
             case SLIDE -> SLIDE;
             case CARTWHEEL_KICK -> cartwheelRight.kick();
             case COUNTER_BARRAGE -> COUNTER_STANCES.getFirst();
+            case RISING_UPPERCUT -> RISING_UPPERCUT;
+            case AIR_KICK -> AIR_KICK;
             case GROUND_BLOW -> GROUND_BLOW;
             case DROPKICK -> DROPKICK;
             case ELBOW_DROP -> ELBOW_DROP;
@@ -440,6 +466,8 @@ public final class SorcerySpecials {
             case GUARD_CRASH -> new Miss(GUARD_CRASH_MISS, CRASH_MISSED);
             case DROPKICK -> new Miss(DROPKICK_MISS, DROPKICK_MISSED);
             case SLIDE -> new Miss(SLIDE_MISS, SLIDE_MISSED);
+            case RISING_UPPERCUT -> new Miss(RISING_UPPERCUT_MISS, UPPERCUT_MISSED);
+            case AIR_KICK -> new Miss(AIR_KICK_MISS, AIR_KICKED);
             case GROUND_BLOW -> new Miss(GROUND_BLOW_MISS, GROUND_BLOW_ENDS);
             case ELBOW_DROP -> new Miss(ELBOW_DROP_MISS, ELBOW_DROP_ENDS);
             case HAMMER -> new Miss(HAMMER_MISS, HAMMER_STRUCK);
@@ -742,6 +770,47 @@ public final class SorcerySpecials {
             builder.nextAccessor("biped/skill/compact_b_counter_stance_side", SorcerySpecials::stance),
             builder.nextAccessor("biped/skill/compact_b_counter_stance_lean", SorcerySpecials::stance));
         COUNTER_ANSWER = builder.nextAccessor("biped/skill/compact_b_counter_barrage", SorcerySpecials::answer);
+        // --- Step-in, after the last hit and in the air ---
+        RISING_UPPERCUT = builder.nextAccessor("biped/skill/compact_b_rising_uppercut", SorcerySpecials::uppercut);
+        RISING_UPPERCUT_MISS = builder.nextAccessor("biped/skill/compact_b_rising_uppercut_miss", clip ->
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.RISING_UPPERCUT, 0.870F, 1.030F).down().movingOn())
+                .addProperty(ActionAnimationProperty.MOVE_VERTICAL, true)
+                .addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, UPPERCUT_LANDS - UPPERCUT_MISSED))
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 4.0)));
+        AIR_KICK = builder.nextAccessor("biped/skill/compact_b_airborne_kick", SorcerySpecials::airKick);
+        AIR_KICK_MISS = builder.nextAccessor("biped/skill/compact_b_airborne_kick_miss", clip ->
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.AIR_KICK, 0.740F, 0.990F).down().movingOn(),
+                SpecialPaths.waitsForTheFloor(AIR_KICK_WAITS - AIR_KICKED, 0.790F - AIR_KICKED))
+                .addProperty(ActionAnimationProperty.MOVE_VERTICAL, false)
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 4.0)));
+    }
+
+    /**
+     * He sinks under the enemy, and legs, hips and fist go up in one line, two blocks high and no higher than the ceiling. At the top
+     * he hangs for the pause after a hit, with the fist up. A dodge or a block may follow there, another blow only when he is down (the author, Dec 25).
+     */
+    private static SpecialAnimation uppercut(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.RISING_UPPERCUT, 0.220F, 0.280F, 0.400F, 0.560F, 1.100F).down();
+        SpecialAnimation leap = new SpecialAnimation(LEAP_BLEND, clip, timing, List.of(SpecialHit.RISING_UPPERCUT), SpecialAims::strikeTheSameAgain,
+            strike(timing, 0.0F, 0.180F, timing.strikes(), fist(body().toolR)));
+        leap.addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, UPPERCUT_LANDS));
+        leap.givesNoPunchUntil(UPPERCUT_LANDS);
+        return offTheFloor(leap, SpecialPaths.asHighAs(SpecialPaths.fittedTo(UPPERCUT_ARRIVES, 0.80F, () -> LEAPS_FURTHER),
+            UPPERCUT_DRAWN_HEIGHT, SorceryConfig.SPECIAL_UPPERCUT_HEIGHT::get), 4.0);
+    }
+
+    /**
+     * The right leg swings from far behind to the left, trunk and arms turn against it, and he hangs in the air until it is over. Then the
+     * game's gravity brings him down, and the clip waits for the floor. In the wind-up he goes to the place beside the enemy from which
+     * it is drawn, whether that one stands on the floor or flies ({@link SpecialPaths#goesAlongWith}).
+     */
+    private static SpecialAnimation airKick(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.AIR_KICK, 0.200F, 0.300F, 0.420F, 0.930F, 1.300F).down();
+        SpecialAnimation kick = new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.AIR_KICK), SpecialAims::strikeTheSameAgain,
+            SpecialPaths.waitsForTheFloor(AIR_KICK_WAITS, AIR_KICK_LANDS), strike(timing, 0.0F, 0.100F, timing.strikes(), foot(body().legR)));
+        kick.addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, AIR_KICK_HANGS));
+        return offTheFloor(kick, SpecialPaths.goesAlongWith(List.of(new SpecialPaths.Beside(AIR_KICK_ARRIVES, 1.20F, 0.30F)), 0.0F,
+            () -> LEAPS_FURTHER, AIR_KICK_ARRIVES), 4.0);
     }
 
     /**

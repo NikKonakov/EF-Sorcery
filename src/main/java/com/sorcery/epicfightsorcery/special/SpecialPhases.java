@@ -29,6 +29,9 @@ public enum SpecialPhases {
     COUNTER_STANCE("counterStance", new Lengths(0.20F, 1.50F, 0.45F, 0.45F, 0.45F)),
     /** Its answer: slip and hook, then the punches up to the last blow. Its impact comes on top. */
     COUNTER_ANSWER("counterAnswer", new Lengths(0.27F, 1.90F, 0.13F, 0.60F, 0.80F)),
+    /** The leap with the fist up. After a hit he may dodge at the top of it. */
+    RISING_UPPERCUT("risingUppercut", new Lengths(0.38F, 0.12F, 0.16F, 0.60F, 1.03F)),
+    AIR_KICK("airKick", new Lengths(0.38F, 0.12F, 0.53F, 0.70F, 0.99F)),
     GROUND_BLOW("groundBlow", new Lengths(1.00F, 0.20F, 0.50F, 0.50F, 1.10F)),
     /**
      * The second movement of a charged blow on the ground, in place of its endlag: he tears the wave out. He makes it
@@ -121,6 +124,8 @@ public enum SpecialPhases {
             case SLIDE -> SLIDE;
             case CARTWHEEL_KICK -> CARTWHEEL_KICK;
             case COUNTER_BARRAGE -> COUNTER_STANCE;
+            case RISING_UPPERCUT -> RISING_UPPERCUT;
+            case AIR_KICK -> AIR_KICK;
             case GROUND_BLOW -> GROUND_BLOW;
             case DROPKICK -> DROPKICK;
             case ELBOW_DROP -> ELBOW_DROP;

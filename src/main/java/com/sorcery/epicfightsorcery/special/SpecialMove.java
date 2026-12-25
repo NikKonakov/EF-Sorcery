@@ -27,6 +27,12 @@ public enum SpecialMove {
      * a hook, seventeen quick punches and one heavy one ({@link Counter}). When nobody strikes it is over, and he has lost time.
      */
     COUNTER_BARRAGE("counter_barrage", 0.0F, 0.0F),
+    /**
+     * Step-in, after the last hit of the series: he leaps two blocks high behind his right fist, and the enemy flies higher still.
+     */
+    RISING_UPPERCUT("rising_uppercut", 0.0F, 0.0F),
+    /** Step-in, in the air: the right leg comes round from far behind while the upper body turns against it, and the enemy flies far away. */
+    AIR_KICK("air_kick", 0.0F, 0.0F),
     /** Braced, standing: the hands joined into one fist come down on the floor, and it bursts around them. */
     GROUND_BLOW("ground_blow", 0.0F, 0.0F),
     /** Braced, running: both soles first. */

@@ -184,6 +184,9 @@ public final class SpecialMoves {
     /** The same with this movement key held. */
     public static Optional<SpecialMove> moveNow(PlayerPatch<?> patch, ChaseRules.Held held) {
         SpecialRules.Situation situation = situation(patch);
+        if (situation == SpecialRules.Situation.AIR && isPlaying(patch, SorcerySpecials.RISING_UPPERCUT.registryName().toString())) {
+            return Optional.empty(); // The kick at the top belongs to the strengthened uppercut, which comes with a later step.
+        }
         // A hit has just landed: what follows it in this style. In the air only the leaps of the chase do.
         Optional<SpecialMove> followUp = situation == SpecialRules.Situation.NONE ? Optional.empty()
             : Chasing.next(patch, held).filter(move -> move.isLeap() || situation != SpecialRules.Situation.AIR);
@@ -490,6 +493,7 @@ public final class SpecialMoves {
             AirDrop.letsGo(cast);
             AirDrop.paysForTheFall(player, cast);
         }
+        HeavyImpact.holdInTheAir(cast);
         HeavyImpact.holdTheDead(patch.getOriginal(), cast);
         // After the outcome is known: only then does the clip's clock know of the impact.
         if (!cast.struck.isEmpty() && clipOf(cast).get() instanceof SpecialAnimation clip && time >= clip.clock(patch).goesOnAt() - 0.001F) {
@@ -594,11 +598,14 @@ public final class SpecialMoves {
         return !playing.isEnd() && String.valueOf(playing.getRealAnimation().registryName()).equals(clip);
     }
 
-    /** Whoever leaps up for the stomp has landed as he wanted to; what a fall on the elbow costs is known a moment later ({@link AirDrop}). */
+    /** Whoever leaps up for the stomp or behind his fist has landed as he wanted to; what a fall on the elbow costs is known a moment later ({@link AirDrop}). */
     private static void onFall(LivingFallEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && castOf(player).part != SpecialCast.Part.OVER) {
-            double safe = AirDrop.waitsWithTheFall(player, castOf(player)) ? event.getDistance()
-                : castOf(player).move == SpecialMove.CHASE_STOMP ? SorceryConfig.SPECIAL_STOMP_HEIGHT.get() : 0.0;
+            double safe = AirDrop.waitsWithTheFall(player, castOf(player)) ? event.getDistance() : switch (castOf(player).move) {
+                case CHASE_STOMP -> SorceryConfig.SPECIAL_STOMP_HEIGHT.get();
+                case RISING_UPPERCUT -> SorceryConfig.SPECIAL_UPPERCUT_HEIGHT.get();
+                case null, default -> 0.0;
+            };
             event.setDistance((float) Math.max(0.0, event.getDistance() - safe));
         }
     }
@@ -945,7 +952,9 @@ public final class SpecialMoves {
         if (patch == null) {
             return; // Epic Fight does not animate this kind of entity.
         }
-        if (!Stuns.isKnockedDown(target) && patch.getStunShield() <= 0.0F) {
+        if (hit.throwsOutOfTheAir() && Stuns.isKnockedDown(target) && !target.onGround()) {
+            Stuns.knockDown(target, hit.isHeavy()); // He has not been up since the throw before: it only goes on, further away.
+        } else if (!Stuns.isKnockedDown(target) && patch.getStunShield() <= 0.0F) {
             if (hit == SpecialHit.ELBOW_STOMP) {
                 AirDrop.pressesDown(cast, target);
             } else if (hit.throwsToHisSide() && HoldStun.mayBeThrown(target)) {

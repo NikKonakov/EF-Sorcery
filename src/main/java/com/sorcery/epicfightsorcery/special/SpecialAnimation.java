@@ -184,6 +184,11 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         at.z = height.z;
     }
 
+    /** No ordinary hit before this moment of the clip, also when he is free for everything else. */
+    public void givesNoPunchUntil(float time) {
+        this.stateSpectrumBlueprint.newTimePair(0.0F, time).addState(EntityState.COMBO_ATTACKS_DOABLE, false);
+    }
+
     /** Blocks from the press to the end of the attack for a move out of a sprint, 0 for every other one. */
     public float blocksOfItsRun(LivingEntityPatch<?> patch) {
         return run == null ? 0.0F : run.blocks(clock(patch));
@@ -234,8 +239,8 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
             case SLIDE_TOUCH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, CHASE_STORM_KICK, CHASE_TOP_KICK, ELBOW_STOMP, COUNTER_PUNCH -> HitKind.COMBO;
             // The enemy rides on the forearms right after the hit; a long hold would hide that.
             case CRASH_RAM -> HitKind.SPRINT;
-            // The next leap follows at once. The last one of a chase counts as a full special (HitStop asks).
-            case CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_LOW -> HitKind.SPRINT;
+            // The next leap follows at once, and Itadori goes up with the enemy. The last one of a chase counts as a full special (HitStop asks).
+            case RISING_UPPERCUT, CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_LOW -> HitKind.SPRINT;
             // It meets several, one after the other, and must not stop at each of them.
             case SIDE_SWEEP -> HitKind.SPRINT;
             default -> hit.isHeavy() ? HitKind.HEAVY : HitKind.SPECIAL;

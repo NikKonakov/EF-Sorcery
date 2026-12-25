@@ -3,7 +3,9 @@ package com.sorcery.epicfightsorcery.special;
 import com.sorcery.epicfightsorcery.fist.PhaseClock;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import java.util.function.Function;
+import javax.annotation.Nullable;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.property.AnimationProperty.PlaybackSpeedModifier;
 import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.EntityState.StateFactor;
 import yesman.epicfight.api.utils.datastructure.ParameterizedHashMap;
@@ -18,7 +20,12 @@ public class MissAnimation extends ActionAnimation implements PhasedClip {
 
     /** @param timing its struck pose is the one in which he has caught himself and stands open; the attack is over at 0 */
     public MissAnimation(AnimationAccessor<? extends MissAnimation> accessor, SpecialTiming timing) {
-        this(0.0F, accessor, timing.stands(), timing.onHisFeet(), timing::clock, 0.0F);
+        this(0.0F, accessor, timing.stands(), timing.onHisFeet(), timing::clock, 0.0F, null);
+    }
+
+    /** @param waits slows the clip down where it has to wait for something, for example for the floor */
+    public MissAnimation(AnimationAccessor<? extends MissAnimation> accessor, SpecialTiming timing, PlaybackSpeedModifier waits) {
+        this(0.0F, accessor, timing.stands(), timing.onHisFeet(), timing::clock, 0.0F, waits);
     }
 
     /**
@@ -29,16 +36,19 @@ public class MissAnimation extends ActionAnimation implements PhasedClip {
      * @param clock     how long it lasts for this fighter now; asked while the clip plays
      */
     public MissAnimation(AnimationAccessor<? extends MissAnimation> accessor, float stands, boolean onHisFeet, Function<LivingEntityPatch<?>, PhaseClock> clock) {
-        this(0.0F, accessor, stands, onHisFeet, clock, 0.0F);
+        this(0.0F, accessor, stands, onHisFeet, clock, 0.0F, null);
     }
 
-    /** @param turnsUntil seconds in the clip from which the player cannot turn any more */
+    /**
+     * @param turnsUntil seconds in the clip from which the player cannot turn any more
+     * @param waits      null = never
+     */
     protected MissAnimation(float blend, AnimationAccessor<? extends MissAnimation> accessor, float stands, boolean onHisFeet,
-                            Function<LivingEntityPatch<?>, PhaseClock> clock, float turnsUntil) {
+                            Function<LivingEntityPatch<?>, PhaseClock> clock, float turnsUntil, @Nullable PlaybackSpeedModifier waits) {
         super(blend, PhasedClip.opensAt(stands), accessor, Armatures.BIPED);
         this.opens = PhasedClip.opensAt(stands);
         this.clock = clock;
-        PhasedClip.hold(this, turnsUntil, stands, onHisFeet, null);
+        PhasedClip.hold(this, turnsUntil, stands, onHisFeet, waits);
     }
 
     @Override

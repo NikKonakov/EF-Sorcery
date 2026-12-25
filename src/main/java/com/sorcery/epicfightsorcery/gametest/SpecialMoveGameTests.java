@@ -298,13 +298,13 @@ public final class SpecialMoveGameTests {
     // The clips
     // =====================================================================
 
-    /** Each clip was loaded, holds its strikes in order, and only the dropkick, Todo's special in the air and Mahito's leaps may lift the player. */
+    /** Each clip was loaded, holds its strikes in order, and only the dropkick, Todo's special in the air, Mahito's leaps and Itadori's two in the air may lift the player. */
     @GameTest(template = "empty")
     public static void everySpecialFitsIntoItsClip(GameTestHelper helper) {
         List<AnimationAccessor<SpecialAnimation>> lifting = List.of(SorcerySpecials.DROPKICK, SorcerySpecials.CHASE_START,
             SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_UP, SorcerySpecials.CHASE_DOWN, SorcerySpecials.CHASE_OFF,
             SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP, SorcerySpecials.CHASE_STORM,
-            SorcerySpecials.CHASE_STORM_HOP, SorcerySpecials.CHASE_OFF_FAR,
+            SorcerySpecials.CHASE_STORM_HOP, SorcerySpecials.CHASE_OFF_FAR, SorcerySpecials.RISING_UPPERCUT, SorcerySpecials.AIR_KICK,
             SorcerySpecials.ELBOW_DROP, SorcerySpecials.ELBOW_DROP_SHORT, SorcerySpecials.ELBOW_DROP_TURNED, SorcerySpecials.ELBOW_STOMP);
         List<AnimationAccessor<SpecialAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH,
             SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.GROUND_BLOW,
@@ -1594,7 +1594,7 @@ public final class SpecialMoveGameTests {
             boolean free = state.canBasicAttack() || state.canUseSkill();
             stood[0] += stands ? 1 : 0;
             endlag[0] += attackIsOver && !free ? 1 : 0;
-            freeInThePose[0] |= stands && state.canBasicAttack() && state.canUseSkill();
+            freeInThePose[0] |= stands && state.canUseSkill() && (state.canBasicAttack() || move == SpecialMove.RISING_UPPERCUT);
             // On the way back after a hit he is no longer asked: he could have gone on before.
             over[0] = stood[0] > 0 && free && !stands;
         });

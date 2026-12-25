@@ -211,7 +211,7 @@ public final class CounterGameTests {
         helper.succeed();
     }
 
-    /** After a hit of the series "back" gives the stance; without the key Final Blow stays, and so it does after the last hit. */
+    /** After a hit of the series "back" gives the stance; without the key Final Blow stays, and after the last hit it is the uppercut. */
     @GameTest(template = "empty")
     public static void backAfterAHitGivesTheStance(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -224,10 +224,11 @@ public final class CounterGameTests {
             for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && zombie.getHealth() == 200.0F; tick++) {
                 tick(patch);
             }
-            SpecialMove expected = hit == series.getLast() ? SpecialMove.FINAL_BLOW : SpecialMove.COUNTER_BARRAGE;
+            boolean last = hit == series.getLast();
+            SpecialMove expected = last ? SpecialMove.RISING_UPPERCUT : SpecialMove.COUNTER_BARRAGE;
             SpecialMove withBack = SpecialMoves.moveNow(patch, ChaseRules.Held.BACK).orElse(null);
             SpecialMove alone = SpecialMoves.moveNow(patch).orElse(null);
-            if (withBack != expected || alone != SpecialMove.FINAL_BLOW) {
+            if (withBack != expected || alone != (last ? SpecialMove.RISING_UPPERCUT : SpecialMove.FINAL_BLOW)) {
                 wrong.add(hit.registryName().getPath() + ": with back " + withBack + ", without " + alone);
             }
             zombie.discard();

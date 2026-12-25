@@ -52,6 +52,10 @@ public enum SpecialHit {
     COUNTER_HOOK("counterHook", 2.5, 0.3, SpecialHit.STAGGER_SECONDS, SpecialHit.BREAKS),
     COUNTER_PUNCH("counterPunch", 0.22, 0.0, 0.15F),
     COUNTER_LAST("counterLast", 2.8, 2.4, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
+    /** Itadori's fist under the chin, with the whole leap behind it. The push is small, so that {@link #AIR_KICK} finds the enemy above. */
+    RISING_UPPERCUT("risingUppercut", 2.4, 0.15, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
+    /** The shin across, with all of his weight turning: whoever is in the air already flies about twelve blocks, from the floor about six. */
+    AIR_KICK("airKick", 4.4, 2.7, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Todo's joined fists on the floor: whoever stands right there. */
     GROUND_BLOW("groundBlow", 3.0, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Its splash, all around. */
@@ -151,7 +155,8 @@ public enum SpecialHit {
     public FightingStyle style() {
         return switch (this) {
             case RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_HOOK, CRASH_RAM -> FightingStyle.DIVERGENT;
-            case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_HOOK, COUNTER_PUNCH, COUNTER_LAST -> FightingStyle.STEP_IN;
+            case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_HOOK, COUNTER_PUNCH, COUNTER_LAST,
+                 RISING_UPPERCUT, AIR_KICK -> FightingStyle.STEP_IN;
             case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_STOMP, ELBOW_DROP, ELBOW_SPLASH, SHOULDER_SHOVE,
                  SIDE_SWEEP, BRACE_ANSWER -> FightingStyle.BRACED;
             case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_RUSH, CHASE_LOW, CHASE_START, CHASE_HEADBUTT,
@@ -199,6 +204,8 @@ public enum SpecialHit {
     public double defaultLift() {
         return switch (this) {
             case CHASE_UP -> 1.5;
+            case RISING_UPPERCUT -> 3.3;
+            case AIR_KICK -> 0.5;
             case FINAL_BLOW, COUNTER_LAST -> 0.3;
             case SLIDE_KICK, CARTWHEEL_KICK, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP, CHASE_RUSH -> 0.4;
             default -> 0.0;
@@ -218,7 +225,7 @@ public enum SpecialHit {
     /** How long this blow's impact is, as a share of {@code hitStop.heavySeconds}; 0 for a blow that is not heavy. */
     public float impactShare() {
         return switch (this) {
-            case FINAL_BLOW -> 1.0F;
+            case FINAL_BLOW, AIR_KICK -> 1.0F;
             case SLIDE_KICK, CARTWHEEL_KICK, COUNTER_LAST, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP -> 0.75F;
             default -> 0.0F;
         };
@@ -229,7 +236,8 @@ public enum SpecialHit {
      * For how long is {@code SorceryConfig.brokenBlockSeconds}.
      */
     public boolean staggersWhoeverBlocks() {
-        return this == CHASE_STOMP || this == CHASE_TOP || this == DROPKICK || this == COUNTER_LAST;
+        return this == CHASE_STOMP || this == CHASE_TOP || this == DROPKICK || this == COUNTER_LAST
+            || this == RISING_UPPERCUT || this == AIR_KICK;
     }
 
     /** The same, and he does not keep his place: he staggers far back ({@code special.dropkickBrokenPushBlocks}). */
@@ -240,6 +248,11 @@ public enum SpecialHit {
     /** The same, but he falls over on the spot, and the floor breaks further round him (the author, Dec 25). */
     public boolean fellsWhoeverBlocks() {
         return this == CHASE_HEADBUTT;
+    }
+
+    /** Drawn for somebody who is off his feet already: he is thrown on, though nobody else is thrown twice in a row. */
+    public boolean throwsOutOfTheAir() {
+        return this == AIR_KICK;
     }
 
     /** A blow that only leads to the one that counts: it carries no energy, fills nothing, and is no landed leap yet. */

@@ -45,7 +45,7 @@ class SpecialRulesTest {
         assertEquals(Optional.empty(), SpecialRules.pick(FightingStyle.DIVERGENT, Situation.AIR));
         assertEquals(Optional.of(SpecialMove.FINAL_BLOW), SpecialRules.pick(FightingStyle.STEP_IN, Situation.STANDING));
         assertEquals(Optional.of(SpecialMove.SLIDE), SpecialRules.pick(FightingStyle.STEP_IN, Situation.RUNNING));
-        assertEquals(Optional.empty(), SpecialRules.pick(FightingStyle.STEP_IN, Situation.AIR));
+        assertEquals(Optional.of(SpecialMove.AIR_KICK), SpecialRules.pick(FightingStyle.STEP_IN, Situation.AIR));
         assertEquals(Optional.of(SpecialMove.GROUND_BLOW), SpecialRules.pick(FightingStyle.BRACED, Situation.STANDING));
         assertEquals(Optional.of(SpecialMove.DROPKICK), SpecialRules.pick(FightingStyle.BRACED, Situation.RUNNING));
         assertEquals(Optional.of(SpecialMove.ELBOW_DROP), SpecialRules.pick(FightingStyle.BRACED, Situation.AIR));
@@ -71,7 +71,7 @@ class SpecialRulesTest {
         assertEquals(EnumSet.complementOf(EnumSet.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN,
             SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF, SpecialMove.CHASE_LOW, SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STORM,
             SpecialMove.CHASE_STOMP, SpecialMove.HAMMER, SpecialMove.SHOULDER_SHOVE, SpecialMove.SIDE_SWEEP, SpecialMove.BRACE_ANSWER,
-            SpecialMove.COUNTER_BARRAGE)), given);
+            SpecialMove.COUNTER_BARRAGE, SpecialMove.RISING_UPPERCUT)), given);
         // Every other one has a row of its own, or it could never be begun. The second and third leap follow a leap.
         for (SpecialMove move : EnumSet.complementOf(EnumSet.copyOf(given))) {
             assertTrue(Arrays.stream(FightingStyle.values()).anyMatch(style -> FollowUps.gives(style, move)) || move == SpecialMove.CHASE_STOMP
@@ -246,6 +246,8 @@ class SpecialRulesTest {
         answer[0] = SpecialHit.COUNTER_HOOK;
         answer[18] = SpecialHit.COUNTER_LAST;
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.COUNTER_ANSWER) + 0.9 * 0.32 * SpecialHit.COUNTER_LAST.impactShare(), answer);
+        assertWorth(stepIn, secondsOfAHit(SpecialPhases.RISING_UPPERCUT), SpecialHit.RISING_UPPERCUT);
+        assertWorth(stepIn, secondsOfAHit(SpecialPhases.AIR_KICK) + 0.9 * 0.32 * SpecialHit.AIR_KICK.impactShare(), SpecialHit.AIR_KICK);
         double braced = 1.0 / 0.70;
         assertWorth(braced, secondsOfAHit(SpecialPhases.GROUND_BLOW), SpecialHit.GROUND_BLOW);
         assertWorth(braced, secondsOfAHit(SpecialPhases.DROPKICK), SpecialHit.DROPKICK);
@@ -426,7 +428,7 @@ double share = damage / (punchesPerSecond * seconds);
     void onlyTheHeaviestBlowsGoThroughABlock() {
         assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.GROUND_BLOW, SpecialHit.DROPKICK, SpecialHit.DROPKICK_CHASE, SpecialHit.HAMMER,
                 SpecialHit.BRACE_ANSWER, SpecialHit.CHASE_HEADBUTT, SpecialHit.CHASE_STOMP, SpecialHit.CHASE_TOP,
-                SpecialHit.COUNTER_HOOK, SpecialHit.COUNTER_LAST),
+                SpecialHit.COUNTER_HOOK, SpecialHit.COUNTER_LAST, SpecialHit.RISING_UPPERCUT, SpecialHit.AIR_KICK),
             Arrays.stream(SpecialHit.values()).filter(SpecialHit::breaksBlockByDefault).collect(Collectors.toCollection(() -> EnumSet.noneOf(SpecialHit.class))));
         for (SpecialHit hit : SpecialHit.values()) {
             assertTrue(hit.defaultBlockDamage() >= 1.0, hit.key());

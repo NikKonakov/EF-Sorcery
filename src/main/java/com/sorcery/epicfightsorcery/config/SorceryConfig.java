@@ -279,6 +279,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue SPECIAL_HAMMER_RADIUS;
     private static final ModConfigSpec.DoubleValue SPECIAL_HAMMER_CATCH_UP;
     public static final ModConfigSpec.DoubleValue SPECIAL_RARE_STANCE_CHANCE;
+    public static final ModConfigSpec.DoubleValue SPECIAL_UPPERCUT_HEIGHT;
     public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_CROWD_SHARE;
     public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_HEIGHT;
@@ -839,6 +840,9 @@ public final class SorceryConfig {
             .comment("What every enemy after the first one gets of the Trickster's stomp and spinning top: this part of the damage,",
                 "the stagger and the push, and he is not thrown. 1.0 = as much as the first one, the throw too. A crowd is the Powerhouse's work.")
             .defineInRange("crowdShare", 0.4, 0.0, 1.0));
+        SPECIAL_UPPERCUT_HEIGHT = track(builder
+            .comment("Blocks the Brawler leaps up in his Rising Uppercut, less under a ceiling. How high the enemy flies is risingUppercut.liftBlocks.")
+            .defineInRange("uppercutHeight", 2.2, 0.5, 8.0));
         SPECIAL_RARE_STANCE_CHANCE = track(builder
             .comment("How often the Brawler takes a rare stance when he waits for a blow (Counter Barrage), 0 to 1. All rare ones share",
                 "this number evenly. Only the picture differs.")

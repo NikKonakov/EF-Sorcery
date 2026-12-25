@@ -45,6 +45,7 @@ public final class SpecialRules {
             case STEP_IN -> switch (situation) {
                 case STANDING -> SpecialMove.FINAL_BLOW;
                 case RUNNING -> SpecialMove.SLIDE;
+                case AIR -> SpecialMove.AIR_KICK;
                 default -> null;
             };
             case BRACED -> switch (situation) {

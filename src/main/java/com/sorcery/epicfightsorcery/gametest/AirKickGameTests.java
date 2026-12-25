@@ -1,0 +1,119 @@
+package com.sorcery.epicfightsorcery.gametest;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.special.SpecialCast;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * GameTests of Itadori's two specials off the floor: the uppercut after the last hit, and the kick in the air. How they look and how he travels is the author's check in game.
+ */
+@GameTestHolder(EpicFightSorcery.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class AirKickGameTests {
+
+    private AirKickGameTests() {
+    }
+
+    private static final float HEALTH = 400.0F;
+    /** Seconds in the clip of the uppercut: he is still up. */
+    private static final float BEFORE_HE_IS_DOWN = 0.90F;
+
+    /** @param rises blocks a tick the enemy goes up with right after the fist, and {@code pushed} over the ground after the last blow */
+    private record Seen(int blows, double rises, double pushed, boolean kicked, boolean down, float focus) {}
+
+    /** Plays the move without the energy key. The stand-in player and the enemy have no ticks of their own. */
+    private static Seen play(GameTestHelper helper, SpecialMove move) {
+        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_air_kick", FightingStyle.STEP_IN);
+        ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+        SorceryData data = SorceryPlayers.get(player);
+        data.setStyleStep(StyleStep.MASTERY);
+        data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
+        data.setFocus(1.0F);
+        TestPlayers.letTheEnergyKeyGo(player);
+        FocusCharge.setKeyHeld(player, false);
+        Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.0);
+        zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH);
+        zombie.setHealth(HEALTH);
+        int[] blows = {0};
+        double[] rises = {0.0};
+        double[] pushed = {0.0};
+        boolean[] kicked = {false};
+        float[] health = {HEALTH};
+        SpecialMoveGameTests.play(patch, move, time -> {
+            kicked[0] |= SpecialMoveGameTests.plays(patch, SorcerySpecials.AIR_KICK);
+            if (zombie.getHealth() < health[0]) {
+                health[0] = zombie.getHealth();
+                blows[0]++;
+                if (blows[0] == 1) {
+                    rises[0] = zombie.getDeltaMovement().y;
+                }
+            }
+            pushed[0] = Math.max(pushed[0], zombie.getDeltaMovement().horizontalDistance());
+        });
+        Seen seen = new Seen(blows[0], rises[0], pushed[0], kicked[0], Stuns.isKnockedDown(zombie), data.getFocus());
+        zombie.discard();
+        DivergentFist.forgetAfterDeath(player);
+        player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
+        data.reset();
+        return seen;
+    }
+
+    /** An ordinary uppercut is one blow that sends him up, and the Focus stays. */
+    @GameTest(template = "empty")
+    public static void theUppercutSendsTheEnemyUp(GameTestHelper helper) {
+        Seen seen = play(helper, SpecialMove.RISING_UPPERCUT);
+        helper.assertTrue(seen.blows() == 1 && seen.down() && !seen.kicked() && seen.focus() == 1.0F, seen.toString());
+        helper.assertTrue(seen.rises() > 0.5, "he goes up with " + seen.rises() + " blocks a tick");
+        helper.succeed();
+    }
+
+    /** The author, Dec 25: at the top of an ordinary uppercut there is no free second blow. He may do something else, a dodge for example. */
+    @GameTest(template = "empty")
+    public static void noOtherBlowFollowsAtTheTopOfTheUppercut(GameTestHelper helper) {
+        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_uppercut_top", FightingStyle.STEP_IN);
+        ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+        Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.0);
+        zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH);
+        zombie.setHealth(HEALTH);
+        boolean[] free = {false};
+        boolean[] strikes = {false};
+        SpecialMoveGameTests.play(patch, SpecialMove.RISING_UPPERCUT, time -> {
+            if (SpecialMoveGameTests.plays(patch, SorcerySpecials.RISING_UPPERCUT) && time < BEFORE_HE_IS_DOWN && patch.getEntityState().canUseSkill()) {
+                free[0] = true;
+                strikes[0] |= patch.getEntityState().canBasicAttack();
+            }
+        });
+        zombie.discard();
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(free[0], "he is never free at the top");
+        helper.assertTrue(!strikes[0], "he may punch at the top");
+        helper.succeed();
+    }
+
+    /** As the special in the air it is one blow that throws, also somebody who stands on the floor. */
+    @GameTest(template = "empty")
+    public static void theKickThrowsWhoeverItMeets(GameTestHelper helper) {
+        Seen seen = play(helper, SpecialMove.AIR_KICK);
+        helper.assertTrue(seen.blows() == 1 && seen.down() && seen.pushed() > 1.0, seen.toString());
+        helper.succeed();
+    }
+}

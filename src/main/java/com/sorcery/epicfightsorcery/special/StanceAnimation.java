@@ -12,7 +12,7 @@ public final class StanceAnimation extends MissAnimation {
 
     /** @param timing its attack is the part in which the stance listens */
     public StanceAnimation(float blend, AnimationAccessor<? extends StanceAnimation> accessor, SpecialTiming timing) {
-        super(blend, accessor, timing.stands(), timing.onHisFeet(), timing.blendedIn(blend)::clock, timing.closes());
+        super(blend, accessor, timing.stands(), timing.onHisFeet(), timing.blendedIn(blend)::clock, timing.closes(), null);
         this.timing = timing;
     }
 

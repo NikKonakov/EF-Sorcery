@@ -99,6 +99,16 @@ public final class HeavyImpact {
         }
     }
 
+    /** Server, in every tick of the impact. Whoever it has met in the air stays there: he would fall away under the picture that stands still. */
+    static void holdInTheAir(SpecialCast cast) {
+        for (Struck struck : cast.struck) {
+            if (!struck.target().onGround()) {
+                struck.target().setDeltaMovement(Vec3.ZERO);
+                struck.target().hurtMarked = true;
+            }
+        }
+    }
+
     /**
      * Server, in every tick of the impact. Whoever the blow has killed folds over and waits like the others: he gets our
      * own clip in place of Epic Fight's death, which takes every push away, and the game's own push is taken back. Not in
