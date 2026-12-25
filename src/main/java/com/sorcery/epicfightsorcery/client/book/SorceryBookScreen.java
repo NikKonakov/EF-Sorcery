@@ -279,6 +279,9 @@ public class SorceryBookScreen extends Screen {
         lastTab = newTab;
         this.selected = null;
         this.needsRebuild = true;
+        if (newTab == BookTab.FEATS) {
+            TrialsView.showLight(this.shown);
+        }
     }
 
     private void selectCard(SorceryPath path) {

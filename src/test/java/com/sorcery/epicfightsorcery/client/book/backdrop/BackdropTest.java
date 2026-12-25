@@ -26,8 +26,8 @@ class BackdropTest {
         return List.of(new PathBackdrop(), new EnergyBackdrop(), new StyleBackdrop(), trials(TrialsLight.NONE));
     }
 
-    private static final TrialsLight LEFT_BRANCH_DONE = new TrialsLight(1.0, 1.0, 0.0, 0.0);
-    private static final TrialsLight ALL_DONE = new TrialsLight(1.0, 1.0, 1.0, 1.0);
+    private static final TrialsLight LEFT_BRANCH_DONE = TrialsLight.of(1.0, 1.0, 0.0, false);
+    private static final TrialsLight ALL_DONE = TrialsLight.of(1.0, 1.0, 1.0, true);
 
     private static Backdrop trials(TrialsLight light) {
         return new FeatsBackdrop(millis -> light);
@@ -154,10 +154,10 @@ class BackdropTest {
     @Test
     void aBranchLightsItsOwnSideOfTheTrialsPageStepByStep() {
         int edge = 40;
-        int[] dark = paint(trials(new TrialsLight(1.0, 0.0, 0.0, 0.0)), 5000);
+        int[] dark = paint(trials(TrialsLight.of(1.0, 0.0, 0.0, false)), 5000);
         double before = average(dark, 0, edge);
         for (int deeds = 1; deeds <= 3; deeds++) {
-            int[] now = paint(trials(new TrialsLight(1.0, deeds / 3.0, 0.0, 0.0)), 5000);
+            int[] now = paint(trials(TrialsLight.of(1.0, deeds / 3.0, 0.0, false)), 5000);
             assertTrue(average(now, 0, edge) > before * 1.2, "deed " + deeds + " is not seen");
             before = average(now, 0, edge);
             assertTrue(before > average(now, edge, 2 * edge) && average(now, edge, 2 * edge) > average(now, 3 * edge, 4 * edge),
@@ -165,7 +165,7 @@ class BackdropTest {
             assertEquals(average(dark, Backdrop.WIDTH - edge, Backdrop.WIDTH), average(now, Backdrop.WIDTH - edge, Backdrop.WIDTH),
                     1.0E-9, "the other side stays as it was");
         }
-        int[] right = paint(trials(new TrialsLight(1.0, 0.0, 1.0, 0.0)), 5000);
+        int[] right = paint(trials(TrialsLight.of(1.0, 0.0, 1.0, false)), 5000);
         assertTrue(average(right, Backdrop.WIDTH - edge, Backdrop.WIDTH) > 2.0 * average(right, 0, edge));
     }
 

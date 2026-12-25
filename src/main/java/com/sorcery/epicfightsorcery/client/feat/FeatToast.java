@@ -15,7 +15,7 @@ import net.minecraft.sounds.SoundEvents;
 
 /**
  * The toast for a feat: the small panel that slides in at the top right, like the one for a
- * vanilla advancement (roadmap step 2.3). It shows the book's icon, "Feat earned" and the
+ * vanilla advancement (roadmap step 2.3). It shows the book's icon, "Trial passed" and the
  * feat's name for five seconds.
  * <p>
  * A toast is an object Minecraft asks to draw itself every frame until it answers HIDE.

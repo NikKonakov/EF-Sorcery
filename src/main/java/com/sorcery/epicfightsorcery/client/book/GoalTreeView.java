@@ -30,7 +30,7 @@ final class GoalTreeView {
     private static final int SMALL_PANE = 7;
     private static final int TEXT_GAP = 6;
     private static final int LINE_HEIGHT = 9;
-    /** The branches leave the fork sideways, so its name stands a little lower than the other names. */
+    /** The branches leave the fork sideways, so its texts stand a little lower than the others. */
     private static final int UNDER_THE_BRANCHES = 7;
     private static final int MAX_TASK_LINES = 3;
     /** The counter has a small square for each, up to this many; above it only the numbers are written. */
@@ -254,7 +254,7 @@ final class GoalTreeView {
         task = task.subList(0, Math.min(MAX_TASK_LINES, task.size()));
         int lines = 1 + task.size() + (isCounted(step) ? 1 : 0);
         int width = task.stream().mapToInt(this.font::width).reduce(this.font.width(name), Math::max);
-        int y = this.y(number) - lines * LINE_HEIGHT / 2 + 1;
+        int y = this.y(number) + (number == this.tree.fork() ? UNDER_THE_BRANCHES - LINE_HEIGHT / 2 : 1 - lines * LINE_HEIGHT / 2);
         this.plate(graphics, toTheRight, near, y, width, lines);
         graphics.drawString(this.font, name, toTheRight ? near : near - this.font.width(name), y, BookColors.GOLD, false);
         for (FormattedCharSequence line : task) {

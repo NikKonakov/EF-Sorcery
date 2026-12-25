@@ -44,8 +44,19 @@ final class TrialsView {
         this.top = top;
         this.tree = new GoalTreeView(font, accent, this.page.nodes(), this.page.nearest(),
                 left + MARGIN, left + Backdrop.WIDTH - MARGIN, top + GROUND);
-        DAWN.show(new TrialsLight(this.page.trunk(), this.page.fists(), this.page.defense(), this.page.allDone() ? 1.0 : 0.0),
-                Util.getMillis());
+        showLight(this.page);
+    }
+
+    /**
+     * Tells the background what the player has done. The screen calls it at the click on the tab: the
+     * background shows at once, and the page is made one tick later.
+     */
+    static void showLight(BookState state) {
+        showLight(TrialsPage.of(state));
+    }
+
+    private static void showLight(TrialsPage page) {
+        DAWN.show(TrialsLight.of(page.trunk(), page.fists(), page.defense(), page.allDone()), Util.getMillis());
     }
 
     /** For the backdrop and the frame of the page. */

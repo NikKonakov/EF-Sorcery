@@ -154,7 +154,7 @@ public record TrialsPage(List<TreeNode> nodes, int done, int total, int nearest,
     }
 
     /** The furthest of the next deeds. With equal progress the first one, so a new Sorcerer starts with the fists. */
-    private static int nearest(List<TreeNode> nodes) {
+    static int nearest(List<TreeNode> nodes) {
         int best = -1;
         for (int i = 0; i < nodes.size(); i++) {
             TreeNode node = nodes.get(i);

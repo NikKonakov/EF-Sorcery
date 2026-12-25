@@ -121,6 +121,18 @@ class TrialsPageTest {
             .mapToDouble(TreeNode::share).max().orElseThrow());
     }
 
+    /** Today only the fists have a count. This shows that a later branch with one is weighed against them. */
+    @Test
+    void theFurtherOfTwoCountedDeedsIsNearer() {
+        assertEquals(1, TrialsPage.nearest(List.of(counted(1, 5), counted(2, 4))));
+        assertEquals(0, TrialsPage.nearest(List.of(counted(2, 4), counted(5, 10))), "the first one when both are as far");
+    }
+
+    private static TreeNode counted(int count, int goal) {
+        return new TreeNode(new StepNode(-1, State.NEXT, "name", null, StepNode.GoalView.COUNTED, "goal", count, goal, 0, 0),
+            null, null, null, false);
+    }
+
     private static String nearest(BookState player) {
         TrialsPage page = TrialsPage.of(player);
         return page.nodes().get(page.nearest()).step().nameKey();

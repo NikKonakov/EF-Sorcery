@@ -192,8 +192,10 @@ class LivingEdgeTest {
     @Test
     void aFinishedBranchLightsItsSideOfTheFrame() {
         double[] dark = paint("feats", EDGES.get("feats"), 900);
-        double[] left = paint("feats", new EmberEdge(UiAccent.DEEDS, millis -> new TrialsLight(1.0, 1.0, 0.0, 0.0)), 900);
-        double[] all = paint("feats", new EmberEdge(UiAccent.DEEDS, millis -> new TrialsLight(1.0, 1.0, 1.0, 1.0)), 900);
+        double[] left = paint("feats", new EmberEdge(UiAccent.DEEDS, millis -> TrialsLight.of(1.0, 1.0, 0.0, false)), 900);
+        double[] unfinished = paint("feats", new EmberEdge(UiAccent.DEEDS, millis -> TrialsLight.of(1.0, 2.0 / 3.0, 0.0, false)), 900);
+        assertArrayEquals(dark, unfinished, "the frame waits until the branch is finished");
+        double[] all = paint("feats", new EmberEdge(UiAccent.DEEDS, millis -> TrialsLight.of(1.0, 1.0, 1.0, true)), 900);
         int half = WIDTH / 2;
         assertTrue(total(left, 0, 60, 14, 200) > 1.5 * total(dark, 0, 60, 14, 200), "the left side stays dark");
         assertEquals(total(dark, half, 0, WIDTH, HEIGHT), total(left, half, 0, WIDTH, HEIGHT), 1.0E-6, "the right side stays as it was");

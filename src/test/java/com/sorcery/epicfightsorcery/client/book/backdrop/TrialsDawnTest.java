@@ -8,8 +8,8 @@ import org.junit.jupiter.api.Test;
 /** New gold on the Trials page spreads slowly, and only new gold does. */
 class TrialsDawnTest {
 
-    private static final TrialsLight ONE_DEED = new TrialsLight(1.0, 1.0 / 3.0, 0.0, 0.0);
-    private static final TrialsLight TWO_DEEDS = new TrialsLight(1.0, 2.0 / 3.0, 0.0, 0.0);
+    private static final TrialsLight ONE_DEED = TrialsLight.of(1.0, 1.0 / 3.0, 0.0, false);
+    private static final TrialsLight TWO_DEEDS = TrialsLight.of(1.0, 2.0 / 3.0, 0.0, false);
     private static final long NOW = 50_000L;
     private static final long LATER = NOW + 10_000L;
 
@@ -49,8 +49,21 @@ class TrialsDawnTest {
         TrialsDawn dawn = dawnWithOneDeed();
         dawn.show(TWO_DEEDS, LATER);
         TrialsLight halfway = dawn.at(LATER + 900);
-        dawn.show(new TrialsLight(1.0, 2.0 / 3.0, 0.0, 0.0), LATER + 800);
+        dawn.show(TrialsLight.of(1.0, 2.0 / 3.0, 0.0, false), LATER + 800);
         assertEquals(halfway, dawn.at(LATER + 900));
+    }
+
+    /** The frame begins to glow with the last deed of a branch, and it spreads like the rest. */
+    @Test
+    void theFrameWaitsForTheWholeBranch() {
+        TrialsDawn dawn = dawnWithOneDeed();
+        dawn.show(TWO_DEEDS, LATER);
+        assertEquals(0.0, dawn.at(LATER + TrialsDawn.GROWS_FOR).frameLeft());
+        dawn.show(TrialsLight.of(1.0, 1.0, 0.0, false), 2 * LATER);
+        double halfway = dawn.at(2 * LATER + TrialsDawn.GROWS_FOR / 2).frameLeft();
+        assertTrue(halfway > 0.2 && halfway < 0.8, "the frame jumps: " + halfway);
+        assertEquals(1.0, dawn.at(2 * LATER + TrialsDawn.GROWS_FOR).frameLeft());
+        assertEquals(0.0, dawn.at(2 * LATER + TrialsDawn.GROWS_FOR).frameRight());
     }
 
     @Test
@@ -58,7 +71,7 @@ class TrialsDawnTest {
         TrialsDawn dawn = dawnWithOneDeed();
         dawn.show(TWO_DEEDS, LATER);
         double halfway = dawn.at(LATER + 900).left();
-        dawn.show(new TrialsLight(1.0, 1.0, 0.0, 0.0), LATER + 900);
+        dawn.show(TrialsLight.of(1.0, 1.0, 0.0, false), LATER + 900);
         assertEquals(halfway, dawn.at(LATER + 900).left(), 1.0E-9);
     }
 

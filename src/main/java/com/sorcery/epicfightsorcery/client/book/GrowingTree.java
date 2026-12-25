@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.client.book;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -10,6 +11,9 @@ import java.util.List;
  * It knows only which node grows from which. The nodes up to the first fork are the trunk; at the
  * fork every child starts a branch of its own, the first one to the left and the last one to the
  * right. The side branches bend outwards, and their texts stand on the outer side.
+ * <p>
+ * The page has room for a trunk of two nodes and one fork with three branches of three nodes. A
+ * larger tree or a second fork needs a layout of its own first, so {@link #place} refuses it.
  *
  * @param diagram the places and the ways; the first way comes out of the ground
  * @param side    where a node's text stands: -1 left of it, 1 right of it, 0 for a middle branch, which has no text
@@ -27,6 +31,8 @@ record GrowingTree(Diagram diagram, int[] side, int[] tip, int fork) {
     private static final int ROW_STEP = 30;
     /** How far a side branch stands from the middle, node by node. */
     private static final int[] SPREAD = {42, 50, 38};
+    private static final int MOST_ON_THE_TRUNK = 2;
+    private static final int MOST_BRANCHES = 3;
     /** A middle branch and the trunk sway a little, so that they look grown and not drawn with a ruler. */
     private static final int[] SWAY = {-3, 5, -4};
 
@@ -45,6 +51,9 @@ record GrowingTree(Diagram diagram, int[] side, int[] tip, int fork) {
         }
         int fork = trunk;
         trunk++;
+        if (trunk > MOST_ON_THE_TRUNK || children[fork] > MOST_BRANCHES) {
+            throw new IllegalArgumentException("The page has no room for this tree: " + Arrays.toString(parents));
+        }
 
         int[] x = new int[count];
         int[] y = new int[count];
@@ -70,6 +79,9 @@ record GrowingTree(Diagram diagram, int[] side, int[] tip, int fork) {
                 row[i] = row[parents[i]] + 1;
                 branch[i] = branch[parents[i]];
                 side[i] = side[parents[i]];
+            }
+            if (row[i] >= SPREAD.length || children[i] > 1) {
+                throw new IllegalArgumentException("The page has no room for node " + i + " of " + Arrays.toString(parents));
             }
             x[i] = middle + (side[i] == 0 ? SWAY[row[i] % SWAY.length] : side[i] * SPREAD[row[i] % SPREAD.length]);
             y[i] = ground - FIRST_ROW - row[i] * ROW_STEP;

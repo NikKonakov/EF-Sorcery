@@ -9,7 +9,7 @@ import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 
 /**
  * The page of deeds: the frame glows from below like metal over a hearth, and gold embers rise at its
- * sides. A branch of the tree that the player has walked lights the frame on its side ({@link TrialsLight}).
+ * sides. A finished branch of the tree lights the frame on its side ({@link TrialsLight}).
  */
 public final class EmberEdge implements LivingEdge {
 
@@ -66,8 +66,8 @@ public final class EmberEdge implements LivingEdge {
         }
         TrialsLight now = this.light.apply(millis);
         double calm = 0.85 + 0.15 * breath;
-        side(light, now.left() * SIDE * calm, true);
-        side(light, now.right() * SIDE * calm, false);
+        side(light, now.frameLeft() * SIDE * calm, true);
+        side(light, now.frameRight() * SIDE * calm, false);
     }
 
     private static void side(Light light, double strength, boolean left) {

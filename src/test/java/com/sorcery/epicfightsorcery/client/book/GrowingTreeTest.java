@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.client.book;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.book.BookState;
@@ -101,5 +102,14 @@ class GrowingTreeTest {
         assertRoomForEveryPane(tree(-1, 0));
         assertRoomForEveryPane(tree(-1, 0, 0)); // two branches
         assertRoomForEveryPane(tree(-1, 0, 1, 1, 2, 3));
+    }
+
+    /** Better a clear word in a test than two goals on one spot. */
+    @Test
+    void aTreeThatDoesNotFitIsRefused() {
+        assertThrows(IllegalArgumentException.class, () -> tree(-1, 0, 0, 1, 1), "a second fork");
+        assertThrows(IllegalArgumentException.class, () -> tree(-1, 0, 0, 0, 0), "four branches");
+        assertThrows(IllegalArgumentException.class, () -> tree(-1, 0, 0, 1, 3, 4), "four goals on a branch");
+        assertThrows(IllegalArgumentException.class, () -> tree(-1, 0, 1), "a trunk of three");
     }
 }
