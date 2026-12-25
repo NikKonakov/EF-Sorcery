@@ -6,7 +6,8 @@ package com.sorcery.epicfightsorcery.ce;
  * <ul>
  *   <li>A short press: the next blow or special gets energy. The press waits for a few seconds
  *       ({@code energyKey.pressLastsSeconds}) and then goes out.</li>
- *   <li>A second press while the first one waits takes it back, but only while no blow or special is under way.</li>
+ *   <li>A second press while the first one waits takes it back, but only while no blow or special is under way.
+ *       If that press stays down longer than a tap, it is a hold like every other.</li>
  *   <li>Held: everything gets energy for as long as he holds it.</li>
  *   <li>Left alone: everything is plain, and the Focus stays.</li>
  * </ul>
@@ -38,8 +39,19 @@ public final class EnergyKey {
     private boolean latched;
     /** What the player's own game was last told about the key; null for nothing yet. */
     private Boolean told;
-    /** The key is down for a press that took the energy back: until it comes up it gives none. */
+    /**
+     * The key is down for a press that took the energy back. A tap gives nothing until it comes up; a
+     * finger that stays on the key is holding it, and that gives energy again ({@link #TAP_TICKS}).
+     */
     private boolean takingBack;
+    /** When the key last went down. */
+    private long downAt;
+
+    /**
+     * Tunes how long a press may last and still be a tap: a third of a second. The press that takes the
+     * energy back gives none for this long; whoever keeps the key down after it is holding it.
+     */
+    static final int TAP_TICKS = 6;
 
     /**
      * The key went down.
@@ -52,6 +64,7 @@ public final class EnergyKey {
         boolean waited = isWaiting(now, lastsTicks);
         held = true;
         takingBack = false;
+        downAt = now;
         if (toggle) {
             waits = false;
             if (latched && !busy) {
@@ -64,7 +77,8 @@ public final class EnergyKey {
         latched = false;
         if (waited && !busy) {
             waits = false;
-            // The finger is still on the key for a few ticks: a blow that lands in them stays plain.
+            // The finger is still on the key for a few ticks: a blow that lands in them stays plain. If it stays
+            // there, he is holding the key, and isOn says so.
             takingBack = true;
             return Press.TAKEN_BACK;
         }
@@ -84,7 +98,12 @@ public final class EnergyKey {
         if (toggle) {
             return latched;
         }
-        return held && !takingBack || isWaiting(now, lastsTicks);
+        return held && (!takingBack || isHoldingAfterTakingBack(now)) || isWaiting(now, lastsTicks);
+    }
+
+    /** The press that took the energy back has lasted longer than a tap: it is a hold. Never for a clock that was set back. */
+    private boolean isHoldingAfterTakingBack(long now) {
+        return now >= downAt && now - downAt >= TAP_TICKS;
     }
 
     /** Is a press waiting for a blow or special? False once it was used, taken back or has gone out. */

@@ -169,4 +169,31 @@ class EnergyKeyTest {
         assertFalse(key.tell(true));
         assertTrue(key.tell(false));
     }
+
+    @Test
+    void aKeyThatStaysDownAfterTakingBackIsHeld() {
+        EnergyKey key = new EnergyKey();
+        key.down(100L, LASTS, IDLE, HOLD);
+        key.up();
+        // He does not hit, presses again within the three seconds, and keeps the key down.
+        assertEquals(EnergyKey.Press.TAKEN_BACK, key.down(120L, LASTS, IDLE, HOLD));
+        assertFalse(key.isOn(120L, LASTS, HOLD));
+        assertFalse(key.isOn(120L + EnergyKey.TAP_TICKS - 1, LASTS, HOLD), "still a tap: a blow that lands now stays plain");
+        assertTrue(key.isOn(120L + EnergyKey.TAP_TICKS, LASTS, HOLD), "longer than a tap: he is holding the key");
+        assertTrue(key.isOn(400L, LASTS, HOLD), "and for as long as he holds it");
+        key.used();
+        assertTrue(key.isOn(401L, LASTS, HOLD), "a held key gives energy to every blow");
+        key.up();
+        assertFalse(key.isOn(402L, LASTS, HOLD), "nothing waits after it: the press that took back was no new press");
+    }
+
+    @Test
+    void aTapThatTakesBackGivesNothingAfterItEither() {
+        EnergyKey key = new EnergyKey();
+        key.down(100L, LASTS, IDLE, HOLD);
+        key.up();
+        key.down(120L, LASTS, IDLE, HOLD);
+        key.up();
+        assertFalse(key.isOn(120L + EnergyKey.TAP_TICKS, LASTS, HOLD), "the key is up: the time of a hold means nothing");
+    }
 }

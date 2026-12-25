@@ -449,12 +449,6 @@ public final class DivergentFist {
         return due.size();
     }
 
-    /** Did a hit of this player send energy in this very tick? Mahito's chase asks when a hit lands. */
-    public static boolean sentEnergyNow(ServerPlayer player) {
-        Long firedAt = FIRED_AT.get(player);
-        return firedAt != null && firedAt == player.level().getGameTime();
-    }
-
     /** How many second impacts of this player are on their way. For tests, and for {@code hint/LastWords}, which waits for them. */
     public static int waiting(ServerPlayer player) {
         DelayedQueue<Pending> queue = WAITING.get(player);

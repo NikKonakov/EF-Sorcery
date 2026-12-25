@@ -13,13 +13,17 @@ import org.junit.jupiter.api.Test;
 /** Mahito's chase: which leap comes, and how long it goes on. Plain Java, no Minecraft needed. */
 class ChaseRulesTest {
 
-    /** Three leaps with a charged Focus, one without, a third of the Focus each, two seconds. */
+    /** Three leaps when each is paid, one plain leap without, a third of the Focus each, two seconds. */
     private static final Limits LIMITS = new Limits(3, 1, 1.0F / 3.0F, 40, true);
 
-    /** A chase whose first combo hit has landed at tick 1000 with this much left in the Focus. */
-    private static ChaseState hitAt1000(float focusLeft) {
+    /** The energy key is on and the Focus holds a leap's share; and not. */
+    private static final boolean PAID = true;
+    private static final boolean PLAIN = false;
+
+    /** A chase whose first combo hit has landed at tick 1000. */
+    private static ChaseState hitAt1000(boolean canPay) {
         ChaseState chase = new ChaseState();
-        chase.hitLanded(Opening.COMBO, false, focusLeft, 1000L, LIMITS);
+        chase.hitLanded(Opening.COMBO, canPay, 1000L, LIMITS);
         return chase;
     }
 
@@ -63,58 +67,58 @@ class ChaseRulesTest {
 
     @Test
     void aHeldKeyChoosesTheLeapAfterAComboHitOnly() {
-        ChaseState chase = hitAt1000(1.0F);
+        ChaseState chase = hitAt1000(PAID);
         assertEquals(SpecialMove.CHASE_FORWARD, chase.choice().with(Held.NONE));
         assertEquals(SpecialMove.CHASE_ROUND, chase.choice().with(Held.LEFT));
         assertEquals(SpecialMove.CHASE_ROUND, chase.choice().with(Held.RIGHT));
         assertEquals(SpecialMove.CHASE_OFF, chase.choice().with(Held.BACK));
         assertEquals(SpecialMove.CHASE_LOW, chase.choice().with(Held.SNEAK));
-        chase.leapBegins(SpecialMove.CHASE_OFF, 1.0F, 1005L, LIMITS);
+        chase.leapBegins(SpecialMove.CHASE_OFF, PAID, 1005L, LIMITS);
         assertNull(chase.choice());
-        chase.leapLanded(1010L, LIMITS);
+        chase.leapLanded(PAID, 1010L, LIMITS);
         // After a leap the keys say nothing: from the low landing he goes straight back at the enemy.
         for (Held held : Held.values()) {
             assertEquals(SpecialMove.CHASE_FORWARD, chase.choice().with(held), held.name());
         }
-        chase.hitLanded(Opening.SPRINT, false, 1.0F, 1020L, LIMITS);
+        chase.hitLanded(Opening.SPRINT, PAID, 1020L, LIMITS);
         assertEquals(SpecialMove.CHASE_UP, chase.choice().with(Held.BACK));
     }
 
     @Test
     void theSwitchInTheConfigTakesTheKeysAway() {
         ChaseState chase = new ChaseState();
-        chase.hitLanded(Opening.COMBO, false, 1.0F, 1000L, new Limits(3, 1, 0.3F, 40, false));
+        chase.hitLanded(Opening.COMBO, PAID, 1000L, new Limits(3, 1, 0.3F, 40, false));
         assertEquals(SpecialMove.CHASE_FORWARD, chase.choice().with(Held.BACK));
     }
 
     @Test
     void aHeldKeyDoesNotGiveTheSameLeapTwiceInARow() {
-        ChaseState chase = hitAt1000(1.0F);
-        chase.leapBegins(SpecialMove.CHASE_ROUND, 1.0F, 1005L, LIMITS);
-        chase.leapLanded(1015L, LIMITS);
-        chase.hitLanded(Opening.COMBO, false, 1.0F, 1030L, LIMITS);
+        ChaseState chase = hitAt1000(PAID);
+        chase.leapBegins(SpecialMove.CHASE_ROUND, PAID, 1005L, LIMITS);
+        chase.leapLanded(PAID, 1015L, LIMITS);
+        chase.hitLanded(Opening.COMBO, PAID, 1030L, LIMITS);
         assertEquals(SpecialMove.CHASE_FORWARD, chase.choice().with(Held.LEFT));
         assertEquals(SpecialMove.CHASE_FORWARD, chase.choice().with(Held.RIGHT));
         assertEquals(SpecialMove.CHASE_LOW, chase.choice().with(Held.SNEAK));
     }
 
     @Test
-    void aChargedChaseHasThreeLeapsForwardUpAndDown() {
-        ChaseState chase = hitAt1000(1.0F);
+    void aChaseWhoseLeapsArePaidHasThreeForwardUpAndDown() {
+        ChaseState chase = hitAt1000(PAID);
         assertEquals(SpecialMove.CHASE_FORWARD, chase.next());
-        assertEquals(1, chase.leapBegins(chase.next(), 1.0F, 1005L, LIMITS));
+        assertEquals(1, chase.leapBegins(chase.next(), PAID, 1005L, LIMITS));
         assertNull(chase.next(), "nothing follows before the leap has landed");
-        chase.leapLanded(1013L, LIMITS);
+        chase.leapLanded(PAID, 1013L, LIMITS);
         assertEquals(SpecialMove.CHASE_UP, chase.next());
-        assertEquals(2, chase.leapBegins(chase.next(), 0.67F, 1018L, LIMITS));
-        chase.leapLanded(1024L, LIMITS);
+        assertEquals(2, chase.leapBegins(chase.next(), PAID, 1018L, LIMITS));
+        chase.leapLanded(PAID, 1024L, LIMITS);
         assertEquals(SpecialMove.CHASE_DOWN, chase.next());
-        assertEquals(3, chase.leapBegins(chase.next(), 0.33F, 1030L, LIMITS));
-        chase.leapLanded(1036L, LIMITS);
+        assertEquals(3, chase.leapBegins(chase.next(), PAID, 1030L, LIMITS));
+        chase.leapLanded(PAID, 1036L, LIMITS);
         assertNull(chase.next());
         assertTrue(chase.isOver());
         // A second enemy touched by the same kick changes nothing.
-        chase.leapLanded(1036L, LIMITS);
+        chase.leapLanded(PAID, 1036L, LIMITS);
         assertNull(chase.next());
     }
 
@@ -128,94 +132,142 @@ class ChaseRulesTest {
     }
 
     @Test
-    void withTooLittleFocusOneLeapFollowsThoughItTakesTheRest() {
-        ChaseState chase = hitAt1000(0.2F);
-        assertFalse(chase.isCharged());
-        assertEquals(1, chase.leapBegins(chase.next(), 0.2F, 1005L, LIMITS));
-        chase.leapLanded(1013L, LIMITS);
+    void withoutPaymentOnePlainLeapFollowsAndTheChaseIsOver() {
+        ChaseState chase = hitAt1000(PLAIN);
+        assertEquals(SpecialMove.CHASE_FORWARD, chase.next(), "the plain leap needs neither the key nor the Focus");
+        assertEquals(1, chase.leapBegins(chase.next(), PLAIN, 1005L, LIMITS));
+        chase.leapLanded(PLAIN, 1013L, LIMITS);
+        assertNull(chase.next(), "the second leap has to be paid");
+        assertTrue(chase.isWayOpen(), "the way stays open while its clip plays: the key may still come");
+        assertFalse(chase.isOver());
+        // The clip is over and nothing paid: the chase is over, and a new one has to wait.
+        chase.tooLate();
+        assertTrue(chase.isOver());
+        chase.hitLanded(Opening.COMBO, PAID, 1030L, LIMITS);
         assertNull(chase.next());
+    }
+
+    @Test
+    void everyLeapIsPaidForItself() {
+        // The author's rule, and the fault of Dec 25: one short press opened all three leaps and paid for one.
+        ChaseState chase = hitAt1000(PAID);
+        chase.leapBegins(chase.next(), PAID, 1005L, LIMITS);
+        // The press went into the first leap: when it lands the key is off.
+        chase.leapLanded(PLAIN, 1013L, LIMITS);
+        assertNull(chase.next(), "the first leap was paid, the second is not: it does not open");
+        // He presses again while the clip still plays.
+        chase.energy(PAID, LIMITS);
+        assertEquals(SpecialMove.CHASE_UP, chase.next());
+        // And lets go, or the Focus no longer holds a share.
+        chase.energy(PLAIN, LIMITS);
+        assertNull(chase.next());
+        chase.energy(PAID, LIMITS);
+        assertEquals(2, chase.leapBegins(chase.next(), PAID, 1018L, LIMITS));
+        chase.leapLanded(PLAIN, 1024L, LIMITS);
+        assertNull(chase.next(), "the third asks again");
+        chase.tooLate();
         assertTrue(chase.isOver());
     }
 
     @Test
-    void aPunchThatTookTheWholeFocusLeavesTheChaseCharged() {
-        // At the step Lag the first punch empties the Focus.
-        ChaseState chase = new ChaseState();
-        chase.hitLanded(Opening.COMBO, true, 0.0F, 1000L, LIMITS);
-        assertTrue(chase.isCharged());
-        chase.leapBegins(chase.next(), 0.0F, 1005L, LIMITS);
-        chase.leapLanded(1013L, LIMITS);
-        assertEquals(SpecialMove.CHASE_UP, chase.next());
+    void theSlowLeapIsNoWayRoundThePrice() {
+        ChaseState chase = hitAt1000(PLAIN);
+        chase.leapBegins(chase.next(), PLAIN, 1005L, LIMITS);
+        chase.leapLanded(PLAIN, 1013L, LIMITS);
+        // No leap is given, so the key gives the slow leap from standing. It belongs to no chase, and ends this one.
+        assertEquals(0, chase.leapBegins(SpecialMove.CHASE_START, PLAIN, 1015L, LIMITS));
+        assertTrue(chase.isOver());
+        chase.leapLanded(PAID, 1030L, LIMITS);
+        assertNull(chase.next());
+    }
+
+    @Test
+    void theOpeningPunchPaysForNoLeap() {
+        // At the step Lag the punch with energy empties the Focus. Until Dec 25 that left the chase "charged".
+        ChaseState chase = hitAt1000(PLAIN);
+        chase.leapBegins(chase.next(), PLAIN, 1005L, LIMITS);
+        chase.leapLanded(PLAIN, 1013L, LIMITS);
+        assertNull(chase.next());
     }
 
     @Test
     void ordinaryHitsInBetweenDoNotCount() {
-        ChaseState chase = hitAt1000(1.0F);
-        chase.leapBegins(chase.next(), 1.0F, 1005L, LIMITS);
-        chase.leapLanded(1013L, LIMITS);
+        ChaseState chase = hitAt1000(PAID);
+        chase.leapBegins(chase.next(), PAID, 1005L, LIMITS);
+        chase.leapLanded(PAID, 1013L, LIMITS);
         chase.tooLate();
         assertNull(chase.next());
-        chase.hitLanded(Opening.COMBO, false, 0.67F, 1040L, LIMITS);
+        chase.hitLanded(Opening.COMBO, PAID, 1040L, LIMITS);
         // Not forward again.
         assertEquals(SpecialMove.CHASE_UP, chase.next());
-        assertEquals(2, chase.leapBegins(chase.next(), 0.67F, 1045L, LIMITS));
+        assertEquals(2, chase.leapBegins(chase.next(), PAID, 1045L, LIMITS));
     }
 
     @Test
     void afterTheEndANewChaseHasToWait() {
-        ChaseState chase = hitAt1000(1.0F);
-        chase.leapBegins(chase.next(), 1.0F, 1005L, LIMITS);
+        ChaseState chase = hitAt1000(PAID);
+        chase.leapBegins(chase.next(), PAID, 1005L, LIMITS);
         chase.end();
-        chase.hitLanded(Opening.COMBO, false, 1.0F, 1040L, LIMITS);
+        chase.hitLanded(Opening.COMBO, PAID, 1040L, LIMITS);
         assertNull(chase.next(), "35 ticks after the last leap");
-        assertEquals(0, chase.leapBegins(SpecialMove.CHASE_START, 1.0F, 1044L, LIMITS), "a slow leap now belongs to no chase");
-        chase.leapLanded(1046L, LIMITS);
+        assertEquals(0, chase.leapBegins(SpecialMove.CHASE_START, PAID, 1044L, LIMITS), "a slow leap now belongs to no chase");
+        chase.leapLanded(PAID, 1046L, LIMITS);
         assertNull(chase.next());
-        chase.hitLanded(Opening.COMBO, false, 1.0F, 1046L, LIMITS);
+        chase.hitLanded(Opening.COMBO, PAID, 1046L, LIMITS);
         assertEquals(SpecialMove.CHASE_FORWARD, chase.next(), "41 ticks after it");
         assertEquals(0, chase.leaps());
     }
 
     @Test
     void aBlowBeforeTheFirstLeapCostsNothingButTheMoment() {
-        ChaseState chase = hitAt1000(1.0F);
+        ChaseState chase = hitAt1000(PAID);
         chase.end();
         assertNull(chase.next());
-        chase.hitLanded(Opening.SPRINT, false, 1.0F, 1010L, LIMITS);
+        chase.hitLanded(Opening.SPRINT, PAID, 1010L, LIMITS);
         assertEquals(SpecialMove.CHASE_UP, chase.next());
     }
 
     @Test
     void anOldChaseIsForgotten() {
-        ChaseState chase = hitAt1000(1.0F);
-        chase.leapBegins(chase.next(), 1.0F, 1005L, LIMITS);
-        chase.leapLanded(1013L, LIMITS);
+        ChaseState chase = hitAt1000(PAID);
+        chase.leapBegins(chase.next(), PAID, 1005L, LIMITS);
+        chase.leapLanded(PAID, 1013L, LIMITS);
         chase.settle(1053L, LIMITS);
         assertEquals(1, chase.leaps());
         chase.settle(1054L, LIMITS);
         assertEquals(0, chase.leaps());
-        assertFalse(chase.isCharged());
+        assertFalse(chase.isOver());
     }
 
     @Test
     void theSlowLeapBeginsAChaseWhenItLands() {
         ChaseState chase = new ChaseState();
-        assertEquals(1, chase.leapBegins(SpecialMove.CHASE_START, 1.0F, 1000L, LIMITS));
-        chase.leapLanded(1016L, LIMITS);
+        assertEquals(1, chase.leapBegins(SpecialMove.CHASE_START, PAID, 1000L, LIMITS));
+        chase.leapLanded(PAID, 1016L, LIMITS);
         assertEquals(SpecialMove.CHASE_UP, chase.next());
-        // Enough for one leap when it began, less now: it was charged all the same.
+        // Paid when it began, but when it lands the Focus holds less than a share: the next one does not open.
         ChaseState half = new ChaseState();
-        half.leapBegins(SpecialMove.CHASE_START, 0.5F, 1000L, LIMITS);
-        half.leapLanded(1016L, LIMITS);
-        assertEquals(SpecialMove.CHASE_UP, half.next());
+        half.leapBegins(SpecialMove.CHASE_START, PAID, 1000L, LIMITS);
+        half.leapLanded(PLAIN, 1016L, LIMITS);
+        assertNull(half.next());
     }
 
     @Test
-    void theFocusCountsAsChargedFromTheShareOfOneLeap() {
-        assertTrue(ChaseRules.isCharged(false, 1.0F / 3.0F, LIMITS));
-        assertFalse(ChaseRules.isCharged(false, 0.3F, LIMITS));
-        assertFalse(ChaseRules.isCharged(false, 0.0F, LIMITS));
-        assertTrue(ChaseRules.isCharged(true, 0.0F, LIMITS));
+    void aLeapCanBePaidWithTheKeyOnAndAShareInTheFocus() {
+        assertTrue(ChaseRules.canPay(true, 1.0F / 3.0F, LIMITS));
+        assertTrue(ChaseRules.canPay(true, 1.0F - 1.0F / 3.0F - 1.0F / 3.0F, LIMITS), "the last third of a full Focus, as a float leaves it");
+        assertFalse(ChaseRules.canPay(true, 0.3F, LIMITS));
+        assertFalse(ChaseRules.canPay(true, 0.0F, LIMITS));
+        assertFalse(ChaseRules.canPay(false, 1.0F, LIMITS), "without the key a full Focus pays for nothing");
+    }
+
+    @Test
+    void thePlainLeapsFollowWithoutPaymentAndTheOthersOnlyWithIt() {
+        assertTrue(ChaseRules.goesOn(0, PLAIN, LIMITS));
+        assertFalse(ChaseRules.goesOn(1, PLAIN, LIMITS));
+        assertTrue(ChaseRules.goesOn(1, PAID, LIMITS));
+        assertTrue(ChaseRules.goesOn(2, PAID, LIMITS));
+        assertFalse(ChaseRules.goesOn(3, PAID, LIMITS));
     }
 
     @Test

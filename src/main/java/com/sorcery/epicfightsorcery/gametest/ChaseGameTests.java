@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -132,6 +133,19 @@ public final class ChaseGameTests {
         return false;
     }
 
+    /**
+     * He opens with a plain punch and holds the energy key from then on. That is how three leaps come out of one
+     * Focus: each leap is paid for itself, a third each, and a punch with energy would take its part first (at
+     * Lag all of it).
+     */
+    private static boolean opensPlainThenHoldsTheKey(ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit, Mob target) {
+        ServerPlayer player = patch.getOriginal();
+        TestPlayers.letTheEnergyKeyGo(player);
+        boolean landed = hitLands(patch, hit, target);
+        FocusCharge.setKeyHeld(player, true);
+        return landed;
+    }
+
     private static boolean press(ServerPlayerPatch patch) {
         return press(patch, ChaseRules.Held.NONE);
     }
@@ -249,7 +263,7 @@ public final class ChaseGameTests {
         List<String> seen = new ArrayList<>();
         List<String> pushes = new ArrayList<>();
         AnimationAccessor<? extends StaticAnimation> clip = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
-        boolean landed = hitLands(patch, SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0), zombie);
+        boolean landed = opensPlainThenHoldsTheKey(patch, SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0), zombie);
         for (SpecialMove leap : List.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN)) {
             float before = zombie.getHealth();
             zombie.setDeltaMovement(0.0, 0.0, 0.0);
@@ -268,12 +282,15 @@ public final class ChaseGameTests {
         }
         ChaseState chase = patch.getOriginal().getData(SorceryAttachments.CHASE);
         boolean over = chase.isOver() && chase.next() == null;
+        float focusLeft = SorceryPlayers.get(patch.getOriginal()).getFocus();
         zombie.discard();
         leave(patch);
         List<String> expected = List.of(SpecialMove.CHASE_FORWARD.id() + " staggers", SpecialMove.CHASE_UP.id() + " staggers upward",
             SpecialMove.CHASE_DOWN.id() + " throws");
         helper.assertTrue(seen.equals(expected), "landed " + landed + ", seen: " + seen + ", pushes " + pushes + ", weight " + hurt.getWeight());
         helper.assertTrue(over, "the chase goes on after its last leap");
+        // Each of the three was paid for itself: a third each, and the full Focus is gone.
+        helper.assertTrue(focusLeft < 0.002F, "three leaps left " + focusLeft + " of a full Focus");
         helper.succeed();
     }
 
@@ -442,6 +459,8 @@ public final class ChaseGameTests {
                 wrong = "free after blow " + landed[0];
             }
             if (tick[0] == 10) {
+                // The opening punch is plain, so that the whole Focus is there for the three leaps.
+                TestPlayers.letTheEnergyKeyGo(player);
                 patch.preTick();
                 patch.playAnimationInstantly(clips.get(0));
             } else if (tick[0] > 10) {
@@ -458,6 +477,10 @@ public final class ChaseGameTests {
                 boolean mayLand = !open;
                 tick(patch);
                 if (mayLand && (chase.next() != null || chase.isOver())) {
+                    if (landed[0] == 0) {
+                        // From the punch that landed on he holds the energy key: each leap asks for itself.
+                        FocusCharge.setKeyHeld(player, true);
+                    }
                     landed[0]++;
                     opened[0] = tick[0];
                     story.add("blow " + landed[0] + " at " + tick[0]);
@@ -475,12 +498,14 @@ public final class ChaseGameTests {
         });
     }
 
-    /** Too little is as good as nothing: the scrap goes into the one leap and opens no second one. */
+    /** Too little is as good as nothing, also with the key held: the one plain leap follows, it takes nothing, and no second one opens. */
     @GameTest(template = "empty")
     public static void withTooLittleFocusOnlyOneLeapFollows(GameTestHelper helper) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_one");
         SorceryData data = SorceryPlayers.get(patch.getOriginal());
-        data.setFocus(0.2F);
+        // Less than a leap's third also after the punch and the leap, which are plain and fill the Focus a little.
+        float little = 0.1F;
+        data.setFocus(little);
         Mob zombie = toughZombie(helper);
         LivingEntityPatch<?> hurt = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
         AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
@@ -497,10 +522,11 @@ public final class ChaseGameTests {
         }
         boolean landed = zombie.getHealth() < before;
         float left = data.getFocus();
+        int impacts = DivergentFist.waiting(patch.getOriginal());
         zombie.discard();
         leave(patch);
         helper.assertTrue(leapt && landed, "leapt: " + leapt + ", landed: " + landed);
-        helper.assertTrue(left == 0.0F, "the Focus left is " + left);
+        helper.assertTrue(left >= little && impacts == 0, "the Focus left is " + left + " of " + little + ", impacts on their way: " + impacts);
         helper.assertTrue(!second && !lies, "a second leap: " + second + ", the zombie lies: " + lies);
         helper.succeed();
     }
@@ -795,6 +821,52 @@ public final class ChaseGameTests {
         helper.assertTrue(leapt && landed, "leapt: " + leapt + ", landed: " + landed);
         helper.assertTrue(left == 1.0F && impacts == 0, "the Focus left is " + left + ", impacts on their way: " + impacts);
         helper.assertTrue(!second && !lies, "a second leap: " + second + ", the zombie lies: " + lies);
+        helper.succeed();
+    }
+
+    /**
+     * Every leap is paid for itself (found by the check before review, Dec 25): one short press of the energy key
+     * goes into one leap. That leap takes its third and sends its impact; the next one does not open until the key
+     * is pressed again.
+     */
+    @GameTest(template = "empty")
+    public static void aShortPressPaysForOneLeapAndTheNextAsksAgain(GameTestHelper helper) {
+        ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_one_press");
+        ServerPlayer player = patch.getOriginal();
+        SorceryData data = SorceryPlayers.get(player);
+        TestPlayers.letTheEnergyKeyGo(player);
+        data.setFocus(1.0F);
+        Mob zombie = toughZombie(helper);
+        AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
+        boolean landed = hitLands(patch, hit, zombie);
+        // The short press, after the plain punch has landed.
+        FocusCharge.setKeyHeld(player, true);
+        FocusCharge.setKeyHeld(player, false);
+        boolean leapt = landed && pressUntilItLeaps(patch, hit) && plays(patch, SorcerySpecials.CHASE_FORWARD);
+        float before = zombie.getHealth();
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, SorcerySpecials.CHASE_FORWARD) && zombie.getHealth() == before; tick++) {
+            tick(patch);
+        }
+        boolean leapLanded = zombie.getHealth() < before;
+        float left = data.getFocus();
+        int impacts = DivergentFist.waiting(player);
+        ChaseState chase = player.getData(SorceryAttachments.CHASE);
+        // The press is used up: the way is open, but the second leap is not given.
+        tick(patch);
+        SpecialMove withoutAPress = chase.next();
+        boolean stillInTheLeap = plays(patch, SorcerySpecials.CHASE_FORWARD);
+        // He presses again, in time.
+        FocusCharge.setKeyHeld(player, true);
+        tick(patch);
+        SpecialMove afterAPress = chase.next();
+        zombie.discard();
+        leave(patch);
+        helper.assertTrue(leapt && leapLanded, "landed: " + landed + ", leapt: " + leapt + ", the leap landed: " + leapLanded);
+        helper.assertTrue(Math.abs(left - 2.0F / 3.0F) < 0.002F && impacts == 1,
+            "the leap with the press left " + left + " of a full Focus and sent " + impacts + " impacts");
+        helper.assertTrue(withoutAPress == null, "one short press opened a second leap: " + withoutAPress);
+        helper.assertTrue(stillInTheLeap && afterAPress == SpecialMove.CHASE_UP,
+            "still in the leap: " + stillInTheLeap + ", after a new press the key gives: " + afterAPress);
         helper.succeed();
     }
 

@@ -137,9 +137,7 @@ public final class Chasing {
         }
         ChaseState chase = of(player);
         chase.strikerId = OptionalInt.empty();
-        // Without the energy key the Focus opens no further leaps, however full it is (the new rules of the Focus).
-        float focus = FocusCharge.asksEnergy(player) ? SorceryPlayers.get(player).getFocus() : 0.0F;
-        chase.hitLanded(opening, DivergentFist.sentEnergyNow(player), focus, now(player), SorceryConfig.chaseLimits());
+        chase.hitLanded(opening, canPay(player), now(player), SorceryConfig.chaseLimits());
         chase.openInClip = clip.toString();
         tellClient(player, chase);
     }
@@ -151,7 +149,7 @@ public final class Chasing {
     public static void dodged(ServerPlayer player, ResourceLocation clip, LivingEntity striker) {
         ChaseState chase = of(player);
         chase.strikerId = OptionalInt.of(striker.getId());
-        chase.enemyMissed(now(player), SorceryConfig.chaseLimits());
+        chase.enemyMissed(canPay(player), now(player), SorceryConfig.chaseLimits());
         chase.openInClip = clip.toString();
         tellClient(player, chase);
     }
@@ -186,26 +184,34 @@ public final class Chasing {
     }
 
     /**
+     * Server. Can a leap of this player be paid at this moment? The energy key is on, and the Focus holds the
+     * share of one leap. Every leap asks for itself: the plain ones go without, each one after them opens
+     * only with it, and only a leap that began with it carries energy ({@code SpecialMoves.start}).
+     */
+    static boolean canPay(ServerPlayer player) {
+        return ChaseRules.canPay(FocusCharge.asksEnergy(player), SorceryPlayers.get(player).getFocus(), SorceryConfig.chaseLimits());
+    }
+
+    /**
      * Server. A leap begins. True when it is the last one of its chase, which lays the enemy down.
      *
-     * @param withEnergy the energy key was on when it began. Without it the Focus counts as empty for the number
-     *                   of leaps: one plain leap, as with too little in it
+     * @param paid {@link #canPay} when it began: it carries energy and takes its share of the Focus when it lands
      */
-    static boolean leapBegins(ServerPlayer player, SpecialMove leap, boolean withEnergy) {
+    static boolean leapBegins(ServerPlayer player, SpecialMove leap, boolean paid) {
         ChaseRules.Limits limits = SorceryConfig.chaseLimits();
         ChaseState chase = of(player);
         chase.strikerId = OptionalInt.empty();
-        int number = chase.leapBegins(leap, withEnergy ? SorceryPlayers.get(player).getFocus() : 0.0F, now(player), limits);
+        int number = chase.leapBegins(leap, paid, now(player), limits);
         tellClient(player, chase);
-        FightLog.note(player, number == 0 ? "This leap belongs to no chase: the last one ended a moment ago."
-            : "Chase: leap " + number + " of " + limits.leaps() + (chase.isCharged() ? ", Focus charged." : "."));
+        FightLog.note(player, number == 0 ? "This leap belongs to no chase: the last one ended a moment ago, or it would have to be paid."
+            : "Chase: leap " + number + " of " + limits.leaps() + (paid ? ", with energy." : ", plain."));
         return ChaseRules.laysDown(number, limits);
     }
 
     /** Server. The leap that is running, as this clip, has hit somebody. */
     static void leapLanded(ServerPlayer player, ResourceLocation clip) {
         ChaseState chase = of(player);
-        chase.leapLanded(now(player), SorceryConfig.chaseLimits());
+        chase.leapLanded(canPay(player), now(player), SorceryConfig.chaseLimits());
         chase.openInClip = clip.toString();
         tellClient(player, chase);
     }
@@ -236,7 +242,7 @@ public final class Chasing {
     /** Server. Is the way open for a leap or after a parry? Then {@link #tick} has to close it in time. Public for the GameTests. */
     public static boolean isOpen(ServerPlayer player) {
         ChaseState chase = of(player);
-        return chase.next() != null || chase.parryClip != null;
+        return chase.isWayOpen() || chase.parryClip != null;
     }
 
     /**
@@ -246,8 +252,12 @@ public final class Chasing {
     static void tick(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
         ChaseState chase = of(player);
-        if (chase.next() != null && !SpecialMoves.isPlaying(patch, chase.openInClip)) {
-            chase.tooLate();
+        if (chase.isWayOpen()) {
+            // The key goes on and off and the Focus changes while the way is open: the next leap is given only while it can be paid.
+            chase.energy(canPay(player), SorceryConfig.chaseLimits());
+            if (!SpecialMoves.isPlaying(patch, chase.openInClip)) {
+                chase.tooLate();
+            }
         }
         if (chase.parryClip != null && !SpecialMoves.isPlaying(patch, chase.parryClip)) {
             chase.parryClip = null;
@@ -267,13 +277,13 @@ public final class Chasing {
         return player.level().getGameTime();
     }
 
-    /** For the test panel: "leap 2 of 3, Focus charged, the key gives: chase down". */
+    /** For the test panel: "leap 2 of 3, the next can be paid, now: chase down". */
     static String words(ServerPlayer player) {
         ChaseState chase = of(player);
         if (chase.isForgotten(now(player), SorceryConfig.chaseLimits())) {
             return "none";
         }
-        String leaps = "leap " + chase.leaps() + " of " + SorceryConfig.chaseLimits().leaps() + (chase.isCharged() ? ", Focus charged" : "");
+        String leaps = "leap " + chase.leaps() + " of " + SorceryConfig.chaseLimits().leaps() + (chase.canPayNext() ? ", the next can be paid" : "");
         return chase.isOver() ? leaps + ", over" : chase.next() != null ? leaps + ", now: " + chase.next().words() : leaps;
     }
 }

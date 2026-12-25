@@ -229,7 +229,8 @@ public final class SpecialMoves {
         cast.waves.addAll(castOf(player).waves);
         cast.outOfARun = move == SpecialMove.CHASE_START && situation(patch) == SpecialRules.Situation.RUNNING;
         // A special asks the energy key when it begins: its picture has to be true from the start.
-        cast.withEnergy = FocusCharge.asksEnergy(player);
+        // A leap has a price of its own, a share of the Focus: with the key on and less than that in it, the leap is plain.
+        cast.withEnergy = move.isLeap() ? Chasing.canPay(player) : FocusCharge.asksEnergy(player);
         Optional<Entity> striker = move.isLeap() ? Chasing.strikerOf(player) : Optional.empty();
         if (move.isLeap()) {
             cast.laysDown = Chasing.leapBegins(player, move, cast.withEnergy);

@@ -843,13 +843,15 @@ public final class SorceryConfig {
             "leap again. After a combo hit it goes forward, after the knee out of a sprint up, after the kick in the air",
             "down, and never the same way twice in a row.").push("chase");
         SPECIAL_CHASE_LEAPS = track(builder
-            .comment("Leaps in one chase with a charged Focus. The last of them lays the enemy down, the others leave him standing.")
+            .comment("Leaps in one chase when each of them is paid: the energy key is on and the Focus holds focusShare when the leap begins.",
+                "The last of them lays the enemy down, the others leave him standing.")
             .defineInRange("leaps", 3, 1, 10));
         SPECIAL_CHASE_LEAPS_UNCHARGED = track(builder
-            .comment("Leaps in one chase when the Focus holds less than focusShare. What is left of it goes into them.")
+            .comment("How many of them are plain: they need neither the energy key nor the Focus, and take nothing.")
             .defineInRange("leapsUncharged", 1, 0, 10));
         SPECIAL_CHASE_FOCUS_SHARE = track(builder
-            .comment("The part of a full Focus a leap that lands takes, at every step of the style ladder. With less left it takes the rest.")
+            .comment("The part of a full Focus a paid leap takes when it lands, at every step of the style ladder. A leap that began with",
+                "less than this in the Focus, or without the energy key, is plain.")
             .defineInRange("focusShare", 1.0 / 3.0, 0.01, 1.0));
         SPECIAL_CHASE_PAUSE_SECONDS = track(builder
             .comment("A chase is forgotten after this many seconds without a landed hit. When it is over (its last leap, a miss,",
@@ -1025,15 +1027,15 @@ public final class SorceryConfig {
             WEAPON_EXTRA_DURABILITY_LOSS.get());
     }
 
-    /**
-     * What good fighting gives the Focus, as plain values for {@link FocusGainRules}. Like {@link #ceTuning()},
-     * call it only while a world is running.
-     */
     /** {@code energyKey.pressLastsSeconds} in game ticks. Like {@link #ceTuning()}, call it only while a world is running. */
     public static int energyKeyPressTicks() {
         return (int) Math.round(ENERGY_KEY_PRESS_LASTS_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
     }
 
+    /**
+     * What good fighting gives the Focus, as plain values for {@link FocusGainRules}. Like {@link #ceTuning()},
+     * call it only while a world is running.
+     */
     public static FocusGainRules.Tuning focusGainTuning() {
         return new FocusGainRules.Tuning(
             FOCUS_GAIN_BLOW.get().floatValue(),
