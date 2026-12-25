@@ -44,7 +44,7 @@ public enum SpecialHit {
      * The leg of the cartwheel at the side of the head: he tips over sideways and flies about three blocks the way Itadori went
      * ({@link #throwsToHisSide}). A block stops it, because he comes at it out of a dodge.
      */
-    CARTWHEEL_KICK("cartwheelKick", 4.0, 1.5, SpecialHit.KNOCKDOWN),
+    CARTWHEEL_KICK("cartwheelKick", 4.0, 1.8, SpecialHit.KNOCKDOWN),
     /**
      * The answer of {@link SpecialMove#COUNTER_BARRAGE}: a hook, seventeen of these punches and one last blow count as one special. The hook
      * goes through a guard, because the enemy's own blow is still out, and he staggers on his feet until the last blow throws him.

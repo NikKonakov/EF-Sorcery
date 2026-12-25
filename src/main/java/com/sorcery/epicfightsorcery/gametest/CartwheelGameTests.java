@@ -141,6 +141,11 @@ public final class CartwheelGameTests {
 
         /** @param eachTick hears the number of the tick after the player's part of it */
         private Wheel play(Consumer<Integer> eachTick) {
+            // The way of the kick is in a track that a dedicated server does not load.
+            return SpecialMoveGameTests.withItsWay(SorcerySpecials.cartwheel(toTheLeft).kick(), () -> goThrough(eachTick));
+        }
+
+        private Wheel goThrough(Consumer<Integer> eachTick) {
             SorcerySpecials.Cartwheel clips = SorcerySpecials.cartwheel(toTheLeft);
             List<AnimationAccessor<? extends ActionAnimation>> his = List.of(clips.kick(), clips.miss().clip());
             SpecialMoves.start(patch, SpecialMove.CARTWHEEL_KICK, toTheLeft);
@@ -307,7 +312,7 @@ public final class CartwheelGameTests {
     // Without energy
     // =====================================================================
 
-    /** Both sides: he ends beside the place where he stood, and the enemy tips over and flies ahead and to that side. */
+    /** Both sides: he ends beside the place where he stood, and the enemy tips over and flies about three blocks, to that side and ahead. */
     @GameTest(template = "empty")
     public static void theCartwheelThrowsHimTheWayItGoes(GameTestHelper helper) {
         floor(helper, Blocks.STONE, WIDE);
@@ -317,8 +322,8 @@ public final class CartwheelGameTests {
                 Wheel wheel = new Wheel(helper, toTheLeft, away).play();
                 Vec3 flew = wheel.flew();
                 check(wheel.blows == 1 && wheel.outcome() == BlowOutcome.HIT && wheel.tippedOver && wheel.knockedDown && !wheel.missed
-                    && wheel.went() > 1.3 && wheel.went() < 2.2 && wheel.toHisSide(flew) > 1.0 && flew.z > 0.8
-                    && flew.horizontalDistance() < 5.0, wheel, wrong);
+                    && wheel.went() > 1.3 && wheel.went() < 2.2 && wheel.toHisSide(flew) > flew.z && flew.z > 0.8
+                    && Math.abs(flew.horizontalDistance() - 3.0) < 0.6, wheel, wrong);
             }
         }
         succeed(helper, wrong);
