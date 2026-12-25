@@ -10,10 +10,12 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.OrdinaryHit;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialCharge;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -200,7 +202,9 @@ public final class DamageConfigGameTests {
 
             for (SpecialHit hit : SpecialHit.values()) {
                 if (hit.style() == style) {
-                    // Which clip it is does not matter: the number goes by the blow.
+                    // Which clip it is does not matter: the number goes by the blow. A special of its own each time, or everybody
+                    // after the first would be one more in the crowd (SpecialHit.weakensInACrowd).
+                    player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
                     float lost = lostTo(helper, data, mob ->
                         SpecialMoves.during(patch, hit, () -> strike(patch, SorcerySpecials.FINAL_BLOW.get(), mob)));
                     compare(book, hit.key(), lost, book.punch(style) * book.number(section + hit.key()), wrong);
