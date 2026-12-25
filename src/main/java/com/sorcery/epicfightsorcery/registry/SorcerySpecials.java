@@ -192,12 +192,12 @@ public final class SorcerySpecials {
         // drawing meets a far enemy at 1.105; the window opens at 0.60 with the burst, before the attack
         // proper, or he would run through one who stands a step away. Only the run-up stops in front of somebody.
         // The burst is never shortened: whoever is hit goes along.
-        GUARD_CRASH = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_long", clip -> {
+        GUARD_CRASH = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_far", clip -> {
             SpecialTiming timing = SpecialTiming.of(SpecialPhases.GUARD_CRASH, 0.600F, 0.750F, CRASH_MISSED, 1.300F, 1.450F);
             return new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.CRASH_RAM), null,
                 strike(timing, 0.0F, timing.loads(), timing.loads(), fist(body().handR), fist(body().handL))
                     .addProperty(AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.setter(3.0F)))
-                .outOfASprint(new SpecialPaths.Run(SpecialPhases.GUARD_CRASH, timing.loads(), timing.loads(), 1.0F, 0.0F))
+                .outOfASprint(new SpecialPaths.Run(SpecialPhases.GUARD_CRASH, timing.loads(), timing.loads(), 1.0F, 0.170F))
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         });
         GUARD_CRASH_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_miss", clip ->

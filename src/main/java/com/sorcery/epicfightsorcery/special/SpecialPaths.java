@@ -124,7 +124,7 @@ public final class SpecialPaths {
      *                 for a kick that carries him on; the end of the attack for the slide, whose sole stays at the shin
      * @param standOff blocks between the player and the enemy's middle when the limb arrives
      * @param later    where the clip begins when somebody is near: a picture in the middle of the wind-up in which a foot
-     *                 carries him, as in the first one. 0 = always at the first picture
+     *                 carries him, as in the first one
      */
     public record Run(SpecialPhases phases, float hitTime, float stopsTo, float standOff, float later) {
 

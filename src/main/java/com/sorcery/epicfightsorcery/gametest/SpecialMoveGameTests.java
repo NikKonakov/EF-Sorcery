@@ -504,7 +504,7 @@ public final class SpecialMoveGameTests {
      */
     private enum Running {
         SLIDE(SpecialMove.SLIDE, SorcerySpecials.SLIDE, 5.9, 5.0, 8),
-        RAM(SpecialMove.GUARD_CRASH, SorcerySpecials.GUARD_CRASH, 4.9, 0.0, 13),
+        RAM(SpecialMove.GUARD_CRASH, SorcerySpecials.GUARD_CRASH, 4.9, 3.7, 8),
         DROPKICK(SpecialMove.DROPKICK, SorcerySpecials.DROPKICK, 5.9, 9.0, 8),
         LEAP(SpecialMove.CHASE_START, SorcerySpecials.CHASE_RUN, 4.9, 6.5, 6);
 
@@ -745,7 +745,7 @@ public final class SpecialMoveGameTests {
         ServerPlayerPatch patch = patchOf(helper, player);
         List<String> wrong = new ArrayList<>();
         runway(helper, Blocks.STONE, 18, null);
-        for (Running running : List.of(Running.SLIDE, Running.DROPKICK, Running.LEAP)) {
+        for (Running running : Running.values()) {
             int whole = run(patch, running).takesOff();
             for (double distance : new double[] {2.0, 4.2, 6.0}) {
                 Mob zombie = put(helper, EntityType.ZOMBIE, 0.0);
