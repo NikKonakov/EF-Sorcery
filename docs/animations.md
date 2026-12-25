@@ -385,6 +385,26 @@ The defaults, in seconds. They come from the proposal the author took as a start
 
   Any key breaks it off, and so does a blow. It is only drawn (`registry/SorceryGestures`, `client/SeriesGesture`), and `style.seriesGesture` turns it off. Each clip begins and ends in the first picture of the stance (`StanceClipsTest`).
 
+### Standing still: habits and the stance of a player who is away
+
+**Whoever lets his fighter stand sees him do something every 20 seconds or so, and after 30 seconds the fighter puts his guard away and stands in another way until the player comes back** (the author, Dec 25). Nobody has seen it in game yet.
+
+| Clip, in `biped/living/` after the prefix | Plain | Step-in | Braced | Folding |
+|---|---|---|---|---|
+| `_b_idle_var_1` | rolls his shoulders | hops from side to side | clenches his fists | sways |
+| `_b_idle_var_2` | lets the arms rest | shakes out his hands | shakes out his legs | rolls his head |
+| `_b_afk_loop` | arms folded, taps his foot | hands behind his head | hands on his belt | squats |
+| `_b_afk_1` | stretches his neck | pulls his arms | looks for somebody | draws in the dust |
+| `_b_afk_2` | scratches his head | deep side lunges | kicks the ground | nearly falls back |
+
+- **A habit** (`idle_var`) takes the place of the 4th or 5th round of the stance, never the same twice in a row.
+- **Away:** `_b_afk_in`, then `_b_afk_loop` round and round; every 3rd or 4th round is `_b_afk_1` or `_b_afk_2`. `_b_afk_out` brings the guard back when he only looks round.
+- **It breaks off at once** for a step, a jump, a blow, a dodge, a hit, a block and an item in use, a wound, a swing of the hand, with an enemy within 12 blocks or one who is after somebody within 24, and in a running fight (which only the player's own client knows of).
+- **The clips meet:** habits begin and end in the first picture of the stance, everything between `_b_afk_in` and `_b_afk_out` in the first picture of `_b_afk_loop` (`StanceClipsTest`). Whoever draws a new stance keeps its first picture, or draws `_b_idle_var_*`, `_b_afk_in` and `_b_afk_out` anew.
+- **Only drawn:** `registry/SorceryIdleScenes` (clips), `stance/IdleClock` (when), `client/IdleScenes` (what this client sees). Settings: `style.idle.*`; `style.idle.scenes` turns it all off. Each scene is a living motion of its own (`registry/SorceryLivingMotions`).
+
+### How to give a move a pause
+
 **To give a special or a counter a pause:** build the clip as always and call `BlowPause.hold(clip, turnsUntil, stands, next, seconds)` after its states and its pose modifier are set. `stands` is the moment to stop at, picked by eye: limb out, both feet down or nearly. `next` is the moment from which something else may follow. If `stands` is earlier than `next`, build the clip's own "next" with `BlowPauseRules.freeAt(stands, next)`. `seconds` is a setting. A clip that has a clock of its own already (`ELAPSED_TIME_MODIFIER`) is refused. A clip with an endlag, or with phases that have a length of their own, implements `fist/PhasedClip` instead.
 
 ### Crouch, jump, fall and landing of the four fighting styles

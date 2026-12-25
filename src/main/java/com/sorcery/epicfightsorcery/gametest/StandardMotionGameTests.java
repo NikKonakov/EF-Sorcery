@@ -7,7 +7,9 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fist.MountedLanding;
 import com.sorcery.epicfightsorcery.registry.SorceryGestures;
+import com.sorcery.epicfightsorcery.registry.SorceryIdleScenes;
 import com.sorcery.epicfightsorcery.registry.SorceryStandardMotions;
+import com.sorcery.epicfightsorcery.stance.IdleScene;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Map;
@@ -76,6 +78,37 @@ public final class StandardMotionGameTests {
                 helper.assertTrue(clip.equals(held.get(motion)), "the style " + style.id() + " does not bring its own clip for " + motion);
                 helper.assertTrue(seen.add(clip.registryName()), "two styles share the clip " + clip.registryName());
             });
+        }
+
+        data.reset();
+        helper.succeed();
+    }
+
+    /** Whoever stands with bare hands has the scenes of his style ready, each under a motion of its own. */
+    @GameTest(template = "empty")
+    public static void everyStyleBringsItsScenesForStandingStill(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery_test_idle_scenes");
+        SorceryData data = SorceryPlayers.get(player);
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        data.awaken();
+
+        Set<Object> seen = new HashSet<>();
+        for (IdleScene scene : IdleScene.values()) {
+            helper.assertTrue(seen.add(SorceryIdleScenes.motionOf(scene)), "two scenes share the motion of " + scene);
+        }
+        for (FightingStyle style : FightingStyle.values()) {
+            data.setFightingStyle(style);
+            Map<LivingMotion, AnimationAccessor<? extends StaticAnimation>> held =
+                patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).getLivingMotionModifier(patch, InteractionHand.MAIN_HAND);
+            for (IdleScene scene : IdleScene.values()) {
+                AnimationAccessor<StaticAnimation> clip = SorceryIdleScenes.of(style).get(scene);
+                helper.assertTrue(clip != null && clip.equals(held.get(SorceryIdleScenes.motionOf(scene))),
+                    "the style " + style.id() + " does not bring its own clip for " + scene);
+                helper.assertTrue(seen.add(clip.registryName()) && clip.get().getTotalTime() > 0.0F,
+                    "the style " + style.id() + " shares the clip for " + scene + ", or it is empty");
+                helper.assertTrue(clip.get().isRepeat() == scene.isLoop(), scene + " of the style " + style.id() + " repeats, or does not");
+            }
         }
 
         data.reset();

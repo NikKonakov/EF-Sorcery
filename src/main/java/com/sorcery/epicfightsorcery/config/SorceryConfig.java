@@ -202,6 +202,12 @@ public final class SorceryConfig {
 
     public static final ModConfigSpec.DoubleValue STYLE_HIT_PAUSE_SECONDS;
     public static final ModConfigSpec.BooleanValue STYLE_SERIES_GESTURE;
+    public static final ModConfigSpec.BooleanValue STYLE_IDLE_SCENES;
+    public static final ModConfigSpec.IntValue STYLE_IDLE_VARIATION_ROUND;
+    public static final ModConfigSpec.DoubleValue STYLE_IDLE_AFK_SECONDS;
+    public static final ModConfigSpec.IntValue STYLE_IDLE_AFK_SCENE_ROUND;
+    public static final ModConfigSpec.DoubleValue STYLE_IDLE_ENEMY_BLOCKS;
+    public static final ModConfigSpec.DoubleValue STYLE_IDLE_LOOK_DEGREES;
     public static final ModConfigSpec.IntValue STYLE_CHANGE_RELICS;
     public static final ModConfigSpec.DoubleValue STYLE_ANSWER_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_SPRINT_NEXT_HIT_SECONDS;
@@ -686,6 +692,22 @@ public final class SorceryConfig {
         STYLE_SERIES_GESTURE = track(builder.comment("After the last hit of a series, when the player presses nothing: a short gesture of the fighting style (the Brawler hops twice, the Powerhouse rolls his shoulders).",
             "Every key and every blow breaks it off at once. It is only drawn. false = he goes straight back to his stance.")
             .define("seriesGesture", true));
+        builder.comment("What a fighter with bare hands does when the player lets him stand. It is only drawn; a step, a blow or a key breaks it off at once.").push("idle");
+        STYLE_IDLE_SCENES = track(builder.comment("A habit of the style now and then, and another way of standing for a player who is away: arms folded, hands on the belt.",
+            "false = he stays in his stance for as long as he stands.")
+            .define("scenes", true));
+        STYLE_IDLE_VARIATION_ROUND = track(builder.comment("Which round of the stance is a habit of the style; it is this one or the next. A round lasts five to six seconds.")
+            .defineInRange("variationRound", 4, 1, 100));
+        STYLE_IDLE_AFK_SECONDS = track(builder.comment("How long a fighter stands before he puts his guard away, in seconds. He finishes the round of his stance first.",
+            "Looking round counts as being there and begins the wait anew.")
+            .defineInRange("afkSeconds", 30.0, 1.0, 3600.0));
+        STYLE_IDLE_AFK_SCENE_ROUND = track(builder.comment("While he is away: which round of that stance is a small scene, like kicking the ground; it is this one or the next. A round lasts six to eight seconds.")
+            .defineInRange("afkSceneRound", 3, 1, 100));
+        STYLE_IDLE_ENEMY_BLOCKS = track(builder.comment("With an enemy this near, in blocks, he stays in his guard. One who is after somebody counts from twice as far.")
+            .defineInRange("enemyBlocks", 12.0, 0.0, 64.0));
+        STYLE_IDLE_LOOK_DEGREES = track(builder.comment("How far the player has to turn his view before it counts as looking round, in degrees.")
+            .defineInRange("lookDegrees", 30.0, 1.0, 180.0));
+        builder.pop();
         STYLE_CHANGE_RELICS = track(builder.comment("Cursed Relics that a change of the fighting style in the book uses up. The first choice, at the step Rhythm, is free.",
             "0 = a change costs nothing and is always open.")
             .defineInRange("changeRelics", 1, 0, 64));

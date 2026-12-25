@@ -16,6 +16,7 @@ import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
 import com.sorcery.epicfightsorcery.registry.SorceryItemPresets;
+import com.sorcery.epicfightsorcery.registry.SorceryLivingMotions;
 import com.sorcery.epicfightsorcery.registry.SorceryMovesets;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
@@ -26,6 +27,7 @@ import com.sorcery.epicfightsorcery.world.SorceryWorld;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.ModContainer;
+import yesman.epicfight.api.animation.LivingMotion;
 import yesman.epicfight.skill.SkillCategory;
 import yesman.epicfight.skill.SkillSlot;
 
@@ -46,8 +48,10 @@ public class EpicFightSorcery {
         // living motions, factions, ...) as soon as possible.
         // Epic Fight keeps one enum class per mod id in each manager; a second registerEnumCls
         // call with the same mod id replaces the first. So all slots stay in SorcerySkillSlots.
+        // The same holds for the living motions in SorceryLivingMotions.
         SkillCategory.ENUM_MANAGER.registerEnumCls(MOD_ID, SorcerySkillCategories.class);
         SkillSlot.ENUM_MANAGER.registerEnumCls(MOD_ID, SorcerySkillSlots.class);
+        LivingMotion.ENUM_MANAGER.registerEnumCls(MOD_ID, SorceryLivingMotions.class);
 
         // Milestone M1: saved player data, its sync, the config file and the /sorcery command.
         // Keep this first: the book and the world code below read and change the player data.

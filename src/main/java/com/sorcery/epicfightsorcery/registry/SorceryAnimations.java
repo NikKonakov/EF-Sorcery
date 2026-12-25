@@ -63,6 +63,7 @@ public final class SorceryAnimations {
             SorceryDefense.build(builder);
             SorceryGestures.build(builder);
             SorceryStyleHits.buildEndings(builder);
+            SorceryIdleScenes.build(builder);
         });
     }
 

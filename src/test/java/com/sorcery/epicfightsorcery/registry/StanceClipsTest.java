@@ -65,6 +65,35 @@ class StanceClipsTest {
         }
     }
 
+    private static void assertMeets(String clip, String next) throws IOException {
+        assertSamePicture(clip, true, next);
+    }
+
+    @Test
+    void aVariationBeginsAndEndsInTheStance() throws IOException {
+        for (String style : STYLES) {
+            for (String scene : List.of("_b_idle_var_1", "_b_idle_var_2")) {
+                assertSamePicture(style + scene, false, style + "_b_idle");
+                assertMeets(style + scene, style + "_b_idle");
+            }
+        }
+    }
+
+    /** He goes over into another stance, which repeats; the small scenes and the way back begin where a round of it ends. */
+    @Test
+    void theScenesOfAPlayerWhoIsAwayMeet() throws IOException {
+        for (String style : STYLES) {
+            assertSamePicture(style + "_b_afk_in", false, style + "_b_idle");
+            assertMeets(style + "_b_afk_out", style + "_b_idle");
+            for (String from : List.of("_b_afk_in", "_b_afk_loop", "_b_afk_1", "_b_afk_2")) {
+                assertMeets(style + from, style + "_b_afk_loop");
+            }
+            for (String to : List.of("_b_afk_1", "_b_afk_2", "_b_afk_out")) {
+                assertMeets(style + "_b_afk_loop", style + to);
+            }
+        }
+    }
+
     @Test
     void theLoopsCloseWithoutAJump() throws IOException {
         for (String style : STYLES) {

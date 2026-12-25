@@ -148,6 +148,13 @@ class SorceryConfigTest {
         keys.put("style.hitPauseSeconds", 0.5);
         // The gesture at the end of a series (the author's pick of Dec 25).
         keys.put("style.seriesGesture", true);
+        // Standing for a while: his yes of Dec 25 to half a minute and to the 4th or 5th round; the rest is an agent's proposal.
+        keys.put("style.idle.scenes", true);
+        keys.put("style.idle.variationRound", 4);
+        keys.put("style.idle.afkSeconds", 30.0);
+        keys.put("style.idle.afkSceneRound", 3);
+        keys.put("style.idle.enemyBlocks", 12.0);
+        keys.put("style.idle.lookDegrees", 30.0);
         // One relic for a change of style: the author, Dec 25.
         keys.put("style.changeRelics", 1);
         // Block, dash and dodge of every style, and its counter (the author's pick of Dec 24). First guesses.
