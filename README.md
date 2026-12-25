@@ -141,7 +141,7 @@ docs/
 ├── roadmap-v0.1.md              # the v0.1 plan, step by step
 ├── animations.md                # the Divergent Fist clips
 └── research/                    # Epic Fight API, VFX and texture notes
-tools/                           # animation and texture scripts
+tools/                           # the automatic checks (ci/, clean_animations.py), the check of a clip delivery (intake/), a test datapack
 build.gradle.kts                 # ModDevGradle build script
 gradle.properties                # mod id, version and dependency versions
 ```

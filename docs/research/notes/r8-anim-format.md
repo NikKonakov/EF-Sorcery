@@ -75,6 +75,8 @@ public class SorceryAnimations {
 - Unregistered JSONs under `animmodels/animations` can also become animations (datapack style), but only if they contain `"constructor": {"invocation_command": ...}` plus optional `"properties"` (`AnimationManager.java:374-412`). For an addon, Java registration is the cleaner route. **C**
 
 ## 5. Synthesis: `tools/anim-synth/synth_anim.py` (stdlib only)
+The script and its sample left the repository on Dec 25, 2026; their last copy is in commit `acbe713`.
+
 The script works in Blender space with column vectors.
 - **decode:** MATRIX gives `D = L⁻¹·M`, ATTR gives `D = T·R·S`.
 - **encode:** MATRIX writes `L·D` (row-major, round 6), ATTR writes decompose(D) as loc, rot (wxyz), sca.

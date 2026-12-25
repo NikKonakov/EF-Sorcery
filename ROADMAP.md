@@ -13,7 +13,7 @@ Replaces the plan of 18 Nov 2026 (M0 to M4, "type the code yourself"), which is 
 
 ## Start here
 
-**v0.1 is built with AI agents: they write each step as a small pull request, and you decide, review, test in game and merge. Each milestone also trains one skill of working with AI.**
+**v0.1 is built with AI agents: they write each step as a commit in the one open pull request, and you decide, review, test in game and merge. Each milestone also trains one skill of working with AI.**
 
 - [ ] Play main in game with the checklist in the description of PR #18
 - [ ] Bring your local December edits into main; the README and ROADMAP rewrite (PR #3) is merged (10 min)
@@ -28,7 +28,7 @@ Replaces the plan of 18 Nov 2026 (M0 to M4, "type the code yourself"), which is 
 | Who | Does |
 |---|---|
 | **You** | Decide design and scope, answer open questions, approve each brief, review each pull request, build and test in game, merge |
-| **Agents** | Research the Epic Fight API, write code, tests and docs on a branch, open a pull request, fix CI failures and review comments, draft assets |
+| **Agents** | Research the Epic Fight API, write code, tests and docs on the branch of the one open pull request, fix CI failures and review comments, draft assets |
 | **CI** (from step 0.3) | Builds and runs the tests on every pull request, so "unbuilt" stops being true |
 
 What always stays yours:
@@ -47,16 +47,16 @@ Where agents run:
 
 ## The step loop
 
-**One step from the detailed roadmap is one brief, one branch, one pull request and one session.**
+**One step from the detailed roadmap is one brief, one session and one finished commit. Since Dec 25 all steps in work share one branch and one pull request.**
 
 1. **Brief.** Copy the step's row from `docs/roadmap-v0.1.md`: goal, code and APIs, done when, test. Add anything you decided since. (5 min)
-2. **Agent works.** It makes a new branch, writes the code and tests and opens a pull request. It never pushes to `main`.
+2. **Agent works.** It writes the code and tests and puts them as a commit onto the branch of the open pull request. It never pushes to `main`.
 3. **CI checks.** A red build goes back to the agent. (From step 0.3.)
 4. **You review.** Does it do the step and nothing more? Is there a line you can't explain? Ask about it.
 5. **You test in game.** Run the step's "Test on your PC" check.
 6. **You merge and tick the step.** Add one line to `docs/ai-notes.md` on what worked or didn't with the agent.
 
-If a step doesn't fit one session, split it before the agent starts. If an agent's pull request grows past its step, ask for it to be split.
+If a step doesn't fit one session, split it before the agent starts. If an agent's commit grows past its step, ask for it to be split.
 
 ## Milestones and AI skills
 

@@ -71,6 +71,8 @@ Cloud sessions cannot reach the NeoForge and Modrinth Maven hosts, so `./gradlew
 - **A new dependency is the author's call.** Propose it to the author first; its version goes in `gradle.properties`.
 - **Generated resources** in `src/generated/resources/` come from `./gradlew runData`. Change the generator and run it again.
 - **Ship only original assets.** Epic Fight's animation and model files, edits of them, and Jujutsu Kaisen art or audio stay out of the repo.
+- **Only the result goes in.** One-off scripts, previews and generated leftovers stay out of the repository (the author's rule, 2026-12-22); commit the file they made and say in the commit message how. A script stays only if a check runs it or a document tells people to run it again and again.
+- **The code matches the described structure.** Before a push, compare the changed code with the project layout in `README.md`, the rules here and the areas in `docs/agent-coordination.md`, and name every difference in your report. A new package gets its line in that layout in the same commit; `check_repo.py` fails without it.
 
 ## Epic Fight API
 
