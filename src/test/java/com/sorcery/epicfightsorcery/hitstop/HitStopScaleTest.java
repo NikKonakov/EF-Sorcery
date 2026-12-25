@@ -12,11 +12,12 @@ import org.junit.jupiter.api.Test;
 /** The author's rule, checked on the config's own defaults: the stronger the attack, the stronger its impact. */
 class HitStopScaleTest {
 
+    /** The timed hit and Black Flash are not built, so their lengths stand in the section "Not used yet". */
     private static final Map<HitKind, String> KEYS = Map.of(
-        HitKind.TAKEN, "takenSeconds", HitKind.COMBO, "comboSeconds", HitKind.SPRINT, "sprintSeconds",
-        HitKind.AIR, "airSeconds", HitKind.LAST, "lastHitSeconds", HitKind.SECOND_IMPACT, "secondImpactSeconds",
-        HitKind.TIMED, "timedSeconds", HitKind.SPECIAL, "specialSeconds", HitKind.HEAVY, "heavySeconds",
-        HitKind.BLACK_FLASH, "blackFlashSeconds");
+        HitKind.TAKEN, "hitStop.takenSeconds", HitKind.COMBO, "hitStop.comboSeconds", HitKind.SPRINT, "hitStop.sprintSeconds",
+        HitKind.AIR, "hitStop.airSeconds", HitKind.LAST, "hitStop.lastHitSeconds", HitKind.SECOND_IMPACT, "hitStop.secondImpactSeconds",
+        HitKind.TIMED, "notUsedYet.hitStop.timedSeconds", HitKind.SPECIAL, "hitStop.specialSeconds", HitKind.HEAVY, "hitStop.heavySeconds",
+        HitKind.BLACK_FLASH, "notUsedYet.hitStop.blackFlashSeconds");
 
     private static double defaultOf(String key) {
         for (ModConfigSpec.ConfigValue<?> value : SorceryConfig.all()) {
@@ -29,7 +30,7 @@ class HitStopScaleTest {
 
     private static HitStopRules.Tuning defaults() {
         Map<HitKind, Float> seconds = new EnumMap<>(HitKind.class);
-        KEYS.forEach((kind, key) -> seconds.put(kind, (float) defaultOf("hitStop." + key)));
+        KEYS.forEach((kind, key) -> seconds.put(kind, (float) defaultOf(key)));
         return new HitStopRules.Tuning(true, (float) defaultOf("hitStop.strength"), seconds,
             (float) defaultOf("hitStop.chargedExtraSeconds"));
     }
