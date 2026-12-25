@@ -93,6 +93,8 @@ public final class DropkickChaseGameTests {
     }
 
     static void tick(Mob mob) {
+        // As the level does before every tick: how fast he staggers is asked from where he was.
+        mob.setOldPosAndRot();
         EventHooks.fireEntityTickPre(mob);
         mob.tick();
         EventHooks.fireEntityTickPost(mob);

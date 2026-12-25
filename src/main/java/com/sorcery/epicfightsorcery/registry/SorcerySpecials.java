@@ -647,7 +647,7 @@ public final class SorcerySpecials {
         kick.addProperty(ActionAnimationProperty.MOVE_VERTICAL, true);
         // The nearer the enemy, the fewer steps before the jump. The jump itself is never cut.
         kick.outOfASprint(charge(SpecialPhases.DROPKICK, 1.05F, 0.955F, opens, new RunUp.Later(3.6F, 0.860F, 0.140F),
-            new RunUp.Later(5.4F, 0.800F, 0.200F), new RunUp.Later(6.8F, 0.700F, 0.300F), new RunUp.Later(9.0F, 0.440F, 0.570F)).keeping(0.85F));
+            new RunUp.Later(5.4F, 0.800F, 0.200F), new RunUp.Later(6.2F, 0.700F, 0.300F), new RunUp.Later(8.3F, 0.440F, 0.570F)).keeping(0.85F));
         kick.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         // The right foot stamps, and he throws himself off it.
         return HitSplash.cracksTheFloor(kick, 0.800F, 0.4, () -> 1.0);

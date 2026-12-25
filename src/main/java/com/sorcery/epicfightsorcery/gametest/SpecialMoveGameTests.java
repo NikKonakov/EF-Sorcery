@@ -984,7 +984,9 @@ public final class SpecialMoveGameTests {
             for (float time = 0.0F; time <= end; time += TICK) {
                 aside = Math.max(aside, Math.abs(way.getInterpolatedTranslation(time).x - way.getInterpolatedTranslation(0.0F).x));
             }
-            helper.assertTrue(ahead > 2.0F && ahead < 4.5F && aside < 0.1F, miss.registryName() + " goes " + ahead + " ahead and " + aside + " aside");
+            // The dropkick's is the longest: he flies past, crashes and rolls.
+            float most = miss == SorcerySpecials.DROPKICK_MISS ? 6.5F : 4.5F;
+            helper.assertTrue(ahead > 2.0F && ahead < most && aside < 0.1F, miss.registryName() + " goes " + ahead + " ahead and " + aside + " aside");
         }
         helper.succeed();
     }

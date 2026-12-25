@@ -24,6 +24,7 @@ import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,12 +58,14 @@ public final class HammerGameTests {
     /**
      * What came of the last hit and the key after it.
      *
+     * @param begins ticks from the last hit to the beginning of the hammer
+     * @param lands  ticks from the last hit to the blow
      * @param blows  how often the enemy lost health
      * @param thrown how far the last hit has thrown him when the hammer meets him
      * @param gap    blocks between the two then
      * @param free   ticks between the two blows in which he could act
      */
-    private record Seen(boolean pressed, int blows, double thrown, double gap, int free, boolean fell, boolean energy) {}
+    private record Seen(boolean pressed, int begins, int lands, int blows, double thrown, double gap, int free, boolean fell, boolean energy) {}
 
     private static void leave(ServerPlayer player) {
         TestPlayers.letTheEnergyKeyGo(player);
@@ -119,6 +122,7 @@ public final class HammerGameTests {
         ServerPlayerPatch patch = patchOf(helper, player);
         SorceryData data = SorceryPlayers.get(player);
         data.setStyleStep(step);
+        SpecialSlot.settle(player);
         player.setPos(RUNWAY);
         Mob enemy = DropkickChaseGameTests.husk(helper, 1.2);
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
@@ -131,6 +135,9 @@ public final class HammerGameTests {
         int blows = 0;
         int paused = 0;
         int free = 0;
+        int struck = 0;
+        int begins = -1;
+        int lands = -1;
         double thrown = 0.0;
         double gap = -1.0;
         for (int tick = 0; tick < TICKS && blows < 2; tick++) {
@@ -141,14 +148,17 @@ public final class HammerGameTests {
             }
             SpecialMoves.tick(patch);
             if (enemy.getHealth() < health && ++blows == 1) {
+                struck = tick;
                 data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
                 data.setFocus(1.0F);
                 FocusCharge.setKeyHeld(player, true);
             }
             if (blows == 1 && !pressed && BlowPause.hasBegun(patch) && paused++ >= waits) {
                 pressed = ChaseGameTests.press(patch);
+                begins = pressed ? tick - struck : -1;
             }
             if (blows == 2) {
+                lands = tick - struck;
                 thrown = enemy.getZ() - RUNWAY.z - 1.2;
                 gap = enemy.position().subtract(player.position()).horizontalDistance();
                 fell = Stuns.isKnockedDown(enemy);
@@ -161,7 +171,7 @@ public final class HammerGameTests {
         enemy.discard();
         leave(player);
         runway(helper, Blocks.AIR, LENGTH, null);
-        return new Seen(pressed, blows, thrown, gap, free, fell, energy);
+        return new Seen(pressed, begins, lands, blows, thrown, gap, free, fell, energy);
     }
 
     /**
