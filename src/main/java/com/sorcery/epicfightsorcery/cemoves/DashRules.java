@@ -5,7 +5,7 @@ package com.sorcery.epicfightsorcery.cemoves;
  * without a running game.
  * <p>
  * The dash is Epic Fight's own dodge skill "Step" (key: Left Alt by default, 3 stamina).
- * {@link SorcererDodgeSkill} gives it to a Sorcerer; {@code client/DashOutOfGuard} sends it
+ * {@link SorcererSlots} gives it to a Sorcerer; {@code client/DashOutOfGuard} sends it
  * backward when it is pressed out of a block with no movement key held.
  */
 public final class DashRules {
@@ -24,15 +24,6 @@ public final class DashRules {
      * registered, long before a config file is loaded.
      */
     public static final float GUARD_RECOIL_LOCK_SECONDS = 0.2F;
-
-    /**
-     * True when a player should be given Epic Fight's Step skill ({@link SorcererDodgeSkill}):
-     * a Sorcerer whose dodge slot is empty. A slot that already holds a dodge skill, such as
-     * Roll, is never touched, and a Human learns the skill the Epic Fight way.
-     */
-    public static boolean shouldGiveDodgeSkill(boolean sorcerer, boolean dodgeSlotEmpty) {
-        return sorcerer && dodgeSlotEmpty;
-    }
 
     /**
      * True when a dodge goes backward although no movement key is held.

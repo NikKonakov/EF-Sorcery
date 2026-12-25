@@ -1,0 +1,286 @@
+package com.sorcery.epicfightsorcery.cemoves;
+
+import com.sorcery.epicfightsorcery.data.HumanSkills;
+import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.testui.TestPanel;
+import com.sorcery.epicfightsorcery.testui.TestPanelSources;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import javax.annotation.Nullable;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import yesman.epicfight.network.EpicFightNetworkManager;
+import yesman.epicfight.network.server.SPRemoveSkillAndLearn;
+import yesman.epicfight.registry.EpicFightRegistries;
+import yesman.epicfight.skill.Skill;
+import yesman.epicfight.skill.SkillContainer;
+import yesman.epicfight.skill.SkillSlot;
+import yesman.epicfight.skill.SkillSlots;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.capabilities.skill.PlayerSkills;
+
+/**
+ * Gives a Sorcerer the skills of a Sorcerer, and a Human their own back (the author's request of
+ * Dec 25: every limit is lifted and the skills equipped before return). It is the one place that
+ * changes Epic Fight's skill slots because of the path. {@link SorcererSlots} lists what a
+ * Sorcerer's slots hold, {@link SkillSlotRules} is the rule.
+ * <p>
+ * Two parts:
+ * <ol>
+ *   <li><b>Putting the slots right.</b> {@link #settle} compares what the slots hold with what
+ *       they should hold: in the tick after the path has changed, and once a second. That covers
+ *       every way in without a hook for each: the book, the awakening, a command, logging in,
+ *       respawning when the world's rules take skills away, and an old save.</li>
+ *   <li><b>Keeping it.</b> Every change of a slot in Epic Fight ends in one method,
+ *       {@code SkillContainer.setSkill}: the skill screen, a skill book, {@code /epicfight skill
+ *       add}, {@code remove} and {@code clear}. {@code mixin/SkillContainerMixin} asks
+ *       {@link #refuses} there. After a refusal the player's client is told again what the slot
+ *       holds, because Epic Fight's screen and commands change the client's copy first.</li>
+ * </ol>
+ * The screens show the locked slot as closed, so that nobody has to run into a refusal:
+ * {@code mixin/client/SkillSlotButtonMixin} and {@code client/GuardSkillLock}.
+ */
+public final class SorcererSkills {
+    private SorcererSkills() {}
+
+    /** Shown when a change of the guard slot is refused, and as the reason on the closed slot of the skill screen. */
+    public static final String LOCKED_KEY = "message.epicfight_sorcery.guard_locked";
+
+    /** Once a second is quick enough to feel instant and costs one comparison per player. */
+    private static final int CHECK_EVERY_TICKS = 20;
+
+    /** True only while this class itself changes a slot. Read and written on the server thread alone. */
+    private static boolean ownChange;
+
+    /** The slots a player's client has to hear about again. By the player's id, so nothing outlives a player object. */
+    private static final Map<UUID, Set<SkillSlot>> TELL_AGAIN = new HashMap<>();
+
+    /** Called once from the mod constructor. */
+    public static void init() {
+        NeoForge.EVENT_BUS.addListener(SorcererSkills::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(SorcererSkills::onLogout);
+        TestPanelSources.register(SorcererSkills::panelRows);
+    }
+
+    private static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        Set<SkillSlot> again = TELL_AGAIN.isEmpty() ? null : TELL_AGAIN.remove(player.getUUID());
+        ServerPlayerPatch patch = again == null ? null : EpicFightCapabilities.getServerPlayerPatch(player);
+        if (patch != null) {
+            again.forEach(slot -> tellClients(player, patch.getSkill(slot)));
+        }
+        SorceryData data = SorceryPlayers.get(player);
+        // Something is written down exactly while the player is a Sorcerer, so a difference means the path has changed.
+        boolean pathChanged = data.isSorcerer() != data.getHumanSkills().isPresent();
+        if (pathChanged || player.tickCount % CHECK_EVERY_TICKS == 0) {
+            settle(player);
+        }
+    }
+
+    private static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        TELL_AGAIN.remove(event.getEntity().getUUID());
+    }
+
+    // =====================================================================
+    // Putting the slots right
+    // =====================================================================
+
+    /**
+     * Puts the player's skill slots right if they are not. Returns true when it changed a slot.
+     * Public for the GameTests, whose stand-in players have no ticks of their own.
+     */
+    public static boolean settle(ServerPlayer player) {
+        return settle(player, SorcererSlots.inUse());
+    }
+
+    /** The same with another list than the one in use. Public for the GameTest of a forbidden skill. */
+    public static boolean settle(ServerPlayer player, SkillSlotRules rules) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        // Epic Fight loses track of a held skill, such as a raised guard, that is taken out of its slot. Wait until it is down.
+        if (patch == null || patch.isHoldingAny()) {
+            return false;
+        }
+        SorceryData data = SorceryPlayers.get(player);
+        Map<String, ResourceLocation> held = held(patch);
+        return data.isSorcerer() ? settleSorcerer(player, patch, data, rules, held) : settleHuman(player, patch, data, rules, held);
+    }
+
+    private static boolean settleSorcerer(ServerPlayer player, ServerPlayerPatch patch, SorceryData data, SkillSlotRules rules,
+                                          Map<String, ResourceLocation> held) {
+        HumanSkills human = data.getHumanSkills().orElseGet(() -> rules.remember(held, guardOfOldSave(data)));
+        Map<String, ResourceLocation> next = rules.asSorcerer(held);
+        // What the mod puts in goes on the list of learned skills, as in Epic Fight's own command. What was not on it is lent.
+        for (Map.Entry<String, ResourceLocation> entry : next.entrySet()) {
+            Skill skill = entry.getValue().equals(held.get(entry.getKey())) ? null : skillById(entry.getValue());
+            if (skill != null && !patch.getPlayerSkills().hasLearned(skill)) {
+                human = human.withLent(entry.getValue());
+                patch.getPlayerSkills().addLearnedSkill(skill);
+            }
+        }
+        data.setHumanSkills(Optional.of(human));
+        return change(player, patch, held, next);
+    }
+
+    private static boolean settleHuman(ServerPlayer player, ServerPlayerPatch patch, SorceryData data, SkillSlotRules rules,
+                                       Map<String, ResourceLocation> held) {
+        if (data.getHumanSkills().isEmpty() && !rules.holdsSorcererSkill(held)) {
+            return false;
+        }
+        HumanSkills human = data.getHumanSkills().orElseGet(() -> rules.remember(held, guardOfOldSave(data)));
+        PlayerSkills skills = patch.getPlayerSkills();
+        Map<String, ResourceLocation> next = rules.asHuman(held, human, id -> {
+            Skill skill = skillById(id);
+            return skill != null && skills.hasLearned(skill);
+        });
+        for (ResourceLocation id : rules.forgottenByAHuman(human)) {
+            Skill skill = skillById(id);
+            if (skill == null) {
+                continue;
+            }
+            skills.removeLearnedSkill(skill);
+            // The packet names a slot too: the client empties it if it holds the skill. The slot itself is told below.
+            skills.getSkillContainersFor(skill.getCategory()).stream().findFirst().ifPresent(slot ->
+                EpicFightNetworkManager.sendToPlayer(new SPRemoveSkillAndLearn(skill, slot.getSlot()), player));
+        }
+        data.setHumanSkills(Optional.empty());
+        return change(player, patch, held, next);
+    }
+
+    /** Brings the slots from {@code held} to {@code next} and tells the clients about each one that changed. */
+    private static boolean change(ServerPlayer player, ServerPlayerPatch patch, Map<String, ResourceLocation> held, Map<String, ResourceLocation> next) {
+        List<SkillContainer> changed = playersOwnSlots(patch).stream()
+            .filter(slot -> !Objects.equals(held.get(nameOf(slot)), next.get(nameOf(slot)))).toList();
+        if (changed.isEmpty()) {
+            return false;
+        }
+        ownChange = true;
+        try {
+            // First all out, then all in: a skill that moves from one slot to another must not be in two at once.
+            changed.forEach(slot -> slot.setSkill(null));
+            changed.forEach(slot -> slot.setSkill(skillById(next.get(nameOf(slot)))));
+        } finally {
+            ownChange = false;
+        }
+        changed.forEach(slot -> tellClients(player, slot));
+        FightLog.note(player, "Epic Fight's skill slots were changed by the path. They held " + describe(held) + ", now " + describe(next) + ".");
+        return true;
+    }
+
+    /** What a save from before all slots were written down remembers: the guard skill alone. */
+    private static Map<String, ResourceLocation> guardOfOldSave(SorceryData data) {
+        return data.getGuardBeforeCeGuard().map(skill -> Map.of(SorcererSlots.nameOf(SkillSlots.GUARD), skill)).orElse(Map.of());
+    }
+
+    /** The slots a player fills on Epic Fight's skill screen, which are also the ones Epic Fight saves. */
+    private static List<SkillContainer> playersOwnSlots(ServerPlayerPatch patch) {
+        return patch.getPlayerSkills().listSkillContainers().filter(slot -> slot.getSlot().category().learnable()).toList();
+    }
+
+    private static Map<String, ResourceLocation> held(ServerPlayerPatch patch) {
+        Map<String, ResourceLocation> held = new HashMap<>();
+        for (SkillContainer slot : playersOwnSlots(patch)) {
+            if (slot.hasSkill()) {
+                held.put(nameOf(slot), slot.getSkill().getRegistryName());
+            }
+        }
+        return held;
+    }
+
+    private static String nameOf(SkillContainer slot) {
+        return SorcererSlots.nameOf(slot.getSlot());
+    }
+
+    /** Null for "no skill" and for a skill of a mod that is gone. */
+    @Nullable
+    private static Skill skillById(@Nullable ResourceLocation id) {
+        return id == null ? null : EpicFightRegistries.SKILL.getOptional(id).orElse(null);
+    }
+
+    /** Tells the player's client, and every client that sees the player, what a slot holds. */
+    private static void tellClients(ServerPlayer player, SkillContainer slot) {
+        EpicFightNetworkManager.sendToPlayer(slot.createSyncPacketToLocalPlayer(), player);
+        EpicFightNetworkManager.sendToAllPlayerTrackingThisEntity(slot.createSyncPacketToRemotePlayer(), player);
+    }
+
+    // =====================================================================
+    // Keeping it
+    // =====================================================================
+
+    /**
+     * Asked by {@code mixin/SkillContainerMixin} before any slot of any player changes. Only the
+     * server refuses: a client's copy follows what the server says.
+     */
+    public static boolean refuses(SkillContainer slot, @Nullable Skill next) {
+        if (!(slot.getExecutor() instanceof ServerPlayerPatch patch) || ownChange) {
+            return false;
+        }
+        ResourceLocation heldId = idOf(slot.getSkill());
+        ResourceLocation nextId = idOf(next);
+        ServerPlayer player = patch.getOriginal();
+        boolean locked = SorcererSlots.inUse().refuses(nameOf(slot), heldId, nextId);
+        // The path is asked last and only for a forbidden skill, because Epic Fight also fills the slots while a save loads.
+        if (!locked && !(SorcererSlots.inUse().forbids(nextId) && SorceryPlayers.get(player).isSorcerer())) {
+            return false;
+        }
+        TELL_AGAIN.computeIfAbsent(player.getUUID(), id -> new HashSet<>()).add(slot.getSlot());
+        if (locked && isOnlyForSorcerers(slot.getSkill())) {
+            player.displayClientMessage(Component.translatable(LOCKED_KEY), true);
+        }
+        return true;
+    }
+
+    /** True for a slot whose skill a Sorcerer cannot change. */
+    public static boolean isLocked(SkillContainer slot) {
+        return SorcererSlots.inUse().isLocked(nameOf(slot));
+    }
+
+    /** True for a skill that only a Sorcerer can have, such as CE Guard. */
+    public static boolean isOnlyForSorcerers(@Nullable Skill skill) {
+        return SorcererSlots.inUse().isOnlyForSorcerers(idOf(skill));
+    }
+
+    /** True for a skill every Sorcerer gets from the mod without having learned it. */
+    public static boolean isLent(Skill skill) {
+        return SorcererSlots.inUse().isLent(skill.getRegistryName());
+    }
+
+    @Nullable
+    private static ResourceLocation idOf(@Nullable Skill skill) {
+        return skill == null ? null : skill.getRegistryName();
+    }
+
+    // =====================================================================
+    // For the tester
+    // =====================================================================
+
+    /** What waits for the Human path, on the test panel. The panel only reads. */
+    private static void panelRows(ServerPlayer player, TestPanel.Builder panel) {
+        HumanSkills human = SorceryPlayers.get(player).getHumanSkills().orElse(null);
+        panel.section("Epic Fight skills")
+            .row("Come back as a Human", human == null ? "nothing waits" : describe(human.equipped()))
+            .row("Lent by the mod", human == null || human.lent().isEmpty() ? "none"
+                : human.lent().stream().map(ResourceLocation::getPath).sorted().collect(Collectors.joining(", ")));
+    }
+
+    private static String describe(Map<String, ResourceLocation> slots) {
+        return slots.isEmpty() ? "no skill" : new TreeMap<>(slots).entrySet().stream()
+            .map(entry -> entry.getKey() + " " + entry.getValue().getPath()).collect(Collectors.joining(", "));
+    }
+}

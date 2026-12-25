@@ -2,9 +2,7 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.cemoves.DashRules;
-import com.sorcery.epicfightsorcery.cemoves.SorcererDodgeSkill;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.hint.LastWords;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -25,8 +23,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.registry.entries.EpicFightSkills;
-import yesman.epicfight.skill.SkillContainer;
-import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.capabilities.item.CapabilityItem;
@@ -136,48 +132,6 @@ public final class SorceryGameTests {
         // Epic Fight's own entry is still there.
         helper.assertTrue(categories.contains(CapabilityItem.WeaponCategories.SWORD),
             "Epic Fight's guard skill lost the sword category");
-        helper.succeed();
-    }
-
-    /**
-     * A Sorcerer is given Epic Fight's Step skill, the dash, when the dodge slot is empty; a
-     * Human is not; a slot that already holds a dodge skill is left alone
-     * ({@code cemoves/SorcererDodgeSkill}).
-     * <p>
-     * The player is a stand-in with no client: NeoForge's "fake player". Epic Fight gives it the
-     * same skill slots as a real one, and packets sent to it go nowhere.
-     */
-    @GameTest(template = "empty")
-    public static void aSorcererIsGivenTheDash(GameTestHelper helper) {
-        ServerPlayer player = TestPlayers.standIn(helper, "sorcery_test_dash");
-        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
-        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
-        SkillContainer dodge = patch.getPlayerSkills().getSkillContainerFor(SkillSlots.DODGE);
-        helper.assertTrue(dodge != null, "the stand-in player has no dodge slot");
-        // NeoForge keeps a fake player between tests and worlds may hand out starting skills: begin with an empty slot.
-        dodge.setSkill(null);
-        helper.assertTrue(dodge.getSkill() == null, "the dodge slot could not be emptied");
-
-        helper.assertFalse(SorcererDodgeSkill.giveIfMissing(player), "a Human was given the dash");
-        helper.assertTrue(dodge.getSkill() == null, "a Human's dodge slot was filled");
-
-        SorceryPlayers.get(player).awaken();
-        helper.assertTrue(SorcererDodgeSkill.giveIfMissing(player), "a Sorcerer with an empty dodge slot was not given the dash");
-        helper.assertTrue(dodge.getSkill() == EpicFightSkills.STEP.get(), "the dodge slot does not hold Epic Fight's Step skill");
-        helper.assertFalse(SorcererDodgeSkill.giveIfMissing(player), "the dash was given a second time");
-
-        // A Sorcerer who learned Roll keeps Roll.
-        ServerPlayer roller = TestPlayers.standIn(helper, "sorcery_test_dash_roll");
-        ServerPlayerPatch rollerPatch = EpicFightCapabilities.getServerPlayerPatch(roller);
-        helper.assertTrue(rollerPatch != null, "Epic Fight made no player object for the second stand-in player");
-        SkillContainer rollerDodge = rollerPatch.getPlayerSkills().getSkillContainerFor(SkillSlots.DODGE);
-        helper.assertTrue(rollerDodge != null, "the second stand-in player has no dodge slot");
-        // Emptied first: putting in the skill a slot already holds answers "nothing changed".
-        rollerDodge.setSkill(null);
-        helper.assertTrue(rollerDodge.setSkill(EpicFightSkills.ROLL.get()), "Roll could not be put into the dodge slot");
-        SorceryPlayers.get(roller).awaken();
-        helper.assertFalse(SorcererDodgeSkill.giveIfMissing(roller), "a dodge slot that holds Roll was changed");
-        helper.assertTrue(rollerDodge.getSkill() == EpicFightSkills.ROLL.get(), "Roll was replaced by Step");
         helper.succeed();
     }
 

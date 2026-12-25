@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.mixin;
 
-import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
+import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import java.util.Collection;
 import java.util.function.Predicate;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,6 +21,6 @@ public abstract class SkillReloadListenerMixin {
 
     @Inject(method = "getSkills", at = @At("RETURN"), cancellable = true)
     private static void sorcery$notForPicking(Predicate<Skill> predicate, CallbackInfoReturnable<Collection<Skill>> callback) {
-        callback.setReturnValue(callback.getReturnValue().stream().filter(skill -> !SorcererGuardSkill.isCeGuard(skill)).toList());
+        callback.setReturnValue(callback.getReturnValue().stream().filter(skill -> !SorcererSkills.isOnlyForSorcerers(skill)).toList());
     }
 }

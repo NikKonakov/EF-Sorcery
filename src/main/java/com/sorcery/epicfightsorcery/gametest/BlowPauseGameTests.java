@@ -2,7 +2,7 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
-import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
+import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -242,7 +242,7 @@ public final class BlowPauseGameTests {
         for (FightingStyle style : FightingStyle.values()) {
             ServerPlayerPatch patch = fighter(helper, "sorcery_test_sprint_rest", style);
             AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(style).sprint();
-            SorcererGuardSkill.settle(patch.getOriginal());
+            SorcererSkills.settle(patch.getOriginal());
             patch.setStamina(patch.getMaxStamina());
             playUntilHeStands(helper, patch, hit);
             patch.preTick();
@@ -255,7 +255,7 @@ public final class BlowPauseGameTests {
                 wrong.add(style.id() + ": block up " + up + ", free to punch " + free + ", plays " + playing(patch).getRealAnimation().registryName());
             }
             SorceryPlayers.get(patch.getOriginal()).reset();
-            SorcererGuardSkill.settle(patch.getOriginal());
+            SorcererSkills.settle(patch.getOriginal());
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
@@ -270,7 +270,7 @@ public final class BlowPauseGameTests {
             ServerPlayer player = patch.getOriginal();
             SorceryData data = SorceryPlayers.get(player);
             data.unlockCeStep(CeStep.CE_GUARD);
-            SorcererGuardSkill.settle(player);
+            SorcererSkills.settle(player);
             Vec3 place = helper.absoluteVec(new Vec3(1.5, 1.0, 0.5));
             player.moveTo(place.x, place.y, place.z, 0.0F, 0.0F);
             player.setYHeadRot(0.0F);
@@ -292,7 +292,7 @@ public final class BlowPauseGameTests {
             }
             zombie.discard();
             data.reset();
-            SorcererGuardSkill.settle(player);
+            SorcererSkills.settle(player);
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();

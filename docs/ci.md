@@ -121,7 +121,7 @@ Three things change once the ruleset is active:
 
 **A GameTest is a method that runs inside a real server. Use one when the question is "did the game accept this", which a unit test cannot answer.**
 
-The tests live in `src/main/java/com/sorcery/epicfightsorcery/gametest/SorceryGameTests.java`. Seven exist:
+The tests live in `src/main/java/com/sorcery/epicfightsorcery/gametest/SorceryGameTests.java`. Six exist:
 
 | Test | Passes when |
 |---|---|
@@ -129,7 +129,6 @@ The tests live in `src/main/java/com/sorcery/epicfightsorcery/gametest/SorceryGa
 | `cursedMobsAreInTheirTags` | The running game counts the Cursed mobs as undead or arthropod, and as `cursed_mobs` |
 | `ceGuardConfigIsLoaded` | The running server has loaded the two config values of CE Guard (step 6.1) and they are in range |
 | `guardAcceptsBareHands` | Epic Fight's guard skill lists the fist and pickaxe categories and still no dagger or bow, so the guard stand-in for bare hands and plain items (`cemoves/BareHandGuard`) was applied while the skill was built |
-| `aSorcererIsGivenTheDash` | A Sorcerer with an empty dodge slot is given Epic Fight's Step, a Human is not, and a player who has Roll keeps Roll (`cemoves/SorcererDodgeSkill`) |
 | `theGuardRecoilLetsGoBeforeTheNextBlockedHit` | The registered recoil clip of the temporary cross guard locks walking and turning before `DashRules.GUARD_RECOIL_LOCK_SECONDS` and no longer after it, and leaves skills usable at both sampled moments, so a dodge can start |
 | `onlyACursedMobHasLastWords` | A Cursed husk killed by a player reaches the rule of the last words (`hint/LastWords`); a plain husk does not, and a Cursed one does not while `hints.enabled` is off |
 
@@ -218,9 +217,20 @@ CE Guard's parry and the locked guard slot keep their GameTests in `gametest/CeG
 - `theFirstMomentOfABlockParries`: a zombie's hit on the tick the guard goes up is stopped, costs neither stamina nor Focus, and the zombie is stunned and pushed; one tick after the window the same hit is a plain block that costs Focus, holds the zombie for a moment and does not push it; a guard raised again at once, or up again by itself while the button stayed down, has no window; a hit from behind is neither parried nor blocked.
 - `anArrowIsParriedButNotBlocked`: an arrow is stopped inside the window and goes through a plain block, as before; the archer is not stunned.
 - `aSorcerersGuardSlotIsLocked`: with CE Guard in the slot, another guard skill, an empty slot and the three commands of Epic Fight (`skill add`, `remove`, `clear`) all leave CE Guard where it is, although `remove` and `clear` print "success"; CE Guard does not take the place of a Human's own guard skill; a Human's guard slot and a Sorcerer's dodge slot stay open.
-- `theOldGuardSkillComesBackWithTheHumanPath`: a Sorcerer with Epic Fight's Guard or Parrying gets CE Guard, and the same skill is back as a Human; an empty slot is empty again, and a skill that is no longer learned does not come back.
 - `ceGuardSurvivesASaveAndWaitsForTheGuardToDrop`: the slot is right after a save and a load, and nothing is swapped while the guard is held.
 - `ceGuardIsRegisteredAndNotForPicking`: the skill blocks with bare hands and a sword, is not in the list Epic Fight's screens offer in creative mode, and gets no skill book.
+
+What comes and goes with the path in Epic Fight's skill slots has `gametest/SkillSlotGameTests.java`. Each test looks at the slots and at the list of learned skills of a stand-in player:
+
+- `aHumanKeepsNothingTheModGave`: a player with empty slots has CE Guard and the dash as a Sorcerer and neither of them as a Human again.
+- `everySkillFromBeforeComesBackWithTheHumanPath`: guard, dodge and passive skill are back in their places, also after he swapped and moved them as a Sorcerer, and also the second time; a Sorcerer who has Roll keeps Roll.
+- `whatThePlayerLearnedHimselfStaysHis`: a dash he knew before stays learned, or equipped if it was; a skill he put into an empty slot as a Sorcerer stays.
+- `whatADeathTookStaysLost`: with the rule that takes skills away, the Sorcerer gets the mod's skills again and the Human nothing.
+- `theSkillsFromBeforeSurviveASave`, `anOldSaveGivesTheGuardSkillBackAndFreesTheDodgeSlot`: a save and a load in between, and a save from before all slots were written down.
+- `aForbiddenSkillWaitsForTheHuman`: the same rule with another list, in which one passive skill is forbidden. The list in use forbids none.
+- `thePathWaitsForARaisedGuard`: nothing changes while a skill is held.
+
+They do not see that the player's client is told, and a stand-in player has no ticks, so that a slot is looked at in the tick after a change of path is not proved either.
 
 What a parry opens has `gametest/ParryFollowUpGameTests.java`, with the same stand-in player:
 
@@ -243,7 +253,7 @@ The hold of an enemy has `gametest/HoldStunGameTests.java`, which counts in tick
 
 The rules without the game are in `HoldRulesTest`, the length of a stun in `StunLengthTest`. Whether the hold feels right, and how the flinch looks when an answer prolongs it, only the game shows.
 
-The plain rules of the guard have unit tests: `ParryTimerTest` (the window, tapping, a button that stays down, one parry per press, no wait after a parry), `GuardSlotRulesTest` (who has which skill in the slot, and which change is refused), `CeModelTest` (filling the Focus at once, and that it never makes cursed energy), `SpecialRulesTest` (what may follow a parry, how much Focus a charged special needs). What nobody checks automatically: the closed slot in Epic Fight's skill screen, the skill book's button, that the client tells a new press from a button that stayed down (`client/GuardPress`) and that nothing fails while it asks, that the client's copy of the slot is right again after a refusal, the sound, the particles and the clip, which need a client.
+The plain rules of the guard have unit tests: `ParryTimerTest` (the window, tapping, a button that stays down, one parry per press, no wait after a parry), `SkillSlotRulesTest` (who has which skill in which slot, what comes back to a Human, and which change is refused), `CeModelTest` (filling the Focus at once, and that it never makes cursed energy), `SpecialRulesTest` (what may follow a parry, how much Focus a charged special needs). What nobody checks automatically: the closed slot in Epic Fight's skill screen, the skill book's button, that the client tells a new press from a button that stayed down (`client/GuardPress`) and that nothing fails while it asks, that the client's copy of the slot is right again after a refusal, the sound, the particles and the clip, which need a client.
 
 The test panel keeps its GameTests in `gametest/TestUiGameTests.java`:
 

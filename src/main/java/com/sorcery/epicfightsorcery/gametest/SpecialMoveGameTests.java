@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.gametest;
 import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
-import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
+import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
@@ -998,7 +998,7 @@ public final class SpecialMoveGameTests {
         ServerPlayerPatch guard = patchOf(helper, blocker);
         SorceryData data = SorceryPlayers.get(blocker);
         data.unlockCeStep(CeStep.CE_GUARD);
-        SorcererGuardSkill.settle(blocker);
+        SorcererSkills.settle(blocker);
         blocker.getAbilities().invulnerable = false;
         guard.toEpicFightMode(false);
         guard.preTick();
@@ -1032,7 +1032,7 @@ public final class SpecialMoveGameTests {
             }
         }
         data.reset();
-        SorcererGuardSkill.settle(blocker);
+        SorcererSkills.settle(blocker);
         SorceryPlayers.get(attacker).reset();
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();

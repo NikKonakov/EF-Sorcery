@@ -6,7 +6,7 @@ import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.cemoves.ParryTimer;
 import com.sorcery.epicfightsorcery.cemoves.ParryTimer.Verdict;
-import com.sorcery.epicfightsorcery.cemoves.SorcererGuardSkill;
+import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -61,7 +61,7 @@ public final class CeGuardGameTests {
     static ServerPlayer testPlayer(GameTestHelper helper, String name) {
         ServerPlayer player = TestPlayers.standIn(helper, name);
         // Gives a skill of an earlier test back, then empties the slot of the Human the player is now.
-        SorcererGuardSkill.settle(player);
+        SorcererSkills.settle(player);
         slotOf(helper, player).setSkill(null);
         Vec3 place = helper.absoluteVec(new Vec3(1.5, 1.0, 0.5));
         player.moveTo(place.x, place.y, place.z, 0.0F, 0.0F);
@@ -116,7 +116,7 @@ public final class CeGuardGameTests {
         data.setFocus(0.5F);
         // An empty pool: what a parry moves out of it into the Focus is seen in ParryFollowUpGameTests.
         data.setCursedEnergy(0.0F);
-        helper.assertTrue(SorcererGuardSkill.settle(player), "a Sorcerer with an empty guard slot was not given CE Guard");
+        helper.assertTrue(SorcererSkills.settle(player), "a Sorcerer with an empty guard slot was not given CE Guard");
         ServerPlayerPatch patch = patchOf(helper, player);
         patch.setStamina(patch.getMaxStamina());
         float stamina = patch.getStamina();
@@ -174,7 +174,7 @@ public final class CeGuardGameTests {
         patch.resetHolding();
         second.discard();
         data.reset();
-        SorcererGuardSkill.settle(player);
+        SorcererSkills.settle(player);
         helper.succeed();
     }
 
@@ -184,7 +184,7 @@ public final class CeGuardGameTests {
         ServerPlayer player = testPlayer(helper, "sorcery_parry_arrow");
         SorceryData data = SorceryPlayers.get(player);
         data.awaken();
-        SorcererGuardSkill.settle(player);
+        SorcererSkills.settle(player);
         ServerPlayerPatch patch = patchOf(helper, player);
         Zombie archer = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
         Arrow arrow = helper.spawn(EntityType.ARROW, new BlockPos(1, 2, 1));
@@ -203,7 +203,7 @@ public final class CeGuardGameTests {
         arrow.discard();
         archer.discard();
         data.reset();
-        SorcererGuardSkill.settle(player);
+        SorcererSkills.settle(player);
         helper.succeed();
     }
 
@@ -218,13 +218,13 @@ public final class CeGuardGameTests {
         SkillContainer guard = slotOf(helper, player);
         Skill ceGuard = SorcerySkills.CE_GUARD.get();
 
-        helper.assertFalse(SorcererGuardSkill.settle(player), "a Human's guard slot was changed");
+        helper.assertFalse(SorcererSkills.settle(player), "a Human's guard slot was changed");
         helper.assertTrue(guard.setSkill(EpicFightSkills.PARRYING.get()), "a Human could not take Parrying");
         helper.assertFalse(guard.setSkill(ceGuard), "CE Guard took the place of a Human's own guard skill");
         helper.assertTrue(guard.setSkill(null), "a Human could not empty the slot");
 
         SorceryPlayers.get(player).awaken();
-        helper.assertTrue(SorcererGuardSkill.settle(player) && guard.getSkill() == ceGuard, "a Sorcerer was not given CE Guard");
+        helper.assertTrue(SorcererSkills.settle(player) && guard.getSkill() == ceGuard, "a Sorcerer was not given CE Guard");
         helper.assertFalse(guard.setSkill(EpicFightSkills.PARRYING.get()), "Parrying could be put over CE Guard");
         helper.assertFalse(guard.setSkill(null), "the slot could be emptied");
         // Epic Fight reloads every skill this way when a player joins or data packs are read again.
@@ -252,54 +252,7 @@ public final class CeGuardGameTests {
         dodge.setSkill(null);
 
         SorceryPlayers.get(player).reset();
-        SorcererGuardSkill.settle(player);
-        helper.succeed();
-    }
-
-    /**
-     * What the player had before comes back with the Human path: the skill, or an empty slot. An
-     * old save, in which a Sorcerer still has Epic Fight's Guard, is taken over the same way. A
-     * skill the player has lost meanwhile does not come back.
-     */
-    @GameTest(template = "empty")
-    public static void theOldGuardSkillComesBackWithTheHumanPath(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery_guard_paths");
-        ServerPlayerPatch patch = patchOf(helper, player);
-        SkillContainer guard = slotOf(helper, player);
-        SorceryData data = SorceryPlayers.get(player);
-        Skill ceGuard = SorcerySkills.CE_GUARD.get();
-
-        for (Skill before : List.of(EpicFightSkills.PARRYING.get(), EpicFightSkills.GUARD.get())) {
-            guard.setSkill(before);
-            patch.getPlayerSkills().addLearnedSkill(before);
-            data.awaken();
-            SorcererGuardSkill.settle(player);
-            helper.assertTrue(guard.getSkill() == ceGuard, before + " was not replaced by CE Guard");
-            helper.assertTrue(data.getGuardBeforeCeGuard().filter(before.getRegistryName()::equals).isPresent(), before + " was not remembered");
-            data.setPath(SorceryPath.HUMAN);
-            helper.assertTrue(SorcererGuardSkill.settle(player) && guard.getSkill() == before, before + " did not come back");
-            helper.assertTrue(data.getGuardBeforeCeGuard().isEmpty(), "the given back skill is still remembered");
-            helper.assertFalse(patch.getPlayerSkills().hasLearned(ceGuard), "a Human has CE Guard on the list of learned skills");
-        }
-
-        // Nothing before, nothing after.
-        guard.setSkill(null);
-        data.awaken();
-        SorcererGuardSkill.settle(player);
-        data.setPath(SorceryPath.HUMAN);
-        SorcererGuardSkill.settle(player);
-        helper.assertTrue(guard.getSkill() == null, "a Human who had no guard skill now has " + guard.getSkill());
-
-        // Lost meanwhile.
-        guard.setSkill(EpicFightSkills.PARRYING.get());
-        data.awaken();
-        SorcererGuardSkill.settle(player);
-        patch.getPlayerSkills().removeLearnedSkill(EpicFightSkills.PARRYING.get());
-        data.setPath(SorceryPath.HUMAN);
-        SorcererGuardSkill.settle(player);
-        helper.assertTrue(guard.getSkill() == null, "a skill the player no longer knows came back");
-
-        data.reset();
+        SorcererSkills.settle(player);
         helper.succeed();
     }
 
@@ -312,23 +265,23 @@ public final class CeGuardGameTests {
         ServerPlayer player = testPlayer(helper, "sorcery_guard_save");
         ServerPlayerPatch patch = patchOf(helper, player);
         SorceryPlayers.get(player).awaken();
-        SorcererGuardSkill.settle(player);
+        SorcererSkills.settle(player);
         CompoundTag save = patch.getPlayerSkills().write(new CompoundTag());
 
         ServerPlayer loaded = testPlayer(helper, "sorcery_guard_save_loaded");
         patchOf(helper, loaded).getPlayerSkills().read(save);
         helper.assertTrue(slotOf(helper, loaded).getSkill() == SorcerySkills.CE_GUARD.get(), "CE Guard did not come back from the save");
         SorceryPlayers.get(loaded).awaken();
-        helper.assertFalse(SorcererGuardSkill.settle(loaded), "the loaded Sorcerer's slot was not right");
+        helper.assertFalse(SorcererSkills.settle(loaded), "the loaded Sorcerer's slot was not right");
 
         raiseGuard(helper, player);
         SorceryPlayers.get(player).setPath(SorceryPath.HUMAN);
-        helper.assertFalse(SorcererGuardSkill.settle(player), "CE Guard was taken away while the guard was up");
+        helper.assertFalse(SorcererSkills.settle(player), "CE Guard was taken away while the guard was up");
         patch.resetHolding();
-        helper.assertTrue(SorcererGuardSkill.settle(player), "CE Guard stayed with a Human");
+        helper.assertTrue(SorcererSkills.settle(player), "CE Guard stayed with a Human");
 
         SorceryPlayers.get(loaded).reset();
-        SorcererGuardSkill.settle(loaded);
+        SorcererSkills.settle(loaded);
         helper.succeed();
     }
 
