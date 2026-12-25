@@ -9,7 +9,6 @@ import com.google.gson.JsonParser;
 import com.sorcery.epicfightsorcery.book.BookMove;
 import com.sorcery.epicfightsorcery.book.MovesPage;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.special.ChaseRules;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,6 +18,8 @@ class MovesRoomTest {
 
     /** The height the page gives the list: MovesView.BOTTOM - TOP - HEAD. */
     private static final int PAGE = 178 - 30 - 16;
+    /** So many specials have their descriptions on the page at least. */
+    private static final int MOVES_WITH_TEXT = 3;
 
     private static int height(MovesRoom room, int[] lines, int noteLines) {
         int height = MovesRoom.NOTE_RULE + noteLines * MovesRoom.LINE;
@@ -53,8 +54,9 @@ class MovesRoomTest {
     }
 
     /**
-     * The list of every style and its note end above the line at the foot of the page. A style without a chase has few
-     * specials, so their descriptions stand on the page too; one line too many would leave them all to the cursor.
+     * The list of every style and its note end above the line at the foot of the page. With up to
+     * three specials their descriptions stand on the page too; one line too many would leave them all to the cursor. From four
+     * on there is no room for them: the names stand there, and the cursor tells the rest, as for Mahito's chase.
      */
     @Test
     void everyStyleFitsOnThePage() throws IOException {
@@ -69,7 +71,7 @@ class MovesRoomTest {
             int note = StyleChoiceTextTest.lines(text, MovesView.RIGHT_WIDTH);
             MovesRoom room = MovesRoom.share(lines, note, PAGE);
             assertTrue(height(room, lines, note) <= PAGE, style.shownName() + ": the note runs into the foot of the page");
-            assertTrue(room.descriptions() || ChaseRules.chases(style), style.shownName() + ": shorten a description or the note");
+            assertTrue(room.descriptions() || lines.length > MOVES_WITH_TEXT, style.shownName() + ": shorten a description or the note");
         }
     }
 
