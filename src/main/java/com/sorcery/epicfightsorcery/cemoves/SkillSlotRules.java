@@ -93,7 +93,7 @@ public final class SkillSlotRules {
      * <ul>
      *   <li>A skill from before comes back, if the player still knows it.</li>
      *   <li>Where there was none, the mod's skill goes, and one the player put in stays.</li>
-     *   <li>No skill ends up in two slots: Epic Fight finds a slot by its skill.</li>
+     *   <li>The rule puts no skill into a second slot: Epic Fight finds a slot by its skill.</li>
      * </ul>
      *
      * @param held   what the slots hold now

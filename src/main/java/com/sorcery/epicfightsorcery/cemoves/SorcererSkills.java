@@ -53,7 +53,8 @@ import yesman.epicfight.world.capabilities.skill.PlayerSkills;
  *       holds, because Epic Fight's screen and commands change the client's copy first.</li>
  * </ol>
  * The screens show the locked slot as closed, so that nobody has to run into a refusal:
- * {@code mixin/client/SkillSlotButtonMixin} and {@code client/GuardSkillLock}.
+ * {@code mixin/client/SkillSlotButtonMixin} and {@code client/GuardSkillLock}. An open skill screen
+ * follows every change made here ({@code mixin/client/SkillEditScreenMixin}).
  */
 public final class SorcererSkills {
     private SorcererSkills() {}
