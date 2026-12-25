@@ -126,6 +126,28 @@ Four of them are second versions, `_follow` in the name: hips and chest now go i
 - **Folding's sprint and air hits** make the enemy stagger longer (Epic Fight's long stun), because the leap that follows takes a moment. See the special moves below.
 - **Size:** 60 to 136 KB a clip.
 
+### Block, dash and dodge
+
+**Thirty-seven clips: every fighting style defends itself in its own way. Nobody has seen them in the game yet.**
+
+Drawn in December 2026; the author picked the four ideas on Dec 24. The numbers are in `registry/SorceryDefense.java`, what the moves do is in `defense/StyleDefense.java`, the settings are `style.<name>.defense`. All under `biped/skill/`, with the style's prefix: `divergent_fist_b_`, `compact_b_`, `planted_b_`, `loose_b_`.
+
+| Clip | What it is | Plain | Step-in | Braced | Folding |
+|---|---|---:|---:|---:|---:|
+| `guard` | The held block, a loop over the walk; mask in `biped/skill/data/` | loop | loop | loop | loop |
+| `guard_hit` | A blow is blocked. Braced shoves at 0.53 s, Folding skids back | 0.42 s | 0.50 s | 0.98 s | 0.77 s |
+| `parry_r`, `parry_l` | A blow is parried, one arm and the other in turn | 0.66 s | 0.66 s | 0.66 s | 0.66 s |
+| `counter` | The next punch after a stopped or dodged blow; the fist is there at | 0.54 s, left | 0.50 s, right | 0.575 s, right | 0.56 s, right |
+| `burst` | The dash; how far as drawn | 1.4 blocks | 3.0 | 2.6 | 2.8 |
+| `slip_r`, `slip_l` | The dodge aside | 0.52 s | 0.50 s | 0.62 s | 0.88 s, cartwheel |
+| `slip_back` | The dodge back, also with no key | 0.52 s | 0.48 s | 0.62 s | 0.84 s, back handspring |
+
+- **`loose_b_burst_round`** is Folding's dash with an enemy in the way: past him, with the enemy at his left shoulder, and round, so that it ends behind him, face to him. Like the leap round an enemy it turns the body and the picture (`special/TurnRound`, at 0.60 s) and the player's view (`client/RoundCamera`, 0.18 to 0.58 s). The way forward is stretched to where the enemy stands (`defense/DefensePaths`). When the drawing changes, change these numbers.
+- **The dash stops in front of whoever is in the way,** except Braced, who goes through.
+- **He is free again** when the way is done, before the clip is over: the rest of the drawing plays only when the player does nothing.
+- **A parry stands** in its struck pose for the pause of half a second, like a punch.
+- **Protection** is a number of its own and ends before the clip does.
+
 ### The special moves
 
 **Twenty-one clips on one key, for four styles. Nobody has seen them in the game yet.**

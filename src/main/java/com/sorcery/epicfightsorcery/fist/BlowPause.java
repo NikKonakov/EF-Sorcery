@@ -13,10 +13,11 @@ import yesman.epicfight.api.animation.LivingMotions;
 import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.animation.property.AnimationProperty.PoseModifier;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
-import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.AirSlashAnimation;
 import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.api.animation.types.EntityState;
+import yesman.epicfight.api.animation.types.GuardAnimation;
+import yesman.epicfight.api.animation.types.MainFrameAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.utils.math.OpenMatrix4f;
 import yesman.epicfight.api.utils.math.QuaternionUtils;
@@ -57,12 +58,15 @@ public final class BlowPause {
     private final StaticAnimation clip;
     private final float stands;
     private final boolean onHisFeet;
+    /** A parry: the guard behind it is still up, and that is no reason to end the pose. */
+    private final boolean overTheGuard;
     private final Function<LivingEntityPatch<?>, BlowPauseRules> rules;
 
     private BlowPause(StaticAnimation clip, float stands, boolean onHisFeet, Function<LivingEntityPatch<?>, BlowPauseRules> rules) {
         this.clip = clip;
         this.stands = stands;
         this.onHisFeet = onHisFeet;
+        this.overTheGuard = clip instanceof GuardAnimation;
         this.rules = rules;
     }
 
@@ -76,7 +80,7 @@ public final class BlowPause {
      * @param chosen     real seconds he stands, 2 at most. Asked every tick, so a changed setting counts at once.
      *                   He always stands until "next", also with 0
      */
-    public static <A extends ActionAnimation> A hold(A clip, float turnsUntil, float stands, float next, DoubleSupplier chosen) {
+    public static <A extends MainFrameAnimation> A hold(A clip, float turnsUntil, float stands, float next, DoubleSupplier chosen) {
         float free = BlowPauseRules.freeAt(stands, next);
         return hold(clip, turnsUntil, stands, free, true, patch -> new BlowPauseRules(stands, free, clip.getTotalTime(),
             BlowPauseRules.secondsOf((float) chosen.getAsDouble(), stands, next)));
@@ -89,7 +93,7 @@ public final class BlowPause {
      * @param onHisFeet false for a pose in which he sits or lies: then his feet stay where they are drawn
      * @param rules     the clock for this fighter now
      */
-    static <A extends ActionAnimation> A hold(A clip, float turnsUntil, float stands, float free, boolean onHisFeet,
+    static <A extends MainFrameAnimation> A hold(A clip, float turnsUntil, float stands, float free, boolean onHisFeet,
                                               Function<LivingEntityPatch<?>, BlowPauseRules> rules) {
         if (clip.getProperty(StaticAnimationProperty.ELAPSED_TIME_MODIFIER).isPresent()) {
             throw new IllegalStateException("This clip has a clock of its own already: " + clip);
@@ -153,14 +157,14 @@ public final class BlowPause {
         return Pair.of(before, rules.tick(before, after, inTheAir && this.clip instanceof AirSlashAnimation));
     }
 
-    private static boolean hasBusyHands(LivingEntityPatch<?> patch) {
+    private boolean hasBusyHands(LivingEntityPatch<?> patch) {
         // A skill that is held is a block, or a weapon's charged attack. Of another player's skills a client knows
         // only that the guard is active.
-        return patch.getOriginal().isUsingItem()
-            || patch instanceof PlayerPatch<?> player && (player.isHoldingAny() || player.getSkill(SkillSlots.GUARD).isActivated());
+        return patch.getOriginal().isUsingItem() || !this.overTheGuard
+            && patch instanceof PlayerPatch<?> player && (player.isHoldingAny() || player.getSkill(SkillSlots.GUARD).isActivated());
     }
 
-    private static boolean hasSomethingElseToDo(LivingEntityPatch<?> patch, boolean inTheAir, boolean settled) {
+    private boolean hasSomethingElseToDo(LivingEntityPatch<?> patch, boolean inTheAir, boolean settled) {
         if (hasBusyHands(patch)) {
             return true;
         }
@@ -184,7 +188,8 @@ public final class BlowPause {
         }
         // "Composite": what Epic Fight draws the arms doing while the legs do something else. Another player's
         // block is known to this client only from it.
-        if (patch.currentCompositeMotion != legs && patch.currentCompositeMotion != LivingMotions.NONE) {
+        if (patch.currentCompositeMotion != legs && patch.currentCompositeMotion != LivingMotions.NONE
+                && !(this.overTheGuard && patch.currentCompositeMotion == LivingMotions.BLOCK)) {
             return true;
         }
         // Only the player himself: how others move arrives late, and the last step of their own blow would count.

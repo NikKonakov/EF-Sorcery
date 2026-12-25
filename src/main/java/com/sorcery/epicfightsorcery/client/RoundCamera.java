@@ -1,7 +1,6 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.TurnRound;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
@@ -10,6 +9,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import yesman.epicfight.api.animation.AnimationPlayer;
+import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.client.camera.EpicFightCameraAPI;
 import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
@@ -41,18 +41,18 @@ public final class RoundCamera {
             return;
         }
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
-        boolean right = playing.getAnimation().get() == SorcerySpecials.CHASE_ROUND_RIGHT.get();
-        if (!right && playing.getAnimation().get() != SorcerySpecials.CHASE_ROUND_LEFT.get()) {
+        // Null while Epic Fight still blends into the clip.
+        TurnRound.Turn turn = playing.getAnimation().get() instanceof StaticAnimation clip ? TurnRound.of(clip).orElse(null) : null;
+        if (turn == null) {
             done = 0.0F;
             return;
         }
         float seconds = Mth.lerp(event.getPartialTick().getGameTimeDeltaPartialTick(false), playing.getPrevElapsedTime(), playing.getElapsedTime());
-        float now = TurnRound.viewTurned(seconds);
+        float now = turn.viewTurned(seconds);
         if (now <= done) {
             return;
         }
-        // To the right of the enemy he passes him on his left, so the view goes round to the left.
-        float step = (now - done) * (right ? -180.0F : 180.0F);
+        float step = (now - done) * turn.viewDegrees();
         done = now;
         LocalPlayer player = patch.getOriginal();
         player.setYRot(player.getYRot() + step);

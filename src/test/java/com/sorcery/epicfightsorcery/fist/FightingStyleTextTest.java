@@ -54,18 +54,18 @@ class FightingStyleTextTest {
     void theChatLineOfALastHitSaysWhatHappenedToTheTarget() {
         Finisher heavy = new Finisher(1.0F, 3.0F);
         assertEquals("Last hit of the combo, Braced (todo): stun 1.0 s, push 3.0 blocks.",
-            FightingStyleText.finished(FightingStyle.BRACED, heavy, true, true, false));
+            FightingStyleText.finished("Last hit of the combo", FightingStyle.BRACED, heavy, true, true, false));
         // The training dummy is held in place, and the line says so instead of leaving the tester to wonder.
         assertEquals("Last hit of the combo, Braced (todo): stun 1.0 s, push 3.0 blocks "
                 + "(the dummy is held in place; hit a zombie to see the push).",
-            FightingStyleText.finished(FightingStyle.BRACED, heavy, true, true, true));
+            FightingStyleText.finished("Last hit of the combo", FightingStyle.BRACED, heavy, true, true, true));
         // A target that cannot be stunned is not pushed either.
         assertEquals("Last hit of the combo, Braced (todo): no stun, this target cannot be stunned, so no push either.",
-            FightingStyleText.finished(FightingStyle.BRACED, heavy, false, false, false));
+            FightingStyleText.finished("Last hit of the combo", FightingStyle.BRACED, heavy, false, false, false));
         // A style with no stun of its own.
         assertEquals("Last hit of the combo, Folding (mahito): the clip's own stun, push 0.5 blocks.",
-            FightingStyleText.finished(FightingStyle.FOLDING, new Finisher(0.0F, 0.5F), false, true, false));
+            FightingStyleText.finished("Last hit of the combo", FightingStyle.FOLDING, new Finisher(0.0F, 0.5F), false, true, false));
         assertEquals("Last hit of the combo, Step-in (itadori): stun 0.5 s.",
-            FightingStyleText.finished(FightingStyle.STEP_IN, new Finisher(0.5F, 0.0F), true, false, false));
+            FightingStyleText.finished("Last hit of the combo", FightingStyle.STEP_IN, new Finisher(0.5F, 0.0F), true, false, false));
     }
 }

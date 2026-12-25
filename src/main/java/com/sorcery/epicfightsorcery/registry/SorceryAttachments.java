@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.combat.HoldRules;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.defense.DefenseState;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.CleanSeries;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
@@ -160,6 +161,13 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<ParryTimer>> PARRY_TIMER =
         REGISTRY.register("parry_timer", () -> AttachmentType.builder(() -> new ParryTimer()).build());
+
+    /**
+     * {@code epicfight_sorcery:defense_state}: on the server, until when the next punch of this player answers a blow
+     * that was stopped or dodged ({@code defense/StyleDefense}). Unsaved, so a relog or a death starts fresh.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<DefenseState>> DEFENSE_STATE =
+        REGISTRY.register("defense_state", () -> AttachmentType.builder(() -> new DefenseState()).build());
 
     /**
      * {@code epicfight_sorcery:hold_rules}: on the server, on an enemy: how long a Sorcerer holds him and when

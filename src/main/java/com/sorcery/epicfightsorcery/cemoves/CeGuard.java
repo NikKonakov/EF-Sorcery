@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.cemoves;
 
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.combat.ForearmBlock;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -10,7 +11,6 @@ import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.feat.Feats;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -103,16 +103,16 @@ public final class CeGuard {
      * A parry comes here too, with nothing paid: it is a block of its first moment, so a parried
      * hit that is big enough earns the feat as well.
      * <p>
-     * The raised forearms of two special moves stop a blow as well and set the same result
-     * ({@code special/SpecialMoves}, roadmap question 120). That is no block of a guard: it earns
-     * nothing here, and the special writes its own line into the fight log.
+     * The raised forearms of two special moves and of the plain style's dash stop a blow as well and
+     * set the same result ({@link ForearmBlock}, roadmap question 120). That is no block of a guard: it
+     * earns nothing here, and the move writes its own line into the fight log.
      */
     private static void onDamageIncome(TakeDamageEvent.Income event, EventContext context) {
         if (event.getResult() != AttackResult.ResultType.BLOCKED
                 || !(event.getEntityPatch().getOriginal() instanceof ServerPlayer player)) {
             return;
         }
-        if (event.getEntityPatch() instanceof ServerPlayerPatch playerPatch && SpecialMoves.shortBlockUp(playerPatch)) {
+        if (ForearmBlock.stopped(event)) {
             return;
         }
         SorceryData data = SorceryPlayers.get(player);

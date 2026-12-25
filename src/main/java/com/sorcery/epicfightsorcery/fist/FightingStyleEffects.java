@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
@@ -66,7 +67,8 @@ import yesman.epicfight.world.damagesource.StunType;
  *   <li><b>The last hit of the ground combo</b> stuns and pushes the target by the style's own
  *       numbers ({@link FightingStyleRules.Finisher}). Before the hit deals its damage, Epic
  *       Fight's own stun for that hit is switched off; after the damage is known, the style's
- *       stun and push are applied, if the hit took health. See {@link #finish}.</li>
+ *       stun and push are applied, if the hit took health. See {@link #finish}. The counter after a
+ *       block, a parry or a dodge goes the same way with numbers of its own ({@code defense/DefenseNumbers}).</li>
  * </ol>
  * The default style has no multipliers, so its damage and speed are exactly what they were
  * before styles existed. It does have finisher numbers of its own.
@@ -81,12 +83,12 @@ public final class FightingStyleEffects {
     }
 
     /**
-     * A last hit of the combo that is on its way: noted before the damage, used right after it.
+     * A last hit of the combo, or a counter, that is on its way: noted before the damage, used right after it.
      * Epic Fight calls the two hooks one after the other inside the same hit, so one slot is
      * enough. Server thread only.
      */
     private record Pending(ServerPlayer attacker, LivingEntity target, FightingStyle style,
-                           FightingStyleRules.Finisher finisher, long gameTime) {}
+                           FightingStyleRules.Finisher finisher, boolean isAnswer, long gameTime) {}
 
     @Nullable
     private static Pending pending;
@@ -167,7 +169,7 @@ public final class FightingStyleEffects {
 
     /**
      * Server, battle mode. A Sorcerer's own attack is about to deal damage: multiply a fist hit
-     * by the style's number, and if it is the last hit of the ground combo, take over its stun.
+     * by the style's number, and if it is the last hit of the ground combo or a counter, take over its stun.
      */
     private static void beforeHitDealt(DealDamageEvent.Pre event) {
         pending = null;
@@ -189,8 +191,9 @@ public final class FightingStyleEffects {
             source.attachDamageModifier(ValueModifier.multiplier(modifiers.fistDamage()));
         }
 
-        FightingStyleRules.Finisher finisher = SorceryConfig.styleFinisher(style.get());
-        if (finisher.isNone() || HitSplash.isStriking() || !isLastGroundHit(patch, source.getAnimation())) {
+        boolean isAnswer = source.getAnimation() != null && SorceryDefense.isAnswer(source.getAnimation().registryName());
+        FightingStyleRules.Finisher finisher = isAnswer ? SorceryConfig.defense(style.get()).answer() : SorceryConfig.styleFinisher(style.get());
+        if (finisher.isNone() || HitSplash.isStriking() || !isAnswer && !isLastGroundHit(patch, source.getAnimation())) {
             return;
         }
         if (finisher.stuns()) {
@@ -198,7 +201,7 @@ public final class FightingStyleEffects {
             // the style's stun would start the flinch a second time. NONE = no stun from the clip.
             source.setStunType(StunType.NONE);
         }
-        pending = new Pending(player, event.getTarget(), style.get(), finisher, player.level().getGameTime());
+        pending = new Pending(player, event.getTarget(), style.get(), finisher, isAnswer, player.level().getGameTime());
     }
 
     /** Server, battle mode. The damage of the hit is known: apply the finisher that was noted for it. */
@@ -229,9 +232,9 @@ public final class FightingStyleEffects {
         if (FightLog.reaches(noted.attacker())) {
             boolean pushed = done.pushStrength() > 0.0F;
             FightLog.add(noted.attacker(),
-                FightLogText.finisher(noted.target().getName().getString(), finisher.stuns(), done.stunned(),
+                FightLogText.finisher(noted.isAnswer() ? "Counter" : "Last hit", noted.target().getName().getString(), finisher.stuns(), done.stunned(),
                     finisher.stunSeconds(), finisher.pushes(), pushed, finisher.knockbackBlocks()),
-                FightingStyleText.finished(noted.style(), finisher, done.stunned(), pushed,
+                FightingStyleText.finished(noted.isAnswer() ? "Counter" : "Last hit of the combo", noted.style(), finisher, done.stunned(), pushed,
                     TrainingDummy.isDummy(noted.target())));
         }
     }

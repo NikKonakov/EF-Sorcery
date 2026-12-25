@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.List;
 import java.util.Objects;
@@ -137,8 +138,22 @@ public final class Chasing {
         tellClient(player, chase);
     }
 
+    /**
+     * Server. This player, who has the style of the chase, has just dodged a blow with this clip: until it is over,
+     * the special key leaps back at the enemy.
+     */
+    public static void dodged(ServerPlayer player, ResourceLocation clip) {
+        ChaseState chase = of(player);
+        chase.enemyMissed(now(player), SorceryConfig.chaseLimits());
+        chase.openInClip = clip.toString();
+        tellClient(player, chase);
+    }
+
     /** Which kind of ordinary hit this clip is, by its place in the list of the bare hands; null when it is none. */
     private static ChaseRules.Opening openingOf(ServerPlayerPatch patch, ResourceLocation clip) {
+        if (SorceryDefense.isAnswer(clip)) {
+            return ChaseRules.Opening.COMBO; // It takes the place of a punch of the series.
+        }
         List<AnimationAccessor<? extends AttackAnimation>> hits =
             patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).getAutoAttackMotion(patch);
         for (int index = 0; hits != null && index < hits.size(); index++) {

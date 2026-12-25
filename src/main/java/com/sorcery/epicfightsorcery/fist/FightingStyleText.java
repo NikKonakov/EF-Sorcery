@@ -59,18 +59,19 @@ public final class FightingStyleText {
     }
 
     /**
-     * The sentence the fight log's file gets after a last hit of the combo landed: what the
+     * The sentence the fight log's file gets after a last hit of the combo or a counter landed: what the
      * style's numbers are and what really happened to this target. The short line for the
      * screen is {@code FightLogText.finisher}.
      *
+     * @param blow        "Last hit of the combo" or "Counter"
      * @param stunned     the style's stun was applied
      * @param pushed      the push was applied
      * @param fixedTarget the target is the training dummy, which is held in place and so cannot
      *                    show a push
      */
-    public static String finished(FightingStyle style, FightingStyleRules.Finisher finisher, boolean stunned, boolean pushed,
+    public static String finished(String blow, FightingStyle style, FightingStyleRules.Finisher finisher, boolean stunned, boolean pushed,
                                   boolean fixedTarget) {
-        StringBuilder line = new StringBuilder("Last hit of the combo, ").append(name(style)).append(": ");
+        StringBuilder line = new StringBuilder(blow).append(", ").append(name(style)).append(": ");
         if (finisher.stuns()) {
             line.append(stunned ? "stun " + oneDecimal(finisher.stunSeconds()) + " s"
                 : "no stun, this target cannot be stunned, so no push either");

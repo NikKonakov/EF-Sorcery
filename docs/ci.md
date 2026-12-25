@@ -216,23 +216,32 @@ CE Guard's parry and the locked guard slot keep their GameTests in `gametest/CeG
 
 - `theFirstMomentOfABlockParries`: a zombie's hit on the tick the guard goes up is stopped, costs neither stamina nor Focus, and the zombie is stunned and pushed; one tick after the window the same hit is a plain block that costs Focus, holds the zombie for a moment and does not push it; a guard raised again at once, or up again by itself while the button stayed down, has no window; a hit from behind is neither parried nor blocked.
 - `anArrowIsParriedButNotBlocked`: an arrow is stopped inside the window and goes through a plain block, as before; the archer is not stunned.
-- `aSorcerersGuardSlotIsLocked`: with CE Guard in the slot, another guard skill, an empty slot and the three commands of Epic Fight (`skill add`, `remove`, `clear`) all leave CE Guard where it is, although `remove` and `clear` print "success"; CE Guard does not take the place of a Human's own guard skill; a Human's guard slot and a Sorcerer's dodge slot stay open.
+- `aSorcerersGuardSlotIsLocked`: with CE Guard in the slot, another guard skill, an empty slot and the three commands of Epic Fight (`skill add`, `remove`, `clear`) all leave CE Guard where it is, although `remove` and `clear` print "success"; CE Guard does not take the place of a Human's own guard skill; a Sorcerer's dodge slot refuses Roll the same way; a Human's guard slot stays open.
 - `ceGuardSurvivesASaveAndWaitsForTheGuardToDrop`: the slot is right after a save and a load, and nothing is swapped while the guard is held.
 - `ceGuardIsRegisteredAndNotForPicking`: the skill blocks with bare hands and a sword, is not in the list Epic Fight's screens offer in creative mode, and gets no skill book.
 
 What comes and goes with the path in Epic Fight's skill slots has `gametest/SkillSlotGameTests.java`. Each test looks at the slots and at the list of learned skills of a stand-in player:
 
 - `aHumanKeepsNothingTheModGave`: a player with empty slots has CE Guard and the dash as a Sorcerer and neither of them as a Human again.
-- `everySkillFromBeforeComesBackWithTheHumanPath`: guard, dodge and passive skill are back in their places, also after he swapped and moved them as a Sorcerer, and also the second time; a Sorcerer who has Roll keeps Roll.
+- `everySkillFromBeforeComesBackWithTheHumanPath`: guard, dodge and passive skill are back in their places, also after he swapped and moved them as a Sorcerer, and also the second time; a Sorcerer cannot put another dodge into the slot of the style's dash.
 - `whatThePlayerLearnedHimselfStaysHis`: a dash he knew before stays learned, or equipped if it was; a skill he put into an empty slot as a Sorcerer stays.
 - `whatADeathTookStaysLost`: with the rule that takes skills away, the Sorcerer gets the mod's skills again and the Human nothing.
-- `theSkillsFromBeforeSurviveASave`, `anOldSaveGivesTheGuardSkillBackAndFreesTheDodgeSlot`: a save and a load in between, and a save from before all slots were written down.
+- `theSkillsFromBeforeSurviveASave`, `anOldSaveGivesTheGuardSkillAndTheDodgeBack`: a save and a load in between, and a save from before all slots were written down.
 - `aForbiddenSkillWaitsForTheHuman`: each of the three passive skills the config forbids leaves the slot of a Sorcerer, cannot be put in again, and is back as a Human; other passive skills stay.
 - `aSaveWithAForbiddenSkillLoads`: a Sorcerer's save with such a skill in a slot loads while the player is not connected yet; the skill leaves the slot, and the Human has it back.
 - `theSkillOfAWeaponIsClosedToASorcerer`: with an iron sword in the hand the slot for its skill is empty and the key begins nothing; the skill is back as soon as he is Human, and stays with `skills.weaponSkills` on.
 - `thePathWaitsForARaisedGuard`: nothing changes while a skill is held.
 
 They do not see that the player's client is told or that its open skill screen follows (`mixin/client/SkillEditScreenMixin`; no check starts a client), and a stand-in player has no ticks, so that a slot is looked at in the tick after a change of path is not proved either.
+
+Block, dash and dodge of the four fighting styles have `gametest/DefenseGameTests.java`; the plain rules are in `DefenseRulesTest`:
+
+- `everyStyleBlocksParriesAndAnswersItsOwnWay`: a blocked and a parried blow play the clip of the style, the next punch is its counter, and the one after that the first of the series.
+- `everyAnswerLandsOnce`: the counter hurts a zombie 1.2 blocks ahead once and holds him; where the config pushes, he slides.
+- `theDodgeKeyFollowsStyleAndDirection`: four styles, four directions: the clip, the price, how long no blow hurts him, and that he may punch before the clip is over.
+- `withAWeaponTheKeyIsEpicFightsStep`, `thePlainStyleDashesBehindItsGuard`, `bracedMakesRoom`, `foldingGoesRoundAndComesBack`: what only one style does.
+
+They do not see how far he goes or how fast he walks behind the guard: the player's own client does both.
 
 What a parry opens has `gametest/ParryFollowUpGameTests.java`, with the same stand-in player:
 

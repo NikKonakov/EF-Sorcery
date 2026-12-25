@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -29,6 +30,7 @@ import yesman.epicfight.network.EpicFightNetworkManager;
 import yesman.epicfight.network.server.SPRemoveSkillAndLearn;
 import yesman.epicfight.registry.EpicFightRegistries;
 import yesman.epicfight.skill.Skill;
+import yesman.epicfight.skill.SkillCategory;
 import yesman.epicfight.skill.SkillContainer;
 import yesman.epicfight.skill.SkillSlot;
 import yesman.epicfight.skill.SkillSlots;
@@ -54,15 +56,17 @@ import yesman.epicfight.world.capabilities.skill.PlayerSkills;
  *       {@link #refuses} there. After a refusal the player's client is told again what the slot
  *       holds, because Epic Fight's screen and commands change the client's copy first.</li>
  * </ol>
- * The screens show the locked slot as closed, so that nobody has to run into a refusal:
+ * The screens show a locked slot as closed, so that nobody has to run into a refusal:
  * {@code mixin/client/SkillSlotButtonMixin} and {@code client/GuardSkillLock}. An open skill screen
  * follows every change made here ({@code mixin/client/SkillEditScreenMixin}).
  */
 public final class SorcererSkills {
     private SorcererSkills() {}
 
-    /** Shown when a change of the guard slot is refused, and as the reason on the closed slot of the skill screen. */
-    public static final String LOCKED_KEY = "message.epicfight_sorcery.guard_locked";
+    /** Shown when a change of a locked slot is refused, and as the reason on the closed slot of the skill screen. */
+    public static String lockedKey(SkillCategory category) {
+        return "message.epicfight_sorcery." + category.toString().toLowerCase(Locale.ROOT) + "_locked";
+    }
 
     /** Shown when a Sorcerer tries to equip a forbidden skill. */
     public static final String FORBIDDEN_KEY = "message.epicfight_sorcery.skill_forbidden";
@@ -248,7 +252,7 @@ public final class SorcererSkills {
         if (!locked) {
             player.displayClientMessage(Component.translatable(FORBIDDEN_KEY), true);
         } else if (isOnlyForSorcerers(slot.getSkill())) {
-            player.displayClientMessage(Component.translatable(LOCKED_KEY), true);
+            player.displayClientMessage(Component.translatable(lockedKey(slot.getSlot().category())), true);
         }
         return true;
     }

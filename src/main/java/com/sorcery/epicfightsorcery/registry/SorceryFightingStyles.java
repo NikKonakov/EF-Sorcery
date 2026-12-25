@@ -119,7 +119,8 @@ public final class SorceryFightingStyles {
     }
 
     /**
-     * A character style's moveset: its own stance, walk and run ({@link #living}) and its own hits.
+     * A character style's moveset: its own stance, walk and run ({@link #living}), its own block
+     * ({@link SorceryDefense}) and its own hits.
      * Epic Fight reads the list of hits by position: the last entry is the air attack, the one
      * before it the dash attack, everything earlier the ground combo; the last ground hit is the
      * one the style's finisher numbers apply to.
@@ -127,7 +128,7 @@ public final class SorceryFightingStyles {
     private static Moveset.Builder moveset(FightingStyle style) {
         Living living = living(style);
         SorceryStandardMotions.Motions motions = SorceryStandardMotions.of(style);
-        return Moveset.builder()
+        return SorceryDefense.addTo(Moveset.builder(), style)
             .addLivingMotionModifier(LivingMotions.IDLE, living.idle())
             .addLivingMotionModifier(LivingMotions.WALK, living.walk())
             .addLivingMotionModifier(LivingMotions.CHASE, living.walk())

@@ -1,0 +1,78 @@
+package com.sorcery.epicfightsorcery.combat;
+
+import javax.annotation.Nullable;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
+import yesman.epicfight.api.utils.AttackResult;
+import yesman.epicfight.particle.HitParticleType;
+import yesman.epicfight.registry.entries.EpicFightParticles;
+import yesman.epicfight.registry.entries.EpicFightSounds;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.damagesource.EpicFightDamageTypeTags;
+
+/**
+ * A blow stopped with the raised forearms during a move of the mod's own, with no guard held: two specials
+ * ({@code special/SpecialMoves}) and the dash of the plain style ({@code defense/StyleDefense}) have such a moment.
+ * It costs nothing, because the player has given up something else for it. Server thread only.
+ */
+public final class ForearmBlock {
+    private ForearmBlock() {}
+
+    /** The blow that was stopped last. Compared by identity, so that {@link #stopped} answers for this one blow only. */
+    @Nullable
+    private static TakeDamageEvent.Income last;
+
+    /**
+     * Stops this blow if it comes from the front and Epic Fight's guard could stop it too.
+     *
+     * @return who dealt it, or null when it goes through
+     */
+    @Nullable
+    public static LivingEntity stop(ServerPlayerPatch patch, TakeDamageEvent.Income event) {
+        DamageSource source = event.getDamageSource();
+        if (!(source.getDirectEntity() instanceof LivingEntity attacker) || !canBeBlocked(source) || !isInFront(patch, attacker)) {
+            return null;
+        }
+        ServerPlayer player = patch.getOriginal();
+        last = event;
+        event.cancel();
+        event.setResult(AttackResult.ResultType.BLOCKED);
+        patch.playSound(EpicFightSounds.CLASH.get(), -0.05F, 0.1F);
+        EpicFightParticles.HIT_BLUNT.get().spawnParticleWithArgument(player.serverLevel(), HitParticleType.FRONT_OF_EYES,
+            HitParticleType.ZERO, player, attacker);
+        // A few mobs have a reaction of their own to a blocked attack (the Vex, the Ravager).
+        LivingEntityPatch<?> attackerPatch = EpicFightCapabilities.getEntityPatch(attacker, LivingEntityPatch.class);
+        if (attackerPatch != null) {
+            attackerPatch.setLastAttackEntity(player);
+            attackerPatch.onAttackBlocked(source, patch);
+        }
+        return attacker;
+    }
+
+    /** Was this blow stopped here, and so by no guard? It then earns no feat of the guard and has its own line in the fight log. */
+    public static boolean stopped(TakeDamageEvent.Income event) {
+        return event == last;
+    }
+
+    /** The same list as Epic Fight's plain guard. */
+    private static boolean canBeBlocked(DamageSource source) {
+        return !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !source.is(EpicFightDamageTypeTags.UNBLOCKALBE)
+            && !source.is(EpicFightDamageTypeTags.GUARD_PUNCTURE) && !source.is(DamageTypeTags.BYPASSES_ARMOR)
+            && !source.is(DamageTypeTags.IS_PROJECTILE) && !source.is(DamageTypeTags.IS_EXPLOSION)
+            && !source.is(DamageTypes.MAGIC) && !source.is(DamageTypeTags.IS_FIRE);
+    }
+
+    private static boolean isInFront(ServerPlayerPatch patch, LivingEntity other) {
+        Vec3 to = other.position().subtract(patch.getOriginal().position());
+        // The way the body faces: the camera can turn away from it while a move plays.
+        Vec3 ahead = Vec3.directionFromRotation(0.0F, patch.getYRot());
+        return to.x * ahead.x + to.z * ahead.z > 0.0;
+    }
+}

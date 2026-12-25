@@ -158,18 +158,19 @@ public final class FightLogText {
     }
 
     /**
-     * The last hit of a combo landed and the fighting style's stun and push were tried.
+     * The last hit of a combo or a counter landed and the fighting style's stun and push were tried.
      *
-     * @param styleStuns  the style has a stun of its own for the last hit; when false the clip's own stun stands
+     * @param blow        "Last hit" or "Counter"
+     * @param styleStuns  the style has a stun of its own for this hit; when false the clip's own stun stands
      * @param stunned     the style's stun was applied
      * @param stunSeconds its length
      * @param stylePushes the style pushes the target
      * @param pushed      the push was applied
      * @param pushBlocks  how far the style pushes, in blocks
      */
-    public static String finisher(String target, boolean styleStuns, boolean stunned, float stunSeconds,
+    public static String finisher(String blow, String target, boolean styleStuns, boolean stunned, float stunSeconds,
                                   boolean stylePushes, boolean pushed, float pushBlocks) {
-        StringBuilder line = new StringBuilder("Last hit: ").append(target);
+        StringBuilder line = new StringBuilder(blow).append(": ").append(target);
         if (styleStuns) {
             if (!stunned) {
                 return line.append(" cannot be stunned, no push").toString();

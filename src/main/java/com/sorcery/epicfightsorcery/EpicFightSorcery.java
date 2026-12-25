@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
@@ -94,14 +95,16 @@ public class EpicFightSorcery {
 
         // Milestone M6: CE Guard (step 6.1), the Focus pays the stamina of an Epic Fight block.
         CeGuard.init();
-        // PLACEHOLDER until the Divergent Fist moveset has its own guard clips: a Sorcerer can
-        // hold Epic Fight's guard with bare hands or a plain item, shown with Epic Fight's greatsword guard clips.
+        // A Sorcerer can hold Epic Fight's guard with bare hands or a plain item. The bare hands show the block of
+        // their fighting style, a plain item that of the plain style.
         BareHandGuard.init();
+        // Each fighting style defends itself in its own way: block, answer, dash and dodge (the author's pick of Dec 24).
+        StyleDefense.init();
         // CE Guard as a skill of its own, with a parry in the first moment of the block. A Sorcerer
         // always has it in Epic Fight's guard slot and cannot swap it; a Human never has it.
         SorcerySkills.REGISTRY.register(modEventBus);
-        // An empty dodge slot of a Sorcerer gets Epic Fight's Step, the way out of a block. A player who
-        // is Human again has the skills from before.
+        // A Sorcerer's guard slot and dodge slot hold the mod's own skills. A player who is Human again has
+        // the skills from before.
         SorcererSkills.init();
         // Test help: the guard check of /sorcery debug guard, and what the test panel and the fight log say about blocks.
         GuardDebug.init();

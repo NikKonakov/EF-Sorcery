@@ -1,0 +1,211 @@
+package com.sorcery.epicfightsorcery.registry;
+
+import com.sorcery.epicfightsorcery.cemoves.DashRules;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.defense.DefenseMove;
+import com.sorcery.epicfightsorcery.defense.DefensePaths;
+import com.sorcery.epicfightsorcery.defense.DefenseStep;
+import com.sorcery.epicfightsorcery.defense.StyleDefense;
+import com.sorcery.epicfightsorcery.fist.BlowPause;
+import com.sorcery.epicfightsorcery.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.special.TurnRound;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import javax.annotation.Nullable;
+import net.minecraft.resources.ResourceLocation;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
+import yesman.epicfight.api.animation.LivingMotions;
+import yesman.epicfight.api.animation.property.AnimationEvent;
+import yesman.epicfight.api.animation.property.AnimationEvent.InPeriodEvent;
+import yesman.epicfight.api.animation.property.AnimationEvent.InTimeEvent;
+import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
+import yesman.epicfight.api.animation.property.MoveCoordFunctions.MoveCoordSetter;
+import yesman.epicfight.api.animation.types.ComboAttackAnimation;
+import yesman.epicfight.api.animation.types.GuardAnimation;
+import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.api.ex_cap.data.Moveset;
+import yesman.epicfight.gameasset.Armatures;
+import yesman.epicfight.skill.guard.GuardSkill.BlockType;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * Block, parry, answer, dash and dodges of the four bare-hand fighting styles: nine clips each, one more for Folding
+ * (the author's pick of Dec 24). They took the place of the crossed forearms every style shared, of Epic Fight's sword
+ * parries and, with bare hands, of its Step.
+ * <p>
+ * Registered here and not in {@code SorceryAnimations}, for the reason {@link SorceryStyleHits} gives: only times
+ * differ, and a reader should see those together. All numbers are seconds on the clip's own timeline. What the moves
+ * do is in {@code defense/StyleDefense}.
+ */
+public final class SorceryDefense {
+    private SorceryDefense() {}
+
+    /**
+     * The clips of one style.
+     *
+     * @param guard   held while the block is up, a loop; drawn over the walk ({@code biped/skill/data/<name>.json})
+     * @param recoil  a blocked blow
+     * @param parries one for each arm, played in turn
+     * @param answer  the counter after a blow that was stopped or dodged
+     * @param steps   the dash and the three dodges
+     */
+    public record Clips(AnimationAccessor<StaticAnimation> guard,
+                        AnimationAccessor<GuardAnimation> recoil,
+                        List<AnimationAccessor<GuardAnimation>> parries,
+                        AnimationAccessor<ComboAttackAnimation> answer,
+                        Map<DefenseMove, AnimationAccessor<DefenseStep>> steps) {
+
+        public AnimationAccessor<DefenseStep> step(DefenseMove move) {
+            return this.steps.get(move);
+        }
+    }
+
+    private static final float GUARD_BLEND = 0.15F;
+    private static final float RECOIL_BLEND = 0.05F;
+    /** Every parry: the forearm is out here, and he stays in that pose like after a blow. */
+    private static final float PARRY_STANDS = 0.24F;
+
+    /** Braced pushes his arms out in the recoil at this moment, and runs with the shoulder ahead between these. */
+    private static final float SHOVES = 0.53F;
+    private static final float BARGES_FROM = 0.40F;
+    private static final float BARGES_UNTIL = 0.74F;
+
+    /** Folding's dash round the enemy: the drawing is behind him and faces him again; the view has gone round by then. */
+    private static final TurnRound.Turn ROUND = new TurnRound.Turn(0.60F, 0.18F, 0.58F, true);
+
+    private static final Map<FightingStyle, Clips> CLIPS = new EnumMap<>(FightingStyle.class);
+    private static AnimationAccessor<DefenseStep> dashRound;
+
+    /** The clips of a style. Filled while mods are constructed, long before a moveset is built. */
+    public static Clips of(FightingStyle style) {
+        return CLIPS.get(style);
+    }
+
+    /** Folding's dash when an enemy stands in the way: past him and round, so that it ends behind him, face to him. */
+    public static AnimationAccessor<DefenseStep> dashRound() {
+        return dashRound;
+    }
+
+    /** Is this the name of the answer of one of the styles? Null, "no clip", is none. */
+    public static boolean isAnswer(@Nullable ResourceLocation clip) {
+        return CLIPS.values().stream().anyMatch(clips -> clips.answer().registryName().equals(clip));
+    }
+
+    /** Adds the block of a style to its moveset. The clip for a broken guard stays Epic Fight's ({@code cemoves/BareHandGuard}). */
+    static Moveset.Builder addTo(Moveset.Builder moveset, FightingStyle style) {
+        Clips clips = of(style);
+        return moveset
+            .addLivingMotionModifier(LivingMotions.BLOCK, clips.guard())
+            .addGuardAnimations(BlockType.GUARD, clips.recoil())
+            .addGuardAnimations(BlockType.ADVANCED_GUARD, clips.parries().get(0), clips.parries().get(1));
+    }
+
+    /** Called once, from the mod's one animation builder, after all other clips, so that none of their ids moves. */
+    static void build(AnimationBuilder builder) {
+        // Shield and answer: the guard stays shut in the dash; the dodge leans out of the blow and comes back.
+        put(builder, FightingStyle.DIVERGENT,
+            builder.nextAccessor("biped/skill/divergent_fist_b_counter", clip ->
+                SorceryStyleHits.answer(clip, 0.500F, 0.600F, 0.660F, SorceryStyleHits.LEFT_FIST)),
+            new Free(0.50F, 0.36F, 0.36F), SpecialPaths.endsInFront(0.55F, 1.1F));
+        // Never a step back: the longest dash; the dodge goes forward and does not break the series.
+        put(builder, FightingStyle.STEP_IN,
+            builder.nextAccessor("biped/skill/compact_b_counter", clip ->
+                SorceryStyleHits.answer(clip, 0.460F, 0.560F, 0.620F, SorceryStyleHits.RIGHT_FIST)),
+            new Free(0.52F, 0.34F, 0.32F), SpecialPaths.endsInFront(0.56F, 1.0F));
+        // The rock: a slow start, then a shoulder that goes through a crowd.
+        put(builder, FightingStyle.BRACED,
+            builder.nextAccessor("biped/skill/planted_b_counter", clip ->
+                SorceryStyleHits.answer(clip, 0.535F, 0.640F, 0.700F, SorceryStyleHits.BRACED_RIGHT)),
+            new Free(0.76F, 0.42F, 0.36F), null);
+        // Out of reach: cartwheels and a back handspring.
+        put(builder, FightingStyle.FOLDING,
+            builder.nextAccessor("biped/skill/loose_b_counter", clip ->
+                SorceryStyleHits.answer(clip, 0.520F, 0.620F, 0.660F, SorceryStyleHits.RIGHT_FIST)),
+            new Free(0.64F, 0.70F, 0.62F), SpecialPaths.endsInFront(0.62F, 1.1F));
+        dashRound = builder.nextAccessor("biped/skill/loose_b_burst_round", clip -> {
+            DefenseStep step = new DefenseStep(clip, FightingStyle.FOLDING, DefenseMove.DASH, 0.64F);
+            MoveCoordSetter way = DefensePaths.roundTheFirst();
+            step.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
+            step.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
+            TurnRound.addTo(step, ROUND);
+            return step;
+        });
+    }
+
+    /** From when on he is free again after the dash, a dodge aside and the dodge back. */
+    private record Free(float dash, float aside, float back) {
+        private float after(DefenseMove move) {
+            return switch (move) {
+                case DASH -> dash;
+                case LEFT, RIGHT -> aside;
+                case BACK -> back;
+            };
+        }
+    }
+
+    /** @param dashWay how the dash is fitted to somebody in the way; null = it goes on through */
+    private static void put(AnimationBuilder builder, FightingStyle style, AnimationAccessor<ComboAttackAnimation> answer, Free free,
+                            MoveCoordSetter dashWay) {
+        String name = "biped/skill/" + SorceryStandardMotions.filePrefix(style) + "_b_";
+        Map<DefenseMove, AnimationAccessor<DefenseStep>> steps = new EnumMap<>(DefenseMove.class);
+        for (DefenseMove move : DefenseMove.values()) {
+            steps.put(move, builder.nextAccessor(name + fileOf(move), clip -> {
+                DefenseStep step = new DefenseStep(clip, style, move, free.after(move));
+                if (move == DefenseMove.DASH && dashWay != null) {
+                    step.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, dashWay);
+                    step.addProperty(ActionAnimationProperty.COORD_SET_TICK, dashWay);
+                }
+                if (move == DefenseMove.DASH && style == FightingStyle.BRACED) {
+                    step.addEvents(InPeriodEvent.create(BARGES_FROM, BARGES_UNTIL, (AnimationEvent.E0) (patch, self, params) -> {
+                        if (patch instanceof ServerPlayerPatch player) {
+                            StyleDefense.barge(player);
+                        }
+                    }, AnimationEvent.Side.SERVER));
+                }
+                if (move.isDodge() && style == FightingStyle.STEP_IN) {
+                    step.addProperty(ActionAnimationProperty.RESET_PLAYER_COMBO_COUNTER, false);
+                }
+                return step;
+            }));
+        }
+        CLIPS.put(style, new Clips(
+            builder.nextAccessor(name + "guard", clip -> new StaticAnimation(GUARD_BLEND, true, clip, Armatures.BIPED)),
+            builder.nextAccessor(name + "guard_hit", clip -> recoil(clip, style)),
+            List.of(builder.nextAccessor(name + "parry_r", clip -> parry(clip)),
+                builder.nextAccessor(name + "parry_l", clip -> parry(clip))),
+            answer, steps));
+    }
+
+    private static String fileOf(DefenseMove move) {
+        return switch (move) {
+            case DASH -> "burst";
+            case LEFT -> "slip_l";
+            case RIGHT -> "slip_r";
+            case BACK -> "slip_back";
+        };
+    }
+
+    /**
+     * The number after the blend is how long the recoil locks walking and turning. Without it the whole clip locks
+     * them, and the recoils of a mob in touch run into each other ({@code DashRules} has the story).
+     */
+    private static GuardAnimation recoil(AnimationAccessor<GuardAnimation> clip, FightingStyle style) {
+        GuardAnimation recoil = new GuardAnimation(RECOIL_BLEND, DashRules.GUARD_RECOIL_LOCK_SECONDS, clip, Armatures.BIPED);
+        if (style == FightingStyle.BRACED) {
+            recoil.addEvents(InTimeEvent.create(SHOVES, (AnimationEvent.E0) (patch, self, params) -> {
+                if (patch instanceof ServerPlayerPatch player) {
+                    StyleDefense.shove(player);
+                }
+            }, AnimationEvent.Side.SERVER));
+        }
+        return recoil;
+    }
+
+    private static GuardAnimation parry(AnimationAccessor<GuardAnimation> clip) {
+        return BlowPause.hold(new GuardAnimation(RECOIL_BLEND, DashRules.GUARD_RECOIL_LOCK_SECONDS, clip, Armatures.BIPED),
+            DashRules.GUARD_RECOIL_LOCK_SECONDS, PARRY_STANDS, PARRY_STANDS, SorceryConfig.STYLE_HIT_PAUSE_SECONDS::get);
+    }
+}

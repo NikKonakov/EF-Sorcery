@@ -136,6 +136,14 @@ class SorceryConfigTest {
         keys.put("style.todo.hitStopStrength", null);
         // The pause after every ordinary hit (the author's rule of Dec 24: half a second).
         keys.put("style.hitPauseSeconds", 0.5);
+        // Block, dash and dodge of every style, and its counter (the author's pick of Dec 24). First guesses.
+        keys.put("style.answerSeconds", null);
+        for (String style : List.of("divergent", "itadori", "todo", "mahito")) {
+            for (String key : List.of("blockCost", "guardWalk", "dashStamina", "dodgeStamina", "dashProtectedSeconds",
+                "dodgeProtectedSeconds", "answerStunSeconds", "answerPushBlocks")) {
+                keys.put("style." + style + ".defense." + key, null);
+            }
+        }
         // The hit out of a sprint (his words of Dec 24: a dash goes several blocks and opens no series at once). First guesses.
         keys.put("style.sprint.windUpSeconds", null);
         keys.put("style.sprint.nextHitSeconds", null);

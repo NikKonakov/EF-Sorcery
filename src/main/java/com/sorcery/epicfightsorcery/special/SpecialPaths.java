@@ -198,7 +198,7 @@ public final class SpecialPaths {
      *
      * @param left on the enemy's side that is the player's left
      */
-    static boolean mayGoRound(LivingEntity mover, boolean left) {
+    public static boolean mayGoRound(LivingEntity mover, boolean left) {
         Ahead enemy = first(mover, mover.position(), mover.getYRot(), ROUND_REACH, other -> true);
         if (enemy == null || enemy.who().getBbWidth() > ROUND_WIDEST || enemy.who().getBbHeight() < ROUND_LOWEST) {
             return false;
@@ -218,7 +218,7 @@ public final class SpecialPaths {
     }
 
     /** Blocks along the line to the nearest living thing on it that counts; infinite when nobody is there. */
-    private static double distanceToFirst(LivingEntity mover, Vec3 start, float yaw, double reach, Predicate<LivingEntity> counts) {
+    public static double distanceToFirst(LivingEntity mover, Vec3 start, float yaw, double reach, Predicate<LivingEntity> counts) {
         Ahead first = first(mover, start, yaw, reach, counts);
         return first == null ? Double.POSITIVE_INFINITY : first.blocks();
     }

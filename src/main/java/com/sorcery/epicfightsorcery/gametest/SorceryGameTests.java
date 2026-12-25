@@ -3,9 +3,10 @@ package com.sorcery.epicfightsorcery.gametest;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.cemoves.DashRules;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.hint.LastWords;
-import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
 import java.util.Set;
@@ -147,7 +148,13 @@ public final class SorceryGameTests {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery_test_recoil");
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
-        StaticAnimation recoil = SorceryAnimations.TEMP_CROSS_GUARD_HIT.get();
+        for (FightingStyle style : FightingStyle.values()) {
+            checkRecoil(helper, patch, SorceryDefense.of(style).recoil().get());
+        }
+        helper.succeed();
+    }
+
+    private static void checkRecoil(GameTestHelper helper, ServerPlayerPatch patch, StaticAnimation recoil) {
         float early = DashRules.GUARD_RECOIL_LOCK_SECONDS / 2.0F;
         float late = DashRules.GUARD_RECOIL_LOCK_SECONDS + 0.05F;
 
@@ -157,7 +164,6 @@ public final class SorceryGameTests {
         helper.assertFalse(recoil.getState(EntityState.MOVEMENT_LOCKED, patch, late), "the recoil still locks walking after its lock time");
         helper.assertFalse(recoil.getState(EntityState.TURNING_LOCKED, patch, late), "the recoil still locks turning after its lock time");
         helper.assertTrue(recoil.getState(EntityState.SKILL_EXECUTABLE, patch, late), "no skill may start after the lock time, so a dash could not");
-        helper.succeed();
     }
 
     /**

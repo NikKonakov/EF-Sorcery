@@ -115,7 +115,7 @@ public final class SorceryStandardMotions {
     }
 
     /** The clip files carry the animation side's names of the styles. */
-    private static String filePrefix(FightingStyle style) {
+    static String filePrefix(FightingStyle style) {
         return switch (style) {
             case DIVERGENT -> "divergent_fist";
             case STEP_IN -> "compact";

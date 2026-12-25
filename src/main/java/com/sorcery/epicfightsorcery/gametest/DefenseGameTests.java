@@ -1,0 +1,395 @@
+package com.sorcery.epicfightsorcery.gametest;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.defense.DefenseMove;
+import com.sorcery.epicfightsorcery.defense.DefenseNumbers;
+import com.sorcery.epicfightsorcery.defense.DefenseState;
+import com.sorcery.epicfightsorcery.defense.DefenseStep;
+import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
+import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryDefense;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
+import yesman.epicfight.registry.entries.EpicFightSkills;
+import yesman.epicfight.skill.SkillContainer;
+import yesman.epicfight.skill.SkillSlots;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * GameTests of how the fighting styles defend themselves ({@code defense/StyleDefense}): every style with its own
+ * block, parry, answer, dash and dodges, and what these do. The plain rules are in {@code DefenseRulesTest}.
+ * <p>
+ * What they cannot see: how far a dash goes, because the player's own client moves the player and a stand-in has none,
+ * how fast he walks behind his guard, for the same reason, and how all of it looks.
+ */
+@GameTestHolder(EpicFightSorcery.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class DefenseGameTests {
+
+    private DefenseGameTests() {
+    }
+
+    private static final int MORE_TICKS_THAN_ANY_CLIP = 60;
+    private static final float TICK = 0.05F;
+
+    /** A Sorcerer of this style with bare hands, all slots right, full stamina, nothing behind him. */
+    private static ServerPlayerPatch fighter(GameTestHelper helper, String name, FightingStyle style) {
+        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, name, style);
+        player.getAbilities().invulnerable = false;
+        player.setData(SorceryAttachments.DEFENSE_STATE, new DefenseState());
+        player.setData(SorceryAttachments.CHASE, new ChaseState());
+        player.removeAllEffects();
+        ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+        patch.resetHolding();
+        SorcererSkills.settle(player);
+        SkillContainer punch = patch.getSkill(SkillSlots.COMBO_ATTACKS);
+        if (punch.getSkill() == null) {
+            punch.setSkill(EpicFightSkills.COMBO_ATTACKS.get());
+        }
+        punch.getDataManager().setData(EpicFightSkillDataKeys.COMBO_COUNTER, 0);
+        patch.setStamina(patch.getMaxStamina());
+        patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+        patch.preTick();
+        return patch;
+    }
+
+    private static void leave(ServerPlayerPatch patch) {
+        ServerPlayer player = patch.getOriginal();
+        patch.resetHolding();
+        player.removeAllEffects();
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setData(SorceryAttachments.DEFENSE_STATE, new DefenseState());
+        player.setData(SorceryAttachments.CHASE, new ChaseState());
+        SorceryPlayers.get(player).reset();
+        SorcererSkills.settle(player);
+    }
+
+    private static boolean plays(ServerPlayerPatch patch, AnimationAccessor<? extends StaticAnimation> clip) {
+        return SpecialMoveGameTests.plays(patch, clip);
+    }
+
+    private static String playing(ServerPlayerPatch patch) {
+        return String.valueOf(patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName());
+    }
+
+    private static boolean isOpen(ServerPlayer player) {
+        return player.getData(SorceryAttachments.DEFENSE_STATE).isOpen(player.level().getGameTime());
+    }
+
+    /** The dodge key, with what the player's own client sends for this way. */
+    private static boolean dodgeKey(ServerPlayerPatch patch, DefenseMove move) {
+        CompoundTag arguments = new CompoundTag();
+        arguments.putInt("direction", move == DefenseMove.BACK ? 1 : 0);
+        arguments.putFloat("yRot", switch (move) {
+            case LEFT -> -90.0F;
+            case RIGHT -> 90.0F;
+            case DASH, BACK -> 0.0F;
+        });
+        StyleDodgeSkill.tellTheWay(arguments, true, 0.0F);
+        return patch.getSkill(SkillSlots.DODGE).requestCasting(patch, arguments);
+    }
+
+    private static boolean punch(ServerPlayerPatch patch) {
+        return patch.getSkill(SkillSlots.COMBO_ATTACKS).requestCasting(patch, new CompoundTag());
+    }
+
+    /** Presses in every tick, as Epic Fight repeats a press that came early, until a punch begins. */
+    private static boolean punchAsSoonAsItMay(ServerPlayerPatch patch) {
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP; tick++) {
+            if (punch(patch)) {
+                return true;
+            }
+            patch.preTick();
+        }
+        return false;
+    }
+
+    // =====================================================================
+    // Block, parry and answer
+    // =====================================================================
+
+    /**
+     * In every style: a blocked blow plays the style's recoil, a parried one its parry, and the next punch is the
+     * style's answer. The punch after that is the first of the series, which the answer has not used up.
+     */
+    @GameTest(template = "empty")
+    public static void everyStyleBlocksParriesAndAnswersItsOwnWay(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            SorceryDefense.Clips own = SorceryDefense.of(style);
+            for (boolean parry : new boolean[] {false, true}) {
+                ServerPlayerPatch patch = fighter(helper, "sorcery_defense_answer", style);
+                ServerPlayer player = patch.getOriginal();
+                Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
+                String what = style.id() + (parry ? ", parry" : ", block");
+                CeGuardGameTests.raiseGuard(helper, player);
+                if (!parry) {
+                    int window = (int) Math.round(SorceryConfig.GUARD_PARRY_WINDOW_SECONDS.get() * 20.0);
+                    player.getData(SorceryAttachments.PARRY_TIMER).raised(player.level().getGameTime() - window, 0, true);
+                } else {
+                    player.removeData(SorceryAttachments.PARRY_TIMER);
+                    CeGuardGameTests.raiseGuard(helper, player);
+                }
+                boolean stopped = !patch.tryHurt(player.damageSources().mobAttack(zombie), 3.0F).resultType.dealtDamage();
+                boolean clip = parry ? own.parries().stream().anyMatch(one -> plays(patch, one)) : plays(patch, own.recoil());
+                if (!stopped || !clip || !isOpen(player)) {
+                    wrong.add(what + ": stopped " + stopped + ", plays " + playing(patch) + ", answer open " + isOpen(player));
+                }
+                patch.resetHolding();
+                boolean answers = punchAsSoonAsItMay(patch) && plays(patch, own.answer());
+                String first = playing(patch);
+                boolean closed = !isOpen(player);
+                patch.preTick();
+                boolean goesOn = punchAsSoonAsItMay(patch) && plays(patch, SorceryStyleHits.of(style).combo().get(0));
+                if (!answers || !closed || !goesOn) {
+                    wrong.add(what + ": the next punch is " + first + ", still open " + !closed + ", the one after it " + playing(patch));
+                }
+                zombie.discard();
+                leave(patch);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Every answer hurts a zombie 1.2 blocks away once; the plain style's and Braced's hold him longer than a punch, Braced's sends him away. */
+    @GameTest(template = "empty")
+    public static void everyAnswerLandsOnce(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayerPatch patch = fighter(helper, "sorcery_defense_answer_lands", style);
+            Mob zombie = toughZombie(helper, 1.2);
+            AnimationAccessor<? extends StaticAnimation> answer = SorceryDefense.of(style).answer();
+            patch.playAnimationInstantly(answer);
+            int hits = 0;
+            double push = 0.0;
+            float health = zombie.getHealth();
+            for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, answer); tick++) {
+                patch.preTick();
+                if (zombie.getHealth() < health) {
+                    health = zombie.getHealth();
+                    hits++;
+                    push = zombie.getDeltaMovement().horizontalDistance();
+                }
+            }
+            boolean tooWeak = SorceryConfig.defense(style).answer().pushes() && push < 0.05;
+            if (hits != 1 || tooWeak || !TrainingDummy.isStunned(zombie)) {
+                wrong.add(style.id() + ": " + hits + " hits, slides at " + push + ", stunned " + TrainingDummy.isStunned(zombie));
+            }
+            zombie.discard();
+            leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static Mob toughZombie(GameTestHelper helper, double ahead) {
+        Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, ahead);
+        zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+        zombie.setHealth(200.0F);
+        zombie.setDeltaMovement(Vec3.ZERO);
+        return zombie;
+    }
+
+    // =====================================================================
+    // Dash and dodges
+    // =====================================================================
+
+    /**
+     * The one key in four directions and four styles: the style's own clip at the style's own price, protected
+     * as long as the config says and not to the end, and free to act before the clip is over.
+     */
+    @GameTest(template = "empty")
+    public static void theDodgeKeyFollowsStyleAndDirection(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            DefenseNumbers numbers = SorceryConfig.defense(style);
+            for (DefenseMove move : DefenseMove.values()) {
+                ServerPlayerPatch patch = fighter(helper, "sorcery_defense_key", style);
+                String what = style.id() + " " + move;
+                AnimationAccessor<DefenseStep> clip = SorceryDefense.of(style).step(move);
+                float before = patch.getStamina();
+                if (!dodgeKey(patch, move) || !plays(patch, clip)) {
+                    wrong.add(what + " plays " + playing(patch));
+                    leave(patch);
+                    continue;
+                }
+                float price = patch.getModifiedStaminaConsume(numbers.stamina(move));
+                if (Math.abs(before - patch.getStamina() - price) > 0.01F) {
+                    wrong.add(what + " cost " + (before - patch.getStamina()) + " and not " + price);
+                }
+                float until = numbers.protectedSeconds(move);
+                // From behind, so that the guard the plain style keeps up in its dash does not matter.
+                Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, -1.0);
+                DamageSource blow = zombie.damageSources().mobAttack(zombie);
+                boolean freed = false;
+                for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, clip); tick++) {
+                    var playing = patch.getAnimator().getPlayerFor(null);
+                    float time = playing.getAnimation().get().isLinkAnimation() ? 0.0F : playing.getElapsedTime();
+                    boolean hurt = patch.tryHurt(blow, 3.0F).resultType.dealtDamage();
+                    if (hurt == time < until && Math.abs(time - until) > TICK) {
+                        wrong.add(what + " at " + time + " s: " + (hurt ? "hit" : "not hit") + ", protected until " + until);
+                        break;
+                    }
+                    freed |= patch.getEntityState().canBasicAttack();
+                    patch.preTick();
+                }
+                if (!freed) {
+                    wrong.add(what + " lets go only when it is over");
+                }
+                if (isOpen(patch.getOriginal()) != until > 0.0F) {
+                    wrong.add(what + ": answer open after blows that missed: " + isOpen(patch.getOriginal()));
+                }
+                zombie.discard();
+                leave(patch);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** With a weapon in hand the key is Epic Fight's Step, forward and backward, at Epic Fight's price. */
+    @GameTest(template = "empty")
+    public static void withAWeaponTheKeyIsEpicFightsStep(GameTestHelper helper) {
+        ServerPlayerPatch patch = fighter(helper, "sorcery_defense_sword", FightingStyle.FOLDING);
+        patch.getOriginal().setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        float before = patch.getStamina();
+        boolean started = dodgeKey(patch, DefenseMove.LEFT);
+        boolean step = plays(patch, Animations.BIPED_STEP_FORWARD);
+        String played = playing(patch);
+        float paid = before - patch.getStamina();
+        float price = patch.getModifiedStaminaConsume(3.0F);
+        leave(patch);
+        helper.assertTrue(started && step, "with a sword the key plays " + played);
+        helper.assertTrue(Math.abs(paid - price) < 0.01F, "with a sword the step costs " + paid + " and not " + price);
+        helper.succeed();
+    }
+
+    /** The guard of the plain style stays up in the dash: a blow from the front is stopped and opens the answer, one from behind hits. */
+    @GameTest(template = "empty")
+    public static void thePlainStyleDashesBehindItsGuard(GameTestHelper helper) {
+        ServerPlayerPatch patch = fighter(helper, "sorcery_defense_shield_dash", FightingStyle.DIVERGENT);
+        Mob ahead = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
+        Mob behind = SpecialMoveGameTests.put(helper, EntityType.HUSK, -1.2);
+        dodgeKey(patch, DefenseMove.DASH);
+        float stamina = patch.getStamina();
+        boolean fromBehind = patch.tryHurt(behind.damageSources().mobAttack(behind), 3.0F).resultType.dealtDamage();
+        boolean openTooEarly = isOpen(patch.getOriginal());
+        boolean fromAhead = patch.tryHurt(ahead.damageSources().mobAttack(ahead), 3.0F).resultType.dealtDamage();
+        boolean open = isOpen(patch.getOriginal());
+        boolean free = patch.getStamina() == stamina;
+        boolean dashes = plays(patch, SorceryDefense.of(FightingStyle.DIVERGENT).step(DefenseMove.DASH));
+        ahead.discard();
+        behind.discard();
+        leave(patch);
+        helper.assertTrue(fromBehind && !openTooEarly, "a blow from behind was stopped in the dash");
+        helper.assertTrue(!fromAhead && open && free, "from the front: hit " + fromAhead + ", answer open " + open + ", at no cost " + free);
+        helper.assertTrue(dashes, "the blocked blow broke the dash off");
+        helper.succeed();
+    }
+
+    /** Braced: the recoil of his block shoves the one in front of him and not the one behind, and his dash pushes somebody in its way aside. */
+    @GameTest(template = "empty")
+    public static void bracedMakesRoom(GameTestHelper helper) {
+        ServerPlayerPatch patch = fighter(helper, "sorcery_defense_rock", FightingStyle.BRACED);
+        Mob ahead = toughZombie(helper, 1.2);
+        Mob behind = toughZombie(helper, -1.2);
+        AnimationAccessor<? extends StaticAnimation> recoil = SorceryDefense.of(FightingStyle.BRACED).recoil();
+        patch.playAnimationInstantly(recoil);
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, recoil); tick++) {
+            patch.preTick();
+        }
+        double shoved = ahead.getDeltaMovement().z;
+        double behindMoved = behind.getDeltaMovement().horizontalDistance();
+        float lost = 200.0F - ahead.getHealth();
+        ahead.discard();
+        behind.discard();
+        leave(patch);
+
+        patch = fighter(helper, "sorcery_defense_rock", FightingStyle.BRACED);
+        Mob inTheWay = toughZombie(helper, 1.0);
+        inTheWay.setPos(inTheWay.getX() + 0.3, inTheWay.getY(), inTheWay.getZ());
+        AnimationAccessor<DefenseStep> dash = SorceryDefense.of(FightingStyle.BRACED).step(DefenseMove.DASH);
+        dodgeKey(patch, DefenseMove.DASH);
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, dash); tick++) {
+            patch.preTick();
+        }
+        Vec3 barged = inTheWay.getDeltaMovement();
+        inTheWay.discard();
+        leave(patch);
+        helper.assertTrue(shoved > 0.05 && behindMoved == 0.0 && lost == 0.0F,
+            "the shove: ahead " + shoved + ", behind " + behindMoved + ", health lost " + lost);
+        helper.assertTrue(barged.x > 0.05 && Math.abs(barged.z) < 0.02, "the dash pushed him " + barged + " and not aside");
+        helper.succeed();
+    }
+
+    /**
+     * Folding: with an enemy in the way and a floor behind him the dash goes round him, and the body has turned
+     * by half a circle at its end. A blow that misses in a dodge opens the leap back at the enemy.
+     */
+    @GameTest(template = "empty")
+    public static void foldingGoesRoundAndComesBack(GameTestHelper helper) {
+        ServerPlayerPatch patch = fighter(helper, "sorcery_defense_round", FightingStyle.FOLDING);
+        ServerPlayer player = patch.getOriginal();
+        floor(player, true);
+        Mob zombie = toughZombie(helper, 1.4);
+        float yaw = patch.getYRot();
+        boolean round = dodgeKey(patch, DefenseMove.DASH) && plays(patch, SorceryDefense.dashRound());
+        String played = playing(patch);
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, SorceryDefense.dashRound()); tick++) {
+            patch.preTick();
+        }
+        float turned = Math.abs(Mth.wrapDegrees(patch.getYRot() - yaw));
+        zombie.discard();
+        floor(player, false);
+        leave(patch);
+
+        patch = fighter(helper, "sorcery_defense_round", FightingStyle.FOLDING);
+        Mob striker = toughZombie(helper, 1.2);
+        dodgeKey(patch, DefenseMove.BACK);
+        patch.tryHurt(striker.damageSources().mobAttack(striker), 3.0F);
+        SpecialMove next = patch.getOriginal().getData(SorceryAttachments.CHASE).next();
+        striker.discard();
+        leave(patch);
+        helper.assertTrue(round, "with a zombie ahead the dash plays " + played);
+        helper.assertTrue(turned > 150.0F, "at the end of the dash round him the body has turned by " + turned);
+        helper.assertTrue(next == SpecialMove.CHASE_FORWARD, "after a blow that missed the special key gives " + next);
+        helper.succeed();
+    }
+
+    private static void floor(ServerPlayer player, boolean floor) {
+        BlockPos under = player.blockPosition().below();
+        for (BlockPos at : BlockPos.betweenClosed(under.offset(-3, 0, -4), under.offset(3, 0, 4))) {
+            player.level().setBlockAndUpdate(at, (floor ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+        }
+    }
+}
