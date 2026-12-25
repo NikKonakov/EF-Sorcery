@@ -109,7 +109,7 @@ public final class SlideGameTests {
                 enemy.tick();
                 EventHooks.fireEntityTickPost(enemy);
                 if (touched != NEVER) {
-                    nearest = Math.min(nearest, enemy.position().subtract(player.position()).dot(SpecialPaths.ahead(patch.getYRot())));
+                    nearest = Math.min(nearest, enemy.position().subtract(player.position()).horizontalDistance());
                     went.add(String.format(Locale.ROOT, "%.2f/%.2f", player.getZ() - SpecialMoveGameTests.RUNWAY.z,
                         enemy.getZ() - SpecialMoveGameTests.RUNWAY.z));
                 }

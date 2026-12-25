@@ -566,7 +566,9 @@ public final class SpecialMoves {
      */
     private static boolean kicksRightAway(ServerPlayer player) {
         SpecialCast cast = castOf(player);
-        ServerPlayerPatch patch = cast.part == SpecialCast.Part.KICK && !cast.touched ? EpicFightCapabilities.getServerPlayerPatch(player) : null;
+        // Not "touched": Epic Fight's list still holds whom the slide has touched until the kick's own strike begins.
+        boolean kicks = cast.part == SpecialCast.Part.KICK && cast.outcome() == BlowOutcome.MISSED;
+        ServerPlayerPatch patch = kicks ? EpicFightCapabilities.getServerPlayerPatch(player) : null;
         SpecialAnimation kick = SorcerySpecials.SLIDE_KICK.get();
         float time = patch == null ? -1.0F : timeIn(patch, SorcerySpecials.SLIDE_KICK);
         return time >= 0.0F && time < kick.phases[0].contact;

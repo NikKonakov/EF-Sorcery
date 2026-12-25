@@ -188,11 +188,11 @@ public final class SpecialPaths {
                 LivingEntity mover = patch.getOriginal();
                 blocks = drawn(clip, from, to);
                 float left = from < arrives ? drawn(clip, from, arrives) : 0.0F;
-                float room = (float) distanceToFirst(mover, mover.position(), patch.getYRot(), Math.max(0.0F, left) + standOff + most + 1.0, other -> true)
-                    - standOff;
-                if (Float.isInfinite(room)) {
-                    room = Float.MAX_VALUE;
-                } else if (from < arrives) {
+                // Whoever the kick has killed is still in the way: he folds over the soles before he flies.
+                Ahead somebody = first(mover, mover.position(), patch.getYRot(), Math.max(0.0F, left) + standOff + most + 1.0,
+                    other -> other.isAlive() || to > arrives);
+                float room = somebody == null ? Float.MAX_VALUE : (float) somebody.blocks() - standOff;
+                if (somebody != null && from < arrives) {
                     blocks += Mth.clamp(room - left, -MAKES_ROOM, most) * (Math.min(to, arrives) - from) / (arrives - from);
                 }
                 if (to > arrives) {
