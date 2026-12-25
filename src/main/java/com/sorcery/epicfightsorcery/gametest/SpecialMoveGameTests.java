@@ -27,6 +27,7 @@ import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.FollowUps;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
@@ -295,7 +296,8 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.CHASE_STORM_HOP, SorcerySpecials.CHASE_OFF_FAR);
         List<AnimationAccessor<SpecialAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH,
             SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.GROUND_BLOW,
-            SorcerySpecials.GROUND_WAVE, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.ELBOW_DROP, SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
+            SorcerySpecials.GROUND_WAVE, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER, SorcerySpecials.ELBOW_DROP,
+            SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
             SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_RUSH));
         clips.addAll(lifting);
         for (AnimationAccessor<SpecialAnimation> accessor : clips) {
@@ -1418,7 +1420,7 @@ public final class SpecialMoveGameTests {
         }
         // Only an ending in which he loses his balance has no pose: it moves all the time.
         boolean staggersOn = expected == BlowOutcome.MISSED && (move == SpecialMove.GUARD_CRASH || move == SpecialMove.DROPKICK
-            || move == SpecialMove.SLIDE || move == SpecialMove.CHASE_HEADBUTT || move == SpecialMove.CHASE_STOMP);
+            || move == SpecialMove.SLIDE || move == SpecialMove.HAMMER || move == SpecialMove.CHASE_HEADBUTT || move == SpecialMove.CHASE_STOMP);
         if (staggersOn ? stood[0] > 0 : stood[0] * TICK < SHORTEST_POSE - 0.001F) {
             faults.add("stood for " + stood[0] * TICK + " s");
         }
@@ -1494,7 +1496,8 @@ public final class SpecialMoveGameTests {
 
     private static FightingStyle styleOf(SpecialMove move) {
         return move.isLeap() ? FightingStyle.FOLDING : Arrays.stream(FightingStyle.values())
-            .filter(style -> Arrays.stream(SpecialRules.Situation.values()).anyMatch(now -> SpecialRules.pick(style, now).filter(move::equals).isPresent()))
+            .filter(style -> Arrays.stream(SpecialRules.Situation.values()).anyMatch(now -> SpecialRules.pick(style, now).filter(move::equals).isPresent())
+                || FollowUps.gives(style, move))
             .findFirst().orElseThrow();
     }
 
@@ -1514,8 +1517,8 @@ public final class SpecialMoveGameTests {
         ServerPlayerPatch striker = patchOf(helper, attacker);
         List<String> wrong = new ArrayList<>();
         List<AnimationAccessor<SpecialAnimation>> clips = List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH, SorcerySpecials.FINAL_BLOW,
-            SorcerySpecials.SLIDE, SorcerySpecials.GROUND_BLOW, SorcerySpecials.DROPKICK, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.ELBOW_DROP,
-            SorcerySpecials.CHASE_FORWARD,
+            SorcerySpecials.SLIDE, SorcerySpecials.GROUND_BLOW, SorcerySpecials.DROPKICK, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER,
+            SorcerySpecials.ELBOW_DROP, SorcerySpecials.CHASE_FORWARD,
             SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP);
         AnimationAccessor<ComboAttackAnimation> punch = SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(0);
         float punched = punch.get().getEpicFightDamageSource(striker, blocker, punch.get().phases[0]).calculateImpact();

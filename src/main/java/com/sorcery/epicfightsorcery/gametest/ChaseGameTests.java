@@ -126,7 +126,7 @@ public final class ChaseGameTests {
     }
 
     /** A zombie that survives a whole chase. */
-    private static Mob toughZombie(GameTestHelper helper) {
+    static Mob toughZombie(GameTestHelper helper) {
         Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, NEAR);
         zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
         zombie.setHealth(200.0F);
@@ -143,7 +143,7 @@ public final class ChaseGameTests {
     }
 
     /** Plays an ordinary hit until it has landed; false when it never does. */
-    private static boolean hitLands(ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit, Mob target) {
+    static boolean hitLands(ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit, Mob target) {
         patch.preTick();
         float before = target.getHealth();
         patch.playAnimationInstantly(hit);
@@ -168,7 +168,7 @@ public final class ChaseGameTests {
         return landed;
     }
 
-    private static boolean press(ServerPlayerPatch patch) {
+    static boolean press(ServerPlayerPatch patch) {
         return press(patch, ChaseRules.Held.NONE);
     }
 

@@ -49,10 +49,10 @@ class SpecialRulesTest {
             assertEquals(Optional.empty(), SpecialRules.pick(style, Situation.NONE));
             assertTrue(SpecialRules.hasSpecials(style), style.id());
         }
-        // The leaps that need a hit first are not among them.
+        // What needs a hit first is not among them (FollowUps).
         assertEquals(EnumSet.complementOf(EnumSet.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN,
             SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF, SpecialMove.CHASE_LOW, SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STORM,
-            SpecialMove.CHASE_STOMP)), given);
+            SpecialMove.CHASE_STOMP, SpecialMove.HAMMER)), given);
     }
 
     /** The author's words of Dec 25: the stomp comes only out of the crouch, with the jump key. */
@@ -224,6 +224,7 @@ class SpecialRulesTest {
         assertWorth(braced, secondsOfAHit(SpecialPhases.GROUND_BLOW), SpecialHit.GROUND_BLOW);
         assertWorth(braced, secondsOfAHit(SpecialPhases.DROPKICK), SpecialHit.DROPKICK);
         assertWorth(braced, secondsOfAHit(SpecialPhases.DROPKICK_CHASE), SpecialHit.DROPKICK_CHASE);
+        assertWorth(braced, secondsOfAHit(SpecialPhases.HAMMER), SpecialHit.HAMMER);
         assertWorth(braced, secondsOfAHit(SpecialPhases.ELBOW_DROP), SpecialHit.ELBOW_DROP);
         double folding = 1.0 / 0.46;
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_START), SpecialHit.CHASE_START);
@@ -326,7 +327,7 @@ double share = damage / (punchesPerSecond * seconds);
 
     @Test
     void onlyTheHeaviestBlowsGoThroughABlock() {
-        assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.GROUND_BLOW, SpecialHit.DROPKICK, SpecialHit.DROPKICK_CHASE,
+        assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.GROUND_BLOW, SpecialHit.DROPKICK, SpecialHit.DROPKICK_CHASE, SpecialHit.HAMMER,
                 SpecialHit.CHASE_HEADBUTT, SpecialHit.CHASE_STOMP),
             Arrays.stream(SpecialHit.values()).filter(SpecialHit::breaksBlockByDefault).collect(Collectors.toCollection(() -> EnumSet.noneOf(SpecialHit.class))));
         for (SpecialHit hit : SpecialHit.values()) {

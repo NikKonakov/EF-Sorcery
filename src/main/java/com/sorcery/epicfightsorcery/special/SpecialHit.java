@@ -48,6 +48,8 @@ public enum SpecialHit {
     DROPKICK("dropkick", 3.6, 6.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** The end of that run: both hands from above, into the floor. */
     DROPKICK_CHASE("dropkickChase", 2.0, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
+    /** The same blow as the end of his series ({@link SpecialMove#HAMMER}): quicker, so it is worth less. */
+    HAMMER("hammer", 1.7, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** The floor around such a blow with both hands ({@link SpecialAims#hammer}). */
     HAMMER_SPLASH("hammerSplash", 0.6, 1.0, 0.5F, 2.0),
     /** Grows with the fall, see {@link SpecialRules#elbowDamage}. */
@@ -124,7 +126,7 @@ public enum SpecialHit {
         return switch (this) {
             case RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_HOOK, CRASH_RAM -> FightingStyle.DIVERGENT;
             case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK -> FightingStyle.STEP_IN;
-            case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER_SPLASH, ELBOW_DROP, ELBOW_SPLASH -> FightingStyle.BRACED;
+            case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_DROP, ELBOW_SPLASH -> FightingStyle.BRACED;
             case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_RUSH, CHASE_LOW, CHASE_START, CHASE_HEADBUTT,
                  CHASE_STOMP, CHASE_STOMP_SPLASH, CHASE_STORM_KICK, CHASE_STORM_HEEL -> FightingStyle.FOLDING;
         };

@@ -32,6 +32,8 @@ public enum SpecialPhases {
     DROPKICK_CHASE("dropkickChase", new Lengths(0.95F, 0.10F, 0.30F, 0.50F, 0.90F)),
     /** The wind-up is that of a drop from a low hop; from higher up he waits for the floor. */
     ELBOW_DROP("elbowDrop", new Lengths(0.65F, 0.10F, 0.35F, 0.60F, 0.90F)),
+    /** The end of Todo's series. It begins in the pose the last hit leaves him in. */
+    HAMMER("hammer", new Lengths(0.53F, 0.10F, 0.30F, 0.50F, 0.90F)),
     /** The slow leap from standing. */
     CHASE_START("chaseStart", new Lengths(0.80F, 0.20F, 0.30F, 0.60F, 0.90F)),
     /** The same leap out of a run. Its attack begins with the crouch before the jump. */
@@ -102,6 +104,7 @@ public enum SpecialPhases {
             case GROUND_BLOW -> GROUND_BLOW;
             case DROPKICK -> DROPKICK;
             case ELBOW_DROP -> ELBOW_DROP;
+            case HAMMER -> HAMMER;
             case CHASE_START -> CHASE_START;
             case CHASE_FORWARD, CHASE_UP, CHASE_DOWN -> CHASE_LEAP;
             case CHASE_STORM -> CHASE_STORM;

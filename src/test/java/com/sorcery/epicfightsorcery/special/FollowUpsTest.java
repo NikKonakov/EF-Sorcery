@@ -42,6 +42,19 @@ class FollowUpsTest {
         assertEquals(Optional.of(SpecialMove.CHASE_ROUND), FollowUps.of(FightingStyle.FOLDING, Opening.LAST, Held.LEFT));
     }
 
+    /** The author's pick of Dec 25: Todo ends his series with both hands from above, whichever movement key is held. */
+    @Test
+    void todoEndsHisSeriesWithTheHammer() {
+        ChaseState state = new ChaseState();
+        state.hitOpens(FightingStyle.BRACED, Opening.LAST);
+        for (Held held : Held.values()) {
+            assertEquals(SpecialMove.HAMMER, state.choice().with(held), held.name());
+        }
+        for (Opening hit : List.of(Opening.COMBO, Opening.SPRINT, Opening.AIR)) {
+            assertTrue(FollowUps.TABLE.stream().noneMatch(row -> row.hit() == hit && row.move() == SpecialMove.HAMMER), hit.name());
+        }
+    }
+
     /** Whoever holds a key without a row gets the move without a key; with no such move either, the key gives nothing new. */
     @Test
     void aKeyWithoutARowGivesTheMoveWithoutAKey() {

@@ -77,8 +77,12 @@ public final class SorcerySpecials {
     public static AnimationAccessor<MissAnimation> DROPKICK_MISS;
     /** Out of the roll of a dropkick that has broken a block: four steps, and both hands from above. */
     public static AnimationAccessor<SpecialAnimation> DROPKICK_CHASE;
-    /** That blow met nobody: the floor throws his fists back over his head. */
+    /** The same drawing as {@link #HAMMER_MISS}, with the endlag of this move. */
     public static AnimationAccessor<MissAnimation> DROPKICK_CHASE_MISS;
+    /** The end of Todo's series: both arms go round, and the fists drive the enemy into the floor. */
+    public static AnimationAccessor<SpecialAnimation> HAMMER;
+    /** That blow met nobody: the floor throws his fists back over his head. */
+    public static AnimationAccessor<MissAnimation> HAMMER_MISS;
     public static AnimationAccessor<SpecialAnimation> ELBOW_DROP;
     public static AnimationAccessor<MissAnimation> ELBOW_DROP_MISS;
     /**
@@ -171,12 +175,16 @@ public final class SorcerySpecials {
     private static final float DROPKICK_MISSED = 1.560F;
     /** In {@link #DROPKICK}: he still rolls, and {@link #DROPKICK_CHASE} begins with this picture. */
     public static final float CHASE_FOLLOWS = 2.060F;
-    /** In {@link #DROPKICK_CHASE}: the same foot lands as at its beginning, two steps later. */
+    /** In {@link #HAMMER}: both hands are on the floor, and the blow is over. */
+    private static final float HAMMER_STRUCK = 0.630F;
+    /** In {@link #DROPKICK_CHASE}: every picture of that blow comes so much later than in {@link #HAMMER}. */
+    private static final float CHASE_TAKES_LONGER = 0.400F;
+    /** In the same clip: the same foot lands as at its beginning, two steps later. */
     public static final float CHASE_TWO_STEPS_ON = 0.460F;
-    /** In the same clip: both hands are on the floor, and the blow is over. */
-    private static final float CHASE_STRUCK = 1.030F;
     /** In the same clip: from here on his direction stays. */
     public static final float CHASE_RAISES_HIS_FISTS = 0.700F;
+    /** So far in front of the enemy's middle he stands when both hands come down, as drawn. */
+    private static final float HAMMER_STAND_OFF = 1.0F;
     /** In {@link #SLIDE}: he has slid as far as he goes, and with nobody touched {@link #SLIDE_MISS} goes on from this picture. */
     private static final float SLIDE_MISSED = 1.500F;
     /** In {@link #GUARD_CRASH}: the forearms open and whoever they carried flies ahead. */
@@ -252,6 +260,7 @@ public final class SorcerySpecials {
             case GROUND_BLOW -> GROUND_BLOW;
             case DROPKICK -> DROPKICK;
             case ELBOW_DROP -> ELBOW_DROP;
+            case HAMMER -> HAMMER;
             case CHASE_START -> CHASE_START;
             case CHASE_FORWARD -> CHASE_FORWARD;
             case CHASE_UP -> CHASE_UP;
@@ -279,7 +288,7 @@ public final class SorcerySpecials {
 
     /** The end of {@link #DROPKICK_CHASE} when its blow met nobody. */
     public static Miss missOfTheChase() {
-        return new Miss(DROPKICK_CHASE_MISS, CHASE_STRUCK);
+        return new Miss(DROPKICK_CHASE_MISS, HAMMER_STRUCK + CHASE_TAKES_LONGER);
     }
 
     /** The end of {@link #CHASE_STORM_HOP} when its first two kicks met nobody. */
@@ -299,6 +308,7 @@ public final class SorcerySpecials {
             case SLIDE -> new Miss(SLIDE_MISS, SLIDE_MISSED);
             case GROUND_BLOW -> new Miss(GROUND_BLOW_MISS, GROUND_BLOW_ENDS);
             case ELBOW_DROP -> new Miss(ELBOW_DROP_MISS, ELBOW_DROP_ENDS);
+            case HAMMER -> new Miss(HAMMER_MISS, HAMMER_STRUCK);
             case CHASE_FORWARD -> new Miss(CHASE_FORWARD_MISS, FORWARD_KICKED);
             case CHASE_HEADBUTT -> new Miss(CHASE_HEADBUTT_MISS, HEADBUTT_SWUNG);
             case CHASE_STOMP -> new Miss(CHASE_STOMP_MISS, STOMP_LANDED);
@@ -502,6 +512,32 @@ public final class SorcerySpecials {
         DROPKICK_CHASE = builder.nextAccessor("biped/skill/planted_b_dropkick_chase", SorcerySpecials::runsAfter);
         DROPKICK_CHASE_MISS = builder.nextAccessor(DROPKICK_CHASE_MISS_ID, clip ->
             hammerMissed(clip, SpecialPhases.DROPKICK_CHASE).setResourceLocation(EpicFightSorcery.MOD_ID, HAMMER_MISS_FILE));
+        // Out of the pose of the last hit. That hit has thrown the enemy back, and the one long step takes Todo after him.
+        HAMMER = builder.nextAccessor("biped/skill/planted_b_sledge", clip -> {
+            float topOfTheSwing = 0.455F;
+            return hammer(clip, BLEND, SpecialPhases.HAMMER, SpecialHit.HAMMER, topOfTheSwing, topOfTheSwing, 0.0F,
+                SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.200F, 0.500F), 0.600F, HAMMER_STAND_OFF, SorceryConfig::hammerCatchUp));
+        });
+        HAMMER_MISS = builder.nextAccessor(HAMMER_MISS_FILE, clip -> hammerMissed(clip, SpecialPhases.HAMMER));
+    }
+
+    /**
+     * Todo's two hands from above, into the floor: the end of his series, and of the run after a dropkick.
+     *
+     * @param loads   up to here the wind-up may be shown slowly
+     * @param commits from here on the player cannot turn any more
+     * @param later   by so much every picture of the blow comes later than in {@link #HAMMER}
+     * @param way     how he gets to the enemy
+     */
+    private static SpecialAnimation hammer(AnimationAccessor<SpecialAnimation> clip, float blend, SpecialPhases phases, SpecialHit hit, float loads,
+                                           float commits, float later, MoveCoordFunctions.MoveCoordSetter way) {
+        SpecialTiming timing = SpecialTiming.of(phases, loads, 0.530F + later, HAMMER_STRUCK + later, 0.660F + later, 1.100F + later);
+        SpecialAnimation blow = new SpecialAnimation(blend, clip, timing, List.of(hit), SpecialAims::hammer,
+            strike(timing, 0.0F, commits, 0.550F + later, fist(body().toolR), fist(body().toolL)));
+        blow.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
+            .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
+            .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.0));
+        return blow;
     }
 
     /** Todo's two hands have met nobody: the floor throws them over his head, and he stumbles a step on. */
@@ -516,14 +552,10 @@ public final class SorcerySpecials {
      * when both hands come down. He turns with the enemy and not with the player ({@code special/RunsAfter}).
      */
     private static SpecialAnimation runsAfter(AnimationAccessor<SpecialAnimation> clip) {
-        float strikes = 0.930F;
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.DROPKICK_CHASE, strikes, strikes, CHASE_STRUCK, 1.060F, 1.500F);
         // The blend only counts when he leaves out the first two steps.
-        SpecialAnimation run = new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.DROPKICK_CHASE), SpecialAims::hammer,
-            strike(timing, 0.0F, 0.0F, 0.950F, fist(body().toolR), fist(body().toolL)));
-        run.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
-            .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.runsUpTo(0.960F, 1.0F))
-            .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.0));
+        SpecialAnimation run = hammer(clip, RUNNING_BLEND, SpecialPhases.DROPKICK_CHASE, SpecialHit.DROPKICK_CHASE, 0.530F + CHASE_TAKES_LONGER, 0.0F,
+            CHASE_TAKES_LONGER, SpecialPaths.runsUpTo(0.960F, HAMMER_STAND_OFF));
+        run.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD);
         return run;
     }
 

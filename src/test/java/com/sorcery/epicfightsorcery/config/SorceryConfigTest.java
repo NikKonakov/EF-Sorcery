@@ -191,6 +191,7 @@ class SorceryConfigTest {
         keys.put("special.dropkickBrokenPushBlocks", null);
         keys.put("special.dropkickChaseBlocks", null);
         keys.put("special.hammerRadius", null);
+        keys.put("special.hammerCatchUpBlocks", null);
         keys.put("special.stompRadius", null);
         keys.put("special.stompHeight", null);
         keys.put("special.headbuttCrackBlocks", null);

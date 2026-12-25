@@ -82,7 +82,7 @@ public final class DropkickChaseGameTests {
     private record Seen(boolean ran, boolean missed, int blows, int between, double went, double gap, int heldGaps, boolean fell, float besides,
                         boolean freeAtOnce, List<String> run) {}
 
-    private static Mob husk(GameTestHelper helper, double ahead) {
+    static Mob husk(GameTestHelper helper, double ahead) {
         Mob husk = SpecialMoveGameTests.put(helper, EntityType.HUSK, 0.0);
         husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
         husk.setHealth(400.0F);
@@ -92,10 +92,24 @@ public final class DropkickChaseGameTests {
         return husk;
     }
 
-    private static void tick(Mob mob) {
+    static void tick(Mob mob) {
         EventHooks.fireEntityTickPre(mob);
         mob.tick();
         EventHooks.fireEntityTickPost(mob);
+    }
+
+    /** He stands so far ahead on the runway and holds a shield against whoever comes from its beginning. */
+    static void raisesAShield(GameTestHelper helper, Mob enemy, double ahead) {
+        enemy.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        enemy.startUsingItem(InteractionHand.OFF_HAND);
+        for (int tick = 0; tick < 6; tick++) {
+            enemy.tick();
+        }
+        enemy.setPos(RUNWAY.add(0.0, 0.0, ahead));
+        enemy.setDeltaMovement(Vec3.ZERO);
+        enemy.setYRot(180.0F);
+        enemy.setYHeadRot(180.0F);
+        helper.assertTrue(enemy.isBlocking(), "the husk does not hold its shield up");
     }
 
     private static Seen kick(GameTestHelper helper, Guard guard, Meanwhile meanwhile) {
@@ -106,16 +120,7 @@ public final class DropkickChaseGameTests {
         Mob enemy = husk(helper, AWAY);
         Mob other = husk(helper, -1.9);
         if (guard == Guard.SHIELD) {
-            enemy.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
-            enemy.startUsingItem(InteractionHand.OFF_HAND);
-            for (int tick = 0; tick < 6; tick++) {
-                enemy.tick();
-            }
-            enemy.setPos(RUNWAY.add(0.0, 0.0, AWAY));
-            enemy.setDeltaMovement(Vec3.ZERO);
-            enemy.setYRot(180.0F);
-            enemy.setYHeadRot(180.0F);
-            helper.assertTrue(enemy.isBlocking(), "the husk does not hold its shield up");
+            raisesAShield(helper, enemy, AWAY);
         } else if (guard == Guard.HOLDS) {
             SpecialMoveGameTests.blocksEverything(enemy);
         }

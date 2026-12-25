@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.book.BookMove.Group;
 import com.sorcery.epicfightsorcery.book.BookMove.When;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
+import com.sorcery.epicfightsorcery.special.FollowUps;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
@@ -48,6 +49,21 @@ class MovesPageTest {
             assertEquals(chases, lists(style, ChaseRules.after(ChaseRules.Opening.LAST), When.AFTER_LAST));
             assertEquals(chases, lists(style, ChaseRules.after(ChaseRules.Opening.SPRINT), When.AFTER_SPRINT_OR_AIR));
             assertEquals(chases, lists(style, ChaseRules.after(ChaseRules.Opening.AIR), When.AFTER_SPRINT_OR_AIR));
+        }
+    }
+
+    /** Whatever a style without a chase may do after a hit has one line, and the one after its last hit says so. */
+    @Test
+    void whatFollowsAHitStandsInTheGuide() {
+        for (FightingStyle style : FightingStyle.values()) {
+            for (SpecialMove move : SpecialMove.values()) {
+                if (!FollowUps.gives(style, move)) {
+                    continue;
+                }
+                assertEquals(1, specials(style).stream().filter(line -> line.id().equals(move.id())).count(), style + ": " + move);
+            }
+            FollowUps.of(style, ChaseRules.Opening.LAST, ChaseRules.Held.NONE).ifPresent(move ->
+                assertTrue(lists(style, move, When.AFTER_LAST), style + ": " + move));
         }
     }
 

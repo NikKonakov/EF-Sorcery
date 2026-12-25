@@ -275,6 +275,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue SPECIAL_DROPKICK_BROKEN_PUSH;
     public static final ModConfigSpec.DoubleValue SPECIAL_DROPKICK_CHASE_BLOCKS;
     public static final ModConfigSpec.DoubleValue SPECIAL_HAMMER_RADIUS;
+    private static final ModConfigSpec.DoubleValue SPECIAL_HAMMER_CATCH_UP;
     public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_HEIGHT;
     public static final ModConfigSpec.DoubleValue SPECIAL_HEADBUTT_CRACK;
@@ -824,6 +825,10 @@ public final class SorceryConfig {
         SPECIAL_HAMMER_RADIUS = track(builder
             .comment("Blocks round the place where the Powerhouse's two hands come down from above within which the splash reaches enemies.")
             .defineInRange("hammerRadius", 2.0, 0.0, 16.0));
+        SPECIAL_HAMMER_CATCH_UP = track(builder
+            .comment("The last hit of the Powerhouse's series throws the enemy back. The special after it, both hands from above, goes at most so",
+                "many blocks further than drawn to reach the enemy.")
+            .defineInRange("hammerCatchUpBlocks", 2.5, 0.0, 10.0));
         SPECIAL_HEADBUTT_CRACK = track(builder
             .comment("Blocks round the Trickster's foot in which the floor breaks under his headbutt. Only a picture, no block changes. 0 = none.")
             .defineInRange("headbuttCrackBlocks", 1.0, 0.0, 8.0));
@@ -1275,6 +1280,11 @@ public final class SorceryConfig {
     /** How many blocks further than drawn a leap of the chase goes after the enemy. Asked on the player's client too. */
     public static float chaseCatchUp() {
         return SPECIAL_CHASE_CATCH_UP.get().floatValue();
+    }
+
+    /** The same for the blow with both hands after the last hit of Todo's series. */
+    public static float hammerCatchUp() {
+        return SPECIAL_HAMMER_CATCH_UP.get().floatValue();
     }
 
     /**

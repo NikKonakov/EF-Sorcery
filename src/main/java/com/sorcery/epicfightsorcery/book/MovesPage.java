@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.book.BookMove.Press;
 import com.sorcery.epicfightsorcery.book.BookMove.When;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
+import com.sorcery.epicfightsorcery.special.FollowUps;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
@@ -76,8 +77,21 @@ public final class MovesPage {
                     specials.add(special(leap, When.AFTER_LEAP));
                 }
             }
+        } else {
+            addFollowUps(style, specials);
         }
         return specials;
+    }
+
+    /** What the key gives after a hit in a style without a chase ({@link FollowUps}). */
+    private static void addFollowUps(FightingStyle style, List<BookMove> specials) {
+        for (ChaseRules.Opening landed : ChaseRules.Opening.values()) {
+            for (ChaseRules.Held held : ChaseRules.Held.values()) {
+                // Left and right are one move, and one that follows more than one hit has its line at the first of them.
+                FollowUps.of(style, landed, held).filter(move -> specials.stream().noneMatch(other -> other.id().equals(move.id())))
+                    .map(move -> special(move, landed == ChaseRules.Opening.COMBO ? whenHeld(held) : whenAfter(landed))).ifPresent(specials::add);
+            }
+        }
     }
 
     /** What a held movement key makes of the leap after a combo hit. */

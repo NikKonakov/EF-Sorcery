@@ -30,6 +30,8 @@ public final class FollowUps {
 
     /** One row for a style, a hit and a key, never two: {@code FollowUpsTest}. */
     static final List<Row> TABLE = List.of(
+        // Both hands from above, on whom the last hit has driven back.
+        new Row(FightingStyle.BRACED, Opening.LAST, Held.NONE, SpecialMove.HAMMER),
         // The chase: after the enemy, round him, off him, low round himself.
         new Row(FightingStyle.FOLDING, Opening.COMBO, Held.NONE, SpecialMove.CHASE_FORWARD),
         new Row(FightingStyle.FOLDING, Opening.COMBO, Held.LEFT, SpecialMove.CHASE_ROUND),
@@ -49,6 +51,11 @@ public final class FollowUps {
     /** The row for exactly this key. Empty when the style has none for it. */
     public static Optional<SpecialMove> of(FightingStyle style, Opening hit, Held held) {
         return TABLE.stream().filter(row -> row.style() == style && row.hit() == hit && row.held() == held).map(Row::move).findFirst();
+    }
+
+    /** Is this move among what the special key gives this style after any of its hits, with any key? */
+    public static boolean gives(FightingStyle style, SpecialMove move) {
+        return TABLE.stream().anyMatch(row -> row.style() == style && row.move() == move);
     }
 
     /** Does the special key give anything new to this style after this hit, with whichever key? */
