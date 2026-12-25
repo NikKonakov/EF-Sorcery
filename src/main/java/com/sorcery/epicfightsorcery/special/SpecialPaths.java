@@ -294,12 +294,23 @@ public final class SpecialPaths {
     }
 
     /** The nearest one in front of him, up to so many blocks away. */
-    static Optional<LivingEntity> whoIsAhead(LivingEntity mover, float yaw, double reach) {
-        return Optional.ofNullable(first(mover, mover.position(), yaw, reach, LivingEntity::isAlive)).map(Ahead::who);
+    public static Optional<Ahead> whoIsAhead(LivingEntity mover, float yaw, double reach) {
+        return Optional.ofNullable(first(mover, mover.position(), yaw, reach, LivingEntity::isAlive));
     }
 
+    /** Nobody walks faster than this, in blocks per tick: whoever has gone further was put somewhere else. */
+    private static final double FASTEST_WALK = 0.7;
+
     /** Somebody in front, and how many blocks along the line. */
-    private record Ahead(LivingEntity who, double blocks) {}
+    public record Ahead(LivingEntity who, double blocks) {
+
+        /** Blocks per second he comes nearer by himself, against this way; 0 when he stands or goes away. */
+        public float comesNearer(float yaw) {
+            // Not his speed: the player's own client is not told the speed of a mob that walks.
+            Vec3 went = new Vec3(who.getX() - who.xo, 0.0, who.getZ() - who.zo);
+            return went.length() > FASTEST_WALK ? 0.0F : (float) Math.max(0.0, -went.dot(ahead(yaw)) / TICK);
+        }
+    }
 
     @Nullable
     private static Ahead first(LivingEntity mover, Vec3 start, float yaw, double reach, Predicate<LivingEntity> counts) {

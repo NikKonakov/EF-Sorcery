@@ -86,6 +86,17 @@ class RunUpRulesTest {
         return speeds;
     }
 
+    /** The way a zombie walks towards him belongs to the zombie. Whoever stands or walks away changes nothing. */
+    @Test
+    void theRoomIsWhatIsLeftWhenTheBlowArrives() {
+        assertEquals(3.0F, RunUpRules.roomAtTheBlow(3.0F, 0.0F, 0.8F), 0.001F);
+        assertEquals(3.0F - 2.3F * 0.8F, RunUpRules.roomAtTheBlow(3.0F, 2.3F, 0.5F + 0.3F), 0.001F);
+        // The other would come all the way. He still does not stand still, but goes no further than there is room now.
+        assertTrue(RunUpRules.roomAtTheBlow(1.5F, 2.3F, 1.0F) > 1.0F);
+        assertEquals(0.4F, RunUpRules.roomAtTheBlow(0.4F, 2.3F, 1.0F), 0.001F);
+        assertEquals(-0.2F, RunUpRules.roomAtTheBlow(-0.2F, 2.3F, 0.0F), 0.001F);
+    }
+
     /** With an enemy near he hung in the air on the spot, and with a far one he jumped off at twice the speed of his run. */
     @Test
     void inTheAirTheSpeedStaysAsItWasAtTheTakeOff() {

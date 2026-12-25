@@ -330,6 +330,24 @@ public final class StyleHitGameTests {
                 before = step;
             }
         }
+        // One who walks towards him: he never brakes to nothing and bursts forward then.
+        for (double distance : new double[] {2.6, 3.5, 4.5}) {
+            player.setPos(SpecialMoveGameTests.RUNWAY);
+            SpecialMoveGameTests.Walker walker = new SpecialMoveGameTests.Walker(helper, player, distance);
+            List<Double> places = ram(patch, clipTime -> walker.walks());
+            boolean met = walker.mob.getHealth() < walker.mob.getMaxHealth();
+            double reached = walker.mob.getZ() - SpecialMoveGameTests.RUNWAY.z - 1.1;
+            walker.mob.discard();
+            double before = 0.28;
+            for (int tick = 0; tick < places.size() && places.get(tick) < reached; tick++) {
+                double step = places.get(tick) - (tick == 0 ? 0.0 : places.get(tick - 1));
+                met &= step >= 0.04 && step - before <= 0.085;
+                before = step;
+            }
+            if (!met) {
+                wrong.add("one who walks from " + distance + " blocks away: went " + places + ", hit " + (reached + 1.1));
+            }
+        }
         SpecialMoveGameTests.runway(helper, Blocks.AIR, 8, null);
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 1, null);
         double edge = ram(patch, null).getLast();

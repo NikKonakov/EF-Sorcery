@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.fist;
 
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.world.entity.LivingEntity;
 import yesman.epicfight.api.animation.AnimationPlayer;
@@ -54,7 +55,7 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
     /**
      * A later beginning of the clip.
      *
-     * @param upTo   for an enemy up to so many blocks away at the press
+     * @param upTo   for an enemy up to so many blocks away at the press; for one who walks towards him, when the blow arrives
      * @param skips  seconds of the clip that are left out
      * @param windUp how much of the wind-up's seconds are left, 0 to 1
      */
@@ -64,6 +65,8 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
     public static final float SPRINT = 5.6F;
     /** Whoever is a little further away than a run at this speed carries him is run up to a little faster. */
     private static final float HURRIES = 1.35F;
+    /** An enemy who comes towards him this fast, in blocks per second, is still seen in time. */
+    private static final float FASTEST_ENEMY = 6.0F;
     /** What is left of his speed when he kicks somebody in the air. */
     private static final float AFTER_A_KICK = 0.75F;
 
@@ -106,8 +109,10 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
             float whole = speed.get() * blendLeft + drawn.at(arrives) - drawn.at(blends ? enters : from);
             float reach = beginsLater ? speed.get() * HURRIES * left : whole;
             LivingEntity mover = patch.getOriginal();
-            float room = (float) SpecialPaths.distanceToFirst(mover, mover.position(), patch.getYRot(), reach + standOff, other -> true) - standOff;
-            boolean somebody = !Float.isInfinite(room);
+            Optional<SpecialPaths.Ahead> enemy = SpecialPaths.whoIsAhead(mover, patch.getYRot(), reach + standOff + FASTEST_ENEMY * left);
+            float room = enemy.map(him -> RunUpRules.roomAtTheBlow((float) him.blocks() - standOff, him.comesNearer(patch.getYRot()), left))
+                .orElse(Float.POSITIVE_INFINITY);
+            boolean somebody = room <= reach;
             RunUpRules.Step step;
             // With the limb out he only goes on: whoever it has met falls, and is nobody to run up to any more.
             boolean isOut = !blends && to >= clip.phases[0].preDelay;
@@ -189,11 +194,21 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
         return speed.get() * clock.secondsUntil(clock.drawn().strikes()) + attackBlocks.get();
     }
 
-    /** Server, at the press. Seconds at the beginning of the clip that are left out because somebody is near. */
-    public float leavesOut(LivingEntityPatch<?> patch, PhasedClip clip) {
-        LivingEntity mover = patch.getOriginal();
-        double enemy = SpecialPaths.distanceToFirst(mover, mover.position(), patch.getYRot(), later.get(later.size() - 1).upTo(), other -> true);
-        return later.stream().filter(begin -> enemy <= begin.upTo()).findFirst().map(Later::skips).orElse(0.0F);
+    /**
+     * Server, at the press. Seconds at the beginning of the clip that are left out because somebody is near, or will be when
+     * the blow arrives.
+     *
+     * @param whole the clock of the clip with nothing left out
+     */
+    public float leavesOut(LivingEntityPatch<?> patch, PhaseClock whole) {
+        float furthest = later.getLast().upTo() + FASTEST_ENEMY * whole.secondsUntil(arrives);
+        SpecialPaths.Ahead enemy = SpecialPaths.whoIsAhead(patch.getOriginal(), patch.getYRot(), furthest).orElse(null);
+        if (enemy == null) {
+            return 0.0F;
+        }
+        float nearer = enemy.comesNearer(patch.getYRot());
+        return later.stream().filter(begin -> enemy.blocks() - nearer * clock(whole, begin.skips()).secondsUntil(arrives) <= begin.upTo())
+            .findFirst().map(Later::skips).orElse(0.0F);
     }
 
     /** The clock of the clip when so much of it is left out. */

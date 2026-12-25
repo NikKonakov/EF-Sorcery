@@ -43,7 +43,7 @@ public final class SpecialAims {
      */
     public static void touchWhoeverStopsHim(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         if (!castOf(patch).touched) {
-            SpecialPaths.whoIsAhead(patch.getOriginal(), patch.getYRot(), SOLE_REACHES + NEARLY_THERE).filter(patch.getOriginal()::hasLineOfSight)
+            SpecialPaths.whoIsAhead(patch.getOriginal(), patch.getYRot(), SOLE_REACHES + NEARLY_THERE).map(SpecialPaths.Ahead::who).filter(patch.getOriginal()::hasLineOfSight)
                 .ifPresent(target -> SpecialMoves.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, target)));
         }
     }

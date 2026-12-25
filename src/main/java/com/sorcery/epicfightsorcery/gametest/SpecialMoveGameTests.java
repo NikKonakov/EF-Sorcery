@@ -585,6 +585,11 @@ public final class SpecialMoveGameTests {
      * client does.
      */
     private static Way run(ServerPlayerPatch patch, Running running) {
+        return run(patch, running, () -> { });
+    }
+
+    /** @param afterEachTick what the others do in every tick, after him */
+    private static Way run(ServerPlayerPatch patch, Running running, Runnable afterEachTick) {
         ServerPlayer player = patch.getOriginal();
         SorceryPlayers.get(player).setFightingStyle(running.style());
         if (running == Running.LEAP) {
@@ -594,15 +599,20 @@ public final class SpecialMoveGameTests {
                 patch.preTickServer();
             }
         }
-        return follow(patch, running.move, running.clip, 0.0F);
+        return follow(patch, running.move, running.clip, 0.0F, afterEachTick);
     }
 
     /** The same for any move. The places are counted along the runway; with a yaw of 180 he has his back to it. */
     private static Way follow(ServerPlayerPatch patch, SpecialMove move, AnimationAccessor<SpecialAnimation> accessor, float yaw) {
+        return follow(patch, move, accessor, yaw, () -> { });
+    }
+
+    private static Way follow(ServerPlayerPatch patch, SpecialMove move, AnimationAccessor<SpecialAnimation> accessor, float yaw,
+                              Runnable afterEachTick) {
         SpecialAnimation clip = accessor.get();
         // Only a clip that lifts him has a track for it.
         boolean lifted = clip.getProperty(ActionAnimationProperty.MOVE_VERTICAL).orElse(false);
-        return lifted ? withItsWay(accessor, () -> walk(patch, move, clip, yaw)) : walk(patch, move, clip, yaw);
+        return lifted ? withItsWay(accessor, () -> walk(patch, move, clip, yaw, afterEachTick)) : walk(patch, move, clip, yaw, afterEachTick);
     }
 
     /** Does something while the clip has its way, which a dedicated server leaves out: here it is read from the clip's file. */
@@ -638,7 +648,7 @@ public final class SpecialMoveGameTests {
         }
     }
 
-    private static Way walk(ServerPlayerPatch patch, SpecialMove move, SpecialAnimation clip, float yaw) {
+    private static Way walk(ServerPlayerPatch patch, SpecialMove move, SpecialAnimation clip, float yaw, Runnable afterEachTick) {
         ServerPlayer player = patch.getOriginal();
         player.setPos(RUNWAY);
         player.setOnGround(true);
@@ -678,6 +688,7 @@ public final class SpecialMoveGameTests {
             if (move != SpecialMove.SLIDE || tick % 4 == 3) {
                 SpecialMoves.tick(patch);
             }
+            afterEachTick.run();
         }
         player.setSprinting(false);
         int last = places.size() - 1;
@@ -812,6 +823,67 @@ public final class SpecialMoveGameTests {
         checkTheCharge(helper, patch, Running.DROPKICK, new double[][] {{2.0, 13.2}, {3.0, 13.2}, {4.0, 13.2}, {6.0, 14.6}, {8.0, 21}, {11.0, 29.6}}, wrong);
         checkTheCharge(helper, patch, Running.SLIDE, new double[][] {{2.5, 11}, {3.0, 11}, {4.5, 14}, {5.5, 14}, {6.5, 18}}, wrong);
         checkTheCharge(helper, patch, Running.LEAP, new double[][] {{2.0, 9.5}, {3.0, 9.5}, {4.4, 9.5}, {6.0, 11.7}, {7.5, 16.7}}, wrong);
+        runway(helper, Blocks.AIR, 18, null);
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** As fast as a zombie walks towards a player, in blocks per tick. */
+    private static final double ZOMBIE_WALKS = 0.115;
+
+    /** Somebody who walks towards the player, who stands or runs before him on the runway, until he is near enough to strike or is hit. */
+    static final class Walker {
+        final Mob mob;
+        private final ServerPlayer player;
+
+        Walker(GameTestHelper helper, ServerPlayer player, double ahead) {
+            this.player = player;
+            this.mob = put(helper, EntityType.ZOMBIE, 0.0);
+            // He is on his way already when the attack begins.
+            mob.setPos(RUNWAY.add(0.0, 0.0, ahead + ZOMBIE_WALKS));
+            mob.setOldPosAndRot();
+            mob.setPos(RUNWAY.add(0.0, 0.0, ahead));
+        }
+
+        void walks() {
+            mob.setOldPosAndRot();
+            if (mob.getHealth() >= mob.getMaxHealth() && mob.getZ() - player.getZ() > 1.0) {
+                mob.setPos(mob.position().add(0.0, 0.0, -ZOMBIE_WALKS));
+            }
+        }
+    }
+
+    /**
+     * The gate, Dec 25: a zombie walks towards the player, and with the room measured to where it stood he braked to nothing
+     * and then burst forward. He never does, from the distance on at which there is room for a run at all.
+     */
+    @GameTest(template = "empty")
+    public static void aChargeAtSomebodyWhoWalksTowardsHimNeverStands(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_charge_walking", FightingStyle.DIVERGENT);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        List<String> wrong = new ArrayList<>();
+        runway(helper, Blocks.STONE, 18, null);
+        for (Running running : Running.values()) {
+            for (double distance : new double[] {running == Running.RAM ? 4.8 : 4.2, 5.5, 6.5, 8.0, 9.0}) {
+                Walker walker = new Walker(helper, player, distance);
+                player.setPos(RUNWAY);
+                Way way = run(patch, running, walker::walks);
+                walker.mob.discard();
+                String what = running + " with one walking from " + distance + " blocks away: " + way;
+                if (way.meets() < way.opens()) {
+                    wrong.add("does not hit him, " + what);
+                }
+                double before = 0.28;
+                for (int tick = 0; tick < way.opens(); tick++) {
+                    double step = way.places().get(tick) - (tick == 0 ? 0.0 : way.places().get(tick - 1));
+                    if (step < 0.05 || step - before > 0.085) {
+                        wrong.add("goes " + step + " after " + before + " in tick " + tick + ", " + what);
+                    }
+                    before = step;
+                }
+            }
+        }
         runway(helper, Blocks.AIR, 18, null);
         SorceryPlayers.get(player).reset();
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));

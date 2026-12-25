@@ -31,6 +31,19 @@ public final class RunUpRules {
     public record Step(float blocks, float speed) {}
 
     /**
+     * The room there will be at the blow. A zombie walks towards him all the time; measured to where it stands now, the room
+     * went away under his feet, and he braked to nothing and then burst forward (the gate, Dec 25).
+     *
+     * @param room   blocks left up to where the enemy is now
+     * @param nearer blocks per second the enemy comes nearer
+     * @param left   seconds left until the blow
+     */
+    public static float roomAtTheBlow(float room, float nearer, float left) {
+        // As long as there is any room he goes slowly on: standing still he would only wait for the other.
+        return Math.max(room - nearer * left, Math.min(room, SLOWEST * left));
+    }
+
+    /**
      * The next piece of the run-up. The speed follows the simplest curve (a parabola) that begins with the speed he has,
      * ends with {@link #HITS_WITH} and covers just the room there is.
      *

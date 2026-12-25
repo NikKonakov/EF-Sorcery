@@ -60,7 +60,7 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
     public void begin(LivingEntityPatch<?> patch) {
         if (this.run != null) {
             if (patch instanceof ServerPlayerPatch player) {
-                SprintStartPayload.tell(player.getOriginal(), this.run.leavesOut(patch, this));
+                SprintStartPayload.tell(player.getOriginal(), this.run.leavesOut(patch, wholeClock()));
             }
             float leftOut = patch.getOriginal() instanceof Player player ? player.getData(SorceryAttachments.SPRINT_LEFT_OUT) : 0.0F;
             patch.getAnimator().getVariables().put(RunUp.LEFT_OUT, getAccessor(), leftOut);
@@ -82,13 +82,17 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
 
     @Override
     public PhaseClock clock(LivingEntityPatch<?> patch) {
+        return this.run == null ? wholeClock() : this.run.clock(wholeClock(), leftOut(patch));
+    }
+
+    /** With nothing left out at the beginning. */
+    private PhaseClock wholeClock() {
         Phase strike = this.phases[0];
         float rest = SorceryConfig.STYLE_SPRINT_NEXT_HIT_SECONDS.get().floatValue();
         // It is the same whether it lands or not, so it is never asked what it has come to.
-        PhaseClock whole = new PhaseClock(new Moments(this.start, strike.antic, strike.preDelay, strike.contact, this.stands, this.next),
+        return new PhaseClock(new Moments(this.start, strike.antic, strike.preDelay, strike.contact, this.stands, this.next),
             new Lengths(SorceryConfig.STYLE_SPRINT_WIND_UP_SECONDS.get().floatValue(), strike.contact - strike.preDelay, rest, rest, rest),
             BlowOutcome.HIT, SorceryConfig.STYLE_HIT_PAUSE_SECONDS.get().floatValue());
-        return this.run == null ? whole : this.run.clock(whole, leftOut(patch));
     }
 
     @Override

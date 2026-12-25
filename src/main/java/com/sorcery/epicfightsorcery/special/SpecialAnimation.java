@@ -150,7 +150,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     /** Server, at the press. Seconds at the beginning of the clip that are left out this time. */
     float leavesOut(LivingEntityPatch<?> patch) {
         // A clip that always leaves out the same says so in its timing.
-        return run == null ? timing.start().skips() : run.leavesOut(patch, this);
+        return run == null ? timing.start().skips() : run.leavesOut(patch, clock(patch, 0.0F));
     }
 
     /**
