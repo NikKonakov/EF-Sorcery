@@ -41,6 +41,16 @@ public final class ClosedArt {
             ".mdd.",
             "..dh.",
             "....m"};
+    /** The same for the larger icon in the fight, with room for a hole in the link. */
+    private static final String[] LARGE_LINK = {
+            "hhh.....",
+            "h..h....",
+            "h...m...",
+            ".h...d..",
+            "..m..d..",
+            "...ddd..",
+            "......h.",
+            ".......m"};
     private static final ChainArt.Padlock SMALL_PADLOCK = new ChainArt.Padlock(new String[] {
             "..kkkkk..",
             ".khhhhmk.",
@@ -55,12 +65,12 @@ public final class ClosedArt {
             "kkkkkkkkk"});
     /** Where the small padlock hangs, from the square's top: its body lies on the crossing. */
     private static final int SMALL_PADLOCK_Y = 4;
-    private static final String[] SLOT_CROSS = cross(SLOT);
+    private static final String[] SLOT_CROSS = cross(SMALL_LINK, -1, SLOT);
 
     /** The size of a weapon skill's icon in the fight, as Epic Fight has it. It has room for the card's padlock. */
     public static final int FIGHT_ICON = 32;
     private static final int FIGHT_PADLOCK_Y = 7;
-    private static final String[] FIGHT_CROSS = cross(FIGHT_ICON);
+    private static final String[] FIGHT_CROSS = cross(LARGE_LINK, 0, FIGHT_ICON);
     private static final ChainMotion STILL = new ChainMotion(1.0, 0.0, 0.0, true, true, 0.0, 0.0, ChainMotion.NO_SPARKS);
 
     /** On a row: the chain begins behind the icon and runs under the name, the padlock hangs near its end. */
@@ -138,20 +148,21 @@ public final class ClosedArt {
     }
 
     /**
-     * Two small chains from corner to corner of a square, with a dark outline, as rows of
+     * Two chains of such links from corner to corner of a square, with a dark outline, as rows of
      * characters. The second one is the first in a mirror and lies on top.
+     *
+     * @param first where the first link begins; below zero its corner is cut off, as if the chain went on
      */
-    private static String[] cross(int size) {
+    private static String[] cross(String[] chain, int first, int size) {
         char[][] metal = new char[size][size];
-        int step = SMALL_LINK.length;
+        int step = chain.length;
         for (boolean mirrored : new boolean[] {false, true}) {
-            // The first link begins one pixel outside, so that the chain seems to go on.
-            for (int start = -1; start < size; start += step) {
+            for (int start = first; start < size; start += step) {
                 for (int row = 0; row < step; row++) {
                     for (int column = 0; column < step; column++) {
                         int x = start + column;
                         int y = start + row;
-                        char letter = SMALL_LINK[row].charAt(column);
+                        char letter = chain[row].charAt(column);
                         if (letter != '.' && x >= 0 && y >= 0 && x < size && y < size) {
                             metal[y][mirrored ? size - 1 - x : x] = letter;
                         }

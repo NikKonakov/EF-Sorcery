@@ -37,8 +37,9 @@ public final class ClosedSkillView {
 
     /** How strong the icon behind the chains is. */
     private static final float ICON_STRENGTH = 0.6F;
-    /** Epic Fight's gray for a weapon skill that cannot be used. */
-    private static final float FIGHT_GRAY = 0.5F;
+    /** In a fight the icon has no dark ground behind it, so it is stronger there, and a little gray. */
+    private static final float FIGHT_STRENGTH = 0.9F;
+    private static final float FIGHT_LIGHT = 0.85F;
     private static final int NAME = 0xFFB9AECF;
 
     /** One of the squares at the left edge. */
@@ -49,7 +50,7 @@ public final class ClosedSkillView {
         ClosedArt art = ClosedArt.slot(slot.getSlotId());
         // drawManaged sends the many small rectangles to the graphics card in one go.
         graphics.drawManaged(() -> art.drawGround(graphics::fill, x, y, millis, square.isHovered()));
-        drawIcon(graphics, slot.isEmpty() ? SkillEditScreen.EMPTY_SKILL_SLOT_ICON : slot.getSkill().getSkillTexture(), x + 1, y + 1, ICON, 1.0F);
+        drawIcon(graphics, slot.isEmpty() ? SkillEditScreen.EMPTY_SKILL_SLOT_ICON : slot.getSkill().getSkillTexture(), x + 1, y + 1, ICON, 1.0F, ICON_STRENGTH);
         graphics.drawManaged(() -> {
             art.drawFlames(graphics::fill, x, y, millis);
             art.drawChains(graphics::fill, x, y, millis);
@@ -69,7 +70,7 @@ public final class ClosedSkillView {
             art.drawFlames(graphics::fill, x, y, millis);
             graphics.fill(iconX - 1, iconY - 1, iconX + ICON + 1, iconY + ICON + 1, ClosedArt.INK);
         });
-        drawIcon(graphics, skill.getSkillTexture(), iconX, iconY, ICON, 1.0F);
+        drawIcon(graphics, skill.getSkillTexture(), iconX, iconY, ICON, 1.0F, ICON_STRENGTH);
         graphics.drawString(Minecraft.getInstance().font, row.getMessage(), x + ROW_NAME_X, y + ROW_NAME_Y, NAME, false);
         graphics.drawManaged(() -> art.drawChains(graphics::fill, x, y, millis));
     }
@@ -84,15 +85,15 @@ public final class ClosedSkillView {
             return;
         }
         SpecialSlot.closedWeaponSkill(patch).ifPresent(skill -> {
-            drawIcon(graphics, skill.getSkillTexture(), x, y, ClosedArt.FIGHT_ICON, FIGHT_GRAY);
+            drawIcon(graphics, skill.getSkillTexture(), x, y, ClosedArt.FIGHT_ICON, FIGHT_LIGHT, FIGHT_STRENGTH);
             graphics.drawManaged(() -> ClosedArt.drawOnFightIcon(graphics::fill, x, y));
         });
     }
 
-    private static void drawIcon(GuiGraphics graphics, ResourceLocation icon, int x, int y, int size, float light) {
+    private static void drawIcon(GuiGraphics graphics, ResourceLocation icon, int x, int y, int size, float light, float strength) {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        graphics.setColor(light, light, light, ICON_STRENGTH);
+        graphics.setColor(light, light, light, strength);
         graphics.blit(icon, x, y, size, size, 0, 0, TEXTURE, TEXTURE, TEXTURE, TEXTURE);
         graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.disableBlend();
