@@ -913,7 +913,8 @@ public final class SpecialMoveGameTests {
                 float before = mob.getHealth();
                 Way way = run(patch, Running.DROPKICK);
                 if (mob.getHealth() >= before) {
-                    wrong.add(type.toShortString() + " " + distance + " blocks away, " + mob.getBbHeight() + " high; he passes it at " + way.end());
+                    wrong.add(type.toShortString() + " " + distance + " blocks away, " + mob.getBbHeight() + " high, now at "
+                        + mob.position().subtract(RUNWAY) + ", alive " + mob.isAlive() + "; he looks to " + patch.getYRot() + " and went " + way);
                 }
                 mob.discard();
             }
