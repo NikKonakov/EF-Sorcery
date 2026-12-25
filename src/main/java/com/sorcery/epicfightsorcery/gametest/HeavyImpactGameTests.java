@@ -41,6 +41,9 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 @PrefixGameTestTemplate(false)
 public final class HeavyImpactGameTests {
 
+    /** So many ticks of a flight are told when it was wrong: the impact and the start of the flight. */
+    private static final int TICKS_TOLD = 12;
+
     private HeavyImpactGameTests() {
     }
 
@@ -82,7 +85,7 @@ public final class HeavyImpactGameTests {
      * @param between     from the player's middle to his, when they were nearest
      * @param fliesAfter  the first tick in which he moved away; -1 = never
      * @param waited      in how many ticks the player's clip only crept on
-     * @param went        every tick from the hit on: the player's place, the enemy's place, and the enemy's speed
+     * @param went        the first ticks from the hit on: the player's place, the enemy's place, and the enemy's speed
      */
     private record Seen(boolean hit, double inTheImpact, double between, int fliesAfter, double back, double up, int waited, List<String> went) {}
 
@@ -104,7 +107,7 @@ public final class HeavyImpactGameTests {
     private static void measure(GameTestHelper helper, Blow blow, Enemy enemy, List<String> wrong) {
         int impact = Math.round(SorceryConfig.heavyHoldSeconds() * blow.hit.impactShare() * 20.0F);
         for (double away : blow.distances) {
-            Seen seen = blowAt(helper, blow, enemy, away);
+            Seen seen = SpecialMoveGameTests.withItsWayIfLifted(blow.clip, () -> blowAt(helper, blow, enemy, away));
             // Broken off he flies at once. Else in the tick after the wait; the attack itself needs up to two before it.
             boolean broken = enemy == Enemy.WHILE_THE_BLOW_IS_BROKEN_OFF;
             boolean atTheRightTime = broken ? seen.fliesAfter() >= 1 && seen.fliesAfter() <= 4
@@ -166,8 +169,10 @@ public final class HeavyImpactGameTests {
             if (stood != null) {
                 sinceTheHit++;
                 between = Math.min(between, husk.getZ() - player.getZ());
-                went.add(String.format(Locale.ROOT, "%.2f/%.2f/%.2f%s", player.getZ() - SpecialMoveGameTests.RUNWAY.z,
-                    husk.getZ() - SpecialMoveGameTests.RUNWAY.z, husk.getDeltaMovement().z, husk.onGround() ? "" : " in the air"));
+                if (went.size() < TICKS_TOLD) {
+                    went.add(String.format(Locale.ROOT, "%.2f/%.2f/%.2f%s", player.getZ() - SpecialMoveGameTests.RUNWAY.z,
+                        husk.getZ() - SpecialMoveGameTests.RUNWAY.z, husk.getDeltaMovement().z, husk.onGround() ? "" : " in the air"));
+                }
                 back = husk.getZ() - stood.z;
                 up = Math.max(up, husk.getY() - stood.y);
                 if (fliesAfter < 0 && back > 0.3) {

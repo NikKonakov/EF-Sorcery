@@ -602,23 +602,35 @@ public final class ChaseGameTests {
             SorceryPlayers.get(player).getFocus(), PUSHES_OFF.y - lowest);
     }
 
-    /** Where the slow chase is played. It takes seconds, so it keeps away from the places of the tests that take one tick. */
+    /** Where the slow chases are played. They take seconds, so they keep away from the places of the tests that take one tick. */
     private static final Vec3 OWN_FIELD = new Vec3(24.5, 100.0, 24.5);
+    private static final Vec3 FIELD_OF_THE_HEADBUTT = new Vec3(56.5, 100.0, 24.5);
     /** The key is pressed when only this much is left of the time in which it gives a leap. */
     private static final float AT_THE_LAST_MOMENT = 0.15F;
     /** After the hit that opens the chase: late in the pause after it, which may be shorter than the time the key gives a leap. */
     private static final int LATE_IN_THE_PAUSE = 13;
 
     /**
-     * A whole chase out of the last hit of the series, in real time, every leap as late as it can be: the enemy
+     * A whole chase out of the third hit of the series, in real time, every leap as late as it can be: the enemy
      * is stunned from that hit to the last kick without a gap ({@code combat/HoldStun}), and free after it.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aSlowChaseHoldsHimFromTheFirstKickToTheLast(GameTestHelper helper) {
-        ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_slow");
+        slowly(helper, "sorcery_test_chase_slow", OWN_FIELD, 2, List.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN));
+    }
+
+    /** The last hit opens the headbutt instead of a leap. He is held through its wind-up as well, and it ends the chase. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aLateHeadbuttFindsHimStillHeld(GameTestHelper helper) {
+        slowly(helper, "sorcery_test_headbutt_slow", FIELD_OF_THE_HEADBUTT, 3, List.of(SpecialMove.CHASE_HEADBUTT));
+    }
+
+    /** @param opener the hit of the series that opens the chase, counted from 0 */
+    private static void slowly(GameTestHelper helper, String name, Vec3 place, int opener, List<SpecialMove> leaps) {
+        ServerPlayerPatch patch = mahito(helper, name);
         ServerPlayer player = patch.getOriginal();
         SorceryPlayers.get(player).setFocus(1.0F);
-        ChunkPos field = new ChunkPos(BlockPos.containing(OWN_FIELD));
+        ChunkPos field = new ChunkPos(BlockPos.containing(place));
         helper.getLevel().setChunkForced(field.x, field.z, true);
         helper.getLevel().getChunk(field.x, field.z);
         // A husk does not burn in the sun.
@@ -628,12 +640,12 @@ public final class ChaseGameTests {
         husk.setNoAi(true);
         husk.setNoGravity(true);
         husk.setPersistenceRequired();
-        husk.setPos(OWN_FIELD.x, OWN_FIELD.y, OWN_FIELD.z + NEAR);
+        husk.setPos(place.x, place.y, place.z + NEAR);
         helper.assertTrue(helper.getLevel().addFreshEntity(husk), "the husk could not be put into the world");
 
         List<AnimationAccessor<? extends StaticAnimation>> clips = new ArrayList<>();
-        clips.add(SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(3));
-        for (SpecialMove leap : List.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN)) {
+        clips.add(SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(opener));
+        for (SpecialMove leap : leaps) {
             clips.add(SorcerySpecials.of(leap));
         }
         ChaseState chase = player.getData(SorceryAttachments.CHASE);
@@ -653,8 +665,8 @@ public final class ChaseGameTests {
             }
             tick[0]++;
             // The stand-in does not travel with his clips, so the enemy is not pushed away from him either.
-            player.moveTo(OWN_FIELD.x, OWN_FIELD.y, OWN_FIELD.z, 0.0F, 0.0F);
-            husk.setPos(OWN_FIELD.x, OWN_FIELD.y, OWN_FIELD.z + NEAR);
+            player.moveTo(place.x, place.y, place.z, 0.0F, 0.0F);
+            husk.setPos(place.x, place.y, place.z + NEAR);
             husk.setDeltaMovement(Vec3.ZERO);
             boolean stunned = TrainingDummy.isStunned(husk);
             if (landed[0] == clips.size()) {
@@ -670,7 +682,7 @@ public final class ChaseGameTests {
                 wrong = "free after blow " + landed[0];
             }
             if (tick[0] == 10) {
-                // The opening punch is plain, so that the whole Focus is there for the three leaps.
+                // The opening punch is plain, so that the whole Focus is there for the leaps.
                 TestPlayers.letTheEnergyKeyGo(player);
                 patch.preTick();
                 patch.playAnimationInstantly(clips.get(0));
@@ -687,7 +699,8 @@ public final class ChaseGameTests {
                 }
                 boolean mayLand = !open;
                 tick(patch);
-                if (mayLand && (chase.next() != null || chase.isOver())) {
+                // Whoever is thrown is out of reach: nothing opens, and the chase is forgotten a little later.
+                if (mayLand && (chase.next() != null || chase.isOver() || Stuns.isKnockedDown(husk))) {
                     if (landed[0] == 0) {
                         // From the punch that landed on he holds the energy key: each leap asks for itself.
                         FocusCharge.setKeyHeld(player, true);

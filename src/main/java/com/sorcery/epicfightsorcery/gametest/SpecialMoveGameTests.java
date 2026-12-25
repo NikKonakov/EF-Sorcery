@@ -611,10 +611,12 @@ public final class SpecialMoveGameTests {
 
     private static Way follow(ServerPlayerPatch patch, SpecialMove move, AnimationAccessor<SpecialAnimation> accessor, float yaw,
                               Runnable afterEachTick) {
-        SpecialAnimation clip = accessor.get();
-        // Only a clip that lifts him has a track for it.
-        boolean lifted = clip.getProperty(ActionAnimationProperty.MOVE_VERTICAL).orElse(false);
-        return lifted ? withItsWay(accessor, () -> walk(patch, move, clip, yaw, afterEachTick)) : walk(patch, move, clip, yaw, afterEachTick);
+        return withItsWayIfLifted(accessor, () -> walk(patch, move, accessor.get(), yaw, afterEachTick));
+    }
+
+    /** As {@link #withItsWay}, for any clip: only one that lifts him has a track for its way. */
+    static <T> T withItsWayIfLifted(AnimationAccessor<SpecialAnimation> clip, Supplier<T> what) {
+        return clip.get().getProperty(ActionAnimationProperty.MOVE_VERTICAL).orElse(false) ? withItsWay(clip, what) : what.get();
     }
 
     /** Does something while the clip has its way, which a dedicated server leaves out: here it is read from the clip's file. */
