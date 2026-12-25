@@ -9,7 +9,9 @@
   "skill.epicfight_sorcery.style_special.tooltip": "The special move of your fighting style. It changes with what you do: stand, run or jump. In Mahito's style it follows a hit that has landed. With enough Focus its energy follows as a second impact.",
   "message.epicfight_sorcery.guard_locked": "A Sorcerer always blocks with CE Guard. Only a Human can choose another guard skill.",
   "gui.epicfight_sorcery.guard_locked.parry": "Press and hold the block just before a hit lands to parry it: it costs nothing, the attacker staggers and your cursed energy fills the Focus. You can always do this; the CE Guard step in the book adds the Focus to a normal block.",
+  "creative_tab.epicfight_sorcery.items": "Epic Fight: Sorcery",
   "item.epicfight_sorcery.sorcery_book": "Sorcery Book",
+  "item.epicfight_sorcery.sorcery_book.tooltip": "Right-click outside battle mode to open. The key %s opens it too, without the item.",
   "item.epicfight_sorcery.cursed_relic": "Cursed Relic",
   "item.epicfight_sorcery.cursed_relic.tooltip": "A Human can eat it, once. A Sorcerer cannot.",
 
@@ -74,6 +76,8 @@
   "death.attack.epicfight_sorcery.divergent_fist": "%1$s was broken by %2$s's Divergent Fist",
   "death.attack.epicfight_sorcery.divergent_fist.item": "%1$s was broken by %2$s's Divergent Fist using %3$s",
   "death.attack.epicfight_sorcery.divergent_fist.player": "%1$s was broken by %2$s's Divergent Fist",
+
+  "message.epicfight_sorcery.book_needs_vanilla_mode": "Leave battle mode (%s) to open the book, or press %s",
 
   "book.epicfight_sorcery.title": "Sorcery Book",
   "book.epicfight_sorcery.open_tooltip": "Sorcery Book (%s)",

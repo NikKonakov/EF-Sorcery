@@ -114,7 +114,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── hitstop/                     # hit-stop: which hit holds the picture, and for how long
 ├── mixin/                       # the few changes made inside Epic Fight's own classes (client/: only on a game client)
 ├── book/                        # the Sorcery book: path choice rule, what the tabs show
-├── item/                        # the Cursed Relic
+├── item/                        # the Cursed Relic, the Sorcery Book as an item
 ├── entity/                      # the Cursed mobs
 ├── world/                       # natural spawning of Cursed mobs, set-up of milestone M5
 ├── awakening/                   # the awakening kill and Reinforcement
@@ -130,7 +130,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 │   └── ui/                      # the interface: UiBuilder, its colors and buttons, windows with
 │                                #   a title bar, and the F7 screen on which all of it is used
 ├── gametest/                    # tests that run inside a dedicated server (./gradlew runGameTestServer)
-└── registry/                    # animations, movesets, item presets, skills, attachments, items, entities, tags
+└── registry/                    # animations, movesets, item presets, skills, attachments, items, the creative tab, entities, tags
 src/test/java/                   # unit tests, run by ./gradlew build
 src/main/resources/
 ├── META-INF/neoforge.mods.toml  # mod metadata and dependencies

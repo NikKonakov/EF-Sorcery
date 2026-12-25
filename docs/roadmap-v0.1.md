@@ -301,7 +301,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 
 **Dec 24, pull request [#66](https://github.com/NikKonakov/EF-Sorcery/pull/66) into the branch of #36:** the guide to the moves (the author's request of Dec 24). Two buttons at the top of the Style page, Steps and Moves, switch between the diagram and a list of what the player's fighting style can do, with his own keys (question 130). The specials on it are asked from the rules (`special/SpecialRules`, `special/ChaseRules`); a new one needs only its two texts. Not seen in game.
 
-- **Sorcery book item:** the eye book texture (9.6 s eye cycle) and a `sorcery_book` model are in the repo, but the design doc names only a screen. Whether a held book item exists too is open question 7.
+- **Sorcery book item:** since the author's message of Dec 22 the book is also an item, `sorcery_book`, with the eye book texture (9.6 s eye cycle). A right click outside battle mode opens the same screen as the book key; in battle mode that button guards. How it is made is open question 7. The mod also has its own creative tab, `registry/SorceryCreativeTabs`, which shows every registered item by itself (first in [#44](https://github.com/NikKonakov/EF-Sorcery/pull/44), carried into the branch of #36 on Dec 25).
 
 ## 12. M8 Playtest and release
 
@@ -324,7 +324,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 | Divergent Fist: 10 clips, `SorceryAnimations`, `SorceryMovesets`, the `divergent_fist` preset, a stick test datapack | Repo main (PR #1, merge 9d1e941, Dec 14) | 3.1, 3.4 | Built by CI as part of main; not played in game |
 | VFX code: bolts, embers, shake, 3 screen-flash variants, 3-tick hit-stop, Zone aura, sync payloads, Lodestone and own-code adapters, settings screen, music code (off) | Project files `ef-sorcery/vfx/` (26 Java files); reference copy in repo `docs/research/vfx/`, outside the build | 1.1, 4.2, 4.3, 4.6, 5.2 | Syntax-checked only; expect small fixes on first build |
 | Lodestone setup lines | `LODESTONE.md` next to the VFX code | 1.1 | Lodestone build number still to fill in |
-| Item textures: eye book (9.6 s eye cycle), talisman in 4 curse stages, models and names | Repo `src/main/resources/assets/epicfight_sorcery/` | 5.1, 7.1 | Approved Dec 13. `cursed_relic` is registered (step 5.1); the book has no item (question 7) |
+| Item textures: eye book (9.6 s eye cycle), talisman in 4 curse stages, models and names | Repo `src/main/resources/assets/epicfight_sorcery/` | 5.1, 7.1 | Approved Dec 13. `cursed_relic` (step 5.1) and `sorcery_book` (question 7) are registered items. Talisman stages 1, 3 and 4 are never shown (question 11) |
 | Book tab sprites and the "!" badge | Repo `assets/epicfight_sorcery/textures/gui/sprites/book/` | 7.1, 7.4 | Ready |
 | Bare-hand mixin sketch | Repo `docs/research/bare-hand-divergent-fist.md` | 3.1 | Read from code, not tested in game |
 | Epic Fight API notes with file:line references | Repo `docs/research/notes/` (r1–r8) | All code steps | Read at Epic Fight 21.17.3, commit 48910370 |
@@ -343,7 +343,7 @@ The main line runs top to bottom; M5 feeds the book (M7) but blocks nothing in M
 | 3 | How often does a weapon break on Black Flash? | About 5%, in config | 4.5 | Design doc comment |
 | 4 | Which vanilla mobs get a cursed variant in v0.1? | Zombie, husk, skeleton, spider | 5.4 | Roadmap |
 | 5 | Do spawner-spawned Cursed mobs drop relics and count for feats? | Drop relics, don't count for feats | 5.5 | Roadmap |
-| 7 | Is the Sorcery book also a held item, or only a screen? | Screen only in v0.1; texture and model kept | 7.1 | Roadmap |
+| 7 | How does a player get the Sorcery Book item in survival? That it exists is settled: the author missed it in game on Dec 22 | Crafting: a book and a spider eye, in any place of the grid (`data/epicfight_sorcery/recipe/sorcery_book.json`). The recipe shows in the recipe book once the player holds either of the two. It is not given on the first join: the book key works without the item, so a gift would only take a slot | 7.1 | The author's message of Dec 22 |
 | 8 | At full Flow, is every next fist hit a Black Flash, or is there a chance or timing? | Every next landed Divergent Fist hit | 4.2 | Roadmap |
 | 9 | How is "a stronger enemy" measured for the Spark meter? | Max HP above the player's | 3.3 | Roadmap |
 | 11 | Do the 4 talisman stages mean anything in game (for example, a stronger mob drops a later stage), or are they looks only? | Looks only; every relic shows stage 2 | 5.1, 5.3 | Texture notes |

@@ -1,0 +1,33 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_book": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          { "items": "minecraft:book" }
+        ]
+      }
+    },
+    "has_spider_eye": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          { "items": "minecraft:spider_eye" }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "epicfight_sorcery:sorcery_book"
+      }
+    }
+  },
+  "requirements": [
+    ["has_the_recipe", "has_book", "has_spider_eye"]
+  ],
+  "rewards": {
+    "recipes": ["epicfight_sorcery:sorcery_book"]
+  }
+}

@@ -3,9 +3,8 @@
 As of Dec 15, 2026. Prototype art drawn in code by `tools/textures/`. Original art, not copied from other mods, vanilla files or the anime.
 
 ## Start here
-**The two picked items are in `src/main/resources/assets/epicfight_sorcery/`. No item is registered in Java yet, so nothing shows in game until roadmap steps 5.1 and 7.1.**
+**The two picked items are in `src/main/resources/assets/epicfight_sorcery/`. Both are registered items: the Cursed Relic, and the Sorcery Book, which opens the book screen.**
 
-- [ ] Register `sorcery_book` and `cursed_relic` items (roadmap 5.1)
 - [ ] Check the animated icons in game; set the aura to 0 in `fx()` if the semi-transparent pixels look odd
 - [ ] Decide what the talisman stages mean in play (roadmap open question 11)
 

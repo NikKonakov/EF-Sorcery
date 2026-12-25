@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:book" },
+    { "item": "minecraft:spider_eye" }
+  ],
+  "result": {
+    "id": "epicfight_sorcery:sorcery_book",
+    "count": 1
+  }
+}
