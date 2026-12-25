@@ -207,7 +207,7 @@ public final class BlowPauseGameTests {
     }
 
     /**
-     * After each of the 24 hits he stands still, on both feet, for half a second of real time at the style's
+     * After each of the 24 hits he stands still, on both feet or on the one that did not kick, for half a second of real time at the style's
      * own speed. All that time he can punch, use skills and turn, from the moment he could have done so
      * without the pause, and a held movement key waits. Only the hit out of a sprint keeps him a little longer.
      */
@@ -227,6 +227,30 @@ public final class BlowPauseGameTests {
             SorceryPlayers.get(patch.getOriginal()).reset();
         }
         helper.assertTrue(hits == 24 && wrong.isEmpty(), hits + " hits: " + String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** The side kick of the plain style stays out in the pause, he stands on one leg. The foot sinks a little, no more. */
+    @GameTest(template = "empty")
+    public static void aKickStaysOutWhileHeStands(GameTestHelper helper) {
+        AnimationAccessor<? extends AttackAnimation> kick = SorceryStyleHits.of(FightingStyle.DIVERGENT).combo().getLast();
+        Armature body = kick.get().getArmature().get();
+        Pose stance = wholePose(SorceryFightingStyles.living(FightingStyle.DIVERGENT).idle(), 0.0F);
+        float stands = BlowPause.of(kick.get()).orElseThrow().standsAt();
+        float drawn = FeetOnTheFloor.height(wholePose(kick, stands), body, "Leg_L");
+        List<String> wrong = new ArrayList<>();
+        for (float stood : new float[] {0.05F, 0.15F, 0.3F, 0.5F}) {
+            Pose pose = wholePose(kick, stands);
+            BodySettles.settle(pose, stance, body, BodySettles.struckArms(pose, body), PauseMotion.of(FightingStyle.DIVERGENT), stood, 1.0F);
+            float now = FeetOnTheFloor.height(pose, body, "Leg_L");
+            if (!(Math.abs(now - drawn) < 0.15F)) {
+                wrong.add("after " + stood + " s the foot is " + now + " blocks up, drawn " + drawn);
+            }
+            if (!(FeetOnTheFloor.height(pose, body, "Leg_R") <= ON_THE_FLOOR)) {
+                wrong.add("after " + stood + " s the other foot is off the floor");
+            }
+        }
+        helper.assertTrue(drawn > 0.5F && wrong.isEmpty(), "drawn " + drawn + "; " + String.join("; ", wrong));
         helper.succeed();
     }
 

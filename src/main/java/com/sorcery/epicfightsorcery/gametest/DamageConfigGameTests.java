@@ -71,7 +71,9 @@ public final class DamageConfigGameTests {
         "biped/combat/divergent_fist_auto_3", "biped/combat/divergent_fist_dash", "biped/combat/divergent_fist_strong_strike",
         "biped/skill/divergent_fist_heavy_punch_skill", "biped/skill/divergent_fist_triple_kick_skill", "biped/combat/divergent_fist_triple_kick",
         "biped/lab/folding_reach", "biped/lab/braced_sweep", "biped/lab/step_in_cross", "biped/combat/loose_b_auto_1", "biped/combat/loose_b_auto_2",
-        "biped/combat/loose_b_auto_3", "biped/combat/loose_b_auto_4", "biped/combat/loose_b_dash", "biped/combat/loose_b_airslash");
+        "biped/combat/loose_b_auto_3", "biped/combat/loose_b_auto_4", "biped/combat/loose_b_dash", "biped/combat/loose_b_airslash",
+        "biped/combat/divergent_fist_b_auto_1", "biped/combat/divergent_fist_b_auto_2", "biped/combat/divergent_fist_b_auto_3_follow",
+        "biped/combat/divergent_fist_b_auto_4_follow");
 
     // =====================================================================
     // Every blow

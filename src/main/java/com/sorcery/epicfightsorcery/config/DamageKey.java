@@ -63,7 +63,7 @@ public final class DamageKey {
                 "All bare-hand blows of this style at once, specials included. 1.0 = one plain punch is worth 3.75, 0.9 = a tenth less."));
             Map<OrdinaryHit, DamageKey> hits = new EnumMap<>(OrdinaryHit.class);
             for (OrdinaryHit hit : OrdinaryHit.values()) {
-                hits.put(hit, new DamageKey(style, hit.key(), hit.defaultDamage(), 0.0, 100.0, wordsOf(hit)));
+                hits.put(hit, new DamageKey(style, hit.key(), startOf(style, hit), 0.0, 100.0, wordsOf(hit)));
             }
             ORDINARY.put(style, hits);
             for (SpecialHit hit : SpecialHit.values()) {
@@ -106,10 +106,25 @@ public final class DamageKey {
     /** The author's numbers of Dec 20: until Dec 25 {@code style.<name>.fistDamage}. */
     private static double everyBlowOf(FightingStyle style) {
         return switch (style) {
-            case DIVERGENT -> 1.0;
+            // In the middle of the other three (the author, Dec 25), with the series below.
+            case DIVERGENT -> 0.97;
             case STEP_IN -> 0.9;
             case BRACED -> 1.25;
             case FOLDING -> 0.85;
+        };
+    }
+
+    /** The start value of an ordinary hit, in plain punches. Only Base has blows of different weight in its series. */
+    private static double startOf(FightingStyle style, OrdinaryHit hit) {
+        if (style != FightingStyle.DIVERGENT) {
+            return hit.defaultDamage();
+        }
+        return switch (hit) {
+            case HIT_1, HIT_2 -> 0.95;
+            // The swing hurts up to three.
+            case HIT_3 -> 0.8;
+            case HIT_4 -> 1.3;
+            default -> hit.defaultDamage();
         };
     }
 

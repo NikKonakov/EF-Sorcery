@@ -229,8 +229,8 @@ public final class StyleHitGameTests {
 
     /**
      * Todo is slow, so his fists have the biggest boxes. Every ground hit of his and his air attack hurt two
-     * zombies who stand side by side in front of him; of the other styles' ground hits none hurts more than
-     * one. Nobody behind his back is hurt, and nobody behind a wall. The sprint attack is not part of this.
+     * zombies who stand side by side in front of him; of the other styles' ground hits only the wide swing of the
+     * plain style does. Nobody behind his back is hurt, and nobody behind a wall. The sprint attack is not part of this.
      */
     @GameTest(template = "empty")
     public static void bracedHitsWideButNotBehindHimOrThroughAWall(GameTestHelper helper) {
@@ -256,7 +256,8 @@ public final class StyleHitGameTests {
                 }
                 String name = hit.registryName().getPath();
                 int sideBySide = hurt(helper, player, patch, hit, new Vec3(-0.5, 0.0, 1.2), new Vec3(0.5, 0.0, 1.2));
-                if (sideBySide != (style == FightingStyle.BRACED ? 2 : 1)) {
+                boolean isWide = style == FightingStyle.BRACED || hit == SorceryStyleHits.of(FightingStyle.DIVERGENT).combo().get(2);
+                if (sideBySide != (isWide ? 2 : 1)) {
                     wrong.add(name + " hurt " + sideBySide + " of two zombies side by side");
                 }
                 if (style != FightingStyle.BRACED) {
@@ -280,6 +281,40 @@ public final class StyleHitGameTests {
         level.setChunkForced(field.x, field.z, false);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * The third hit of the plain style goes from his left to his right through three, and a fourth is left alone. The kick
+     * after it stops at the first, although others stand beside him; it meets who stands half a block to either side.
+     */
+    @GameTest(template = "empty")
+    public static void theWideSwingOfThePlainStyleHurtsThree(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_wide_swing");
+        SorceryData data = SorceryPlayers.get(player);
+        data.setFightingStyle(FightingStyle.DIVERGENT);
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        ChunkPos field = new ChunkPos(BlockPos.containing(FIELD));
+        helper.getLevel().setChunkForced(field.x, field.z, true);
+        helper.getLevel().getChunk(field.x, field.z);
+        List<AnimationAccessor<ComboAttackAnimation>> series = SorceryStyleHits.of(FightingStyle.DIVERGENT).combo();
+        Vec3 left = new Vec3(1.0, 0.0, 0.6);
+        Vec3 ahead = new Vec3(0.0, 0.0, 1.2);
+        Vec3 right = new Vec3(-0.9, 0.0, 0.7);
+
+        int three = hurt(helper, player, patch, series.get(2), left, ahead, right);
+        int four = hurt(helper, player, patch, series.get(2), left, ahead, right, new Vec3(0.4, 0.0, 1.2));
+        int behind = hurt(helper, player, patch, series.get(2), new Vec3(0.0, 0.0, -1.1));
+        int kicked = hurt(helper, player, patch, series.get(3), left, ahead, right);
+        int toTheLeft = hurt(helper, player, patch, series.get(3), new Vec3(0.5, 0.0, 1.2));
+        int toTheRight = hurt(helper, player, patch, series.get(3), new Vec3(-0.5, 0.0, 1.2));
+
+        helper.getLevel().setChunkForced(field.x, field.z, false);
+        data.reset();
+        helper.assertTrue(three == 3 && four == 3 && behind == 0, "the swing hurt " + three + " of three, " + four + " of four and " + behind + " behind his back");
+        helper.assertTrue(kicked == 1 && toTheLeft == 1 && toTheRight == 1,
+            "the kick hurt " + kicked + " of three, " + toTheLeft + " half a block to the left and " + toTheRight + " to the right");
         helper.succeed();
     }
 

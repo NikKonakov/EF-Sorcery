@@ -25,8 +25,8 @@ import java.util.regex.Pattern;
 public final class FightLogText {
     private FightLogText() {}
 
-    /** "auto_2" or "auto2" in a clip's name: the number of the hit in the combo. */
-    private static final Pattern COMBO_HIT = Pattern.compile("auto_?(\\d+)");
+    /** "auto_2", "auto2" or "series_2" in a clip's name: the number of the hit in the combo. */
+    private static final Pattern COMBO_HIT = Pattern.compile("(auto|series)_?(\\d+)");
     private static final Pattern DASH = Pattern.compile("(^|_)dash(_|$)");
     private static final Pattern AIR = Pattern.compile("(^|_)air(_?slash)?(_|$)");
     /** The mark of a move drawn a second time, as in "slide_kick_kip", or with a wind-up of its own, as in "slide_rush",
@@ -53,7 +53,9 @@ public final class FightLogText {
         String name = clip.toLowerCase(Locale.ROOT);
         Matcher comboHit = COMBO_HIT.matcher(name);
         if (comboHit.find()) {
-            return (name.contains("fist") ? "Punch " : "Attack ") + comboHit.group(1);
+            // The clips of a "series" are not all punches.
+            boolean isPunch = name.contains("fist") && comboHit.group(1).equals("auto");
+            return (isPunch ? "Punch " : "Attack ") + comboHit.group(2);
         }
         if (DASH.matcher(name).find()) {
             return "Dash attack";

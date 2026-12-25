@@ -64,7 +64,7 @@ import yesman.epicfight.world.damagesource.StunType;
  *   <li><b>stands</b>: here the pause of half a second begins: he stands in the struck pose while the player
  *       decides ({@link BlowPause}, the author's rule of Dec 24). For hits 1 to 3 it is the moment the window
  *       closes and is given only where that is no pose to stand in. The other hits have a number of their
- *       own: the limb still out, both feet down.</li>
+ *       own: the limb still out, both feet down. The plain style's side kick is the exception: there the limb is a leg.</li>
  * </ul>
  * A click that comes before "next" is kept until then ({@code fist/KeptClick}).
  * <p>
@@ -72,7 +72,8 @@ import yesman.epicfight.world.damagesource.StunType;
  * <p>
  * A name that ends in {@code _follow} is a hit drawn a second time, so that the body goes with the
  * blow (the author's request of 2026-12-23). The first version of Braced's third hit is still
- * registered, at the end of {@link #build}, and so are the six hits Folding had before.
+ * registered, at the end of {@link #build}, and so are the six hits Folding had before and the plain style's
+ * ground combo of before 2026-12-25.
  * <p>
  * No clip lifts the player. Epic Fight switches that off for combo and sprint hits by itself;
  * for air hits it has to be done here (see {@link #air}).
@@ -147,6 +148,8 @@ public final class SorceryStyleHits {
      * with the fist.
      */
     private static final Collider FOOT = new MultiOBBCollider(3, 0.4D, 0.4D, 0.4D, 0.0D, 0.3D, 0.0D);
+    /** The same, 1.4 blocks from side to side. */
+    private static final Collider WIDE_FOOT = new MultiOBBCollider(3, 0.7D, 0.4D, 0.4D, 0.0D, 0.3D, 0.0D);
 
     /**
      * Braced's fist: half as wide again as Epic Fight's in every direction, 1.2 blocks instead of 0.8, and
@@ -157,6 +160,8 @@ public final class SorceryStyleHits {
     private static final Collider BRACED_FIST = new MultiOBBCollider(3, 0.6D, 0.6D, 0.6D, 0.0D, -0.1D, 0.0D);
     /** How many more enemies one swing of Braced hurts than the one Epic Fight allows a bare hand. */
     private static final float BRACED_EXTRA_TARGETS = 1.0F;
+    /** The same for the wide swing of the plain style: three in all, one at each side and one in front. */
+    private static final float SWING_EXTRA_TARGETS = 2.0F;
 
     private static final Map<FightingStyle, Hits> HITS = new EnumMap<>(FightingStyle.class);
 
@@ -181,6 +186,12 @@ public final class SorceryStyleHits {
     private static final Limb BRACED_BOTH = body -> strikers(
         JointColliderPair.of(body.toolR, BRACED_FIST), JointColliderPair.of(body.toolL, BRACED_FIST));
     private static final Limb LEFT_ELBOW = body -> strikers(JointColliderPair.of(body.elbowL, ColliderPreset.FIST));
+    /** Fist and elbow, so that somebody who stands close to him is met too. */
+    private static final Limb LEFT_FOREARM = body -> strikers(
+        JointColliderPair.of(body.toolL, ColliderPreset.FIST), JointColliderPair.of(body.elbowL, ColliderPreset.FIST));
+    /** The side kick goes a little to his left: a wide box on the foot and one on the knee meet who stands to the right of it. */
+    private static final Limb SIDE_KICK = body -> strikers(
+        JointColliderPair.of(body.legL, WIDE_FOOT), JointColliderPair.of(body.legL, ColliderPreset.FIST));
     private static final Limb RIGHT_FOOT = body -> strikers(JointColliderPair.of(body.legR, FOOT));
     private static final Limb BOTH_FEET = body -> strikers(JointColliderPair.of(body.legR, FOOT), JointColliderPair.of(body.legL, FOOT));
     /** The joint of a leg is the knee, so here the plain box sits right. */
@@ -194,11 +205,12 @@ public final class SorceryStyleHits {
     static void build(AnimationBuilder builder) {
         // Plain style: every defence loads the next hit.
         HITS.put(FightingStyle.DIVERGENT, new Hits(List.of(
-            // Lead straight, rear straight to the body, lead hook, full step with a rear straight.
-            builder.nextAccessor("biped/combat/divergent_fist_b_auto_1", clip -> series(clip, 0.170F, 0.260F, LEFT_FIST)),
-            builder.nextAccessor("biped/combat/divergent_fist_b_auto_2", clip -> series(clip, 0.150F, 0.255F, RIGHT_FIST)),
-            builder.nextAccessor("biped/combat/divergent_fist_b_auto_3_follow", clip -> series(clip, 0.135F, 0.240F, LEFT_FIST)),
-            builder.nextAccessor("biped/combat/divergent_fist_b_auto_4_follow", clip -> combo(clip, 0.200F, 0.330F, 0.383F, 0.383F, RIGHT_FIST))),
+            // The author's series of 2026-12-25: left straight, right straight, a wide swing of the left forearm
+            // through everybody in front of him, a side kick. He stands in it on one leg, the other one level.
+            builder.nextAccessor("biped/combat/divergent_fist_b_series_1", clip -> series(clip, 0.170F, 0.260F, LEFT_FIST)),
+            builder.nextAccessor("biped/combat/divergent_fist_b_series_2", clip -> series(clip, 0.150F, 0.260F, RIGHT_FIST)),
+            builder.nextAccessor("biped/combat/divergent_fist_b_series_3", clip -> through(series(clip, 0.140F, 0.290F, LEFT_FOREARM), SWING_EXTRA_TARGETS)),
+            builder.nextAccessor("biped/combat/divergent_fist_b_series_4", clip -> combo(clip, 0.235F, 0.345F, 0.450F, 0.450F, SIDE_KICK))),
             // Ducks behind his fists over one long step, then a low lunge carries the lead straight.
             builder.nextAccessor("biped/combat/divergent_fist_b_dash_charge", clip -> sprintCharge(clip, FightingStyle.DIVERGENT,
                 0.590F, 0.640F, 0.710F, 0.860F, 1.000F, LEFT_FIST, 1.20F, 0.60F, new RunUp.Later(3.4F, 0.220F, 0.66F), new RunUp.Later(4.2F, 0.120F, 0.82F))),
@@ -254,6 +266,11 @@ public final class SorceryStyleHits {
 
         // Folding's six hits before the chase, the files' "loose", in no moveset. The author keeps them for
         // Mahito's cursed technique in a later release. They play by command.
+        // The plain style's four hits before the author's series of 2026-12-25, kept in the same way.
+        builder.<ComboAttackAnimation>nextAccessor("biped/combat/divergent_fist_b_auto_1", clip -> series(clip, 0.170F, 0.260F, LEFT_FIST));
+        builder.<ComboAttackAnimation>nextAccessor("biped/combat/divergent_fist_b_auto_2", clip -> series(clip, 0.150F, 0.255F, RIGHT_FIST));
+        builder.<ComboAttackAnimation>nextAccessor("biped/combat/divergent_fist_b_auto_3_follow", clip -> series(clip, 0.135F, 0.240F, LEFT_FIST));
+        builder.<ComboAttackAnimation>nextAccessor("biped/combat/divergent_fist_b_auto_4_follow", clip -> combo(clip, 0.200F, 0.330F, 0.383F, 0.383F, RIGHT_FIST));
         builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_1", clip -> combo(clip, 0.230F, 0.310F, 0.417F, 0.417F, LEFT_FIST));
         builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_2", clip -> combo(clip, 0.303F, 0.383F, 0.483F, 0.483F, RIGHT_FIST));
         builder.<ComboAttackAnimation>nextAccessor("biped/combat/loose_b_auto_3", clip -> combo(clip, 0.130F, 0.210F, 0.533F, 0.533F, RIGHT_FOOT));
@@ -359,7 +376,12 @@ public final class SorceryStyleHits {
 
     /** A swing of Braced goes on through the first enemy into a second one beside him. */
     private static <A extends AttackAnimation> A wide(A hit) {
-        hit.addProperty(AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.adder(BRACED_EXTRA_TARGETS));
+        return through(hit, BRACED_EXTRA_TARGETS);
+    }
+
+    /** A swing that goes on through the first enemy and hurts so many more than the one Epic Fight allows a bare hand. */
+    private static <A extends AttackAnimation> A through(A hit, float extraTargets) {
+        hit.addProperty(AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.adder(extraTargets));
         return hit;
     }
 

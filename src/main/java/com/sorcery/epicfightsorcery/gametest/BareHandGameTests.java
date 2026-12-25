@@ -147,7 +147,8 @@ public final class BareHandGameTests {
             helper.assertTrue(Math.abs(FightingStyleEffects.impactDamage(player, 4.0F) - 4.0F * modifiers.impactDamage()) < 0.0001F,
                 "the second impact of the style " + style.id() + " does not use the profile's secondImpact");
         }
-        helper.assertTrue(SorceryConfig.styleModifiers(FightingStyle.DIVERGENT).isPlain(), "the default style changes a number");
+        helper.assertTrue(SorceryConfig.styleModifiers(FightingStyle.DIVERGENT).attackSpeed() == 1.0F
+            && SorceryConfig.styleModifiers(FightingStyle.DIVERGENT).impactDamage() == 1.0F, "the default style changes the speed or the second impact");
         helper.assertTrue(SorceryConfig.styleModifiers(FightingStyle.STEP_IN).attackSpeed()
                 == SorceryConfig.STYLE_ITADORI_ATTACK_SPEED.get().floatValue(),
             "style.itadori.attackSpeed did not reach the style's numbers");

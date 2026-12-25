@@ -127,7 +127,7 @@ class SorceryConfigTest {
         // The last hit of each style's ground combo: stun and push. Proposed to the author on
         // Dec 21 and not confirmed by him; the defaults are pinned here so a change is a decision.
         keys.put("style.divergent.finisherStunSeconds", 0.6);
-        keys.put("style.divergent.finisherKnockbackBlocks", 1.0);
+        keys.put("style.divergent.finisherKnockbackBlocks", 2.5);
         keys.put("style.itadori.finisherStunSeconds", 0.5);
         keys.put("style.itadori.finisherKnockbackBlocks", 0.2);
         keys.put("style.todo.finisherStunSeconds", 1.0);

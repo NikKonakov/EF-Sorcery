@@ -23,6 +23,7 @@ class FightLogTextTest {
         assertEquals("Dash attack", FightLogText.moveName("compact_b_dash_charge"));
         assertEquals("Air attack", FightLogText.moveName("planted_b_air"));
         assertEquals("Air attack", FightLogText.moveName("loose_b_airslash"));
+        assertEquals("Attack 4", FightLogText.moveName("divergent_fist_b_series_4"));
         // The second drawing of a hit.
         assertEquals("Punch 4", FightLogText.moveName("divergent_fist_b_auto_4_follow"));
         assertEquals("Dash attack", FightLogText.moveName("divergent_fist_b_dash_charge"));

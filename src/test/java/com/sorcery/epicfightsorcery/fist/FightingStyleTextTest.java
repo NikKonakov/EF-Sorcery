@@ -23,11 +23,11 @@ class FightingStyleTextTest {
     }
 
     @Test
-    void theDefaultStyleSaysThatItChangesNothing() {
+    void aStyleThatChangesNothingSaysSo() {
         assertEquals(
-            "Base. Four hits: lead straight, low rear straight, hook, a full step with a rear straight. It changes no numbers. "
-                + "Last hit of the combo: stuns 0.6 s, pushes 1.0 blocks.",
-            FightingStyleText.describe(FightingStyle.DIVERGENT, Modifiers.PLAIN, new Finisher(0.6F, 1.0F)));
+            "Base. Four hits: left straight, right straight, a wide swing of the forearm through up to three, a side kick. It changes no numbers. "
+                + "Last hit of the combo: stuns 0.6 s, pushes 2.5 blocks.",
+            FightingStyleText.describe(FightingStyle.DIVERGENT, Modifiers.PLAIN, new Finisher(0.6F, 2.5F)));
     }
 
     @Test

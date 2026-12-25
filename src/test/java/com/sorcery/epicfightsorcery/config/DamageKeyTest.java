@@ -32,16 +32,19 @@ class DamageKeyTest {
     /**
      * On the day all damage moved into the profiles (Dec 25) no blow became stronger or weaker, in either of them. The
      * numbers are those of the build before, worked out by hand. Whoever changes a start value changes them here.
+     * Since then only Base has changed: its series is a new one, and all it does is worth a little less.
      */
     @Test
-    void bothProfilesStartWithTheDamageOfTheBuildBefore() {
-        Map<FightingStyle, Double> punch = Map.of(FightingStyle.DIVERGENT, 3.75, FightingStyle.STEP_IN, 3.375,
+    void bothProfilesStartWithTheDamageWorkedOutByHand() {
+        Map<FightingStyle, Double> punch = Map.of(FightingStyle.DIVERGENT, 3.6375, FightingStyle.STEP_IN, 3.375,
             FightingStyle.BRACED, 4.6875, FightingStyle.FOLDING, 3.1875);
+        Map<OrdinaryHit, Double> seriesOfBase = Map.of(OrdinaryHit.HIT_1, 0.95, OrdinaryHit.HIT_2, 0.95, OrdinaryHit.HIT_3, 0.8, OrdinaryHit.HIT_4, 1.3);
         for (BalanceProfile profile : BalanceProfile.values()) {
             for (FightingStyle style : FightingStyle.values()) {
                 for (OrdinaryHit hit : OrdinaryHit.values()) {
                     // Epic Fight's own factors for the hit out of a sprint and the one in the air.
-                    double factor = hit == OrdinaryHit.SPRINT ? 1.1 : hit == OrdinaryHit.AIR ? 1.5 : 1.0;
+                    double factor = hit == OrdinaryHit.SPRINT ? 1.1 : hit == OrdinaryHit.AIR ? 1.5
+                        : style == FightingStyle.DIVERGENT ? seriesOfBase.getOrDefault(hit, 1.0) : 1.0;
                     assertEquals(punch.get(style) * factor, start(profile, style, DamageKey.of(style, hit)), CLOSE, style + " " + hit);
                 }
                 assertEquals(style == FightingStyle.FOLDING ? 1.5 : 1.0, profile.damage(DamageKey.secondImpact(style)), CLOSE, style.id());

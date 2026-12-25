@@ -17,6 +17,9 @@ import yesman.epicfight.api.utils.math.Vec3f;
  * way to the stance or away from it, the hips sink, and both legs are bent anew so that the feet stay where they
  * are. Only the foot that has the longer way to the stance takes a small step.
  * <p>
+ * After a kick that is held in the air ({@link Leg#heldOut}) no foot steps: he stands on one leg. The leg that struck goes
+ * with the hips as drawn, and everything else moves much less, or the kick would be over before the pause is.
+ * <p>
  * The lengths of the limbs never change, and knees keep pointing where they were drawn. At the first moment of the
  * pause nothing is changed at all, so the blow runs into it without a jump.
  */
@@ -37,6 +40,13 @@ public final class BodySettles {
     private static final float NEARLY_STRAIGHT = 0.98F;
     /** Blocks before that length from which the hips begin to give way. All at once, the knee would twitch. */
     private static final float GIVES_WAY = 0.02F;
+    /** Of the way to the stance, of sinking and of leaning, so much is left while he stands on one leg behind a kick. */
+    private static final float ON_ONE_LEG = 0.2F;
+    /** A leg in the air counts as held out from the first of these parts of its length on, and wholly from the second. */
+    private static final float BENT = 0.85F;
+    private static final float STRETCHED = 0.95F;
+    /** Blocks from the height of a foot held up on purpose to that of a kick. */
+    private static final float UP_TO_A_KICK = 0.15F;
     /** Rounds in which the knee is bent until the sole is as high as it should be. */
     private static final int ROUNDS = 5;
     /** The helper joint of the knee moves down the thigh as the leg bends, so that the block of the knee closes. */
@@ -82,13 +92,15 @@ public final class BodySettles {
         for (int side = 0; side < SIDES.length; side++) {
             points[side] = rotation(turned(FeetOnTheFloor.bound(pose, body, "Arm" + SIDES[side])));
         }
-        float hips = motion.hips(stood, letsGo);
-        float chest = motion.chest(stood, letsGo);
+        float inTheAir = Math.max(legs[0].heldOut, legs[1].heldOut);
+        float moves = 1.0F - (1.0F - ON_ONE_LEG) * inTheAir;
+        float hips = motion.hips(stood, letsGo) * moves;
+        float chest = motion.chest(stood, letsGo) * moves;
         mix(pose, stance, "Root", hips);
         mix(pose, stance, "Torso", 0.5F * (hips + chest));
         mix(pose, stance, "Chest", chest);
         for (int side = 0; side < SIDES.length; side++) {
-            float part = struck[side] ? motion.struckArm(stood) : motion.freeArm(stood);
+            float part = (struck[side] ? motion.struckArm(stood) : motion.freeArm(stood)) * moves;
             for (String joint : new String[] {"Arm", "Hand", "Elbow"}) {
                 mix(pose, stance, joint + SIDES[side], part);
             }
@@ -102,13 +114,13 @@ public final class BodySettles {
                 turnTo(pose, body, "Arm" + SIDES[side], carried.slerp(points[side], STAYS_OUT * letsGo).get(new Matrix3f()));
             }
         }
-        lower(pose, body, motion.sink(stood) * letsGo);
+        lower(pose, body, motion.sink(stood) * letsGo * moves);
         Leg steps = legs[0].way.length() > legs[1].way.length() ? legs[0] : legs[1];
         for (Leg leg : legs) {
-            leg.goTo(motion.step(stood), leg == steps ? motion.foot(stood) * letsGo : 0.0F);
+            leg.goTo(motion.step(stood) * (1.0F - inTheAir), leg == steps ? motion.foot(stood) * letsGo * (1.0F - inTheAir) : 0.0F);
         }
         // A leg that would have to grow: he sinks as much deeper.
-        float soft = motion.softKnees(stood) * letsGo;
+        float soft = motion.softKnees(stood) * letsGo * moves;
         float missing = Math.max(legs[0].missing(pose, body, soft), legs[1].missing(pose, body, soft));
         if (missing > 0.0F) {
             lower(pose, body, missing);
@@ -116,7 +128,7 @@ public final class BodySettles {
         for (Leg leg : legs) {
             leg.bend(pose, body);
         }
-        leanOn(pose, motion.lean(stood) * letsGo);
+        leanOn(pose, motion.lean(stood) * letsGo * moves);
     }
 
     /** Leans the chest on, the way Epic Fight itself bends it when the player looks up or down, and on top of that. */
@@ -172,6 +184,11 @@ public final class BodySettles {
         private final float upper;
         /** From the hip to the sole as drawn. */
         private final float drawnLength;
+        /**
+         * 1 = this leg is a kick that is still out: high in the air and stretched. 0 = anything else. In between it comes
+         * back, and so the body goes over into its usual movement without a jump.
+         */
+        private final float heldOut;
         /** How the shin was turned against a plain hinge: kept, or the foot would twist. */
         private final Quaternionf twist;
 
@@ -184,6 +201,9 @@ public final class BodySettles {
             this.pole = axis(thigh, 2);
             this.upper = at(thigh).distance(at(shin));
             this.drawnLength = Math.min(at(thigh).distance(this.sole), (this.upper + FeetOnTheFloor.SOLE_BELOW_KNEE) * 0.9995F);
+            float stretched = this.drawnLength / (this.upper + FeetOnTheFloor.SOLE_BELOW_KNEE);
+            this.heldOut = Math.clamp((this.height - FeetOnTheFloor.ON_PURPOSE) / UP_TO_A_KICK, 0.0F, 1.0F)
+                * Math.clamp((stretched - BENT) / (STRETCHED - BENT), 0.0F, 1.0F);
             Matrix4f thighThere = FeetOnTheFloor.bound(stance, body, "Thigh" + side);
             this.stancePole = axis(thighThere, 2);
             this.way = FeetOnTheFloor.sole(FeetOnTheFloor.bound(stance, body, "Leg" + side))
@@ -216,8 +236,9 @@ public final class BodySettles {
             float length = way.length();
             float reaches = Math.min(straight, length - tooLong(length) + (1.0F - soft) * tooLong(this.drawnLength));
             float level = way.x * way.x + way.z * way.z;
+            // A kick goes down with the hips, so it never pulls them.
             return reaches >= length || level >= reaches * reaches ? 0.0F
-                : -way.y - (float) Math.sqrt(reaches * reaches - level);
+                : (1.0F - this.heldOut) * (-way.y - (float) Math.sqrt(reaches * reaches - level));
         }
 
         /** Blocks a leg of this length is over the longest one, beginning softly. */
@@ -231,9 +252,17 @@ public final class BodySettles {
 
         void bend(Pose pose, Armature body) {
             float lower = FeetOnTheFloor.SOLE_BELOW_KNEE;
+            float floor = this.height;
+            if (this.heldOut > 0.0F) {
+                // Where the hips have carried the leg by now, instead of where the foot was.
+                Matrix4f carried = FeetOnTheFloor.bound(pose, body, "Leg" + this.side);
+                this.sole.lerp(FeetOnTheFloor.sole(carried), this.heldOut);
+                this.pole.lerp(axis(FeetOnTheFloor.bound(pose, body, "Thigh" + this.side), 2), this.heldOut).normalize();
+                floor += (FeetOnTheFloor.lowestCorner(carried).y - floor) * this.heldOut;
+            }
             Vector3f way = fromHip(pose, body);
             Vector3f hip = at(FeetOnTheFloor.bound(pose, body, "Thigh" + this.side));
-            float wanted = this.height + this.raised;
+            float wanted = floor + this.raised;
             Matrix3f thigh = new Matrix3f();
             Matrix3f shin = new Matrix3f();
             float bend = 0.0F;

@@ -686,9 +686,9 @@ public final class SorceryConfig {
         STYLE_SPRINT_NEXT_HIT_SECONDS = track(builder.comment("Seconds after the contact until the next hit, a special or a step. A dodge, a block and the leap after a knee of the Trickster that landed may come sooner.")
             .defineInRange("nextHitSeconds", 0.45, 0.0, BlowPauseRules.LONGEST));
         builder.pop();
-        builder.comment("Base, the default style: holds its ground. A middling stun and a one-block push.").push("divergent");
+        builder.comment("Base, the default style: holds its ground. A middling stun, and a side kick that pushes the enemy out of reach.").push("divergent");
         STYLE_DIVERGENT_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.6, 0.0, 5.0));
-        STYLE_DIVERGENT_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 1.0, 0.0, 10.0));
+        STYLE_DIVERGENT_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 2.5, 0.0, 10.0));
         sprint(builder, FightingStyle.DIVERGENT, 0.65, 3.8);
         defense(builder, FightingStyle.DIVERGENT);
         builder.pop();

@@ -35,7 +35,7 @@ public enum OrdinaryHit {
         return key;
     }
 
-    /** What a new config file starts with, in plain punches. */
+    /** What a new config file starts with, in plain punches, unless the style says otherwise ({@code config/DamageKey}). */
     public double defaultDamage() {
         return defaultDamage;
     }
