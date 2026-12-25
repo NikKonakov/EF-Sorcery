@@ -121,9 +121,7 @@ public final class SorcerySpecials {
     // written inside nextAccessor(...): tools/ci/check_repo.py takes a name there for a file of ours.
     private static final String THROWN_ID = "biped/skill/thrown_down";
     private static final String STAGGERED_ID = "biped/skill/staggered";
-    // And two files of ours that two clips play each.
-    private static final String CHASE_START_FILE = "biped/skill/chase_b_forward_start";
-    private static final String CHASE_RUN_ID = "biped/skill/chase_b_forward_run";
+    // And a file of ours that two clips play.
     private static final String CHASE_MISS_FILE = "biped/skill/chase_b_forward_miss";
     private static final String CHASE_FORWARD_MISS_ID = "biped/skill/chase_b_forward_leap_miss";
 
@@ -250,7 +248,8 @@ public final class SorcerySpecials {
         // --- Folding (Mahito) ---
         // In these the leg that hits stands beside or above the body, so that the player sees it from behind.
         // One kick in three clips: after a hit that landed, and with a wind-up for a press from standing or out of a
-        // run. The numbers in the last line: when the heel arrives, and how far he is from the enemy's middle then.
+        // run (CHASE_RUN, further down). The numbers in the last line: when the heel arrives, and how far he is from
+        // the enemy's middle then.
         CHASE_START = builder.nextAccessor("biped/skill/chase_b_forward_start", clip ->
             leap(clip, SpecialHit.CHASE_START, startsTheChase(), 0.40F, 0.727F,
                 SpecialPaths.leapsUpTo(0.760F, 1.05F), foot(body().legR)));
@@ -283,12 +282,11 @@ public final class SorcerySpecials {
 
         // --- Folding, once more ---
         // At the end, so that no id of the clips above has moved.
-        CHASE_RUN = builder.nextAccessor(CHASE_RUN_ID, clip -> {
-            SpecialAnimation leap = leap(clip, SpecialHit.CHASE_START, startsTheChase(), 0.40F, 0.727F,
+        // The moments of the leap from standing; from 0.60 s on the same pictures. Before that he runs.
+        CHASE_RUN = builder.nextAccessor("biped/skill/chase_b_forward_far", clip ->
+            leap(clip, SpecialHit.CHASE_START, startsTheChase(), 0.40F, 0.727F,
                 SpecialPaths.leapsUpTo(0.760F, 1.05F), foot(body().legR))
-                .outOfASprint(new SpecialPaths.Run(SpecialPhases.CHASE_START, 0.760F, 0.760F, 1.05F, 0.0F));
-            return leap.setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_START_FILE);
-        });
+                .outOfASprint(new SpecialPaths.Run(SpecialPhases.CHASE_START, 0.760F, 0.760F, 1.05F, 0.200F)));
         CHASE_FORWARD_MISS = builder.nextAccessor(CHASE_FORWARD_MISS_ID, clip ->
             fliesPast(clip, SpecialPhases.CHASE_LEAP).setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_MISS_FILE));
     }

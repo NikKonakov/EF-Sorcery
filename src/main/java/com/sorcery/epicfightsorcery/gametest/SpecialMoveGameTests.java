@@ -496,21 +496,29 @@ public final class SpecialMoveGameTests {
         }
     }
 
-    /** The clips out of a sprint whose way is measured, with the number of blocks their attack goes at least. */
+    /**
+     * The clips out of a sprint whose way is measured, with the number of blocks their attack goes at least. With somebody
+     * nearer than {@code near} blocks the clip begins in the middle of its steps, and {@code warning} ticks of the wind-up
+     * are left at least.
+     */
     private enum Running {
-        SLIDE(SpecialMove.SLIDE, SorcerySpecials.SLIDE, 5.9),
-        RAM(SpecialMove.GUARD_CRASH, SorcerySpecials.GUARD_CRASH, 4.9),
-        DROPKICK(SpecialMove.DROPKICK, SorcerySpecials.DROPKICK, 5.9),
-        LEAP(SpecialMove.CHASE_START, SorcerySpecials.CHASE_RUN, 4.9);
+        SLIDE(SpecialMove.SLIDE, SorcerySpecials.SLIDE, 5.9, 5.0, 8),
+        RAM(SpecialMove.GUARD_CRASH, SorcerySpecials.GUARD_CRASH, 4.9, 0.0, 13),
+        DROPKICK(SpecialMove.DROPKICK, SorcerySpecials.DROPKICK, 5.9, 9.0, 8),
+        LEAP(SpecialMove.CHASE_START, SorcerySpecials.CHASE_RUN, 4.9, 6.5, 6);
 
         private final SpecialMove move;
         private final AnimationAccessor<SpecialAnimation> clip;
         private final double least;
+        private final double near;
+        private final int warning;
 
-        Running(SpecialMove move, AnimationAccessor<SpecialAnimation> clip, double least) {
+        Running(SpecialMove move, AnimationAccessor<SpecialAnimation> clip, double least, double near, int warning) {
             this.move = move;
             this.clip = clip;
             this.least = least;
+            this.near = near;
+            this.warning = warning;
         }
 
         private FightingStyle style() {
@@ -548,8 +556,7 @@ public final class SpecialMoveGameTests {
         // A dedicated server leaves out the track that lifts him in the dropkick. Here it is read from the clip's file.
         boolean lifted = clip.getProperty(ActionAnimationProperty.MOVE_VERTICAL).orElse(false);
         if (lifted) {
-            // The leap out of a run plays the file of the leap from standing.
-            clip.addProperty(ActionAnimationProperty.COORD, wayInTheFile(running == Running.LEAP ? SorcerySpecials.CHASE_START : running.clip));
+            clip.addProperty(ActionAnimationProperty.COORD, wayInTheFile(running.clip));
         }
         try {
             return walk(patch, running, clip);
@@ -737,7 +744,7 @@ public final class SpecialMoveGameTests {
         ServerPlayerPatch patch = patchOf(helper, player);
         List<String> wrong = new ArrayList<>();
         runway(helper, Blocks.STONE, 18, null);
-        for (Running running : List.of(Running.SLIDE, Running.DROPKICK)) {
+        for (Running running : List.of(Running.SLIDE, Running.DROPKICK, Running.LEAP)) {
             int whole = run(patch, running).takesOff();
             for (double distance : new double[] {2.0, 4.2, 6.0}) {
                 Mob zombie = put(helper, EntityType.ZOMBIE, 0.0);
@@ -750,9 +757,8 @@ public final class SpecialMoveGameTests {
                 } else if (way.places().get(0) < 0.05 || way.afterTheRunUp() < 0.8) {
                     wrong.add(what + " goes " + way.places());
                 }
-                // Half a second of warning is left. The slide still has room for its whole run-up at six blocks.
-                boolean later = way.takesOff() < whole - 4;
-                if (later != (distance < 5.0 || running == Running.DROPKICK) || way.takesOff() < 8) {
+                boolean later = way.takesOff() < whole - 2;
+                if (later != (distance < running.near) || way.takesOff() < running.warning) {
                     wrong.add(what + " winds up for " + way.takesOff() + " ticks, with nobody there for " + whole);
                 }
             }
