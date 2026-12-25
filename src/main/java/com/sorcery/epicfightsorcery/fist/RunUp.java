@@ -65,6 +65,8 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
     public static final float SPRINT = 5.6F;
     /** Whoever is a little further away than a run at this speed carries him is run up to a little faster. */
     private static final float HURRIES = 1.35F;
+    /** And so many blocks further than his way goes he still makes it up to somebody. */
+    private static final float STRETCHES = 1.1F;
     /** An enemy who comes towards him this fast, in blocks per second, is still seen in time. */
     private static final float FASTEST_ENEMY = 6.0F;
     /** What is left of his speed when he kicks somebody in the air. */
@@ -109,10 +111,10 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
             float whole = speed.get() * blendLeft + drawn.at(arrives) - drawn.at(blends ? enters : from);
             float reach = beginsLater ? speed.get() * HURRIES * left : whole;
             LivingEntity mover = patch.getOriginal();
-            Optional<SpecialPaths.Ahead> enemy = SpecialPaths.whoIsAhead(mover, patch.getYRot(), reach + standOff + FASTEST_ENEMY * left);
+            Optional<SpecialPaths.Ahead> enemy = SpecialPaths.whoIsAhead(mover, patch.getYRot(), reach + STRETCHES + standOff + FASTEST_ENEMY * left);
             float room = enemy.map(him -> RunUpRules.roomAtTheBlow((float) him.blocks() - standOff, him.comesNearer(patch.getYRot()), left))
                 .orElse(Float.POSITIVE_INFINITY);
-            boolean somebody = room <= reach;
+            boolean somebody = room <= reach + STRETCHES;
             RunUpRules.Step step;
             // With the limb out he only goes on: whoever it has met falls, and is nobody to run up to any more.
             boolean isOut = !blends && to >= clip.phases[0].preDelay;
