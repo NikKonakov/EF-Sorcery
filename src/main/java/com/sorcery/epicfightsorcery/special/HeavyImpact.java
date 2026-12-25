@@ -3,7 +3,10 @@ package com.sorcery.epicfightsorcery.special;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.LivingMotions;
@@ -50,17 +53,30 @@ public final class HeavyImpact {
     }
 
     /**
+     * Server, once the fall has begun. He turns to the player, as Epic Fight turns whoever it stuns itself. Else somebody
+     * hit from behind would fall over backwards towards the fist, and fly the other way.
+     */
+    static void turns(ServerPlayer player, LivingEntity target) {
+        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+        if (patch != null && !(target instanceof Player) && (SpecialMoves.isPlaying(patch, SorcerySpecials.THROWN_AFTER.registryName().toString())
+                || SpecialMoves.isPlaying(patch, SorcerySpecials.DIES_THROWN.registryName().toString()))) {
+            target.lookAt(EntityAnchorArgument.Anchor.FEET, player.position());
+        }
+    }
+
+    /**
      * Server, in every tick of the impact. Whoever the blow has killed folds over and waits like the others: he gets our
      * own clip in place of Epic Fight's death, which takes every push away, and the game's own push is taken back. Not in
      * {@link #lands}, because the game lets him die only after that.
      */
-    static void holdTheDead(SpecialCast cast) {
+    static void holdTheDead(ServerPlayer player, SpecialCast cast) {
         for (Struck struck : cast.struck) {
             LivingEntity target = struck.target();
             LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
             if (patch != null && target.isDeadOrDying() && diesLikeAHuman(patch)
                     && !SpecialMoves.isPlaying(patch, SorcerySpecials.DIES_THROWN.registryName().toString())) {
                 patch.playAnimationSynchronized(SorcerySpecials.DIES_THROWN, 0.0F);
+                turns(player, target);
                 target.setDeltaMovement(Vec3.ZERO);
                 target.hurtMarked = true;
             }

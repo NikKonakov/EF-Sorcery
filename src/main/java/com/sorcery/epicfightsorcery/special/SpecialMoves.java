@@ -334,7 +334,7 @@ public final class SpecialMoves {
             });
         }
         tellOutcome(player, cast.outcome());
-        HeavyImpact.holdTheDead(cast);
+        HeavyImpact.holdTheDead(patch.getOriginal(), cast);
         // After the outcome is known: only then does the clip's clock know of the impact.
         if (!cast.struck.isEmpty() && clipOf(cast).get() instanceof SpecialAnimation clip && time >= clip.clock(patch).goesOnAt() - 0.001F) {
             HeavyImpact.throwThem(patch, cast);
@@ -513,6 +513,9 @@ public final class SpecialMoves {
                 HoldStun.goesOn(now.player(), event.getTarget(), next);
             }
             effect(cast, event.getTarget(), now.hit(), now.from() != null ? now.from() : pushesFrom(patch, event.getTarget(), now.hit()));
+            if (now.hit().isHeavy()) {
+                HeavyImpact.turns(now.player(), event.getTarget());
+            }
             if (!(next > 0.0F)) {
                 HoldStun.seriesOver(event.getTarget());
             }

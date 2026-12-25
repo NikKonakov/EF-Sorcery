@@ -310,8 +310,8 @@ public final class SorcerySpecials {
             fliesPast(clip, SpecialPhases.CHASE_LEAP).setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_MISS_FILE));
 
         // --- Whoever a heavy blow has met ---
-        THROWN_AFTER = builder.nextAccessor(THROWN_AFTER_ID, clip -> HeavyImpact.foldsAndWaits(thrown(clip)));
-        DIES_THROWN = builder.nextAccessor(DIES_THROWN_ID, clip -> HeavyImpact.foldsAndWaits(diesThrown(clip)));
+        THROWN_AFTER = builder.nextAccessor(THROWN_AFTER_ID, clip -> HeavyImpact.foldsAndWaits(staysAtTheFist(thrown(clip))));
+        DIES_THROWN = builder.nextAccessor(DIES_THROWN_ID, clip -> HeavyImpact.foldsAndWaits(staysAtTheFist(diesThrown(clip))));
 
         // --- Braced, once more ---
         // Lands on his hip, is thrown forward over his feet and catches himself with one hand and two steps.
@@ -532,6 +532,12 @@ public final class SorcerySpecials {
         // Or Epic Fight begins its own once more when the news of the death arrives after this.
         dies.addProperty(ActionAnimationProperty.IS_DEATH_ANIMATION, true);
         return dies;
+    }
+
+    /** Epic Fight's falls move whoever plays them a block back by themselves, half of it at once. Here only the push moves him. */
+    private static <A extends LongHitAnimation> A staysAtTheFist(A fall) {
+        fall.addProperty(ActionAnimationProperty.COORD_GET, (self, patch, sheet, before, now) -> new Vec3f());
+        return fall;
     }
 
     /** A second registration of Epic Fight's own knockdown file, read from Epic Fight and not copied. */

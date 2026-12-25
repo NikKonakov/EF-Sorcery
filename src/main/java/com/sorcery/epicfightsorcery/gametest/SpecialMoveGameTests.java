@@ -476,7 +476,7 @@ public final class SpecialMoveGameTests {
             float back = -wayOf(patch, SorcerySpecials.FINAL_BLOW, windsUp);
             zombie.discard();
             // The half step back of the wind-up is the same in front of everybody, so there is always a way to burst.
-            if (Math.abs(back - 0.41F) > 0.02F) {
+            if (Math.abs(back - 0.44F) > 0.02F) {
                 wrong.add("at " + distance + " blocks he winds up " + back + " blocks back");
             }
             // An arm's length is left between them, and he does not end behind where he began.
@@ -1224,7 +1224,7 @@ public final class SpecialMoveGameTests {
         List<String> wrong = new ArrayList<>();
         throwsOnlyEverySecondTime(helper, FightingStyle.BRACED, SpecialMove.DROPKICK, 1.5, wrong);
         // The heavy blow throws him later than the others, but by the same rule.
-        throwsOnlyEverySecondTime(helper, FightingStyle.STEP_IN, SpecialMove.FINAL_BLOW, 0.8, wrong);
+        throwsOnlyEverySecondTime(helper, FightingStyle.STEP_IN, SpecialMove.FINAL_BLOW, 0.5, wrong);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
