@@ -122,8 +122,8 @@ class PhaseClockTest {
         for (float endlag : new float[] {0.3F, 0.9F, 1.6F}) {
             Seen seen = play(stagger, new Lengths(0.0F, 0.0F, 0.3F, 0.6F, endlag), BlowOutcome.MISSED);
             assertEquals(Math.max(0.9F, endlag), seen.endlag, TWO_TICKS, "endlag " + endlag);
-            // More seconds than the clip has: then he stands for the rest.
-            assertEquals(Math.max(0.0F, endlag - 0.9F), seen.stood, TWO_TICKS, "stands with " + endlag);
+            // More seconds than the clip has: then he staggers more slowly.
+            assertEquals(0.0F, seen.stood, 0.001F, "stands with " + endlag);
         }
     }
 

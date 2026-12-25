@@ -79,8 +79,8 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
      * @param closes  the (last) hit window closes
      * @param stands  the struck pose: on his feet, or sitting or lying where the clip lays him
      * @param next    the way back is over
-     * @param movesOn an ending in which he staggers on all through the endlag: he is not held in the pose, unless the
-     *                config wants more seconds than the clip has
+     * @param movesOn an ending in which he staggers on all through the endlag: he is never held in the pose. When the
+     *                config wants more seconds than the clip has, he does it more slowly
      */
     public record Moments(Start start, float loads, float strikes, float closes, float stands, float next, boolean movesOn) {
         public Moments(Start start, float loads, float strikes, float closes, float stands, float next) {
@@ -140,7 +140,10 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
         if (clipTime < goesOnAt()) {
             return impactDrawn() / impact;
         }
-        return clipTime < drawn.stands || clipTime >= drawn.next ? 1.0F : speedOfTheWayBack();
+        if (clipTime >= drawn.next) {
+            return 1.0F;
+        }
+        return movesOn() ? staggerDrawn() / endlag() : clipTime < drawn.stands ? 1.0F : speedOfTheWayBack();
     }
 
     /** The end of the part of the clip that has one speed. */
@@ -250,9 +253,14 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
         return drawn.next - drawn.stands;
     }
 
-    /** He is seen in the pose at least this long. */
-    private float shortestPose() {
-        return drawn.movesOn ? 0.0F : SHORTEST_POSE;
+    /** He loses his balance and has no pose: the whole ending is played as slowly as the endlag is long. */
+    private boolean movesOn() {
+        return drawn.movesOn && !hasHit();
+    }
+
+    /** The seconds of such an ending in the clip. */
+    private float staggerDrawn() {
+        return drawn.next - drawn.closes;
     }
 
     private boolean hasHit() {
@@ -261,14 +269,20 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
 
     /** Seconds of the pose in which he can do nothing. */
     public float heldFor() {
+        if (movesOn()) {
+            return 0.0F;
+        }
         float left = wanted.endlag(outcome) - untilHeStands();
-        return Math.min(BlowPauseRules.LONGEST, hasHit() ? Math.max(0.0F, left) : Math.max(shortestPose(), left - wayBack()));
+        return Math.min(BlowPauseRules.LONGEST, hasHit() ? Math.max(0.0F, left) : Math.max(SHORTEST_POSE, left - wayBack()));
     }
 
     /** Seconds he stands in the struck pose. */
     public float standSeconds() {
+        if (movesOn()) {
+            return 0.0F;
+        }
         float stands = heldFor() + (hasHit() ? Math.max(0.0F, pause) : 0.0F);
-        return Math.min(BlowPauseRules.LONGEST, Math.max(shortestPose(), stands));
+        return Math.min(BlowPauseRules.LONGEST, Math.max(SHORTEST_POSE, stands));
     }
 
     /**
@@ -276,6 +290,9 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
      * to be on his feet, and after a miss or a block the pose and the way back need their time. An impact comes on top.
      */
     public float endlag() {
+        if (movesOn()) {
+            return Math.max(wanted.endlag(outcome), staggerDrawn());
+        }
         float least = untilHeStands() + heldFor() + (hasHit() ? 0.0F : wayBack() / FASTEST_WAY_BACK);
         return Math.max(wanted.endlag(outcome), least) + impactAdds();
     }

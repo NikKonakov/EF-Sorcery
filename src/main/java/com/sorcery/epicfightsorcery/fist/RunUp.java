@@ -12,7 +12,7 @@ import yesman.epicfight.api.animation.Keyframe;
 import yesman.epicfight.api.animation.TransformSheet;
 import yesman.epicfight.api.animation.property.MoveCoordFunctions;
 import yesman.epicfight.api.animation.property.MoveCoordFunctions.MoveCoordSetter;
-import yesman.epicfight.api.animation.types.ActionAnimation;
+import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
@@ -68,14 +68,14 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
     public MoveCoordSetter way() {
         return (self, patch, sheet) -> {
             AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
-            if (self.getRealAnimation().get() instanceof ActionAnimation clip && clip instanceof PhasedClip phased) {
+            if (self.getRealAnimation().get() instanceof AttackAnimation clip && clip instanceof PhasedClip phased) {
                 sheet.readFrom(step(self, clip, phased.clock(patch), patch, playing.getPrevElapsedTime(), playing.getElapsedTime()));
             }
         };
     }
 
     /** The way of this one tick, from one moment of the clip to a later one. */
-    private TransformSheet step(DynamicAnimation self, ActionAnimation clip, PhaseClock clock, LivingEntityPatch<?> patch, float from, float to) {
+    private TransformSheet step(DynamicAnimation self, AttackAnimation clip, PhaseClock clock, LivingEntityPatch<?> patch, float from, float to) {
         Drawn drawn = new Drawn(clip.getCoord(), clock.drawn().strikes(), clock.drawn().closes());
         boolean blends = self.isLinkAnimation();
         float enters = clock.drawn().start().enters();
@@ -95,10 +95,12 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
             float room = (float) SpecialPaths.distanceToFirst(mover, mover.position(), patch.getYRot(), reach + standOff, other -> true) - standOff;
             boolean somebody = !Float.isInfinite(room);
             RunUpRules.Step step;
-            if (somebody) {
+            // With the limb out he only goes on: whoever it has met falls, and is nobody to run up to any more.
+            boolean isOut = !blends && to >= clip.phases[0].preDelay;
+            if (somebody && !isOut) {
                 float air = takesOff < arrives ? clock.secondsBetween(Math.max(takesOff, blends ? enters : from), arrives) : 0.0F;
                 step = air > 0.0F ? RunUpRules.leaps(now, room, left - air, air, tick) : RunUpRules.next(now, room, left, tick);
-            } else if (beginsLater) {
+            } else if (somebody || beginsLater) {
                 step = new RunUpRules.Step(now * tick, now);
             } else {
                 float ahead = blends ? speed.get() * tick : drawn.at(Math.min(to, arrives)) - drawn.at(from);

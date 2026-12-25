@@ -52,8 +52,8 @@ public record SpecialTiming(SpecialPhases phases, float loads, float strikes, fl
     }
 
     /**
-     * For an ending in which he loses his balance and catches himself: the clip moves all the time and is about as long as
-     * the endlag. Every other ending holds the pose for half a second.
+     * For an ending in which he loses his balance and catches himself: the clip moves all the time and is played
+     * as slowly as the endlag is long. Every other ending holds the pose for half a second.
      */
     public SpecialTiming movingOn() {
         return new SpecialTiming(phases, loads, strikes, closes, stands, next, onHisFeet, true, start);

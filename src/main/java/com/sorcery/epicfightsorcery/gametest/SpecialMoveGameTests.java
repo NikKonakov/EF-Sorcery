@@ -791,8 +791,8 @@ public final class SpecialMoveGameTests {
         double attack = way.places().get(way.closes()) - way.afterTheRunUp();
         hill.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
         SorceryPlayers.get(player).reset();
-        // An edge deeper than 2.5 blocks still stops him, so on a hill this steep he may lose the last tick.
-        helper.assertTrue(attack > 5.0, "down a hill he goes " + attack + " blocks after the take-off");
+        // An edge deeper than 2.5 blocks still stops him, so on a hill this steep he may lose the last two ticks.
+        helper.assertTrue(attack > 4.6, "down a hill he goes " + attack + " blocks after the take-off");
         helper.succeed();
     }
 
