@@ -537,7 +537,7 @@ public final class SpecialMoveGameTests {
      * The clips out of a sprint whose way is measured, with the number of blocks their attack goes at least.
      */
     private enum Running {
-        SLIDE(SpecialMove.SLIDE, SorcerySpecials.SLIDE, 8.6),
+        SLIDE(SpecialMove.SLIDE, SorcerySpecials.SLIDE, 9.2),
         RAM(SpecialMove.GUARD_CRASH, SorcerySpecials.GUARD_CRASH, 7.5),
         DROPKICK(SpecialMove.DROPKICK, SorcerySpecials.DROPKICK, 5.9),
         LEAP(SpecialMove.CHASE_START, SorcerySpecials.CHASE_RUN, 4.9);

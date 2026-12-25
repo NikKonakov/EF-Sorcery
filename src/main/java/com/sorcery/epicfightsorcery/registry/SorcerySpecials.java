@@ -107,7 +107,7 @@ public final class SorcerySpecials {
     /** In {@link #DROPKICK}: the kick is over, and with nobody hit {@link #DROPKICK_MISS} goes on from this picture. */
     private static final float DROPKICK_MISSED = 1.600F;
     /** In {@link #SLIDE}: he has slid as far as he goes, and with nobody touched {@link #SLIDE_MISS} goes on from this picture. */
-    private static final float SLIDE_MISSED = 1.950F;
+    private static final float SLIDE_MISSED = 1.500F;
     /** In {@link #GUARD_CRASH}: the forearms open and whoever they carried flies ahead. */
     public static final float CRASH_THROWS = 1.887F;
     /** In {@link #CHASE_FORWARD} and {@link #CHASE_START}: the kick is over; with nobody hit, {@link #CHASE_MISS} goes on from here. */
@@ -245,7 +245,7 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
             return HitSplash.cracksTheFloor(blow, 2.100F, 0.45, () -> 1.0);
         });
-        SLIDE = builder.nextAccessor("biped/skill/compact_b_slide_glide", clip -> slide(clip));
+        SLIDE = builder.nextAccessor("biped/skill/compact_b_slide_rush", clip -> slide(clip));
         // Back onto the shoulders, and out of them he jumps feet first into the enemy, flies on behind him and lands on his
         // feet. The soles arrive 0.38 seconds after the touch, blend included.
         SLIDE_KICK = builder.nextAccessor("biped/skill/compact_b_slide_kick_kip", clip -> {
@@ -340,9 +340,10 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
 
         // --- Step-in, once more ---
-        // The sole digs in and throws him over it: one roll over the right shoulder, a hand on the floor, a step.
-        SLIDE_MISS = builder.nextAccessor("biped/skill/compact_b_slide_glide_roll", clip -> givesTheSprintBack(
-            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.SLIDE, 1.060F, 1.100F).movingOn())
+        // The sole digs in, he loses more than half of his speed in three ticks, and it throws him over the foot: one roll over the
+        // right shoulder, a hand on the floor, a step.
+        SLIDE_MISS = builder.nextAccessor("biped/skill/compact_b_slide_rush_roll", clip -> givesTheSprintBack(
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.SLIDE, 1.110F, 1.150F).movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 3.2))));
     }
 
@@ -358,19 +359,20 @@ public final class SorcerySpecials {
     }
 
     /**
-     * One charge like the ram: he leans into his last steps, throws himself onto the hip and slides on it for a second. The
-     * sole stays at the shin of the first enemy it comes to, wherever on the way he stands, and the kick follows. When he
-     * blocks, the slide ends there and he sits for the endlag. With nobody there he rolls ({@link #SLIDE_MISS}).
+     * One charge like the ram: he leans into his last steps, throws himself onto the hip and slides on it at twice the speed
+     * of a sprint. The sole stays at the shin of the first enemy it comes to, wherever on the way he stands, and the kick
+     * follows. When he blocks, the slide ends there and he sits for the endlag. With nobody there he brakes and rolls
+     * ({@link #SLIDE_MISS}).
      */
     private static SpecialAnimation slide(AnimationAccessor<SpecialAnimation> clip) {
         float opens = 0.900F;
         // The left foot, the last one on the floor, lets go at 0.69.
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.SLIDE, 0.690F, opens, SLIDE_MISSED, 2.100F, 2.250F).down();
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.SLIDE, 0.690F, opens, SLIDE_MISSED, 1.650F, 1.800F).down();
         SpecialAnimation slide = new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.SLIDE_TOUCH), SpecialAims::touchWhoeverStopsHim,
             // He can still aim while he runs on.
             strike(timing, 0.0F, 0.600F, opens, foot(body().legR))) {
             {
-                this.stateSpectrumBlueprint.newTimePair(timing.next(), 2.300F).addState(EntityState.MOVEMENT_LOCKED, true);
+                this.stateSpectrumBlueprint.newTimePair(timing.next(), 1.850F).addState(EntityState.MOVEMENT_LOCKED, true);
             }
         };
         slide.outOfASprint(charge(SpecialPhases.SLIDE, SpecialAims.SOLE_REACHES, opens, opens,

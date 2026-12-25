@@ -27,6 +27,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.animation.TransformSheet;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.StunnedEvent;
 import yesman.epicfight.api.utils.AttackResult;
@@ -295,6 +296,38 @@ public final class SlideGameTests {
         helper.assertTrue(slide.touched == NEVER && rolls[0] >= 20 && safe[0] == 0, "he rolls for " + rolls[0] + " ticks and is safe in " + safe[0]
             + " of them, " + slide);
         helper.succeed();
+    }
+
+    /** The author, Dec 25: first at high speed, and then he brakes sharply and goes over into the roll. */
+    @GameTest(template = "empty")
+    public static void heSlidesAtFullSpeedAndBrakesIntoTheRoll(GameTestHelper helper) {
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 20, null);
+        // Behind him, so it plays no part.
+        Slide slide = new Slide(helper, EntityType.HUSK, new Vec3(0.0, 0.0, -1.8));
+        List<Double> onTheHip = new ArrayList<>();
+        double[] stood = {0.0};
+        slide.play(tick -> {
+            double stands = slide.player.getZ() - SpecialMoveGameTests.RUNWAY.z;
+            float time = slide.patch.getAnimator().getPlayerFor(null).getPrevElapsedTime();
+            if (SpecialMoveGameTests.plays(slide.patch, SorcerySpecials.SLIDE) && time >= 0.9F) {
+                onTheHip.add(stands - stood[0]);
+            }
+            stood[0] = stands;
+        });
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 20, null);
+        // A sprint goes 0.28 blocks in a tick.
+        helper.assertTrue(onTheHip.size() >= 10 && onTheHip.size() <= 13 && onTheHip.stream().allMatch(step -> step > 0.52 && step < 0.66),
+            "on the hip he goes " + onTheHip + " in each tick");
+
+        TransformSheet roll = SorcerySpecials.SLIDE_MISS.get().getCoord();
+        float first = blocksInATick(roll, 0.0F);
+        float braked = blocksInATick(roll, 0.15F);
+        helper.assertTrue(first > 0.45F && braked < 0.3F && braked > 0.15F, "the brake goes from " + first + " to " + braked + " blocks in a tick");
+        helper.succeed();
+    }
+
+    private static float blocksInATick(TransformSheet way, float from) {
+        return way.getInterpolatedTranslation(from).z - way.getInterpolatedTranslation(from + 0.05F).z;
     }
 
     /** In the wind-up he can turn to somebody beside his way, and the sole comes to that one. */

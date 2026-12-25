@@ -138,7 +138,7 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
             float begins = Math.max(from, arrives);
             float ahead = drawn.at(to) - drawn.at(begins);
             float rest = clock.secondsBetween(begins, to);
-            RunUpRules.Step step = takesOff < arrives || staysAtHim ? RunUpRules.glides(now, ahead, rest) : RunUpRules.drives(now, ahead, rest);
+            RunUpRules.Step step = takesOff < arrives ? RunUpRules.glides(now, ahead, rest) : RunUpRules.drives(now, ahead, rest);
             blocks += step.blocks();
             now = step.speed();
         }
