@@ -41,6 +41,8 @@ public final class SpecialPaths {
 
     /** Someone this far to the side of the line is not in the way. */
     private static final double CORRIDOR = 0.8;
+    /** No drawing lifts him higher than this many blocks. */
+    private static final double LEAP = 1.5;
 
     /** Round the enemy: where he is when the heel arrives, counted from the enemy's middle. From the drawing. */
     public static final float BEHIND_THE_ENEMY = 1.01F;
@@ -297,7 +299,9 @@ public final class SpecialPaths {
     @Nullable
     private static Ahead first(LivingEntity mover, Vec3 start, float yaw, double reach, Predicate<LivingEntity> counts) {
         Vec3 ahead = ahead(yaw);
-        AABB corridor = new AABB(start, start.add(ahead.scale(reach))).inflate(CORRIDOR, 0.0, CORRIDOR).expandTowards(0.0, 1.5, 0.0);
+        AABB corridor = new AABB(start, start.add(ahead.scale(reach))).inflate(CORRIDOR, 0.0, CORRIDOR).expandTowards(0.0, 1.5, 0.0)
+            // In a leap he is higher than a wolf, and it is in his way all the same.
+            .expandTowards(0.0, mover.onGround() ? 0.0 : -LEAP, 0.0);
         List<LivingEntity> there = mover.level().getEntitiesOfClass(LivingEntity.class, corridor,
             other -> other != mover && other.isAlive() && other.isPickable() && counts.test(other));
         Ahead nearest = null;
