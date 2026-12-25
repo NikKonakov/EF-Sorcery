@@ -63,7 +63,7 @@ class PayloadsTest {
         new Sent<>(new SorceryStatePayload(7, new SorceryData().toView()), SorceryStatePayload.STREAM_CODEC),
         new Sent<>(new FeatEarnedPayload(ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "ce_guard")),
             FeatEarnedPayload.STREAM_CODEC),
-        new Sent<>(new HitStopPayload(HitStopPayload.NOBODY, 34, 150), HitStopPayload.STREAM_CODEC),
+        new Sent<>(new HitStopPayload(HitStopPayload.NOBODY, 34, 150, true), HitStopPayload.STREAM_CODEC),
         new Sent<>(new ChasePayload(Optional.empty(), Optional.empty()), ChasePayload.STREAM_CODEC),
         new Sent<>(new ChasePayload(Optional.of(new LeapChoice(SpecialMove.CHASE_FORWARD, true, Optional.empty())), Optional.empty()),
             ChasePayload.STREAM_CODEC),

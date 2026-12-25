@@ -52,6 +52,7 @@ import yesman.epicfight.world.damagesource.StunType;
  *       endlag depends on what the blow has come to. Attack speed changes none of that.</li>
  *   <li>Nothing else starts before the endlag is over: a dodge out of the middle of a dropkick would leave
  *       the player in the air. After a hit he is soon free and can break the struck pose off.</li>
+ *   <li>After a heavy blow ({@link SpecialHit#isHeavy}) that has hit, it waits as long as the enemy is held.</li>
  *   <li>It also hurts an enemy who lies on the ground. Epic Fight's tag for that is "finisher".</li>
  * </ul>
  */
@@ -113,6 +114,9 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
 
     private PhaseClock clock(LivingEntityPatch<?> patch, float leftOut) {
         PhaseClock whole = timing.clock(patch);
+        if (hits.getLast().isHeavy()) {
+            whole = whole.withImpact(SorceryConfig.heavyHoldSeconds());
+        }
         return run == null ? whole : run.clock(whole, leftOut);
     }
 
@@ -194,7 +198,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
             case CRASH_RAM -> HitKind.SPRINT;
             // The next leap follows at once. The last one of a chase counts as a full special (HitStop asks).
             case CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_LOW -> HitKind.SPRINT;
-            default -> HitKind.SPECIAL;
+            default -> hit.isHeavy() ? HitKind.HEAVY : HitKind.SPECIAL;
         };
     }
 

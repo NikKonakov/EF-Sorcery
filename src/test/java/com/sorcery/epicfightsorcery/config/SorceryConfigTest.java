@@ -139,7 +139,7 @@ class SorceryConfigTest {
         keys.put("style.mahito.finisherKnockbackBlocks", 2.0);
         // Hit-stop (the author's request of Dec 23). Not in the design doc; first guesses for the playtest.
         for (String key : List.of("enabled", "strength", "takenSeconds", "comboSeconds", "sprintSeconds", "airSeconds",
-            "lastHitSeconds", "chargedExtraSeconds", "secondImpactSeconds", "timedSeconds", "specialSeconds", "blackFlashSeconds")) {
+            "lastHitSeconds", "chargedExtraSeconds", "secondImpactSeconds", "timedSeconds", "specialSeconds", "heavySeconds", "blackFlashSeconds")) {
             keys.put("hitStop." + key, null);
         }
         keys.put("style.itadori.hitStopStrength", null);

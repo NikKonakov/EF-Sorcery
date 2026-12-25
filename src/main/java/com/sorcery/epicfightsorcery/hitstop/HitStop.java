@@ -43,7 +43,8 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
  * <p>
  * <b>Only the picture stops.</b> The game itself runs on: the clips' own clocks, damage, stuns,
  * knockback, the second impact's delay and the moment the next punch can be pressed are what
- * they are without hit-stop. The client shows the held pose and then catches up
+ * they are without hit-stop. (One exception, and it is not made here: after a heavy special the clocks of both
+ * clips wait as long as the picture, {@code special/HeavyImpact}.) The client shows the held pose and then catches up
  * ({@code client/hitstop/HitStopClient}). So nobody can stay frozen, and a hold can never cost a
  * player a hit. Why it is not done with Epic Fight's own pause is in
  * {@code docs/research/hit-stop.md}.
@@ -186,7 +187,7 @@ public final class HitStop {
         // "Tracking" = the players whose client was told about the target, normally everyone who
         // can see it. "AndSelf" adds the target when the target is a player.
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(target, new HitStopPayload(
-            holdAttacker ? attacker.getId() : HitStopPayload.NOBODY, target.getId(), Math.round(seconds * 1000.0F)));
+            holdAttacker ? attacker.getId() : HitStopPayload.NOBODY, target.getId(), Math.round(seconds * 1000.0F), kind == HitKind.HEAVY));
         FightLog.note(reportTo, "Hit-stop " + twoDecimals(seconds) + " s: " + kind.words() + (charged ? ", charged" : "")
             + (holdAttacker ? "." : ", only the target is held."));
     }
@@ -228,6 +229,7 @@ public final class HitStop {
             .row("Sprint / air", scale(tuning, HitKind.SPRINT) + " / " + scale(tuning, HitKind.AIR))
             .row("Charged adds", twoDecimals(tuning.chargedExtra()) + " s")
             .row("2nd impact / special", scale(tuning, HitKind.SECOND_IMPACT) + " / " + scale(tuning, HitKind.SPECIAL))
+            .row("Heavy special", scale(tuning, HitKind.HEAVY))
             .row("Last hit-stop", last);
     }
 

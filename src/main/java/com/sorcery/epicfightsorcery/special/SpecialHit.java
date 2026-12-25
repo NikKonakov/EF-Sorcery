@@ -25,7 +25,11 @@ public enum SpecialHit {
      * few steps; the push is how far he then flies ({@link Ramming}). Not "crashRam": that was the shorter ram of before.
      */
     CRASH_RAM("crashCharge", 4.8, 3.5, 1.2F, 1.5),
-    FINAL_BLOW("finalBlow", 8.5, 3.0, 1.0F, SpecialHit.BREAKS),
+    /**
+     * All of his weight in one fist: {@link #isHeavy}. The push is worked out with the lift: together they carry the enemy
+     * about four blocks. Not "finalBlow": a file with the three blocks of before would throw him too far.
+     */
+    FINAL_BLOW("finalBlowWeight", 9.4, 2.2, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** The slide's sole at the shin: hardly any damage, the target bends forward over the feet. */
     SLIDE_TOUCH("slideTouch", 0.5, 0.4, 0.8F),
     SLIDE_KICK("slideKick", 5.1, 4.5, SpecialHit.KNOCKDOWN),
@@ -120,11 +124,25 @@ public enum SpecialHit {
 
     /**
      * {@code special.<key>.liftBlocks}: how high the target flies on top of the push; 0 = this blow throws nobody up.
-     * A little higher than a player jumps. In the air the push carries three to four times as far as over the floor,
-     * so 0.3 blocks of it become about one block back.
+     * Leap Up: a little higher than a player jumps. In the air the push carries three to four times as far as over the
+     * floor, so 0.3 blocks of it become about one block back. Final Blow: only off his feet.
      */
     public double defaultLift() {
-        return this == CHASE_UP ? 1.5 : 0.0;
+        return switch (this) {
+            case CHASE_UP -> 1.5;
+            case FINAL_BLOW -> 0.3;
+            default -> 0.0;
+        };
+    }
+
+    /**
+     * A blow with an impact of its own ({@link HeavyImpact}): the picture is held longer, the attacker's clip waits with it,
+     * the enemy folds over, shudders and only then flies, and it sounds heavier. Another blow gets all of that by being
+     * named here; its clip needs something drawn between the end of the attack and the struck pose, or nothing goes on
+     * after the wait.
+     */
+    public boolean isHeavy() {
+        return this == FINAL_BLOW;
     }
 
     /** The push goes to the left of the player, and not away from him. */

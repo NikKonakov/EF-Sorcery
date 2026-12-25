@@ -13,8 +13,9 @@ import net.minecraft.resources.ResourceLocation;
  * @param attackerId   the network id of the attacker, or {@link #NOBODY} when only the target is held
  * @param targetId     the network id of the one who was hit
  * @param milliseconds how long both are held
+ * @param heavy        the target folds over before he is held, and shudders ({@link HitKind#HEAVY})
  */
-public record HitStopPayload(int attackerId, int targetId, int milliseconds) implements CustomPacketPayload {
+public record HitStopPayload(int attackerId, int targetId, int milliseconds, boolean heavy) implements CustomPacketPayload {
 
     /** In place of the attacker's id: the attacker is not held. */
     public static final int NOBODY = -1;
@@ -30,10 +31,11 @@ public record HitStopPayload(int attackerId, int targetId, int milliseconds) imp
         buffer.writeInt(attackerId);
         buffer.writeInt(targetId);
         buffer.writeVarInt(milliseconds);
+        buffer.writeBoolean(heavy);
     }
 
     private static HitStopPayload read(FriendlyByteBuf buffer) {
-        return new HitStopPayload(buffer.readInt(), buffer.readInt(), buffer.readVarInt());
+        return new HitStopPayload(buffer.readInt(), buffer.readInt(), buffer.readVarInt(), buffer.readBoolean());
     }
 
     /** The same length in seconds, never more than {@link HitStopRules#MAX_SECONDS}, whatever arrived. */

@@ -775,6 +775,8 @@ public final class SorceryConfig {
         hitStopSeconds(builder, HitKind.SECOND_IMPACT, "secondImpactSeconds", 0.15, "The second impact of Divergent Fist. Only the target is held.");
         hitStopSeconds(builder, HitKind.TIMED, "timedSeconds", 0.18, "A hit with the right timing. Not used yet: the mod has no timed hits.");
         hitStopSeconds(builder, HitKind.SPECIAL, "specialSeconds", 0.22, "A special move, or the skill of an Epic Fight weapon.");
+        hitStopSeconds(builder, HitKind.HEAVY, "heavySeconds", 0.32, "A special that puts all its weight into one blow: Final Blow. The style's hitStopStrength does not count for it.",
+            "Here not only the picture waits: the attacker goes on, and the enemy flies away, when it is over.");
         hitStopSeconds(builder, HitKind.BLACK_FLASH, "blackFlashSeconds", 0.5, "Black Flash. Not used yet: Black Flash is not built.");
         builder.pop();
 
@@ -790,7 +792,8 @@ public final class SorceryConfig {
                 .defineInRange("pushBlocks", hit.defaultPush(), 0.0, 20.0)));
             if (hit.defaultLift() > 0.0) {
                 SPECIAL_LIFT.put(hit, track(builder.comment("Blocks this blow throws its target up, a heavier one than a zombie less high. 0 = not at all.",
-                    "While it flies, the push carries it back three to four times as far as over the floor. A fall of more than 3 blocks hurts.")
+                    "While it flies, the push carries it further than over the floor: nearly twice as far at 0.3 blocks, three to four times at 1.5.",
+                    "A fall of more than 3 blocks hurts.")
                     .defineInRange("liftBlocks", hit.defaultLift(), 0.0, 10.0)));
             }
             SPECIAL_BLOCK_DAMAGE.put(hit, track(builder.comment("What a block of this blow costs the blocker, as a multiplier. 1.0 = like a punch.")
@@ -1169,6 +1172,11 @@ public final class SorceryConfig {
         };
     }
 
+    /** How long the clips of both fighters wait after a heavy special: as long as the picture is held. 0 with the hit-stop switched off. */
+    public static float heavyHoldSeconds() {
+        return HitStopRules.seconds(HitKind.HEAVY, false, 1.0F, hitStopTuning());
+    }
+
     /** The damage of a special move's blow, as a multiplier of a plain punch. */
     public static float specialDamage(SpecialHit hit) {
         return SPECIAL_DAMAGE.get(hit).get().floatValue();
@@ -1266,7 +1274,7 @@ public final class SorceryConfig {
     }
 
     /** Defines the hold of one kind of hit; only the static block above calls it. */
-    private static void hitStopSeconds(ModConfigSpec.Builder builder, HitKind kind, String key, double seconds, String comment) {
+    private static void hitStopSeconds(ModConfigSpec.Builder builder, HitKind kind, String key, double seconds, String... comment) {
         HIT_STOP_SECONDS.put(kind, track(builder.comment(comment).defineInRange(key, seconds, 0.0, 1.0)));
     }
 

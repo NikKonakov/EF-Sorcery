@@ -299,7 +299,8 @@ public final class SpecialMoves {
         float time = timeIn(patch, clipOf(cast));
         if (time < 0.0F) {
             // The clip is over, or a blow or another skill has ended it. Whoever was carried only staggers on, and a wave
-            // that has not left yet never does.
+            // that has not left yet never does. Whom a heavy blow has met flies at once.
+            HeavyImpact.throwThem(patch, cast);
             if (cast.move.isLeap() && cast.hits == 0 && cast.part != SpecialCast.Part.MISSED) {
                 Chasing.leapMissed(player);
             }
@@ -346,6 +347,11 @@ public final class SpecialMoves {
             });
         }
         tellOutcome(player, cast.outcome());
+        HeavyImpact.holdTheDead(cast);
+        // After the outcome is known: only then does the clip's clock know of the impact.
+        if (!cast.struck.isEmpty() && clipOf(cast).get() instanceof SpecialAnimation clip && time >= clip.clock(patch).goesOnAt() - 0.001F) {
+            HeavyImpact.throwThem(patch, cast);
+        }
         cast.lastPlace = player.position();
     }
 
@@ -505,6 +511,9 @@ public final class SpecialMoves {
         if (SorceryConfig.specialBreaksBlock(now.hit()) && isGuardingAgainst(event.getTarget(), now.player())) {
             blockBroken(now.player(), event.getTarget());
         }
+        if (now.hit().isHeavy()) {
+            HeavyImpact.lands(cast, event.getTarget(), now.hit());
+        }
         if (event.getTarget().isAlive()) {
             float next = untilNextBlow(patch, cast, now.hit());
             if (next > 0.0F) {
@@ -601,7 +610,7 @@ public final class SpecialMoves {
             if (hit.knocksDown() || cast.laysDown) {
                 // Thrown again as soon as he is up, he would never get to strike.
                 if (HoldStun.mayBeThrown(target)) {
-                    Stuns.knockDown(target);
+                    Stuns.knockDown(target, hit.isHeavy());
                 } else {
                     Stuns.stagger(target, SpecialHit.STAGGER_SECONDS);
                 }
@@ -612,6 +621,13 @@ public final class SpecialMoves {
                 return; // He goes along on the forearms first; the push comes when they open.
             }
         }
+        if (!hit.isHeavy()) {
+            throwAway(target, patch, hit, from);
+        }
+    }
+
+    /** The push of a blow, and its way up for the few that have one. */
+    static void throwAway(LivingEntity target, HurtableEntityPatch<?> patch, SpecialHit hit, Vec3 from) {
         push(target, SorceryConfig.specialPush(hit), from);
         // Weight and resistance count for the way up as Epic Fight counts them for the way back.
         double lift = FightingStyleRules.liftSpeed(SorceryConfig.specialLift(hit), target.getGravity())
@@ -624,7 +640,7 @@ public final class SpecialMoves {
     }
 
     /** Where a push of this blow comes from. A hook goes by the way the player faces, wherever the target stands or looks. */
-    private static Vec3 pushesFrom(ServerPlayerPatch patch, LivingEntity target, SpecialHit hit) {
+    static Vec3 pushesFrom(ServerPlayerPatch patch, LivingEntity target, SpecialHit hit) {
         if (!hit.throwsToTheLeft()) {
             return patch.getOriginal().position();
         }

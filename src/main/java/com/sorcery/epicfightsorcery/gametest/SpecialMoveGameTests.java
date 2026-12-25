@@ -463,22 +463,50 @@ public final class SpecialMoveGameTests {
         patch.preTick();
         float end = SorcerySpecials.FINAL_BLOW.get().getTotalTime();
         float open = wayOf(patch, SorcerySpecials.FINAL_BLOW, end);
+        float windsUp = SorcerySpecials.FINAL_BLOW.get().clock(patch).drawn().loads();
         List<String> wrong = new ArrayList<>();
-        // A short lunge: one block and a fifth, as drawn.
-        if (open < 1.1F) {
+        // A burst of nearly two blocks, as drawn.
+        if (open < 1.8F) {
             wrong.add("with nobody there he goes only " + open);
         }
         for (double distance : new double[] {0.9, 1.5, 2.5}) {
             Mob zombie = put(helper, EntityType.ZOMBIE, distance);
             float way = wayOf(patch, SorcerySpecials.FINAL_BLOW, end);
+            float back = -wayOf(patch, SorcerySpecials.FINAL_BLOW, windsUp);
             zombie.discard();
-            // An arm's length is left between them, and he does not step back from one who is nearer.
+            // The half step back of the wind-up is the same in front of everybody, so there is always a way to burst.
+            if (Math.abs(back - 0.41F) > 0.02F) {
+                wrong.add("at " + distance + " blocks he winds up " + back + " blocks back");
+            }
+            // An arm's length is left between them, and he does not end behind where he began.
             if (way < -0.01F || way > Math.max(0.0, distance - 1.1) + 0.01) {
                 wrong.add("at " + distance + " blocks he goes " + way);
             }
         }
         SorceryPlayers.get(player).reset();
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** The burst goes neither over an edge nor through a wall, and with a floor under him it goes as far as drawn. */
+    @GameTest(template = "empty")
+    public static void finalBlowStopsAtEdgesAndWalls(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_final_blow_edge", FightingStyle.STEP_IN);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        runway(helper, Blocks.STONE, 6, null);
+        double free = follow(patch, SpecialMove.FINAL_BLOW, SorcerySpecials.FINAL_BLOW, 0.0F).end();
+        runway(helper, Blocks.AIR, 6, null);
+        runway(helper, Blocks.STONE, 0, null);
+        double edge = follow(patch, SpecialMove.FINAL_BLOW, SorcerySpecials.FINAL_BLOW, 0.0F).end();
+        runway(helper, Blocks.AIR, 0, null);
+        runway(helper, Blocks.STONE, 6, 2);
+        double wall = follow(patch, SpecialMove.FINAL_BLOW, SorcerySpecials.FINAL_BLOW, 0.0F).end();
+        runway(helper, Blocks.AIR, 6, 2);
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(free > 1.75 && free < 2.0, "with nothing in the way he goes " + free);
+        // The last floor block ends half a block ahead, and his feet are 0.3 to each side.
+        helper.assertTrue(edge < 0.85, "with an edge half a block ahead he ends at " + edge);
+        helper.assertTrue(wall > 1.0 && wall < 1.25, "with a wall 1.5 blocks ahead he ends at " + wall);
         helper.succeed();
     }
 
@@ -1169,9 +1197,17 @@ public final class SpecialMoveGameTests {
     /** Thrown again as soon as he is up, he would never get to strike: the second throw in a row only makes him stagger. */
     @GameTest(template = "empty")
     public static void aSecondThrowInARowOnlyStaggers(GameTestHelper helper) {
-        ServerPlayer player = sorcerer(helper, "sorcery_test_throw_twice", FightingStyle.BRACED);
-        ServerPlayerPatch patch = patchOf(helper, player);
         List<String> wrong = new ArrayList<>();
+        throwsOnlyEverySecondTime(helper, FightingStyle.BRACED, SpecialMove.DROPKICK, 1.5, wrong);
+        // The heavy blow throws him later than the others, but by the same rule.
+        throwsOnlyEverySecondTime(helper, FightingStyle.STEP_IN, SpecialMove.FINAL_BLOW, 0.8, wrong);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static void throwsOnlyEverySecondTime(GameTestHelper helper, FightingStyle style, SpecialMove move, double pushes, List<String> wrong) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_throw_twice", style);
+        ServerPlayerPatch patch = patchOf(helper, player);
         Mob zombie = put(helper, EntityType.ZOMBIE, 1.0);
         zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
         zombie.setHealth(200.0F);
@@ -1179,9 +1215,9 @@ public final class SpecialMoveGameTests {
         // The third time he has had a blow of his own in between, so it throws him again.
         for (boolean falls : new boolean[] {true, false, true}) {
             float before = zombie.getHealth();
-            play(patch, SpecialMove.DROPKICK, time -> { });
-            if (Stuns.isKnockedDown(zombie) != falls || !(zombie.getHealth() < before) || !(zombie.getDeltaMovement().z > 1.5)) {
-                wrong.add("expected a fall " + falls + ": lies " + Stuns.isKnockedDown(zombie) + ", lost " + (before - zombie.getHealth())
+            play(patch, move, time -> { });
+            if (Stuns.isKnockedDown(zombie) != falls || !(zombie.getHealth() < before) || !(zombie.getDeltaMovement().z > pushes)) {
+                wrong.add(move + ", expected a fall " + falls + ": lies " + Stuns.isKnockedDown(zombie) + ", lost " + (before - zombie.getHealth())
                     + ", push " + zombie.getDeltaMovement().z);
             }
             // He is up again and stands where he stood.
@@ -1195,8 +1231,6 @@ public final class SpecialMoveGameTests {
         }
         zombie.discard();
         SorceryPlayers.get(player).reset();
-        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
-        helper.succeed();
     }
 
     /** From Rhythm on a special breaks into other clips, but the hit out of a sprint opens nothing at once. */

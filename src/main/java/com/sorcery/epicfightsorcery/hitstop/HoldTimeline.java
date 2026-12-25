@@ -61,6 +61,11 @@ public final class HoldTimeline {
         return left * left;
     }
 
+    /** How far a body that shudders is from its held place now, in blocks. */
+    public float shudder(double now) {
+        return HitStopRules.shudder((float) (now - start) / TICKS_PER_SECOND, holdTicks / TICKS_PER_SECOND);
+    }
+
     private float catchUpTicks() {
         return HitStopRules.catchUpSeconds(holdTicks / TICKS_PER_SECOND) * TICKS_PER_SECOND;
     }

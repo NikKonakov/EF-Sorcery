@@ -60,7 +60,15 @@ public final class SpecialPaths {
      * does not move on after it either; with nobody there it is as drawn.
      */
     public static MoveCoordSetter endsInFront(float until, float standOff) {
-        return way(null, until, standOff, () -> 0.0F, true);
+        return way(null, until, standOff, () -> 0.0F, true, false);
+    }
+
+    /**
+     * The same for a lunge that winds up with a step back. That step stays as drawn however near the enemy stands, so from
+     * right in front of him there is still a way to burst forward.
+     */
+    public static MoveCoordSetter stepsBackAndEndsInFront(float until, float standOff) {
+        return way(null, until, standOff, () -> 0.0F, true, true);
     }
 
     /**
@@ -71,7 +79,7 @@ public final class SpecialPaths {
      * @param most asked while the move plays, because it is a config value
      */
     public static MoveCoordSetter fittedTo(float hitTime, float standOff, Supplier<Float> most) {
-        return way(null, hitTime, standOff, most, false);
+        return way(null, hitTime, standOff, most, false, false);
     }
 
     /**
@@ -110,7 +118,7 @@ public final class SpecialPaths {
      * @param staysThere true = with somebody in the way he does not move on after the hit either
      */
     public static MoveCoordSetter dashesUpTo(Dash dash, float hitTime, float standOff, boolean staysThere) {
-        return way(dash, hitTime, standOff, () -> 0.0F, staysThere);
+        return way(dash, hitTime, standOff, () -> 0.0F, staysThere, false);
     }
 
     /**
@@ -240,7 +248,8 @@ public final class SpecialPaths {
         return new TransformSheet(keys);
     }
 
-    private static MoveCoordSetter way(@Nullable Dash dash, float hitTime, float standOff, Supplier<Float> most, boolean staysThere) {
+    private static MoveCoordSetter way(@Nullable Dash dash, float hitTime, float standOff, Supplier<Float> most, boolean staysThere,
+                                       boolean keepsTheStepBack) {
         return (self, patch, sheet) -> {
             TransformSheet path = self.getCoord().copyAll();
             if (!self.isLinkAnimation()) {
@@ -261,6 +270,9 @@ public final class SpecialPaths {
                 if (share < 1.0F || extra > 0.0F || stays) {
                     for (Keyframe key : path.getKeyframes()) {
                         Vec3f at = key.transform().translation();
+                        if (keepsTheStepBack && key.time() <= hitTime && at.z > 0.0F) {
+                            continue;
+                        }
                         // The extra way is spread evenly up to the hit; what comes after the hit keeps its shape.
                         at.z = key.time() <= hitTime ? at.z * share - extra * key.time() / hitTime
                             : stays ? -way * share : at.z + way * (1.0F - share) - extra;

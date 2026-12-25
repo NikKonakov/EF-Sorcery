@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.fist.CleanSeries;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.nio.charset.StandardCharsets;
@@ -370,6 +371,8 @@ public final class StyleHitGameTests {
             int landed = cracksUntilItEnds(player, patch, hammer);
             int downBefore = cracksOf(player, patch, hammer, true);
             int ofAnotherStyle = cracksOf(player, patch, SorceryStyleHits.of(FightingStyle.STEP_IN).air(), true);
+            // The foot that brakes Final Blow cracks it too, whether somebody is hit or not.
+            int ofFinalBlow = cracksOf(player, patch, SorcerySpecials.FINAL_BLOW, true);
             boolean whole = floor.stream().allMatch(block -> helper.getBlockState(block).is(Blocks.STONE)) && helper.getBlockState(torch).is(Blocks.TORCH);
             floor.forEach(block -> helper.setBlock(block, Blocks.AIR));
             int overAHole = cracksOf(player, patch, hammer, true);
@@ -378,6 +381,7 @@ public final class StyleHitGameTests {
                 + ", down before his fists " + downBefore);
             helper.assertTrue(downBefore == 1, "down before his fists: " + downBefore + " times");
             helper.assertTrue(ofAnotherStyle == 0, "Step-in's attack in the air: " + ofAnotherStyle + " times");
+            helper.assertTrue(ofFinalBlow == 1, "Final Blow: " + ofFinalBlow + " times");
             helper.assertTrue(overAHole == 0, "over a hole " + overAHole + " times");
             helper.assertTrue(whole, "the cracks broke a block");
             helper.succeed();

@@ -10,6 +10,8 @@ package com.sorcery.epicfightsorcery.fist;
  * after a hit:                           |-- endlag --|--- pause ---|
  * after a miss or a block:               |------------- endlag --------------|
  * </pre>
+ * A blow with an impact ({@link #withImpact}) that has hit nearly stops at {@code closes}, the limb in the enemy, and
+ * goes on from there when the impact is over.
  * <ul>
  *   <li><b>Wind-up.</b> Only the part up to {@code loads} is stretched. The release after it (the jump, the
  *       lunge) keeps the speed it was drawn with, or the fighter would hang in the air and the blow would look
@@ -28,8 +30,13 @@ package com.sorcery.epicfightsorcery.fist;
  * @param wanted  how long the phases should last
  * @param outcome what the blow has come to so far
  * @param pause   seconds he stays in the pose after a hit although he is free
+ * @param impact  seconds the clip nearly stops at the end of the attack after a hit; 0 for most blows
  */
-public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, float pause) {
+public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, float pause, float impact) {
+
+    public PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, float pause) {
+        this(drawn, wanted, outcome, pause, 0.0F);
+    }
 
     /**
      * How a fighter gets into a clip. Epic Fight blends his body into its first picture. That takes whole ticks, and
@@ -106,6 +113,8 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
     public static final float SHORTEST_POSE = 0.5F;
     /** The way back is never shown faster than this. */
     private static final float FASTEST_WAY_BACK = 2.0F;
+    /** In the impact the clip creeps on at this share of its speed: the weight still goes into the enemy. */
+    private static final float CREEPS = 0.1F;
     private static final float TICK = 0.05F;
     /** No phase takes no time at all, or a clip would jump. */
     private static final float SHORTEST = TICK;
@@ -128,12 +137,15 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
         if (clipTime < drawn.closes) {
             return (drawn.closes - drawn.strikes) / Math.max(SHORTEST, wanted.attack);
         }
+        if (clipTime < goesOnAt()) {
+            return impactDrawn() / impact;
+        }
         return clipTime < drawn.stands || clipTime >= drawn.next ? 1.0F : speedOfTheWayBack();
     }
 
     /** The end of the part of the clip that has one speed. */
     private float changesAt(float clipTime) {
-        for (float moment : new float[] {drawn.loads, drawn.strikes, drawn.closes, drawn.stands, drawn.next}) {
+        for (float moment : new float[] {drawn.loads, drawn.strikes, drawn.closes, goesOnAt(), drawn.stands, drawn.next}) {
             if (clipTime < moment) {
                 return moment;
             }
@@ -174,12 +186,39 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
      */
     public PhaseClock begunLater(float skips, float share) {
         return new PhaseClock(new Moments(drawn.start.skipping(skips), drawn.loads, drawn.strikes, drawn.closes, drawn.stands, drawn.next, drawn.movesOn),
-            new Lengths(wanted.windUp * share, wanted.attack, wanted.endlagHit, wanted.endlagBlock, wanted.endlagMiss), outcome, pause);
+            new Lengths(wanted.windUp * share, wanted.attack, wanted.endlagHit, wanted.endlagBlock, wanted.endlagMiss), outcome, pause, impact);
     }
 
     /** The same clip, played to its end after this outcome. */
     public PhaseClock after(BlowOutcome other) {
-        return new PhaseClock(drawn, wanted, other, pause);
+        return new PhaseClock(drawn, wanted, other, pause, impact);
+    }
+
+    /**
+     * The same clip of a blow with weight. After a hit it nearly stops when the attack is over, for as long as the picture
+     * of the enemy is held ({@code hitstop/}), so that what is drawn after the contact is seen and not hidden by the held
+     * picture. He is free that much later. A miss and a block know no impact.
+     * <p>
+     * It is a stretch of the clip's own timeline like every other phase, so it always ends, and a client that hears of the
+     * hit too late plays the clip on without it.
+     */
+    public PhaseClock withImpact(float seconds) {
+        return new PhaseClock(drawn, wanted, outcome, pause, seconds);
+    }
+
+    /** The moment of the clip at which the impact is over: the end of the attack when there is none. */
+    public float goesOnAt() {
+        return drawn.closes + impactDrawn();
+    }
+
+    /** The seconds of the clip that pass in the impact. */
+    private float impactDrawn() {
+        return hasHit() && impact > 0.0F ? Math.min(impact * CREEPS, untilHeStands() / 2.0F) : 0.0F;
+    }
+
+    /** Real seconds by which the impact makes the way from the attack to the struck pose longer. */
+    private float impactAdds() {
+        return impactDrawn() > 0.0F ? Math.max(0.0F, impact - impactDrawn()) : 0.0F;
     }
 
     /** Real seconds from the press until this moment of the clip, the blend into it included. */
@@ -234,11 +273,11 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
 
     /**
      * Seconds from the end of the attack until he can do something again. As long as the config says, but he has
-     * to be on his feet, and after a miss or a block the pose and the way back need their time.
+     * to be on his feet, and after a miss or a block the pose and the way back need their time. An impact comes on top.
      */
     public float endlag() {
         float least = untilHeStands() + heldFor() + (hasHit() ? 0.0F : wayBack() / FASTEST_WAY_BACK);
-        return Math.max(wanted.endlag(outcome), least);
+        return Math.max(wanted.endlag(outcome), least) + impactAdds();
     }
 
     private float speedOfTheWayBack() {

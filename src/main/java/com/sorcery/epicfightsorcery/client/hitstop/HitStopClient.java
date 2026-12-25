@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.hitstop;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
+import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
 import com.sorcery.epicfightsorcery.hitstop.HoldTimeline;
 import com.sorcery.epicfightsorcery.special.TurnRound;
 import java.util.ArrayList;
@@ -43,6 +44,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  *       would lag behind the camera. The direction a body faces is not held either: Epic Fight turns
  *       the whole model outside the pose.</li>
  * </ul>
+ * After a heavy hit the target is held a moment later, folded over, and its held picture shudders.
+ * <p>
  * Everything here runs on the game's main client thread. {@code dist = Dist.CLIENT} makes
  * NeoForge load this class only on a game client.
  */
@@ -55,18 +58,27 @@ public final class HitStopClient {
     /** A body that has turned further than this since the hit has turned round in its clip: see {@link #shownPose}. */
     private static final float TURNED_ROUND_DEGREES = 150.0F;
 
+    private static final double TICKS_PER_SECOND = 20.0;
+
     /**
      * One entity whose picture is held. The pose is null for an entity that Epic Fight does not animate.
      *
-     * @param bodyYaw where its body faced at the hit
+     * @param bodyYaw   where its body faced at the hit
+     * @param shudders  the way in which the held body shudders, one block long; null = it stands still
      */
-    private record Held(LivingEntity entity, HoldTimeline time, @Nullable Pose pose, float bodyYaw, Vec3 position) {}
+    private record Held(LivingEntity entity, HoldTimeline time, @Nullable Pose pose, float bodyYaw, Vec3 position, @Nullable Vec3 shudders) {}
+
+    /** The target of a heavy hit, who folds over first and is held from {@code from} on (in ticks, like {@link #ticks}). */
+    private record Folding(int entityId, float seconds, double from, Vec3 shudders) {}
 
     /** The held entities by their network id. Nearly always empty, and never more than the fighters of the last second. */
     private static final Map<Integer, Held> HELD = new HashMap<>();
 
     /** Holds the server asked for since the last picture. */
     private static final List<HitStopPayload> ASKED = new ArrayList<>();
+
+    /** Targets of heavy hits who are still folding over: for a tenth of a second after the hit. */
+    private static final List<Folding> FOLDING = new ArrayList<>();
 
     /** Client ticks while the game was not paused. The level's own time will not do: the server corrects it, also backward. */
     private static long ticks;
@@ -97,25 +109,46 @@ public final class HitStopClient {
      * the pose the player is about to see.
      */
     private static void beforeFrame(RenderFrameEvent.Pre event) {
-        if (ASKED.isEmpty()) {
+        if (ASKED.isEmpty() && FOLDING.isEmpty()) {
             return;
         }
         List<HitStopPayload> asked = List.copyOf(ASKED);
         ASKED.clear();
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null) {
+            FOLDING.clear();
             return;
         }
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        double now = ticks + partialTick;
         for (HitStopPayload payload : asked) {
             if (payload.attackerId() != HitStopPayload.NOBODY) {
-                hold(minecraft.level.getEntity(payload.attackerId()), payload.seconds(), partialTick);
+                hold(minecraft.level.getEntity(payload.attackerId()), payload.seconds(), partialTick, null);
             }
-            hold(minecraft.level.getEntity(payload.targetId()), payload.seconds(), partialTick);
+            if (payload.heavy()) {
+                FOLDING.add(new Folding(payload.targetId(), payload.seconds() - HitStopRules.FOLDS_WITHIN,
+                    now + HitStopRules.FOLDS_WITHIN * TICKS_PER_SECOND,
+                    between(minecraft.level.getEntity(payload.attackerId()), minecraft.level.getEntity(payload.targetId()))));
+            } else {
+                hold(minecraft.level.getEntity(payload.targetId()), payload.seconds(), partialTick, null);
+            }
         }
+        FOLDING.removeIf(folding -> {
+            boolean folded = folding.from() <= now;
+            if (folded) {
+                hold(minecraft.level.getEntity(folding.entityId()), folding.seconds(), partialTick, folding.shudders());
+            }
+            return folded;
+        });
     }
 
-    private static void hold(@Nullable Entity entity, float seconds, float partialTick) {
+    /** The way from one to the other, one block long; any way when it is not known. */
+    private static Vec3 between(@Nullable Entity attacker, @Nullable Entity target) {
+        Vec3 way = attacker == null || target == null ? Vec3.ZERO : target.position().subtract(attacker.position()).multiply(1.0, 0.0, 1.0).normalize();
+        return way == Vec3.ZERO ? new Vec3(1.0, 0.0, 0.0) : way;
+    }
+
+    private static void hold(@Nullable Entity entity, float seconds, float partialTick, @Nullable Vec3 shudders) {
         if (!(entity instanceof LivingEntity living) || !(seconds > 0.0F)) {
             return;
         }
@@ -133,7 +166,7 @@ public final class HitStopClient {
             pose = copyOf(animator.getPose(partialTick));
         }
         Vec3 position = living.getPosition(partialTick).add(shift(living, before, now, partialTick));
-        HELD.put(living.getId(), new Held(living, new HoldTimeline(now, seconds), pose, patch == null ? 0.0F : patch.getYRot(), position));
+        HELD.put(living.getId(), new Held(living, new HoldTimeline(now, seconds), pose, patch == null ? 0.0F : patch.getYRot(), position, shudders));
     }
 
     /**
@@ -189,7 +222,8 @@ public final class HitStopClient {
         if (share <= 0.0F || away.lengthSqr() > FARTHEST_HOLD_BLOCKS * FARTHEST_HOLD_BLOCKS) {
             return Vec3.ZERO;
         }
-        return away.scale(share);
+        Vec3 shift = away.scale(share);
+        return held.shudders() == null ? shift : shift.add(held.shudders().scale(held.time().shudder(now)));
     }
 
     /** The hold of exactly this entity object. A respawned player has the old one's id and is not held. */
@@ -212,5 +246,6 @@ public final class HitStopClient {
     private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         HELD.clear();
         ASKED.clear();
+        FOLDING.clear();
     }
 }

@@ -16,8 +16,8 @@ public enum SpecialPhases {
     RETURN_BLOW("returnSeries", new Lengths(0.60F, 0.90F, 0.30F, 0.50F, 0.80F)),
     /** Not "guardCrash": a file with the times of the shorter one of before would play this too fast. */
     GUARD_CRASH("guardCharge", new Lengths(1.05F, 0.80F, 0.30F, 0.60F, 0.90F), 7.2F),
-    /** Not "finalBlow": a file with the one second of before would play the two seconds of charge too fast. */
-    FINAL_BLOW("finalBlowLong", new Lengths(2.00F, 0.15F, 0.40F, 0.40F, 1.10F)),
+    /** Not "finalBlow" and "finalBlowLong": a file with the times of the shorter ones of before would play this too fast. */
+    FINAL_BLOW("finalBlowWeight", new Lengths(2.00F, 0.20F, 0.40F, 0.40F, 1.10F)),
     /** Not "slide" and "dropkick": a file with the times of the shorter ones of before would play these too fast. */
     SLIDE("slideRun", new Lengths(0.80F, 0.75F, 0.25F, 0.80F, 0.80F), 6.0F),
     GROUND_BLOW("groundBlow", new Lengths(1.00F, 0.20F, 0.50F, 0.50F, 1.10F)),

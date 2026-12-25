@@ -1,0 +1,121 @@
+package com.sorcery.epicfightsorcery.special;
+
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.sound.BlowSounds;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import yesman.epicfight.api.animation.AnimationPlayer;
+import yesman.epicfight.api.animation.LivingMotions;
+import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
+import yesman.epicfight.api.animation.types.LongHitAnimation;
+import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.api.asset.AssetAccessor;
+import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * The impact of a blow with weight ({@link SpecialHit#isHeavy}; the author, Dec 25, on Final Blow: "no impact is felt",
+ * although he gathers all his power in the fist). In the order in which it is seen:
+ * <ol>
+ *   <li>The enemy folds over the fist, and the picture of both is held ({@code hitstop/}, {@code HitKind.HEAVY}). The enemy
+ *       shudders. Unlike after every other hit the clips of both wait as well: the attacker's by
+ *       {@code fist/PhaseClock.withImpact}, the enemy's by {@link #foldsAndWaits}. Otherwise what is drawn after the
+ *       contact, the braking of the one and the fall of the other, would run off behind the held picture.</li>
+ *   <li>When the attacker's clip goes on, the enemy flies: {@link #throwThem}, asked by {@link SpecialMoves#tick}.</li>
+ * </ol>
+ * Nothing here can keep anybody: both waits are a stretch of a clip's own timeline, and when the attacker's clip is broken
+ * off the enemy flies at once. The length is {@code hitStop.heavySeconds}; 0 there switches the wait off as well.
+ */
+public final class HeavyImpact {
+    private HeavyImpact() {}
+
+    /** Somebody the blow has met, and with what. */
+    record Struck(LivingEntity target, SpecialHit hit) {}
+
+    /** Up to here on the fall's own clip he is folded over, and that part passes slowly: hardly a move. */
+    private static final float FOLDED = 0.05F;
+    private static final float TICK = 0.05F;
+
+    /** Server. The blow has taken health. The sound of the weight comes once, however many it meets. */
+    static void lands(SpecialCast cast, LivingEntity target, SpecialHit hit) {
+        if (cast.hits == 1) {
+            target.level().playSound(null, target.getX(), target.getY(), target.getZ(), BlowSounds.weight(), target.getSoundSource(),
+                1.0F, BlowSounds.WEIGHT_PITCH);
+        }
+        cast.struck.add(new Struck(target, hit));
+    }
+
+    /**
+     * Server, in every tick of the impact. Whoever the blow has killed folds over and waits like the others: he gets our
+     * own clip in place of Epic Fight's death, which takes every push away, and the game's own push is taken back. Not in
+     * {@link #lands}, because the game lets him die only after that.
+     */
+    static void holdTheDead(SpecialCast cast) {
+        for (Struck struck : cast.struck) {
+            LivingEntity target = struck.target();
+            HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
+            if (patch != null && target.isDeadOrDying() && diesLikeAHuman(patch)
+                    && !SpecialMoves.isPlaying(patch, SorcerySpecials.DIES_THROWN.registryName().toString())) {
+                patch.playAnimationSynchronized(SorcerySpecials.DIES_THROWN, 0.0F);
+                target.setDeltaMovement(Vec3.ZERO);
+                target.hurtMarked = true;
+            }
+        }
+    }
+
+    private static boolean diesLikeAHuman(HurtableEntityPatch<?> patch) {
+        AssetAccessor<? extends StaticAnimation> own = patch.getAnimator().getLivingAnimation(LivingMotions.DEATH, Animations.EMPTY_ANIMATION);
+        return own != null && Animations.BIPED_DEATH.registryName().equals(own.registryName());
+    }
+
+    /** Server. The impact is over: everybody it has met flies away from where the player stands now, whoever it has killed too. */
+    static void throwThem(ServerPlayerPatch patch, SpecialCast cast) {
+        for (Struck struck : cast.struck) {
+            LivingEntity target = struck.target();
+            HurtableEntityPatch<?> thrown = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
+            if (thrown != null && !target.isRemoved() && target.level() == patch.getOriginal().level()) {
+                SpecialMoves.throwAway(target, thrown, struck.hit(), SpecialMoves.pushesFrom(patch, target, struck.hit()));
+            }
+        }
+        cast.struck.clear();
+    }
+
+    /** Makes a fall wait in its first picture, folded over, as long as the attacker's clip waits. */
+    public static <A extends LongHitAnimation> A foldsAndWaits(A fall) {
+        fall.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (playing, patch, speed, before, now) ->
+            // The blend into it runs in real time. While Epic Fight works that blend out it asks with two different times.
+            playing.isLinkAnimation() || before != now || before >= FOLDED ? speed
+                : Math.min(speed, (FOLDED - enters(fall)) / Math.max(0.001F, waits(fall))));
+        return fall;
+    }
+
+    /** Real seconds of the blend into the fall: whole ticks. */
+    private static float blend(StaticAnimation fall) {
+        return (float) Math.ceil(fall.getTransitionTime() / TICK - 0.001F) * TICK;
+    }
+
+    /** Where the fall's clip begins after that: what is left of the last tick is taken off it. */
+    private static float enters(StaticAnimation fall) {
+        return blend(fall) - fall.getTransitionTime();
+    }
+
+    /** Real seconds he is folded over after the blend. */
+    private static float waits(StaticAnimation fall) {
+        return Math.max(0.0F, SorceryConfig.heavyHoldSeconds() - blend(fall));
+    }
+
+    /** Seconds by which the wait makes this fall longer than its file; 0 for every other clip. */
+    public static float adds(StaticAnimation clip) {
+        return clip == SorcerySpecials.THROWN_AFTER.get() ? Math.max(0.0F, waits(clip) - (FOLDED - enters(clip))) : 0.0F;
+    }
+
+    /** The part of {@link #adds} that is still to come. */
+    public static float stillAdds(AnimationPlayer playing) {
+        StaticAnimation clip = playing.getRealAnimation().get();
+        float gone = playing.getAnimation().get().isLinkAnimation() ? 0.0F : (playing.getElapsedTime() - enters(clip)) / (FOLDED - enters(clip));
+        return adds(clip) * Math.max(0.0F, Math.min(1.0F, 1.0F - gone));
+    }
+}

@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
+import java.util.function.DoubleSupplier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -60,25 +61,32 @@ public final class HitSplash {
     }
 
     /**
-     * The floor cracks once when the fighter is down in this blow, as wide as in the splash. Who is still in the air
-     * when his fists are down cracks it when he lands. Belongs on a clip, in {@code SorceryStyleHits}.
-     *
-     * @param fistsAreDown seconds in the clip
-     * @param ahead        blocks ahead of the player where the fists come down; nothing cracks without a floor there
+     * As {@link #cracksTheFloor(AttackAnimation, float, double, DoubleSupplier)}, as wide as in the splash.
      */
     public static <A extends AttackAnimation> A cracksTheFloor(A hit, float fistsAreDown, double ahead) {
+        return cracksTheFloor(hit, fistsAreDown, ahead, SorceryConfig.STYLE_TODO_SPLASH_RADIUS::get);
+    }
+
+    /**
+     * The floor cracks once when the fighter is down in this blow, whether it hits or not. Who is still in the air
+     * when his fists are down cracks it when he lands. Belongs on a clip.
+     *
+     * @param fistsAreDown seconds in the clip at which the fists come down, or the foot that brakes him
+     * @param ahead        blocks ahead of the player where that is; nothing cracks without a floor there
+     * @param radius       blocks; 0 = nothing cracks. See {@link FloorWave#crack}
+     */
+    public static <A extends AttackAnimation> A cracksTheFloor(A hit, float fistsAreDown, double ahead, DoubleSupplier radius) {
         AnimationEvent.E0 comesDown = (patch, clip, params) -> {
             if (patch instanceof ServerPlayerPatch player && player.getOriginal().onGround()) {
-                crackOnce(player, clip, ahead);
+                crackOnce(player, clip, ahead, radius.getAsDouble());
             }
         };
         hit.addEvents(AnimationEvent.InPeriodEvent.create(fistsAreDown, Float.MAX_VALUE, comesDown, AnimationEvent.Side.SERVER));
         return hit;
     }
 
-    private static void crackOnce(ServerPlayerPatch patch, AssetAccessor<? extends StaticAnimation> clip, double ahead) {
+    private static void crackOnce(ServerPlayerPatch patch, AssetAccessor<? extends StaticAnimation> clip, double ahead, double radius) {
         AnimationVariables ofTheClip = patch.getAnimator().getVariables();
-        double radius = SorceryConfig.STYLE_TODO_SPLASH_RADIUS.get();
         if (radius > 0.0 && !ofTheClip.getOrDefault(CAME_DOWN, clip)) {
             ofTheClip.put(CAME_DOWN, clip, true);
             FloorWave.crack(patch.getOriginal(), aheadOf(patch, ahead), radius);

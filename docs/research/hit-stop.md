@@ -74,9 +74,12 @@ Seconds, all in the config section `hitStop`. First guesses for the playtest.
 | Second impact (only the target is held) | 0.15 | |
 | Timed hit (not built yet) | 0.18 | |
 | Special move, weapon skill: its last strike | 0.22 | 0.26 |
+| Heavy special: Final Blow | 0.32 | 0.36 |
 | Black Flash (postponed, only its place is kept) | 0.50 | |
 
-Styles multiply it: Todo 1.3, Itadori 0.8, Mahito and the default style 1.0 (`style.<name>.hitStopStrength`).
+Styles multiply it: Todo 1.3, Itadori 0.8, Mahito and the default style 1.0 (`style.<name>.hitStopStrength`). The heavy special is the exception: it has one length in every style.
+
+**The heavy special does more than hold the picture** (Dec 25, `special/HeavyImpact`). The target is held a tenth of a second later than the attacker, so that he is folded over by then, and his held picture shudders by 0.035 blocks, dying out (`HitStopRules.shudder`). And here the game waits too: the attacker's clip creeps on at a tenth of its speed for as long, the target's fall waits in its first picture, and the push comes when the wait is over. Both waits are a stretch of the clip's own time, worked out on every side from the config, so nobody has to end them. A client that hears of the hit too late plays on without the wait; the server still lets him go at its own time.
 
 A later feature needs one call: `HitStop.play(player, target, HitKind.BLACK_FLASH, false)`.
 

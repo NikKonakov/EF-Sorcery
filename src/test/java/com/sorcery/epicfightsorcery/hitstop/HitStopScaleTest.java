@@ -15,7 +15,8 @@ class HitStopScaleTest {
     private static final Map<HitKind, String> KEYS = Map.of(
         HitKind.TAKEN, "takenSeconds", HitKind.COMBO, "comboSeconds", HitKind.SPRINT, "sprintSeconds",
         HitKind.AIR, "airSeconds", HitKind.LAST, "lastHitSeconds", HitKind.SECOND_IMPACT, "secondImpactSeconds",
-        HitKind.TIMED, "timedSeconds", HitKind.SPECIAL, "specialSeconds", HitKind.BLACK_FLASH, "blackFlashSeconds");
+        HitKind.TIMED, "timedSeconds", HitKind.SPECIAL, "specialSeconds", HitKind.HEAVY, "heavySeconds",
+        HitKind.BLACK_FLASH, "blackFlashSeconds");
 
     private static double defaultOf(String key) {
         for (ModConfigSpec.ConfigValue<?> value : SorceryConfig.all()) {

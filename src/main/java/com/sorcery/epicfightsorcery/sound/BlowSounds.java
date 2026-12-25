@@ -28,7 +28,7 @@ public final class BlowSounds {
         return switch (kind) {
             case TAKEN, COMBO -> Strength.LIGHT;
             case SPRINT, AIR, LAST, SECOND_IMPACT, TIMED -> Strength.HEAVY;
-            case SPECIAL, BLACK_FLASH -> Strength.SPECIAL;
+            case SPECIAL, HEAVY, BLACK_FLASH -> Strength.SPECIAL;
         };
     }
 
@@ -41,6 +41,14 @@ public final class BlowSounds {
             case SPECIAL -> quick ? SorcerySounds.HIT_QUICK_SPECIAL : SorcerySounds.HIT_MASSIVE_SPECIAL;
         }).get();
     }
+
+    /** What sounds under the hit of a heavy special, whatever the style: the weight. Play it at {@link #WEIGHT_PITCH}. */
+    public static SoundEvent weight() {
+        return SorcerySounds.HIT_MASSIVE_SPECIAL.get();
+    }
+
+    /** A little lower than the sound was made, so that it does not cover the style's own. */
+    public static final float WEIGHT_PITCH = 0.85F;
 
     /** The limb goes through the air. Epic Fight plays it when the hit window opens, whether the blow lands or not. */
     public static SoundEvent swing(FightingStyle style, HitKind kind) {

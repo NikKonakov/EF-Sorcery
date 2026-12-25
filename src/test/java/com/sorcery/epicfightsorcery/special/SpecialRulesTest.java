@@ -218,7 +218,8 @@ class SpecialRulesTest {
         SpecialPhases ram = SpecialPhases.GUARD_CRASH;
         assertWorth(plain, 0.75 + ram.defaults().attack() + ram.defaults().endlagHit(), SpecialHit.CRASH_RAM);
         double stepIn = 1.0 / 0.31;
-        assertWorth(stepIn, secondsOfAHit(SpecialPhases.FINAL_BLOW), SpecialHit.FINAL_BLOW);
+        // After a hit he waits in the impact: hitStop.heavySeconds without the tenth of it that the clip plays meanwhile.
+        assertWorth(stepIn, secondsOfAHit(SpecialPhases.FINAL_BLOW) + 0.9 * 0.32, SpecialHit.FINAL_BLOW);
         // The slide touches as soon as its window opens, 0.16 seconds after the drop; the kick needs 0.49 more.
         SpecialPhases slide = SpecialPhases.SLIDE;
         assertWorth(stepIn, slide.defaults().windUp() + 0.16 + 0.49 + slide.defaults().endlagHit(), SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
@@ -259,11 +260,11 @@ double share = damage / (punchesPerSecond * seconds);
         assertFalse(SpecialHit.GROUND_SPLASH.carriesFocus());
         assertTrue(SpecialHit.GROUND_BLOW.carriesFocus());
         assertTrue(SpecialHit.DROPKICK.knocksDown());
-        assertFalse(SpecialHit.FINAL_BLOW.knocksDown());
+        assertTrue(SpecialHit.FINAL_BLOW.knocksDown() && SpecialHit.FINAL_BLOW.isHeavy());
         // Whether a leap of the chase lays somebody down depends on its number, not on the blow.
         assertTrue(SpecialHit.CHASE_FORWARD.staggers() && !SpecialHit.CHASE_FORWARD.knocksDown());
-        assertFalse(SpecialHit.FINAL_BLOW.staggers());
-        assertTrue(SpecialHit.CHASE_UP.defaultLift() > 0.0);
+        assertFalse(SpecialHit.SLIDE_KICK.isHeavy());
+        assertTrue(SpecialHit.CHASE_UP.defaultLift() > SpecialHit.FINAL_BLOW.defaultLift() && SpecialHit.FINAL_BLOW.defaultLift() > 0.0);
         assertEquals(0.0, SpecialHit.CHASE_FORWARD.defaultLift(), 0.0);
     }
 

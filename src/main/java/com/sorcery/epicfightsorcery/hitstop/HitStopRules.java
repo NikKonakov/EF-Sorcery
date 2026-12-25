@@ -37,7 +37,8 @@ public final class HitStopRules {
      * How long this hit holds the picture, in seconds; 0 for not at all.
      *
      * @param charged       the hit spent Focus
-     * @param styleStrength the multiplier of the fighting style the hit was made in; 1 for a weapon
+     * @param styleStrength the multiplier of the fighting style the hit was made in; 1 for a weapon. A heavy special
+     *                      has a length of its own and does not ask for it: the clip that waits for it does not either
      */
     public static float seconds(HitKind kind, boolean charged, float styleStrength, Tuning tuning) {
         if (kind == null || !tuning.enabled()) {
@@ -49,7 +50,7 @@ public final class HitStopRules {
             return 0.0F;
         }
         float seconds = (base + (charged ? Math.max(0.0F, tuning.chargedExtra()) : 0.0F))
-            * Math.max(0.0F, tuning.strength()) * Math.max(0.0F, styleStrength);
+            * Math.max(0.0F, tuning.strength()) * (kind == HitKind.HEAVY ? 1.0F : Math.max(0.0F, styleStrength));
         return seconds < MIN_SECONDS ? 0.0F : Math.min(seconds, MAX_SECONDS);
     }
 
@@ -88,5 +89,28 @@ public final class HitStopRules {
      */
     public static float catchUpSeconds(float holdSeconds) {
         return Math.max(0.05F, Math.min(0.15F, holdSeconds * 0.6F));
+    }
+
+    /**
+     * Seconds of a heavy hit in which the target's picture still moves: he has just begun to fold over, and held at
+     * once he would stand there as if nothing had touched him.
+     */
+    public static final float FOLDS_WITHIN = 0.10F;
+
+    /** The shudder of a body a heavy hit holds: blocks to and fro at the start, and how often in a second. */
+    private static final float SHUDDERS = 0.035F;
+    private static final float SHUDDERS_A_SECOND = 12.5F;
+
+    /**
+     * How far the held body is from its place, in blocks. It dies out within the hold.
+     *
+     * @param since seconds since the hold began
+     * @param hold  its whole length in seconds
+     */
+    public static float shudder(float since, float hold) {
+        if (!(since >= 0.0F && since < hold)) {
+            return 0.0F;
+        }
+        return (float) (SHUDDERS * Math.cos(2.0 * Math.PI * SHUDDERS_A_SECOND * since) * Math.pow(1.0F - since / hold, 1.3));
     }
 }

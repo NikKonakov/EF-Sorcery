@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.combat;
 
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.special.HeavyImpact;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
 import yesman.epicfight.api.animation.types.StaticAnimation;
@@ -106,6 +107,14 @@ public final class Stuns {
      * the target in every tick. False when nothing happened, for the same reasons as {@link #apply}.
      */
     public static boolean knockDown(LivingEntity target) {
+        return knockDown(target, false);
+    }
+
+    /**
+     * @param afterAnImpact he folds over at once, but falls only when the impact of a heavy blow is over ({@link HeavyImpact}).
+     *                      Whoever has no human's body falls at once
+     */
+    public static boolean knockDown(LivingEntity target, boolean afterAnImpact) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         // The short flinch first: it does all of Epic Fight's own bookkeeping of a stun, asks the
         // other mods, and cancels vanilla's knockback of the same hit. The next clip replaces it.
@@ -119,9 +128,9 @@ public final class Stuns {
         }
         boolean human = own.registryName().equals(Animations.BIPED_KNOCKDOWN.registryName());
         // A spider or a ravager has a knockdown clip for its own body, or none.
-        AssetAccessor<? extends StaticAnimation> fall = human ? SorcerySpecials.THROWN : own;
+        AssetAccessor<? extends StaticAnimation> fall = !human ? own : afterAnImpact ? SorcerySpecials.THROWN_AFTER : SorcerySpecials.THROWN;
         patch.playAnimationSynchronized(fall, 0.0F);
-        HoldStun.thrown(target, StunLength.ticks(0.0F, fall.get().getTransitionTime(), fall.get().getTotalTime()));
+        HoldStun.thrown(target, StunLength.ticks(HeavyImpact.adds(fall.get()), fall.get().getTransitionTime(), fall.get().getTotalTime()));
         return true;
     }
 

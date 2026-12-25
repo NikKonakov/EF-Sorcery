@@ -42,6 +42,8 @@ public final class SpecialCast {
     @Nullable LivingEntity target;
     /** Guard Crash: who is in front of the forearms and goes along. */
     final List<LivingEntity> carried = new ArrayList<>();
+    /** Whom a heavy blow has met: they fly when its impact is over ({@link HeavyImpact}). */
+    final List<HeavyImpact.Struck> struck = new ArrayList<>();
     /** The blow against the floor has happened. */
     boolean struckFloor;
     /** The blow on the floor was charged ({@link SpecialCharge}): its energy goes into the wave. */

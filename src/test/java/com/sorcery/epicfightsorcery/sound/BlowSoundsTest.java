@@ -26,5 +26,6 @@ class BlowSoundsTest {
         assertEquals(BlowSounds.Strength.HEAVY, BlowSounds.strengthOf(HitKind.SPRINT));
         assertEquals(BlowSounds.Strength.HEAVY, BlowSounds.strengthOf(HitKind.AIR));
         assertEquals(BlowSounds.Strength.SPECIAL, BlowSounds.strengthOf(HitKind.SPECIAL));
+        assertEquals(BlowSounds.Strength.SPECIAL, BlowSounds.strengthOf(HitKind.HEAVY));
     }
 }

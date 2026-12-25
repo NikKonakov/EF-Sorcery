@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.special.HeavyImpact;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
@@ -294,7 +295,7 @@ public final class HoldStun {
         if (clip.isLinkAnimation()) {
             seconds += playing.getRealAnimation().get().getTotalTime();
         }
-        return (int) Math.ceil(seconds * 20.0F);
+        return (int) Math.ceil((seconds + HeavyImpact.stillAdds(playing)) * 20.0F);
     }
 
     /** Asked by {@link Stuns}: ticks a mob is still held. The second impact of a punch lands in the middle of an answer. */

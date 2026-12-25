@@ -2,6 +2,8 @@ package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.fist.HitSplash;
+import com.sorcery.epicfightsorcery.special.HeavyImpact;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
 import com.sorcery.epicfightsorcery.special.RunUp;
 import com.sorcery.epicfightsorcery.special.SpecialAims;
@@ -87,6 +89,10 @@ public final class SorcerySpecials {
     public static AnimationAccessor<MissAnimation> CHASE_FORWARD_MISS;
     /** Epic Fight's knockdown, but a push still moves whoever falls: see {@link #thrown}. */
     public static AnimationAccessor<KnockdownAnimation> THROWN;
+    /** {@link #THROWN} after a heavy blow: he folds over and falls when the impact is over ({@link HeavyImpact}). */
+    public static AnimationAccessor<KnockdownAnimation> THROWN_AFTER;
+    /** Epic Fight's death, the same for whoever a heavy blow has killed. */
+    public static AnimationAccessor<LongHitAnimation> DIES_THROWN;
     /** Epic Fight's long stagger, but only a push moves whoever staggers: see {@link #staggered}. */
     public static AnimationAccessor<LongHitAnimation> STAGGERED;
 
@@ -122,6 +128,8 @@ public final class SorcerySpecials {
     // written inside nextAccessor(...): tools/ci/check_repo.py takes a name there for a file of ours.
     private static final String THROWN_ID = "biped/skill/thrown_down";
     private static final String STAGGERED_ID = "biped/skill/staggered";
+    private static final String THROWN_AFTER_ID = "biped/skill/thrown_after_an_impact";
+    private static final String DIES_THROWN_ID = "biped/skill/dies_thrown";
     // And a file of ours that two clips play.
     private static final String CHASE_MISS_FILE = "biped/skill/chase_b_forward_miss";
     private static final String CHASE_FORWARD_MISS_ID = "biped/skill/chase_b_forward_leap_miss";
@@ -208,15 +216,18 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
 
         // --- Step-in (Itadori) ---
-        // Two seconds with the right fist at the waist and the left hand on it, then a short lunge. He turns with the
-        // player until it begins. He goes on for a moment after the contact, so the way is measured up to the struck pose: it ends in front of whoever stands there,
-        // aimed at or not.
-        FINAL_BLOW = builder.nextAccessor("biped/skill/compact_b_final_blow_long", clip -> {
-            SpecialTiming timing = SpecialTiming.of(SpecialPhases.FINAL_BLOW, 1.870F, 1.920F, 2.070F, 2.087F, 2.740F);
-            return new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.FINAL_BLOW), null,
-                strike(timing, 0.0F, timing.loads(), 2.000F, fist(body().toolR)))
-                .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.endsInFront(timing.stands(), 1.20F))
-                .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.endsInFront(timing.stands(), 1.20F));
+        // Two seconds with the right fist at the waist and the left hand on it. He looks down, winds up with half a step back
+        // and bursts forward; he turns with the player until then. The front foot stamps as the fist arrives, and he brakes
+        // over it for 0.4 seconds, so the way is measured up to the struck pose: it ends in front of whoever stands there,
+        // aimed at or not. The foot is down 0.45 blocks ahead of where the server knows him then.
+        FINAL_BLOW = builder.nextAccessor("biped/skill/compact_b_final_blow_impact", clip -> {
+            SpecialTiming timing = SpecialTiming.of(SpecialPhases.FINAL_BLOW, 1.860F, 1.920F, 2.120F, 2.520F, 2.860F);
+            SpecialAnimation blow = new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.FINAL_BLOW), null,
+                strike(timing, 0.0F, timing.loads(), 2.050F, fist(body().toolR)))
+                .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.stepsBackAndEndsInFront(timing.stands(), 1.20F))
+                .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.stepsBackAndEndsInFront(timing.stands(), 1.20F))
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+            return HitSplash.cracksTheFloor(blow, 2.100F, 0.45, () -> 1.0);
         });
         SLIDE = builder.nextAccessor("biped/skill/compact_b_slide_far", clip -> slide(clip));
         // Both feet at once, and the whole body flies after them: 2.1 blocks through the place where the
@@ -293,6 +304,10 @@ public final class SorcerySpecials {
                 .outOfASprint(new SpecialPaths.Run(SpecialPhases.CHASE_START, 0.760F, 0.760F, 1.05F, 0.170F)));
         CHASE_FORWARD_MISS = builder.nextAccessor(CHASE_FORWARD_MISS_ID, clip ->
             fliesPast(clip, SpecialPhases.CHASE_LEAP).setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_MISS_FILE));
+
+        // --- Whoever a heavy blow has met ---
+        THROWN_AFTER = builder.nextAccessor(THROWN_AFTER_ID, clip -> HeavyImpact.foldsAndWaits(thrown(clip)));
+        DIES_THROWN = builder.nextAccessor(DIES_THROWN_ID, clip -> HeavyImpact.foldsAndWaits(diesThrown(clip)));
     }
 
     private static MissAnimation fliesPast(AnimationAccessor<MissAnimation> clip, SpecialPhases phases) {
@@ -485,6 +500,17 @@ public final class SorcerySpecials {
         staggered.addProperty(ActionAnimationProperty.STOP_MOVEMENT, false);
         staggered.addProperty(ActionAnimationProperty.COORD_GET, (self, patch, sheet, before, now) -> new Vec3f());
         return staggered;
+    }
+
+    /** Epic Fight's death, which begins like its knockdown, but a push still moves him. */
+    private static LongHitAnimation diesThrown(AnimationAccessor<LongHitAnimation> clip) {
+        LongHitAnimation dies = new LongHitAnimation(BLEND, clip, Armatures.BIPED)
+            .setResourceLocation(Animations.BIPED_DEATH.registryName().getNamespace(), Animations.BIPED_DEATH.registryName().getPath());
+        dies.addProperty(ActionAnimationProperty.REMOVE_DELTA_MOVEMENT, false);
+        dies.addProperty(ActionAnimationProperty.STOP_MOVEMENT, false);
+        // Or Epic Fight begins its own once more when the news of the death arrives after this.
+        dies.addProperty(ActionAnimationProperty.IS_DEATH_ANIMATION, true);
+        return dies;
     }
 
     /** A second registration of Epic Fight's own knockdown file, read from Epic Fight and not copied. */

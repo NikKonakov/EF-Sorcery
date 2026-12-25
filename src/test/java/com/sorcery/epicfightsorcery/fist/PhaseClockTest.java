@@ -209,6 +209,74 @@ class PhaseClockTest {
         }
     }
 
+    /** Final Blow, whose braking after the contact is drawn: it has to be seen, and not hidden behind the held picture. */
+    private static final Moments HEAVY = new Moments(BLENDS, 1.860F, 1.920F, 2.120F, 2.520F, 2.860F);
+    private static final Lengths HEAVY_LENGTHS = new Lengths(2.00F, 0.20F, 0.40F, 0.40F, 1.10F);
+    private static final float IMPACT = 0.32F;
+
+    /** Real seconds this clip spends between two of its moments. The outcome becomes known at {@code heardAt}; before that it is a miss. */
+    private static float spends(PhaseClock clock, float heardAt, float from, float to) {
+        int steps = 0;
+        // A hundredth of a tick at a time.
+        float step = TICK / 100.0F;
+        for (float time = HEAVY.start().enters(); time < to; ) {
+            float speed = (time >= heardAt ? clock : clock.after(BlowOutcome.MISSED)).speed(time, step);
+            assertTrue(speed > 0.0F, "it stops at " + time);
+            steps += time >= from ? 1 : 0;
+            assertTrue(steps < 100000, "it never gets to " + to);
+            time += step * speed;
+        }
+        return steps * step;
+    }
+
+    @Test
+    void aHeavyBlowThatHitWaitsInTheImpactAndIsFreeThatMuchLater() {
+        PhaseClock plain = new PhaseClock(HEAVY, HEAVY_LENGTHS, BlowOutcome.HIT, PAUSE);
+        PhaseClock heavy = plain.withImpact(IMPACT);
+        // The attack lands at the same moment; the wait comes after it, at a tenth of the speed.
+        assertEquals(plain.secondsUntil(HEAVY.closes()), heavy.secondsUntil(HEAVY.closes()), 0.001F);
+        assertEquals(2.152F, heavy.goesOnAt(), 0.001F);
+        assertEquals(IMPACT, heavy.secondsBetween(HEAVY.closes(), heavy.goesOnAt()), 0.001F);
+        assertEquals(IMPACT, spends(heavy, 0.0F, HEAVY.closes(), heavy.goesOnAt()), 0.01F);
+        assertEquals(plain.endlag() + 0.288F, heavy.endlag(), 0.001F);
+        assertEquals(plain.secondsUntil(HEAVY.stands()) + 0.288F, heavy.secondsUntil(HEAVY.stands()), 0.001F);
+        assertEquals(plain.standSeconds(), heavy.standSeconds(), 0.001F);
+        // The same after the clip was begun later or asked about another outcome.
+        assertEquals(IMPACT, heavy.after(BlowOutcome.MISSED).after(BlowOutcome.HIT).begunLater(0.0F, 1.0F).impact(), 0.0F);
+    }
+
+    @Test
+    void aMissAndABlockKnowNoImpactAndNeitherDoesASwitchedOffHitStop() {
+        PhaseClock plain = new PhaseClock(HEAVY, HEAVY_LENGTHS, BlowOutcome.HIT, PAUSE);
+        for (PhaseClock clock : List.of(plain.withImpact(0.0F), plain.withImpact(IMPACT).after(BlowOutcome.MISSED), plain.withImpact(IMPACT).after(BlowOutcome.BLOCKED))) {
+            assertEquals(HEAVY.closes(), clock.goesOnAt(), 0.0F);
+            assertEquals(0.40F, clock.secondsBetween(HEAVY.closes(), HEAVY.stands()), 0.001F);
+            assertEquals(new PhaseClock(HEAVY, HEAVY_LENGTHS, clock.outcome(), PAUSE).endlag(), clock.endlag(), 0.0F);
+        }
+    }
+
+    /** The news of the hit can reach a client at any moment of the clip, or never. He is never kept, and never longer than the impact. */
+    @Test
+    void whoHearsOfTheHitLateIsNotKept() {
+        PhaseClock heavy = new PhaseClock(HEAVY, HEAVY_LENGTHS, BlowOutcome.HIT, PAUSE).withImpact(IMPACT);
+        for (float heardAt = 2.0F; heardAt < 2.5F; heardAt += 0.01F) {
+            float seconds = spends(heavy, heardAt, HEAVY.closes(), HEAVY.stands());
+            assertTrue(seconds > 0.39F && seconds < 0.40F + 0.30F, "heard at " + heardAt + ": " + seconds + " s");
+        }
+    }
+
+    /** An impact on a clip with hardly anything drawn after the attack, or longer than any config should have it. */
+    @Test
+    void anImpactFitsIntoEveryClip() {
+        for (Clip clip : CLIPS) {
+            for (float seconds : new float[] {0.05F, IMPACT, 1.0F}) {
+                PhaseClock clock = new PhaseClock(clip.drawn, PROPOSED, BlowOutcome.HIT, PAUSE).withImpact(seconds);
+                assertTrue(clock.goesOnAt() > clip.drawn.closes() && clock.goesOnAt() < clip.drawn.stands(), clip.name);
+                assertEquals(seconds, clock.secondsBetween(clip.drawn.closes(), clock.goesOnAt()), 0.002F, clip.name);
+            }
+        }
+    }
+
     @Test
     void numbersInTheWrongOrderAreRefused() {
         assertThrows(IllegalArgumentException.class, () -> new Moments(BLENDS, 0.2F, 0.1F, 0.3F, 0.4F, 0.5F));

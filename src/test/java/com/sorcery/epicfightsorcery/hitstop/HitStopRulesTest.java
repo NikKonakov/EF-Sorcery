@@ -75,4 +75,31 @@ class HitStopRulesTest {
         assertEquals(0.15F, HitStopRules.catchUpSeconds(0.5F), 1.0E-6F);
         assertTrue(HitStopRules.catchUpSeconds(1.0F) <= 0.15F);
     }
+
+    @Test
+    void aHeavySpecialHasALengthOfItsOwnInEveryStyle() {
+        HitStopRules.Tuning tuning = new HitStopRules.Tuning(true, 1.0F, Map.of(HitKind.SPECIAL, 0.22F, HitKind.HEAVY, 0.32F), 0.04F);
+        assertEquals(0.32F, HitStopRules.seconds(HitKind.HEAVY, false, 0.8F, tuning), 1.0E-6F);
+        assertEquals(0.32F, HitStopRules.seconds(HitKind.HEAVY, false, 1.3F, tuning), 1.0E-6F);
+        assertEquals(0.176F, HitStopRules.seconds(HitKind.SPECIAL, false, 0.8F, tuning), 1.0E-6F);
+    }
+
+    @Test
+    void theShudderDiesOutWithinTheHold() {
+        float hold = 0.22F;
+        assertEquals(0.035F, HitStopRules.shudder(0.0F, hold), 1.0E-6F);
+        float before = 1.0F;
+        // Once to and fro takes 0.08 seconds, so at these moments he is furthest out.
+        for (float since : new float[] {0.0F, 0.08F, 0.16F}) {
+            float out = HitStopRules.shudder(since, hold);
+            assertTrue(out > 0.0F && out < before, "at " + since + " he is " + out + " blocks out");
+            assertTrue(HitStopRules.shudder(since + 0.04F, hold) < 0.0F, "he does not come back after " + since);
+            before = out;
+        }
+        assertEquals(0.0F, HitStopRules.shudder(hold, hold), 0.0F);
+        assertEquals(0.0F, HitStopRules.shudder(-0.01F, hold), 0.0F);
+        assertEquals(0.0F, HitStopRules.shudder(0.0F, 0.0F), 0.0F);
+        // On the clock of a hold: ticks in place of seconds.
+        assertEquals(HitStopRules.shudder(0.08F, hold), new HoldTimeline(100.0, hold).shudder(101.6), 1.0E-4F);
+    }
 }

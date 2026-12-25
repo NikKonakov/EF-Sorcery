@@ -177,6 +177,8 @@ The pause after those hits has `gametest/BlowPauseGameTests.java`, and its clock
 - `onlyTheAttackInTheAirWaitsForTheLanding`: off the floor the pause of a ground hit runs on and ends in time; that of an air attack waits, and what is left of the half second counts from the landing.
 - `busyHandsEndThePause`: eating ends it. That a jump, a push and another player's block end it too, that a held movement key does not, and how it looks, shows only in game.
 
+The impact of a heavy blow has `gametest/HeavyImpactGameTests.java`: Final Blow meets a husk that lives, one that it kills, and one while something else breaks the blow off, each near and far. He has to stay where he was hit until the impact is over and then fly about four blocks. A miss waits for nothing, and the picture is held for the heavy blow's own time.
+
 The special moves have `gametest/SpecialMoveGameTests.java`. It plays each move tick by tick on the server, at real mobs, in the middle of the world for the same reason:
 
 - **The key:** `onlyASorcerersBareHandsHaveTheSpecialInTheSlot`, `aPressBeginsTheMoveThatFits` (through Epic Fight's own request, so what refuses a real press refuses here too), `theSpecialIsSentAgainAfterARespawn`.
