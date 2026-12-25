@@ -55,10 +55,8 @@ import yesman.epicfight.world.damagesource.StunType;
 public final class HoldStun {
     private HoldStun() {}
 
-    /** An attack holds an enemy at most this many blocks away, in front of the player. */
+    /** An attack holds an enemy at most this many blocks away, in front of the player; a special out of a sprint as far as it goes. */
     private static final double REACH = 4.0;
-    /** A special goes further after him, Mahito's storm of kicks the furthest; one out of a sprint holds as far as it goes. */
-    private static final double REACH_OF_A_SPECIAL = 5.0;
     /** The hold ends this many ticks after the hit window closes, so that no blow comes a moment too late. */
     private static final int AFTER_CONTACT_TICKS = 2;
     /** An attack in the air lands on its target before the player lands on the floor, and only there his pause begins. */
@@ -212,7 +210,7 @@ public final class HoldStun {
         }
         int needed = Math.min(longest, ticksToContact(patch, clip) + AFTER_CONTACT_TICKS);
         Vec3 ahead = Vec3.directionFromRotation(0.0F, player.getYRot());
-        double reach = clip instanceof SpecialAnimation special ? Math.max(REACH_OF_A_SPECIAL, special.blocksOfItsRun(patch)) : REACH;
+        double reach = clip instanceof SpecialAnimation special ? Math.max(REACH, special.blocksOfItsRun(patch)) : REACH;
         for (LivingEntity enemy : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(reach),
                 other -> other != player && other.isAlive() && other.hasData(SorceryAttachments.HOLD_RULES))) {
             if (enemy.position().subtract(player.position()).dot(ahead) <= 0.0 || holdable(enemy) == null) {

@@ -53,6 +53,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.EventHooks;
@@ -478,8 +479,12 @@ public final class ChaseGameTests {
         husk.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
         husk.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, away));
         husk.setOnGround(true);
+        ServerLevelData clock = (ServerLevelData) helper.getLevel().getLevelData();
+        long now = clock.getGameTime();
         Stormed seen = SpecialMoveGameTests.withItsWay(waits == LEAPS_AT_ONCE ? SorcerySpecials.CHASE_STORM : SorcerySpecials.CHASE_STORM_HOP,
             () -> stormAndPunch(patch, husk, waits));
+        // For everybody else no time has passed.
+        clock.setGameTime(now);
         husk.discard();
         leave(patch);
         return seen;
@@ -505,7 +510,10 @@ public final class ChaseGameTests {
         } else {
             patch.playAnimationSynchronized(SorceryStyleHits.of(FightingStyle.FOLDING).sprint(), 0.0F);
         }
+        // Within one test the clock of the world stands still, and the hold on the enemy counts by it.
+        ServerLevelData clock = (ServerLevelData) husk.level().getLevelData();
         for (int tick = 0; tick < 3 * MORE_TICKS_THAN_ANY_CLIP && !punched; tick++) {
+            clock.setGameTime(clock.getGameTime() + 1L);
             float health = husk.getHealth();
             patch.preTick();
             if (!punches && patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof ActionAnimation clip) {
