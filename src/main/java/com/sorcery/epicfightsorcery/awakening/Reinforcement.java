@@ -1,5 +1,7 @@
 package com.sorcery.epicfightsorcery.awakening;
 
+import com.sorcery.epicfightsorcery.ce.CeModel;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
@@ -22,6 +24,13 @@ import yesman.epicfight.api.utils.math.ValueModifier;
  * multiplies the sum. With the defaults a fist of 1 becomes (1 + 2) x 1.25 = 3.75.
  * This needs no charge and costs no cursed energy; the charged hit of
  * {@code FocusCharge} comes on top.
+ * <p>
+ * A fist is what every other rule of cursed energy calls one ({@link FocusCharge#carrierOf}, roadmap questions 18
+ * and 35): an empty hand, and a hand with something Epic Fight swings as a fist, such as a block, food or a
+ * torch. Loot that is picked up goes into the first free slot, and for a bare-handed fighter that is often the
+ * hand: it used to switch the bonus off in the middle of a fight, while the moves, the style's number and the
+ * Focus went on as for a fist. A weapon in the hand is no fist, and neither is a tool Epic Fight gives moves of
+ * its own: an axe, a pickaxe, a shovel, a hoe. That one method is the place to ask "fist or weapon?".
  * <p>
  * It belongs to the player's own blow and to nothing else, so it asks {@link MeleeHits} whose blow
  * it was. It used to hang on Epic Fight's base-damage hook, {@code MODIFY_ATTACK_DAMAGE}, which
@@ -52,9 +61,9 @@ public final class Reinforcement {
         }
     }
 
-    /** True when the player's next hit is a reinforced bare fist: a Sorcerer with an empty main hand. */
+    /** True when the player's next hit is a reinforced fist: a Sorcerer whose main hand holds nothing or no weapon. */
     public static boolean appliesTo(ServerPlayer player) {
-        if (!player.getMainHandItem().isEmpty()) {
+        if (FocusCharge.carrierOf(player.getMainHandItem()) != CeModel.Carrier.FIST) {
             return false;
         }
         SorceryData data = SorceryPlayers.get(player);
@@ -63,7 +72,7 @@ public final class Reinforcement {
 
     /**
      * What Reinforcement does to the player's base damage right now, or null when it does
-     * nothing (a Human, or something in the main hand).
+     * nothing (a Human, or a weapon in the main hand).
      * <p>
      * Epic Fight works a set of modifiers out as (base + everything added) x everything
      * multiplied, in that order, whatever order they were attached in.

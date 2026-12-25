@@ -54,6 +54,8 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -365,6 +367,53 @@ public final class RealEventGameTests {
 
         arrow.discard();
         trident.discard();
+        pig.discard();
+        helper.succeed();
+    }
+
+    /**
+     * What lands in the hand in the middle of a fight leaves the fist as strong as it was (the author's fault from
+     * the game, Dec 25: "sometimes the damage drops to one"). The game puts loot that is picked up into the first
+     * free slot, and for a bare-handed fighter that is the hand. The hand goes on swinging the fists' moves, so
+     * the punch has to stay a Sorcerer's punch, on both roads. A weapon is no fist, a tool that fights with moves
+     * of its own neither, and what the other hand holds changes nothing.
+     */
+    @GameTest(template = "empty", batch = BATCH)
+    public static void whatAFighterPicksUpDoesNotWeakenTheFist(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.join(helper);
+        SorceryPlayers.get(player).awaken();
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, MIDDLE);
+        float bare = damageDealt(pig, () -> punch(player, pig));
+        float bareInBattleMode = damageDealt(pig, () -> battleModePunch(helper, player, pig));
+        helper.assertTrue(Reinforcement.appliesTo(player) && bare > 0.0F && bareInBattleMode > 0.0F,
+            "a bare-handed Sorcerer's punch is not reinforced: " + bare + ", in battle mode " + bareInBattleMode);
+
+        // The call the game makes for an item the player walks over.
+        player.getInventory().add(new ItemStack(Items.ROTTEN_FLESH));
+        helper.assertTrue(player.getMainHandItem().is(Items.ROTTEN_FLESH),
+            "the loot did not land in the empty hand, so this test shows nothing: " + player.getMainHandItem());
+        assertDamage(helper, "with loot in the hand, a punch", damageDealt(pig, () -> punch(player, pig)), bare);
+        assertDamage(helper, "with loot in the hand, a battle mode punch",
+            damageDealt(pig, () -> battleModePunch(helper, player, pig)), bareInBattleMode);
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COBBLESTONE));
+        assertDamage(helper, "with a block in the hand, a battle mode punch",
+            damageDealt(pig, () -> battleModePunch(helper, player, pig)), bareInBattleMode);
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH));
+        assertDamage(helper, "with a torch in the other hand, a battle mode punch",
+            damageDealt(pig, () -> battleModePunch(helper, player, pig)), bareInBattleMode);
+
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        // On purpose: a tool with moves and damage of its own is a weapon, as much as a sword.
+        for (ItemStack weapon : List.of(new ItemStack(Items.IRON_SWORD), new ItemStack(Items.IRON_AXE), new ItemStack(Items.IRON_PICKAXE))) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, weapon);
+            helper.assertTrue(!Reinforcement.appliesTo(player) && Reinforcement.fistModifier(player) == null,
+                weapon + " in the hand counts as a reinforced fist");
+        }
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         pig.discard();
         helper.succeed();
     }

@@ -221,6 +221,7 @@ The tests above call the mod's rules with a stand-in player whom the game never 
 
 - `aPunchGivesCursedEnergyAndAShotDoesNot`: an arrow and a thrown trident give no cursed energy and leave the Focus alone; a vanilla punch and a battle mode punch give energy and spend the Focus.
 - `reinforcementMakesOnlyThePunchStronger`: in every fighting style a Sorcerer's punch does the Human's damage with Reinforcement and then the style's number, on both roads; thorns, an arrow and a trident do the same for both. A skill that multiplies hits multiplies the bonus too.
+- `whatAFighterPicksUpDoesNotWeakenTheFist`: loot that the game puts into a bare-handed Sorcerer's empty hand, and a block held there, leave the punch as strong as the bare one, on both roads; a torch in the other hand changes nothing; a sword, an axe or a pickaxe in the hand is no reinforced fist.
 - `aMobsHitStartsAFightAndThePlayersClientIsTold`: a husk's real hit starts a fight, gives cursed energy, and the next tick tells the player's client "in combat".
 - `aPlayerWhoComesIntoViewLearnsTheStanceAndNoNumbers`: whoever starts to see a player in the stance is told about it, and is not told that player's energy, Focus or progress.
 - `whoIsWatchingIsToldWhenAStanceBegins`: the same for somebody who was there already, picked by the game's own tracker.

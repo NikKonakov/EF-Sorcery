@@ -592,7 +592,8 @@ public final class FightRulesGameTests {
      * A Sorcerer's plain punch is stronger than a Human's (Reinforcement, changed after the
      * author's play-test): the config's bonus is added to the fist's damage and the config's
      * multiplier is applied to the sum. A Human gets nothing, and neither does a Sorcerer who
-     * holds something in the main hand.
+     * holds a weapon in the main hand. What is no weapon leaves the fist a fist:
+     * {@code RealEventGameTests.whatAFighterPicksUpDoesNotWeakenTheFist}.
      * <p>
      * No punch is thrown: the test asks for the modifier that is attached to a punch and lets
      * Epic Fight's own calculator work it out for a fist of 1. Real punches are in
