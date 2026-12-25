@@ -35,8 +35,8 @@ public enum BookTab {
     STYLE("style", new StyleBackdrop(), UiAccent.STRIKE, "textures/gui/book/window_style.png",
             shape -> new StrikeEdge(UiAccent.STRIKE, shape.get(), GhostTab::calm)),
     /** The Trials page. It was called Feats at first; the files and texts still have that id. */
-    FEATS("feats", new FeatsBackdrop(TrialsView::lightAt), UiAccent.DEEDS, "textures/gui/book/window_feats.png",
-            shape -> new EmberEdge(UiAccent.DEEDS, TrialsView::lightAt));
+    FEATS("feats", new FeatsBackdrop(), UiAccent.DEEDS, "textures/gui/book/window_feats.png",
+            shape -> new EmberEdge(UiAccent.DEEDS, shape.get(), WindowArea.PAGE_X + GhostTab.left(), TrialsView::lightAt));
 
     /** How many there are, for whoever needs only the number and not the tabs' pictures. A new tab counts here too. */
     static final int COUNT = 4;

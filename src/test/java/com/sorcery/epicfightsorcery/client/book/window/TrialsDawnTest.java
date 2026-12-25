@@ -1,4 +1,4 @@
-package com.sorcery.epicfightsorcery.client.book.backdrop;
+package com.sorcery.epicfightsorcery.client.book.window;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -58,12 +58,12 @@ class TrialsDawnTest {
     void theFrameWaitsForTheWholeBranch() {
         TrialsDawn dawn = dawnWithOneDeed();
         dawn.show(TWO_DEEDS, LATER);
-        assertEquals(0.0, dawn.at(LATER + TrialsDawn.GROWS_FOR).frameLeft());
+        assertEquals(0.0, dawn.at(LATER + TrialsDawn.GROWS_FOR).leftDone());
         dawn.show(TrialsLight.of(1.0, 1.0, 0.0, false), 2 * LATER);
-        double halfway = dawn.at(2 * LATER + TrialsDawn.GROWS_FOR / 2).frameLeft();
+        double halfway = dawn.at(2 * LATER + TrialsDawn.GROWS_FOR / 2).leftDone();
         assertTrue(halfway > 0.2 && halfway < 0.8, "the frame jumps: " + halfway);
-        assertEquals(1.0, dawn.at(2 * LATER + TrialsDawn.GROWS_FOR).frameLeft());
-        assertEquals(0.0, dawn.at(2 * LATER + TrialsDawn.GROWS_FOR).frameRight());
+        assertEquals(1.0, dawn.at(2 * LATER + TrialsDawn.GROWS_FOR).leftDone());
+        assertEquals(0.0, dawn.at(2 * LATER + TrialsDawn.GROWS_FOR).rightDone());
     }
 
     @Test

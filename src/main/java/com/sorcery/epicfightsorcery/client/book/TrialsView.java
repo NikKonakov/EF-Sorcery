@@ -5,8 +5,8 @@ import com.sorcery.epicfightsorcery.book.BookState;
 import com.sorcery.epicfightsorcery.book.StepNode;
 import com.sorcery.epicfightsorcery.book.TrialsPage;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
-import com.sorcery.epicfightsorcery.client.book.backdrop.TrialsDawn;
-import com.sorcery.epicfightsorcery.client.book.backdrop.TrialsLight;
+import com.sorcery.epicfightsorcery.client.book.window.TrialsDawn;
+import com.sorcery.epicfightsorcery.client.book.window.TrialsLight;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
@@ -48,8 +48,8 @@ final class TrialsView {
     }
 
     /**
-     * Tells the background what the player has done. The screen calls it at the click on the tab: the
-     * background shows at once, and the page is made one tick later.
+     * Tells the frame what the player has done. The screen calls it at the click on the tab: the frame
+     * shows at once, and the page is made one tick later.
      */
     static void showLight(BookState state) {
         showLight(TrialsPage.of(state));
@@ -59,7 +59,7 @@ final class TrialsView {
         DAWN.show(TrialsLight.of(page.trunk(), page.fists(), page.defense(), page.allDone()), Util.getMillis());
     }
 
-    /** For the backdrop and the frame of the page. */
+    /** For the frame of the page. */
     static TrialsLight lightAt(long millis) {
         return DAWN.at(millis);
     }
@@ -95,7 +95,6 @@ final class TrialsView {
 
     private void drawLine(GuiGraphics graphics, Component text, int x, int color) {
         int y = this.top + LINE_Y;
-        graphics.fill(x - 3, y - 2, x + this.font.width(text) + 2, y + this.font.lineHeight, GoalTreeView.PLATE);
         graphics.drawString(this.font, text, x, y, color, false);
     }
 }

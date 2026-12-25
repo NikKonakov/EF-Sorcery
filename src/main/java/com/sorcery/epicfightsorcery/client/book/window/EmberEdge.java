@@ -4,37 +4,80 @@ import java.util.function.LongFunction;
 
 import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
-import com.sorcery.epicfightsorcery.client.book.backdrop.TrialsLight;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 
 /**
- * The page of deeds: the frame glows from below like metal over a hearth, and gold embers rise at its
- * sides. A finished branch of the tree lights the frame on its side ({@link TrialsLight}).
+ * The Trials page: gold embers rise beside the frame, and the frame shows how far the player is
+ * ({@link TrialsLight}). Gold light climbs a side with every deed of its branch. A finished branch
+ * sets its side on fire, and when all is done the whole frame burns. The page inside stays dark.
  */
 public final class EmberEdge implements LivingEdge {
 
     private static final int BREATH_MILLIS = 5200;
     private static final int EMBERS = 34;
-    private static final int BAND = 4;
-    /** Above this height only the breath is seen, not the hearth. */
-    private static final int WARM_FROM = 150;
 
-    /** Tunes how strongly a finished branch lights its side of the frame. */
-    private static final double SIDE = 0.55;
-    /** The light runs from the side along the upper and the lower beam and fades to the middle, in this many steps. */
-    private static final int STEPS = 8;
+    /** Tunes how strong the light on the frame is where the player has got to, and in the fire. */
+    private static final double LIT = 0.62;
+    private static final double BURNING = 0.95;
+    /** Tunes the light that is always there: it breathes, stronger in the lower beam. */
+    private static final double RESTING = 0.07;
+    private static final double RESTING_FOOT = 0.16;
+
+    /** The length of a side of the frame, and how far the light of a finished one runs on along the two beams. */
+    private static final int SIDE = WindowArea.BOTTOM - WindowArea.TOP;
+    private static final int HALF_BEAM = (WindowArea.RIGHT - WindowArea.LEFT) / 2;
+    private static final int RUNS_ON = 110;
+    /** The light ends softly over so many pixels. */
+    private static final double SOFT = 42.0;
+
+    /** Tunes how far the gold flames reach. They are lower than those of the Cursed Energy page. */
+    private static final double REACH = 4.4;
+    private static final int[] FLAME_ALPHA = {140, 215, 245};
+    /** The opacity of the thin glow that falls on the page, from the frame inwards. More would make the page yellow. */
+    private static final int[] RIM_ALPHA = {92, 54, 26, 10};
+    /** Where the page is seen inside the frame. */
+    private static final int INNER_LEFT = 22;
+    private static final int INNER_TOP = 46;
+    private static final int INNER_BOTTOM = 238;
 
     private final UiAccent accent;
     private final LongFunction<TrialsLight> light;
+    private final Flames left;
+    private final Flames right;
+    private final Flames top;
 
-    /** @param light the light of the page at a moment of the clock */
-    public EmberEdge(UiAccent accent, LongFunction<TrialsLight> light) {
+    /**
+     * @param ghostX the left edge of the ghost tab in the window; it does not burn
+     * @param light  the light of the page at a moment of the clock
+     */
+    public EmberEdge(UiAccent accent, FrameShape shape, int ghostX, LongFunction<TrialsLight> light) {
         this.accent = accent;
         this.light = light;
+        float[] heat = FireEdge.heatAround(shape, ghostX);
+        this.left = new Flames(only(heat, 0, INNER_LEFT, false), REACH, 11L);
+        this.right = new Flames(only(heat, WindowArea.WIDTH - INNER_LEFT, WindowArea.WIDTH, false), REACH, 13L);
+        this.top = new Flames(only(heat, 0, WindowArea.WIDTH, true), REACH, 17L);
+    }
+
+    /** The heat beside the frame between two columns, or that above it. */
+    private static float[] only(float[] heat, int fromX, int toX, boolean above) {
+        float[] part = heat.clone();
+        for (int at = 0; at < part.length; at++) {
+            int x = at % WindowArea.WIDTH;
+            boolean isAbove = at / WindowArea.WIDTH < WindowArea.TOP;
+            if (x < fromX || x >= toX || isAbove != above) {
+                part[at] = FireEdge.TOO_FAR;
+            }
+        }
+        return part;
     }
 
     @Override
     public void behind(Canvas canvas, long millis) {
+        TrialsLight now = this.light.apply(millis);
+        this.burn(this.left, canvas, millis, now.leftDone());
+        this.burn(this.right, canvas, millis, now.rightDone());
+        this.burn(this.top, canvas, millis, now.all());
         for (int i = 0; i < EMBERS; i++) {
             double way = Backdrop.part(Backdrop.turn(millis, 3400 + i * 571 % 2600) + i * 0.618034);
             double place = Backdrop.part(i * 0.381966 + 0.11);
@@ -54,37 +97,82 @@ public final class EmberEdge implements LivingEdge {
         }
     }
 
-    @Override
-    public void shine(Light light, long millis) {
-        double breath = Backdrop.breathe(millis, BREATH_MILLIS, 0.0);
-        for (int y = 0; y < WindowArea.HEIGHT; y += BAND) {
-            double warm = Math.max(0.0, (y - WARM_FROM) / 100.0);
-            double strength = Math.min(1.0, warm) * (0.22 + 0.30 * breath) + 0.09 * breath;
-            if (strength >= FAINTEST) {
-                light.shine(0, y, WindowArea.WIDTH, y + BAND, strength);
+    private void burn(Flames flames, Canvas canvas, long millis, double strength) {
+        if (strength > 0.0) {
+            int[] alpha = new int[FLAME_ALPHA.length];
+            for (int i = 0; i < alpha.length; i++) {
+                alpha[i] = (int) Math.round(FLAME_ALPHA[i] * strength);
             }
+            flames.draw(canvas, millis, this.accent, alpha);
         }
-        TrialsLight now = this.light.apply(millis);
-        double calm = 0.85 + 0.15 * breath;
-        side(light, now.frameLeft() * SIDE * calm, true);
-        side(light, now.frameRight() * SIDE * calm, false);
     }
 
-    private static void side(Light light, double strength, boolean left) {
-        if (strength < FAINTEST) {
-            return;
+    @Override
+    public void shine(Light light, long millis) {
+        TrialsLight now = this.light.apply(millis);
+        double breath = Backdrop.breathe(millis, BREATH_MILLIS, 0.0);
+        double time = Backdrop.turn(millis, Flames.LOOP_MILLIS) * 2.0 * Math.PI;
+        LivingEdge.around(light, along -> {
+            double fromLeft = fromLeftCorner(along);
+            double fromRight = fromLeftCorner(mirrored(along));
+            double wave = 0.9 + 0.1 * Math.sin(along / 7.0 + time * 6.0);
+            double lit = Math.max(climbed(fromLeft, now.left(), now.leftDone()), climbed(fromRight, now.right(), now.rightDone()));
+            double foot = fromLeft < 0.0 || fromRight < 0.0 ? 1.0 : 0.0;
+            double resting = RESTING * breath + foot * (RESTING_FOOT * breath + LIT * now.foot());
+            return Math.max(Math.max(lit, resting), BURNING * now.all()) * wave;
+        });
+    }
+
+    /**
+     * How far a place on the frame is from the lower left corner: above zero up the left side and on
+     * along the upper beam, below zero along the lower beam.
+     */
+    private static double fromLeftCorner(double along) {
+        double upperBeam = 2.0 * HALF_BEAM;
+        if (along <= upperBeam) {
+            return SIDE + along;
         }
-        int beam = WindowArea.PAGE_X + 4;
-        light.shine(left ? 0 : WindowArea.WIDTH - beam, 0, left ? beam : WindowArea.WIDTH, WindowArea.HEIGHT, strength);
-        int step = (WindowArea.WIDTH / 2 - beam) / STEPS;
-        for (int i = 0; i < STEPS; i++) {
-            double faded = strength * (1.0 - (i + 1) / (STEPS + 1.0));
-            if (faded < FAINTEST) {
-                return;
-            }
-            int x = left ? beam + i * step : WindowArea.WIDTH - beam - (i + 1) * step;
-            light.shine(x, 0, x + step, WindowArea.PAGE_Y + 4, faded);
-            light.shine(x, WindowArea.PAGE_Y + 190, x + step, WindowArea.HEIGHT, faded);
+        if (along <= upperBeam + SIDE) {
+            return 2.0 * SIDE + upperBeam; // the other side
+        }
+        double onLowerBeam = 2.0 * upperBeam + SIDE - along; // the way to the corner; none on the left side
+        return -onLowerBeam;
+    }
+
+    /** The place on the other side of the frame that is as high. */
+    private static double mirrored(double along) {
+        return (2.0 * HALF_BEAM - along + WindowArea.AROUND) % WindowArea.AROUND;
+    }
+
+    /** The light of one branch at a place this far from its corner. */
+    private static double climbed(double from, double share, double done) {
+        if (share <= 0.0 || from < 0.0) {
+            return 0.0;
+        }
+        double reach = share * SIDE + done * RUNS_ON;
+        return (LIT + (BURNING - LIT) * done) * Math.clamp((reach - from) / SOFT + 0.5, 0.0, 1.0);
+    }
+
+    /** The glow on the page's outermost pixels, where the frame burns. */
+    @Override
+    public void onTop(Canvas canvas, long millis) {
+        TrialsLight now = this.light.apply(millis);
+        double breath = 0.8 + 0.2 * Backdrop.breathe(millis, BREATH_MILLIS, 0.0);
+        for (int i = 0; i < RIM_ALPHA.length; i++) {
+            int strength = (int) Math.round(RIM_ALPHA[i] * breath);
+            int leftX = INNER_LEFT + i;
+            int rightX = WindowArea.WIDTH - INNER_LEFT - 1 - i;
+            this.rim(canvas, leftX, INNER_TOP, leftX + 1, INNER_BOTTOM, strength * Math.max(now.leftDone(), now.all()));
+            this.rim(canvas, rightX, INNER_TOP, rightX + 1, INNER_BOTTOM, strength * Math.max(now.rightDone(), now.all()));
+            this.rim(canvas, INNER_LEFT, INNER_TOP + i, WindowArea.WIDTH - INNER_LEFT, INNER_TOP + i + 1, strength * now.all());
+            this.rim(canvas, INNER_LEFT, INNER_BOTTOM - 1 - i, WindowArea.WIDTH - INNER_LEFT, INNER_BOTTOM - i, strength * now.all());
+        }
+    }
+
+    private void rim(Canvas canvas, int x0, int y0, int x1, int y1, double strength) {
+        int alpha = (int) Math.round(strength);
+        if (alpha > 0) {
+            canvas.fill(x0, y0, x1, y1, alpha << 24 | this.accent.base());
         }
     }
 }

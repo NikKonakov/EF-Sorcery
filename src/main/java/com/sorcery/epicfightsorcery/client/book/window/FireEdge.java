@@ -23,7 +23,7 @@ public final class FireEdge implements LivingEdge {
     private static final float UP = 0.42F;
     private static final float SIDEWAYS = 1.0F;
     private static final float DOWN = 2.4F;
-    private static final float TOO_FAR = 99.0F;
+    static final float TOO_FAR = 99.0F;
 
     /** The flames are low above this line and left of the ghost, where the tabs are. */
     private static final int TABS_BOTTOM = 46;
@@ -47,7 +47,7 @@ public final class FireEdge implements LivingEdge {
     /** @param ghostX the left edge of the ghost tab in the window */
     public FireEdge(UiAccent accent, FrameShape shape, int ghostX) {
         this.accent = accent;
-        this.around = new Flames(heatAround(shape, ghostX - GHOST_LEFT, ghostX + GHOST_RIGHT), REACH, 5L);
+        this.around = new Flames(heatAround(shape, ghostX), REACH, 5L);
         float[] line = field();
         for (int x = 9; x < WindowArea.WIDTH - 9; x++) {
             line[(WindowArea.HEIGHT - WindowArea.AIR + 1) * WindowArea.WIDTH + x] = 0.0F;
@@ -89,8 +89,10 @@ public final class FireEdge implements LivingEdge {
         return field;
     }
 
-    /** How far each pixel around the frame is from it, for heat. The ghost tab stands between the last two numbers. */
-    private static float[] heatAround(FrameShape shape, int ghostFrom, int ghostTo) {
+    /** How far each pixel around the frame is from it, for heat. The ghost tab begins at {@code ghostX}. */
+    static float[] heatAround(FrameShape shape, int ghostX) {
+        int ghostFrom = ghostX - GHOST_LEFT;
+        int ghostTo = ghostX + GHOST_RIGHT;
         float[] heat = field();
         for (int y = 0; y < WindowArea.HEIGHT; y++) {
             for (int x = 0; x < WindowArea.WIDTH; x++) {

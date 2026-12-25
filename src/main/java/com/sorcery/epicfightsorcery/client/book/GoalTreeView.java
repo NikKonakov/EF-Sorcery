@@ -22,9 +22,6 @@ import net.minecraft.util.FormattedCharSequence;
  */
 final class GoalTreeView {
 
-    /** Behind the texts on the tree. Warmer than {@link BookColors#PLATE}, because it also lies on gold. */
-    static final int PLATE = 0xDC0C0703;
-
     /** From the middle of a goal to the side of its pane, of a large one and of a small one. */
     private static final int PANE = 12;
     private static final int SMALL_PANE = 7;
@@ -200,12 +197,24 @@ final class GoalTreeView {
             double away = i > last ? 15.0 + number % 12 : 3.0 + number % 9;
             int x = way.x()[at] + (int) Math.round(Math.cos(angle) * away + Math.sin(turn) * 1.2);
             int y = way.y()[at] + (int) Math.round(Math.sin(angle) * away * 0.85);
-            this.drawLeaf(graphics, x, y, number, 0.72 + 0.28 * Math.sin(turn * 1.7));
+            if (!this.isOnTheName(way.to(), x, y)) {
+                this.drawLeaf(graphics, x, y, number, 0.72 + 0.28 * Math.sin(turn * 1.7));
+            }
         }
         // One leaf at a time comes loose and sinks.
         double fall = Math.floorMod(now + way.to() * 1733L, (long) LEAF_FALLS_FOR) / (double) LEAF_FALLS_FOR;
         int x = way.x()[last] + 12 - way.to() * 7 % 25 + (int) Math.round(Math.sin(fall * 13.0) * 5.0);
         this.drawLeaf(graphics, x, way.y()[last] + (int) (fall * 46.0), way.to(), Math.sin(fall * Math.PI));
+    }
+
+    /** True where the name of a goal that is done stands. Leaves between its letters would make it hard to read. */
+    private boolean isOnTheName(int number, int x, int y) {
+        return (x - this.x(number)) * this.tree.side()[number] > PANE + 2 && Math.abs(y - this.nameY(number) - 3) <= LINE_HEIGHT / 2 + 2;
+    }
+
+    /** The top of a name that stands alone beside its goal. */
+    private int nameY(int number) {
+        return this.y(number) - LINE_HEIGHT / 2 + (number == this.tree.fork() ? UNDER_THE_BRANCHES : 0);
     }
 
     private void drawLeaf(GuiGraphics graphics, int x, int y, int number, double strength) {
@@ -243,9 +252,7 @@ final class GoalTreeView {
         Component name = Component.translatable(step.nameKey());
         if (step.state() != State.NEXT) {
             int color = step.state() == State.EARNED ? BookColors.TEXT : BookColors.TEXT_DIM;
-            int y = this.y(number) - LINE_HEIGHT / 2 + (number == this.tree.fork() ? UNDER_THE_BRANCHES : 0);
-            this.plate(graphics, toTheRight, near, y, this.font.width(name), 1);
-            graphics.drawString(this.font, name, toTheRight ? near : near - this.font.width(name), y, color, false);
+            graphics.drawString(this.font, name, toTheRight ? near : near - this.font.width(name), this.nameY(number), color, false);
             return;
         }
 
@@ -253,9 +260,7 @@ final class GoalTreeView {
                 : this.font.split(Component.translatable(step.goalKey()), toTheRight ? this.right - near : near - this.left);
         task = task.subList(0, Math.min(MAX_TASK_LINES, task.size()));
         int lines = 1 + task.size() + (isCounted(step) ? 1 : 0);
-        int width = task.stream().mapToInt(this.font::width).reduce(this.font.width(name), Math::max);
         int y = this.y(number) + (number == this.tree.fork() ? UNDER_THE_BRANCHES - LINE_HEIGHT / 2 : 1 - lines * LINE_HEIGHT / 2);
-        this.plate(graphics, toTheRight, near, y, width, lines);
         graphics.drawString(this.font, name, toTheRight ? near : near - this.font.width(name), y, BookColors.GOLD, false);
         for (FormattedCharSequence line : task) {
             y += LINE_HEIGHT;
@@ -288,14 +293,7 @@ final class GoalTreeView {
         int above = this.state(tip) == State.LOCKED ? SMALL_PANE + 3 : PANE + 3;
         int x = this.x(tip) - width / 2;
         int y = this.y(tip) - above - LINE_HEIGHT;
-        this.plate(graphics, true, x, y, width, 1);
         graphics.drawString(this.font, name, x, y, BookColors.TEXT_DIM, false);
-    }
-
-    /** @param x where the text begins, or where it ends when it stands to the left */
-    private void plate(GuiGraphics graphics, boolean toTheRight, int x, int y, int width, int lines) {
-        int from = toTheRight ? x : x - width;
-        graphics.fill(from - 2, y - 1, from + width + 1, y + lines * LINE_HEIGHT - 1, PLATE);
     }
 
     // ------------------------------------------------------------------ The hint

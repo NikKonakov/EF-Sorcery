@@ -1,9 +1,9 @@
-package com.sorcery.epicfightsorcery.client.book.backdrop;
+package com.sorcery.epicfightsorcery.client.book.window;
 
 /**
  * Lets the light of the Trials page grow slowly when the player has done something, instead of
  * jumping. It keeps the light the page showed last. So the new gold also spreads before the eyes of
- * a player who opens the book after the deed. The backdrop and the frame ask it for the light.
+ * a player who opens the book after the deed. The frame asks it for the light.
  * <p>
  * No Minecraft classes: it is told the time.
  */
