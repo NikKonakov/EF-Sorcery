@@ -22,8 +22,9 @@ import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
 import com.sorcery.epicfightsorcery.hotbar.EmptySlotPayload;
 import com.sorcery.epicfightsorcery.special.ChasePayload;
+import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.CrouchJumpPayload;
-import com.sorcery.epicfightsorcery.special.LeapChoice;
+import com.sorcery.epicfightsorcery.special.FollowUpChoice;
 import com.sorcery.epicfightsorcery.special.OutcomePayload;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
@@ -69,9 +70,10 @@ class PayloadsTest {
             FeatEarnedPayload.STREAM_CODEC),
         new Sent<>(new HitStopPayload(HitStopPayload.NOBODY, 34, 150, true), HitStopPayload.STREAM_CODEC),
         new Sent<>(new ChasePayload(Optional.empty(), Optional.empty()), ChasePayload.STREAM_CODEC),
-        new Sent<>(new ChasePayload(Optional.of(new LeapChoice(SpecialMove.CHASE_FORWARD, true, Optional.empty())), Optional.empty()),
+        new Sent<>(new ChasePayload(Optional.of(new FollowUpChoice(FightingStyle.FOLDING, Optional.of(SpecialMove.CHASE_FORWARD),
+            Optional.of(ChaseRules.Opening.COMBO), Optional.empty())), Optional.empty()),
             ChasePayload.STREAM_CODEC),
-        new Sent<>(new ChasePayload(Optional.of(new LeapChoice(SpecialMove.CHASE_UP, false, Optional.of(SpecialMove.CHASE_ROUND))),
+        new Sent<>(new ChasePayload(Optional.of(new FollowUpChoice(FightingStyle.STEP_IN, Optional.empty(), Optional.empty(), Optional.of(SpecialMove.CHASE_ROUND))),
             Optional.of("epicfight:biped/skill/a_parry")), ChasePayload.STREAM_CODEC),
         new Sent<>(new SpecialFxPayload(FxMoment.FOCUS_FILLED, FxShape.NONE, 7,
             Optional.of(ResourceLocation.fromNamespaceAndPath("epicfight", "biped/skill/a_parry")), 2, List.of(21, 22), 1.5, 2.5, 3.5,

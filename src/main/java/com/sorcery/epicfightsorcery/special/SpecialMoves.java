@@ -174,9 +174,10 @@ public final class SpecialMoves {
     /** The same with this movement key held. */
     public static Optional<SpecialMove> moveNow(PlayerPatch<?> patch, ChaseRules.Held held) {
         SpecialRules.Situation situation = situation(patch);
-        // Mahito's hit has just landed: the leap that fits it, on the ground and in the air.
-        Optional<SpecialMove> leap = situation == SpecialRules.Situation.NONE ? Optional.empty() : Chasing.next(patch, held);
-        return leap.isPresent() ? leap : styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation));
+        // A hit has just landed: what follows it in this style. In the air only the leaps of the chase do.
+        Optional<SpecialMove> followUp = situation == SpecialRules.Situation.NONE ? Optional.empty()
+            : Chasing.next(patch, held).filter(move -> move.isLeap() || situation != SpecialRules.Situation.AIR);
+        return followUp.isPresent() ? followUp : styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation));
     }
 
     /** The special whose icon the slot shows ({@link SpecialRules#shown}); empty for a Human and with a weapon in hand. */
@@ -190,7 +191,7 @@ public final class SpecialMoves {
         boolean inAction = patch.getEntityState().inaction() && !BlowPause.hasBegun(patch);
         // A hit out of a sprint opens no series at once: only the leap follows it, also from Rhythm on.
         boolean closesTheDistance = inAction && patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof SprintHit;
-        return Chasing.next(patch).isPresent() || !closesTheDistance && SpecialRules.mayFollow(SorceryPlayers.view(patch.getOriginal()).styleStep(),
+        return Chasing.nextLeap(patch).isPresent() || !closesTheDistance && SpecialRules.mayFollow(SorceryPlayers.view(patch.getOriginal()).styleStep(),
             inAction, Chasing.isAfterParry(patch));
     }
 
@@ -296,6 +297,9 @@ public final class SpecialMoves {
         if (move.isLeap() && move != SpecialMove.CHASE_STOMP) {
             joinsTheChase(player, cast);
             cast.flipsFar = Chasing.rushFollows(player, move, cast.withEnergy, cast.laysDown);
+        }
+        if (!move.isLeap()) {
+            Chasing.followUpBegins(player);
         }
         if (move == SpecialMove.CHASE_ROUND) {
             cast.toTheLeft = toTheLeft;

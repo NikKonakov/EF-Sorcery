@@ -18,7 +18,7 @@ public final class ChaseRules {
         return style == FightingStyle.FOLDING;
     }
 
-    /** Which ordinary hit has landed. It decides the first leap. */
+    /** Which ordinary hit has landed. It decides the first leap, and in every style what may follow ({@link FollowUps}). */
     public enum Opening {
         /** A hit of the ground combo before its last one. */
         COMBO,
@@ -72,15 +72,10 @@ public final class ChaseRules {
     public record Limits(int leaps, int leapsUncharged, float focusShare, int pauseTicks, boolean movementKeys) {}
 
     /**
-     * The leap that fits the hit that landed: after the enemy, or the blow that ends the series. Out of a run and out of the air
-     * it is the same storm of kicks (the author, Dec 25).
+     * The leap that fits the hit that landed: after the enemy, or the blow that ends the series. The rows are in {@link FollowUps}.
      */
     public static SpecialMove after(Opening landed) {
-        return switch (landed) {
-            case COMBO -> SpecialMove.CHASE_FORWARD;
-            case LAST -> SpecialMove.CHASE_HEADBUTT;
-            case SPRINT, AIR -> SpecialMove.CHASE_STORM;
-        };
+        return FollowUps.of(FightingStyle.FOLDING, landed, Held.NONE).orElseThrow();
     }
 
     /**
@@ -89,12 +84,7 @@ public final class ChaseRules {
      */
     @Nullable
     public static SpecialMove towards(Held held) {
-        return switch (held) {
-            case NONE -> null;
-            case LEFT, RIGHT -> SpecialMove.CHASE_ROUND;
-            case BACK -> SpecialMove.CHASE_OFF;
-            case SNEAK -> SpecialMove.CHASE_LOW;
-        };
+        return held == Held.NONE ? null : FollowUps.of(FightingStyle.FOLDING, Opening.COMBO, held).orElse(null);
     }
 
     /**
@@ -117,7 +107,7 @@ public final class ChaseRules {
 
     /**
      * The leap the key gives after an ordinary hit when no movement key is held: the one that fits
-     * it, but never the same one twice in a row. {@link LeapChoice} asks for the movement key.
+     * it, but never the same one twice in a row. {@link FollowUpChoice} asks for the movement key.
      *
      * @param last the leap before, or null when this chase has none yet
      */

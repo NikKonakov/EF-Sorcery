@@ -1,0 +1,58 @@
+package com.sorcery.epicfightsorcery.special;
+
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.special.ChaseRules.Held;
+import com.sorcery.epicfightsorcery.special.ChaseRules.Opening;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * What the special key gives after an ordinary hit that landed, for every fighting style: one table with the style, the hit,
+ * the movement key held with the press, and the move. A new follow-up is one row here; the server, the player's client
+ * and the icon in the slot all ask this table ({@link FollowUpChoice}).
+ * <p>
+ * With a key that has no row the row of {@link Held#NONE} counts. Without that one too the key gives what it gives without a
+ * hit ({@link SpecialRules#pick}), so a style changes only what it names. How many leaps Mahito's chase has, and what
+ * follows one of them, is not decided here ({@link ChaseRules}, {@link ChaseState}).
+ * <p>
+ * Plain Java without a Minecraft import.
+ */
+public final class FollowUps {
+    private FollowUps() {}
+
+    /**
+     * @param style whose hit it was
+     * @param hit   which ordinary hit landed: one before the last of the series, the last one, the one out of a run, the one in the air
+     * @param held  the movement key held at the press; left and right are two rows
+     * @param move  what the special key gives then
+     */
+    public record Row(FightingStyle style, Opening hit, Held held, SpecialMove move) {}
+
+    /** One row for a style, a hit and a key, never two: {@code FollowUpsTest}. */
+    static final List<Row> TABLE = List.of(
+        // The chase: after the enemy, round him, off him, low round himself.
+        new Row(FightingStyle.FOLDING, Opening.COMBO, Held.NONE, SpecialMove.CHASE_FORWARD),
+        new Row(FightingStyle.FOLDING, Opening.COMBO, Held.LEFT, SpecialMove.CHASE_ROUND),
+        new Row(FightingStyle.FOLDING, Opening.COMBO, Held.RIGHT, SpecialMove.CHASE_ROUND),
+        new Row(FightingStyle.FOLDING, Opening.COMBO, Held.BACK, SpecialMove.CHASE_OFF),
+        new Row(FightingStyle.FOLDING, Opening.COMBO, Held.SNEAK, SpecialMove.CHASE_LOW),
+        // The blow that ends the series; the keys keep their leaps.
+        new Row(FightingStyle.FOLDING, Opening.LAST, Held.NONE, SpecialMove.CHASE_HEADBUTT),
+        new Row(FightingStyle.FOLDING, Opening.LAST, Held.LEFT, SpecialMove.CHASE_ROUND),
+        new Row(FightingStyle.FOLDING, Opening.LAST, Held.RIGHT, SpecialMove.CHASE_ROUND),
+        new Row(FightingStyle.FOLDING, Opening.LAST, Held.BACK, SpecialMove.CHASE_OFF),
+        new Row(FightingStyle.FOLDING, Opening.LAST, Held.SNEAK, SpecialMove.CHASE_LOW),
+        // Out of a run and out of the air it is the same storm of kicks (the author, Dec 25).
+        new Row(FightingStyle.FOLDING, Opening.SPRINT, Held.NONE, SpecialMove.CHASE_STORM),
+        new Row(FightingStyle.FOLDING, Opening.AIR, Held.NONE, SpecialMove.CHASE_STORM));
+
+    /** The row for exactly this key. Empty when the style has none for it. */
+    public static Optional<SpecialMove> of(FightingStyle style, Opening hit, Held held) {
+        return TABLE.stream().filter(row -> row.style() == style && row.hit() == hit && row.held() == held).map(Row::move).findFirst();
+    }
+
+    /** Does the special key give anything new to this style after this hit, with whichever key? */
+    public static boolean any(FightingStyle style, Opening hit) {
+        return TABLE.stream().anyMatch(row -> row.style() == style && row.hit() == hit);
+    }
+}

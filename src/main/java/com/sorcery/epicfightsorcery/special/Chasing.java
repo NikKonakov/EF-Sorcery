@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
@@ -31,7 +32,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * Mahito's chase in the running game: tells {@link ChaseState} which hits land and when a leap
- * begins, lands or misses, and tells the player's client which leap the key gives. The leaps
+ * begins, lands or misses, and tells the player's client which leap the key gives. The hits of the other styles come in here
+ * too: what the key gives after them is a row of {@link FollowUps}. The leaps
  * themselves are special moves like all others and run in {@link SpecialMoves}.
  * <p>
  * A parry opens the way for a special too, in every style ({@link #parried}). It is kept here
@@ -61,30 +63,33 @@ public final class Chasing {
         return player.getData(SorceryAttachments.CHASE);
     }
 
-    /** Both sides. The leap that may follow the hit that has just landed, without a movement key; empty when none may. */
-    static Optional<SpecialMove> next(PlayerPatch<?> patch) {
-        return choice(patch).map(LeapChoice::fits);
+    /**
+     * Both sides. The leap that may follow the hit that has just landed, without a movement key; empty when none may, and in
+     * every style without a chase: its follow-ups wait for the pause after the hit, as every special does.
+     */
+    static Optional<SpecialMove> nextLeap(PlayerPatch<?> patch) {
+        return choice(patch).filter(choice -> ChaseRules.chases(choice.style())).flatMap(FollowUpChoice::fits);
     }
 
     /**
-     * Both sides. The same with this movement key held. Where the way round the enemy is not free, or
+     * Both sides, every style. What the key gives after the hit that has just landed, with this movement key held; empty when
+     * the hit opened nothing for it. Where the way round the enemy is not free, or
      * the enemy is not the size it is drawn for, the leap without a key comes in its place.
      */
     static Optional<SpecialMove> next(PlayerPatch<?> patch, ChaseRules.Held held) {
-        return choice(patch).map(choice -> {
+        return choice(patch).flatMap(choice -> {
             SpecialMove wanted = choice.with(held);
             boolean blocked = wanted == SpecialMove.CHASE_ROUND
                 && !SpecialPaths.mayGoRound(patch.getOriginal(), patch.getOriginal().getYRot(), held == ChaseRules.Held.LEFT);
-            return blocked ? choice.fits() : wanted;
+            return blocked ? choice.fits() : Optional.ofNullable(wanted);
         });
     }
 
-    private static Optional<LeapChoice> choice(PlayerPatch<?> patch) {
-        if (SpecialMoves.styleInHand(patch).filter(ChaseRules::chases).isEmpty()) {
-            return Optional.empty();
-        }
-        return patch.getOriginal() instanceof ServerPlayer player ? Optional.ofNullable(of(player).choice())
+    private static Optional<FollowUpChoice> choice(PlayerPatch<?> patch) {
+        Optional<FollowUpChoice> given = patch.getOriginal() instanceof ServerPlayer player ? Optional.ofNullable(of(player).choice())
             : patch.getOriginal().getData(SorceryAttachments.CLIENT_CHASE_NEXT);
+        // Another style in hand since the hit, or a weapon: then the hit opens nothing any more.
+        return given.filter(choice -> SpecialMoves.styleInHand(patch).filter(style -> style == choice.style()).isPresent());
     }
 
     // =====================================================================
@@ -125,7 +130,8 @@ public final class Chasing {
         ServerPlayer player = patch.getOriginal();
         // The player's own fist or foot: no arrow, no thorns.
         boolean ownBlow = event.getDamageSource().is(DamageTypes.PLAYER_ATTACK) && event.getDamageSource().getDirectEntity() == player;
-        if (!ownBlow || SpecialMoves.styleInHand(patch).filter(ChaseRules::chases).isEmpty()) {
+        Optional<FightingStyle> style = SpecialMoves.styleInHand(patch);
+        if (!ownBlow || style.isEmpty()) {
             return;
         }
         // Null for a hit without a clip: Epic Fight's "no animation" has no name.
@@ -135,8 +141,12 @@ public final class Chasing {
             return;
         }
         ChaseState chase = of(player);
-        chase.strikerId = OptionalInt.empty();
-        chase.hitLanded(opening, canPay(player), now(player), SorceryConfig.chaseLimits());
+        if (ChaseRules.chases(style.get())) {
+            chase.strikerId = OptionalInt.empty();
+            chase.hitLanded(opening, canPay(player), now(player), SorceryConfig.chaseLimits());
+        } else {
+            chase.hitOpens(style.get(), opening);
+        }
         chase.openInClip = clip.toString();
         tellClient(player, chase);
     }
@@ -215,6 +225,13 @@ public final class Chasing {
         FightLog.note(player, number == 0 ? "This leap belongs to no chase: the last one ended a moment ago, or it would have to be paid."
             : "Chase: leap " + number + " of " + limits.leaps() + (paid ? ", with energy." : ", plain."));
         return ChaseRules.laysDown(number, limits);
+    }
+
+    /** Server. A special that is no leap of the chase has begun: what the last hit opened is used up. */
+    static void followUpBegins(ServerPlayer player) {
+        ChaseState chase = of(player);
+        chase.followUpBegins();
+        tellClient(player, chase);
     }
 
     /** Server. The leap that is running, as this clip, has hit somebody. @param stands he keeps his feet, so another leap may follow */

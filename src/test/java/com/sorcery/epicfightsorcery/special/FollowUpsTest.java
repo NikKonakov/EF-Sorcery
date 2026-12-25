@@ -1,0 +1,93 @@
+package com.sorcery.epicfightsorcery.special;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.special.ChaseRules.Held;
+import com.sorcery.epicfightsorcery.special.ChaseRules.Opening;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+/** What the special key gives after a hit that landed, in every style. Plain Java, no Minecraft needed. */
+class FollowUpsTest {
+
+    @Test
+    void noStyleHasTwoMovesForOneHitAndOneKey() {
+        Set<List<Object>> places = new HashSet<>();
+        for (FollowUps.Row row : FollowUps.TABLE) {
+            assertTrue(places.add(List.of(row.style(), row.hit(), row.held())), "twice: " + row);
+        }
+    }
+
+    /** A leap counts in the chase and is paid by its rules, so it belongs to that style, and nothing else belongs to it. */
+    @Test
+    void theLeapsBelongToTheChaseAndToNobodyElse() {
+        for (FollowUps.Row row : FollowUps.TABLE) {
+            assertEquals(ChaseRules.chases(row.style()), row.move().isLeap(), row.toString());
+        }
+    }
+
+    @Test
+    void theChaseHasALeapAfterEveryHit() {
+        for (Opening hit : Opening.values()) {
+            assertTrue(FollowUps.of(FightingStyle.FOLDING, hit, Held.NONE).isPresent(), hit.name());
+        }
+        assertEquals(Optional.of(SpecialMove.CHASE_HEADBUTT), FollowUps.of(FightingStyle.FOLDING, Opening.LAST, Held.NONE));
+        assertEquals(Optional.of(SpecialMove.CHASE_ROUND), FollowUps.of(FightingStyle.FOLDING, Opening.LAST, Held.LEFT));
+    }
+
+    /** Whoever holds a key without a row gets the move without a key; with no such move either, the key gives nothing new. */
+    @Test
+    void aKeyWithoutARowGivesTheMoveWithoutAKey() {
+        FollowUpChoice storm = new FollowUpChoice(FightingStyle.FOLDING, Optional.of(SpecialMove.CHASE_STORM), Optional.of(Opening.AIR), Optional.empty());
+        FollowUpChoice onlyKeys = new FollowUpChoice(FightingStyle.FOLDING, Optional.empty(), Optional.of(Opening.COMBO), Optional.empty());
+        for (Held held : Held.values()) {
+            assertEquals(SpecialMove.CHASE_STORM, storm.with(held), held.name());
+        }
+        assertNull(onlyKeys.with(Held.NONE));
+        assertEquals(SpecialMove.CHASE_OFF, onlyKeys.with(Held.BACK));
+    }
+
+    /** One hit opens one follow-up, for as long as its clip plays, and a blow taken closes it. */
+    @Test
+    void aHitOfAnyStyleOpensWhatTheTableSays() {
+        for (FightingStyle style : FightingStyle.values()) {
+            for (Opening hit : Opening.values()) {
+                for (int end = 0; end < 3; end++) {
+                    ChaseState state = new ChaseState();
+                    state.hitOpens(style, hit);
+                    assertEquals(FollowUps.any(style, hit), state.isWayOpen(), style + " " + hit);
+                    if (!state.isWayOpen()) {
+                        continue;
+                    }
+                    for (Held held : Held.values()) {
+                        assertEquals(FollowUps.of(style, hit, held).or(() -> FollowUps.of(style, hit, Held.NONE)).orElse(null), state.choice().with(held));
+                    }
+                    switch (end) {
+                        case 0 -> state.followUpBegins();
+                        case 1 -> state.tooLate();
+                        default -> state.end();
+                    }
+                    assertNull(state.choice());
+                    assertFalse(state.isWayOpen());
+                    assertFalse(state.isOver(), "it is no chase");
+                }
+            }
+        }
+    }
+
+    /** Whoever changes the style takes nothing with him from the one before. */
+    @Test
+    void theHitOfAnotherStyleReplacesAnOpenLeap() {
+        ChaseState state = new ChaseState();
+        state.hitLanded(Opening.COMBO, false, 1000L, new ChaseRules.Limits(3, 1, 0.33F, 40, true));
+        state.hitOpens(FightingStyle.STEP_IN, Opening.SPRINT);
+        assertFalse(state.isWayOpen());
+    }
+}
