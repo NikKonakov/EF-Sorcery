@@ -197,7 +197,10 @@ public final class SoundGameTests {
         helper.succeed();
     }
 
-    /** A Sorcerer's dash, the one of his fighting style, has the mod's sound. A Human's Step has only Epic Fight's own. */
+    /**
+     * A Sorcerer's dash, the one of his fighting style, has the mod's sound, and the one round behind the enemy the
+     * swift one. A Human's Step has only Epic Fight's own.
+     */
     @GameTest(template = "empty")
     public static void aSorcerersDashIsHeard(GameTestHelper helper) {
         ServerPlayer player = CeGuardGameTests.testPlayer(helper, "sorcery_sound_dash");
@@ -207,6 +210,11 @@ public final class SoundGameTests {
         SorceryPlayers.get(player).awaken();
         assertHeard(helper, heard(() -> patch.playAnimationSynchronized(SorceryDefense.of(FightingStyle.DIVERGENT).step(DefenseMove.DASH), 0.0F)),
             SorcerySounds.DASH_STEP, "a Sorcerer's dash");
+        List<SoundEvent> round = heard(() -> patch.playAnimationSynchronized(SorceryDefense.dashRound(), 0.0F));
+        assertHeard(helper, round, SorcerySounds.DASH_SWIFT, "Folding's dash round the enemy");
+        assertNotHeard(helper, round, SorcerySounds.DASH_STEP, "Folding's dash round the enemy");
+        // Epic Fight's empty clip has no name, and must not stop the server.
+        patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
         SorceryPlayers.get(player).reset();
         helper.succeed();
     }
