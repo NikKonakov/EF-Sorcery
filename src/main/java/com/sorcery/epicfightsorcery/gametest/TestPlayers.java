@@ -24,6 +24,8 @@ import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
+import net.minecraft.network.protocol.game.ClientboundChunkBatchFinishedPacket;
+import net.minecraft.network.protocol.game.ServerboundChunkBatchReceivedPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -77,6 +79,9 @@ final class TestPlayers {
         TestUi.setOn(player, false);
     }
 
+    /** How many chunks a stand-in client says it can take in one tick. */
+    private static final float CHUNKS_A_TICK = 9.0F;
+
     /** Player names must differ and be at most 16 characters long. */
     private static int count;
 
@@ -118,6 +123,11 @@ final class TestPlayers {
                 // A real client answers the server's "are you there?"; without an answer the server drops the player.
                 if (packet instanceof ClientboundKeepAlivePacket keepAlive) {
                     player.connection.handleKeepAlive(new ServerboundKeepAlivePacket(keepAlive.getId()));
+                }
+                // And it says when the pieces of the world have arrived; before that the server sends no more of them, and
+                // nothing about what happens there.
+                if (packet instanceof ClientboundChunkBatchFinishedPacket) {
+                    player.connection.handleChunkBatchReceived(new ServerboundChunkBatchReceivedPacket(CHUNKS_A_TICK));
                 }
             }
         };

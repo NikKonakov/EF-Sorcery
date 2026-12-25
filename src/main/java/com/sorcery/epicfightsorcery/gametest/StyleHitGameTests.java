@@ -361,6 +361,8 @@ public final class StyleHitGameTests {
         helper.runAfterDelay(20, () -> {
             ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
             helper.assertTrue(patch != null, "Epic Fight made no player object for the player");
+            helper.assertTrue(helper.getLevel().getChunkSource().chunkMap.getPlayers(player.chunkPosition(), false).contains(player),
+                "the server has not sent him the chunk he stands in");
             SorceryPlayers.get(player).setFightingStyle(FightingStyle.BRACED);
             AnimationAccessor<? extends AttackAnimation> hammer = SorceryStyleHits.of(FightingStyle.BRACED).air();
 
@@ -372,7 +374,8 @@ public final class StyleHitGameTests {
             floor.forEach(block -> helper.setBlock(block, Blocks.AIR));
             int overAHole = cracksOf(player, patch, hammer, true);
 
-            helper.assertTrue(inTheAir == 0 && landed == 1, "in the air " + inTheAir + " times, when he landed " + landed);
+            helper.assertTrue(inTheAir == 0 && landed == 1, "in the air " + inTheAir + " times, when he landed " + landed
+                + ", down before his fists " + downBefore);
             helper.assertTrue(downBefore == 1, "down before his fists: " + downBefore + " times");
             helper.assertTrue(ofAnotherStyle == 0, "Step-in's attack in the air: " + ofAnotherStyle + " times");
             helper.assertTrue(overAHole == 0, "over a hole " + overAHole + " times");
