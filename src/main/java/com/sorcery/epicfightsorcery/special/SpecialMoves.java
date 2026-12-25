@@ -99,6 +99,9 @@ public final class SpecialMoves {
     /** Whoever blocks the cartwheel is shoved aside with his guard up, by this part of the throw. */
     private static final float SHOVES_A_GUARD = 0.4F;
 
+    /** The Air Kick throws somebody who is up already as far as one who stands. Calculated for two or three blocks of height. */
+    private static final float PUSH_IN_THE_AIR = 0.55F;
+
     /** For so long whoever bounces off the floor can do nothing: Mahito stands up in it, and his next punch still finds him. */
     private static final float BOUNCES_SECONDS = 1.2F;
 
@@ -1010,7 +1013,8 @@ public final class SpecialMoves {
 
     /** The push of a blow, and its way up for the few that have one. */
     static void throwAway(LivingEntity target, HurtableEntityPatch<?> patch, SpecialHit hit, Vec3 from) {
-        push(target, SorceryConfig.specialPush(hit), from);
+        // A push is measured over the floor, which takes most of it at once. In the air nothing does.
+        push(target, SorceryConfig.specialPush(hit) * (hit.throwsOutOfTheAir() && HeavyImpact.isInTheAir(target) ? PUSH_IN_THE_AIR : 1.0F), from);
         // Weight and resistance count for the way up as Epic Fight counts them for the way back.
         double lift = FightingStyleRules.liftSpeed(SorceryConfig.specialLift(hit), target.getGravity())
             * Math.min(1.0, FightingStyleRules.REFERENCE_WEIGHT / patch.getWeight())

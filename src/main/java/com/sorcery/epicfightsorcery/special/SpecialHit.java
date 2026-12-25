@@ -54,7 +54,7 @@ public enum SpecialHit {
     COUNTER_LAST("counterLast", 2.8, 2.4, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Itadori's fist under the chin, with the whole leap behind it. The push is small, so that {@link #AIR_KICK} finds the enemy above. */
     RISING_UPPERCUT("risingUppercut", 2.4, 0.15, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
-    /** The shin across, with all of his weight turning: whoever is in the air already flies about twelve blocks, from the floor about six. */
+    /** The shin across, with all of his weight turning: he flies five to six blocks, from the floor or out of the air, so that a dash catches up with him (the author, Dec 25). */
     AIR_KICK("airKick", 4.4, 2.7, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Todo's joined fists on the floor: whoever stands right there. */
     GROUND_BLOW("groundBlow", 3.0, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),

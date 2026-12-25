@@ -13,12 +13,17 @@ import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -109,11 +114,57 @@ public final class AirKickGameTests {
         helper.succeed();
     }
 
-    /** As the special in the air it is one blow that throws, also somebody who stands on the floor. */
+    /** As the special in the air it is one blow that throws. How far, the next test measures. */
     @GameTest(template = "empty")
     public static void theKickThrowsWhoeverItMeets(GameTestHelper helper) {
         Seen seen = play(helper, SpecialMove.AIR_KICK);
-        helper.assertTrue(seen.blows() == 1 && seen.down() && seen.pushed() > 1.0, seen.toString());
+        helper.assertTrue(seen.blows() == 1 && seen.down() && seen.pushed() > 0.5, seen.toString());
         helper.succeed();
+    }
+
+    /** The author, Dec 25: five to six blocks and not twelve, so that he can catch up. On the floor and out of the air. */
+    @GameTest(template = "empty")
+    public static void theKickThrowsFiveOrSixBlocks(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 16, null);
+        for (double height : new double[] {0.0, 1.5, 2.5, 3.3}) {
+            double flew = flightFrom(helper, height);
+            if (flew < 4.7 || flew > 6.3) {
+                wrong.add(String.format(Locale.ROOT, "%.2f blocks from a height of %.1f", flew, height));
+            }
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 16, null);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Kicks a husk at this height over the floor, plays its ticks too, and measures how far away it comes to lie. */
+    private static double flightFrom(GameTestHelper helper, double height) {
+        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_air_kick_way", FightingStyle.STEP_IN);
+        ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+        player.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, height, 0.0));
+        // A husk does not burn in the sun, and this one does not walk. Until the kick it hangs there.
+        Mob husk = SpecialMoveGameTests.put(helper, EntityType.HUSK, 0.0);
+        husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH);
+        husk.setHealth(HEALTH);
+        husk.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+        husk.setPos(player.position().add(0.0, 0.0, 1.0));
+        husk.setOnGround(height == 0.0);
+        husk.setNoGravity(height > 0.0);
+        double stood = husk.getZ();
+        SpecialMoveGameTests.play(patch, SpecialMove.AIR_KICK, time -> {
+            if (husk.getHealth() < HEALTH) {
+                husk.setNoGravity(false);
+            }
+            EventHooks.fireEntityTickPre(husk);
+            husk.tick();
+            EventHooks.fireEntityTickPost(husk);
+        });
+        double flew = husk.getZ() - stood;
+        husk.discard();
+        DivergentFist.forgetAfterDeath(player);
+        player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
+        SorceryPlayers.get(player).reset();
+        return flew;
     }
 }

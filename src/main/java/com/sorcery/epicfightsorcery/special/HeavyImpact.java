@@ -107,11 +107,16 @@ public final class HeavyImpact {
     static void holdInTheAir(SpecialCast cast) {
         for (Struck struck : cast.struck) {
             LivingEntity target = struck.target();
-            if (!target.onGround() && target.level().noCollision(target, target.getBoundingBox().move(0.0, -SpecialRules.AIR_FROM_BLOCKS, 0.0))) {
+            if (isInTheAir(target)) {
                 target.setDeltaMovement(Vec3.ZERO);
                 target.hurtMarked = true;
             }
         }
+    }
+
+    /** Has he no floor right under him? */
+    static boolean isInTheAir(LivingEntity target) {
+        return !target.onGround() && target.level().noCollision(target, target.getBoundingBox().move(0.0, -SpecialRules.AIR_FROM_BLOCKS, 0.0));
     }
 
     /**
