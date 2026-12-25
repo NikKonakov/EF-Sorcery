@@ -55,6 +55,8 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     private final List<SpecialHit> hits;
     @Nullable
     private final Aim aim;
+    @Nullable
+    private SpecialPaths.Run run;
 
     /**
      * @param timing where wind-up, attack and struck pose lie in the clip
@@ -104,11 +106,24 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         return super.getState(factor, patch, clock(patch).askedAt(time, timing.opens()));
     }
 
+    /** Makes it a move out of a sprint: he runs on in the wind-up, and the attack has a distance of its own. */
+    public SpecialAnimation outOfASprint(SpecialPaths.Run way) {
+        this.run = way;
+        this.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way.way());
+        this.addProperty(ActionAnimationProperty.COORD_SET_TICK, way.way());
+        return this;
+    }
+
     /** Blocks from the press to the end of the attack for a move out of a sprint, 0 for every other one. */
     public float blocksOfItsRun(LivingEntityPatch<?> patch) {
-        SpecialPhases phases = timing.phases();
-        return !phases.isDash() ? 0.0F
-            : SorceryConfig.specialRunUpSpeed() * clock(patch).secondsUntil(timing.loads()) + SorceryConfig.specialAttackBlocks(phases);
+        return run == null ? 0.0F
+            : SorceryConfig.specialRunUpSpeed() * clock(patch).secondsUntil(timing.loads()) + SorceryConfig.specialAttackBlocks(run.phases());
+    }
+
+    /** Server, at the press. Seconds at the beginning of the clip that are left out this time. */
+    float leavesOut(LivingEntityPatch<?> patch) {
+        // A clip that always leaves out the same says so in its timing.
+        return run == null ? timing.start().skips() : run.leavesOut(patch, this);
     }
 
     /** Which blow this phase is. */

@@ -39,7 +39,6 @@ import yesman.epicfight.gameasset.Armatures;
 import yesman.epicfight.gameasset.ColliderPreset;
 import yesman.epicfight.model.armature.HumanoidArmature;
 import yesman.epicfight.registry.entries.EpicFightSounds;
-import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The clips of the special moves (build plan, block 3; package {@code special/} runs them): the
@@ -105,10 +104,6 @@ public final class SorcerySpecials {
     private static final float ELBOW_DROP_ENDS = 0.800F;
     /** In {@link #ELBOW_DROP}: what is left out when the key is pressed in the air, the crouch before a jump. */
     private static final float ELBOW_SKIPS = 0.12F;
-    /** The way of {@link #SLIDE}. In the picture at 0.27 the right foot carries him, as the left one does in the first. */
-    private static final SpecialPaths.Run SLIDE_RUN = new SpecialPaths.Run(SpecialPhases.SLIDE, 0.900F, 0.95F, 0.270F);
-    /** The way of {@link #DROPKICK}. His second step comes down at 0.47. */
-    private static final SpecialPaths.Run DROPKICK_RUN = new SpecialPaths.Run(SpecialPhases.DROPKICK, 1.290F, 1.05F, 0.470F);
 
     /** Seconds the body takes to blend into a special, as into a combo hit and into a sprint attack. */
     private static final float BLEND = 0.08F;
@@ -161,17 +156,6 @@ public final class SorcerySpecials {
         };
     }
 
-    /** Server, at the press: seconds at the beginning of the move's clip that are left out. */
-    public static float leavesOut(ServerPlayerPatch patch, SpecialMove move) {
-        return switch (move) {
-            // In the air he has left the floor already.
-            case ELBOW_DROP -> ELBOW_SKIPS;
-            case SLIDE -> SLIDE_RUN.leavesOut(patch, SLIDE.get());
-            case DROPKICK -> DROPKICK_RUN.leavesOut(patch, DROPKICK.get());
-            default -> 0.0F;
-        };
-    }
-
     /**
      * The ending of a move that met nobody.
      *
@@ -212,12 +196,10 @@ public final class SorcerySpecials {
         // The burst is never shortened: whoever is hit goes along.
         GUARD_CRASH = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_long", clip -> {
             SpecialTiming timing = SpecialTiming.of(SpecialPhases.GUARD_CRASH, 0.600F, 0.750F, CRASH_MISSED, 1.300F, 1.450F);
-            SpecialPaths.Run run = new SpecialPaths.Run(SpecialPhases.GUARD_CRASH, timing.loads(), 1.0F, 0.0F);
             return new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.CRASH_RAM), null,
                 strike(timing, 0.0F, timing.loads(), timing.loads(), fist(body().handR), fist(body().handL))
                     .addProperty(AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.setter(3.0F)))
-                .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, run.way())
-                .addProperty(ActionAnimationProperty.COORD_SET_TICK, run.way())
+                .outOfASprint(new SpecialPaths.Run(SpecialPhases.GUARD_CRASH, timing.loads(), timing.loads(), 1.0F, 0.0F))
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         });
         GUARD_CRASH_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_miss", clip ->
@@ -303,7 +285,8 @@ public final class SorcerySpecials {
         // At the end, so that no id of the clips above has moved.
         CHASE_RUN = builder.nextAccessor(CHASE_RUN_ID, clip -> {
             SpecialAnimation leap = leap(clip, SpecialHit.CHASE_START, startsTheChase(), 0.40F, 0.727F,
-                new SpecialPaths.Run(SpecialPhases.CHASE_START, 0.760F, 1.05F, 0.0F).way(), foot(body().legR));
+                SpecialPaths.leapsUpTo(0.760F, 1.05F), foot(body().legR))
+                .outOfASprint(new SpecialPaths.Run(SpecialPhases.CHASE_START, 0.760F, 0.760F, 1.05F, 0.0F));
             return leap.setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_START_FILE);
         });
         CHASE_FORWARD_MISS = builder.nextAccessor(CHASE_FORWARD_MISS_ID, clip ->
@@ -327,7 +310,7 @@ public final class SorcerySpecials {
      * on: walking is free when the clip is over, and the sprint is given back.
      */
     private static SpecialAnimation slide(AnimationAccessor<SpecialAnimation> clip) {
-        float opens = SLIDE_RUN.hitTime();
+        float opens = 0.900F;
         float end = 2.083F;
         // The left foot, the last one on the floor, lets go at 0.69.
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.SLIDE, 0.690F, 0.750F, 1.450F, 1.620F, 1.853F).down();
@@ -340,9 +323,8 @@ public final class SorcerySpecials {
                 this.stateSpectrumBlueprint.newTimePair(timing.next(), end).addState(EntityState.MOVEMENT_LOCKED, true);
             }
         };
-        MoveCoordFunctions.MoveCoordSetter way = SLIDE_RUN.way();
-        slide.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
-        slide.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
+        // In the picture at 0.27 the right foot carries him, as the left one does in the first.
+        slide.outOfASprint(new SpecialPaths.Run(SpecialPhases.SLIDE, opens, timing.closes(), 0.95F, 0.270F));
         slide.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtABlock(SpecialPaths.stopsAtEdges(0.0F, 2.5)));
         // The player's own client decides whether he sprints, and Epic Fight stops a sprint in every tick
         // in which he may not walk, so it comes back only when the clip is over. If he no longer holds
@@ -377,15 +359,14 @@ public final class SorcerySpecials {
      * with a hop of one block. He runs, flies and slides on his hip as far as there is a floor, never over an edge.
      */
     private static SpecialAnimation dropkick(AnimationAccessor<SpecialAnimation> clip) {
-        float opens = DROPKICK_RUN.hitTime();
+        float opens = 1.290F;
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.DROPKICK, 0.940F, 0.940F, 1.370F, 1.710F, 2.010F).down();
         SpecialAnimation kick = new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.DROPKICK), null,
             strike(timing, 0.0F, timing.strikes(), opens, foot(body().legR), foot(body().legL))
                 .addProperty(AttackPhaseProperty.SWING_SOUND, EpicFightSounds.ROCKET_JUMP.get()));
-        MoveCoordFunctions.MoveCoordSetter way = DROPKICK_RUN.way();
         kick.addProperty(ActionAnimationProperty.MOVE_VERTICAL, true);
-        kick.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
-        kick.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
+        // His second step comes down at 0.47.
+        kick.outOfASprint(new SpecialPaths.Run(SpecialPhases.DROPKICK, opens, opens, 1.05F, 0.470F));
         kick.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         return kick;
     }
