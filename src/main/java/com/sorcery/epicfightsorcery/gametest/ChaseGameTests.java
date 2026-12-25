@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
+import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
@@ -52,6 +53,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.Pose;
+import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.event.EpicFightEventHooks;
@@ -473,6 +475,131 @@ public final class ChaseGameTests {
             freeBefore |= blows > 0 && !TrainingDummy.isStunned(husk);
         }
         return new Stormed(blows, aboveTheFloor, bounced, laidDown, freeBefore, punched);
+    }
+
+    /** From here he pushes off, backwards to the beginning of the runway, and forward again to its end. */
+    private static final Vec3 PUSHES_OFF = SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, 6.0);
+
+    /** What came of a push off the enemy. The places are blocks along the runway, from where he pushed off. */
+    private record Rushed(boolean far, boolean rushed, boolean missed, double flippedTo, double end, double toHisRight, boolean thrown,
+                          boolean freeBefore, int blows, float focusLeft, double fell) {}
+
+    /** What the enemy does while Mahito gathers for the rush. */
+    private enum Meanwhile { STAYS, WALKS_AWAY }
+
+    /**
+     * With the energy key and enough Focus for two leaps the push-off goes five blocks back, and the rush carries him past the
+     * enemy, who flies off to the side. It takes two thirds of the Focus. Without the key, and with less Focus, there is none.
+     */
+    @GameTest(template = "empty")
+    public static void withEnoughFocusTheLongRushFollowsThePushOff(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 18, null);
+        Rushed full = pushOff(helper, 1.0F, true, Meanwhile.STAYS);
+        if (!full.far() || !full.rushed() || full.missed() || full.flippedTo() > -4.3 || full.flippedTo() < -5.7 || full.end() < 2.5 || full.end() > 7.0
+                || full.toHisRight() < 1.0 || !full.thrown() || full.freeBefore() || full.blows() != 2 || Math.abs(full.focusLeft() - 1.0F / 3.0F) > 0.002F) {
+            wrong.add("a full Focus: " + full);
+        }
+        Rushed little = pushOff(helper, 0.5F, true, Meanwhile.STAYS);
+        if (little.far() || little.rushed() || little.blows() != 1 || Math.abs(little.focusLeft() - 0.5F + 1.0F / 3.0F) > 0.002F) {
+            wrong.add("half a Focus: " + little);
+        }
+        Rushed plain = pushOff(helper, 1.0F, false, Meanwhile.STAYS);
+        if (plain.far() || plain.rushed() || plain.blows() != 1) {
+            wrong.add("without the key: " + plain);
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 18, null);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** With nobody left there he flies on and rolls; an edge or a wall on his way stops him. */
+    @GameTest(template = "empty")
+    public static void aLongRushAtNobodyRollsOnAndStopsAtEdgesAndWalls(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 22, null);
+        Rushed free = pushOff(helper, 1.0F, true, Meanwhile.WALKS_AWAY);
+        if (!free.rushed() || !free.missed() || free.blows() != 1 || free.end() < 10.0 || free.end() > 15.0) {
+            wrong.add("nobody there: " + free);
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 22, null);
+        // The last floor block ends 3.5 blocks after the place where he pushed off, and his feet are 0.3 to each side.
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 9, null);
+        Rushed edge = pushOff(helper, 1.0F, true, Meanwhile.WALKS_AWAY);
+        if (!edge.rushed() || edge.end() < 1.5 || edge.end() > 3.85 || edge.fell() > 0.1) {
+            wrong.add("at an edge: " + edge);
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 9, null);
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 18, 10);
+        Rushed wall = pushOff(helper, 1.0F, true, Meanwhile.WALKS_AWAY);
+        if (!wall.rushed() || wall.end() < 2.0 || wall.end() > 3.3) {
+            wrong.add("at a wall: " + wall);
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 18, 10);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static Rushed pushOff(GameTestHelper helper, float focus, boolean energy, Meanwhile meanwhile) {
+        ServerPlayerPatch patch = mahito(helper, "sorcery_test_rush");
+        ServerPlayer player = patch.getOriginal();
+        SorceryPlayers.get(player).setFocus(focus);
+        TestPlayers.letTheEnergyKeyGo(player);
+        FocusCharge.setKeyHeld(player, energy);
+        player.setPos(PUSHES_OFF);
+        patch.preTick();
+        Mob husk = SpecialMoveGameTests.put(helper, EntityType.HUSK, 0.0);
+        husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+        husk.setHealth(400.0F);
+        husk.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+        husk.setPos(PUSHES_OFF.add(0.0, 0.0, NEAR));
+        husk.setOnGround(true);
+        Rushed seen = SpecialMoveGameTests.withItsWay(SorcerySpecials.CHASE_OFF,
+            () -> SpecialMoveGameTests.withItsWay(SorcerySpecials.CHASE_OFF_FAR, () -> flipAndRush(patch, husk, meanwhile)));
+        husk.discard();
+        leave(patch);
+        return seen;
+    }
+
+    private static Rushed flipAndRush(ServerPlayerPatch patch, Mob husk, Meanwhile meanwhile) {
+        ServerPlayer player = patch.getOriginal();
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
+        boolean far = false;
+        boolean rushed = false;
+        boolean missed = false;
+        double flippedTo = 0.0;
+        double lowest = player.getY();
+        boolean thrown = false;
+        boolean freeBefore = false;
+        int blows = 0;
+        SpecialMoves.start(patch, SpecialMove.CHASE_OFF);
+        for (int tick = 0; tick < 2 * MORE_TICKS_THAN_ANY_CLIP; tick++) {
+            float health = husk.getHealth();
+            patch.preTick();
+            if (playing.getRealAnimation().get() instanceof PhasedClip && playing.getRealAnimation().get() instanceof ActionAnimation clip) {
+                traveller.go(patch, clip);
+            }
+            SpecialMoves.tick(patch);
+            blows += husk.getHealth() < health ? 1 : 0;
+            far |= plays(patch, SorcerySpecials.CHASE_OFF_FAR);
+            rushed |= plays(patch, SorcerySpecials.CHASE_RUSH);
+            missed |= plays(patch, SorcerySpecials.CHASE_RUSH_MISS);
+            if (rushed && !missed && blows == 1 && meanwhile == Meanwhile.WALKS_AWAY) {
+                husk.setPos(PUSHES_OFF.add(8.0, 0.0, 0.0));
+                husk.setNoGravity(true);
+            }
+            EventHooks.fireEntityTickPre(husk);
+            husk.tick();
+            EventHooks.fireEntityTickPost(husk);
+            flippedTo = Math.min(flippedTo, player.getZ() - PUSHES_OFF.z);
+            lowest = Math.min(lowest, player.getY());
+            thrown |= blows == 2 && Stuns.isKnockedDown(husk);
+            freeBefore |= far && blows == 1 && meanwhile == Meanwhile.STAYS && !TrainingDummy.isStunned(husk);
+        }
+        // He looks along +z, so his right is -x.
+        return new Rushed(far, rushed, missed, flippedTo, player.getZ() - PUSHES_OFF.z, PUSHES_OFF.x - husk.getX(), thrown, freeBefore, blows,
+            SorceryPlayers.get(player).getFocus(), PUSHES_OFF.y - lowest);
     }
 
     /** Where the slow chase is played. It takes seconds, so it keeps away from the places of the tests that take one tick. */

@@ -289,11 +289,12 @@ public final class SpecialMoveGameTests {
     public static void everySpecialFitsIntoItsClip(GameTestHelper helper) {
         List<AnimationAccessor<SpecialAnimation>> lifting = List.of(SorcerySpecials.DROPKICK, SorcerySpecials.CHASE_START,
             SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_UP, SorcerySpecials.CHASE_DOWN, SorcerySpecials.CHASE_OFF,
-            SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP, SorcerySpecials.CHASE_STORM);
+            SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP, SorcerySpecials.CHASE_STORM,
+            SorcerySpecials.CHASE_OFF_FAR);
         List<AnimationAccessor<SpecialAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH,
             SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.GROUND_BLOW,
             SorcerySpecials.GROUND_WAVE, SorcerySpecials.ELBOW_DROP, SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
-            SorcerySpecials.CHASE_LOW));
+            SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_RUSH));
         clips.addAll(lifting);
         for (AnimationAccessor<SpecialAnimation> accessor : clips) {
             SpecialAnimation clip = accessor.get();
@@ -626,12 +627,12 @@ public final class SpecialMoveGameTests {
         }
     }
 
-    /** Moves a stand-in along the way of the attack he plays, as the player's own client does. One object for one way. */
+    /** Moves a stand-in along the way of the clip he plays, as the player's own client does. One object for one way. */
     static final class Traveller {
         private double falls = -0.05;
 
         /** Call it once after each tick of the patch. */
-        void go(ServerPlayerPatch patch, AttackAnimation clip) {
+        void go(ServerPlayerPatch patch, ActionAnimation clip) {
             ServerPlayer player = patch.getOriginal();
             AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
             DynamicAnimation now = playing.getAnimation().get();

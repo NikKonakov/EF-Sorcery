@@ -25,6 +25,8 @@ public final class SpecialCast {
         KICK,
         /** Todo's blow on the ground was charged: he tears the wave out. */
         WAVE,
+        /** Mahito has pushed off the enemy with energy, and the long rush carries him back. */
+        RUSH,
         /** It met nobody and has an ending of its own for that. */
         MISSED,
         /** Over, or never begun. */
@@ -63,6 +65,12 @@ public final class SpecialCast {
     boolean laysDown;
     /** Mahito goes round the enemy on the left side: a clip of its own, and no mirrored one. */
     boolean toTheLeft;
+    /** Mahito pushes off with energy, and the Focus holds a second share: the flip goes further, a clip of its own, and the rush follows. */
+    boolean flipsFar;
+    /** The flip has come to the picture out of which the rush begins: it does or it does not, once. */
+    boolean rushAsked;
+    /** Where he took off for that rush. */
+    @Nullable Vec3 tookOff;
     /** Where the player stood a tick ago. */
     @Nullable Vec3 lastPlace;
     /** The highest point of a jump or fall during the move. */

@@ -54,6 +54,16 @@ class ChaseRulesTest {
     }
 
     @Test
+    void theLongRushNeedsThePriceOfTwoLeapsAndRoomForOneMore() {
+        assertTrue(ChaseRules.rushFollows(SpecialMove.CHASE_OFF, true, false, 1.0F, LIMITS));
+        assertTrue(ChaseRules.rushFollows(SpecialMove.CHASE_OFF, true, false, 2.0F * LIMITS.focusShare(), LIMITS));
+        assertFalse(ChaseRules.rushFollows(SpecialMove.CHASE_OFF, true, false, 1.9F * LIMITS.focusShare(), LIMITS));
+        assertFalse(ChaseRules.rushFollows(SpecialMove.CHASE_OFF, false, false, 1.0F, LIMITS), "without the energy key");
+        assertFalse(ChaseRules.rushFollows(SpecialMove.CHASE_OFF, true, true, 1.0F, LIMITS), "the last leap of a chase");
+        assertFalse(ChaseRules.rushFollows(SpecialMove.CHASE_FORWARD, true, false, 1.0F, LIMITS));
+    }
+
+    @Test
     void theFiveKeysTogetherMeanOneThing() {
         assertEquals(Held.NONE, Held.of(false, false, false, false, false));
         assertEquals(Held.RIGHT, Held.of(false, false, false, true, false));

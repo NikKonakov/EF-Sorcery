@@ -68,6 +68,8 @@ public enum SpecialHit {
      */
     CHASE_ROUND("chaseRound", 2.1, 2.0, SpecialHit.STAGGER_SECONDS),
     CHASE_OFF("chaseOff", 1.9, 1.6, SpecialHit.STAGGER_SECONDS),
+    /** What follows the push-off for a second share of the Focus: the long rush back at him. The fist sends him off to the side. */
+    CHASE_RUSH("chaseRush", 4.2, 4.0, SpecialHit.KNOCKDOWN, 2.0),
     CHASE_LOW("chaseLow", 1.8, 0.4, SpecialHit.STAGGER_SECONDS),
     /** The first leap of a chase no hit has opened: the kick of {@link #CHASE_FORWARD} after a wind-up one can see. */
     CHASE_START("chaseStart", 3.0, 2.0, SpecialHit.STAGGER_SECONDS),
@@ -118,7 +120,7 @@ public enum SpecialHit {
             case RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_HOOK, CRASH_RAM -> FightingStyle.DIVERGENT;
             case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK -> FightingStyle.STEP_IN;
             case GROUND_BLOW, GROUND_SPLASH, DROPKICK, ELBOW_DROP, ELBOW_SPLASH -> FightingStyle.BRACED;
-            case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_LOW, CHASE_START, CHASE_HEADBUTT,
+            case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_RUSH, CHASE_LOW, CHASE_START, CHASE_HEADBUTT,
                  CHASE_STOMP, CHASE_STOMP_SPLASH, CHASE_STORM_KICK, CHASE_STORM_HEEL -> FightingStyle.FOLDING;
         };
     }
@@ -164,7 +166,7 @@ public enum SpecialHit {
         return switch (this) {
             case CHASE_UP -> 1.5;
             case FINAL_BLOW -> 0.3;
-            case SLIDE_KICK, CHASE_HEADBUTT, CHASE_STOMP -> 0.4;
+            case SLIDE_KICK, CHASE_HEADBUTT, CHASE_STOMP, CHASE_RUSH -> 0.4;
             default -> 0.0;
         };
     }
@@ -212,6 +214,11 @@ public enum SpecialHit {
     /** The push goes to the left of the player, and not away from him. */
     public boolean throwsToTheLeft() {
         return this == RETURN_HOOK;
+    }
+
+    /** The push goes to the right of the player and a little back: he flies past on the left, and stands behind the enemy at the end. */
+    public boolean throwsToTheRight() {
+        return this == CHASE_RUSH;
     }
 
     /** What the floor around a blow does. It sounds like a light blow, because it can reach many at once. */

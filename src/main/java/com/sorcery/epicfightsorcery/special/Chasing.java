@@ -192,6 +192,16 @@ public final class Chasing {
         return ChaseRules.canPay(FocusCharge.asksEnergy(player), SorceryPlayers.get(player).getFocus(), SorceryConfig.chaseLimits());
     }
 
+    /** Server. Does the long rush follow the leap that has just begun, going by the Focus he has now? */
+    static boolean rushFollows(ServerPlayer player, SpecialMove leap, boolean paid, boolean isLast) {
+        return ChaseRules.rushFollows(leap, paid, isLast, SorceryPlayers.get(player).getFocus(), SorceryConfig.chaseLimits());
+    }
+
+    /** Server. Can that rush still be paid? The key was asked when he pushed off, and letting it go later changes nothing. */
+    static boolean canPayTheRush(ServerPlayer player) {
+        return ChaseRules.canPay(true, SorceryPlayers.get(player).getFocus(), SorceryConfig.chaseLimits());
+    }
+
     /**
      * Server. A leap begins. True when it is the last one of its chase, which lays the enemy down.
      *

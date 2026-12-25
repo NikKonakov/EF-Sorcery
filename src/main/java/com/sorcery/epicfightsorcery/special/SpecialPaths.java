@@ -346,7 +346,12 @@ public final class SpecialPaths {
 
     /** The nearest one in front of him, up to so many blocks away. */
     public static Optional<Ahead> whoIsAhead(LivingEntity mover, float yaw, double reach) {
-        return Optional.ofNullable(first(mover, mover.position(), yaw, reach, LivingEntity::isAlive));
+        return whoIsAhead(mover, mover.position(), yaw, reach);
+    }
+
+    /** The same, seen from a place where he was before. */
+    static Optional<Ahead> whoIsAhead(LivingEntity mover, Vec3 start, float yaw, double reach) {
+        return Optional.ofNullable(first(mover, start, yaw, reach, LivingEntity::isAlive));
     }
 
     /** Nobody walks faster than this, in blocks per tick: whoever has gone further was put somewhere else. */

@@ -95,6 +95,12 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> CHASE_ROUND_RIGHT;
     public static AnimationAccessor<SpecialAnimation> CHASE_ROUND_LEFT;
     public static AnimationAccessor<SpecialAnimation> CHASE_OFF;
+    /** The same with energy and enough Focus for two leaps: one block further back, and {@link #CHASE_RUSH} follows. */
+    public static AnimationAccessor<SpecialAnimation> CHASE_OFF_FAR;
+    /** Out of that flip: he gathers on all fours, the floor breaks, ten blocks forward past the enemy, and he freezes behind him. */
+    public static AnimationAccessor<SpecialAnimation> CHASE_RUSH;
+    /** Nobody was there: he flies on, two rolls, and brakes with heels and hand. */
+    public static AnimationAccessor<MissAnimation> CHASE_RUSH_MISS;
     public static AnimationAccessor<SpecialAnimation> CHASE_LOW;
     /** What the last hit of the series opens: the forehead. */
     public static AnimationAccessor<SpecialAnimation> CHASE_HEADBUTT;
@@ -121,6 +127,13 @@ public final class SorcerySpecials {
 
     /** Whoever that heel has met: he hits the floor, comes up half a block, lands and gets up. A stagger to Epic Fight, and no knockdown. */
     public static AnimationAccessor<LongHitAnimation> BOUNCED;
+
+    /** In {@link #CHASE_OFF_FAR}: {@link #CHASE_RUSH} begins with this picture. */
+    public static final float RUSH_BEGINS = 0.830F;
+    /** In {@link #CHASE_RUSH}: off the floor; the fist is at the enemy; and past him, where {@link #CHASE_RUSH_MISS} goes on. */
+    public static final float RUSH_TAKES_OFF = 0.420F;
+    private static final float RUSH_ARRIVES = 0.680F;
+    private static final float RUSH_PAST_HIM = 0.760F;
 
     /** In {@link #CHASE_STORM}: seconds at which the seven kicks arrive, right leg first. */
     private static final float[] STORM_KICKS = {0.270F, 0.400F, 0.520F, 0.630F, 0.730F, 0.820F, 0.955F};
@@ -229,6 +242,11 @@ public final class SorcerySpecials {
      * @param from seconds in the move's clip: its attack is over, and with nobody hit this clip goes on from there
      */
     public record Miss(AnimationAccessor<MissAnimation> clip, float from) {}
+
+    /** The end of {@link #CHASE_RUSH} when it met nobody. */
+    public static Miss missOfTheRush() {
+        return new Miss(CHASE_RUSH_MISS, RUSH_PAST_HIM);
+    }
 
     /**
      * Empty for a move without a clip of its own for a miss: he stands in the pose of the blow then.
@@ -426,6 +444,14 @@ public final class SorcerySpecials {
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_STORM, 0.300F, 0.800F))
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 4.0)));
         BOUNCED = builder.nextAccessor("biped/skill/bounced_off_the_floor", clip -> staysAtTheFist(bounced(clip)));
+        // --- Folding, off the enemy and back at him ---
+        CHASE_OFF_FAR = builder.nextAccessor("biped/skill/chase_b_off_far", clip ->
+            leap(clip, SpecialHit.CHASE_OFF, SpecialTiming.of(SpecialPhases.CHASE_OFF, 0.100F, 0.200F, 0.280F, 0.860F, 0.940F), 0.10F, 0.200F,
+                SpecialPaths.fittedTo(0.200F, 0.69F, SorceryConfig::chaseCatchUp), foot(body().legR), foot(body().legL)));
+        CHASE_RUSH = builder.nextAccessor("biped/skill/chase_b_rush", SorcerySpecials::rush);
+        CHASE_RUSH_MISS = builder.nextAccessor("biped/skill/chase_b_rush_miss", clip ->
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_RUSH, 1.700F, 1.800F).movingOn())
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
     }
 
     private static MissAnimation fliesPast(AnimationAccessor<MissAnimation> clip, SpecialPhases phases) {
@@ -587,6 +613,23 @@ public final class SorcerySpecials {
         SpecialAnimation storm = new SpecialAnimation(LEAP_BLEND, clip, timing, List.copyOf(hits), SpecialAims::kickTheSameAgain, strikes.toArray(Phase[]::new));
         storm.addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, STORM_FLOOR));
         return offTheFloor(storm, SpecialPaths.goesAlongWith(STORM_PLACES, SorceryConfig::chaseCatchUp), 4.0);
+    }
+
+    /**
+     * The rush back at whom he has just pushed off. He stands until the floor breaks under him, and only the way from there to
+     * the enemy is made longer or shorter. He flies past him on the left and stops behind him. Nothing is blended into it.
+     */
+    private static SpecialAnimation rush(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_RUSH, RUSH_TAKES_OFF, 0.600F, RUSH_PAST_HIM, 1.020F, 1.450F);
+        SpecialAnimation rush = new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.CHASE_RUSH), SpecialAims::strikeInTheRush,
+            strike(timing, 0.0F, RUSH_TAKES_OFF, 0.600F, fist(body().toolR)));
+        rush.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
+            .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.jumpsAfter(
+                new SpecialPaths.OffTheFloor(RUSH_TAKES_OFF, RUSH_ARRIVES), RUSH_ARRIVES, 0.93F, SorceryConfig::chaseCatchUp))
+            .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        rush.addEvents(AnimationEvent.InTimeEvent.create(RUSH_TAKES_OFF, Animations.ReusableSources.PLAY_SOUND, AnimationEvent.Side.SERVER)
+            .params(EpicFightSounds.ROCKET_JUMP.get()));
+        return HitSplash.cracksTheFloor(rush, RUSH_TAKES_OFF, -0.3, () -> 1.6);
     }
 
     /**

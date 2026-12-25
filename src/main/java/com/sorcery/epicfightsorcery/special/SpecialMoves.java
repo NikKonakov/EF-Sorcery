@@ -21,6 +21,7 @@ import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -82,6 +83,9 @@ public final class SpecialMoves {
 
     /** The part of a throw to the left that goes ahead, so that the target does not graze the player. */
     private static final double HOOK_GOES_AHEAD = 0.3;
+
+    /** How far ahead somebody may stand for the long rush, when the push-off has left nobody to go back to. */
+    private static final double RUSH_LOOKS = 11.0;
 
     /** For so long whoever bounces off the floor can do nothing: Mahito stands up in it, and his next punch still finds him. */
     private static final float BOUNCES_SECONDS = 1.2F;
@@ -245,6 +249,7 @@ public final class SpecialMoves {
         Optional<Entity> striker = move.isLeap() ? Chasing.strikerOf(player) : Optional.empty();
         if (move.isLeap()) {
             cast.laysDown = Chasing.leapBegins(player, move, cast.withEnergy);
+            cast.flipsFar = Chasing.rushFollows(player, move, cast.withEnergy, cast.laysDown);
             // He leaves the ground, or the enemy he stood on, anew: only the fall from here on counts.
             player.resetFallDistance();
         }
@@ -342,11 +347,17 @@ public final class SpecialMoves {
             } else {
                 cast.held = null;
             }
-        } else if (cast.part == SpecialCast.Part.MOVE && !cast.touched) {
-            SorcerySpecials.missOf(cast.move, cast.outOfARun).filter(miss -> time >= miss.from() - 0.001F).ifPresent(miss -> {
+        } else if (cast.part == SpecialCast.Part.MOVE && cast.flipsFar && cast.touched && !cast.rushAsked && time >= SorcerySpecials.RUSH_BEGINS - 0.001F) {
+            cast.rushAsked = true;
+            LivingEntity enemy = whomToRushAt(patch, cast, hit);
+            if (enemy != null && Chasing.canPayTheRush(player)) {
+                beginRush(patch, cast, enemy);
+            }
+        } else if ((cast.part == SpecialCast.Part.MOVE || cast.part == SpecialCast.Part.RUSH) && !cast.touched) {
+            missOf(cast).filter(miss -> time >= miss.from() - 0.001F).ifPresent(miss -> {
                 cast.part = SpecialCast.Part.MISSED;
                 patch.playAnimationInstantly(miss.clip());
-                FightLog.note(player, cast.move.words() + " met nobody.");
+                FightLog.note(player, (cast.flipsFar ? "The long rush" : cast.move.words()) + " met nobody.");
                 if (cast.move.isLeap()) {
                     Chasing.leapMissed(player);
                 }
@@ -359,14 +370,49 @@ public final class SpecialMoves {
             HeavyImpact.throwThem(patch, cast);
         }
         cast.lastPlace = player.position();
+        if (cast.part == SpecialCast.Part.RUSH && time <= SorcerySpecials.RUSH_TAKES_OFF) {
+            cast.tookOff = cast.lastPlace;
+        }
+    }
+
+    /** Whom the push-off has met; when it has killed him, whoever stands on the line behind him. Null: he stays where he landed. */
+    @Nullable
+    private static LivingEntity whomToRushAt(ServerPlayerPatch patch, SpecialCast cast, List<LivingEntity> hit) {
+        ServerPlayer player = patch.getOriginal();
+        return Stream.concat(hit.stream(), cast.blockers.stream()).filter(LivingEntity::isAlive).findFirst()
+            .or(() -> SpecialPaths.whoIsAhead(player, patch.getYRot(), RUSH_LOOKS).map(SpecialPaths.Ahead::who))
+            .filter(player::hasLineOfSight).orElse(null);
+    }
+
+    /** The far flip has landed: he gathers on all fours, the floor breaks, and he is back at the enemy. A leap of its own, with its own price. */
+    private static void beginRush(ServerPlayerPatch patch, SpecialCast cast, LivingEntity enemy) {
+        ServerPlayer player = patch.getOriginal();
+        cast.next(SpecialCast.Part.RUSH);
+        cast.focusSpent = false;
+        cast.tookOff = player.position();
+        cast.laysDown = Chasing.leapBegins(player, SpecialMove.CHASE_OFF, true);
+        player.resetFallDistance();
+        // Its first picture is the one of the flip he is in, so nothing is blended.
+        patch.playAnimationInstantly(SorcerySpecials.CHASE_RUSH);
+        patch.setModelYRot(SpecialPaths.yawTo(player, enemy), true);
+        // The list still holds whom the push-off has hit until the rush's own strike begins.
+        patch.removeHurtEntities();
+        FightLog.note(player, "The long rush at " + enemy.getName().getString() + " follows.");
+    }
+
+    /** The clip that goes on when this part of the move has met nobody. */
+    private static Optional<SorcerySpecials.Miss> missOf(SpecialCast cast) {
+        return cast.flipsFar ? Optional.of(SorcerySpecials.missOfTheRush()).filter(miss -> cast.part != SpecialCast.Part.MOVE)
+            : SorcerySpecials.missOf(cast.move, cast.outOfARun);
     }
 
     private static AnimationAccessor<? extends StaticAnimation> clipOf(SpecialCast cast) {
         return switch (cast.part) {
             case KICK -> SorcerySpecials.SLIDE_KICK;
             case WAVE -> SorcerySpecials.GROUND_WAVE;
-            case MISSED -> SorcerySpecials.missOf(cast.move, cast.outOfARun).orElseThrow().clip();
-            default -> cast.outOfARun ? SorcerySpecials.CHASE_RUN : cast.toTheLeft ? SorcerySpecials.CHASE_ROUND_LEFT
+            case RUSH -> SorcerySpecials.CHASE_RUSH;
+            case MISSED -> missOf(cast).orElseThrow().clip();
+            default -> cast.flipsFar ? SorcerySpecials.CHASE_OFF_FAR : cast.outOfARun ? SorcerySpecials.CHASE_RUN : cast.toTheLeft ? SorcerySpecials.CHASE_ROUND_LEFT
                 : SorcerySpecials.of(cast.move);
         };
     }
@@ -521,8 +567,10 @@ public final class SpecialMoves {
             blockBroken(now.player(), event.getTarget());
         }
         boolean staysOnTheSpot = blockBroken && now.hit().staggersWhoeverBlocks() && event.getTarget().isAlive();
-        if (cast.move != null && cast.move.isLeap() && !now.hit().leadsOn()) {
-            Chasing.leapLanded(now.player(), clipOf(cast).registryName(), staysOnTheSpot || ChaseRules.leavesHimStanding(cast.move));
+        // After the far flip the rush comes by itself, so the key gives nothing then, and the rush throws him out of reach.
+        if (cast.move != null && cast.move.isLeap() && !now.hit().leadsOn() && !(cast.flipsFar && cast.part == SpecialCast.Part.MOVE)) {
+            Chasing.leapLanded(now.player(), clipOf(cast).registryName(),
+                staysOnTheSpot || ChaseRules.leavesHimStanding(cast.move) && cast.part != SpecialCast.Part.RUSH);
         }
         if (now.hit().isHeavy()) {
             HeavyImpact.lands(patch, cast, event.getTarget(), now.hit(), !staysOnTheSpot);
@@ -568,6 +616,11 @@ public final class SpecialMoves {
         float time = Math.max(0.0F, timeIn(patch, clipOf(cast)));
         if (hit.leadsOn()) {
             return clip.untilNextBlow(patch, time);
+        }
+        if (cast.flipsFar && cast.part == SpecialCast.Part.MOVE) {
+            SpecialAnimation rush = SorcerySpecials.CHASE_RUSH.get();
+            return clip.clock(patch).after(BlowOutcome.HIT).secondsBetween(time, SorcerySpecials.RUSH_BEGINS)
+                + rush.clock(patch).after(BlowOutcome.MISSED).secondsUntil(rush.phases[0].contact);
         }
         if (cast.move.isLeap()) {
             // The key gives the next one until this clip is over, and after a hit he stands a while in it.
@@ -723,14 +776,16 @@ public final class SpecialMoves {
         }
     }
 
-    /** Where a push of this blow comes from. A hook goes by the way the player faces, wherever the target stands or looks. */
+    /** Where a push of this blow comes from. One to the side goes by the way the player faces, wherever the target stands or looks. */
     private static Vec3 pushesFrom(ServerPlayerPatch patch, LivingEntity target, SpecialHit hit) {
-        if (!hit.throwsToTheLeft()) {
+        if (!hit.throwsToTheLeft() && !hit.throwsToTheRight()) {
             return patch.getOriginal().position();
         }
         Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
         Vec3 left = new Vec3(ahead.z, 0.0, -ahead.x);
-        return target.position().subtract(left.add(ahead.scale(HOOK_GOES_AHEAD)));
+        // To the right it is the rush, and that one goes back: he is about to stand behind the enemy.
+        Vec3 goes = left.add(ahead.scale(HOOK_GOES_AHEAD)).scale(hit.throwsToTheLeft() ? 1.0 : -1.0);
+        return target.position().subtract(goes);
     }
 
     /** Slides somebody away from a place, as many blocks as a target of a zombie's weight goes. */

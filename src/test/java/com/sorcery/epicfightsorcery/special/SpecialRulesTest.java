@@ -204,6 +204,8 @@ class SpecialRulesTest {
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_STORM), storm);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_ROUND), SpecialHit.CHASE_ROUND);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_OFF), SpecialHit.CHASE_OFF);
+        // The rush begins out of the flip, 0.93 seconds after the press.
+        assertWorth(folding, 0.93 + secondsOfAHit(SpecialPhases.CHASE_RUSH), SpecialHit.CHASE_OFF, SpecialHit.CHASE_RUSH);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_LOW), SpecialHit.CHASE_LOW);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_HEADBUTT) + 0.9 * 0.32 * SpecialHit.CHASE_HEADBUTT.impactShare(), SpecialHit.CHASE_HEADBUTT);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_STOMP) + 0.9 * 0.32 * SpecialHit.CHASE_STOMP.impactShare(), SpecialHit.CHASE_STOMP);

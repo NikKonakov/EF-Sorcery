@@ -40,6 +40,8 @@ public enum SpecialPhases {
     /** The three a movement key chooses. Each is a move of its own, and the push off the enemy is the safest of them. */
     CHASE_ROUND("chaseRound", new Lengths(0.60F, 0.12F, 0.20F, 0.70F, 0.90F)),
     CHASE_OFF("chaseOff", new Lengths(0.30F, 0.08F, 0.46F, 0.60F, 0.70F)),
+    /** The rush after it, for more of the Focus. Its attack is the part of the way in which the fist can meet somebody. */
+    CHASE_RUSH("chaseRush", new Lengths(0.60F, 0.16F, 0.76F, 0.90F, 1.80F)),
     CHASE_LOW("chaseLow", new Lengths(0.25F, 0.39F, 0.15F, 0.70F, 1.00F)),
     CHASE_HEADBUTT("chaseHeadbutt", new Lengths(0.60F, 0.10F, 0.40F, 0.60F, 1.00F)),
     CHASE_STOMP("chaseStomp", new Lengths(1.38F, 0.10F, 0.35F, 0.45F, 1.15F));

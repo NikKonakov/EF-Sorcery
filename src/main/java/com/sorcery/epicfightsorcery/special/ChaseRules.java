@@ -156,4 +156,15 @@ public final class ChaseRules {
         // The small part is rounding: two thirds of a Focus minus one third.
         return keyOn && focus > 0.0F && focus + 0.0005F >= limits.focusShare();
     }
+
+    /**
+     * Does the long rush follow this push off the enemy? It costs a share of the Focus like every leap and counts as one, so
+     * the push-off has to be paid, the Focus has to hold both shares, and the chase one more leap.
+     *
+     * @param paid   the push-off carries energy
+     * @param isLast it is the last leap of its chase
+     */
+    public static boolean rushFollows(SpecialMove leap, boolean paid, boolean isLast, float focus, Limits limits) {
+        return leap == SpecialMove.CHASE_OFF && paid && !isLast && canPay(true, focus - limits.focusShare(), limits);
+    }
 }

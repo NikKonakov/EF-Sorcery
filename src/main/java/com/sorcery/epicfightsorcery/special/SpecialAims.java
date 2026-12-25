@@ -18,7 +18,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The blows of the specials that do not simply hit whomever a limb touches: the kick that only goes to the enemy
- * the slide has touched, the storm of kicks, Todo's two blows against the floor, and Mahito's one. Each {@code strike...} method is a
+ * the slide has touched, the storm of kicks, the long rush, Todo's two blows against the floor, and Mahito's one. Each {@code strike...} method is a
  * {@link SpecialAnimation.Aim}, asked on the server in every tick of the hit window.
  */
 public final class SpecialAims {
@@ -32,6 +32,13 @@ public final class SpecialAims {
     /** The storm of kicks: how far ahead its enemy is looked for, and how far off he may be once the kicks run. */
     private static final double STORM_FINDS = 1.9;
     private static final double STORM_REACH = 3.0;
+    /** The long rush: how far from the take-off its enemy is looked for, and how near the fist has to be. */
+    private static final double RUSH_FINDS = 11.5;
+    private static final double RUSH_REACH = 1.7;
+    private static final double RUSH_REACH_WITH_LAG = 5.0;
+    /** Blocks since the last tick; less and something has stopped him. */
+    private static final double STILL_RUSHING = 0.3;
+    private static final float ONE_TICK = 0.05F;
     /** Blocks from the middle of a blow on the floor to the edge of a body that still gets the full blow. */
     private static final double FULL_BLOW_REACH = 0.9;
     /** Blocks ahead of the player where the joined fists, and the elbow, meet the floor, as drawn. */
@@ -70,6 +77,25 @@ public final class SpecialAims {
             SpecialHit hit = clip.hitOf(phase);
             SpecialMoves.during(patch, hit, SorceryConfig.specialDamage(hit), null, !hit.leadsOn(), () -> hit(patch, clip, phase, target));
         }
+    }
+
+    /**
+     * The fist of the long rush: the first one on the line from where he took off, as soon as he has come to him. At this speed he
+     * covers more than a block between two ticks, and with some lag the server sees him two or three behind his own screen.
+     * So in the last tick of the window a hit counts from further off too, while he is still on his way.
+     */
+    public static void strikeInTheRush(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+        SpecialCast cast = castOf(patch);
+        ServerPlayer player = patch.getOriginal();
+        Vec3 from = cast.tookOff == null ? player.position() : cast.tookOff;
+        SpecialPaths.whoIsAhead(player, from, patch.getYRot(), RUSH_FINDS).filter(there -> player.hasLineOfSight(there.who())).ifPresent(there -> {
+            double left = there.blocks() - player.position().subtract(from).dot(SpecialPaths.ahead(patch.getYRot()));
+            boolean lastTick = patch.getAnimator().getPlayerFor(null).getElapsedTime() >= phase.contact - ONE_TICK;
+            boolean onHisWay = cast.lastPlace != null && player.position().distanceTo(cast.lastPlace) > STILL_RUSHING;
+            if (left <= RUSH_REACH || lastTick && onHisWay && left <= RUSH_REACH_WITH_LAG) {
+                SpecialMoves.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, there.who()));
+            }
+        });
     }
 
     /** The kick of the slide: only the enemy who was touched. */
