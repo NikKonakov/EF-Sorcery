@@ -4,6 +4,8 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.PhaseClock;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -133,11 +135,11 @@ public final class SpecialPaths {
                     for (Keyframe key : path.getKeyframes()) {
                         key.transform().translation().z = -SorceryConfig.specialRunUpSpeed() * key.time();
                     }
-                    shorten(self, patch, path, self.getTotalTime(), self.getTotalTime(), self.getTotalTime(), standOff);
+                    path = shorten(self, patch, path, self.getTotalTime(), self.getTotalTime(), self.getTotalTime(), standOff);
                 } else if (self instanceof PhasedClip clip) {
                     PhaseClock clock = clip.clock(patch);
                     runsOn(path, clock, SorceryConfig.specialAttackBlocks(phases));
-                    shorten(self, patch, path, clock.drawn().loads(), hitTime, stopsTo, standOff);
+                    path = shorten(self, patch, path, clock.drawn().loads(), hitTime, stopsTo, standOff);
                 }
                 sheet.readFrom(path);
             };
@@ -167,7 +169,7 @@ public final class SpecialPaths {
         return (self, patch, sheet) -> {
             TransformSheet path = self.getCoord().copyAll();
             if (!self.isLinkAnimation()) {
-                shorten(self, patch, path, 0.0F, hitTime, hitTime, standOff);
+                path = shorten(self, patch, path, 0.0F, hitTime, hitTime, standOff);
             }
             sheet.readFrom(path);
         };
@@ -198,13 +200,13 @@ public final class SpecialPaths {
      *                 run-up only what is still too much then: nobody runs on the spot
      * @param stopsTo  see {@link Run}
      */
-    private static void shorten(DynamicAnimation self, LivingEntityPatch<?> patch, TransformSheet path, float takesOff, float hitTime,
+    private static TransformSheet shorten(DynamicAnimation self, LivingEntityPatch<?> patch, TransformSheet path, float takesOff, float hitTime,
                                 float stopsTo, float standOff) {
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
         // Where he stands is where the last tick has brought him.
         float now = playing.getAnimation().get() == self ? playing.getPrevElapsedTime() : 0.0F;
         if (now >= stopsTo) {
-            return;
+            return path;
         }
         float gone = -path.getInterpolatedTranslation(now).z;
         float steps = now >= takesOff ? 0.0F : -path.getInterpolatedTranslation(takesOff).z - gone;
@@ -213,17 +215,24 @@ public final class SpecialPaths {
         float room = whole * SpecialRules.shareOfTheWay((float) distanceToFirst(patch.getOriginal(), patch.getOriginal().position(),
             patch.getYRot(), whole + standOff, other -> true), whole, standOff);
         if (room >= whole) {
-            return;
+            return path;
         }
         float ofTheSteps = steps > room ? room / steps : 1.0F;
         float ofTheAttack = untilTheHit > steps ? Mth.clamp((room - steps) / (untilTheHit - steps), 0.0F, 1.0F) : 1.0F;
-        for (Keyframe key : path.getKeyframes()) {
+        // The new way begins where he is now. Between two pictures of the clip that would be blurred, and he would creep on.
+        List<Keyframe> keys = new ArrayList<>(List.of(path.getKeyframes()));
+        if (keys.stream().noneMatch(key -> Math.abs(key.time() - now) < 0.001F)) {
+            keys.add(new Keyframe(now, path.getInterpolatedTransform(now)));
+            keys.sort(Comparator.comparingDouble(Keyframe::time));
+        }
+        for (Keyframe key : keys) {
             Vec3f at = key.transform().translation();
             float ahead = -at.z - gone;
             at.z = key.time() > stopsTo ? at.z + whole - room
                 : key.time() > hitTime ? -gone - Math.min(ahead, room)
                 : -gone - (ahead <= steps ? ahead * ofTheSteps : steps * ofTheSteps + (ahead - steps) * ofTheAttack);
         }
+        return new TransformSheet(keys);
     }
 
     private static MoveCoordSetter way(@Nullable Dash dash, float hitTime, float standOff, Supplier<Float> most, boolean staysThere) {
