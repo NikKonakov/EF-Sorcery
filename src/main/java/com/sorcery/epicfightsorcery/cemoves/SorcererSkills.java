@@ -1,9 +1,11 @@
 package com.sorcery.epicfightsorcery.cemoves;
 
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.HumanSkills;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.HashMap;
@@ -61,6 +63,9 @@ public final class SorcererSkills {
     /** Shown when a change of the guard slot is refused, and as the reason on the closed slot of the skill screen. */
     public static final String LOCKED_KEY = "message.epicfight_sorcery.guard_locked";
 
+    /** Shown when a Sorcerer tries to equip a forbidden skill. */
+    public static final String FORBIDDEN_KEY = "message.epicfight_sorcery.skill_forbidden";
+
     /** Once a second is quick enough to feel instant and costs one comparison per player. */
     private static final int CHECK_EVERY_TICKS = 20;
 
@@ -107,11 +112,7 @@ public final class SorcererSkills {
      * Public for the GameTests, whose stand-in players have no ticks of their own.
      */
     public static boolean settle(ServerPlayer player) {
-        return settle(player, SorcererSlots.inUse());
-    }
-
-    /** The same with another list than the one in use. Public for the GameTest of a forbidden skill. */
-    public static boolean settle(ServerPlayer player, SkillSlotRules rules) {
+        SkillSlotRules rules = SorcererSlots.inUse();
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         // Epic Fight loses track of a held skill, such as a raised guard, that is taken out of its slot. Wait until it is down.
         if (patch == null || patch.isHoldingAny()) {
@@ -160,6 +161,8 @@ public final class SorcererSkills {
                 EpicFightNetworkManager.sendToPlayer(new SPRemoveSkillAndLearn(skill, slot.getSlot()), player));
         }
         data.setHumanSkills(Optional.empty());
+        // The weapon in the hand has its own skill again, which it did not have for a Sorcerer.
+        SpecialSlot.giveWeaponSkillBack(patch);
         return change(player, patch, held, next);
     }
 
@@ -240,10 +243,17 @@ public final class SorcererSkills {
             return false;
         }
         TELL_AGAIN.computeIfAbsent(player.getUUID(), id -> new HashSet<>()).add(slot.getSlot());
-        if (locked && isOnlyForSorcerers(slot.getSkill())) {
+        if (!locked) {
+            player.displayClientMessage(Component.translatable(FORBIDDEN_KEY), true);
+        } else if (isOnlyForSorcerers(slot.getSkill())) {
             player.displayClientMessage(Component.translatable(LOCKED_KEY), true);
         }
         return true;
+    }
+
+    /** True for a skill the config forbids to every Sorcerer. The caller knows whether the player is one. */
+    public static boolean isForbidden(Skill skill) {
+        return SorcererSlots.inUse().forbids(skill.getRegistryName());
     }
 
     /** True for a slot whose skill a Sorcerer cannot change. */
@@ -276,7 +286,10 @@ public final class SorcererSkills {
         panel.section("Epic Fight skills")
             .row("Come back as a Human", human == null ? "nothing waits" : describe(human.equipped()))
             .row("Lent by the mod", human == null || human.lent().isEmpty() ? "none"
-                : human.lent().stream().map(ResourceLocation::getPath).sorted().collect(Collectors.joining(", ")));
+                : human.lent().stream().map(ResourceLocation::getPath).sorted().collect(Collectors.joining(", ")))
+            .row("Forbidden to a Sorcerer", SorceryConfig.SKILLS_FORBIDDEN.get().isEmpty() ? "none"
+                : String.join(", ", SorceryConfig.SKILLS_FORBIDDEN.get()).replace("epicfight:", ""))
+            .row("Weapon skills for a Sorcerer", SorceryConfig.SKILLS_WEAPON_SKILLS.get() ? "allowed" : "closed");
     }
 
     private static String describe(Map<String, ResourceLocation> slots) {

@@ -48,6 +48,11 @@ public final class SkillSlotRules {
         this.forbidden = Set.copyOf(forbidden);
     }
 
+    /** The same slots with another list of forbidden skills. */
+    public SkillSlotRules withForbidden(Set<ResourceLocation> skills) {
+        return new SkillSlotRules(slots, skills);
+    }
+
     // =====================================================================
     // Going from one path to the other
     // =====================================================================
@@ -143,7 +148,7 @@ public final class SkillSlotRules {
         return isLocked(slot) && held != null && isOfTheMod(slot, held) != isOfTheMod(slot, next);
     }
 
-    /** True for a skill no Sorcerer may equip. */
+    /** True for a skill no Sorcerer may equip. The caller knows whether the player is one. */
     public boolean forbids(@Nullable ResourceLocation skill) {
         return skill != null && forbidden.contains(skill);
     }
