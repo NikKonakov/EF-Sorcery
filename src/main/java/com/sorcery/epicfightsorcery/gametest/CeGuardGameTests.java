@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.ce.FocusGainRules;
 import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.cemoves.ParryTimer;
