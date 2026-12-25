@@ -27,6 +27,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -582,12 +583,40 @@ public final class ChaseGameTests {
         return new Vec3(ahead.x - middle.x, ahead.y - middle.y, ahead.z - middle.z).normalize();
     }
 
-    /** Four enemies round him: each is hit once and staggers, and nobody falls. */
+    /**
+     * Four enemies round him: each is hit once and staggers, and nobody falls. The leg reaches those who were pushed a
+     * step away as well, but nobody further off and nobody behind a wall.
+     */
     @GameTest(template = "empty")
     public static void theLowSweepHitsEverybodyOnce(GameTestHelper helper) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_low");
         SorceryPlayers.get(patch.getOriginal()).setFocus(1.0F);
-        double away = 1.1;
+        String everybodyOnce = "[1, 1, 1, 1], somebody fell: false";
+        String nobody = "[0, 0, 0, 0], somebody fell: false";
+        String near = sweepAt(helper, patch, 1.1);
+        int waiting = DivergentFist.waiting(patch.getOriginal());
+        leave(patch);
+        String aStepAway = sweepAt(helper, mahito(helper, "sorcery_test_chase_low"), 1.7);
+        String tooFar = sweepAt(helper, mahito(helper, "sorcery_test_chase_low"), 2.8);
+
+        // One block on each side of him, two high.
+        BlockPos stand = patch.getOriginal().blockPosition();
+        List<BlockPos> walls = Direction.Plane.HORIZONTAL.stream().map(stand::relative).flatMap(block -> Stream.of(block, block.above())).toList();
+        walls.forEach(block -> helper.getLevel().setBlockAndUpdate(block, Blocks.STONE.defaultBlockState()));
+        String behindAWall = sweepAt(helper, mahito(helper, "sorcery_test_chase_low"), 1.85);
+        walls.forEach(block -> helper.getLevel().setBlockAndUpdate(block, Blocks.AIR.defaultBlockState()));
+        leave(patch);
+
+        helper.assertTrue(near.equals(everybodyOnce), "close to him: " + near);
+        helper.assertTrue(waiting == 1, "the Focus went into " + waiting + " of them");
+        helper.assertTrue(aStepAway.equals(everybodyOnce), "1.7 blocks away: " + aStepAway);
+        helper.assertTrue(tooFar.equals(nobody), "2.8 blocks away: " + tooFar);
+        helper.assertTrue(behindAWall.equals(nobody), "behind a wall: " + behindAWall);
+        helper.succeed();
+    }
+
+    /** Sweeps with four zombies round him, so far from him. How often was each one hit, and did one fall? */
+    private static String sweepAt(GameTestHelper helper, ServerPlayerPatch patch, double away) {
         List<Mob> round = new ArrayList<>();
         for (double[] at : new double[][] {{0.0, away}, {-away, 0.0}, {0.0, -away}, {away, 0.0}}) {
             Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, at[1]);
@@ -610,12 +639,8 @@ public final class ChaseGameTests {
                 fell[0] |= Stuns.isKnockedDown(zombie);
             }
         });
-        int waiting = DivergentFist.waiting(patch.getOriginal());
         round.forEach(Mob::discard);
-        leave(patch);
-        helper.assertTrue(Arrays.equals(hits, new int[] {1, 1, 1, 1}) && !fell[0], "hits: " + Arrays.toString(hits) + ", somebody fell: " + fell[0]);
-        helper.assertTrue(waiting == 1, "the Focus went into " + waiting + " of them");
-        helper.succeed();
+        return Arrays.toString(hits) + ", somebody fell: " + fell[0];
     }
 
     // =====================================================================

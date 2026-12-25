@@ -129,10 +129,11 @@ public final class SorcerySpecials {
     private static final Collider FOOT = new MultiOBBCollider(3, 0.4D, 0.4D, 0.4D, 0.0D, 0.3D, 0.0D);
 
     /**
-     * The whole leg of the low sweep, from the knee joint on. It reaches 1.2 blocks from the player, half a
-     * block further than the drawn shoe: a hit pushes the enemies apart, and the sweep is for all of them.
+     * The whole leg of the low sweep, from the knee joint on. It reaches 1.5 blocks from the player in front of him
+     * and 2.0 behind, 0.8 further than the drawn shoe: a hit pushes the enemies apart, and the sweep is for all of
+     * them (0.3 of it is the author's wish of Dec 25). It is longer and not thicker, so that it stays low.
      */
-    private static final Collider SWEEPING_LEG = new MultiOBBCollider(5, 0.35D, 0.6D, 0.35D, 0.0D, 0.35D, 0.0D);
+    private static final Collider SWEEPING_LEG = new MultiOBBCollider(5, 0.35D, 0.75D, 0.35D, 0.0D, 0.5D, 0.0D);
 
     /** The clip a move begins with. Round an enemy it is the one for the right side. */
     public static AnimationAccessor<? extends StaticAnimation> of(SpecialMove move) {
