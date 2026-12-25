@@ -22,9 +22,8 @@ import net.minecraft.resources.ResourceLocation;
  * or progress.
  * <p>
  * It lives on the server as a NeoForge data attachment (see {@code SorceryAttachments}). Other
- * code reaches it through {@link SorceryPlayers#get} and changes it with the setters here. A
- * setter that changes something a client draws marks the data as "needs sync", and the player
- * tick sends the update, so callers never send packets themselves.
+ * code reaches it through {@link SorceryPlayers#get} and changes it with the setters here. The
+ * player tick notices what changed and sends the update, so callers never send packets themselves.
  * <p>
  * Two groups of values:
  * <ul>
@@ -79,8 +78,7 @@ public final class SorceryData {
     private int zoneTicksLeft;
     private int zoneChains;
 
-    // ---- Not saved: which parts changed since the last sync ----
-    private boolean viewDirty;
+    // ---- Not saved: whether the part only the book reads changed since the last sync ----
     private boolean progressDirty;
 
     /** A new player: Human, no cursed energy, no progress, empty meters, and a book not looked at yet. */
@@ -310,11 +308,7 @@ public final class SorceryData {
     /** Sets the path and nothing else. To make a player a Sorcerer the normal way, use {@link #awaken}. */
     public void setPath(SorceryPath newPath) {
         // A null would be stored without complaint and then break the save of this player.
-        Objects.requireNonNull(newPath, "newPath");
-        if (path != newPath) {
-            path = newPath;
-            viewDirty = true;
-        }
+        path = Objects.requireNonNull(newPath, "newPath");
     }
 
     public boolean isSorcerer() {
@@ -383,13 +377,9 @@ public final class SorceryData {
         return fightingStyle;
     }
 
-    /** Sets the fighting style. Every watcher is told, because other players see the moves. */
+    /** Sets the fighting style. */
     public void setFightingStyle(FightingStyle style) {
-        Objects.requireNonNull(style, "style");
-        if (fightingStyle != style) {
-            fightingStyle = style;
-            viewDirty = true;
-        }
+        fightingStyle = Objects.requireNonNull(style, "style");
     }
 
     // ---- The style ladder ----
@@ -411,7 +401,6 @@ public final class SorceryData {
             }
             styleStep = newStep;
             styleCount = 0;
-            viewDirty = true;
             progressDirty = true;
         }
     }
@@ -475,11 +464,7 @@ public final class SorceryData {
      * ({@code CeModel.add}), so an admin can still set any amount with {@code /sorcery energy}.
      */
     public void setCursedEnergy(float amount) {
-        float clamped = atLeastZero(amount);
-        if (cursedEnergy != clamped) {
-            cursedEnergy = clamped;
-            viewDirty = true;
-        }
+        cursedEnergy = atLeastZero(amount);
     }
 
     /** True once this player has eaten a Cursed Relic. A relic is useful only once per player. */
@@ -526,7 +511,6 @@ public final class SorceryData {
                 progressDirty = true;
             }
             techniqueStage = newStage;
-            viewDirty = true;
         }
     }
 
@@ -636,11 +620,7 @@ public final class SorceryData {
     }
 
     public void setFocus(float value) {
-        float clamped = fraction(value);
-        if (focus != clamped) {
-            focus = clamped;
-            viewDirty = true;
-        }
+        focus = fraction(value);
     }
 
     /** The hidden Flow meter, from 0 to 1. A full meter allows a Black Flash. Clients are not told its value. */
@@ -725,7 +705,6 @@ public final class SorceryData {
         spark = 0.0F;
         zoneTicksLeft = 0;
         zoneChains = 0;
-        viewDirty = true;
         progressDirty = true;
     }
 
@@ -765,58 +744,56 @@ public final class SorceryData {
     // Sync
     // =====================================================================
 
-    /** True when something a client draws has changed since the last {@link #clearSyncFlags}. */
-    public boolean needsSync() {
-        return viewDirty || progressDirty;
-    }
-
-    /** True when the part every watcher gets (path, cursed energy, Focus, the step, the old stage) has changed. */
-    public boolean needsViewSync() {
-        return viewDirty;
-    }
-
-    /** True when the part only the player's own client gets (CE steps, feats, relic, path choice, the two flags of the book, the numbers of the style ladder) has changed. */
+    /**
+     * True when the progress part of the view (CE steps, feats, relic, path choice, the two flags of
+     * the book, the numbers of the style ladder) has changed since the last {@link #clearSyncFlags}.
+     * Everything else a client draws needs no mark: the player tick compares it with what was sent
+     * last ({@link SyncPlan}).
+     */
     public boolean needsProgressSync() {
         return progressDirty;
     }
 
-    /** Called right after the data was sent to clients. */
+    /** Called right after the progress part was sent to the player's client. */
     public void clearSyncFlags() {
-        viewDirty = false;
         progressDirty = false;
     }
 
     /**
-     * Builds the read-only copy that is sent to clients, without the goals of the style ladder.
-     * They are numbers of the config, which this class does not know; the game uses the version
-     * below. Tests and code that does not show the ladder use this one.
+     * What the player's own client is told whenever it changes: the view without the progress part.
+     * The two flags that are not stored here, the stance and "in combat", are false; the game adds
+     * them ({@link SorceryView#withUnsaved}).
      */
-    public SorceryView toView(boolean withProgress) {
-        return toView(withProgress, 0, 0, false);
+    public SorceryView toUpdate() {
+        return new SorceryView(path, techniqueStage, usesDivergentFist(), fightingStyle, styleStep, false,
+            Optional.of(new SorceryView.Own(cursedEnergy, focus, false)), Optional.empty());
     }
 
     /**
-     * Builds the read-only copy that is sent to clients.
+     * The whole view for the player's own client, without the goals of the style ladder. They are
+     * numbers of the config, which this class does not know; the game uses the version below.
+     * Tests and code that does not show the ladder use this one.
+     */
+    public SorceryView toView() {
+        return toView(0, 0, false);
+    }
+
+    /**
+     * The whole view for the player's own client: {@link #toUpdate} with the progress part, which
+     * holds CE steps, feats, the book's flags and the numbers of the style ladder. What other
+     * players get is {@link SorceryView#forWatchers}.
      *
-     * @param withProgress true for the player's own client, which also gets CE steps, feats, the
-     *                     relic flag, the path choice flag, the "unseen progress" flag and the
-     *                     numbers of the style ladder. Other players get only: path, cursed
-     *                     energy, Focus, the step, the old stage and the Divergent Fist flag.
      * @param styleGoal           what the next step of the style ladder asks for, 0 at the last step
      * @param styleMinutesGoal    how many minutes of real combat at this step also open the next one
      * @param showAllStyleGoals   true lets the book show the words of every goal, for testing
      */
-    public SorceryView toView(boolean withProgress, int styleGoal, int styleMinutesGoal, boolean showAllStyleGoals) {
-        Optional<SorceryView.Progress> progress = Optional.empty();
-        if (withProgress) {
-            // Only the numbers of the next goal travel. What the steps after it ask for has no
-            // place in the view, so a client cannot be told by accident.
-            SorceryView.Style style = new SorceryView.Style(styleCount, styleGoal,
-                getStyleCombatTicks(styleStep) / TICKS_PER_MINUTE, styleMinutesGoal, showAllStyleGoals);
-            progress = Optional.of(new SorceryView.Progress(ceSteps, feats, relicEaten, pathChosen, unseenProgress,
-                awakeningUnseen, style));
-        }
-        return new SorceryView(path, cursedEnergy, focus, techniqueStage, usesDivergentFist(), fightingStyle, styleStep, progress);
+    public SorceryView toView(int styleGoal, int styleMinutesGoal, boolean showAllStyleGoals) {
+        // Only the numbers of the next goal travel. What the steps after it ask for has no
+        // place in the view, so a client cannot be told by accident.
+        SorceryView.Style style = new SorceryView.Style(styleCount, styleGoal,
+            getStyleCombatTicks(styleStep) / TICKS_PER_MINUTE, styleMinutesGoal, showAllStyleGoals);
+        return toUpdate().withProgress(Optional.of(new SorceryView.Progress(ceSteps, feats, relicEaten, pathChosen, unseenProgress,
+            awakeningUnseen, style)));
     }
 
     // =====================================================================

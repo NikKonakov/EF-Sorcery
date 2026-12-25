@@ -142,9 +142,8 @@ public final class DivergentFist {
     /**
      * True while the damage being worked out right now is a second impact and not a punch.
      * <p>
-     * {@code Reinforcement} asks this. Epic Fight runs the attacker's base-damage hook for every
-     * damage a player causes, not only for attacks (VanillaEntityEventHooks.onCalculateDamagePre),
-     * so without this question Reinforcement would add its fist bonus to the second impact too.
+     * The rules about a player's punch ask this, so that none of them takes the impact for one. By
+     * its damage type it is none either ({@code combat/MeleeHits}).
      */
     public static boolean isStriking() {
         return striking;

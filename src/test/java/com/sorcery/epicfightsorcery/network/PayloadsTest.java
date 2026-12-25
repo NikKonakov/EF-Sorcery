@@ -7,7 +7,6 @@ import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.book.network.ChoosePathPayload;
 import com.sorcery.epicfightsorcery.ce.ChargeKeyPayload;
 import com.sorcery.epicfightsorcery.cemoves.GuardPressPayload;
-import com.sorcery.epicfightsorcery.combat.CombatStatePayload;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.feat.FeatEarnedPayload;
@@ -21,7 +20,6 @@ import com.sorcery.epicfightsorcery.special.ChasePayload;
 import com.sorcery.epicfightsorcery.special.LeapChoice;
 import com.sorcery.epicfightsorcery.special.OutcomePayload;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.stance.StancePosePayload;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelPayload;
 import io.netty.buffer.Unpooled;
@@ -58,11 +56,9 @@ class PayloadsTest {
 
     /** At least one of every kind. Neighbours of one type get different values, so a swap shows. */
     private static final List<Sent<?>> ALL = List.of(
-        new Sent<>(new SorceryStatePayload(7, new SorceryData().toView(true)), SorceryStatePayload.STREAM_CODEC),
+        new Sent<>(new SorceryStatePayload(7, new SorceryData().toView()), SorceryStatePayload.STREAM_CODEC),
         new Sent<>(new FeatEarnedPayload(ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "ce_guard")),
             FeatEarnedPayload.STREAM_CODEC),
-        new Sent<>(new CombatStatePayload(true), CombatStatePayload.STREAM_CODEC),
-        new Sent<>(new StancePosePayload(12, true), StancePosePayload.STREAM_CODEC),
         new Sent<>(new HitStopPayload(HitStopPayload.NOBODY, 34, 150), HitStopPayload.STREAM_CODEC),
         new Sent<>(new ChasePayload(Optional.empty(), Optional.empty()), ChasePayload.STREAM_CODEC),
         new Sent<>(new ChasePayload(Optional.of(new LeapChoice(SpecialMove.CHASE_FORWARD, true, Optional.empty())), Optional.empty()),

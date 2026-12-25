@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.client.ui.UiBuilder;
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.SorceryView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
@@ -17,7 +18,7 @@ import net.minecraft.client.player.LocalPlayer;
  * fight nothing regenerates. Out of combat both are gone, so the screen stays clean.
  * <p>
  * The client only draws. Whether the player is in a fight is decided by
- * {@link CombatTracker} on the server and arrives in its own small packet.
+ * {@link CombatTracker} on the server and arrives with the synced state.
  * <p>
  * The icon and the frame are two elements of the interface ({@link UiBuilder}): the icon can be
  * moved, sized and hidden, the frame only hidden, because it has no place to move.
@@ -45,7 +46,8 @@ public final class CombatIndicator {
     /** Like the bars, icon and frame are part of a Sorcerer's HUD. */
     static boolean isFighting() {
         LocalPlayer player = Minecraft.getInstance().player;
-        return SorceryPlayers.view(player).isSorcerer() && CombatTracker.shownInCombat(player);
+        SorceryView view = SorceryPlayers.view(player);
+        return view.isSorcerer() && view.inCombat();
     }
 
     /**

@@ -1,13 +1,15 @@
 package com.sorcery.epicfightsorcery.awakening;
 
+import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.technique.DivergentFist;
-import net.minecraft.server.level.ServerPlayer;
 import javax.annotation.Nullable;
-import yesman.epicfight.api.event.types.entity.ModifyBaseDamageEvent;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import yesman.epicfight.api.utils.math.ValueModifier;
 
 /**
@@ -20,36 +22,33 @@ import yesman.epicfight.api.utils.math.ValueModifier;
  * multiplies the sum. With the defaults a fist of 1 becomes (1 + 2) x 1.25 = 3.75.
  * This needs no charge and costs no cursed energy; the charged hit of
  * {@code FocusCharge} comes on top.
+ * <p>
+ * It belongs to the player's own blow and to nothing else, so it asks {@link MeleeHits} whose blow
+ * it was. It used to hang on Epic Fight's base-damage hook, {@code MODIFY_ATTACK_DAMAGE}, which
+ * runs for every damage a player causes and does not say which: thorns, a thrown trident and lit
+ * TNT got the fist's bonus too.
  */
 public final class Reinforcement {
 
     private Reinforcement() {
     }
 
-    /**
-     * Epic Fight fires this hook whenever it works out the base damage of an
-     * attacker (VanillaEntityEventHooks#onCalculateDamagePre). On a client it
-     * also fires for tooltips; the check for ServerPlayer keeps this
-     * server-only, because the server decides damage.
-     * <p>
-     * The hook does not say which attack the damage belongs to, so "fists"
-     * is read as "the main hand is empty".
-     */
-    public static void onModifyAttackDamage(ModifyBaseDamageEvent event) {
-        if (!(event.getEntityPatch().getOriginal() instanceof ServerPlayer player)) {
-            return;
-        }
-        if (DivergentFist.isStriking()) {
-            // Epic Fight also asks for the "base damage" of the technique's second impact,
-            // because the player causes it. That impact is not a punch: its number is
-            // the balance profile's energy damage, and Reinforcement leaves it alone.
+    /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
+    public static void register(IEventBus gameBus) {
+        // One listener for both roads: a battle mode attack passes NeoForge's event too, and Epic Fight
+        // works its damage out inside its own listener for it. HIGH = before that listener, so whatever
+        // multiplies there (its Berserker skill, the style, a heavy move) multiplies the reinforced fist.
+        gameBus.addListener(EventPriority.HIGH, Reinforcement::beforeDamage);
+    }
+
+    private static void beforeDamage(LivingDamageEvent.Pre event) {
+        // No blow of the player: an arrow, a thrown trident, thorns, the second impact of Divergent Fist.
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player) || !MeleeHits.isBlowOf(event.getSource(), player)) {
             return;
         }
         ValueModifier modifier = fistModifier(player);
         if (modifier != null) {
-            // attachValueModifier is the way to change damage here; Epic Fight
-            // combines all attached modifiers into the final number.
-            event.attachValueModifier(modifier);
+            event.setNewDamage(ValueModifier.calculator().attach(modifier).getResult(event.getNewDamage()));
         }
     }
 

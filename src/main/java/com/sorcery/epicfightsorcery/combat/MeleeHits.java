@@ -19,11 +19,15 @@ import yesman.epicfight.world.damagesource.EpicFightDamageSource;
  * Damage names two entities. The causing one is responsible: for an arrow, the archer. The
  * direct one touched the target: for an arrow, the arrow. In a blow both are the attacker.
  * <p>
- * A blow reaches the mod on one of two ways, never on both, so a rule about hits listens to both:
+ * A rule that needs Epic Fight's side of a hit (the clip, the hand, the stun) listens in two places,
+ * and each blow is answered in one of them only:
  * <ul>
  *   <li>in battle mode through Epic Fight's "deliver damage" hooks: {@link #epicFightAttacker};</li>
- *   <li>outside it through NeoForge's damage events: {@link #vanillaAttacker}.</li>
+ *   <li>outside it through NeoForge's damage events: {@link #vanillaAttacker}, which answers null for
+ *       a battle mode blow, because that one passes NeoForge's events too.</li>
  * </ul>
+ * A rule that needs no more than "whose blow" asks {@link #isBlowOf} in NeoForge's event and has both
+ * ({@code awakening/Reinforcement}).
  */
 public final class MeleeHits {
     private MeleeHits() {}

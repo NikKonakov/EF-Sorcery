@@ -148,7 +148,7 @@ class BookLangTest {
         SorceryData data = new SorceryData();
         for (Map.Entry<FightingStyle, String> title : titles.entrySet()) {
             data.setFightingStyle(title.getKey());
-            BookState book = BookState.fromView(data.toView(true));
+            BookState book = BookState.fromView(data.toView());
             assertEquals(title.getValue(), String.format(lang.get("book.epicfight_sorcery.style.title").getAsString(),
                 lang.get("book.epicfight_sorcery.tab.style").getAsString(),
                 lang.get(BookText.nameKey(book.fightingStyle())).getAsString()));

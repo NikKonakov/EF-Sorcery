@@ -51,7 +51,7 @@ class BookStateTest {
 
     /** What the player's own client would show for this data. */
     private static BookState bookOf(SorceryData data) {
-        return BookState.fromView(data.toView(true));
+        return BookState.fromView(data.toView());
     }
 
     @Test
@@ -76,7 +76,7 @@ class BookStateTest {
         echo.awaken();
         echo.setStyleStep(StyleStep.ECHO);
         echo.setStyleCount(3);
-        assertEquals(StyleProgress.EMPTY, BookState.fromView(echo.toView(false)).style());
+        assertEquals(StyleProgress.EMPTY, BookState.fromView(echo.toUpdate().forWatchers()).style());
     }
 
     @Test
@@ -87,9 +87,9 @@ class BookStateTest {
         data.setStyleCount(4);
         data.setStyleCombatTicks(StyleStep.ECHO, 12 * 60 * 20);
         // goal 6, 60 combat minutes, and the goals of the later steps stay hidden.
-        BookState book = BookState.fromView(data.toView(true, 6, 60, false));
+        BookState book = BookState.fromView(data.toView(6, 60, false));
         assertEquals(new StyleProgress(1, 4, 6, 12, 60, false), book.style());
-        assertTrue(BookState.fromView(data.toView(true, 6, 60, true)).style().showAll());
+        assertTrue(BookState.fromView(data.toView(6, 60, true)).style().showAll());
     }
 
     @Test
@@ -178,8 +178,8 @@ class BookStateTest {
         SorceryData data = new SorceryData();
         data.debugFill();
 
-        // toView(false) is what other players' clients receive: no CE steps, no feats, no flags.
-        BookState book = BookState.fromView(data.toView(false));
+        // toUpdate().forWatchers() is what other players' clients receive: no CE steps, no feats, no flags.
+        BookState book = BookState.fromView(data.toUpdate().forWatchers());
 
         assertTrue(book.isSorcerer());
         assertTrue(book.ceSteps().isEmpty());
@@ -205,11 +205,11 @@ class BookStateTest {
         SorceryData data = new SorceryData();
         for (FightingStyle style : FightingStyle.values()) {
             data.setFightingStyle(style);
-            BookState book = BookState.fromView(data.toView(true));
+            BookState book = BookState.fromView(data.toView());
             assertEquals(style, book.fightingStyle());
             // An open book redraws its page when the snapshot is no longer equal to the one it shows.
             data.setFightingStyle(FightingStyle.values()[(style.ordinal() + 1) % FightingStyle.values().length]);
-            assertNotEquals(book, BookState.fromView(data.toView(true)));
+            assertNotEquals(book, BookState.fromView(data.toView()));
         }
     }
 }

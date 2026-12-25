@@ -69,8 +69,8 @@ public final class FocusCharge {
         // Epic Fight posts this on the server just before it works out an attack's damage.
         EpicFightEventHooks.Entity.DELIVER_DAMAGE_PRE.registerEvent(FocusCharge::beforeHitDealt);
         // A plain vanilla punch or swing, made outside battle mode, never reaches that hook.
-        // LOWEST makes this listener run after Epic Fight's own, which applies Reinforcement
-        // to the same event, so the charge is always added last.
+        // LOWEST makes this listener run after Reinforcement and the style's multiplier, which
+        // change the damage of the same event, so the charge is always added last.
         gameBus.addListener(EventPriority.LOWEST, FocusCharge::beforeVanillaHitDealt);
         // Epic Fight posts this when a player switches between vanilla mode and battle mode,
         // on the client and on the server.
@@ -164,7 +164,6 @@ public final class FocusCharge {
 
     /** Writes what a charge left behind and starts the hold before the leak again. */
     private static void store(ServerPlayer player, SorceryData data, CeModel.Charge charged) {
-        // Both setters do nothing when the value did not change, so a full Focus sends no updates.
         data.setFocus(charged.focus());
         data.setCursedEnergy(charged.cursedEnergy());
         if (charged.focus() > 0.0F) {

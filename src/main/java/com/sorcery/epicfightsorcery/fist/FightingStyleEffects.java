@@ -137,7 +137,7 @@ public final class FightingStyleEffects {
         EpicFightEventHooks.Entity.MODIFY_ATTACK_SPEED.registerEvent(FightingStyleEffects::onModifyAttackSpeed);
         EpicFightEventHooks.Entity.DELIVER_DAMAGE_PRE.registerEvent(FightingStyleEffects::beforeHitDealt);
         EpicFightEventHooks.Entity.DELIVER_DAMAGE_POST.registerEvent(FightingStyleEffects::afterHitDealt);
-        // LOW = after the listeners of normal priority, one of which adds the charged Focus's damage.
+        // LOW = after Reinforcement and Epic Fight's own listener, and before the charged Focus (LOWEST) adds its damage.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, FightingStyleEffects::beforeVanillaHitDealt);
     }
 

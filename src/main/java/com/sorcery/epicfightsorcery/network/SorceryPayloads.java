@@ -3,7 +3,6 @@ package com.sorcery.epicfightsorcery.network;
 import com.sorcery.epicfightsorcery.book.SorceryBook;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
-import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.feat.FeatNetwork;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
@@ -12,7 +11,6 @@ import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.Chasing;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
-import com.sorcery.epicfightsorcery.stance.StanceSync;
 import com.sorcery.epicfightsorcery.testui.TestUi;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -25,7 +23,10 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * class that handles it; no class asks NeoForge for a registrar of its own.
  * {@code PayloadsTest} fails for a packet it does not know and for a second registrar.
  * <p>
- * This class also handles the state packet, which carries what clients know about a player.
+ * This class also handles the state packet, which carries what clients know about a player. State
+ * that clients must know gets no packet of its own: it becomes a value of {@link SorceryView}. A
+ * packet of its own is for a moment, such as a feat that was earned, or for a key of a client. The
+ * one exception is {@code special/ChasePayload}, what the special key may follow right now.
  */
 public final class SorceryPayloads {
     private SorceryPayloads() {}
@@ -36,7 +37,7 @@ public final class SorceryPayloads {
      * when a packet is added or its layout changes, and when an enum that a packet sends gains,
      * loses or reorders a value (enums travel as their place in the list).
      */
-    private static final String PROTOCOL_VERSION = "11";
+    private static final String PROTOCOL_VERSION = "12";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -45,8 +46,6 @@ public final class SorceryPayloads {
         // From the server to a client (playToClient).
         registrar.playToClient(SorceryStatePayload.TYPE, SorceryStatePayload.STREAM_CODEC, SorceryPayloads::handleState);
         FeatNetwork.register(registrar);         // "you earned this feat", which shows the toast
-        CombatTracker.registerPayloads(registrar); // "you are in a fight" or "you are not"
-        StanceSync.registerPayloads(registrar);  // who is taking the battle-mode stance
         HitStop.registerPayloads(registrar);     // hold the picture of these two fighters
         Chasing.registerPayloads(registrar);     // what a special may follow now: a hit of Mahito's, a parry
         SpecialMoves.registerPayloads(registrar); // has this player's special hit, or was it blocked
