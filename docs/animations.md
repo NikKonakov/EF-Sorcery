@@ -286,7 +286,7 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
 | `compact_b_far_lunge` | He has come out behind whoever shot, the right fist far behind him: one long step takes the whole body through it | 1.37 s | 0.420 to 0.500 s, right fist; it arrives at 0.440 | 0.940 |
 | `planted_b_ground_blow` | Braced, standing. Both hands joined into one fist, up behind the head and into the floor. From 1.20 s on it is the ending after a hit or a block | 1.70 s | floor at 1.000 s | 1.700 |
 | `planted_b_ground_blow_miss` | The same with nobody hit: the weight pulls him down, he gets up slowly | 1.10 s | none; follows at 1.200 s | 0.900 |
-| `planted_b_ground_blow_wave` | The same when the blow was charged: he sinks, steps and tears a wave out of the floor | 1.18 s | none; follows at 1.200 s, the wave leaves at 0.375 s | 0.875 |
+| `planted_b_ground_blow_wave` | The same with Focus, when a wave will meet somebody: he sinks, steps and tears a wave out of the floor | 1.18 s | none; follows at 1.200 s, the wave leaves at 0.375 s | 0.875 |
 | `planted_b_dropkick_drive` | Braced, running. Two heavy bounds, looks up as he throws himself off the right foot, and soles, hips, trunk and head go through the enemy in one line; heels down, and he rolls over the left shoulder: forearm, shoulder, slantwise over the back, right hip, right knee | 3.02 s | 1.240 to 1.560 s, both feet; jumps at 0.955 | 2.680, he stands at 2.360 |
 | `planted_b_dropkick_drive_miss` | The same with nobody hit: crashes on the hip, is thrown over his heels into the same roll, brakes on a knee and both hands, gets up. 5.4 blocks further | 2.05 s | none; follows at 1.560 s, and never stands still | 1.360, before he is up |
 | `planted_b_dropkick_chase` | The dropkick has broken a block: out of the roll, at 2.240 s of it, when his feet are under him, one long bound and one step after the enemy, and both hands from above into the floor. With the enemy near it begins in that bound, at 0.460 | 1.67 s | 0.950 to 1.030 s, floor; 4.7 blocks | 1.500, he stands at 1.060 |
@@ -297,11 +297,12 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
 | `flipped_over_an_arm` | The enemy: the neck stays on the arm, the legs fly up, he falls on his back with his legs to the one who struck him | 2.13 s | from 0.035 s on he falls, on the floor at 0.42 | none |
 | `planted_b_air_drop` | Braced, in the air after a fall of 4 blocks or more. Hangs, raises the left elbow, dives, and waits at 0.42 s until the floor is two ticks away. From 0.685 s on it is the quick ending after a hit or a block. Begins at 0 after a long fall, at 0.13 out of a hop, at 0.23 out of the somersault (three clips of the same file) | 1.23 s | floor at 0.520 s, left elbow | 1.100 |
 | `planted_b_air_drop_miss` | The same with nobody hit: he lies, then gets up slowly | 0.85 s | none; follows at 0.685 s | 0.750 |
-| `planted_b_air_stomp` | **Put aside** (`docs/unused-moves/todo-stomp.md`). In the air with an enemy near, before the drop: lands on his head and goes down with him, the arms last; sits there with the arms up, throws himself up, and turns over once, big and slow: head and arms first, the legs after them | 1.76 s | 0.360 to 0.420 s, both feet; the hit-stop shows 0.420; leaves the head at 0.77, is up at 1.46 | the drop follows at 1.72; without the somersault at 1.10 |
+| `planted_b_air_stomp` | With Focus, out of a jump with an enemy near and three free blocks above his head, in place of the lariat, before the drop: lands on his head and goes down with him, the arms last; sits there with the arms up, throws himself up, and turns over once, big and slow: head and arms first, the legs after them | 1.76 s | 0.360 to 0.420 s, both feet; the hit-stop shows 0.420; leaves the head at 0.77, is up at 1.46 | the drop follows at 1.72; without the somersault at 1.10 |
 | `planted_b_air_stomp_target` | The enemy under him: pressed to his knees, hangs there limp. Its last picture is held until 2.90 s, longer than any flight | 2.90 s | begins with the hit above | none |
 | `planted_b_shove` | Braced, after a combo hit before the last. Sinks and winds up the other way, steps in between the enemy's feet, and the back of the right shoulder goes through him. The rear leg stretches behind it, and the chest goes forward and a little up in one arc | 1.20 s | 0.355 to 0.460 s, right shoulder; the right foot is in the air from 0.15 to 0.355 | 1.050 |
 | `planted_b_shove_miss` | The same with nobody hit: the shoulder pulls him on over the front foot, two heavy steps catch him. 1.5 blocks further | 1.02 s | none; follows at 0.460 s, and never stands still | 0.900 |
 | `planted_b_clear_r`, `planted_b_clear_l` | Braced, after a combo hit with "right" or "left" held. Winds up to the other side, one big step round the enemy turns him to that one by 45 degrees, and the whole arm goes round from in front of him to behind him | 1.38 s | 0.580 to 0.740 s, everybody on the way of the right or left arm; the outer foot is in the air from 0.16 to 0.43 | 1.230 |
+| `planted_b_clear_rake_r`, `planted_b_clear_rake_l` | Braced, the Side Sweep with Focus, from 0.750 s on; its first picture is the one of the sweep at that moment. The open hand bites, he drops his hips and steps back under himself, the hips pull first and the arm last, the other arm closes the heap in front of him, and he steps up to it | 0.83 s | none; pulls from 0.050 s, the heap is closed at 0.300 | 0.400 |
 | `planted_b_clear_r_miss`, `planted_b_clear_l_miss` | The same with nobody hit: the arm drags him once round himself. 1.4 blocks further to that side | 1.07 s | none; follows at 0.740 s, and never stands still | 0.950 |
 | `planted_b_brace` | Braced, with "sneak" held, standing or after a combo hit. Sets himself with one step apart, chest out, and waits like a wall: only chest, shoulders and forearms move with one slow breath, the head keeps one direction; then he lets go | 1.60 s | none; answers a blow from 0.26 to 1.20 s | 1.450 |
 | `planted_b_brace_answer` | A blow has met him: half a block back on both feet, a wide wind-up, a step in and the right fist goes through | 1.33 s | 0.690 to 0.740 s, right hand; the front foot is in the air from 0.43 to 0.69 | 1.150 |
@@ -444,7 +445,7 @@ The defaults, in seconds. They come from the proposal the author took as a start
 | Rising Uppercut | `uppercutFromBelow` | 0.38 | 0.05 | 0.39, and the impact on top | 0.75 | 1.36 | goes through, and he staggers on the spot | |
 | Air Kick | `airKick` | 0.38 | 0.12 | 0.53, and the impact on top | 0.70 | 0.99 | 2 times; whoever is thrown up cannot block it | |
 | Blow on the ground | `groundBlow` | 1.00 | 0.20 | 0.50 | 0.50 | 1.10 | goes through; its splash 2 times | |
-| Tearing out the wave (charged) | `groundWave` | 0.375 | 0.10 | 0.40 | | | | |
+| Tearing out the wave (with Focus) | `groundWave` | 0.375 | 0.10 | 0.40 | | | | |
 | Dropkick | `dropkickDrive` | 1.00 | 0.62 | 0.80, the roll | 0.80 | 1.36 | goes through; he staggers far back, and the next row follows | 5.8 |
 | The run after it and the blow | `dropkickChase` | 0.95 | 0.10 | 0.30 | 0.50 | 0.90 | goes through; its splash 2 times | |
 | Hammer after the last hit | `hammer` | 0.53 | 0.10 | 0.30 | 0.50 | 0.90 | goes through; its splash 2 times | |
@@ -493,19 +494,18 @@ The defaults, in seconds. They come from the proposal the author took as a start
 - **Very near** (closer than about 2 blocks, or 3.5 when the enemy walks towards him) there is no room to run: he gathers nearly on the spot and strikes.
 - **The three drawings of before,** `divergent_fist_b_dash_follow`, `compact_b_dash` and `chase_b_dash`, are in the repo's history at `b0a8fb0`.
 
-### A charged blow of Todo
+### The Powerhouse's blow on the ground with Focus
 
-**Prepared and not switched on. What charges a special is not decided (roadmap question 148). `/sorcery test charged` (development run) charges Todo's blows for a test, at no price.**
+**From Mastery on, with the energy key: a wider splash, then a second movement that tears a wave out of the floor.** It is one of his strengthened specials (roadmap question 303, `special/PowerhouseForms`).
 
-| | Plain | Charged |
+| | Plain | With Focus and an enemy in the wave's reach |
 |---|---|---|
 | Splash | 3 blocks | up to 2 more |
-| After the blow on the ground | He gets up | With an enemy in its reach he tears out a wave: up to 7 blocks in 0.4 s |
-| After the elbow drop | He gets up | The wave leaves by itself, as late as a second impact |
+| After the blow | He gets up | He tears out a wave: up to 7 blocks in 0.4 s |
 
 - **The wave** (`special/GroundWave`) hits each enemy once when its front gets to him, with the damage and the stagger of a second impact, and pushes him 2 blocks away. Whoever stood under the blow gets all of the energy, each other enemy half at most, all others together one whole. It is one kill for the style ladder, however many it kills.
-- **Stopped in between** he sends no wave: it leaves at a moment of his clip.
-- **The one place** that says whether a special is charged and what it costs is `special/SpecialCharge`. Settings: `special.charged`.
+- **Stopped in between** he sends no wave, and the Focus stays: it goes when the wave leaves.
+- **Settings:** `special.charged`.
 - **What one sees** is a stand-in: Epic Fight's cracks and vanilla's violet sparks.
 
 ### The pause after a blow

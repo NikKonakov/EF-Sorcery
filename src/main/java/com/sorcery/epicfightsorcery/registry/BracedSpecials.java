@@ -4,6 +4,7 @@ import static com.sorcery.epicfightsorcery.registry.SpecialParts.BLEND;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.RUNNING_BLEND;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.body;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.charge;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.endsTurned;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.fist;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.foot;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.strike;
@@ -73,8 +74,20 @@ public final class BracedSpecials {
     static final float SWEPT = 0.740F;
     /** One big step takes him round the enemy by about so much, and he turns to him by as much. */
     public static final float SWEEP_TURNS = 45.0F;
+    /** In the clip of the sweep: his body turns by as much ({@link TurnRound}). */
+    public static final float SWEEP_TURNS_BODY = 0.760F;
     /** In {@link SorcerySpecials#BRACE_ANSWER_STRIKE}: the fist is through; with nobody hit, the ending goes on from here. */
     static final float ANSWERED = 0.740F;
+    /** In the same clip: the fist is where it strikes. */
+    public static final float ANSWER_LANDS = 0.690F;
+    /** In {@link SorcerySpecials#BRACE}: he has set himself, and he lets go. */
+    public static final float BRACE_IS_SET = 0.260F;
+    public static final float BRACE_LETS_GO = 1.200F;
+    /** In the clip of the sweep: with Focus the hand bites here, and the rake goes on from this picture. */
+    public static final float RAKE_BITES = 0.750F;
+    /** In the clip of the rake: the hips begin to pull, and the other arm has closed the heap. */
+    public static final float RAKE_PULLS = 0.050F;
+    public static final float RAKE_CLOSES = 0.300F;
     /** Out of the stand into the blow that meets it: it must be seen at once. */
     private static final float STRUCK_BLEND = 0.05F;
 
@@ -114,8 +127,8 @@ public final class BracedSpecials {
 
     /** The first picture is the blow that meets him: half a block back on both feet, then the front foot steps in. */
     static SpecialAnimation braceAnswerStrike(AnimationAccessor<SpecialAnimation> clip) {
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.BRACE_ANSWER, 0.430F, 0.690F, ANSWERED, 0.850F, 1.150F);
-        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.slidesBackAndStepsIn(new SpecialPaths.OffTheFloor(0.430F, 0.690F), 0.700F, 1.10F,
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.BRACE_ANSWER, 0.430F, ANSWER_LANDS, ANSWERED, 0.850F, 1.150F);
+        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.slidesBackAndStepsIn(new SpecialPaths.OffTheFloor(0.430F, ANSWER_LANDS), 0.700F, 1.10F,
             SorceryConfig.SPECIAL::followUpCatchUp);
         return new SpecialAnimation(STRUCK_BLEND, clip, timing, List.of(SpecialHit.BRACE_ANSWER), null,
             strike(timing, 0.0F, 0.0F, timing.strikes(), fist(body().toolR))).untouchable(Untouchable.ALL_OF_IT)
@@ -238,7 +251,7 @@ public final class BracedSpecials {
 
     /** On the right of the enemy he turns to his left. The blow sends them off to the side, so neither body nor view goes after one of them. */
     private static TurnRound.Turn turnsWithTheSweep(boolean toTheLeft) {
-        return new TurnRound.Turn(0.760F, toTheLeft ? SWEEP_TURNS : -SWEEP_TURNS, 0.160F, 0.740F).asDrawn();
+        return new TurnRound.Turn(SWEEP_TURNS_BODY, toTheLeft ? SWEEP_TURNS : -SWEEP_TURNS, 0.160F, 0.740F).asDrawn();
     }
 
     /** The arm has met nobody and pulls him once round himself, over the other foot. */
@@ -247,6 +260,16 @@ public final class BracedSpecials {
         round.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         TurnRound.addTo(round, turnsWithTheSweep(toTheLeft).seenFrom(SWEPT));
         return round;
+    }
+
+    /**
+     * What follows the sweep with Focus, once the arm has passed everybody. The hand bites, he drops his hips and steps back under himself, the hips pull
+     * first and the arm last, the other arm closes the heap, and he steps up to it. Out of the series he goes on with the next hit. It is a part of a move
+     * that has hit, so it is the same kind of clip as an ending.
+     */
+    static MissAnimation rakesThemTogether(AnimationAccessor<MissAnimation> clip, boolean toTheLeft) {
+        return endsTurned(new MissAnimation(clip, SpecialTiming.goesOn(SpecialPhases.SIDE_SWEEP, RAKE_CLOSES, 0.400F, 0.800F)),
+            turnsWithTheSweep(toTheLeft).seenFrom(RAKE_BITES));
     }
 
     /**

@@ -76,7 +76,7 @@ public final class SpecialConfig {
     public final ModConfigSpec.DoubleValue afterDodgeSeconds;
     public final ModConfigSpec.DoubleValue afterDodgeStep;
     public final ModConfigSpec.DoubleValue shoveWallWithinSeconds;
-    // A charged blow of the Powerhouse on the floor (special/SpecialCharge, special/GroundWave).
+    // The Powerhouse's blow on the ground with Focus (special/PowerhouseForms, special/GroundWave).
     public final ModConfigSpec.DoubleValue chargedSplashBlocks;
     public final ModConfigSpec.DoubleValue chargedWaveBlocks;
     public final ModConfigSpec.DoubleValue chargedWaveSeconds;
@@ -289,12 +289,11 @@ public final class SpecialConfig {
         shoveWallWithinSeconds = file.track(builder
             .comment("For so many seconds after that blow a wall counts. 0 = never.")
             .defineInRange("shoveWallWithinSeconds", 0.6, 0.0, 5.0));
-        builder.comment("What a charged blow of the Powerhouse on the floor adds. NOT SWITCHED ON YET, and then only from the step special.energyFrom on.",
-            "Until then only /sorcery test charged (development run) charges one. All of these are first guesses.").push("charged");
+        builder.comment("What Focus adds to the Powerhouse's blow on the ground, from the step special.energyFrom on. All of these are first guesses.").push("charged");
         chargedSplashBlocks = file.track(builder
-            .comment("Blocks the splash reaches further (waveRadius) with a full charge.").defineInRange("splashBlocks", 2.0, 0.0, 16.0));
+            .comment("Blocks the splash reaches further (waveRadius). Heavy armor makes it less.").defineInRange("splashBlocks", 2.0, 0.0, 16.0));
         chargedWaveBlocks = file.track(builder
-            .comment("Blocks the wave runs further than a plain splash with a full charge.").defineInRange("waveBlocks", 4.0, 0.0, 16.0));
+            .comment("Blocks the wave runs further than a plain splash. Heavy armor makes it less.").defineInRange("waveBlocks", 4.0, 0.0, 16.0));
         chargedWaveSeconds = file.track(builder
             .comment("Seconds the wave needs to its edge.").defineInRange("waveSeconds", 0.4, 0.05, 5.0));
         chargedPushBlocks = file.track(builder

@@ -9,10 +9,11 @@ import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * The energy of one late impact that meets many: whoever the blow was meant for gets all of it, everybody else a part, and the others together no
- * more than he. So a crowd does not make one Focus worth ten. The wave of the Powerhouse and the second heel of Base ask here. Server only.
+ * more than he. So a crowd does not make one Focus worth ten. The second heel of Base and what the Powerhouse does to many ask here. Server only.
  */
 final class SharedEnergy {
 
@@ -42,13 +43,21 @@ final class SharedEnergy {
         return other == main;
     }
 
+    /** Would {@link #strikes} still give him anything? */
+    boolean hasSomethingFor(LivingEntity other) {
+        return other == main || Math.min(shareOfEach, leftForOthers) > 0.0F;
+    }
+
     /** The parts are fixed now: whoever comes later gets only what is left. @param others how many there are beside the one it is meant for */
     void isSharedBy(int others) {
         shareOfEach = SpecialRules.shareOfOthers(Math.max(1, others), SorceryConfig.BALANCE.damage(othersShare));
     }
 
-    /** Deals him his part, as a second impact. Empty when nothing is left for him. */
+    /** Deals him his part, as a second impact. Empty when nothing is left for him, and for a player: as with a punch he gets no second impact. */
     Optional<DivergentFist.Impact> strikes(ServerPlayer player, LivingEntity other) {
+        if (other instanceof Player) {
+            return Optional.empty();
+        }
         float share = 1.0F;
         if (other != main) {
             share = Math.min(shareOfEach, leftForOthers);

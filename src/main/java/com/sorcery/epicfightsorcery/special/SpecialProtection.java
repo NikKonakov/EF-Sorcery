@@ -87,7 +87,8 @@ public final class SpecialProtection {
     /** Has the blow he was braced for just come? It costs him its damage, but he neither staggers nor flies. */
     private static boolean standsFirm(ServerPlayer player) {
         SpecialCast cast = SpecialMoves.castOf(player);
-        return cast.move == SpecialMove.BRACE_ANSWER && cast.part == SpecialCast.Part.MOVE && cast.target != null;
+        return cast.move == SpecialMove.BRACE_ANSWER && cast.part == SpecialCast.Part.MOVE
+            && (cast.target != null || Strengthened.standsFirm(cast));
     }
 
     /**
@@ -141,6 +142,10 @@ public final class SpecialProtection {
         }
         if (isBraced(patch) && !event.isCanceled()) {
             cast.target = ForearmBlock.couldStop(patch, event);
+            if (cast.target == null) {
+                // A shot hits him as always. With Focus he may have an answer for it.
+                Strengthened.letsAShotPast(patch, cast, source);
+            }
             return;
         }
         if (cast.move == SpecialMove.COUNTER_BARRAGE && cast.part != SpecialCast.Part.OVER) {
@@ -162,7 +167,8 @@ public final class SpecialProtection {
     private static boolean isBraced(ServerPlayerPatch patch) {
         SpecialCast cast = SpecialMoves.castOf(patch.getOriginal());
         return cast.move == SpecialMove.BRACE_ANSWER && cast.part == SpecialCast.Part.MOVE && cast.target == null
-            && SorcerySpecials.BRACE.get().isBracedAt(SpecialMoves.timeIn(patch, SorcerySpecials.BRACE));
+            && (SorcerySpecials.BRACE.get().isBracedAt(SpecialMoves.timeIn(patch, SorcerySpecials.BRACE))
+                || Strengthened.waitsOn(cast, SpecialMoves.timeIn(patch, SorcerySpecials.BRACE)));
     }
 
     /** Server. True while a special of this player holds the forearms up. */

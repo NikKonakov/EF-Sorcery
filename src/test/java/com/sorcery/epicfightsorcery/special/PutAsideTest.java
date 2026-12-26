@@ -31,10 +31,10 @@ class PutAsideTest {
         assertTrue(PutAside.is(SpecialMove.GUARD_CRASH) && PutAside.is(SpecialHit.CRASH_RAM) && PutAside.is(SpecialPhases.GUARD_CRASH));
     }
 
-    /** Only the jump onto the enemy's head has gone; the elbow is there after a long fall. */
+    /** His jump onto the enemy's head has come back with Focus, so its blow has numbers again. */
     @Test
-    void todosStompIsPutAside() {
-        assertTrue(PutAside.is(SpecialHit.ELBOW_STOMP));
+    void todosStompIsInUse() {
+        assertFalse(PutAside.is(SpecialHit.ELBOW_STOMP));
         assertFalse(PutAside.is(SpecialMove.ELBOW_DROP) || PutAside.is(SpecialHit.ELBOW_DROP) || PutAside.is(SpecialPhases.ELBOW_DROP));
     }
 

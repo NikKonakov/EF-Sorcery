@@ -21,6 +21,13 @@ public final class StrengthenedConfig {
     public final ModConfigSpec.DoubleValue shotBlocks;
     public final ModConfigSpec.DoubleValue stanceWaitsSeconds;
 
+    public final ModConfigSpec.DoubleValue throwUpBlocks;
+    public final ModConfigSpec.DoubleValue heapBlocks;
+    public final ModConfigSpec.DoubleValue shotCrackBlocks;
+    public final ModConfigSpec.DoubleValue craterSeconds;
+    public final ModConfigSpec.DoubleValue craterBlocks;
+    public final ModConfigSpec.IntValue craterSlowness;
+
     StrengthenedConfig(ConfigFile file) {
         ModConfigSpec.Builder builder = file.builder();
         builder.comment("Specials with Focus: the same move, and a new part. All of these are first guesses; nobody has played them yet.").push("strengthened");
@@ -42,7 +49,8 @@ public final class StrengthenedConfig {
             .comment("How wide it is at its far end. At the enemy it is one block wide.")
             .defineInRange("burstWideBlocks", 4.0, 1.0, 12.0));
         roomAboveBlocks = file.track(builder
-            .comment("A part high in the air needs so many free blocks above the Brawler and the enemy: the kick after his Rising Uppercut.",
+            .comment("A part high in the air needs so many free blocks above: the kick after the Brawler's Rising Uppercut above both of them,",
+                "the Powerhouse's jump onto a head, in place of his lariat, above that head.",
                 "With less room the ordinary special comes, with the late second impact.")
             .defineInRange("roomAboveBlocks", 3.0, 0.0, 6.0));
         lungeBlocks = file.track(builder
@@ -61,8 +69,27 @@ public final class StrengthenedConfig {
                 "Further away he only lets the shot go past, and nothing is taken.")
             .defineInRange("shotBlocks", 12.0, 3.0, 24.0));
         stanceWaitsSeconds = file.track(builder
-            .comment("With Focus he waits in that stance for so many seconds longer than without.")
+            .comment("With Focus the Brawler waits in that stance, and the Powerhouse braced, for so many seconds longer than without.")
             .defineInRange("stanceWaitsSeconds", 1.5, 0.0, 5.0));
+        throwUpBlocks = file.track(builder
+            .comment("The Powerhouse's Elbow Drop: the floor throws everybody around him so many blocks up. From more than three the landing hurts them too.")
+            .defineInRange("throwUpBlocks", 2.2, 0.0, 8.0));
+        heapBlocks = file.track(builder
+            .comment("The Powerhouse's Side Sweep: he rakes everybody it has passed into a heap that lies so many blocks in front of him.")
+            .defineInRange("heapBlocks", 1.3, 0.8, 4.0));
+        shotCrackBlocks = file.track(builder
+            .comment("The Powerhouse braced: the crack in the floor gets to whoever has shot at him when that one is no further away than this.",
+                "Further away the shot hits him, he does not answer, and nothing is taken.")
+            .defineInRange("shotCrackBlocks", 12.0, 3.0, 24.0));
+        craterSeconds = file.track(builder
+            .comment("The Powerhouse's Hammer: the crater stays for so many seconds.")
+            .defineInRange("craterSeconds", 4.0, 0.5, 20.0));
+        craterBlocks = file.track(builder
+            .comment("How far from its middle enemies are slow in it.")
+            .defineInRange("craterBlocks", 2.0, 0.5, 8.0));
+        craterSlowness = file.track(builder
+            .comment("The level of the slowness in it. Each one takes 15 % of the speed.")
+            .defineInRange("craterSlowness", 3, 1, 6));
         builder.pop();
     }
 }

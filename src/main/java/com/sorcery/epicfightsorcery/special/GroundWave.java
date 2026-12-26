@@ -19,7 +19,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The wave of cursed energy that a charged blow on the floor sends out: a
+ * The wave of cursed energy that the Powerhouse tears out of the floor after his blow on the ground, with Focus ({@link PowerhouseForms.TearsOutAWave}): a
  * ring that starts where the fists came down and runs outward. Each enemy is hit once, when its front gets to
  * him: energy damage of the second impact's own type, its stagger, and a push away from the middle. It is the late
  * second impact of Divergent Fist, spread over the ground.
@@ -39,7 +39,7 @@ final class GroundWave implements LeftBehind {
     private final SharedEnergy energy;
 
     private final Set<LivingEntity> met = new HashSet<>();
-    /** Ticks since it left; below 0 it still waits. */
+    /** Ticks since it left. */
     private int age;
 
     /**
@@ -62,25 +62,11 @@ final class GroundWave implements LeftBehind {
         return FloorWave.touchedFromTheMiddle(player, middle, reach).stream().filter(other -> FloorWave.isEnemyOf(player, other)).toList();
     }
 
-    boolean wouldMeetSomebody(ServerPlayer player) {
-        return player.level() == level && wouldMeet(player, middle, reach);
-    }
-
-    /** It leaves by itself after so many ticks; 0 = in this one. */
-    GroundWave leavingIn(int ticks) {
-        age = -ticks;
-        return this;
-    }
-
     /** Over once it has reached its edge. */
     @Override
     public boolean runsOn(ServerPlayer player) {
         if (!player.isAlive() || player.level() != level) {
             return false;
-        }
-        if (age < 0) {
-            age++;
-            return true;
         }
         if (age == 0) {
             leave(player);

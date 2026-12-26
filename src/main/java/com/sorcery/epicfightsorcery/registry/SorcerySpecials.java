@@ -93,7 +93,7 @@ public final class SorcerySpecials {
     public static AnimationAccessor<MissAnimation> AIR_KICK_MISS;
     public static AnimationAccessor<SpecialAnimation> GROUND_BLOW;
     public static AnimationAccessor<MissAnimation> GROUND_BLOW_MISS;
-    /** The second movement after a charged blow on the ground: he tears the wave out. */
+    /** The second movement after the blow on the ground, with Focus: he tears the wave out. */
     public static AnimationAccessor<SpecialAnimation> GROUND_WAVE;
     public static AnimationAccessor<SpecialAnimation> DROPKICK;
     public static AnimationAccessor<MissAnimation> DROPKICK_MISS;
@@ -213,6 +213,9 @@ public final class SorcerySpecials {
     /** The same with Focus, from the sole in his chest on: he pushes himself off, turns in the air and lands three blocks away, facing him. */
     static AnimationAccessor<MissAnimation> backKickAwayRight;
     static AnimationAccessor<MissAnimation> backKickAwayLeft;
+    /** With Focus the Powerhouse rakes whom his sweep has passed into one heap in front of him. */
+    static AnimationAccessor<MissAnimation> sideSweepRakeRight;
+    static AnimationAccessor<MissAnimation> sideSweepRakeLeft;
     /** With Focus the Brawler is after whom his Air Kick has sent off: out of the landing a leap with both fists. */
     public static AnimationAccessor<SpecialAnimation> AIR_KICK_LUNGE;
     /** Whom that kick has met: he folds over, flies, hits the floor, turns up in the air and comes down on his feet. */
@@ -424,7 +427,7 @@ public final class SorcerySpecials {
         SIDE_SWEEP_LEFT = builder.nextAccessor("biped/skill/planted_b_clear_l", clip -> BracedSpecials.sweepsOneSide(clip, true));
         SIDE_SWEEP_RIGHT_MISS = builder.nextAccessor("biped/skill/planted_b_clear_r_miss", clip -> BracedSpecials.dragsHimRound(clip, false));
         SIDE_SWEEP_LEFT_MISS = builder.nextAccessor("biped/skill/planted_b_clear_l_miss", clip -> BracedSpecials.dragsHimRound(clip, true));
-        BRACE = builder.nextAccessor("biped/skill/planted_b_brace", clip -> new BraceAnimation(BLEND, clip, 0.260F, 1.200F, 1.450F));
+        BRACE = builder.nextAccessor("biped/skill/planted_b_brace", clip -> new BraceAnimation(BLEND, clip, BracedSpecials.BRACE_IS_SET, BracedSpecials.BRACE_LETS_GO, 1.450F));
         BRACE_ANSWER_STRIKE = builder.nextAccessor("biped/skill/planted_b_brace_answer", BracedSpecials::braceAnswerStrike);
         BRACE_ANSWER_MISS = builder.nextAccessor("biped/skill/planted_b_brace_answer_miss", clip ->
             staggers(clip, SpecialTiming.missed(SpecialPhases.BRACE_ANSWER, 1.000F, 1.090F)));
@@ -542,6 +545,8 @@ public final class SorcerySpecials {
         // --- What the specials become with Focus ---
         backKickAwayRight = builder.nextAccessor("biped/skill/divergent_fist_b_back_kick_away_r", clip -> PlainSpecials.backKickAway(clip, false));
         backKickAwayLeft = builder.nextAccessor("biped/skill/divergent_fist_b_back_kick_away_l", clip -> PlainSpecials.backKickAway(clip, true));
+        sideSweepRakeRight = builder.nextAccessor("biped/skill/planted_b_clear_rake_r", clip -> BracedSpecials.rakesThemTogether(clip, false));
+        sideSweepRakeLeft = builder.nextAccessor("biped/skill/planted_b_clear_rake_l", clip -> BracedSpecials.rakesThemTogether(clip, true));
         AIR_KICK_LUNGE = builder.nextAccessor("biped/skill/compact_b_airborne_kick_lunge", StepInSpecials::airKickLunge);
         SPRINT_START = builder.nextAccessor("biped/skill/compact_b_sprint_start", StepInSpecials::sprinterStart);
         SPRINT_GONE = builder.nextAccessor("biped/skill/compact_b_sprint_gone", clip -> StepInSpecials.nobodyHitsHim(0.0F, clip));

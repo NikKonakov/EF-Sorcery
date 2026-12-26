@@ -202,6 +202,12 @@ public final class SpecialEffects {
         }
     }
 
+    /** Throws him straight up, so many blocks high whatever he weighs. */
+    static void liftUp(LivingEntity target, float blocks) {
+        target.setDeltaMovement(0.0, FightingStyleRules.liftSpeed(blocks, target.getGravity()), 0.0);
+        target.hurtMarked = true;
+    }
+
     /** Where a push of this blow comes from. One to the side goes by the way the player will face ({@link TurnRound}), wherever the target stands or looks. */
     static Vec3 pushesFrom(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target, SpecialHit hit) {
         if (hit.sweepsAside()) {

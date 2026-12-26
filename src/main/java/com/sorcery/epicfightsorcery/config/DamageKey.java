@@ -90,8 +90,8 @@ public final class DamageKey {
         ELBOW_MOST = new DamageKey(FightingStyle.BRACED, "elbowMostDamage", 4.0, 0.0, 100.0,
             "The elbow drop never gets stronger than this, however far the fall was. In plain punches.");
         WAVE_OTHERS_SHARE = new DamageKey(FightingStyle.BRACED, "othersShare", 0.5, 0.0, 1.0,
-            "The wave after a charged blow on the floor: the part of the energy damage each enemy gets who did not stand under the blow.",
-            "All of them together get one whole at most. Not switched on yet: only the test tools charge a special.");
+            "The Powerhouse's specials with Focus that meet many: the part of the energy damage each enemy gets for whom the blow was not meant first.",
+            "All of them together get one whole at most.");
         HEEL_OTHERS_SHARE = new DamageKey(FightingStyle.DIVERGENT, "heelOthersShare", 0.5, 0.0, 1.0,
             "The Axe Kick with Focus: the part of the energy damage of the second heel each enemy gets who did not stand under the first one.",
             "All of them together get one whole at most. With nobody left there the nearest one gets the whole, and the others this part.");

@@ -37,11 +37,17 @@ public final class Strengthened {
         TestPanelSources.register(Strengthened::panelRows);
     }
 
+    /** Another move in place of this one, from the first picture on: with Focus, and when it can do its work here. */
+    static SpecialMove becomes(ServerPlayer player, SpecialMove move) {
+        return move == SpecialMove.AIR_LARIAT && !isOffForTest(player) && SpecialCharge.carriesEnergy(player, move) && PowerhouseForms.jumpsOntoAHead(player)
+            ? SpecialMove.ELBOW_DROP : move;
+    }
+
     /** The special begins, and whether it has energy is known. */
     static void begins(ServerPlayerPatch patch, SpecialCast cast) {
         ServerPlayer player = patch.getOriginal();
         cast.form = cast.move == null || isOffForTest(player) ? null
-            : BaseForms.of(cast.move).or(() -> BrawlerForms.of(cast.move)).orElse(null);
+            : BaseForms.of(cast.move).or(() -> BrawlerForms.of(cast.move)).or(() -> PowerhouseForms.of(cast)).orElse(null);
         if (cast.form != null) {
             cast.form.on = cast.withEnergy;
             cast.form.keyWasOn = FocusCharge.asksEnergy(player);
@@ -89,6 +95,37 @@ public final class Strengthened {
             cast.form.stepsBack = true;
         }
         return carriesTheEnergy(player, cast);
+    }
+
+    /** Blocks by which the splash of a blow on the floor reaches further. See {@link StrengthenedForm#widens}. */
+    static double widens(ServerPlayer player, SpecialCast cast, Vec3 middle, double radius) {
+        if (cast.form == null || leavesItToTheBlackFlash(player, cast)) {
+            return 0.0;
+        }
+        stopsWithoutFocus(player, cast);
+        return cast.form.carriesTheEnergy() ? cast.form.widens(player, cast, middle, radius) : 0.0;
+    }
+
+    /** See {@link StrengthenedForm#untilTheNewPart}. */
+    static float untilTheNewPart(ServerPlayerPatch patch, SpecialCast cast, float time) {
+        return cast.part == SpecialCast.Part.MOVE && carriesTheEnergy(patch.getOriginal(), cast) ? cast.form.untilTheNewPart(patch, cast, time) : 0.0F;
+    }
+
+    /** See {@link StrengthenedForm#goesOnAfterAMiss}. */
+    static boolean goesOnAfterAMiss(ServerPlayer player, SpecialCast cast) {
+        return cast.part == SpecialCast.Part.MOVE && carriesTheEnergy(player, cast) && cast.form.goesOnAfterAMiss(player);
+    }
+
+    /** See {@link StrengthenedForm#keepsThemNear}. */
+    static boolean keepsThemNear(SpecialCast cast) {
+        return cast.form != null && cast.form.keepsThemNear();
+    }
+
+    /** See {@link StrengthenedForm#strikes}. */
+    static void strikes(ServerPlayerPatch patch, SpecialCast cast) {
+        if (cast.form != null && cast.part == SpecialCast.Part.NEW) {
+            cast.form.strikes(patch, cast);
+        }
     }
 
     /** The blow is about to land on these. See {@link StrengthenedForm#meets}. */
@@ -147,9 +184,14 @@ public final class Strengthened {
             && cast.form.isInTime(patch.getOriginal(), cast, isBeforeTheLastBlow(cast, time));
     }
 
-    /** Does he wait on in the stance of Counter Barrage ({@link StrengthenedForm#waitsOn})? */
+    /** Does he wait on in the stance of Counter Barrage, or braced ({@link StrengthenedForm#waitsOn})? */
     static boolean waitsOn(SpecialCast cast, float time) {
         return cast.form != null && cast.form.waitsOn(time);
+    }
+
+    /** See {@link StrengthenedForm#standsFirm}. */
+    static boolean standsFirm(SpecialCast cast) {
+        return cast.form != null && cast.form.standsFirm();
     }
 
     /** Something shot at him is about to hit. @return true when it goes past him */

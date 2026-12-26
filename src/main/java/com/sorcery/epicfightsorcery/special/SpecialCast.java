@@ -27,8 +27,6 @@ public final class SpecialCast {
         MOVE,
         /** The slide touched somebody: the kick. */
         KICK,
-        /** The Powerhouse's blow on the ground was charged: he tears the wave out. */
-        WAVE,
         /** The Powerhouse was braced, or the Brawler in his stance, and somebody has struck at him: the answer. */
         ANSWER,
         /** The Trickster has pushed off the enemy with energy, and the long rush carries him back. */
@@ -88,10 +86,6 @@ public final class SpecialCast {
     boolean gustHeard;
     /** The blow against the floor has happened. */
     boolean struckFloor;
-    /** The blow on the floor was charged ({@link SpecialCharge}): its energy goes into the wave. */
-    boolean charged;
-    /** The wave of a charged blow that has not left yet. */
-    @Nullable GroundWave held;
     /** What this move has left at a place: waves that have left or will leave by themselves, a second blow on its way. They run on through the next special. */
     final List<LeftBehind> waves = new ArrayList<>();
     /** Whom the shoulder has sent away and who may still meet a wall. Like a wave this runs on through the next special. */
@@ -200,11 +194,10 @@ public final class SpecialCast {
     }
 
     /**
-     * What the part that is playing has come to. The wave counts as a hit, because he tears it out only when somebody is there, and so does a new part that
-     * is no attack.
+     * What the part that is playing has come to. A new part may count as a hit from its first picture on ({@link StrengthenedForm#hasHit}).
      */
     BlowOutcome outcome() {
-        if (part == Part.WAVE || part == Part.NEW && !(form.clip.get() instanceof SpecialAnimation)) {
+        if (part == Part.NEW && form.hasHit()) {
             return BlowOutcome.HIT;
         }
         return hits > hitsBefore ? BlowOutcome.HIT : blockers.isEmpty() ? BlowOutcome.MISSED : BlowOutcome.BLOCKED;

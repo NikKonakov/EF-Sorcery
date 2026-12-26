@@ -8,7 +8,6 @@ import com.sorcery.epicfightsorcery.flash.FlashStep;
 import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.hint.LastWords;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import com.sorcery.epicfightsorcery.special.SpecialCharge;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.Strengthened;
 import com.sorcery.epicfightsorcery.technique.TimedHit;
@@ -40,9 +39,6 @@ public enum TestSwitch {
     /** Every Cursed mob the player kills says a line. */
     VOICES("voices", "The voice of every Cursed mob", "Every Cursed mob you kill says a line",
         LastWords::isAlways, LastWords::toggleAlways),
-    /** The Powerhouse's blows on the floor count as charged, at no price. */
-    CHARGED("charged", "The charged blow on the ground", "The Powerhouse's blows on the ground are charged, for free",
-        SpecialCharge::isCharged, SpecialCharge::toggleForTest),
     /** The window "Enemy" says what the enemy the player fights does right now, and whether he is stunned ({@link EnemyWatch}). */
     ENEMY_STATUS("enemy", "The enemy window", "A window says whether the enemy you fight is stunned",
         player -> player.getData(SorceryAttachments.ENEMY_STATUS),

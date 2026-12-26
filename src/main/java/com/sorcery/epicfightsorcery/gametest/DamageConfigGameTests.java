@@ -19,7 +19,6 @@ import com.sorcery.epicfightsorcery.special.PutAside;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
-import com.sorcery.epicfightsorcery.special.SpecialCharge;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
@@ -275,7 +274,7 @@ public final class DamageConfigGameTests {
     // What has to be played
     // =====================================================================
 
-    /** The Powerhouse's blow on the floor and its splash, the elbow drop with its fall, and the wave of a charged blow. */
+    /** The Powerhouse's blow on the floor and its splash, the elbow drop with its fall, and the wave of a blow with Focus. */
     @GameTest(template = "empty")
     public static void theFloorTheFallAndTheWaveHaveTheirNumbers(GameTestHelper helper) {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_floor_damage", FightingStyle.BRACED);
@@ -308,10 +307,11 @@ public final class DamageConfigGameTests {
             });
         }
 
-        SpecialCharge.toggleForTest(player);
-        float wave = SorceryConfig.BALANCE.profileNumbers(SorceryConfig.BALANCE.profile()).energyOfStep(1) * SorceryConfig.BALANCE.damage(DamageKey.secondImpact(FightingStyle.BRACED));
+        SorceryPlayers.get(player).setStyleStep(StyleStep.MASTERY);
+        float wave = SorceryConfig.BALANCE.profileNumbers(SorceryConfig.BALANCE.profile()).energyOfStep(4) * SorceryConfig.BALANCE.damage(DamageKey.secondImpact(FightingStyle.BRACED));
         for (double share : new double[] {0.5, 0.2}) {
             with(Map.of(DamageKey.WAVE_OTHERS_SHARE, share), () -> {
+                SorceryPlayers.get(player).setFocus(1.0F);
                 Mob near = bare(helper, EntityType.ZOMBIE, 1.4);
                 Mob far = bare(helper, EntityType.HUSK, 6.6);
                 SpecialMoveGameTests.play(patch, SpecialMove.GROUND_BLOW, time -> { });
@@ -319,7 +319,6 @@ public final class DamageConfigGameTests {
                 lost("the wave with a share of " + share, far, (float) share * wave, wrong);
             });
         }
-        SpecialCharge.toggleForTest(player);
 
         SorceryPlayers.get(player).reset();
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));

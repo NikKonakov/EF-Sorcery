@@ -1,14 +1,10 @@
 package com.sorcery.epicfightsorcery.special;
 
-import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.BracedSpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -266,7 +262,12 @@ public final class SpecialAims {
         float now = patch.getAnimator().getPlayerFor(null).getElapsedTime();
         // In its last tick the window is asked for the whole way, or the ones behind him would depend on how the ticks fall.
         double share = now >= phase.contact - ONE_TICK ? 1.0 : (now - phase.preDelay) / (phase.contact - phase.preDelay);
-        for (LivingEntity other : FloorWave.touched(player, player.position(), SorceryConfig.SPECIAL.sweepReach.get())) {
+        List<LivingEntity> near = FloorWave.touched(player, player.position(), SorceryConfig.SPECIAL.sweepReach.get());
+        Strengthened.meets(player, cast, near.stream().filter(other -> {
+            Vec3 to = other.position().subtract(player.position());
+            return SpecialRules.hasSweptOver(to.dot(ahead), to.dot(aside), 1.0);
+        }).toList(), player.position(), SorceryConfig.SPECIAL.sweepReach.get());
+        for (LivingEntity other : near) {
             Vec3 to = other.position().subtract(player.position());
             if (SpecialRules.hasSweptOver(to.dot(ahead), to.dot(aside), share)) {
                 // Only the first one gives cursed energy, or a crowd would pay for the next blow.
@@ -307,34 +308,31 @@ public final class SpecialAims {
         return new Vec3(-ahead.z, 0.0, ahead.x).scale(toTheLeft ? -1.0 : 1.0);
     }
 
-    /** The joined fists on the floor. When the blow is charged, his second movement will send the wave ({@link #tearOutTheWave}). */
+    /** The joined fists on the floor. With Focus his second movement sends a wave ({@link #tearOutTheWave}). */
     public static void strikeFloor(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         strikeFloor(patch, clip, phase, FISTS_AHEAD, SorceryConfig.BALANCE.damage(clip.hitOf(phase)), SpecialHit.GROUND_SPLASH,
-            SorceryConfig.SPECIAL.waveRadius.get(), true);
+            SorceryConfig.SPECIAL.waveRadius.get());
     }
 
     /** The Trickster's feet and fists. The energy of this one goes into the enemy under them, as with every leap of his: no wave. */
     public static void stomp(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         strikeFloor(patch, clip, phase, STOMP_AHEAD, SorceryConfig.BALANCE.damage(clip.hitOf(phase)), SpecialHit.CHASE_STOMP_SPLASH,
-            SorceryConfig.SPECIAL.stompRadius.get(), false);
+            SorceryConfig.SPECIAL.stompRadius.get());
     }
 
     /** The Powerhouse's two hands from above, into the floor. No wave: what is around him feels a small splash. */
     public static void hammer(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         strikeFloor(patch, clip, phase, HAMMER_AHEAD, SorceryConfig.BALANCE.damage(clip.hitOf(phase)), SpecialHit.HAMMER_SPLASH,
-            SorceryConfig.SPECIAL.hammerRadius.get(), false);
+            SorceryConfig.SPECIAL.hammerRadius.get());
     }
 
     /** The heel of Base's axe kick: whoever stands under it, and a small splash around him. */
     public static void axeKick(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         strikeFloor(patch, clip, phase, HEEL_AHEAD, SorceryConfig.BALANCE.damage(clip.hitOf(phase)), SpecialHit.AXE_SPLASH,
-            SorceryConfig.SPECIAL.axeRadius.get(), false);
+            SorceryConfig.SPECIAL.axeRadius.get());
     }
 
-    /**
-     * The elbow: harder the further he has fallen. When it is charged the wave leaves by itself, as late as a second
-     * impact: he lies on the floor and has no movement to send it with.
-     */
+    /** The elbow: harder the further he has fallen. */
     public static void strikeWithElbow(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         SpecialCast cast = castOf(patch);
         if (cast.air == null) {
@@ -344,21 +342,12 @@ public final class SpecialAims {
         float damage = SpecialRules.elbowDamage(SorceryConfig.BALANCE.damage(clip.hitOf(phase)), fallen,
             SorceryConfig.BALANCE.damage(DamageKey.ELBOW_PER_BLOCK), SorceryConfig.BALANCE.damage(DamageKey.ELBOW_MOST));
         double wide = cast.air == AirDropRules.Way.SHORT_FALL ? OUT_OF_A_HOP : 1.0;
-        strikeFloor(patch, clip, phase, ELBOW_AHEAD, damage, SpecialHit.ELBOW_SPLASH, wide * SorceryConfig.SPECIAL.waveRadius.get(), true);
-        if (cast.held != null) {
-            cast.waves.add(cast.held.leavingIn(DivergentFistRules.delayTicks(SorceryConfig.divergentTuning())));
-            cast.held = null;
-        }
+        strikeFloor(patch, clip, phase, ELBOW_AHEAD, damage, SpecialHit.ELBOW_SPLASH, wide * SorceryConfig.SPECIAL.waveRadius.get());
     }
 
-    /** The second movement after a charged blow: the wave leaves. When something ends the clip before this, it never does. */
+    /** The second movement after the blow on the ground: the wave leaves. When something ends the clip before this, it never does. */
     public static void tearOutTheWave(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
-        SpecialCast cast = castOf(patch);
-        if (cast.held != null) {
-            cast.waves.add(cast.held.leavingIn(0));
-            cast.held = null;
-            FightLog.note(patch.getOriginal(), "The wave leaves the ground.");
-        }
+        Strengthened.strikes(patch, castOf(patch));
     }
 
     /**
@@ -368,11 +357,10 @@ public final class SpecialAims {
      * @param ahead  blocks ahead of the player where it comes down
      * @param damage of the full hit, as a multiplier of a punch
      * @param splash what the enemies around get
-     * @param plainRadius how far that reaches, in blocks
-     * @param sendsAWave  a charged one goes wider and is followed by a wave
+     * @param plainRadius how far that reaches, in blocks; with Focus it may be more ({@link Strengthened#widens})
      */
     private static void strikeFloor(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase, double ahead, float damage, SpecialHit splash,
-                                    double plainRadius, boolean sendsAWave) {
+                                    double plainRadius) {
         ServerPlayer player = patch.getOriginal();
         SpecialCast cast = castOf(patch);
         if (cast.struckFloor) {
@@ -386,16 +374,7 @@ public final class SpecialAims {
         Vec3 middle = FloorWave.floorUnder(player, place, depth)
             .or(() -> FloorWave.floorUnder(player, player.position(), depth)).orElse(place);
 
-        // Before the first hit, because the charge decides how wide the splash is.
-        double radius = plainRadius;
-        float strength = CeModel.armorStrength(player.getArmorValue(), SorceryConfig.ceTuning());
-        double waveBlocks = SorceryConfig.SPECIAL.chargedWaveBlocks.get();
-        float energy = 0.0F;
-        if (sendsAWave && SpecialCharge.isCharged(player) && GroundWave.wouldMeet(player, middle, plainRadius + waveBlocks * strength)) {
-            energy = SpecialCharge.pay(player);
-            cast.charged = true;
-            radius += SorceryConfig.SPECIAL.chargedSplashBlocks.get() * energy * strength;
-        }
+        double radius = plainRadius + Strengthened.widens(player, cast, middle, plainRadius);
 
         // Enemies before everybody else and the nearest first: he is the one the move was meant for.
         List<LivingEntity> near = FloorWave.touched(player, middle, Math.max(radius, SpecialRules.FULL_BLOW_BLOCKS));
@@ -416,10 +395,6 @@ public final class SpecialAims {
         }
         // The Powerhouse's fists on the floor are one sound with the stone; the feet of the stomp land on somebody, and would cover it.
         FloorWave.crack(player, middle, radius, clip.hitOf(phase) == SpecialHit.CHASE_STOMP ? STONE_FOLLOWS : 0);
-        if (cast.charged) {
-            cast.held = new GroundWave(player, middle, plainRadius + waveBlocks * energy * strength, SorceryPlayers.get(player).getStyleStep(),
-                energy, cast.target);
-        }
     }
 
     private static SpecialCast castOf(ServerPlayerPatch patch) {

@@ -62,7 +62,7 @@ public enum SpecialPhases {
     AIR_KICK_LUNGE("airKickLunge", new Lengths(0.47F, 0.07F, 0.44F, 0.60F, 1.00F)),
     GROUND_BLOW("groundBlow", new Lengths(1.00F, 0.20F, 0.50F, 0.50F, 1.10F)),
     /**
-     * The second movement of a charged blow on the ground, in place of its endlag: he tears the wave out. He makes it
+     * The second movement of the blow on the ground with Focus, in place of its endlag: he tears the wave out. He makes it
      * only with an enemy in the wave's reach, so it has no endlag for a block or a miss.
      */
     GROUND_WAVE("groundWave", new Lengths(0.375F, 0.10F, 0.40F, 0.40F, 0.40F)),

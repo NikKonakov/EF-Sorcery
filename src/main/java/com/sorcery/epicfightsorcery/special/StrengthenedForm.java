@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.List;
@@ -20,7 +21,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * What one special becomes with Focus: the same move, and a new part. One object for each special that begins, so what it has to remember is in its
- * fields. The forms of a style stand together in one file ({@link BaseForms}, {@link BrawlerForms}); {@link Strengthened} is the only one who calls them.
+ * fields. The forms of a style stand together in one file ({@link BaseForms}, {@link BrawlerForms}, {@link PowerhouseForms}); {@link Strengthened} is the only one
+ * who calls them.
  * <ul>
  *   <li>The energy is in the new part. No late second impact comes on top of it.</li>
  *   <li>It takes the Focus only when the new part really comes ({@link #pays}).</li>
@@ -66,6 +68,16 @@ abstract class StrengthenedForm {
     }
 
     /**
+     * A blow is about to come down on the floor: how many blocks further does its splash reach with this form? Asked with Focus only, and before
+     * {@link #meets}, because it decides whom that finds.
+     *
+     * @param radius blocks it reaches without
+     */
+    double widens(ServerPlayer player, SpecialCast cast, Vec3 middle, double radius) {
+        return 0.0;
+    }
+
+    /**
      * The blow is about to land.
      *
      * @param there  whom it will meet, enemies first and the nearest first
@@ -83,6 +95,24 @@ abstract class StrengthenedForm {
     boolean lands(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target, SpecialHit hit, boolean blockBroken) {
         return false;
     }
+
+    /** Real seconds from now until the new part reaches whoever the blow has just met, so that he waits for it; 0 when it does not come after him. */
+    float untilTheNewPart(ServerPlayerPatch patch, SpecialCast cast, float time) {
+        return 0.0F;
+    }
+
+    /** The blow has met nobody. Does the new part come all the same, for somebody it can reach? Then no ending of a miss begins. */
+    boolean goesOnAfterAMiss(ServerPlayer player) {
+        return false;
+    }
+
+    /** Does it keep all it meets near him? Then the series can go on after it, whoever stood in front of him before. */
+    boolean keepsThemNear() {
+        return false;
+    }
+
+    /** The clip of its new part has come to its blow: one of those that meet nobody themselves ({@link SpecialAims#tearOutTheWave}). */
+    void strikes(ServerPlayerPatch patch, SpecialCast cast) {}
 
     /** Focus was pressed only now, in the middle of the move, and it is still in time. */
     void isPressedLate(ServerPlayerPatch patch, SpecialCast cast) {}
@@ -108,6 +138,21 @@ abstract class StrengthenedForm {
     /** Something shot at him is about to hit. @return true when the form lets it go past */
     boolean lets(ServerPlayerPatch patch, SpecialCast cast, DamageSource shot) {
         return false;
+    }
+
+    /** What was shot has hit him, and he stands there as if nothing had: he will answer it. */
+    boolean standsFirm() {
+        return false;
+    }
+
+    /** Is its new part over a hit already when it begins? It decides how soon he is free. An attack of its own has to hit first. */
+    boolean hasHit() {
+        return !(clip.get() instanceof SpecialAnimation);
+    }
+
+    /** For {@link #protection}: the blow has hit, and this is the rest of the move. */
+    final Protection restOfTheMove(ServerPlayerPatch patch, float time) {
+        return clip.get() instanceof PhasedClip rest && !rest.clock(patch).isFree(time) ? Protection.CANNOT_BE_BROKEN_OFF : Protection.NONE;
     }
 
     /** What gets at him in a new part whose clip is no attack; an attack has the rule of every special ({@link Protection#at}). */

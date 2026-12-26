@@ -40,7 +40,6 @@ import com.sorcery.epicfightsorcery.special.MissAnimation;
 import com.sorcery.epicfightsorcery.special.PutAside;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
-import com.sorcery.epicfightsorcery.special.SpecialCharge;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
@@ -222,7 +221,7 @@ public final class SpecialMoveGameTests {
     }
 
     /** He faces so that the sweep to this side ends with him looking along +z. */
-    private static void facesForTheSweep(ServerPlayerPatch patch, boolean left) {
+    static void facesForTheSweep(ServerPlayerPatch patch, boolean left) {
         float yaw = left ? -BracedSpecials.SWEEP_TURNS : BracedSpecials.SWEEP_TURNS;
         patch.getOriginal().setYRot(yaw);
         patch.setModelYRot(yaw, false);
@@ -1785,20 +1784,21 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * A charged blow: who stands outside the plain splash is reached by the wave that he tears out, once, and pushed
-     * away. When a stun ends his movement before that, no wave comes.
+     * With Focus: who stands outside the plain splash is reached by the wave that he tears out, once, and pushed
+     * away. When a stun ends his movement before that, no wave comes, and nothing is taken.
      */
     @GameTest(template = "empty")
-    public static void aChargedGroundBlowSendsAWaveUnlessHeIsStopped(GameTestHelper helper) {
+    public static void aGroundBlowWithFocusSendsAWaveUnlessHeIsStopped(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_wave", FightingStyle.BRACED);
         ServerPlayerPatch patch = patchOf(helper, player);
         SorceryData data = SorceryPlayers.get(player);
-        SpecialCharge.toggleForTest(player);
+        data.setStyleStep(StyleStep.MASTERY);
         List<String> wrong = new ArrayList<>();
         float leaves = SorcerySpecials.GROUND_WAVE.get().phases[0].contact;
         // Never, before he has torn it out, and when it already runs by itself.
         for (float stopsAt : new float[] {Float.POSITIVE_INFINITY, 0.1F, leaves + 0.06F}) {
             boolean stopped = stopsAt < leaves;
+            data.setFocus(1.0F);
             Mob near = put(helper, EntityType.ZOMBIE, 1.4);
             near.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
             near.setHealth(200.0F);
@@ -1821,17 +1821,20 @@ public final class SpecialMoveGameTests {
             double push = far.getDeltaMovement().z;
             near.discard();
             far.discard();
-            if (!waved[0] || losses.size() != (stopped ? 0 : 1) || !stopped && !(push > 0.1)) {
-                wrong.add("stopped at " + stopsAt + ": second movement " + waved[0] + ", the husk lost " + losses + ", push " + push);
+            float focus = data.getFocus();
+            int impacts = DivergentFist.waiting(player);
+            if (!waved[0] || losses.size() != (stopped ? 0 : 1) || !stopped && !(push > 0.1) || Math.abs(focus - (stopped ? 1.0F : 0.0F)) > 0.002F || impacts != 0) {
+                wrong.add("stopped at " + stopsAt + ": second movement " + waved[0] + ", the husk lost " + losses + ", push " + push + ", Focus " + focus
+                    + ", late impacts " + impacts);
             }
         }
         // Nobody in reach: he does not tear anything out.
+        data.setFocus(1.0F);
         boolean[] waved = {false};
         play(patch, SpecialMove.GROUND_BLOW, time -> waved[0] |= plays(patch, SorcerySpecials.GROUND_WAVE));
-        if (waved[0]) {
-            wrong.add("a wave for nobody");
+        if (waved[0] || data.getFocus() < 0.998F) {
+            wrong.add("a wave for nobody " + waved[0] + ", Focus " + data.getFocus());
         }
-        SpecialCharge.toggleForTest(player);
         data.reset();
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
@@ -2181,7 +2184,12 @@ public final class SpecialMoveGameTests {
     /** A Powerhouse about to begin his series, turned so that the sweep in it leaves him looking along +z. */
     private static ServerPlayer beforeTheSeriesWithASweep(GameTestHelper helper, String name, boolean left) {
         ServerPlayer player = sorcerer(helper, name, FightingStyle.BRACED);
-        ServerPlayerPatch patch = patchOf(helper, player);
+        beginsHisSeries(patchOf(helper, player), left);
+        return player;
+    }
+
+    static void beginsHisSeries(ServerPlayerPatch patch, boolean left) {
+        ServerPlayer player = patch.getOriginal();
         SorcererSkills.settle(player);
         SkillContainer punches = patch.getSkill(SkillSlots.COMBO_ATTACKS);
         if (punches.getSkill() == null) {
@@ -2191,7 +2199,6 @@ public final class SpecialMoveGameTests {
         player.setData(SorceryAttachments.CHASE, new ChaseState());
         patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
         facesForTheSweep(patch, left);
-        return player;
     }
 
     /**
@@ -2341,7 +2348,7 @@ public final class SpecialMoveGameTests {
     }
 
     /** Presses for the next ordinary hit until it may begin. Empty when it was this one and has hurt him, who was still stunned when it began; else what went wrong. */
-    private static String missOfTheNextHit(ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit, Mob target, Runnable tick) {
+    static String missOfTheNextHit(ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit, Mob target, Runnable tick) {
         boolean waited = false;
         boolean begins = false;
         for (int ticks = 0; ticks < MORE_TICKS_THAN_ANY_MOVE && !begins; ticks++) {
@@ -2790,8 +2797,8 @@ public final class SpecialMoveGameTests {
     /**
      * The author's rule: every special with cursed energy belongs to Mastery, without exception. Before it a full
      * Focus and the energy key change nothing about the special of any style, and a press waits for the next blow. At Mastery
-     * the special takes all of the Focus and sends one impact, however many blows it has; the Trickster's takes his third. Those of Base and the Brawler have
-     * their energy in a new part and send none.
+     * the special takes all of the Focus and sends one impact, however many blows it has; the Trickster's takes his third. Those of the three other
+     * styles have their energy in a new part and send none.
      */
     @GameTest(template = "empty")
     public static void onlyAtMasteryASpecialCarriesEnergy(GameTestHelper helper) {
@@ -2823,7 +2830,7 @@ public final class SpecialMoveGameTests {
                 zombie.discard();
                 boolean energy = step.isAtLeast(StyleStep.MASTERY);
                 float expected = !energy ? 1.0F : move.isLeap() ? 2.0F / 3.0F : 0.0F;
-                if (!hit || impacts != (energy && style != FightingStyle.DIVERGENT && style != FightingStyle.STEP_IN ? 1 : 0) || Math.abs(left - expected) > 0.002F || waits == energy) {
+                if (!hit || impacts != (energy && style == FightingStyle.FOLDING ? 1 : 0) || Math.abs(left - expected) > 0.002F || waits == energy) {
                     wrong.add(move.id() + " at " + step.id() + ": hit " + hit + ", impacts " + impacts + ", Focus left " + left + ", the press waits " + waits);
                 }
             }

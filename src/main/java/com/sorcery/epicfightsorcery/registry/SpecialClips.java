@@ -146,6 +146,11 @@ public final class SpecialClips {
         return toTheLeft ? SorcerySpecials.backKickAwayLeft : SorcerySpecials.backKickAwayRight;
     }
 
+    /** With Focus, once the Powerhouse's sweep has passed everybody: he rakes them into one heap in front of him. */
+    public static AnimationAccessor<MissAnimation> rakeAfterTheSweep(boolean toTheLeft) {
+        return toTheLeft ? SorcerySpecials.sideSweepRakeLeft : SorcerySpecials.sideSweepRakeRight;
+    }
+
     // Another drawing of a run-up for an enemy who is near.
 
     /**

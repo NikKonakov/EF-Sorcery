@@ -148,7 +148,6 @@ final class TestTools {
                 command("Human", "A player without cursed energy", "path human", () -> view().path() == SorceryPath.HUMAN),
                 command("Sorcerer", "Cursed energy and its styles", "path sorcerer", () -> view().path() == SorceryPath.SORCERER)))
             .row("Fight", List.of(
-                serverSwitch("Charged", TestSwitch.CHARGED),
                 forSorcerers(serverSwitch("Focus specials", TestSwitch.STRENGTHENED)),
                 button("Voices", withCommand(TestSwitch.VOICES.effect(), "test " + TestSwitch.VOICES.word()), TestTools::noVoices,
                     () -> isOn(TestSwitch.VOICES), () -> run("test " + TestSwitch.VOICES.word())),

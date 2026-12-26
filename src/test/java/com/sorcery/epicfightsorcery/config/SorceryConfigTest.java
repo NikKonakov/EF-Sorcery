@@ -388,7 +388,7 @@ class SorceryConfigTest {
         keys.put("special.afterDodgeSeconds", 0.4);
         keys.put("special.afterDodgeStepBlocks", 1.5);
         keys.put("special.shoveWallWithinSeconds", null);
-        // The Powerhouse's charged blows: prepared, switched on only for the test.
+        // What Focus adds to the Powerhouse's blow on the ground.
         for (String key : List.of("splashBlocks", "waveBlocks", "waveSeconds", "pushBlocks")) {
             keys.put("special.charged." + key, null);
         }
@@ -411,6 +411,12 @@ class SorceryConfigTest {
         keys.put("strengthened.vanishTurnsView", true);
         keys.put("strengthened.shotBlocks", 12.0);
         keys.put("strengthened.stanceWaitsSeconds", 1.5);
+        keys.put("strengthened.throwUpBlocks", 2.2);
+        keys.put("strengthened.heapBlocks", 1.3);
+        keys.put("strengthened.shotCrackBlocks", 12.0);
+        keys.put("strengthened.craterSeconds", 4.0);
+        keys.put("strengthened.craterBlocks", 2.0);
+        keys.put("strengthened.craterSlowness", 3);
         keys.put("notUsedYet.ladder.control.sparkKills", 5);
         keys.put("notUsedYet.ladder.control.combatMinutes", 60);
         keys.put("notUsedYet.ladder.mastery.advancements", List.of("minecraft:nether/obtain_blaze_rod"));

@@ -290,13 +290,6 @@ public final class SorceryAttachments {
         REGISTRY.register("no_black_flash_for_test", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
 
     /**
-     * {@code epicfight_sorcery:charged_for_test}: on the server, whether every special of a player counts as charged
-     * ({@code /sorcery test charged}, a test tool; {@code special/SpecialCharge}). Unsaved and not copied on death.
-     */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> CHARGED_FOR_TEST =
-        REGISTRY.register("charged_for_test", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
-
-    /**
      * {@code epicfight_sorcery:focus_signs}: on the client, what the player's own game was told about his
      * Focus beyond its number: the key, the mix, a doubled gain, the ring at the crosshair ({@code ce/FocusSigns}). Unsaved and not
      * copied on death; the server tells a new player entity again.

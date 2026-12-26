@@ -8,7 +8,6 @@ import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
-import com.sorcery.epicfightsorcery.registry.BracedSpecials;
 import com.sorcery.epicfightsorcery.registry.FoldingSpecials;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
@@ -111,13 +110,13 @@ public final class SpecialBlows {
     }
 
     /**
-     * False once this special has spent its Focus, for a splash, and when the energy goes into a wave or into the new part of a strengthened special. Asked
+     * False once this special has spent its Focus, for a splash, and when the energy goes into the new part of a strengthened special. Asked
      * only while {@link #isStriking}.
      *
      * @param target whom the blow is about to hurt
      */
     public static boolean mayCarryFocus(ServerPlayer player, @Nullable LivingEntity target) {
-        return blow != null && blow.hit().carriesFocus() && !SpecialMoves.castOf(player).focusSpent && !SpecialMoves.castOf(player).charged
+        return blow != null && blow.hit().carriesFocus() && !SpecialMoves.castOf(player).focusSpent
             && !Strengthened.keepsTheEnergyBack(player, SpecialMoves.castOf(player), target);
     }
 
@@ -166,7 +165,7 @@ public final class SpecialBlows {
      */
     public static boolean fillsFocusNow(ServerPlayer player) {
         SpecialCast cast = SpecialMoves.castOf(player);
-        if (cast.focusSpent || cast.charged || cast.filledFocus || Strengthened.carriesTheEnergy(player, cast)) {
+        if (cast.focusSpent || cast.filledFocus || Strengthened.carriesTheEnergy(player, cast)) {
             return false;
         }
         cast.filledFocus = true;
@@ -231,7 +230,7 @@ public final class SpecialBlows {
                 share * SpecialEffects.pushOf(cast, event.getTarget(), now.hit()), SorceryConfig.SPECIAL.lift(now.hit()), now.hit().whenItKills());
         }
         boolean goesOnWithHim = cast.extendsTheSeries && (cast.staysInReach == null || cast.staysInReach == event.getTarget());
-        if (cast.move != null && now.hit().throwsLoudly() && !staggers && !falls && !goesOnWithHim && share == 1.0F
+        if (cast.move != null && now.hit().throwsLoudly() && !staggers && !falls && !goesOnWithHim && share == 1.0F && !Strengthened.keepsThemNear(cast)
                 && SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip) {
             LandingSound.tearsOff(cast, event.getTarget(), clip.pictureSeconds(patch));
         }
@@ -280,7 +279,7 @@ public final class SpecialBlows {
     }
 
     /**
-     * Seconds within which the attack may hit again after this blow: the special's own next blow, the wave after it, or as long as the
+     * Seconds within which the attack may hit again after this blow: the special's own next blow, the new part after it, or as long as the
      * key gives another leap of the chase. 0 after the last one.
      */
     static float untilNextBlow(ServerPlayerPatch patch, SpecialCast cast, SpecialHit hit) {
@@ -318,13 +317,8 @@ public final class SpecialBlows {
             // Whoever bounces waits for the next punch as well: it is not his turn yet.
             return hit.bounces() && !cast.laysDown ? Math.max(leap, SpecialEffects.BOUNCES_SECONDS) : leap;
         }
-        if (cast.charged && cast.move == SpecialMove.GROUND_BLOW) {
-            // He tears the wave out next, and whoever the blow has met is to wait for it.
-            SpecialAnimation wave = SorcerySpecials.GROUND_WAVE.get();
-            return clip.clock(patch).secondsBetween(time, BracedSpecials.GROUND_BLOW_ENDS) + wave.clock(patch).secondsUntil(wave.phases[0].contact)
-                + SorceryConfig.SPECIAL.chargedWaveSeconds.get().floatValue();
-        }
-        return clip.untilNextBlow(patch, time);
+        float newPart = Strengthened.untilTheNewPart(patch, cast, time);
+        return newPart > 0.0F ? newPart : clip.untilNextBlow(patch, time);
     }
 
     /**

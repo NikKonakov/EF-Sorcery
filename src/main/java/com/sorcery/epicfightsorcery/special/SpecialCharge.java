@@ -5,7 +5,6 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
-import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -16,10 +15,6 @@ import net.minecraft.server.level.ServerPlayer;
  * strengthened form again for each press that is still in time ({@link Strengthened}), and the answer goes with it
  * ({@link SpecialBlows#beganWithEnergy}). Whoever builds another shape for a special with
  * energy asks that answer and not the key.
- * <p>
- * The first such shape, the Powerhouse's blow on the ground that is wider and tears a wave out of the floor ({@link GroundWave}),
- * is prepared but not switched on (roadmap question 148). Until it is, only the test command
- * {@code /sorcery test charged} gives it, and it costs nothing: {@link #isCharged}, {@link #pay}.
  * <p>
  * Server only.
  */
@@ -65,26 +60,5 @@ public final class SpecialCharge {
         StyleStep from = SorceryConfig.SPECIAL.energyFrom();
         return SorceryPlayers.get(player).getStyleStep().isAtLeast(from) ? "The special is plain: the Focus holds too little for it."
             : "The special is plain: specials carry energy from " + from.id() + " on. The Focus stays for the next blow.";
-    }
-
-    /** Does the Powerhouse's blow on the ground that lands now have its shape with energy? */
-    public static boolean isCharged(ServerPlayer player) {
-        return player.getData(SorceryAttachments.CHARGED_FOR_TEST);
-    }
-
-    /**
-     * Takes the price, once for the whole special.
-     *
-     * @return the energy in it, 0 to 1; the armor has not weakened it yet
-     */
-    static float pay(ServerPlayer player) {
-        return 1.0F;
-    }
-
-    /** {@code /sorcery test charged}: every special of this player counts as charged. @return whether it is on now */
-    public static boolean toggleForTest(ServerPlayer player) {
-        boolean on = !isCharged(player);
-        player.setData(SorceryAttachments.CHARGED_FOR_TEST, on);
-        return on;
     }
 }

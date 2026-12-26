@@ -29,8 +29,9 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The Powerhouse's special after a long fall (out of a jump he has the {@link Lariat}). Every way ends in the same blow: he
- * hangs, raises the elbow and drops like a stone. The ways that begin with less of a fall are put aside ({@link PutAside}): near an enemy he lands on
+ * The Powerhouse's special after a long fall. Every way ends in the same blow: he
+ * hangs, raises the elbow and drops like a stone. Out of a jump he has the {@link Lariat}; with Focus and somebody close he has this one in its place
+ * ({@link PowerhouseForms.FallsOnHisHead}): he lands on
  * his head first, sits there as low as he can, throws himself up again and turns over, and the enemy hangs there limp until the elbow comes down on
  * him. {@link AirDropRules} says which way and how fast.
  * <p>
@@ -77,6 +78,13 @@ public final class AirDrop {
         // Whom he cannot jump on, a boss for example, he still turns to and strikes at once.
         cast.target = cast.air == AirDropRules.Way.STOMP ? fits : null;
         cast.turnsTo = cast.air == AirDropRules.Way.STOMP ? fits : cast.air == AirDropRules.Way.SHORT_FALL ? close : null;
+    }
+
+    /** Is somebody close whose head he can jump on, with so many free blocks above it? With less than {@link AirDropRules#LEAST_RISE} he never does. */
+    static boolean canJumpOnSomebody(ServerPlayer player, double room) {
+        LivingEntity fits = whoIsClose(player, other -> fits(player, other));
+        return fits != null && AirDropRules.way(player.fallDistance, riseFrom(player, onTheHeadOf(fits))) == AirDropRules.Way.STOMP
+            && riseFrom(player, onTheHeadOf(fits)) >= Math.min(room, RISES);
     }
 
     /** Before the first clip is sent: his own client has to know whom he jumps on. */

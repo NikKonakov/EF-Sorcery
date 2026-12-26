@@ -9,7 +9,6 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.PhaseClock;
-import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SpecialClips;
@@ -393,10 +392,9 @@ final class BaseForms {
             FightLog.note(player, "He pushes himself off and away.");
         }
 
-        /** The kick has hit, and this is the rest of it. */
         @Override
         Protection protection(ServerPlayerPatch patch, float time) {
-            return clip.get() instanceof PhasedClip away && !away.clock(patch).isFree(time) ? Protection.CANNOT_BE_BROKEN_OFF : Protection.NONE;
+            return restOfTheMove(patch, time);
         }
     }
 

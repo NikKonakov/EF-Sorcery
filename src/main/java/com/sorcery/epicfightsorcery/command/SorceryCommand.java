@@ -46,7 +46,6 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery test cooldowns [player]                  no special has to wait before it can be used again
  * /sorcery test goals [player]                      the book shows the goal of every step of the style ladder
  * /sorcery test voices [player]                     every Cursed mob the player kills says a line
- * /sorcery test charged [player]                    the Powerhouse's blows on the floor count as charged: wider, and with the wave
  * /sorcery test perfect [player]                    a dodge at the last moment gives back what it cost; on in the game, off to compare
  * /sorcery test enemy [player]                      a window says what the enemy does, and whether he is stunned
  * /sorcery test set <word> <number>|usual           a number to tune while playing, the same as on the tab "Config" of the test menu (testui/TestDial);

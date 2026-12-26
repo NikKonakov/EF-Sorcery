@@ -53,8 +53,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * <ol>
  *   <li>{@link #start}: the first clip begins.</li>
  *   <li>{@link #tick}: some moves have a second clip that depends on what happened: the slide's
- *       kick, the elbow after the jump onto an enemy, the run after a dropkick that has broken a block, the wave after a charged
- *       blow on the ground, the new part of a special with Focus, the ending of a move that met nobody.</li>
+ *       kick, the elbow after the jump onto an enemy, the run after a dropkick that has broken a block, the new part of a special with Focus, the ending of a move that met nobody.</li>
  *   <li>{@link SpecialBlows#during} and {@link SpecialBlows#afterHitDealt}: a blow lands and does to the enemy what its
  *       {@link SpecialHit} says ({@link SpecialEffects}).</li>
  *   <li>{@link #tellOutcome}: hit, blocked or missed. How long the player stands open after the move depends
@@ -201,10 +200,11 @@ public final class SpecialMoves {
     }
 
     /** @param afterADodge null when it does not follow a dodge */
-    private static void start(ServerPlayerPatch patch, SpecialMove move, boolean toTheLeft, @Nullable SideAfterDodge.Aim afterADodge) {
+    private static void start(ServerPlayerPatch patch, SpecialMove asked, boolean toTheLeft, @Nullable SideAfterDodge.Aim afterADodge) {
         ServerPlayer player = patch.getOriginal();
         // From here on it waits, whatever becomes of it: a hit, a block, a miss, or a blow that breaks it off.
-        SpecialCooldowns.begins(player, move);
+        SpecialCooldowns.begins(player, asked);
+        SpecialMove move = Strengthened.becomes(player, asked);
         SpecialCast cast = new SpecialCast(move, SpecialCast.Part.MOVE);
         cast.waves.addAll(castOf(player).waves);
         cast.sentAway.addAll(castOf(player).sentAway);
@@ -213,6 +213,9 @@ public final class SpecialMoves {
         cast.near = nearClip(patch, cast).orElse(null);
         // A special asks for energy when it begins: its picture has to be true from the start.
         cast.withEnergy = SpecialCharge.carriesEnergy(player, move);
+        if (move == SpecialMove.ELBOW_DROP) {
+            AirDrop.begins(player, cast);
+        }
         Strengthened.begins(patch, cast);
         Optional<Entity> striker = move.isLeap() ? Chasing.strikerOf(player) : Optional.empty();
         if (move.isLeap()) {
@@ -220,7 +223,7 @@ public final class SpecialMoves {
             cast.flipsFar = Chasing.rushFollows(player, move, cast.withEnergy, cast.laysDown);
         }
         // With energy the others throw him: that is the blow that ends a series.
-        cast.extendsTheSeries = (!cast.withEnergy || move == SpecialMove.LIVER_BLOW || move == SpecialMove.KNEE_UP) && Chasing.of(player).mayExtend(move);
+        cast.extendsTheSeries = (!cast.withEnergy || move == SpecialMove.LIVER_BLOW || move == SpecialMove.KNEE_UP || Strengthened.keepsThemNear(cast)) && Chasing.of(player).mayExtend(move);
         cast.nextOfTheSeries = Chasing.nextOfTheSeries(patch);
         boolean afterAHit = Chasing.of(player).followsAHit();
         if (!move.isLeap()) {
@@ -240,11 +243,10 @@ public final class SpecialMoves {
         if (move == SpecialMove.SIDE_SWEEP && cast.extendsTheSeries) {
             cast.tookOff = player.position();
             cast.staysInReach = SpecialAims.whoStaysInReach(player, patch.getYRot(), cast.toTheLeft).orElse(null);
-            // With nobody in front of him there is nobody to go on with.
-            cast.extendsTheSeries = cast.staysInReach != null;
+            // With nobody in front of him there is nobody to go on with, unless this sweep brings them there.
+            cast.extendsTheSeries = cast.staysInReach != null || Strengthened.keepsThemNear(cast);
         }
         if (move == SpecialMove.ELBOW_DROP) {
-            AirDrop.begins(player, cast);
             AirDrop.tellsWhom(patch, cast);
         }
         if (move == SpecialMove.COUNTER_BARRAGE) {
@@ -374,7 +376,6 @@ public final class SpecialMoves {
             if (cast.inTheChase && cast.hits == 0 && cast.part != SpecialCast.Part.MISSED) {
                 Chasing.leapMissed(player);
             }
-            cast.held = null;
             if (cast.air != null) {
                 AirDrop.letsGo(cast);
                 AirDrop.paysForTheFall(player, cast);
@@ -400,7 +401,9 @@ public final class SpecialMoves {
 
         if (cast.move == SpecialMove.BRACE_ANSWER && cast.part == SpecialCast.Part.MOVE) {
             // No blow yet, so there is nothing to miss.
-            if (cast.target != null && player.isAlive()) {
+            if (cast.target == null) {
+                Strengthened.tick(patch, cast, time);
+            } else if (player.isAlive()) {
                 beginAnswer(patch, cast, cast.target);
             }
             return;
@@ -429,15 +432,6 @@ public final class SpecialMoves {
             } else {
                 Ramming.throwAhead(patch, cast);
             }
-        } else if (cast.part == SpecialCast.Part.MOVE && cast.held != null && time >= BracedSpecials.GROUND_BLOW_ENDS - 0.001F) {
-            // The wave is his own second movement, and he makes it only when it will meet somebody.
-            if (cast.held.wouldMeetSomebody(player)) {
-                cast.part = SpecialCast.Part.WAVE;
-                cast.lastBlowDone = false;
-                patch.playAnimationInstantly(SorcerySpecials.GROUND_WAVE);
-            } else {
-                cast.held = null;
-            }
         } else if (cast.part == SpecialCast.Part.MOVE && cast.flipsFar && cast.touched && !cast.rushAsked && time >= FoldingSpecials.RUSH_BEGINS - 0.001F) {
             cast.rushAsked = true;
             LivingEntity enemy = whomToRushAt(patch, cast, hit);
@@ -450,7 +444,7 @@ public final class SpecialMoves {
             RunsAfter.begins(patch, cast);
         } else if ((cast.part == SpecialCast.Part.MOVE || cast.part == SpecialCast.Part.RUSH || cast.part == SpecialCast.Part.RUN
                 || cast.part == SpecialCast.Part.ANSWER || cast.part == SpecialCast.Part.DROP) && !cast.touched) {
-            missOf(cast).filter(miss -> time >= miss.from() - 0.001F).ifPresent(miss -> {
+            missOf(cast).filter(miss -> time >= miss.from() - 0.001F && !Strengthened.goesOnAfterAMiss(player, cast)).ifPresent(miss -> {
                 cast.part = SpecialCast.Part.MISSED;
                 patch.playAnimationInstantly(miss.clip());
                 FightLog.note(player, (cast.flipsFar ? "The long rush" : cast.ran ? "The blow after the run" : cast.move.words()) + " met nobody.");
@@ -562,7 +556,6 @@ public final class SpecialMoves {
     static AnimationAccessor<? extends StaticAnimation> clipOf(SpecialCast cast) {
         return switch (cast.part) {
             case KICK -> SorcerySpecials.SLIDE_KICK;
-            case WAVE -> SorcerySpecials.GROUND_WAVE;
             case RUSH -> SorcerySpecials.CHASE_RUSH;
             case RUN -> SorcerySpecials.DROPKICK_CHASE;
             case ANSWER -> cast.move == SpecialMove.COUNTER_BARRAGE ? SorcerySpecials.COUNTER_ANSWER : SorcerySpecials.BRACE_ANSWER_STRIKE;

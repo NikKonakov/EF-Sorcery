@@ -105,7 +105,7 @@ public enum SpecialHit {
     HAMMER("hammer", 1.65, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** The floor around such a blow with both hands ({@link SpecialAims#hammer}). */
     HAMMER_SPLASH("hammerSplash", 0.6, 1.0, 0.5F, 2.0),
-    /** Put aside ({@link PutAside}). Before the elbow, on an enemy close by: the Powerhouse lands on his head with both feet. It holds him for the elbow ({@link AirDrop}). */
+    /** With Focus, before the elbow, on an enemy close by: the Powerhouse lands on his head with both feet. It holds him for the elbow ({@link AirDrop}). */
     ELBOW_STOMP("elbowStomp", 1.3, 0.0, SpecialHit.STAGGER_SECONDS),
     /** Grows with the fall, see {@link SpecialRules#elbowDamage}. After the stomp it counts as a fall of four blocks. */
     ELBOW_DROP("elbowDrop", 2.0, 0.0, SpecialHit.KNOCKDOWN, 2.0),

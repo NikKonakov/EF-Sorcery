@@ -18,6 +18,7 @@ import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -70,9 +71,11 @@ public final class AirDropGameTests {
      * @param freed  the first tick after the first blow in which he could; -1 = never
      * @param struck the tick in which the elbow met the floor
      * @param paid   blocks of a fall that hurt the Powerhouse; -1 = the game was never asked
+     * @param focus  what is left of his Focus, and
+     * @param impacts how many late second impacts are on their way
      */
     private record Seen(List<String> clips, List<Float> losses, int feet, int elbow, double top, double aside, int free, int freed, int struck,
-                        boolean fell, float paid) {
+                        boolean fell, float paid, float focus, int impacts) {
 
         boolean played(String... names) {
             return clips.equals(List.of(names));
@@ -98,6 +101,8 @@ public final class AirDropGameTests {
         private double ahead;
         private double aside;
         private Meanwhile eachTick = (tick, patch, enemy) -> { };
+        /** At Mastery, with a full Focus and the energy key held; and he presses the key in a jump, where he has the lariat. */
+        private boolean strengthened;
 
         /** @param height of his feet above the floor when he presses the key */
         private Scene(double height, float fallen) {
@@ -113,6 +118,11 @@ public final class AirDropGameTests {
             return this;
         }
 
+        private Scene withFocusOutOfAJump() {
+            this.strengthened = true;
+            return this;
+        }
+
         private Scene meanwhile(Meanwhile what) {
             this.eachTick = what;
             return this;
@@ -120,7 +130,8 @@ public final class AirDropGameTests {
     }
 
     private static Seen play(GameTestHelper helper, Scene scene) {
-        ServerPlayer player = sorcerer(helper, "sorcery_test_air_drop", FightingStyle.BRACED);
+        ServerPlayer player = scene.strengthened ? StrengthenedGameTests.ready(helper, "sorcery_test_air_drop", FightingStyle.BRACED)
+            : sorcerer(helper, "sorcery_test_air_drop", FightingStyle.BRACED);
         ServerPlayerPatch patch = patchOf(helper, player);
         // Only now: the stand-in clears the place of mobs when he comes.
         Mob enemy = scene.enemy == null ? null : mob(helper, scene.enemy, scene.ahead, scene.aside);
@@ -152,7 +163,7 @@ public final class AirDropGameTests {
         double aside = -1.0;
         boolean fell = false;
         try {
-            SpecialMoves.start(patch, SpecialMove.ELBOW_DROP);
+            SpecialMoves.start(patch, scene.strengthened ? SpecialMove.AIR_LARIAT : SpecialMove.ELBOW_DROP);
             for (int tick = 1; tick <= TICKS && SpecialMoves.isUnderWay(player); tick++) {
                 clock.setGameTime(clock.getGameTime() + 1L);
                 float health = enemy == null ? 0.0F : enemy.getHealth();
@@ -201,10 +212,13 @@ public final class AirDropGameTests {
             patch.preTick();
             SpecialMoves.tick(patch);
         }
+        float focus = SorceryPlayers.get(player).getFocus();
+        int impacts = DivergentFist.waiting(player);
+        DivergentFist.forgetAfterDeath(player);
         player.resetFallDistance();
         player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
         SorceryPlayers.get(player).reset();
-        return new Seen(clips, losses, feet, elbow, top, aside, free, freed, struck, fell, paid[0]);
+        return new Seen(clips, losses, feet, elbow, top, aside, free, freed, struck, fell, paid[0], focus, impacts);
     }
 
     private static Mob mob(GameTestHelper helper, EntityType<? extends Mob> type, double ahead, double aside) {
@@ -254,6 +268,28 @@ public final class AirDropGameTests {
             expect(wrong, "a husk " + ahead + " blocks ahead", seen, seen.played(STOMP, TURNED) && seen.losses.size() == 2
                 && seen.losses.get(1) > seen.losses.get(0) * 1.8F && seen.feet <= 11 && seen.elbow - seen.feet >= 26 && seen.elbow - seen.feet <= 40
                 && Math.abs(seen.top - ZOMBIE - 5.5) < 0.3 && seen.aside < 1.1 && seen.free == 0 && seen.fell && seen.paid <= 0.0F);
+        }
+        done(helper, wrong);
+    }
+
+    /**
+     * Out of a jump with Focus the lariat becomes this move, when somebody is there and the air above him is free. The energy goes off right under the
+     * elbow: one impact, on its way when he has landed. With nobody to jump on, and with too little room above, it is the lariat.
+     */
+    @GameTest(template = "empty")
+    public static void withFocusHeJumpsOnHimOutOfAJump(GameTestHelper helper) {
+        runway(helper, Blocks.STONE, LENGTH, null);
+        List<String> wrong = new ArrayList<>();
+        Seen seen = play(helper, new Scene(1.0, 0.0F).with(EntityType.HUSK, 1.8, 0.0).withFocusOutOfAJump());
+        expect(wrong, "a husk", seen, seen.played(STOMP, TURNED) && seen.losses.size() == 2 && seen.fell && seen.focus < 0.002F && seen.impacts == 1);
+        Seen nobody = play(helper, new Scene(1.0, 0.0F).withFocusOutOfAJump());
+        expect(wrong, "nobody", nobody, nobody.clips.getFirst().startsWith("lariat") && nobody.focus > 0.998F && nobody.impacts == 0);
+        try {
+            ceiling(helper, Blocks.STONE, 6);
+            Seen low = play(helper, new Scene(1.0, 0.0F).with(EntityType.HUSK, 1.5, 0.0).withFocusOutOfAJump());
+            expect(wrong, "a ceiling at six blocks", low, low.clips.getFirst().startsWith("lariat"));
+        } finally {
+            ceiling(helper, Blocks.AIR, 6);
         }
         done(helper, wrong);
     }
