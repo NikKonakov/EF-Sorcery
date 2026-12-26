@@ -113,6 +113,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── feat/                        # feats: the registry and how one is earned
 ├── technique/                   # Divergent Fist: when a punch fires it, what it takes from the Focus, its second impact
 ├── fist/                        # a Sorcerer's bare hands: the fighting styles and the style ladder (Lag, Echo, Rhythm, Mastery)
+├── flash/                       # Black Flash and the Zone: the rules of the gauge, the delivering moves, the blow and the state after it
 ├── special/                     # the special moves of the fighting styles: which one the key gives, how it runs, what it hits
 ├── fx/                          # one message that tells clients what a move with cursed energy did, to draw it
 ├── cemoves/                     # CE Guard with its parry and the locked guard slot, the bare-hand guard, the dash out of a block

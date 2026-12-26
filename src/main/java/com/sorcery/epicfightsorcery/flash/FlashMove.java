@@ -1,0 +1,91 @@
+package com.sorcery.epicfightsorcery.flash;
+
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * The blows that can be a Black Flash. Only some moves deliver it: with any attack the quickest poke would be the one best
+ * choice, and with one dedicated move everybody would know what comes. Each style has one for each situation, and the harder
+ * the situation, the longer the Zone it opens ({@link ZoneModel#openTicks}). That difference is what keeps the quick move
+ * from being the best one.
+ * <p>
+ * Every one of them is a single blow into one body. Blows for a crowd, ways out, and blows that already throw the enemy
+ * five blocks and more are not among them. Of a move with several blows the last one is named here.
+ * <p>
+ * Plain Java without a Minecraft import.
+ */
+public enum FlashMove {
+    /** Base: block, two jabs, then this straight. Series and defence in one, so the even style has two moves and not three. */
+    RETURN_BLOW(SpecialHit.RETURN_STRAIGHT, Situation.DEFENCE),
+    /** Base, out of a run. */
+    FLYING_KICK(SpecialHit.FLYING_KICK, Situation.SIGNATURE),
+    /** Brawler, after a hit of his series with a side key. Its own push is the smallest, so the enemy lands nearest. */
+    LIVER_BLOW(SpecialHit.LIVER_BLOW, Situation.SERIES),
+    /** Brawler: he waits for a blow, slips it, and the last punch of the barrage is the one. */
+    COUNTER_BARRAGE(SpecialHit.COUNTER_LAST, Situation.DEFENCE),
+    /** Brawler: two seconds of wind-up, all his weight in one fist. */
+    FINAL_BLOW(SpecialHit.FINAL_BLOW, Situation.SIGNATURE),
+    /** Powerhouse, the end of his slow series. */
+    HAMMER(SpecialHit.HAMMER, Situation.SERIES),
+    /** Powerhouse: he takes one blow without moving and answers. */
+    BRACE_ANSWER(SpecialHit.BRACE_ANSWER, Situation.DEFENCE),
+    /** Powerhouse, out of a run: both soles into one body. */
+    DROPKICK(SpecialHit.DROPKICK, Situation.SIGNATURE),
+    /** Trickster, the end of his series. */
+    HEADBUTT(SpecialHit.CHASE_HEADBUTT, Situation.SERIES),
+    /** Trickster, after a side dodge or a hit with a side key: round the enemy and into his back. */
+    KICK_FROM_BEHIND(SpecialHit.CHASE_ROUND, Situation.DEFENCE),
+    /** Trickster: Push Off, then the long rush back at the enemy. The farthest flight and the longest recovery of all. */
+    LONG_RUSH(SpecialHit.CHASE_RUSH, Situation.SIGNATURE);
+
+    /** Where a delivering move comes from. It decides how long the Zone is. */
+    public enum Situation {
+        /** Out of his own series: the easiest to reach, the short Zone. */
+        SERIES,
+        /** Out of his defence: the enemy has to strike first, the middle Zone. */
+        DEFENCE,
+        /** His signature blow, from standing or out of a run: the hardest to land, the long Zone. */
+        SIGNATURE
+    }
+
+    private final SpecialHit blow;
+    private final Situation situation;
+
+    FlashMove(SpecialHit blow, Situation situation) {
+        this.blow = blow;
+        this.situation = situation;
+    }
+
+    /** The blow that is the Black Flash. */
+    public SpecialHit blow() {
+        return blow;
+    }
+
+    public Situation situation() {
+        return situation;
+    }
+
+    /** Whose move it is. */
+    public FightingStyle style() {
+        return blow.style();
+    }
+
+    /** True for the one move whose Black Flash throws farthest and holds longest. */
+    public boolean isLongRush() {
+        return this == LONG_RUSH;
+    }
+
+    /** The delivering move this blow belongs to, empty for every other blow. */
+    public static Optional<FlashMove> of(SpecialHit blow) {
+        return Arrays.stream(values()).filter(move -> move.blow == blow).findFirst();
+    }
+
+    /** The delivering moves of a style, the easiest situation first. */
+    public static List<FlashMove> of(FightingStyle style) {
+        return Arrays.stream(values()).filter(move -> move.style() == style)
+            .sorted((one, other) -> one.situation.compareTo(other.situation)).toList();
+    }
+}
