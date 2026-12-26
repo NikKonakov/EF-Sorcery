@@ -255,7 +255,7 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
             case TWO_HAND_PUSH -> 2.86 + PUSH_REACH + HALF_A_BODY;
             case RETURN_BLOW -> 2.2 + RETURN_CATCHES_UP;
             // The roll, and the leg behind him.
-            case BACK_KICK -> 0.51 + BACK_KICK_ROLLS_FURTHER + 0.70;
+            case BACK_KICK -> 0.46 + BACK_KICK_ROLLS_FURTHER + 0.76;
             case FINAL_BLOW -> 1.6 + ARMS_LENGTH;
             case LIVER_BLOW, KNEE_UP, CARTWHEEL_KICK -> CLOSE_REACH + HALF_A_BODY;
             case COUNTER_BARRAGE -> CounterRules.REACH;

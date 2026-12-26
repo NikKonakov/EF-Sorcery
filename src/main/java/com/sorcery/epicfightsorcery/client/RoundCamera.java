@@ -19,9 +19,9 @@ import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerP
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 
 /**
- * Mahito goes round an enemy, and the player's view goes with him: it follows the enemy from the first step to the end, wherever
+ * A special to the side goes round an enemy, and the player's view goes with him: it follows the enemy from the first step to the end, wherever
  * that one goes meanwhile, and the mouse only adds to it ({@link EyesOnHim}). It stops where he is, or was when he disappeared: so it
- * turns as far as the move goes round him, half a circle or less. In the kick it stays a little to the side until the
+ * turns as far as the move goes round him, half a circle or less. In Mahito's kick it stays a little to the side until the
  * foot has landed, or his own back would hide it ({@link TurnRound.Turn#aside}); in the first person there is no back. Without an
  * enemy the view turns as far as the drawing does ({@link TurnRound.Turn}).
  * <p>
@@ -37,8 +37,10 @@ public final class RoundCamera {
     private static final float COMES_BEHIND = 0.13F;
     private static final float IS_THERE = 0.05F;
 
-    /** How much of the turn is done in the clip that plays now, 0 to 1. For the turn as drawn. */
+    /** How much of the turn is done in the clip that plays now, 0 to 1, and how much of it lay before the clip began. For the turn as drawn. */
     private static float done;
+    private static float leftOut;
+    private static boolean turns;
     /** For the eyes on the enemy; null while he goes round nobody. */
     @Nullable
     private static EyesOnHim eyes;
@@ -55,9 +57,11 @@ public final class RoundCamera {
         // Null while Epic Fight still blends into the clip.
         TurnRound.Turn turn = playing != null && playing.getAnimation().get() instanceof StaticAnimation clip ? TurnRound.of(clip).orElse(null) : null;
         if (turn == null) {
-            done = 0.0F;
-            // From the kick into the ending of a miss there is a blend, and the mouse is remembered over it.
-            eyes = playing != null && playing.getAnimation().get().isLinkAnimation() ? eyes : null;
+            // From the kick into the ending of a miss there is a blend, and how far the view has come is remembered over it.
+            if (playing == null || !playing.getAnimation().get().isLinkAnimation()) {
+                turns = false;
+                eyes = null;
+            }
             return;
         }
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
@@ -73,8 +77,14 @@ public final class RoundCamera {
 
     private static void turnsAsDrawn(LocalPlayerPatch patch, TurnRound.Turn turn, float seconds) {
         float now = turn.viewTurned(seconds);
+        if (!turns) {
+            // Out of a dodge the clip begins in the middle of the turn: what is left of the time does all of it.
+            turns = true;
+            leftOut = now;
+            done = now;
+        }
         if (now > done) {
-            float step = (now - done) * turn.degrees();
+            float step = (now - done) / (1.0F - leftOut) * turn.degrees();
             done = now;
             turnTheView(patch, step);
         }

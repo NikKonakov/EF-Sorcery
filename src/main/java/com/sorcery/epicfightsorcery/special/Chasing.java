@@ -97,10 +97,9 @@ public final class Chasing {
         });
     }
 
-    /** Both sides. Is there room for the way of this move, and the enemy it needs? Only the way round an enemy asks. */
+    /** Both sides. Is there room for the way of this move, and the enemy it needs ({@link SpecialPaths#hasTheWay})? */
     static boolean hasTheWay(PlayerPatch<?> patch, SpecialMove move, ChaseRules.Held held) {
-        return move != SpecialMove.CHASE_ROUND
-            || SpecialPaths.mayGoRound(patch.getOriginal(), patch.getOriginal().getYRot(), held == ChaseRules.Held.LEFT);
+        return SpecialPaths.hasTheWay(move, patch.getOriginal(), patch.getOriginal().getYRot(), held == ChaseRules.Held.LEFT, false);
     }
 
     /**

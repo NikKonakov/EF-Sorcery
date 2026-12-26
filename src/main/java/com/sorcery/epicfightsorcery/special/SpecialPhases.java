@@ -20,16 +20,19 @@ public enum SpecialPhases {
     AXE_KICK("axeKick", new Lengths(0.55F, 0.12F, 0.40F, 0.60F, 0.95F)),
     /** Not named "returnBlow" or "returnSeries" in the config: a file with the times of before would play its last wind-up too fast. */
     RETURN_BLOW("returnHeavy", new Lengths(0.60F, 1.00F, 0.30F, 0.50F, 0.80F)),
-    /** Roll, hands on the floor and kick in one. On his feet again after a hit; after a miss he lies on his belly. */
-    BACK_KICK("backKick", new Lengths(0.60F, 0.08F, 0.55F, 0.60F, 1.00F)),
+    /**
+     * Roll, hands on the floor and kick in one. On his feet again after a hit; after a miss he lies on his belly. Not "backKick", and below not "liverBlow"
+     * and "sideSweep": a file with the times of the ones that hardly left the line would play these too fast.
+     */
+    BACK_KICK("backKickAside", new Lengths(0.667F, 0.08F, 0.55F, 0.60F, 1.00F)),
     /** Not "guardCrash": a file with the times of the shorter one of before would play this too fast. */
     GUARD_CRASH("guardCharge", new Lengths(1.05F, 0.80F, 0.30F, 0.60F, 0.90F), 7.2F),
     /** Not "finalBlow" and "finalBlowLong": a file with the times of the shorter ones of before would play this too fast. */
     FINAL_BLOW("finalBlowWeight", new Lengths(2.00F, 0.20F, 0.40F, 0.40F, 1.10F)),
     /** Not "slideGlide" and "slideRush": a file with the times of the slower ones of before would play this too slowly. Its blocks are those with the sole out. */
     SLIDE("slideStrides", new Lengths(0.85F, 0.60F, 0.25F, 0.80F, 1.38F), 7.2F),
-    /** To the side: the slip is all of its wind-up. */
-    LIVER_BLOW("liverBlow", new Lengths(0.32F, 0.05F, 0.25F, 0.60F, 0.95F)),
+    /** To the side: the slip and the leap round him are all of its wind-up. */
+    LIVER_BLOW("liverBlowAside", new Lengths(0.46F, 0.05F, 0.25F, 0.60F, 0.95F)),
     /** The leg goes up out of the step, and he stands on the other one until it is down again. */
     KNEE_UP("kneeUp", new Lengths(0.30F, 0.05F, 0.25F, 0.50F, 0.95F)),
     /** To the side: slip, wheel and kick in one. The landing is the same after a hit and a block. */
@@ -63,7 +66,7 @@ public enum SpecialPhases {
     /** The end of Todo's series. It begins in the pose the last hit leaves him in. */
     HAMMER("hammer", new Lengths(0.53F, 0.10F, 0.30F, 0.50F, 0.90F)),
     SHOULDER_SHOVE("shoulderShove", new Lengths(0.40F, 0.12F, 0.35F, 0.55F, 0.95F)),
-    SIDE_SWEEP("sideSweep", new Lengths(0.45F, 0.18F, 0.35F, 0.60F, 1.00F)),
+    SIDE_SWEEP("sideSweepAside", new Lengths(0.62F, 0.18F, 0.35F, 0.60F, 1.00F)),
     /** Only the answer: its wind-up begins with the enemy's blow. How long he waits for that is {@code special.braceWaitSeconds}. */
     BRACE_ANSWER("braceAnswer", new Lengths(0.72F, 0.06F, 0.35F, 0.55F, 1.05F)),
     /** The slow leap from standing. No key gives it since the spinning top took its place; the author keeps it for a later follow-up. */

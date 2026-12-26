@@ -26,9 +26,9 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 /**
- * Mahito goes round the enemy, and at the end of the clip he looks back at him. Only the drawing
- * has turned then: for Epic Fight the body still faces the old way, and the next clip would begin
- * with a spin. So at one moment the body turns to the enemy, about as far as the drawing has, and the picture is turned
+ * A special to the side takes him round the enemy (half a circle, a quarter or an eighth, by style), and at the end of the clip
+ * he looks at that one from there. Only the drawing has turned then: for Epic Fight the body still faces the old way, and the next clip
+ * would begin with a spin. So at one moment the body turns to the enemy, about as far as the drawing has, and the picture is turned
  * back by as much. Nobody sees that; from there on the clip ends, and the next one begins, the new
  * way round. The server and every client do it for themselves, at the same moment of the clip.
  * <p>
@@ -47,11 +47,22 @@ public final class TurnRound {
      * @param viewUntil and at which it is done. Before he is free again: from then on Epic Fight turns the body to the view
      * @param aside     degrees by which the view stays to the side of him until just before the end, in the third person: for a clip
      *                  with a blow that his own back would hide
+     * @param toHim     false for a blow that sends whoever it meets off to the side: with an enemy too he turns as far as the drawing, or
+     *                  body and view would go after the first one who flies
      */
-    public record Turn(float bodyAt, float degrees, float viewFrom, float viewUntil, float aside) {
+    public record Turn(float bodyAt, float degrees, float viewFrom, float viewUntil, float aside, boolean toHim) {
+
+        public Turn(float bodyAt, float degrees, float viewFrom, float viewUntil, float aside) {
+            this(bodyAt, degrees, viewFrom, viewUntil, aside, true);
+        }
 
         public Turn(float bodyAt, float degrees, float viewFrom, float viewUntil) {
             this(bodyAt, degrees, viewFrom, viewUntil, 0.0F);
+        }
+
+        /** The same turn, whoever is there. */
+        public Turn asDrawn() {
+            return new Turn(bodyAt, degrees, viewFrom, viewUntil, aside, false);
         }
 
         /** Degrees a second of the view as drawn, in the middle, where it is quickest: following the enemy it turns no quicker. */
@@ -67,7 +78,7 @@ public final class TurnRound {
 
         /** The same turn in a clip that begins so many seconds after the start of this one. */
         public Turn seenFrom(float seconds) {
-            return new Turn(bodyAt - seconds, degrees, viewFrom - seconds, viewUntil - seconds, aside);
+            return new Turn(bodyAt - seconds, degrees, viewFrom - seconds, viewUntil - seconds, aside, toHim);
         }
     }
 
@@ -96,18 +107,18 @@ public final class TurnRound {
     /** In the first tick of the clip, not at the key: only then a dash faces the way it goes. */
     private static final float SETS_OUT = 0.02F;
 
-    /** Whoever stands in front of him now is the one. */
-    private static void setsOut(LivingEntityPatch<?> patch) {
+    /** Whoever stood in front of him before he went aside is the one. */
+    private static void setsOut(LivingEntityPatch<?> patch, ActionAnimation clip, float seconds) {
         LivingEntity mover = patch.getOriginal();
-        LivingEntity enemy = SpecialPaths.whomHeGoesRound(mover, patch.getYRot()).orElse(null);
+        LivingEntity enemy = SpecialPaths.whomHeGoesRound(mover, SpecialPaths.onHisLine(mover, patch.getYRot(), clip, seconds), patch.getYRot()).orElse(null);
         ROUNDS.put(mover, new Round(new WeakReference<>(enemy), enemy == null ? null : enemy.position(), null));
     }
 
-    /** For a clip that may also begin later than its first pictures: whoever stands in front of him then is the one. */
+    /** For a clip that may also begin later than its first pictures: he looks for him then, too. */
     public static void maySetOutAt(ActionAnimation clip, float seconds) {
         clip.addEvents(AnimationEvent.InTimeEvent.create(seconds, (AnimationEvent.E0) (patch, self, params) -> {
             if (!ROUNDS.containsKey(patch.getOriginal())) {
-                setsOut(patch);
+                setsOut(patch, clip, seconds);
             }
         }, AnimationEvent.Side.BOTH));
     }
@@ -150,6 +161,16 @@ public final class TurnRound {
         return round == null || round.turned() == null ? turn.degrees() : round.turned();
     }
 
+    /**
+     * The yaw he faces once the clip that plays now has turned him: for whatever happens at a blow that comes before the body turns. Without a turn it is
+     * the way he faces.
+     */
+    static float facesThen(LivingEntityPatch<?> patch) {
+        float turns = patch.getAnimator().getPlayerFor(null).getAnimation().get() instanceof StaticAnimation clip
+            ? of(clip).filter(turn -> !isTurned(clip, patch, turn)).map(turn -> turnsBy(patch, turn)).orElse(0.0F) : 0.0F;
+        return patch.getYRot() + turns;
+    }
+
     /** Has the body turned within the clip that plays now, and the picture been turned back? */
     public static boolean hasTurned(LivingEntityPatch<?> patch) {
         return patch.getAnimator().getPlayerFor(null).getAnimation().get() instanceof StaticAnimation clip
@@ -171,11 +192,13 @@ public final class TurnRound {
         });
         // The ending of a miss goes on with the one of the clip before.
         if (turn.viewFrom() >= 0.0F) {
-            // Whom he went round the last time is forgotten at once.
+            // Whom he went round the last time is forgotten at once, also by a clip that asks for nobody.
             clip.addEvents(StaticAnimationProperty.ON_BEGIN_EVENTS, AnimationEvent.SimpleEvent.create(
                 (AnimationEvent.E0) (patch, self, params) -> ROUNDS.remove(patch.getOriginal()), AnimationEvent.Side.BOTH));
-            clip.addEvents(AnimationEvent.InTimeEvent.create(SETS_OUT,
-                (AnimationEvent.E0) (patch, self, params) -> setsOut(patch), AnimationEvent.Side.BOTH));
+            if (turn.toHim()) {
+                clip.addEvents(AnimationEvent.InTimeEvent.create(SETS_OUT,
+                    (AnimationEvent.E0) (patch, self, params) -> setsOut(patch, clip, SETS_OUT), AnimationEvent.Side.BOTH));
+            }
         }
         clip.addEvents(AnimationEvent.InTimeEvent.create(turn.bodyAt(), (AnimationEvent.E0) (patch, self, params) -> {
             if (patch instanceof PlayerPatch<?> player) {

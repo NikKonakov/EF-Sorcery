@@ -1028,7 +1028,7 @@ public final class SorceryConfig {
             .defineInRange("lastBlowTakesOthersBlocks", 3.5, 0.0, 16.0));
         SPECIAL_CLOSE_REACH = track(builder
             .comment("Blocks from where the Brawler begins his Liver Blow or his Rising Knee to the edge of an enemy's body in front of him within which it reaches.",
-                "Drawn, fist and knee come about a block ahead; he goes up to 0.7 further than drawn to be there.")
+                "With nobody there the key gives no Liver Blow. Both go up to 0.7 further than drawn to be there.")
             .defineInRange("closeReach", 1.5, 0.5, 6.0));
         SPECIAL_PUSH_REACH = track(builder
             .comment("Blocks from Base, when his push with both hands arrives, to the edge of a body in front of him that it still moves. Everybody there is pushed.",

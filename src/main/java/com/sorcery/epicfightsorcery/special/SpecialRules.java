@@ -222,8 +222,8 @@ public final class SpecialRules {
     /** Degrees from straight ahead, towards the side he strikes to: where the sweep has come when its window opens and when it closes. */
     private static final double SWEEP_BEGINS = 60.0;
     private static final double SWEEP_ENDS = 130.0;
-    /** So far on the other side he still stands in it: the step to the side leaves an enemy who was straight ahead there. */
-    private static final double SWEEP_BEFORE = -35.0;
+    /** So far on the other side he still stands in it: the big step to the side leaves an enemy who was right in front of him there. */
+    private static final double SWEEP_BEFORE = -50.0;
 
     /**
      * Has the arm that sweeps round to one side passed this place?

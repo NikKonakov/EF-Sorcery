@@ -199,14 +199,14 @@ public final class HoldStun {
         boolean zone = source.getAnimation() != null && source.getAnimation().get() instanceof GuardZone;
         boolean punish = source.getAnimation() != null && source.getAnimation().get() instanceof GuardPunish;
         boolean ofAParry = punish && StyleDefense.isPunishingByItself(player);
-        if ((zone || punish) && HeldStill.fits(target)) {
+        if ((zone || ofAParry) && HeldStill.fits(target)) {
             // A punch holds nobody Epic Fight does not animate, but the Zone has to get him out of a crowd of slimes too, and after
-            // a Punish the series has to find a slime there like anybody else: the game's own push of a hit would send it a block away.
+            // a parry the series has to find a slime there like anybody else.
             HeldStill.letGo(target);
-            int granted = rulesOf(target).byDefence(now(target), player.getUUID(), ticks(zone ? SorceryConfig.STYLE_ZONE_STUN_SECONDS
-                : ofAParry ? SorceryConfig.STYLE_PUNISH_PARRY_STUN_SECONDS : SorceryConfig.STYLE_PUNISH_FLINCH_SECONDS), limits());
+            int granted = rulesOf(target).byDefence(now(target), player.getUUID(),
+                ticks(zone ? SorceryConfig.STYLE_ZONE_STUN_SECONDS : SorceryConfig.STYLE_PUNISH_PARRY_STUN_SECONDS), limits());
             standsStill(target, granted);
-            remember(player, target, zone ? "the Zone met him" : "the Punish met him", granted);
+            remember(player, target, zone ? "the Zone met him" : "the Punish of a parry met him", granted);
             return;
         }
         if (holdable(target) == null) {

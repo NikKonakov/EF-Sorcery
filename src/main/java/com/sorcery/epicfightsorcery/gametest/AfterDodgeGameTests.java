@@ -25,6 +25,7 @@ import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
+import com.sorcery.epicfightsorcery.special.TurnRound;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +34,7 @@ import java.util.function.Consumer;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -72,8 +74,16 @@ public final class AfterDodgeGameTests {
      * @param stepped   blocks he went until then
      * @param behind    and how far he was behind the enemy then, on the line between the two
      * @param beside    and to the side of that line
+     * @param looksPast degrees between the way his body has turned at the end and the enemy
      */
-    private record Seen(Optional<SpecialMove> move, int waited, int hit, boolean isSafe, double stepped, double behind, double beside) {}
+    private record Seen(Optional<SpecialMove> move, int waited, int hit, boolean isSafe, double stepped, double behind, double beside, double looksPast) {
+
+        /** The Trickster has gone all the way round then, and the Brawler stands straight beside him, wherever that one stood. */
+        private boolean isWhereItEnds() {
+            return move.equals(Optional.of(SpecialMove.CHASE_ROUND)) ? Math.abs(behind - SpecialPaths.BEHIND_THE_ENEMY) < 0.25 && beside < 0.4
+                : !move.equals(Optional.of(SpecialMove.LIVER_BLOW)) || Math.abs(behind) < 0.4 && Math.abs(beside - 0.95) < 0.3;
+        }
+    }
 
     /**
      * Dodges with the enemy straight ahead, and presses the key in every tick from so many ticks after the beginning of the dodge on.
@@ -141,6 +151,14 @@ public final class AfterDodgeGameTests {
             }
         }
         clock.setGameTime(before);
+        for (int tick = 0; tick < TICKS && hit != NEVER && !TurnRound.hasTurned(patch); tick++) {
+            patch.preTick();
+            if (patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof ActionAnimation clip) {
+                traveller.go(patch, clip);
+            }
+            SpecialMoves.tick(patch);
+        }
+        double looksPast = Math.abs(Mth.wrapDegrees(TurnRound.yawTo(player.position(), enemy.position()) - patch.getYRot()));
         enemy.discard();
         // To the end of the clip: out of the middle of it the next one of this stand-in would begin wrongly.
         for (int tick = 0; tick < TICKS; tick++) {
@@ -151,7 +169,7 @@ public final class AfterDodgeGameTests {
         SpecialCooldowns.clear(player);
         player.moveTo(FIELD.x, FIELD.y, FIELD.z, 0.0F, 0.0F);
         SorceryPlayers.get(player).reset();
-        return new Seen(move, began, hit, isSafe, stepped, behind, beside);
+        return new Seen(move, began, hit, isSafe, stepped, behind, beside, looksPast);
     }
 
     /** The press in the dodge counts, he is not safe, and the blow meets whoever stood in front of him, near and far. */
@@ -163,16 +181,16 @@ public final class AfterDodgeGameTests {
             for (boolean left : new boolean[] {true, false}) {
                 Optional<SpecialMove> expected = SpecialRules.toTheSide(style);
                 float free = SorceryDefense.of(style).step(left ? DefenseMove.LEFT : DefenseMove.RIGHT).get().free();
-                // Up to the enemy and not through him. The Trickster's way is the one round him.
-                double most = 1.0 + (expected.equals(Optional.of(SpecialMove.CHASE_ROUND)) ? SorceryConfig.SPECIAL_ROUND_REACH : SorceryConfig.SPECIAL_AFTER_DODGE_STEP).get();
+                // Up to the enemy and not through him. The Trickster and the Brawler go round him.
+                boolean goesRound = expected.equals(Optional.of(SpecialMove.CHASE_ROUND)) || expected.equals(Optional.of(SpecialMove.LIVER_BLOW));
+                double most = 1.0 + (goesRound ? SorceryConfig.SPECIAL_ROUND_REACH : SorceryConfig.SPECIAL_AFTER_DODGE_STEP).get();
                 for (double ahead : AHEAD) {
                     Seen seen = dodgeAndPress(helper, style, left, ahead, 0, Held.NONE, patch -> { });
                     LOGGER.info("{} dodges to the {}, a zombie {} blocks ahead: {}", style.id(), left ? "left" : "right", ahead, seen);
                     // With the blend into the dodge and the tick in which the state is worked out.
                     boolean atOnce = seen.waited != NEVER && seen.waited <= Math.ceil(free * 20.0F) + 3;
-                    // The Trickster has gone all the way round then: straight behind him, wherever that one stood.
-                    boolean isThere = !expected.equals(Optional.of(SpecialMove.CHASE_ROUND))
-                        || Math.abs(seen.behind - SpecialPaths.BEHIND_THE_ENEMY) < 0.25 && seen.beside < 0.4;
+                    // The sweep sends him off to the side, so its turn is the drawing's.
+                    boolean isThere = seen.isWhereItEnds() && seen.looksPast < (style == FightingStyle.BRACED ? 30.0 : 10.0);
                     if (!seen.move.equals(expected) || !isThere || !atOnce || seen.hit == NEVER || seen.isSafe || seen.stepped > most) {
                         wrong.add(style.id() + " to the " + (left ? "left" : "right") + ", " + ahead + " ahead, expected " + expected + ": " + seen);
                     }

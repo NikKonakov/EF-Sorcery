@@ -45,6 +45,7 @@ import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
+import com.sorcery.epicfightsorcery.special.TurnRound;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.io.IOException;
 import java.io.InputStream;
@@ -150,6 +151,11 @@ public final class SpecialMoveGameTests {
         player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         // Yaw 0 looks along +z.
         player.moveTo(FIELD.x, FIELD.y, FIELD.z, 0.0F, 0.0F);
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        if (patch != null) {
+            // A special to the side may have left his body turned.
+            patch.setModelYRot(0.0F, false);
+        }
         player.setOnGround(true);
         player.setSprinting(false);
         ChunkPos field = new ChunkPos(BlockPos.containing(FIELD));
@@ -182,6 +188,43 @@ public final class SpecialMoveGameTests {
      */
     static <T extends Mob> T putBeforeTheSideKick(GameTestHelper helper, EntityType<T> type) {
         return put(helper, type, -SpecialPaths.BEHIND_THE_ENEMY);
+    }
+
+    /** So for every special: whoever is this far ahead of him, or stands where its way would have left that one. */
+    static <T extends Mob> T putBefore(GameTestHelper helper, EntityType<T> type, SpecialMove move, double ahead) {
+        if (move == SpecialMove.CHASE_ROUND) {
+            return putBeforeTheSideKick(helper, type);
+        }
+        T mob = put(helper, type, move == SpecialMove.BACK_KICK ? 0.76 : ahead);
+        if (move == SpecialMove.BACK_KICK) {
+            // The roll to the right ends beside him, and the leg comes back at him from there.
+            mob.setPos(mob.position().add(0.70, 0.0, 0.0));
+        }
+        return mob;
+    }
+
+    /**
+     * A clip that turns his body turns the view of a player too ({@code client/RoundCamera}). Nobody does that for a stand-in, and once he is free
+     * his body would go back to where he looks. Call it after each tick of the patch.
+     */
+    static void looksWhereHeTurns(ServerPlayerPatch patch) {
+        if (TurnRound.hasTurned(patch)) {
+            patch.getOriginal().setYRot(patch.getYRot());
+        }
+    }
+
+    /** He faces so that the sweep to this side ends with him looking along +z. */
+    private static void facesForTheSweep(ServerPlayerPatch patch, boolean left) {
+        float yaw = left ? -SorcerySpecials.SWEEP_TURNS : SorcerySpecials.SWEEP_TURNS;
+        patch.getOriginal().setYRot(yaw);
+        patch.setModelYRot(yaw, false);
+        patch.preTick();
+    }
+
+    /** Blocks to his side and ahead, seen the way of this yaw. */
+    private static Vec3 seenFrom(float yaw, boolean left, double aside, double ahead) {
+        Vec3 way = SpecialPaths.ahead(yaw);
+        return way.scale(ahead).add(new Vec3(-way.z, 0.0, way.x).scale(left ? -aside : aside));
     }
 
     static boolean plays(LivingEntityPatch<?> patch, AnimationAccessor<? extends StaticAnimation> clip) {
@@ -1838,7 +1881,7 @@ public final class SpecialMoveGameTests {
         ServerPlayer player = sorcerer(helper, "sorcery_test_sweep", FightingStyle.BRACED);
         ServerPlayerPatch patch = patchOf(helper, player);
         List<String> wrong = new ArrayList<>();
-        // Degrees from straight ahead to the side of the blow, and blocks away.
+        // Degrees from the way he has turned, to the side of the blow, and blocks away.
         double[][] places = {{0, 1.3}, {30, 1.9}, {50, 1.3}, {75, 2.2}, {95, 1.4}, {118, 1.8}, {180, 1.3}, {-80, 1.4}, {60, 3.4}};
         for (boolean left : new boolean[] {false, true}) {
             List<Mob> crowd = new ArrayList<>();
@@ -1849,7 +1892,7 @@ public final class SpecialMoveGameTests {
                 zombie.setPos(FIELD.x + Math.sin(angle) * place[1] * (left ? 1.0 : -1.0), FIELD.y, zombie.getZ());
                 crowd.add(zombie);
             }
-            patch.preTick();
+            facesForTheSweep(patch, left);
             SpecialMoves.start(patch, SpecialMove.SIDE_SWEEP, left);
             boolean side = plays(patch, left ? SorcerySpecials.SIDE_SWEEP_LEFT : SorcerySpecials.SIDE_SWEEP_RIGHT);
             for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE; tick++) {
@@ -1898,7 +1941,7 @@ public final class SpecialMoveGameTests {
         ServerPlayer player = sorcerer(helper, "sorcery_test_sweep_side", FightingStyle.BRACED);
         ServerPlayerPatch patch = patchOf(helper, player);
         List<String> wrong = new ArrayList<>();
-        // Blocks to the side of the blow, and blocks ahead.
+        // Blocks to the side of the blow, and blocks ahead, seen the way he has turned then.
         double[][] all = {{0.0, 1.2}, {0.0, 2.0}, {1.0, 1.0}, {1.4, 0.0}};
         BlockPos floor = BlockPos.containing(FIELD).below();
         for (boolean left : new boolean[] {false, true}) {
@@ -1922,7 +1965,7 @@ public final class SpecialMoveGameTests {
                     zombie.setOnGround(true);
                     crowd.add(zombie);
                 }
-                patch.preTick();
+                facesForTheSweep(patch, left);
                 SpecialMoves.start(patch, SpecialMove.SIDE_SWEEP, left);
                 for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE; tick++) {
                     patch.preTick();
@@ -1975,14 +2018,15 @@ public final class SpecialMoveGameTests {
             punches.getDataManager().setData(EpicFightSkillDataKeys.COMBO_COUNTER, 0);
             player.setData(SorceryAttachments.CHASE, new ChaseState());
             patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
-            patch.preTick();
+            facesForTheSweep(patch, left);
             List<BlockPos> floor = new ArrayList<>();
             BlockPos under = BlockPos.containing(FIELD).below();
             BlockPos.betweenClosed(under.offset(-8, 0, -3), under.offset(8, 0, 6)).forEach(pos -> floor.add(pos.immutable()));
             floor.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
-            Mob near = put(helper, EntityType.ZOMBIE, 1.2);
-            Mob beside = put(helper, EntityType.ZOMBIE, 0.3);
-            beside.setPos(FIELD.x + 1.4 * side, FIELD.y, beside.getZ());
+            Mob near = put(helper, EntityType.ZOMBIE, 0.0);
+            near.setPos(FIELD.add(seenFrom(player.getYRot(), left, 0.0, 1.2)));
+            Mob beside = put(helper, EntityType.ZOMBIE, 0.1);
+            beside.setPos(FIELD.x + 2.6 * side, FIELD.y, beside.getZ());
             List<Mob> crowd = List.of(near, beside);
             for (Mob zombie : crowd) {
                 zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
@@ -1993,8 +2037,9 @@ public final class SpecialMoveGameTests {
             double nearStood = near.getX();
             double besideStood = beside.getX();
             SpecialMoves.start(patch, SpecialMove.SIDE_SWEEP, left);
-            // The stand-in is moved by no clip: he goes the half block of the drawing here.
-            player.setPos(FIELD.x + 0.45 * side, FIELD.y, FIELD.z);
+            // The stand-in is moved by no clip: he goes the big step of the drawing here.
+            Vec3 stepped = FIELD.add(seenFrom(0.0F, left, 1.2, -0.25));
+            player.setPos(stepped);
             // Shoved to the player's left he whips to his own right.
             AnimationAccessor<WhipAnimation> whirl = left ? SorceryStyleHits.WHIRLED_TO_HIS_RIGHT : SorceryStyleHits.WHIRLED_TO_HIS_LEFT;
             boolean[] whirled = {false};
@@ -2005,9 +2050,10 @@ public final class SpecialMoveGameTests {
             double nearWent = (near.getX() - nearStood) * side;
             double besideWent = (beside.getX() - besideStood) * side;
             boolean stands = !Stuns.isKnockedDown(near) && !Stuns.isKnockedDown(beside);
-            near.setPos(player.getX(), FIELD.y, FIELD.z + 1.2);
+            near.setPos(player.position().add(0.0, 0.0, 1.2));
             SpecialMoves.start(patch, SpecialMove.SIDE_SWEEP, left);
-            player.setPos(FIELD.x + 0.9 * side, FIELD.y, FIELD.z);
+            // And once more round him.
+            player.setPos(stepped.add(seenFrom(left ? SorcerySpecials.SWEEP_TURNS : -SorcerySpecials.SWEEP_TURNS, left, 1.2, -0.25)));
             String third = missOfTheNextHit(patch, hits.get(2), near, () -> tickWith(patch, crowd));
             if (!first.isEmpty() || !second.isEmpty() || !third.isEmpty() || nearWent < 0.2 || nearWent > 1.3 || besideWent < 2.0 || !stands
                     || !whirled[0]) {
@@ -2115,6 +2161,7 @@ public final class SpecialMoveGameTests {
     /** One tick of the player, and the push of the last blow carries each of these on over the floor. */
     private static void tickWith(ServerPlayerPatch patch, List<Mob> crowd) {
         patch.preTick();
+        looksWhereHeTurns(patch);
         SpecialMoves.tick(patch);
         crowd.forEach(mob -> mob.travel(Vec3.ZERO));
     }
@@ -2388,12 +2435,12 @@ public final class SpecialMoveGameTests {
             ServerPlayerPatch patch = patchOf(helper, player);
             Mob far = move == SpecialMove.BRACE_ANSWER ? put(helper, EntityType.ZOMBIE, 6.0) : null;
             String missed = faultsOfTheEnding(patch, move, BlowOutcome.MISSED, far);
-            Mob zombie = move == SpecialMove.CHASE_ROUND ? putBeforeTheSideKick(helper, EntityType.ZOMBIE) : put(helper, EntityType.ZOMBIE, 0.8);
+            Mob zombie = putBefore(helper, EntityType.ZOMBIE, move, 0.8);
             zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
             zombie.setHealth(200.0F);
             String hit = faultsOfTheEnding(patch, move, BlowOutcome.HIT, far);
             zombie.discard();
-            Mob blocker = move == SpecialMove.CHASE_ROUND ? putBeforeTheSideKick(helper, EntityType.ZOMBIE) : put(helper, EntityType.ZOMBIE, 0.8);
+            Mob blocker = putBefore(helper, EntityType.ZOMBIE, move, 0.8);
             blocksEverything(blocker);
             String blocked = faultsOfTheEnding(patch, move, BlowOutcome.BLOCKED, far);
             blocker.discard();

@@ -274,10 +274,14 @@ public final class SorcerySpecials {
      */
     private static final float SLIPS_FROM = 0.0F;
     private static final float SLIPS_UNTIL = 0.250F;
-    private static final float HOOK_DEEPEST = 0.345F;
-    private static final float HOOKED = 0.350F;
-    /** Blocks between him and the enemy at that moment. */
-    private static final float HOOKS_FROM = 0.92F;
+    private static final float HOOK_DEEPEST = 0.485F;
+    private static final float HOOKED = 0.490F;
+    /** So far he turns: he ends straight beside the enemy, and the hook comes along the new line. */
+    public static final float HOOK_TURNS = 90.0F;
+    /** Both his feet are off the floor from here to there: only then may he go further than drawn. */
+    private static final SpecialPaths.OffTheFloor HOOK_LEAP = new SpecialPaths.OffTheFloor(0.085F, 0.220F);
+    /** In {@link #KNEE_UP}: blocks between him and the enemy when the knee is highest. */
+    private static final float KNEES_FROM = 0.85F;
     /** Blocks up to which he goes after somebody whom the hit before has pushed away. Only while the feet are on their way. */
     private static final float HOOK_FURTHER = 0.70F;
     /** In the clip of whoever it meets: the pictures over the fist, and he steps back until then. */
@@ -288,11 +292,13 @@ public final class SorcerySpecials {
     private static final float KNEED = 0.350F;
     /** In {@link #backKick}: from here to there he rolls and no blow finds him; and the kick is over, where the miss goes on. */
     private static final float ROLLS_FROM = 0.050F;
-    private static final float ROLLS_UNTIL = 0.360F;
-    private static final float KICKED_BACK = 0.600F;
+    private static final float ROLLS_UNTIL = 0.396F;
+    private static final float KICKED_BACK = 0.667F;
     /** The sole is in his chest, and so many blocks he is away from him then. */
-    private static final float BACK_KICK_ARRIVES = 0.533F;
-    private static final float BACK_KICKS_FROM = 0.70F;
+    private static final float BACK_KICK_ARRIVES = 0.600F;
+    private static final float BACK_KICKS_FROM = 0.76F;
+    /** He comes back at him from there along this line, and ends turned to him. */
+    public static final float BACK_KICK_TURNS = 45.0F;
     /** So many blocks further than drawn the roll takes him, towards an enemy whom the hit before has pushed away. */
     private static final float ROLLS_FURTHER = 1.10F;
     /** In the clips of whoever that kick meets: up to here he is folded over the leg. */
@@ -460,7 +466,9 @@ public final class SorcerySpecials {
     /** In {@link #SHOULDER_SHOVE}: the shoulder has gone through; with nobody hit, {@link #SHOULDER_SHOVE_MISS} goes on from here. */
     private static final float SHOVE_THROUGH = 0.460F;
     /** In {@link #SIDE_SWEEP_RIGHT} and {@link #SIDE_SWEEP_LEFT}: the arm is behind him; with nobody hit, the ending goes on from here. */
-    private static final float SWEPT = 0.580F;
+    private static final float SWEPT = 0.740F;
+    /** One big step takes him round the enemy by about so much, and he turns to him by as much. */
+    public static final float SWEEP_TURNS = 45.0F;
     /** In {@link #BRACE_ANSWER_STRIKE}: the fist is through; with nobody hit, the ending goes on from here. */
     private static final float ANSWERED = 0.740F;
 
@@ -885,10 +893,10 @@ public final class SorcerySpecials {
         SHOULDER_SHOVE_MISS = builder.nextAccessor("biped/skill/planted_b_shove_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.SHOULDER_SHOVE, 0.880F, 0.900F).movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
-        SIDE_SWEEP_RIGHT = builder.nextAccessor("biped/skill/planted_b_clear_r", clip -> sweepsOneSide(clip, body().toolR));
-        SIDE_SWEEP_LEFT = builder.nextAccessor("biped/skill/planted_b_clear_l", clip -> sweepsOneSide(clip, body().toolL));
-        SIDE_SWEEP_RIGHT_MISS = builder.nextAccessor("biped/skill/planted_b_clear_r_miss", clip -> dragsHimRound(clip));
-        SIDE_SWEEP_LEFT_MISS = builder.nextAccessor("biped/skill/planted_b_clear_l_miss", clip -> dragsHimRound(clip));
+        SIDE_SWEEP_RIGHT = builder.nextAccessor("biped/skill/planted_b_clear_r", clip -> sweepsOneSide(clip, false));
+        SIDE_SWEEP_LEFT = builder.nextAccessor("biped/skill/planted_b_clear_l", clip -> sweepsOneSide(clip, true));
+        SIDE_SWEEP_RIGHT_MISS = builder.nextAccessor("biped/skill/planted_b_clear_r_miss", clip -> dragsHimRound(clip, false));
+        SIDE_SWEEP_LEFT_MISS = builder.nextAccessor("biped/skill/planted_b_clear_l_miss", clip -> dragsHimRound(clip, true));
         BRACE = builder.nextAccessor("biped/skill/planted_b_brace", clip -> new BraceAnimation(BLEND, clip, 0.260F, 1.200F, 1.450F));
         // The first picture is the blow that meets him: half a block back on both feet, then the front foot steps in.
         BRACE_ANSWER_STRIKE = builder.nextAccessor("biped/skill/planted_b_brace_answer", clip -> {
@@ -999,7 +1007,7 @@ public final class SorcerySpecials {
             SpecialTiming timing = SpecialTiming.of(SpecialPhases.KNEE_UP, 0.115F, 0.275F, KNEED, 0.570F, 0.860F);
             return stopsAtEdges(struck(StruckPicture.at(KNEE_HIGHEST), new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.KNEE_UP), SpecialAims::strikeTheOneInFront,
                 strike(timing, 0.0F, 0.0F, timing.strikes(), foot(body().legR)))),
-                SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.020F, 0.170F), KNEE_HIGHEST, 0.85F, () -> HOOK_FURTHER));
+                SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.020F, 0.170F), KNEE_HIGHEST, KNEES_FROM, () -> HOOK_FURTHER));
         });
         kneeMiss = builder.nextAccessor("biped/skill/compact_b_knee_up_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.KNEE_UP, 0.780F, 0.860F).movingOn())
@@ -1399,24 +1407,32 @@ public final class SorcerySpecials {
     }
 
     /**
-     * Winds up to the other side, steps out from 0.16 s on, and the arm goes from in front of him to behind him in a sixth of a
-     * second. Whoever stands there is hit as it passes ({@link SpecialAims#sweepTheSide}). He goes half a block to that side, as drawn.
+     * Winds up to the other side, and one big step from 0.16 s on takes him round the enemy and turns him to that one; then the arm goes from in front
+     * of him to behind him in a sixth of a second. Whoever stands there is hit as it passes ({@link SpecialAims#sweepTheSide}). The way is as drawn, for an
+     * enemy a block and a half ahead.
      */
-    private static SpecialAnimation sweepsOneSide(AnimationAccessor<SpecialAnimation> clip, Joint hand) {
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.SIDE_SWEEP, 0.150F, 0.400F, SWEPT, 0.620F, 1.070F);
+    private static SpecialAnimation sweepsOneSide(AnimationAccessor<SpecialAnimation> clip, boolean toTheLeft) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.SIDE_SWEEP, 0.150F, 0.560F, SWEPT, 0.780F, 1.230F);
         SpecialAnimation sweep = new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.SIDE_SWEEP), SpecialAims::sweepTheSide,
-            strike(timing, 0.0F, timing.loads(), 0.420F, fist(hand))
+            strike(timing, 0.0F, timing.loads(), 0.580F, fist(toTheLeft ? body().toolL : body().toolR))
                 .addProperty(AttackPhaseProperty.SWING_SOUND, SorcerySounds.SWING_MASSIVE_SWEEP.get()))
             .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, null)
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
-        return sweep.mayFollowADodge(new SideAfterDodge.Later(0.150F, 0.350F, 0.500F, 1.20F));
+        TurnRound.addTo(sweep, turnsWithTheSweep(toTheLeft));
+        return sweep.mayFollowADodge(new SideAfterDodge.Later(0.340F, 0.440F, 0.660F, 1.00F));
+    }
+
+    /** On the right of the enemy he turns to his left. The blow sends them off to the side, so neither body nor view goes after one of them. */
+    private static TurnRound.Turn turnsWithTheSweep(boolean toTheLeft) {
+        return new TurnRound.Turn(0.760F, toTheLeft ? SWEEP_TURNS : -SWEEP_TURNS, 0.160F, 0.740F).asDrawn();
     }
 
     /** The arm has met nobody and pulls him once round himself, over the other foot. */
-    private static MissAnimation dragsHimRound(AnimationAccessor<MissAnimation> clip) {
+    private static MissAnimation dragsHimRound(AnimationAccessor<MissAnimation> clip, boolean toTheLeft) {
         MissAnimation round = new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.SIDE_SWEEP, 0.930F, 0.950F).movingOn());
         round.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        TurnRound.addTo(round, turnsWithTheSweep(toTheLeft).seenFrom(SWEPT));
         return round;
     }
 
@@ -1501,44 +1517,59 @@ public final class SorcerySpecials {
 
     /**
      * The two clips of the liver blow to one side. The two sides are drawn apart: to the left the front foot goes out and the lead hand
-     * strikes, to the right the rear ones do. After a miss the fist pulls him round, and the other foot has to step across to catch him.
+     * strikes, to the right the rear ones do. The head goes under the blow, one leap takes him a quarter round the enemy, and from there the hook goes
+     * under the ribs. After a miss the fist pulls him round, and the other foot has to step across to catch him.
      *
      * @param file of the hook; the name of the other one begins with it
      */
     private static ToOneSide liverBlow(AnimationBuilder builder, String file, boolean toTheLeft) {
+        TurnRound.Turn turn = new TurnRound.Turn(0.700F, toTheLeft ? HOOK_TURNS : -HOOK_TURNS, 0.100F, 0.360F, 30.0F);
         AnimationAccessor<SpecialAnimation> hook = builder.nextAccessor(file, clip -> {
-            SpecialTiming timing = SpecialTiming.of(SpecialPhases.LIVER_BLOW, 0.115F, 0.300F, HOOKED, 0.600F, 0.860F);
-            return stopsAtEdges(struck(StruckPicture.at(HOOK_DEEPEST), new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.LIVER_BLOW), SpecialAims::strikeTheOneInFront,
+            SpecialTiming timing = SpecialTiming.of(SpecialPhases.LIVER_BLOW, 0.115F, 0.440F, HOOKED, 0.740F, 1.010F);
+            SpecialAnimation blow = stopsAtEdges(struck(StruckPicture.at(HOOK_DEEPEST), new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.LIVER_BLOW), SpecialAims::strikeTheOneInFront,
                 strike(timing, 0.0F, 0.0F, timing.strikes(), fist(toTheLeft ? body().toolL : body().toolR))).slipsBlows(SLIPS_FROM, SLIPS_UNTIL)),
-                SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.020F, 0.165F), HOOK_DEEPEST, HOOKS_FROM, () -> HOOK_FURTHER))
-                .mayFollowADodge(new SideAfterDodge.Later(0.050F, 0.200F, HOOK_DEEPEST, HOOKS_FROM));
+                // At the blow he is straight beside him: no gap is left ahead.
+                SpecialPaths.jumpsAfter(HOOK_LEAP, HOOK_DEEPEST, 0.0F, () -> HOOK_FURTHER));
+            TurnRound.addTo(blow, turn);
+            TurnRound.maySetOutAt(blow, HOOK_LEAP.from() + 0.02F);
+            return blow.mayFollowADodge(new SideAfterDodge.Later(HOOK_LEAP.from(), 0.335F, HOOK_DEEPEST, 0.0F));
         });
         AnimationAccessor<MissAnimation> miss = builder.nextAccessor(file + "_miss", clip ->
-            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.LIVER_BLOW, 0.800F, 0.860F).movingOn())
-                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
+            endsTurned(new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.LIVER_BLOW, 0.920F, 0.980F).movingOn()), turn.seenFrom(HOOKED)));
         return new ToOneSide(hook, new Miss(miss, HOOKED));
     }
 
     /**
-     * The two clips of the back kick to one side. The roll ends beside the enemy's line, with the back to him, and the leg of that side
-     * comes back into the line. His player's own client moves him, and the server sees it a little late: so the box at the
+     * The two clips of the back kick to one side. The roll ends a block beside the enemy's line, with the back to him, and from there hands and leg push
+     * him at that one, half across the line. His player's own client moves him, and the server sees it a little late: so the box at the
      * foot is wide. After a miss the leg pulls him off his hands and he falls on his belly.
      *
      * @param file of the kick; the name of the other one begins with it
      */
     private static ToOneSide backKick(AnimationBuilder builder, String file, boolean toTheLeft) {
+        float turns = toTheLeft ? BACK_KICK_TURNS : -BACK_KICK_TURNS;
         AnimationAccessor<SpecialAnimation> kick = builder.nextAccessor(file, clip -> {
-            SpecialTiming timing = SpecialTiming.of(SpecialPhases.BACK_KICK, ROLLS_FROM, 0.517F, KICKED_BACK, 1.200F, 1.250F);
-            return stopsAtEdges(struck(StruckPicture.UP, new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.BACK_KICK), null,
+            SpecialTiming timing = SpecialTiming.of(SpecialPhases.BACK_KICK, ROLLS_FROM, 0.583F, KICKED_BACK, 1.267F, 1.317F);
+            SpecialAnimation blow = stopsAtEdges(struck(StruckPicture.UP, new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.BACK_KICK), null,
                 strike(timing, 0.0F, 0.0F, timing.strikes(), JointColliderPair.of(toTheLeft ? body().legL : body().legR, WIDE_FOOT))).slipsBlows(ROLLS_FROM, ROLLS_UNTIL)),
-                SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.100F, ROLLS_UNTIL), BACK_KICK_ARRIVES, BACK_KICKS_FROM, () -> ROLLS_FURTHER))
-                // He turns his back and drops onto his hands, and the leg comes.
-                .mayFollowADodge(new SideAfterDodge.Later(0.320F, 0.420F, BACK_KICK_ARRIVES, BACK_KICKS_FROM));
+                SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.100F, ROLLS_UNTIL), BACK_KICK_ARRIVES, BACK_KICKS_FROM, () -> ROLLS_FURTHER));
+            TurnRound.addTo(blow, new TurnRound.Turn(1.110F, turns, 0.100F, 0.700F));
+            TurnRound.maySetOutAt(blow, 0.375F);
+            // He turns his back and drops onto his hands, and the leg comes.
+            return blow.mayFollowADodge(new SideAfterDodge.Later(0.355F, 0.455F, BACK_KICK_ARRIVES, BACK_KICKS_FROM));
         });
         AnimationAccessor<MissAnimation> miss = builder.nextAccessor(file + "_miss", clip ->
-            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.BACK_KICK, 1.000F, 1.050F).down().movingOn())
-                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
+            // He falls first and turns on the floor.
+            endsTurned(new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.BACK_KICK, 1.000F, 1.050F).down().movingOn()),
+                new TurnRound.Turn(0.930F, turns, 0.100F - KICKED_BACK, 0.700F - KICKED_BACK)));
         return new ToOneSide(kick, new Miss(miss, KICKED_BACK));
+    }
+
+    /** The ending of a miss goes on with the turn of the clip before, and not over an edge. */
+    private static MissAnimation endsTurned(MissAnimation miss, TurnRound.Turn turn) {
+        miss.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        TurnRound.addTo(miss, turn);
+        return miss;
     }
 
     /** He goes this way, and not over an edge. */

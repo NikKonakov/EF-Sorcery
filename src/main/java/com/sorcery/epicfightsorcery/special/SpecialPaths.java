@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
-import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,12 +60,21 @@ public final class SpecialPaths {
 
     /** All the way round the enemy: where he is when the kick arrives, straight behind the enemy's middle. From the drawing. */
     public static final float BEHIND_THE_ENEMY = 1.00F;
-    /** And how far beside him on the way, and half behind him. */
-    private static final double BESIDE_THE_ENEMY = 1.07;
-    private static final double HALF_ROUND = 0.8;
-    /** Whom he can go round: how wide and how tall, in blocks. A spider is too wide, a baby zombie too small. How far away says the config. */
-    private static final float ROUND_WIDEST = 1.0F;
-    private static final float ROUND_LOWEST = 1.2F;
+
+    /**
+     * A way round an enemy, as drawn.
+     *
+     * @param widest he can go round nobody wider, in blocks
+     * @param lowest and round nobody lower
+     * @param places where he has to have room, counted from the enemy's middle: x to the side he goes round on, z further ahead
+     */
+    private record WayRound(float widest, float lowest, List<Vec3> places) {}
+
+    /** Mahito's: beside him, half behind him, and behind him, where he stands a little further away after the kick. A spider is too wide, a baby zombie too small. */
+    private static final WayRound ALL_ROUND = new WayRound(1.0F, 1.2F,
+        List.of(new Vec3(1.07, 0.0, 0.0), new Vec3(0.8, 0.0, 0.8), new Vec3(0.0, 0.0, BEHIND_THE_ENEMY + 0.2)));
+    /** Itadori's ends straight beside him. An iron golem or a spider is just not too wide for it. */
+    private static final WayRound TO_HIS_SIDE = new WayRound(1.4F, 0.0F, List.of(new Vec3(1.05, 0.0, -0.1)));
 
     /**
      * A dash that begins at full speed: he goes as fast as drawn until he is in front of the first one in the way, and
@@ -501,7 +509,7 @@ public final class SpecialPaths {
     }
 
     /**
-     * May Mahito go round the enemy in front of him? Somebody has to be there, about as big as the
+     * May Mahito go all the way round the enemy in front of him? Somebody has to be there, about as big as the
      * drawing takes him for: a wide one would stand in the way, and the kick goes over a small one.
      * And beside him, behind him and between the two there has to be room, with a floor. Asked on the server at the press, and on the
      * client for the icon in the slot.
@@ -510,24 +518,46 @@ public final class SpecialPaths {
      * @param left on the enemy's side that is the player's left
      */
     public static boolean mayGoRound(LivingEntity mover, float yaw, boolean left) {
-        Ahead enemy = first(mover, mover.position(), yaw, SorceryConfig.SPECIAL_ROUND_REACH.get(), LivingEntity::isAlive);
-        if (enemy == null || enemy.who().getBbWidth() > ROUND_WIDEST || enemy.who().getBbHeight() < ROUND_LOWEST) {
+        return isFree(ALL_ROUND, first(mover, mover.position(), yaw, SorceryConfig.SPECIAL_ROUND_REACH.get(), LivingEntity::isAlive), mover, yaw, left);
+    }
+
+    /**
+     * Is there room for the way of this special to the side, and the enemy it goes round? The two that end far from where he stood ask: with nobody there
+     * the view would turn for nothing (the author, Dec 26). Every other move may always begin.
+     *
+     * @param comesUp he steps up to the enemy first, out of a dodge: then that one may stand further away than the blow reaches
+     */
+    static boolean hasTheWay(SpecialMove move, LivingEntity mover, float yaw, boolean left, boolean comesUp) {
+        if (move == SpecialMove.CHASE_ROUND) {
+            return mayGoRound(mover, yaw, left);
+        }
+        if (move != SpecialMove.LIVER_BLOW) {
+            return true;
+        }
+        double reach = comesUp ? SorceryConfig.SPECIAL_ROUND_REACH.get() : SorceryConfig.SPECIAL_CLOSE_REACH.get() + TO_HIS_SIDE.widest() / 2.0;
+        Ahead enemy = first(mover, mover.position(), yaw, reach, LivingEntity::isAlive);
+        return isFree(TO_HIS_SIDE, enemy, mover, yaw, left)
+            && (comesUp || enemy.blocks() - enemy.who().getBbWidth() / 2.0 <= SorceryConfig.SPECIAL_CLOSE_REACH.get());
+    }
+
+    private static boolean isFree(WayRound way, @Nullable Ahead enemy, LivingEntity mover, float yaw, boolean left) {
+        if (enemy == null || enemy.who().getBbWidth() > way.widest() || enemy.who().getBbHeight() < way.lowest()) {
             return false;
         }
         Vec3 ahead = ahead(yaw);
-        Vec3 right = new Vec3(-ahead.z, 0.0, ahead.x);
-        Vec3 him = ahead.scale(enemy.blocks());
-        Vec3 aside = left ? right.reverse() : right;
-        Vec3 beside = him.add(aside.scale(BESIDE_THE_ENEMY));
-        Vec3 between = him.add(aside.scale(HALF_ROUND)).add(ahead.scale(HALF_ROUND));
-        // After the kick he stands a little further away.
-        Vec3 behind = him.add(ahead.scale(BEHIND_THE_ENEMY + 0.2));
-        return Stream.of(beside, between, behind).allMatch(place -> hasRoomAndFloor(mover, place));
+        Vec3 aside = new Vec3(-ahead.z, 0.0, ahead.x).scale(left ? -1.0 : 1.0);
+        return way.places().stream().allMatch(place -> hasRoomAndFloor(mover, ahead.scale(enemy.blocks() + place.z).add(aside.scale(place.x))));
     }
 
-    /** Whoever stands in front of him, near enough to be gone round. */
-    static Optional<LivingEntity> whomHeGoesRound(LivingEntity mover, float yaw) {
-        return Optional.ofNullable(first(mover, mover.position(), yaw, SorceryConfig.SPECIAL_ROUND_REACH.get(), LivingEntity::isAlive)).map(Ahead::who);
+    /** Whoever stands in front of this place, near enough to be gone round. */
+    static Optional<LivingEntity> whomHeGoesRound(LivingEntity mover, Vec3 start, float yaw) {
+        return Optional.ofNullable(first(mover, start, yaw, SorceryConfig.SPECIAL_ROUND_REACH.get(), LivingEntity::isAlive)).map(Ahead::who);
+    }
+
+    /** The place on the line he looked along at the beginning of a clip that has taken him aside from it since, as drawn up to this moment. */
+    static Vec3 onHisLine(LivingEntity mover, float yaw, ActionAnimation clip, float seconds) {
+        Vec3 ahead = ahead(yaw);
+        return mover.position().subtract(new Vec3(-ahead.z, 0.0, ahead.x).scale(clip.getCoord().getInterpolatedTranslation(seconds).x));
     }
 
     /** Could he stand there, so far away from where he is: nothing in the way, a floor under him at most a step lower, and no lava? */

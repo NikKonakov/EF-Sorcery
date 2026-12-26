@@ -509,7 +509,7 @@ public final class SoundGameTests {
         new Heard(FightingStyle.DIVERGENT, SpecialMove.BACK_KICK, SorcerySounds.WINDUP_LONG, SorcerySounds.SWING_BLOW_HEAVY, false),
         new Heard(FightingStyle.STEP_IN, SpecialMove.LIVER_BLOW, SorcerySounds.WINDUP_SHORT, SorcerySounds.SWING_BLOW_LIGHT, false),
         new Heard(FightingStyle.STEP_IN, SpecialMove.FINAL_BLOW, SorcerySounds.WINDUP_FINAL, SorcerySounds.SWING_BLOW_HEAVY, true),
-        new Heard(FightingStyle.BRACED, SpecialMove.SIDE_SWEEP, SorcerySounds.WINDUP_SHORT, SorcerySounds.SWING_MASSIVE_SWEEP, false),
+        new Heard(FightingStyle.BRACED, SpecialMove.SIDE_SWEEP, SorcerySounds.WINDUP_LONG, SorcerySounds.SWING_MASSIVE_SWEEP, false),
         new Heard(FightingStyle.FOLDING, SpecialMove.CHASE_HEADBUTT, SorcerySounds.WINDUP_LONG, SorcerySounds.SWING_BLOW_HEAVY, false));
 
     /**
@@ -594,7 +594,7 @@ public final class SoundGameTests {
             ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_sound_weight",
                 move == SpecialMove.BACK_KICK ? FightingStyle.DIVERGENT : FightingStyle.STEP_IN);
             ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
-            Zombie zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
+            Zombie zombie = SpecialMoveGameTests.putBefore(helper, EntityType.ZOMBIE, move, 1.2);
             zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
             zombie.setHealth(200.0F);
             List<SoundEvent> sounds = heard(() -> SpecialMoveGameTests.play(patch, move, time -> {}));

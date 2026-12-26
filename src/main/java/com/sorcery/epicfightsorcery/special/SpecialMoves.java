@@ -1252,10 +1252,11 @@ public final class SpecialMoves {
             return;
         }
         if (cast.extendsTheSeries && target == cast.staysInReach) {
-            pushNear(target, SpecialAims.asideToTheNextHit(cast, target, player.getYRot()), from);
+            float faces = TurnRound.facesThen(player);
+            pushNear(target, SpecialAims.asideToTheNextHit(cast, target, faces), from);
             if (!(target instanceof Player)) {
                 // The next hit is to meet his front.
-                target.lookAt(EntityAnchorArgument.Anchor.FEET, target.position().subtract(SpecialPaths.ahead(player.getYRot())));
+                target.lookAt(EntityAnchorArgument.Anchor.FEET, target.position().subtract(SpecialPaths.ahead(faces)));
             }
             return;
         }
@@ -1303,10 +1304,10 @@ public final class SpecialMoves {
         }
     }
 
-    /** Where a push of this blow comes from. One to the side goes by the way the player faces, wherever the target stands or looks. */
+    /** Where a push of this blow comes from. One to the side goes by the way the player will face ({@link TurnRound}), wherever the target stands or looks. */
     private static Vec3 pushesFrom(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target, SpecialHit hit) {
         if (hit.sweepsAside()) {
-            return target.position().subtract(SpecialPaths.ahead(patch.getYRot() + (cast.toTheLeft ? -90.0F : 90.0F)));
+            return target.position().subtract(SpecialPaths.ahead(TurnRound.facesThen(patch) + (cast.toTheLeft ? -90.0F : 90.0F)));
         }
         if (!hit.throwsToTheRight()) {
             return patch.getOriginal().position();

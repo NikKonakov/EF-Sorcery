@@ -22,6 +22,7 @@ import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
+import com.sorcery.epicfightsorcery.special.TurnRound;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +34,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -102,7 +104,8 @@ public final class CartwheelGameTests {
         /** Straight ahead; the side means nothing. */
         KNEE_UP(FightingStyle.STEP_IN, SpecialMove.KNEE_UP),
         CARTWHEEL(FightingStyle.STEP_IN, SpecialMove.CARTWHEEL_KICK),
-        BACK_KICK(FightingStyle.DIVERGENT, SpecialMove.BACK_KICK);
+        BACK_KICK(FightingStyle.DIVERGENT, SpecialMove.BACK_KICK),
+        SIDE_SWEEP(FightingStyle.BRACED, SpecialMove.SIDE_SWEEP);
 
         private final FightingStyle style;
         private final SpecialMove move;
@@ -118,6 +121,8 @@ public final class CartwheelGameTests {
                 case KNEE_UP -> new SorcerySpecials.ToOneSide(SorcerySpecials.KNEE_UP, SorcerySpecials.kneeMiss());
                 case CARTWHEEL -> SorcerySpecials.cartwheel(toTheLeft);
                 case BACK_KICK -> SorcerySpecials.backKick(toTheLeft);
+                case SIDE_SWEEP -> toTheLeft ? new SorcerySpecials.ToOneSide(SorcerySpecials.SIDE_SWEEP_LEFT, SorcerySpecials.missOfTheLeftSweep())
+                    : new SorcerySpecials.ToOneSide(SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.missOf(move, false).orElseThrow());
             };
         }
     }
@@ -135,6 +140,11 @@ public final class CartwheelGameTests {
         private final Vec3 stood;
         private int blows;
         private int kicked = NEVER;
+        /** Where he was then, seen from where the enemy stood. */
+        private Vec3 struckFrom = Vec3.ZERO;
+        /** The way his body faced when it had turned in the clip, and by how many degrees that was past the enemy; none while it has not. */
+        private Float turnedTo;
+        private double looksPast;
         private boolean missed;
         private boolean tippedOver;
         private boolean folded;
@@ -190,8 +200,8 @@ public final class CartwheelGameTests {
 
         /** @param eachTick hears the number of the tick after the player's part of it */
         private Wheel play(Consumer<Integer> eachTick) {
-            // The way of Itadori's moves is in a track that a dedicated server does not load; that of the back kick is in the body's own.
-            return kick != Kick.BACK_KICK ? SpecialMoveGameTests.withItsWay(kick.clips(toTheLeft).kick(), () -> goThrough(eachTick))
+            // The way of Itadori's moves is in a track that a dedicated server does not load; that of the others is in the body's own.
+            return kick.style == FightingStyle.STEP_IN ? SpecialMoveGameTests.withItsWay(kick.clips(toTheLeft).kick(), () -> goThrough(eachTick))
                 : goThrough(eachTick);
         }
 
@@ -214,6 +224,11 @@ public final class CartwheelGameTests {
             List<AnimationAccessor<? extends ActionAnimation>> his = List.of(clips.kick(), clips.miss().clip());
             float health = enemy == null ? 0.0F : enemy.getHealth();
             patch.preTick();
+            if (TurnRound.hasTurned(patch) && turnedTo == null) {
+                turnedTo = patch.getYRot();
+                looksPast = enemy == null ? 0.0 : Math.abs(Mth.wrapDegrees(TurnRound.yawTo(player.position(), enemy.position()) - turnedTo));
+            }
+            SpecialMoveGameTests.looksWhereHeTurns(patch);
             for (AnimationAccessor<? extends ActionAnimation> clip : his) {
                 if (SpecialMoveGameTests.plays(patch, clip)) {
                     traveller.go(patch, clip.get());
@@ -287,6 +302,7 @@ public final class CartwheelGameTests {
         private void look(int tick, float health) {
             if (enemy.getHealth() < health) {
                 blows++;
+                struckFrom = kicked == NEVER ? player.position().subtract(stood) : struckFrom;
                 kicked = kicked == NEVER ? tick : kicked;
             }
             // To the player's left it is his own right, because he looks at the player.
@@ -309,6 +325,16 @@ public final class CartwheelGameTests {
 
         private Vec3 flew() {
             return enemy.position().subtract(stood);
+        }
+
+        /** Degrees round the enemy at the blow, from where he stood before: 90 = straight beside him. */
+        private double round() {
+            return Math.toDegrees(Math.atan2(toHisSide(struckFrom), -struckFrom.z));
+        }
+
+        /** Degrees between the way the enemy went and straight ahead, to the side away from the player. */
+        private double flewAside() {
+            return Math.toDegrees(Math.atan2(-toHisSide(flew()), flew().z));
         }
 
         private BlowOutcome outcome() {
@@ -345,9 +371,11 @@ public final class CartwheelGameTests {
         @Override
         public String toString() {
             return String.format(Locale.ROOT, "%s to the %s: went %.2f to the side, at most %.2f, and %.2f ahead, %d blows, kicked in tick %d, came to %s, miss clip %s, "
-                    + "enemy went %.2f to that side and %.2f ahead, tipped over %s, folded %s, down %s, Focus %.2f",
+                    + "enemy went %.2f to that side and %.2f ahead, tipped over %s, folded %s, down %s, Focus %.2f, struck from %.2f to the side and %.2f ahead of the enemy: "
+                    + "%.0f degrees round, his body turned to %s and %.0f degrees past him",
                 kick, toTheLeft ? "left" : "right", went(), widest, player.getZ() - PLACE.z, blows, kicked, outcome(), missed,
-                enemy == null ? 0.0 : toHisSide(flew()), enemy == null ? 0.0 : flew().z, tippedOver, folded, knockedDown, focus());
+                enemy == null ? 0.0 : toHisSide(flew()), enemy == null ? 0.0 : flew().z, tippedOver, folded, knockedDown, focus(),
+                toHisSide(struckFrom), struckFrom.z, round(), turnedTo, looksPast);
         }
     }
 
@@ -422,6 +450,7 @@ public final class CartwheelGameTests {
 
     private static void followsAHit(GameTestHelper helper, Kick kick) {
         List<String> wrong = new ArrayList<>();
+        SeriesSpecialGameTests.floor(helper, Blocks.STONE);
         for (Held held : List.of(Held.LEFT, Held.RIGHT)) {
             ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_follows_" + kick.move.id(), kick.style);
             TestPlayers.weighsLikeAPlayer(player);
@@ -454,6 +483,7 @@ public final class CartwheelGameTests {
                     + ", with too little stamina " + withTooLittle + ", paid " + paid + " of " + price);
             }
         }
+        SeriesSpecialGameTests.floor(helper, Blocks.AIR);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
@@ -466,8 +496,8 @@ public final class CartwheelGameTests {
     }
 
     /**
-     * The author, Dec 26: Final Blow comes from neutral only, or it breaks the series. After a hit that met nobody the key does nothing: his
-     * hit stands, the next one is still the second, and the press is gone. When the pause is over the key gives Final Blow.
+     * The author, Dec 26: Final Blow comes from neutral only, or it breaks the series. After a hit that met nobody the key does nothing, to a
+     * side neither, because there is nobody to go round: his hit stands, the next one is still the second, and the press is gone. When the pause is over the key gives Final Blow.
      */
     @GameTest(template = "empty")
     public static void finalBlowComesFromNeutralOnly(GameTestHelper helper) {
@@ -482,7 +512,7 @@ public final class CartwheelGameTests {
         boolean taken = press(wheel, Held.NONE);
         int next = wheel.patch.getSkill(SkillSlots.COMBO_ATTACKS).getDataManager().getDataValue(EpicFightSkillDataKeys.COMBO_COUNTER);
         boolean stands = SpecialMoveGameTests.plays(wheel.patch, hit);
-        if (landed || inThePause.isPresent() || !toTheSide.equals(Optional.of(SpecialMove.LIVER_BLOW)) || taken || next != 1 || !stands) {
+        if (landed || inThePause.isPresent() || toTheSide.isPresent() || taken || next != 1 || !stands) {
             wrong.add("in the pause: the hit landed " + landed + ", the key gives " + inThePause + ", with left " + toTheSide + ", the press was taken "
                 + taken + ", the next hit is " + next + ", he still stands in the hit " + stands);
         }
@@ -564,6 +594,51 @@ public final class CartwheelGameTests {
         succeed(helper, wrong);
     }
 
+    /**
+     * The author, Dec 26: to the side he goes round somebody, and with nobody in reach the key gives the special without a direction. So it is too when
+     * that one is too wide, or beside him is a wall or no floor.
+     */
+    @GameTest(template = "empty")
+    public static void withNobodyToGoRoundTheKeyGivesTheKnee(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (Held held : List.of(Held.LEFT, Held.RIGHT)) {
+            // He looks along +z, so his left is +x.
+            int side = held == Held.LEFT ? 1 : -1;
+            for (String now : List.of("near", "far", "wide", "wall", "no floor")) {
+                floor(helper, Blocks.STONE, WIDE);
+                Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, side > 0, 1.2).inASeries(0);
+                SpecialSlot.settle(wheel.player);
+                boolean landed = wheel.hits(0);
+                wheel.standsOnTheFloor();
+                Mob there = wheel.enemy;
+                switch (now) {
+                    case "far" -> there.setPos(PLACE.add(0.0, 0.0, 2.4));
+                    case "wide" -> {
+                        there.discard();
+                        there = SpecialMoveGameTests.put(helper, EntityType.RAVAGER, 0.0);
+                        there.setNoAi(true);
+                        there.setPos(PLACE.add(0.0, 0.0, 1.7));
+                    }
+                    case "wall" -> wall(helper, Blocks.STONE, side);
+                    case "no floor" -> {
+                        floor(helper, Blocks.AIR, WIDE);
+                        floor(helper, Blocks.STONE, 0);
+                    }
+                    default -> there.setPos(PLACE.add(0.0, 0.0, 1.2));
+                }
+                Optional<SpecialMove> given = SpecialMoves.moveNow(wheel.patch, held);
+                SpecialMove expected = now.equals("near") ? SpecialMove.LIVER_BLOW : SpecialMove.KNEE_UP;
+                if (!landed || !given.equals(Optional.of(expected))) {
+                    wrong.add(held + ", " + now + ": the hit landed " + landed + ", the key gives " + given);
+                }
+                there.discard();
+                wall(helper, Blocks.AIR, side);
+                wheel.leave();
+            }
+        }
+        succeed(helper, wrong);
+    }
+
     /** Nobody hits him after that: he is stunned about as long as the player needs for the next hit, and then free by himself. */
     @GameTest(template = "empty")
     public static void theStaggerAfterThatEndsByItself(GameTestHelper helper) {
@@ -609,7 +684,10 @@ public final class CartwheelGameTests {
         succeed(helper, wrong);
     }
 
-    /** Out of standing, to both sides: somebody right in front of him, a step away, and as far as he goes after him. He gives way by about half a block. */
+    /**
+     * To both sides: somebody right in front of him, a step away, and as far as he goes after him. The hook comes from straight beside him, he gives way along
+     * the new line by about half a block, and the player's body has turned to him.
+     */
     @GameTest(template = "empty")
     public static void theLiverBlowFoldsHimOnTheSpot(GameTestHelper helper) {
         floor(helper, Blocks.STONE, WIDE);
@@ -617,9 +695,10 @@ public final class CartwheelGameTests {
         for (boolean toTheLeft : new boolean[] {false, true}) {
             for (double away : new double[] {0.9, 1.3, 1.7}) {
                 Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, away).play();
-                Vec3 flew = wheel.flew();
+                double flew = wheel.flew().horizontalDistance();
                 check(wheel.blows == 1 && wheel.outcome() == BlowOutcome.HIT && wheel.folded && !wheel.knockedDown && !wheel.missed
-                    && flew.z > 0.2 && flew.horizontalDistance() < 1.0, wheel, wrong);
+                    && flew > 0.2 && flew < 1.0 && Math.abs(wheel.flewAside() - 90.0) < 25.0
+                    && Math.abs(wheel.round() - 90.0) < 20.0 && wheel.turnedTo != null && wheel.looksPast < 5.0, wheel, wrong);
             }
         }
         succeed(helper, wrong);
@@ -845,17 +924,18 @@ public final class CartwheelGameTests {
     // The back kick
     // =====================================================================
 
-    /** Both sides: he rolls out of the line and ends in it again, and the enemy flies straight away, also one a step further off. */
+    /** Both sides: he rolls a block out of the line, comes back at him from there, and the enemy flies away from him along that line, also one a step further off. */
     @GameTest(template = "empty")
-    public static void theBackKickThrowsHimStraightAway(GameTestHelper helper) {
+    public static void theBackKickThrowsHimAwayFromTheSide(GameTestHelper helper) {
         floor(helper, Blocks.STONE, WIDE);
         List<String> wrong = new ArrayList<>();
         for (boolean toTheLeft : new boolean[] {false, true}) {
             for (double away : new double[] {0.9, 1.3, 2.2}) {
                 Wheel wheel = new Wheel(helper, Kick.BACK_KICK, toTheLeft, away).play();
-                Vec3 flew = wheel.flew();
-                check(wheel.blows == 1 && wheel.outcome() == BlowOutcome.HIT && wheel.knockedDown && !wheel.missed && wheel.widest > 0.6
-                    && Math.abs(wheel.went()) < 0.3 && flew.z > 2.5 && flew.z < 6.0 && Math.abs(flew.x) < 0.5, wheel, wrong);
+                double flew = wheel.flew().horizontalDistance();
+                check(wheel.blows == 1 && wheel.outcome() == BlowOutcome.HIT && wheel.knockedDown && !wheel.missed && wheel.widest > 0.9
+                    && flew > 2.5 && flew < 6.0 && Math.abs(wheel.flewAside() - 45.0) < 15.0
+                    && Math.abs(wheel.round() - 45.0) < 15.0 && wheel.turnedTo != null && wheel.looksPast < 15.0, wheel, wrong);
             }
         }
         succeed(helper, wrong);
@@ -895,6 +975,26 @@ public final class CartwheelGameTests {
         check(right, wheel, wrong);
         if (!right) {
             wrong.add("safe in the ticks " + safe);
+        }
+        succeed(helper, wrong);
+    }
+
+    // =====================================================================
+    // The side sweep. Who is hit and where they fly: SpecialMoveGameTests
+    // =====================================================================
+
+    /** One big step takes him round whoever stands in front of him: further round one who is near, and the body turns by as much as the drawing. */
+    @GameTest(template = "empty")
+    public static void theSweepComesFromBesideTheEnemy(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (boolean toTheLeft : new boolean[] {false, true}) {
+            for (Double away : new Double[] {0.9, 1.5, 2.0, null}) {
+                Wheel wheel = new Wheel(helper, Kick.SIDE_SWEEP, toTheLeft, away).play();
+                boolean turned = wheel.turnedTo != null && Math.abs(wheel.turnedTo - (toTheLeft ? SorcerySpecials.SWEEP_TURNS : -SorcerySpecials.SWEEP_TURNS)) < 1.0F;
+                check(turned && wheel.widest > 0.8 && (away == null ? wheel.missed
+                    : wheel.blows == 1 && !wheel.missed && wheel.round() > 25.0 && wheel.round() < 75.0), wheel, wrong);
+            }
         }
         succeed(helper, wrong);
     }

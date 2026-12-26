@@ -37,7 +37,7 @@ public final class SideAfterDodge {
      * @param skips    seconds left out at the beginning
      * @param planted  his feet or hands are down for the blow: until here he may go to the enemy
      * @param arrives  the blow is there
-     * @param standOff blocks between him and the enemy's middle at that moment, along the way he faces; less than 0 is behind the enemy
+     * @param standOff blocks between him and the enemy's middle at that moment, along the way he faces; 0 is beside the enemy, less than 0 behind him
      */
     public record Later(float skips, float planted, float arrives, float standOff) {}
 
@@ -56,7 +56,7 @@ public final class SideAfterDodge {
         }
         return SpecialMoves.styleInHand(patch).flatMap(SpecialRules::toTheSide)
             .map(move -> aimed(patch, move, side == ChaseRules.Held.LEFT)).filter(aim -> SpecialMoves.canBeginNow(patch, aim.move()))
-            .filter(aim -> aim.move() != SpecialMove.CHASE_ROUND || aim.enemy() != null && SpecialPaths.mayGoRound(player, aim.yaw(), aim.toTheLeft()));
+            .filter(aim -> SpecialPaths.hasTheWay(aim.move(), player, aim.yaw(), aim.toTheLeft(), true));
     }
 
     private static Aim aimed(PlayerPatch<?> patch, SpecialMove move, boolean toTheLeft) {
@@ -96,14 +96,13 @@ public final class SideAfterDodge {
             if (left > 0.0F) {
                 LivingEntity mover = patch.getOriginal();
                 float after = drawn(clip, later.planted(), later.arrives());
-                Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
-                Vec3 line = mover.position().subtract(new Vec3(-ahead.z, 0.0, ahead.x).scale(clip.getCoord().getInterpolatedTranslation(at).x));
-                // Whoever goes round him has to come out behind him, from wherever that way is open to him.
-                float most = later.standOff() < 0.0F ? SorceryConfig.SPECIAL_ROUND_REACH.get().floatValue() - later.standOff()
+                Vec3 line = SpecialPaths.onHisLine(mover, patch.getYRot(), clip, at);
+                // Whoever goes round him has to come out beside or behind him, from wherever that way is open to him.
+                float most = later.standOff() <= 0.0F ? SorceryConfig.SPECIAL_ROUND_REACH.get().floatValue() - later.standOff()
                     : SorceryConfig.SPECIAL_AFTER_DODGE_STEP.get().floatValue();
-                // Whoever is being gone round is beside him soon and then behind him, where nobody is looked for any more.
-                double toHim = (later.standOff() < 0.0F && !blends ? TurnRound.whereHeIs(mover, 1.0F) : Optional.<Vec3>empty())
-                    .map(place -> place.subtract(line).dot(ahead))
+                // Whoever is being gone round is beside him soon, or behind him, where nobody is looked for any more.
+                double toHim = (later.standOff() <= 0.0F && !blends ? TurnRound.whereHeIs(mover, 1.0F) : Optional.<Vec3>empty())
+                    .map(place -> place.subtract(line).dot(SpecialPaths.ahead(patch.getYRot())))
                     .orElseGet(() -> SpecialPaths.distanceToFirst(mover, line, patch.getYRot(), Math.max(0.5, most + after + later.standOff()),
                         other -> SpecialPaths.isWorthAChase(patch, other)));
                 double room = toHim - later.standOff() - after;

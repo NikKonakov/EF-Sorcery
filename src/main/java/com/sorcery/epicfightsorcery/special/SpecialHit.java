@@ -312,9 +312,9 @@ public enum SpecialHit {
         return leadsOn() || this == SLIDE_TOUCH || this == RETURN_RIGHT_JAB || this == RETURN_LEFT_JAB;
     }
 
-    /** A blow that goes round him: everybody it meets flies away from him, and not the way he faces. */
+    /** A blow that goes round him, or that comes from beside the enemy: everybody it meets flies away from him, and not the way he faced at the start. */
     public boolean goesRound() {
-        return this == CHASE_TOP;
+        return this == CHASE_TOP || this == BACK_KICK;
     }
 
     /** Fifteen of these come in a second: were the picture held for each of them, it would stand still ({@code hitstop/HitStop}). */

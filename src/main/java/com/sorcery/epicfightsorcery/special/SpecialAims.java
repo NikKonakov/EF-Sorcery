@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.Comparator;
 import java.util.List;
@@ -45,10 +46,13 @@ public final class SpecialAims {
     /** The blows at one enemy and the push find whom they meet up to 60 degrees to each side of where he looks: this is the cosine. */
     private static final double IN_FRONT = 0.5;
     /**
-     * Blocks to the side at which the drawing of the sweep ends, and how much further to that side the next hit of the series still
+     * Blocks to the side at which the drawing of the sweep ends, seen the way he has turned then, and how much further to that side the next hit of the series still
      * finds somebody without a turn: the box on the fist of this style is wide. Whoever stands there already is still moved a little.
      */
-    private static final double SWEEP_ENDS_ASIDE = 0.45;
+    private static final double SWEEP_ENDS_ASIDE = 1.20;
+    /** Where the sweep strikes from: one big step round the enemy, seen the way he has turned then. Blocks to that side, and blocks back. */
+    private static final double SWEEP_STRIKES_ASIDE = 0.98;
+    private static final double SWEEP_STRIKES_BACK = 0.27;
     private static final double NEXT_HIT_FINDS_ASIDE = 0.40;
     private static final double SEEN_TO_MOVE = 0.20;
     /** Blocks since the last tick; less and something has stopped him. */
@@ -128,7 +132,9 @@ public final class SpecialAims {
         if (cast.hits > 0 || !cast.blockers.isEmpty()) {
             return;
         }
-        List<LivingEntity> there = reachedFrom(player, cast.tookOff == null ? player.position() : cast.tookOff, patch.getYRot(), cast.move);
+        // Out of a dodge it asks from beside him, and there he strikes to where the clip has turned.
+        List<LivingEntity> there = cast.tookOff == null ? reachedFrom(player, player.position(), TurnRound.facesThen(patch), cast.move)
+            : reachedFrom(player, cast.tookOff, patch.getYRot(), cast.move);
         if (!there.contains(cast.target)) {
             cast.target = there.isEmpty() ? null : there.getFirst();
         }
@@ -205,7 +211,8 @@ public final class SpecialAims {
     public static void sweepTheSide(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         ServerPlayer player = patch.getOriginal();
         SpecialCast cast = castOf(patch);
-        Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
+        // The step has turned him to them, and only the drawing knows it yet.
+        Vec3 ahead = SpecialPaths.ahead(TurnRound.facesThen(patch));
         Vec3 aside = asideOf(ahead, cast.toTheLeft);
         float now = patch.getAnimator().getPlayerFor(null).getElapsedTime();
         // In its last tick the window is asked for the whole way, or the ones behind him would depend on how the ticks fall.
@@ -225,18 +232,20 @@ public final class SpecialAims {
     /**
      * Whom the sweep in the middle of a series does not send away, asked at the press: the nearest one in front of him whom the arm
      * will meet and the next hit can still find.
+     *
+     * @param yaw the way he faces before the step that turns him
      */
     static Optional<LivingEntity> whoStaysInReach(ServerPlayer player, float yaw, boolean toTheLeft) {
-        Vec3 ahead = SpecialPaths.ahead(yaw);
+        Vec3 ahead = SpecialPaths.ahead(yaw + (toTheLeft ? SorcerySpecials.SWEEP_TURNS : -SorcerySpecials.SWEEP_TURNS));
         Vec3 aside = asideOf(ahead, toTheLeft);
         return inFrontOf(player, player.position(), yaw, SorceryConfig.SPECIAL_SWEEP_REACH.get()).stream().filter(other -> {
             Vec3 to = other.position().subtract(player.position());
             double beside = to.dot(aside);
-            return beside <= SWEEP_ENDS_ASIDE + NEXT_HIT_FINDS_ASIDE && SpecialRules.hasSweptOver(to.dot(ahead), beside - SWEEP_ENDS_ASIDE, 1.0);
+            return beside <= SWEEP_ENDS_ASIDE + NEXT_HIT_FINDS_ASIDE && SpecialRules.hasSweptOver(to.dot(ahead) + SWEEP_STRIKES_BACK, beside - SWEEP_STRIKES_ASIDE, 1.0);
         }).findFirst();
     }
 
-    /** How many blocks the sweep shoves that one aside, counted from where it began: as far as the next hit still finds him. */
+    /** How many blocks the sweep shoves that one aside, counted from where it began: as far as the next hit still finds him. @param yaw the way he has turned then */
     static float asideToTheNextHit(SpecialCast cast, LivingEntity target, float yaw) {
         double beside = target.position().subtract(cast.tookOff).dot(asideOf(SpecialPaths.ahead(yaw), cast.toTheLeft));
         return (float) Math.max(SEEN_TO_MOVE, SWEEP_ENDS_ASIDE + NEXT_HIT_FINDS_ASIDE - beside);

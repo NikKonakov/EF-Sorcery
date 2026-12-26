@@ -247,7 +247,8 @@ class SpecialRulesTest {
         // The slide touches as soon as its window opens. The kick needs 0.44 more, the landing 0.39, and its impact is shorter.
         assertWorth(stepIn, SpecialPhases.SLIDE.defaults().windUp() + 0.44 + 0.39 + impact(SpecialHit.SLIDE_KICK),
             SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
-        assertWorth(stepIn, secondsOfAHit(SpecialPhases.LIVER_BLOW) + impact(SpecialHit.LIVER_BLOW), SpecialHit.LIVER_BLOW);
+        // A quarter round the enemy since Dec 26, and the blow comes a seventh of a second later.
+        assertWorth(LATER_BESIDE, stepIn, secondsOfAHit(SpecialPhases.LIVER_BLOW) + impact(SpecialHit.LIVER_BLOW), SpecialHit.LIVER_BLOW);
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.KNEE_UP) + impact(SpecialHit.KNEE_UP), SpecialHit.KNEE_UP);
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.CARTWHEEL_KICK) + impact(SpecialHit.CARTWHEEL_KICK), SpecialHit.CARTWHEEL_KICK);
         // From the enemy's blow on. The wait before it is the risk of this one.
@@ -266,7 +267,7 @@ class SpecialRulesTest {
         assertWorth(braced, secondsOfAHit(SpecialPhases.ELBOW_DROP), SpecialHit.ELBOW_DROP);
         assertWorth(braced, secondsOfAHit(SpecialPhases.SHOULDER_SHOVE), SpecialHit.SHOULDER_SHOVE);
         // Against one enemy. It is his move for a crowd: each of them gets as much.
-        assertWorth(braced, secondsOfAHit(SpecialPhases.SIDE_SWEEP), SpecialHit.SIDE_SWEEP);
+        assertWorth(LATER, braced, secondsOfAHit(SpecialPhases.SIDE_SWEEP), SpecialHit.SIDE_SWEEP);
         // He sets himself in 0.26, and the blow comes in the middle of the wait of 0.94.
         assertWorth(braced, 0.26 + 0.47 + secondsOfAHit(SpecialPhases.BRACE_ANSWER), SpecialHit.BRACE_ANSWER);
         // With the jump onto the enemy first: about 2.41 seconds until the elbow is down, and that one is as hard as after four blocks.
@@ -317,6 +318,7 @@ class SpecialRulesTest {
     /** So little may a move be worth until damage has its own turn. */
     private static final double LATER = 0.94;
     private static final double LATER_ROUND = 0.87;
+    private static final double LATER_BESIDE = 0.90;
 
     private static void assertWorth(double punchesPerSecond, double seconds, SpecialHit... hits) {
         assertWorth(1.0, punchesPerSecond, seconds, hits);
@@ -421,7 +423,8 @@ double share = damage / (punchesPerSecond * seconds);
         assertTrue(SpecialRules.hasSweptOver(-0.9, 1.5, 1.0));
         assertFalse(SpecialRules.hasSweptOver(-1.5, 0.0, 1.0), "right behind him");
         assertFalse(SpecialRules.hasSweptOver(0.0, -1.5, 1.0), "at the other side");
-        assertFalse(SpecialRules.hasSweptOver(1.0, -1.0, 1.0));
+        assertTrue(SpecialRules.hasSweptOver(1.0, -1.0, 0.0), "whom he has stepped past");
+        assertFalse(SpecialRules.hasSweptOver(0.7, -1.0, 1.0));
         // Whoever it has passed stays passed.
         for (double angle = 0.0; angle < 180.0; angle += 5.0) {
             boolean before = false;
