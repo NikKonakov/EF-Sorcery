@@ -102,8 +102,8 @@ One of them is a second version, `_follow` in the name: hips and chest now go in
 | `planted_b_auto_2` | Braced 2: wide sweep across the chest | 1.00 s | 0.225 to 0.310 s | 0.410 | 0.410 | Right fist | 2.4 |
 | `planted_b_auto_3_follow` | Braced 3: steps in, rising forearm | 0.95 s | 0.235 to 0.330 s | 0.430 | 0.430 | Left fist | 2.6 |
 | `planted_b_auto_4` | Braced 4: a hop that falls into the fist | 1.28 s | 0.370 to 0.460 s | 0.750 | 0.750 | Right fist | 2.4 |
-| `planted_b_dash_charge` | Braced sprint: one long stride of the run, 2.7 blocks, then the ram with shoulder and elbow | 1.10 s | 0.390 to 0.510 s | 0.740* | 0.640 | Left elbow | 3.5 |
-| `planted_b_dash_charge_drag` | The ram with nobody hit so far: he fights for his balance and drags himself on with two heavy steps, the elbow still out. 1.9 blocks further | 1.08 s | 0 to 0.500 s; follows the ram at 0.510 s | 0.730* | 0.630 | Left elbow | 2.6 |
+| `planted_b_dash_charge` | Braced sprint: one long stride of the run, 2.7 blocks, then the ram with shoulder and elbow. The front foot stays where it struck, and he pushes himself back up off it | 1.10 s | 0.390 to 0.510 s | 0.740* | 0.640 | Left elbow | 3.5 |
+| `planted_b_dash_charge_drag` | The ram with nobody hit so far: he fights for his balance and drags himself on with two heavy steps of 0.9 blocks, the elbow still out, and stops himself on the front foot. 1.9 blocks further | 1.08 s | 0 to 0.500 s; follows the ram at 0.510 s | 0.730* | 0.630 | Left elbow | 2.6 |
 | `planted_b_dash_charge_miss` | Nobody hit at all: a roll over the shoulder and up onto his feet. 3.2 blocks further | 1.65 s | none; follows the drag at 0.500 s or, at a wall or an edge, the ram at 0.510 s, and never stands still | 1.020 | - | - | - |
 | `planted_b_air` | Braced air: a hammer with both fists | 0.93 s | 0.360 to 0.450* s | 0.650* | 0.550 | Both fists | 2.1 |
 | `chase_b_auto_1` | Folding 1: a long step, left hook | 0.72 s | 0.180 to 0.250 s | 0.250 | 0.250 | Left fist | 2.5 |
