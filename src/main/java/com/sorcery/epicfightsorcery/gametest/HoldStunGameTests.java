@@ -151,10 +151,8 @@ public final class HoldStunGameTests {
         Watch ofZombie = new Watch(helper, zombie);
         Watch ofHusk = new Watch(helper, husk);
         Watch ofSpider = new Watch(helper, spider);
-        List<Float> times = new ArrayList<>();
-        helper.onEachTick(() -> times.add(plays(zombie, whip) ? timeOf(zombie) : -1.0F));
         helper.runAfterDelay(40, () -> {
-            about(helper, "1.2 s: in his clip at " + times + " the zombie was stunned", ofZombie.first(), 24);
+            about(helper, "1.2 s: the zombie was stunned", ofZombie.first(), 24);
             about(helper, "0.4 s: the husk was stunned", ofHusk.first(), 8);
             about(helper, "0.8 s: the spider was stunned", ofSpider.first(), 16);
             zombie.discard();
@@ -169,8 +167,9 @@ public final class HoldStunGameTests {
     }
 
     private static boolean plays(Mob mob, AnimationAccessor<WhipAnimation> whip) {
-        return EpicFightCapabilities.getEntityPatch(mob, LivingEntityPatch.class).getAnimator().getPlayerFor(null).getRealAnimation()
-            .registryName().equals(whip.registryName());
+        // Whoever has done with his clip plays an empty one, which has no name.
+        return whip.registryName().equals(EpicFightCapabilities.getEntityPatch(mob, LivingEntityPatch.class).getAnimator().getPlayerFor(null)
+            .getRealAnimation().registryName());
     }
 
     /** The next hit of the series keeps him stunned until it lands. The picture of the one before goes on and does not begin anew. */
