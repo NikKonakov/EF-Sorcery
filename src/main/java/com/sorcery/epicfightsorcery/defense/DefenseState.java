@@ -40,10 +40,11 @@ public final class DefenseState {
     /** The entity id of whoever was parried, for the Punish that follows by itself. */
     private OptionalInt parried = OptionalInt.empty();
     private boolean byItself;
-    private long dodgedAt = Long.MIN_VALUE / 2;
     private int side;
     private long sideUntil = Long.MIN_VALUE;
-    private long pairedAt = Long.MIN_VALUE / 2;
+    /** When the last dash or dodge began, and when every dodge that was used up is back. */
+    private long beganAt = Long.MIN_VALUE / 2;
+    private long allBackAt = Long.MIN_VALUE / 2;
     private long secondUntil = Long.MIN_VALUE;
     private boolean inSecond;
     @Nullable
@@ -124,20 +125,22 @@ public final class DefenseState {
     /**
      * A dash or dodge begins that is not the second of a pair.
      *
+     * @param restSeconds how long the dodge that is used up needs to come back, after those that are missing already; 0 = none is used up
      * @param secondUntil the last tick in which a second one may follow it; anything before {@code now} = none may
      */
-    public void begins(DefenseMove move, long now, long secondUntil) {
-        if (move.isDodge()) {
-            this.dodgedAt = now;
+    public void begins(long now, float restSeconds, long secondUntil) {
+        this.beganAt = now;
+        if (ticks(restSeconds) > 0) {
+            this.allBackAt = Math.max(this.allBackAt, now) + ticks(restSeconds);
         }
         this.inSecond = false;
         this.secondUntil = secondUntil;
     }
 
-    /** The second of a pair begins: no third one follows, and the longer rest counts from now. */
-    public void secondBegins(long now) {
-        this.dodgedAt = now;
-        this.pairedAt = now;
+    /** The second of a pair begins: no third one follows, and the longer rest of both counts from now. */
+    public void secondBegins(long now, float restSeconds) {
+        this.beganAt = now;
+        this.allBackAt = now + ticks(restSeconds);
         this.inSecond = true;
         this.secondUntil = Long.MIN_VALUE;
     }
@@ -167,14 +170,36 @@ public final class DefenseState {
         return granted;
     }
 
-    /** @param restSeconds from the beginning of one dodge to the next */
-    public boolean mayDodge(long now, float restSeconds) {
-        return now - this.dodgedAt >= Math.round(restSeconds * 20.0F);
+    /**
+     * How many dodges are used up. They come back one after the other.
+     *
+     * @param restSeconds how long one needs
+     */
+    public int missing(long now, float restSeconds) {
+        int rest = ticks(restSeconds);
+        return rest == 0 || now >= this.allBackAt ? 0 : (int) Math.ceilDiv(this.allBackAt - now, rest);
     }
 
-    /** @param restSeconds from the beginning of the second of a pair until he may dash or dodge again */
-    public boolean hasRestedFromAPair(long now, float restSeconds) {
-        return now - this.pairedAt >= Math.round(restSeconds * 20.0F);
+    /** How far the one is that comes back next, 0 to 1. 1 = none is missing. {@code partialTick} is what has passed of the tick that runs. */
+    public float next(long now, float partialTick, float restSeconds) {
+        int rest = ticks(restSeconds);
+        float left = (this.allBackAt - now) - partialTick;
+        return rest == 0 || left <= 0.0F ? 1.0F : 1.0F - (left / rest - (float) Math.ceil(left / rest) + 1.0F);
+    }
+
+    /** After a pair: is the rest of both over? */
+    public boolean hasRestedFromAPair(long now) {
+        return !this.inSecond || now >= this.allBackAt;
+    }
+
+    /** The same as {@link #next} for a pair, of which both come back together: how much of the time is over that began with the last move. */
+    public float pairNext(long now, float partialTick) {
+        long back = Math.max(this.allBackAt, this.secondUntil + 1);
+        return now >= back ? 1.0F : Math.min(1.0F, (now - this.beganAt + partialTick) / (back - this.beganAt));
+    }
+
+    private static int ticks(float seconds) {
+        return Math.round(seconds * 20.0F);
     }
 
     /** May this one be shoved now? If so he is noted, and not shoved again before {@code restTicks} have passed. */

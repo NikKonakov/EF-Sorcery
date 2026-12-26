@@ -233,6 +233,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_FINISHER_KNOCKBACK;
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_HIT_STOP;
     public static final ModConfigSpec.IntValue STYLE_ITADORI_DASH_CRACK_BLOCKS;
+    public static final ModConfigSpec.IntValue STYLE_ITADORI_SIDE_DODGES;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_ATTACK_SPEED;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_FINISHER_KNOCKBACK;
@@ -803,6 +804,8 @@ public final class SorceryConfig {
         STYLE_ITADORI_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.5, 0.0, 5.0));
         STYLE_ITADORI_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 0.2, 0.0, 10.0));
         STYLE_ITADORI_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 0.8, 0.0, 5.0));
+        STYLE_ITADORI_SIDE_DODGES = track(builder.comment("How many dodges aside he has. Each one that he uses comes back after defense.dodgeRestSeconds, one after the other.")
+            .defineInRange("sideDodges", 2, 1, 5));
         STYLE_ITADORI_DASH_CRACK_BLOCKS = track(builder.comment("The dash cracks the floor under the foot that pushes him off: how many blocks. They close again. 0 = none.",
                 "It hurts nobody. The cracks of the Powerhouse begin at four or five blocks.")
             .defineInRange("dashCrackBlocks", 2, 0, 4));
@@ -1690,7 +1693,7 @@ public final class SorceryConfig {
                 .defineInRange("dashProtectedSeconds", asWritten(first.dashProtectedSeconds()), 0.0, 2.0)),
             track(builder.comment("Seconds from the start of a dodge in which no blow can hurt him.")
                 .defineInRange("dodgeProtectedSeconds", asWritten(first.dodgeProtectedSeconds()), 0.0, 2.0)),
-            track(builder.comment("Seconds from the start of one dodge until the next may begin. 0 = as soon as he is free.")
+            track(builder.comment("Seconds until a dodge is back after it has begun. 0 = as soon as he is free. The dash never waits, and Brawler's dodge back does not either.")
                 .defineInRange("dodgeRestSeconds", asWritten(first.dodgeRestSeconds()), 0.0, 10.0)),
             track(builder.comment("How many blocks the dash goes. With an enemy in the way it ends in front of him, whatever this says; only Braced goes on through.",
                     "The start value of these three is what the move was drawn with; far from it the feet slide.")

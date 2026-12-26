@@ -309,14 +309,24 @@ public final class StyleDefense {
     }
 
     /**
-     * Both sides: may he begin this move, as far as his rest goes? Some styles cannot dodge again at once
-     * ({@link DefenseNumbers#dodgeRestSeconds}), and after a pair Folding can do neither for longer.
+     * Both sides: may he begin this move, as far as his rest goes? A dodge that is used up comes back after
+     * {@link DefenseNumbers#dodgeRestSeconds}, and after a pair Folding can neither dash nor dodge for longer.
      */
     static boolean hasRested(PlayerPatch<?> patch, FightingStyle style, DefenseMove move) {
         DefenseState state = stateOf(patch.getOriginal());
         long now = now(patch.getOriginal());
-        return (!move.isDodge() || state.mayDodge(now, SorceryConfig.defense(style).dodgeRestSeconds()))
-            && (style != FightingStyle.FOLDING || state.hasRestedFromAPair(now, SorceryConfig.STYLE_MAHITO_PAIR_REST.get().floatValue()));
+        return state.hasRestedFromAPair(now) && state.missing(now, restAfter(style, move)) < dodgesInStock(style);
+    }
+
+    /** How many dodges he has before the first one has to come back. Two for Step-in, who circles his enemy (the author, Dec 26). */
+    static int dodgesInStock(FightingStyle style) {
+        return style == FightingStyle.STEP_IN ? SorceryConfig.STYLE_ITADORI_SIDE_DODGES.get() : 1;
+    }
+
+    /** Seconds until this move comes back; 0 = it is never used up. That is so for every dash, and for Step-in's dodge back. */
+    private static float restAfter(FightingStyle style, DefenseMove move) {
+        boolean usesOneUp = style == FightingStyle.STEP_IN ? move == DefenseMove.LEFT || move == DefenseMove.RIGHT : move.isDodge();
+        return usesOneUp ? SorceryConfig.defense(style).dodgeRestSeconds() : 0.0F;
     }
 
     /** Both sides: this dash or dodge has just been let through. */
@@ -324,12 +334,12 @@ public final class StyleDefense {
         DefenseState state = stateOf(patch.getOriginal());
         long now = now(patch.getOriginal());
         if (second) {
-            state.secondBegins(now);
+            state.secondBegins(now, SorceryConfig.STYLE_MAHITO_PAIR_REST.get().floatValue());
             return;
         }
         double window = style == FightingStyle.FOLDING ? SorceryConfig.STYLE_MAHITO_SECOND_WINDOW.get() : 0.0;
         double free = DefenseStep.BLEND + SorceryDefense.of(style).step(move).get().free();
-        state.begins(move, now, window > 0.0 ? now + Math.round((free + window) * 20.0) : Long.MIN_VALUE);
+        state.begins(now, restAfter(style, move), window > 0.0 ? now + Math.round((free + window) * 20.0) : Long.MIN_VALUE);
     }
 
     /** Both sides: between the two moves of a pair he can be hit. Seconds in the clip from which its protection holds. */
@@ -458,6 +468,6 @@ public final class StyleDefense {
             .row("Block", String.format(Locale.ROOT, "costs x%.2f, walks at %.0f%%", numbers.blockCost(), numbers.guardWalk() * 100.0F))
             .row("Dash / dodge", String.format(Locale.ROOT, "%.1f / %.1f stamina, protected %.2f / %.2f s", numbers.dashStamina(),
                 numbers.dodgeStamina(), numbers.dashProtectedSeconds(), numbers.dodgeProtectedSeconds()))
-            .row("Next dodge", maySecond(patch, style.get()) ? "the second of a pair" : hasRested(patch, style.get(), DefenseMove.BACK) ? "at once" : "in a moment");
+            .row("Dodges left", DodgesLeft.of(patch, 0.0F).map(dodges -> dodges.left() + " of " + dodges.most()).orElse("-"));
     }
 }

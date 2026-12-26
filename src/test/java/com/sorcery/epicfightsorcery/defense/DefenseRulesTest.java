@@ -86,20 +86,38 @@ class DefenseRulesTest {
     @Test
     void aDodgeMayHaveToWait() {
         DefenseState state = new DefenseState();
-        assertTrue(state.mayDodge(0, 1.5F));
-        state.begins(DefenseMove.LEFT, 100, 0);
-        assertFalse(state.mayDodge(129, 1.5F));
-        assertTrue(state.mayDodge(130, 1.5F));
-        assertTrue(state.mayDodge(101, 0.0F), "a style without a rest");
+        assertEquals(0, state.missing(0, 1.5F));
+        assertEquals(1.0F, state.next(0, 0.0F, 1.5F));
+        state.begins(100, 1.5F, 0);
+        assertEquals(1, state.missing(129, 1.5F));
+        assertEquals(0, state.missing(130, 1.5F));
+        assertEquals(0.5F, state.next(115, 0.0F, 1.5F), 0.001F);
+        assertEquals(0, state.missing(101, 0.0F), "a style without a rest");
+        state.begins(200, 0.0F, 0);
+        assertEquals(0, state.missing(200, 1.5F), "a dash uses none up");
     }
 
-    /** The player's own client is only told "the skill was used", so it remembers what it had asked for. */
+    @Test
+    void usedDodgesComeBackOneAfterTheOther() {
+        DefenseState state = new DefenseState();
+        state.begins(100, 2.5F, 0);
+        state.begins(110, 2.5F, 0);
+        assertEquals(2, state.missing(110, 2.5F));
+        assertEquals(0.2F, state.next(110, 0.0F, 2.5F), 0.001F);
+        assertEquals(0.21F, state.next(110, 0.5F, 2.5F), 0.001F);
+        assertEquals(2, state.missing(149, 2.5F));
+        assertEquals(1, state.missing(150, 2.5F));
+        assertEquals(0.0F, state.next(150, 0.0F, 2.5F), 0.001F);
+        assertEquals(1, state.missing(199, 2.5F));
+        assertEquals(0, state.missing(200, 2.5F));
+    }
+
     @Test
     void theClientKnowsOfItsOwnDodge() {
         DefenseState state = new DefenseState();
         assertTrue(state.granted().isEmpty(), "nothing asked");
         state.asks(new DefenseState.Asked(DefenseMove.LEFT, false));
-        assertTrue(state.mayDodge(110, 1.5F), "asked is not granted");
+        assertEquals(0, state.missing(110, 1.5F), "asked is not granted");
         assertEquals(DefenseMove.LEFT, state.granted().orElseThrow().move());
         assertTrue(state.granted().isEmpty(), "one answer for one press");
     }
@@ -108,16 +126,18 @@ class DefenseRulesTest {
     void aSecondDodgeMayFollowForAMoment() {
         DefenseState state = new DefenseState();
         assertFalse(state.maySecond(0));
-        state.begins(DefenseMove.DASH, 100, 118);
-        assertTrue(state.mayDodge(100, 1.5F), "a dash needs no rest");
+        state.begins(100, 0.0F, 118);
         assertTrue(state.maySecond(118) && !state.maySecond(119));
         assertFalse(state.inSecond());
-        state.secondBegins(110);
+        assertEquals(10.0F / 19.0F, state.pairNext(110, 0.0F), 0.001F);
+        state.secondBegins(110, 1.8F);
         assertTrue(state.inSecond());
         assertFalse(state.maySecond(110), "no third one");
-        assertFalse(state.hasRestedFromAPair(145, 1.8F));
-        assertTrue(state.hasRestedFromAPair(146, 1.8F));
-        state.begins(DefenseMove.BACK, 150, 0);
+        assertFalse(state.hasRestedFromAPair(145));
+        assertTrue(state.hasRestedFromAPair(146));
+        assertEquals(0.5F, state.pairNext(128, 0.0F), 0.001F);
+        assertEquals(1.0F, state.pairNext(146, 0.0F));
+        state.begins(150, 0.0F, 0);
         assertFalse(state.inSecond());
     }
 
