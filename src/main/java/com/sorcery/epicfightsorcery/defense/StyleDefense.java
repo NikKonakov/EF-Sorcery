@@ -463,7 +463,8 @@ public final class StyleDefense {
         }
         ResourceLocation clip = playing.getRealAnimation().registryName();
         for (boolean shotOnTheRight : new boolean[] {true, false}) {
-            if (clip.equals(clips.wave(shotOnTheRight).registryName()) || clip.equals(clips.secondWave(shotOnTheRight).registryName())) {
+            // Asked this way round: Epic Fight's empty clip has no name.
+            if (clips.wave(shotOnTheRight).registryName().equals(clip) || clips.secondWave(shotOnTheRight).registryName().equals(clip)) {
                 return Optional.of(!shotOnTheRight);
             }
         }

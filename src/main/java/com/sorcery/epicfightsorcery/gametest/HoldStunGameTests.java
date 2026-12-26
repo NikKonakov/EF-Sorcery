@@ -503,7 +503,8 @@ public final class HoldStunGameTests {
             var defence = SorceryDefense.of(style);
             for (AnimationAccessor<? extends AttackAnimation> attack : List.of(SorceryStyleHits.of(style).combo().getFirst(), defence.answer(),
                     SorceryStyleHits.of(style).sprint(), SorcerySpecials.FINAL_BLOW, SorcerySpecials.GROUND_BLOW)) {
-                Mob zombie = still(helper, EntityType.ZOMBIE);
+                // No zombie: the last one waits for half a minute, and in the sun that would burn.
+                Mob zombie = still(helper, EntityType.HUSK);
                 zombies.add(zombie);
                 Watch watch = new Watch(helper, zombie);
                 int[] looksBefore = {0};

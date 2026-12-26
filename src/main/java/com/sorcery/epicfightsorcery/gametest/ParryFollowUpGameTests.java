@@ -337,6 +337,8 @@ public final class ParryFollowUpGameTests {
         patch.playAnimationInstantly(SorceryDefense.of(FightingStyle.DIVERGENT).step(DefenseMove.LEFT));
         expect(wrong, "in the dodge", false, StyleDefense.takesTheSpecialKey(patch));
         ticks(patch, MORE_TICKS_THAN_ANY_CLIP);
+        // The world's clock stands still in a test: the time for the special to that side is over.
+        StyleDefense.dodgeIsAnswered(player);
 
         parry(helper, player, blow);
         patch.resetHolding();
