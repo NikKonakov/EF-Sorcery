@@ -29,8 +29,8 @@ final class WindUpSound {
     private static final float SHORT = 0.30F;
     private static final float LONG = 0.75F;
     private static final float HUM = 2.00F;
-    /** A wind-up with so many seconds left after its first tick gets the long one: all from 0.6 seconds on. */
-    private static final float IS_LONG = 0.52F;
+    /** A wind-up of at least so many seconds gets the long one. */
+    private static final float IS_LONG = 0.60F;
     /** Less than this is over before one hears it rise. */
     private static final float TOO_SHORT = 0.15F;
     /** A file may be played faster, so that it ends with a shorter wind-up. Above this it would squeak, and is cut off at the blow. */
@@ -85,10 +85,10 @@ final class WindUpSound {
         }
         float left = special.secondsUntilItStrikes(patch, leavesOut, time);
         if (wholeWindUp < 0.0F) {
-            wholeWindUp = left;
+            wholeWindUp = special.wholeWindUp(patch, leavesOut);
         }
         boolean hum = special.forProtection(patch).fromThePress();
-        float lasts = hum ? HUM : wholeWindUp >= IS_LONG ? LONG : SHORT;
+        float lasts = hum ? HUM : wholeWindUp >= IS_LONG - TICK / 2.0F ? LONG : SHORT;
         if (begun || left > lasts + TICK / 2.0F) {
             return;
         }

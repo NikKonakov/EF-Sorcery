@@ -454,8 +454,13 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         return timing.strikes();
     }
 
+    /** Real seconds from the press until then. @param leavesOut seconds left out at the beginning this time */
+    float wholeWindUp(LivingEntityPatch<?> patch, float leavesOut) {
+        return clock(patch).secondsUntil(timing.strikes()) - comesEarlier(patch, leavesOut);
+    }
+
     /**
-     * Real seconds until then.
+     * What is left of it at this moment.
      *
      * @param leavesOut seconds left out at the beginning this time
      * @param time      seconds in the clip, 0 while the body still blends into it
@@ -463,7 +468,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     float secondsUntilItStrikes(LivingEntityPatch<?> patch, float leavesOut, float time) {
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
         return playing.getAnimation().get().isLinkAnimation()
-            ? clock(patch).secondsUntil(timing.strikes()) - comesEarlier(patch, leavesOut) - playing.getElapsedTime()
+            ? wholeWindUp(patch, leavesOut) - playing.getElapsedTime()
             : clock(patch).secondsBetween(time, timing.strikes());
     }
 
