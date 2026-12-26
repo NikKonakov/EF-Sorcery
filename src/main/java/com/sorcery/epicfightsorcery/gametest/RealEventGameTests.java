@@ -28,6 +28,7 @@ import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
 import com.sorcery.epicfightsorcery.hotbar.EmptySlotPayload;
 import com.sorcery.epicfightsorcery.network.SorceryStatePayload;
 import com.sorcery.epicfightsorcery.special.ChasePayload;
+import com.sorcery.epicfightsorcery.special.FeintPayload;
 import com.sorcery.epicfightsorcery.special.OutcomePayload;
 import com.sorcery.epicfightsorcery.special.SpecialCooldownsPayload;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
@@ -608,7 +609,7 @@ public final class RealEventGameTests {
             SprintStartPayload.TYPE, FocusSignsPayload.TYPE, SpecialCooldownsPayload.TYPE,
             SpecialFxPayload.TYPE, TestPanelPayload.TYPE, FightLogPayload.TYPE, EmptySlotPayload.TYPE)
             .forEach(type -> assertRegistered(helper, type, PacketFlow.CLIENTBOUND));
-        List.of(ChargeKeyPayload.TYPE, GuardPressPayload.TYPE, ChoosePathPayload.TYPE, BookOpenedPayload.TYPE, EmptySlotPayload.TYPE)
+        List.of(ChargeKeyPayload.TYPE, GuardPressPayload.TYPE, FeintPayload.TYPE, ChoosePathPayload.TYPE, BookOpenedPayload.TYPE, EmptySlotPayload.TYPE)
             .forEach(type -> assertRegistered(helper, type, PacketFlow.SERVERBOUND));
 
         ServerPlayer player = TestPlayers.join(helper);

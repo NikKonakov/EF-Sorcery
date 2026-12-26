@@ -633,6 +633,7 @@
   "epicfight_sorcery.configuration.axeKickMissHurts": "Base: Axe Kick, what a miss costs him (health)",
   "epicfight_sorcery.configuration.backKick": "Back Kick",
   "epicfight_sorcery.configuration.backKickStamina": "Base: Back Kick, stamina it costs",
+  "epicfight_sorcery.configuration.finalBlowFeintSeconds": "Brawler: open after breaking Final Blow off (seconds)",
   "epicfight_sorcery.configuration.finalBlowBreakOffSeconds": "Brawler: Final Blow, the block key breaks it off until (seconds before the blow)",
   "epicfight_sorcery.configuration.pushReach": "Base: Two-Hand Push, reach (blocks)",
   "epicfight_sorcery.configuration.returnCatchUpBlocks": "Base: Return Blow, blocks after the enemy",

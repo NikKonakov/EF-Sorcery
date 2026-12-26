@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.special.AirDrop;
 import com.sorcery.epicfightsorcery.special.HeavyImpact;
 import com.sorcery.epicfightsorcery.special.BraceAnimation;
+import com.sorcery.epicfightsorcery.special.FeintAnimation;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
 import com.sorcery.epicfightsorcery.special.SideAfterDodge;
 import com.sorcery.epicfightsorcery.special.SpecialAims;
@@ -87,6 +88,8 @@ public final class SorcerySpecials {
     /** The end of Guard Crash when the ram met nobody: he stumbles on and stands open. */
     public static AnimationAccessor<MissAnimation> GUARD_CRASH_MISS;
     public static AnimationAccessor<SpecialAnimation> FINAL_BLOW;
+    /** Its wind-up broken off with the block key. */
+    public static AnimationAccessor<FeintAnimation> FINAL_BLOW_FEINT;
     public static AnimationAccessor<SpecialAnimation> SLIDE;
     /** The slide has met nobody: he is thrown forward over his foot, rolls and catches himself. */
     public static AnimationAccessor<MissAnimation> SLIDE_MISS;
@@ -685,6 +688,8 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
             return HitSplash.cracksTheFloor(blow.withHyperArmor().givesWayToTheGuard(), 2.100F, 0.45, () -> 1.0);
         });
+        // The fist leaves the hip empty, the rear foot catches him in half a step, and he straightens into his stance.
+        FINAL_BLOW_FEINT = builder.nextAccessor("biped/skill/compact_b_final_blow_feint", clip -> new FeintAnimation(LEAP_BLEND, 0.300F, clip));
         SLIDE = builder.nextAccessor("biped/skill/compact_b_slide_rush", clip -> slide(clip));
         // Back onto the shoulders, and out of them he jumps feet first into the enemy, flies on behind him and lands on his
         // feet. The soles arrive 0.38 seconds after the touch, blend included.

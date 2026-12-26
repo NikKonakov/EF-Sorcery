@@ -3,6 +3,9 @@ package com.sorcery.epicfightsorcery.client;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
 import com.sorcery.epicfightsorcery.cemoves.GuardPressPayload;
+import com.sorcery.epicfightsorcery.special.FeintPayload;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
@@ -11,6 +14,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 import yesman.epicfight.api.client.input.InputManager;
 import yesman.epicfight.api.client.input.action.EpicFightInputAction;
+import yesman.epicfight.client.events.engine.ControlEngine;
 import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 
@@ -24,7 +28,8 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
  * the server which of the two it is ({@code CeGuardSkill.gatherHoldArguments}).
  * <p>
  * A press made while the guard cannot start yet, for example in the middle of a punch, still
- * counts when the guard comes up: the press is used up by a block, not by time.
+ * counts when the guard comes up: the press is used up by a block, not by time. Or by a feint: in the wind-up of
+ * Final Blow it breaks the move off ({@code special/SpecialMoves.feints}).
  * <p>
  * Client only. {@code dist = Dist.CLIENT} makes NeoForge load this class only on a game client.
  */
@@ -57,13 +62,28 @@ public final class GuardPress {
         } else if (isNew && isBlocking()) {
             // Only now, not when the request is sent: the server may refuse the first request and take the next.
             isNew = false;
+        } else if (isNew && windsUpForAFeint()) {
+            // This press breaks the wind-up off and is used up by it: the guard that comes up afterwards, because the button is still down, parries nothing.
+            isNew = false;
+            PacketDistributor.sendToServer(new FeintPayload());
+            // Another press of the special key may be kept for later. After the feint it would begin the same move again.
+            ControlEngine.getInstance().releaseAllServedKeys();
         }
     }
 
-    private static boolean isBlocking() {
+    @Nullable
+    private static LocalPlayerPatch patch() {
         Minecraft minecraft = Minecraft.getInstance();
-        LocalPlayerPatch patch = minecraft.player == null ? null
-            : EpicFightCapabilities.getEntityPatch(minecraft.player, LocalPlayerPatch.class);
+        return minecraft.player == null ? null : EpicFightCapabilities.getEntityPatch(minecraft.player, LocalPlayerPatch.class);
+    }
+
+    private static boolean windsUpForAFeint() {
+        LocalPlayerPatch patch = patch();
+        return patch != null && patch.isEpicFightMode() && SpecialMoves.givesWayToTheGuard(patch);
+    }
+
+    private static boolean isBlocking() {
+        LocalPlayerPatch patch = patch();
         // Not "holds any skill": a charged weapon skill is held too, and it uses up no press.
         return patch != null && patch.getHoldingSkill() instanceof CeGuardSkill;
     }

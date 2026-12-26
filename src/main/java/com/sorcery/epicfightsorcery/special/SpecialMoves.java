@@ -124,7 +124,7 @@ public final class SpecialMoves {
     /** For so long whoever bounces off the floor can do nothing: Mahito stands up in it, and his next punch still finds him. */
     private static final float BOUNCES_SECONDS = 1.2F;
 
-    /** Whoever was held for a blow that the player has broken off can act after so many seconds. */
+    /** Whoever was held for a blow that the player has broken off can act after so many seconds, and never later than the player himself. */
     private static final float BROKEN_OFF_LETS_GO = 0.3F;
 
     /** The blow that is landing right now. */
@@ -161,6 +161,12 @@ public final class SpecialMoves {
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
     public static void registerPayloads(PayloadRegistrar registrar) {
         registrar.playToClient(OutcomePayload.TYPE, OutcomePayload.STREAM_CODEC, SpecialMoves::onOutcome);
+        registrar.playToServer(FeintPayload.TYPE, FeintPayload.STREAM_CODEC, (payload, context) -> {
+            ServerPlayerPatch patch = context.player() instanceof ServerPlayer player ? EpicFightCapabilities.getServerPlayerPatch(player) : null;
+            if (patch != null) {
+                feints(patch);
+            }
+        });
     }
 
     /** Client. No client-only class is used, so a dedicated server may load this. */
@@ -346,17 +352,20 @@ public final class SpecialMoves {
             && clip.givesWayToTheGuardAt(patch, timeIn(patch, clip.getAccessor()));
     }
 
-    /** Server. The guard goes up: if he was winding up for such a special, that is over, and with it his hyper armor. It costs nothing. */
-    public static void guardGoesUp(ServerPlayerPatch patch) {
-        if (!givesWayToTheGuard(patch)) {
+    /**
+     * Server. The block key was pressed: if he winds up for such a special and there is still time, that is over, and with it his hyper armor. He
+     * has to get back into his stance first ({@link FeintAnimation}); a guard that the key still asks for comes up after it.
+     */
+    public static void feints(ServerPlayerPatch patch) {
+        if (!givesWayToTheGuard(patch) || !patch.isEpicFightMode()) {
             return;
         }
+        float seconds = SorceryConfig.SPECIAL_FINAL_BLOW_FEINT_SECONDS.get().floatValue();
         ServerPlayer player = patch.getOriginal();
         castOf(player).part = SpecialCast.Part.OVER;
-        // Epic Fight's own short blend, and out of it he is in his guard.
-        patch.playAnimationSynchronized(Animations.BIPED_IDLE, 0.0F);
-        // Else a wind-up and a block would hold an enemy for two seconds at no price.
-        HoldStun.attackBrokenOff(player, BROKEN_OFF_LETS_GO);
+        patch.playAnimationSynchronized(seconds > 0.0F ? SorcerySpecials.FINAL_BLOW_FEINT : Animations.BIPED_IDLE, 0.0F);
+        // Else a wind-up and a block would hold an enemy for two seconds.
+        HoldStun.attackBrokenOff(player, seconds > 0.0F ? Math.min(seconds, BROKEN_OFF_LETS_GO) : BROKEN_OFF_LETS_GO);
         FightLog.note(player, "The block key broke the special off.");
     }
 

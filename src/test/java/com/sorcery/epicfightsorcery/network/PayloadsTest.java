@@ -25,6 +25,7 @@ import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
 import com.sorcery.epicfightsorcery.hotbar.EmptySlotPayload;
 import com.sorcery.epicfightsorcery.special.ChasePayload;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
+import com.sorcery.epicfightsorcery.special.FeintPayload;
 import com.sorcery.epicfightsorcery.special.FollowUpChoice;
 import com.sorcery.epicfightsorcery.special.OutcomePayload;
 import com.sorcery.epicfightsorcery.special.SpecialCooldown;
@@ -92,6 +93,7 @@ class PayloadsTest {
         new Sent<>(new FocusSignsPayload(true, 120, 0.12F, true), FocusSignsPayload.STREAM_CODEC),
         new Sent<>(new EmptySlotPayload(true), EmptySlotPayload.STREAM_CODEC),
         new Sent<>(new GuardPressPayload(true), GuardPressPayload.STREAM_CODEC),
+        new Sent<>(new FeintPayload(), FeintPayload.STREAM_CODEC),
         new Sent<>(new ChoosePathPayload(SorceryPath.SORCERER), ChoosePathPayload.STREAM_CODEC),
         new Sent<>(new ChooseStylePayload(FightingStyle.BRACED), ChooseStylePayload.STREAM_CODEC),
         new Sent<>(new BookOpenedPayload(), BookOpenedPayload.STREAM_CODEC));

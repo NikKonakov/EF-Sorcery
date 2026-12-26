@@ -338,6 +338,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue SPECIAL_AXE_MISS_HURTS;
     public static final ModConfigSpec.DoubleValue SPECIAL_BACK_KICK_STAMINA;
     public static final ModConfigSpec.DoubleValue SPECIAL_FINAL_BLOW_BREAK_OFF_SECONDS;
+    public static final ModConfigSpec.DoubleValue SPECIAL_FINAL_BLOW_FEINT_SECONDS;
     private static final ModConfigSpec.DoubleValue SPECIAL_RETURN_CATCH_UP;
     public static final ModConfigSpec.DoubleValue SPECIAL_HEADBUTT_CRACK;
     public static final ModConfigSpec.DoubleValue SPECIAL_HEADBUTT_BROKEN_CRACK;
@@ -1036,9 +1037,13 @@ public final class SorceryConfig {
             .comment("Stamina Base's kick to the side costs, as much as his dodge: no blow finds him while he rolls. With less he does not begin it. 0 = free.")
             .defineInRange("backKickStamina", 2.0, 0.0, 100.0));
         SPECIAL_FINAL_BLOW_BREAK_OFF_SECONDS = track(builder
-            .comment("The block key breaks the wind-up of the Brawler's Final Blow off, free of charge, until so many seconds before the fist goes.",
+            .comment("The block key breaks the wind-up of the Brawler's Final Blow off until so many seconds before the fist goes.",
                 "0 = until it goes. As much as the wind-up lasts (phases.finalBlowWeight.windUpSeconds) = never.")
             .defineInRange("finalBlowBreakOffSeconds", 0.2, 0.0, 10.0));
+        SPECIAL_FINAL_BLOW_FEINT_SECONDS = track(builder
+            .comment("Seconds in which the Brawler is open after he has broken Final Blow off: he can't block, dodge or strike, and any blow staggers him.",
+                "A block key that is still down raises the guard after it. 0 = he blocks at once.")
+            .defineInRange("finalBlowFeintSeconds", 0.4, 0.0, 3.0));
         SPECIAL_RETURN_CATCH_UP = track(builder
             .comment("Blocks the first step of Base's Return Blow goes further than drawn, to reach an enemy whom the hit before has pushed away.",
                 "After the last hit of the series, which pushes 2.5 blocks, it takes about 2.")

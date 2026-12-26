@@ -42,7 +42,7 @@ public final class SorceryPayloads {
      * when a packet is added or its layout changes, and when an enum that a packet sends gains,
      * loses or reorders a value (enums travel as their place in the list).
      */
-    private static final String PROTOCOL_VERSION = "27";
+    private static final String PROTOCOL_VERSION = "28";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -54,7 +54,7 @@ public final class SorceryPayloads {
         HitStop.registerPayloads(registrar);     // hold the picture of these two fighters
         Chasing.registerPayloads(registrar);     // what the special key gives now: after a hit, after a parry
         SpecialCooldowns.registerPayloads(registrar); // which specials of this player have to wait, and for how long
-        SpecialMoves.registerPayloads(registrar); // has this player's special hit, or was it blocked; and back: the jump key out of the crouch
+        SpecialMoves.registerPayloads(registrar); // has this player's special hit, or was it blocked; and back: the block key broke it off
         SprintStartPayload.registerPayloads(registrar); // where in its clip the next hit out of a sprint begins
         SpecialFx.registerPayloads(registrar);   // what a move has just done, mostly with cursed energy, to be drawn
         TestUi.registerPayloads(registrar);      // the rows of the test panel, in debug mode
