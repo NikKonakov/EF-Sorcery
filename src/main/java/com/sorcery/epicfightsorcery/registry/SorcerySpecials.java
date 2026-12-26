@@ -69,7 +69,7 @@ public final class SorcerySpecials {
     private SorcerySpecials() {}
 
     public static AnimationAccessor<SpecialAnimation> RETURN_BLOW;
-    /** Base, standing: two long steps, and both palms send everybody in front of him away. */
+    /** Base, standing: one long bound, and both palms send everybody in front of him away. */
     public static AnimationAccessor<SpecialAnimation> TWO_HAND_PUSH;
     /** The same with somebody right there: he gathers and steps in once. From the stamp on it is the same drawing. */
     public static AnimationAccessor<SpecialAnimation> TWO_HAND_PUSH_NEAR;
@@ -346,7 +346,7 @@ public final class SorcerySpecials {
     /** Blocks these two go further than drawn at most to get to the enemy. */
     private static final float LEAPS_FURTHER = 1.0F;
 
-    /** With somebody up to so many blocks away {@link #TWO_HAND_PUSH_NEAR} plays: two steps for less would shuffle on the spot. */
+    /** With somebody up to so many blocks away {@link #TWO_HAND_PUSH_NEAR} plays: for less he only steps. */
     public static final float PUSH_WITH_ONE_STEP = 2.6F;
     /** Blocks its one step goes further than drawn at most, up to somebody that far away. */
     private static final float ONE_STEP_FURTHER = 1.0F;
@@ -935,7 +935,7 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 4.0)));
         BENT_OVER = builder.nextAccessor(BENT_OVER_FILE, clip -> bounced(clip));
         // --- Plain style, once more ---
-        // Two long steps from 0.34 on, the second one a stamp at 0.80. With one step he is down at 0.47.
+        // One long bound: off the rear foot at 0.47, a stamp with the front one at 0.80. With one step he is down at 0.47.
         TWO_HAND_PUSH = builder.nextAccessor("biped/skill/divergent_fist_b_push", clip ->
             push(clip, SpecialTiming.of(SpecialPhases.TWO_HAND_PUSH, 0.260F, 0.833F, PUSHED, 0.950F, 1.350F), 0.600F, SpecialPaths.endsInFront(0.900F, 1.10F)));
         TWO_HAND_PUSH_NEAR = builder.nextAccessor("biped/skill/divergent_fist_b_push_near", clip ->

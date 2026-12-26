@@ -12,7 +12,7 @@ import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
  * Plain Java without a Minecraft import.
  */
 public enum SpecialPhases {
-    /** The same with two steps and with one: the short clip gathers for longer. */
+    /** The same with the bound and with one step: the short clip gathers for longer. */
     TWO_HAND_PUSH("twoHandPush", new Lengths(0.83F, 0.10F, 0.30F, 0.50F, 0.95F)),
     /** Its attack is the flight, from the jump to the kick. */
     FLYING_KICK("flyingKick", new Lengths(0.75F, 0.40F, 0.35F, 0.60F, 1.43F), 5.0F),
