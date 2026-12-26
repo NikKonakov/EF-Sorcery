@@ -597,10 +597,9 @@ public final class DivergentFist {
     }
 
     /**
-     * STAND-IN, to be replaced by the mod's own particles (a Claude agent's work since 2026-12-22):
-     * vanilla's critical-hit sparks, so that the second impact can be seen at all while it is tested.
-     * The real particles of Divergent Fist are not made yet. The events they would attach
-     * to are named in {@code docs/agent-coordination.md}.
+     * STAND-IN, to be replaced by the mod's own particles: vanilla's critical-hit sparks, so that
+     * the second impact can be seen at all until those are made. The rules for them are in
+     * {@code docs/agent-coordination.md}, section 4.
      */
     private static void standInEffects(ServerPlayer player, LivingEntity target) {
         // count 12, spread 0.3 blocks in each direction, speed 0.2.

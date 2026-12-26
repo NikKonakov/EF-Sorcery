@@ -28,7 +28,7 @@ public final class FeatToast implements Toast {
 
     /**
      * Stand-in sound: vanilla's "challenge complete". The mod has no sound of its own for a feat
-     * yet; sounds are the presentation side's work (docs/agent-coordination.md). Swap it here.
+     * yet. Swap it here.
      */
     private static final SoundEvent STAND_IN_SOUND = SoundEvents.UI_TOAST_CHALLENGE_COMPLETE;
 

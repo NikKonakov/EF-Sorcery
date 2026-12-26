@@ -1,6 +1,8 @@
 # Taking in work made outside the repo
 
-As of: 2026-12-20
+As of: 2026-12-20; this note 2026-12-26
+
+**Only for a delivery from outside.** Since 2026-12-23 the Claude agents draw the clips inside the repo, and that work follows [agent-coordination.md](agent-coordination.md), section 3. Where this page says "reserved paths", the paths of that section are meant.
 
 1. [Start here](#1-start-here): what is in force, what is still open
 2. [How a delivery reaches main](#2-how-a-delivery-reaches-main): three ways, none chosen yet
@@ -12,7 +14,7 @@ As of: 2026-12-20
 8. [Intake log](#8-intake-log): what has been taken in so far
 9. [Details and sources](#9-details-and-sources): how the numbers were measured
 
-Related: [agent-coordination.md](agent-coordination.md) (who owns what, the reserved paths), [animations.md](animations.md) (the Divergent Fist clips), [AGENTS.md](../AGENTS.md) (rules for every agent).
+Related: [agent-coordination.md](agent-coordination.md) (where things are, the clips' paths), [animations.md](animations.md) (the Divergent Fist clips), [AGENTS.md](../AGENTS.md) (rules for every agent).
 
 ## 1. Start here
 
@@ -36,7 +38,7 @@ This file is for the presentation agent (Codex), which makes animations, effects
 
 In every option the same rules hold:
 
-- One delivery covers one area: animations, or sound, or particles, or a Java prototype. Since 2026-12-22 particles and textures are made by the Claude agents (`docs/agent-coordination.md`, "Who does what"), so a new delivery is animations or sound; the particle rules below stay for a pack the author hands over as a reference.
+- One delivery covers one area: animations, or sound, or particles, or a Java prototype. Since 2026-12-22 particles and textures are made by the Claude agents and since 2026-12-23 sound too (`docs/agent-coordination.md`), so a new delivery is animations; the particle and sound rules below stay for a pack the author hands over as a reference.
 - Nothing is merged by an agent. The author merges after the in-game test.
 - A delivery starts from the current `main`, files included: Codex takes the copy in `main` as its starting point, not its own older copy. The manifest names the base commit.
 
@@ -136,7 +138,7 @@ With option 1 of section 2, steps 1 to 3 fall away and one check is added: `git 
 
 **An intake pull request adds delivered files and their registration lines, and nothing else in the reserved paths.**
 
-The paths under `animmodels/` and `registry/SorceryAnimations.java` are reserved for the presentation side in [agent-coordination.md](agent-coordination.md). Intake is the one exception, with these limits:
+The paths under `animmodels/` and `registry/SorceryAnimations.java` change only as [agent-coordination.md](agent-coordination.md), section 3, says. An intake has these limits:
 
 | An intake pull request may | It may not |
 |---|---|

@@ -20,10 +20,8 @@ import yesman.epicfight.world.capabilities.item.WeaponCapability;
  * Dec 20; see {@link FightingStyle}). Each style has its own stance, walk and run
  * ({@link #living}) and its own six hits ({@link SorceryStyleHits}), all since Dec 23.
  * <p>
- * This is a gameplay-side class on purpose: {@code SorceryMovesets} and {@code SorceryItemPresets}
- * are reserved for the animation side ({@code docs/agent-coordination.md}). The rules read a combo
- * by position ({@code fist/FightingStyleRules.finisherIndex}), so its length can change without a
- * change to them. A new ground hit has to keep the speed rule,
+ * The rules read a combo by position ({@code fist/FightingStyleRules.finisherIndex}), so its
+ * length can change without a change to them. A new ground hit has to keep the speed rule,
  * {@code fist/FightingStyleRules.followsAttackSpeed}.
  * <p>
  * The presets are never bound to an item. {@code fist/SorcererFist} builds a weapon capability

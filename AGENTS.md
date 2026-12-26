@@ -4,17 +4,19 @@ An addon for Epic Fight on Minecraft 1.21.1 (NeoForge, Java 21). Mod id `epicfig
 
 The author is a junior developer who builds this mod with AI agents and is learning to direct them. He decides the design, reviews the pull request, tests it in game and merges it. Your work is finished when he can review and test it, which is later than when it compiles.
 
-**Before you touch a file, read `docs/agent-coordination.md`.** Several agents work on this repo at once. That file says which agent owns which area and which commit brought its work in. Stay out of another agent's area, and update your own row when you hand work over. The same file lists the paths reserved for the presentation side (animations, particles, sounds) and the one exception, an intake pull request.
+**Before you touch a file, read `docs/agent-coordination.md`.** Several agents work on this repo at once. That file has one row for each area: where it is and what has to stay true there. Correct the row when your work changes that. It also says what moves with an animation clip, and how files made outside the repo come in.
 
 ## One pull request at a time
 
-**The author's rule of Dec 25: there is one pull request with functionality at a time, now [#36](https://github.com/NikKonakov/EF-Sorcery/pull/36) on the branch `claude/step-3-3-divergent-fist-stages`. Several agents work in parallel and put their changes onto that branch as commits. Nobody opens a pull request or keeps a branch of their own, however small the feature.** His reason: many small pull requests clutter the Git history and make it hard to read.
+**The author's rule of Dec 25: there is one pull request with functionality at a time. Several agents work in parallel and put their changes onto its branch as commits. Nobody opens a pull request or keeps a branch of their own, however small the feature.** His reason: many small pull requests clutter the Git history and make it hard to read.
+
+**Which one is open:** the quality round after #36, branch `claude/quality-round`. Only the lead agent writes there, and it brings nothing new to play. [#113](https://github.com/NikKonakov/EF-Sorcery/pull/113), branch `claude/animation-patch`, waits: the author sent its runs back to be drawn again. The next pull request with functionality is opened by the lead agent after the quality round is merged, and its number is written here. Until it stands here, ask before you push.
 
 - **A feature arrives as one finished commit** with a clear English message that says what the player gets. No merge commits.
 - **Before a push:** `git pull --rebase`, then the static checks (`python3 tools/ci/check_repo.py`).
 - **After a push:** watch the three checks of the pull request. Whoever made them red repairs or reverts at once.
 - **Nobody force-pushes.** Other agents stand on what is pushed.
-- **The check for joined builds (the gate) looks at the branch.** The author is told to pull only when it has passed.
+- **The check for joined builds (the gate, `docs/pr-gate.md`) looks at the branch.** An agent that did not write the work checks that everything works, works together, has no obvious bugs, follows this file and copies nothing the mod already has. The author is told to pull only when it has passed.
 - **Merging into `main` is the author's.** He looks at the whole pull request and plays it first.
 - **After the merge one lead agent checks the quality of the whole:** the code and the commit messages. As a critic it tells the agents what to repair. When all is repaired, the same lead agent opens the next single pull request, and work goes on there.
 
@@ -46,7 +48,7 @@ Cloud sessions cannot reach the NeoForge and Modrinth Maven hosts, so `./gradlew
 - **He must be able to explain every line.** Give each new class a short Javadoc that says why it exists. Put a comment where an Epic Fight or NeoForge call behaves in a way its name does not suggest. In the pull request, explain any API the repo uses for the first time.
 - **Small beats complete.** If the step does not fit one session or one readable diff, propose the split before you write code.
 - **One pull request at a time (the author's decisions of 2026-12-20 and 2026-12-25).** He cannot check a half-finished feature by hand, and many small pull requests clutter the history. So all work goes as commits onto the one open pull request, as the section above says. He looks at it and tests it in game, and it is merged on his word, never by an agent on its own and not step by step. A step is still the unit of a brief and of a row in the roadmap's status table. What is not built yet is named, with what it waits for, under "Not done".
-- **Ready for review means: not a draft, and the author is the reviewer (the author's rule, 2026-12-21).** When a pull request is ready for him to look at (the whole milestone is written and its checks are green), the agent moves it from draft to "Ready for review" and requests `NikKonakov` as reviewer. GitHub refuses a review request to a pull request's own author, and a pull request opened from a cloud session is opened in his name (seen on #36: "Review cannot be requested from pull request author"); then the agent says so in its report and he is told through the chat. A pull request whose feature lacks parts stays a draft. Merging is still only on his word.
+- **Ready for review means: not a draft, and the author is the reviewer (the author's rule, 2026-12-21).** When a pull request is ready for him to look at (the whole milestone is written, its checks are green, and it has passed the gate, `docs/pr-gate.md`), the agent moves it from draft to "Ready for review" and requests `NikKonakov` as reviewer. GitHub refuses a review request to a pull request's own author, and a pull request opened from a cloud session is opened in his name (seen on #36: "Review cannot be requested from pull request author"); then the agent says so in its report and he is told through the chat. A pull request whose feature lacks parts stays a draft. Merging is still only on his word.
 - **Language.** Everything committed is English: code, comments, commits, pull requests, docs.
 
 ## Code rules
@@ -161,7 +163,8 @@ From the first version of this mod (2025), as checks for any player-data code:
 | `docs/research/epic-fight-animator-traps.md` | Making or registering a pose or a clip, or changing what a player shows while standing, guarding or being hit: the fixes of Dec 20 and how Epic Fight's animator layers clips |
 | `docs/research/hit-stop.md` | Changing how a hit stands still on the screen, or adding a move that should feel heavy |
 | `docs/research/vfx-guide.md` and `docs/research/vfx/` | Effects work: Black Flash, Zone aura, hit-stop, Lodestone |
-| `docs/codex-intake.md` | Bringing in files made by the presentation agent (Codex), or touching anything under `animmodels/`. Since 2026-12-22 Codex makes the animations (and sound) only; particles and textures are a Claude agent's work (`docs/agent-coordination.md`, "Who does what") |
+| `docs/codex-intake.md` | Bringing in files made outside the repo (Codex) |
+| `docs/pr-gate.md` | Checking a build before the author plays it, or getting your work ready for that check |
 | `docs/animations.md` | Touching a clip under `animmodels/` (a reserved path: read the register first); after a Blender export, run `tools/clean_animations.py` as section 5 says |
 | `testui/TestPanelSources.java` and `testui/CoreTestPanelRows.java` | Adding a tracked value: how a feature puts its values on the test panel |
 | `README.md` | Development run commands, the project layout, and how to add an element to the interface |

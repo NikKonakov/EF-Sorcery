@@ -14,9 +14,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * TEMPORARY stand-in effects for cursed energy, made of vanilla particles (asked for by the
- * author after the play-test of milestone M2). The mod's own particles (a Claude agent's work since 2026-12-22) replace every method in
- * this class with its own aura, particles and sound; see the M2 row in
- * {@code docs/agent-coordination.md}.
+ * author after the play-test of milestone M2). The mod's own aura, particles and sound replace
+ * every method in this class; the rules for them are in {@code docs/agent-coordination.md},
+ * section 4.
  * <p>
  * What it shows:
  * <ul>
