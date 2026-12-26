@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.ce.FocusCue;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -14,6 +15,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import net.minecraft.Util;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -65,6 +67,7 @@ public final class Chasing {
         context.player().setData(SorceryAttachments.CLIENT_CHASE_NEXT, payload.next());
         StyleDefense.hears(context.player(), payload.counterTicks(), payload.zoneTicks(), payload.zoneRestTicks());
         context.player().setData(SorceryAttachments.CLIENT_SERIES_CLIP, payload.seriesClip());
+        context.player().getData(SorceryAttachments.FOCUS_SIGNS).toldCue(payload.energyCue(), Util.getMillis());
     }
 
     /** Server. This player's chase, also when none is running. */
@@ -370,7 +373,19 @@ public final class Chasing {
      * the special itself, and the display may show it at once ({@code ce/FocusSignals}).
      */
     public static boolean keyOpensTheNextLeap(ServerPlayer player) {
-        return of(player).waitsForEnergy() && SpecialCharge.aLeapCarriesEnergy(player);
+        return cue(player, of(player)) == FocusCue.TAKEN;
+    }
+
+    /**
+     * Server. What the ring at his crosshair says: a leap waits for the energy key alone, it need not wait for its cooldown, his
+     * fists are still in his hand, and the key pays the leap or would. The energy is asked anew and not taken from the chase,
+     * which hears of it once a tick: so the ring and the Focus display turn in the same tick.
+     */
+    private static FocusCue cue(ServerPlayer player, ChaseState chase) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+        boolean waits = patch != null && SpecialPress.styleInHand(patch).filter(ChaseRules::chases).isPresent()
+            && chase.leapWaitingForEnergy().filter(leap -> SpecialCooldowns.isReady(player, leap)).isPresent();
+        return waits ? FocusCue.of(true, SpecialCharge.aLeapCarriesEnergy(player), SpecialCharge.aLeapCouldCarryEnergy(player)) : FocusCue.NONE;
     }
 
     /** Server. Is the way open for a leap? Then {@link #tick} has to close it in time. Public for the GameTests. */
@@ -404,15 +419,18 @@ public final class Chasing {
         long counterUntil = until(player, counterTicks);
         long zoneUntil = until(player, zoneTicks);
         long zoneRestUntil = until(player, zoneRestTicks);
+        FocusCue cue = cue(player, chase);
         if (!Objects.equals(chase.sentNext, chase.choice()) || chase.sentCounterUntil != counterUntil
-                || chase.sentZoneUntil != zoneUntil || chase.sentZoneRestUntil != zoneRestUntil || !Objects.equals(chase.sentSeriesClip, chase.seriesClip)) {
+                || chase.sentZoneUntil != zoneUntil || chase.sentZoneRestUntil != zoneRestUntil || !Objects.equals(chase.sentSeriesClip, chase.seriesClip)
+                || chase.sentCue != cue) {
             chase.sentNext = chase.choice();
             chase.sentCounterUntil = counterUntil;
             chase.sentZoneUntil = zoneUntil;
             chase.sentZoneRestUntil = zoneRestUntil;
             chase.sentSeriesClip = chase.seriesClip;
+            chase.sentCue = cue;
             PacketDistributor.sendToPlayer(player, new ChasePayload(Optional.ofNullable(chase.choice()), counterTicks, zoneTicks, zoneRestTicks,
-                Optional.ofNullable(chase.seriesClip)));
+                Optional.ofNullable(chase.seriesClip), cue));
         }
     }
 
@@ -425,13 +443,15 @@ public final class Chasing {
         return player.level().getGameTime();
     }
 
-    /** For the test panel: "leap 2 of 3, the next can be paid, now: chase down". */
+    /** For the test panel: "leap 2 of 3, the next can be paid, now: chase down", and what the ring at the crosshair says while it is there. */
     static String words(ServerPlayer player) {
         ChaseState chase = of(player);
         if (chase.isForgotten(now(player), SorceryConfig.SPECIAL.chaseLimits())) {
             return "none";
         }
         String leaps = "leap " + chase.leaps() + " of " + SorceryConfig.SPECIAL.chaseLimits().leaps() + (chase.canPayNext() ? ", the next can be paid" : "");
-        return chase.isOver() ? leaps + ", over" : chase.next() != null ? leaps + ", now: " + chase.next().words() : leaps;
+        FocusCue cue = cue(player, chase);
+        String ring = cue == FocusCue.NONE ? "" : cue == FocusCue.OPEN ? ", ring: the energy key opens the next" : ", ring: the key is on";
+        return (chase.isOver() ? leaps + ", over" : chase.next() != null ? leaps + ", now: " + chase.next().words() : leaps) + ring;
     }
 }

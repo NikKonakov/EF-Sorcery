@@ -212,7 +212,7 @@ public final class SorceryAttachments {
 
     /**
      * {@code epicfight_sorcery:focus_signs}: on the client, what the player's own game was told about his
-     * Focus beyond its number: the key, the mix, a doubled gain ({@code ce/FocusSigns}). Unsaved and not
+     * Focus beyond its number: the key, the mix, a doubled gain, the ring at the crosshair ({@code ce/FocusSigns}). Unsaved and not
      * copied on death; the server tells a new player entity again.
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<FocusSigns>> FOCUS_SIGNS =

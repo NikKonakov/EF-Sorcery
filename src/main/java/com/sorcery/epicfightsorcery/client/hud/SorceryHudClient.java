@@ -16,7 +16,8 @@ public final class SorceryHudClient {
     public SorceryHudClient(IEventBus modEventBus) {
         CeHud.register();
         CombatIndicator.register();
-        // No part of the interface that can be moved: it belongs to the crosshair.
+        // No parts of the interface that can be moved: they belong to the crosshair.
         modEventBus.addListener(ZoneArrows::registerLayer);
+        modEventBus.addListener(FocusCueSign::registerLayer);
     }
 }

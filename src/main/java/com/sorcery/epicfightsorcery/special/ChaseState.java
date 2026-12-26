@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.ce.FocusCue;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -60,6 +61,7 @@ public final class ChaseState {
     long sentZoneUntil;
     long sentZoneRestUntil;
     @Nullable String sentSeriesClip;
+    FocusCue sentCue = FocusCue.NONE;
 
     /**
      * Can the next leap be paid at this moment? Told every tick, because the key goes on and off and the
@@ -306,6 +308,11 @@ public final class ChaseState {
      */
     boolean waitsForEnergy() {
         return afterHit == null && next != null && leaps >= plainLeaps && (anew == null || plainLeaps == 0);
+    }
+
+    /** The leap that waits for the energy key alone ({@link #waitsForEnergy}), or empty when none does. */
+    Optional<SpecialMove> leapWaitingForEnergy() {
+        return waitsForEnergy() ? next.fits() : Optional.empty();
     }
 
     public boolean isOver() {

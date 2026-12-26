@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.ce;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -63,6 +64,25 @@ class FocusSignsTest {
         signs.told(true, 100, 0.0F, false, 6_100L);
         assertTrue(signs.isDoubledNews(6_200L));
         assertTrue(signs.isMixing(6_200L));
+    }
+
+    @Test
+    void theRingIsWhiteForABlinkWhenTheKeyHasJustBeenTaken() {
+        FocusSigns signs = new FocusSigns();
+        assertEquals(FocusCue.NONE, signs.cue());
+        assertFalse(signs.isCueFresh(0L));
+        signs.toldCue(FocusCue.OPEN, 1_000L);
+        assertEquals(FocusCue.OPEN, signs.cue());
+        assertFalse(signs.isCueFresh(1_000L), "the open ring only waits");
+        signs.toldCue(FocusCue.TAKEN, 1_400L);
+        assertTrue(signs.isCueFresh(1_400L));
+        signs.toldCue(FocusCue.TAKEN, 1_450L);
+        assertTrue(signs.isCueFresh(1_499L), "the same word again does not begin the blink anew");
+        assertFalse(signs.isCueFresh(1_500L), "two ticks later it has the blue of the Focus");
+        assertFalse(signs.isCueFresh(1_399L), "a clock that was set back shows no blink for ever");
+        signs.toldCue(FocusCue.NONE, 1_600L);
+        assertEquals(FocusCue.NONE, signs.cue());
+        assertFalse(signs.isCueFresh(1_600L));
     }
 
     @Test

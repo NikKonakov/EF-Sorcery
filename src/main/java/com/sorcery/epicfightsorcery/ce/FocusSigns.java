@@ -3,8 +3,9 @@ package com.sorcery.epicfightsorcery.ce;
 /**
  * What a player's own game knows about the Focus beyond its number, so that the display can show why the
  * bar grows and what the next blow will do: is the energy key on, is
- * the mix of attack and defence running, was the last gain a doubled one. Only the server knows these; it
- * tells them in {@link FocusSignsPayload}, and this object keeps them with the time they arrived.
+ * the mix of attack and defence running, was the last gain a doubled one, and can the key open the next part of the special he is
+ * in ({@link FocusCue}). Only the server knows these; it tells them in {@link FocusSignsPayload} and, the last one, in
+ * {@code special/ChasePayload}, and this object keeps them with the time they arrived.
  * <p>
  * Plain arithmetic on the time it is given, so a unit test can play a fight through it. One stands on every
  * player ({@code SorceryAttachments.FOCUS_SIGNS}); only the one of the player at this computer is ever told
@@ -16,12 +17,16 @@ public final class FocusSigns {
     static final long TICK_MILLIS = 50L;
     /** Tunes how long the bar stays bright after a doubled gain. A plain gain is bright for about a third of a second by itself. */
     static final long DOUBLED_MILLIS = 700L;
+    /** Tunes how long the ring at the crosshair is white when the key has just been taken: two game ticks. */
+    static final long CUE_FRESH_MILLIS = 100L;
 
     private static final long NEVER = Long.MIN_VALUE;
 
     private boolean keyOn;
     private long mixUntil = NEVER;
     private long doubledUntil = NEVER;
+    private FocusCue cue = FocusCue.NONE;
+    private long cueSince = NEVER;
 
     /**
      * The server said how things stand.
@@ -38,6 +43,28 @@ public final class FocusSigns {
         if (gain > 0.0F && doubled) {
             this.doubledUntil = millis + DOUBLED_MILLIS;
         }
+    }
+
+    /**
+     * The server said whether the energy key can open the next part of the special he is in. The same word again changes nothing.
+     *
+     * @param millis the time at this computer
+     */
+    public void toldCue(FocusCue cue, long millis) {
+        if (cue != this.cue) {
+            this.cue = cue;
+            this.cueSince = millis;
+        }
+    }
+
+    /** What the ring at the crosshair says now. */
+    public FocusCue cue() {
+        return cue;
+    }
+
+    /** The key has been taken this moment: the ring is white for a blink, so that the press is seen to have landed. */
+    public boolean isCueFresh(long millis) {
+        return cue == FocusCue.TAKEN && millis >= cueSince && millis - cueSince < CUE_FRESH_MILLIS;
     }
 
     /**

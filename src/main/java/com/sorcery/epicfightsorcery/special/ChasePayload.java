@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.ce.FocusCue;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import java.util.Optional;
 import net.minecraft.network.FriendlyByteBuf;
@@ -23,8 +24,10 @@ import net.minecraft.resources.ResourceLocation;
  * @param zoneTicks  the same for the Zone, after a block; 0 = it is not
  * @param zoneRestTicks for how many ticks from now on the Zone rests; 0 = it does not. Only for the sign on his screen
  * @param seriesClip the name of the special that has gone on with the running series, or empty for none; in this clip it is still running
+ * @param energyCue  can the energy key open the next leap of the chase now? Only for the ring at his crosshair ({@link FocusCue})
  */
-public record ChasePayload(Optional<FollowUpChoice> next, int counterTicks, int zoneTicks, int zoneRestTicks, Optional<String> seriesClip) implements CustomPacketPayload {
+public record ChasePayload(Optional<FollowUpChoice> next, int counterTicks, int zoneTicks, int zoneRestTicks, Optional<String> seriesClip,
+        FocusCue energyCue) implements CustomPacketPayload {
 
     /** The packet's name on the wire: {@code epicfight_sorcery:chase}. */
     public static final Type<ChasePayload> TYPE =
@@ -44,13 +47,14 @@ public record ChasePayload(Optional<FollowUpChoice> next, int counterTicks, int 
         buffer.writeVarInt(zoneTicks);
         buffer.writeVarInt(zoneRestTicks);
         buffer.writeOptional(seriesClip, FriendlyByteBuf::writeUtf);
+        buffer.writeEnum(energyCue);
     }
 
     private static ChasePayload read(FriendlyByteBuf buffer) {
         return new ChasePayload(buffer.readOptional(in -> new FollowUpChoice(in.readEnum(FightingStyle.class),
             in.readOptional(move -> move.readEnum(SpecialMove.class)), in.readOptional(hit -> hit.readEnum(ChaseRules.Opening.class)),
             in.readOptional(last -> last.readEnum(SpecialMove.class)))), buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(),
-            buffer.readOptional(FriendlyByteBuf::readUtf));
+            buffer.readOptional(FriendlyByteBuf::readUtf), buffer.readEnum(FocusCue.class));
     }
 
     @Override

@@ -57,7 +57,7 @@ This file authorizes nothing: merging is the author's word alone.
 
 | Area | Where | What has to stay true |
 |---|---|---|
-| Interface | `client/ui/`, `client/hud/` | Every part is declared with `UiBuilder`. A look of the energy display reads `EnergyStatus` alone and wraps itself in `FocusSignsMark` |
+| Interface | `client/ui/`, `client/hud/` | Every part is declared with `UiBuilder`, except the signs that belong to the crosshair and cannot be moved (`ZoneArrows`, `FocusCueSign`, both at `CrosshairPlace`). A look of the energy display reads `EnergyStatus` alone and wraps itself in `FocusSignsMark` |
 | Book | `client/book/` | Every new page needs a row in `BookTab`. The guide to the moves takes its list from the rules; a changed move needs its two texts read again, no test notices an old text |
 | Icons of the specials | `special/SpecialIcons.java`, `textures/gui/skills/weapon_innate/special/` | The picture has the name of the move's id |
 | Sounds | `sound/`, `registry/SorcerySounds.java`, `sounds.json` | A hit and a special get their sounds by themselves (`BlowSounds`). Ringing is kept for the parry |

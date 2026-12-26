@@ -36,6 +36,13 @@ public final class SpecialCharge {
         return carriesEnergy(player, SorceryConfig.SPECIAL.chaseLimits().focusShare());
     }
 
+    /** Would a leap carry energy with the energy key on? He has the step for it, and the Focus holds a leap's share. */
+    static boolean aLeapCouldCarryEnergy(ServerPlayer player) {
+        SorceryData data = SorceryPlayers.get(player);
+        return SpecialRules.carriesEnergy(true, data.getStyleStep(), SorceryConfig.SPECIAL.energyFrom(), data.getFocus(),
+            SorceryConfig.SPECIAL.chaseLimits().focusShare());
+    }
+
     private static boolean carriesEnergy(ServerPlayer player, float needed) {
         SorceryData data = SorceryPlayers.get(player);
         return SpecialRules.carriesEnergy(FocusCharge.asksEnergy(player), data.getStyleStep(), SorceryConfig.SPECIAL.energyFrom(), data.getFocus(), needed);

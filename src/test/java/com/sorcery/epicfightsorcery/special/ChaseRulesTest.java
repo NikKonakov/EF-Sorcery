@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.special.ChaseRules.Held;
 import com.sorcery.epicfightsorcery.special.ChaseRules.Limits;
 import com.sorcery.epicfightsorcery.special.ChaseRules.Opening;
+import java.util.Optional;
 import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 
@@ -112,12 +113,14 @@ class ChaseRulesTest {
         assertFalse(chase.waitsForEnergy(), "the leap is in the air: nothing is open yet");
         chase.leapLanded(STANDS, PLAIN, 1010L, LIMITS);
         assertTrue(chase.waitsForEnergy());
+        assertEquals(Optional.of(SpecialMove.CHASE_UP), chase.leapWaitingForEnergy(), "the ring at the crosshair is about this leap");
         assertNull(chase.choice(), "without the key the special key gives nothing");
         chase.energy(PAID, LIMITS);
         assertTrue(chase.waitsForEnergy() && chase.canPayNext());
         assertEquals(SpecialMove.CHASE_UP, chase.next(), "with the key it gives the next leap");
         chase.tooLate();
         assertFalse(chase.waitsForEnergy(), "the clip of the leap is over");
+        assertEquals(Optional.empty(), chase.leapWaitingForEnergy());
 
         ChaseState thrown = hitAt1000(PLAIN);
         thrown.leapBegins(SpecialMove.CHASE_FORWARD, PLAIN, 1005L, LIMITS);

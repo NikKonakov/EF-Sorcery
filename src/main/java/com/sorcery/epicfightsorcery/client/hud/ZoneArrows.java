@@ -36,9 +36,6 @@ public final class ZoneArrows {
     private static final int WHITE = 0xFFFFFFFF;
     private static final int OPAQUE = 0xFF000000;
 
-    /** The game's crosshair is 15 wide, and its middle is the eighth pixel. */
-    private static final int CROSSHAIR = 15;
-
     static void registerLayer(RegisterGuiLayersEvent event) {
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "zone_arrows"), ZoneArrows::render);
     }
@@ -51,8 +48,8 @@ public final class ZoneArrows {
         }
         ZoneReady.of(patch, time.getGameTimeDeltaPartialTick(false)).filter(ZoneReady::isThere).ifPresent(zone -> {
             UiAccent accent = StyleDodgeSkill.styleOf(patch).map(UiAccent::of).orElse(UiAccent.BASE);
-            int middleX = (graphics.guiWidth() - CROSSHAIR) / 2 + CROSSHAIR / 2;
-            int middleY = (graphics.guiHeight() - CROSSHAIR) / 2 + CROSSHAIR / 2;
+            int middleX = CrosshairPlace.middle(graphics.guiWidth());
+            int middleY = CrosshairPlace.middle(graphics.guiHeight());
             boolean calm = minecraft.options.hideLightningFlash().get();
             graphics.drawManaged(() -> paint(graphics::fill, middleX, middleY, zone.since(), accent, calm));
         });
