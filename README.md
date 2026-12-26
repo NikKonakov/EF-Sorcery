@@ -1,13 +1,23 @@
 # Epic Fight: Sorcery
 
-An addon for [Epic Fight](https://modrinth.com/mod/epic-fight) inspired by *Jujutsu Kaisen*: become a Sorcerer, fight bare-handed with **Divergent Fist**, build cursed energy in real fights and land a **Black Flash**.
+An addon for [Epic Fight](https://modrinth.com/mod/epic-fight) inspired by *Jujutsu Kaisen*: become a Sorcerer, fight bare-handed in one of four styles, and put cursed energy into your blows with **Divergent Fist**.
 
 > [!NOTE]
-> **Early development, working toward v0.1.** Very little is playable yet, and nothing in the v0.1 plan has been released. Expect things to change and break.
+> **Early development, working toward v0.1.** Bare-hand fighting is playable, see below. There is no release yet, and damage is not balanced. Expect things to change and break.
 
 ## What is it?
 
 Epic Fight turns Minecraft combat into an action-game system with animated attacks, combos, dodges and weapon skills. **Epic Fight: Sorcery** builds on that system instead of replacing it: its moves use Epic Fight's own animations, skill slots and damage events, so sorcery is part of the melee fight.
+
+## Playable now
+
+- **Four fighting styles for bare hands:** Base guards and answers, Brawler is for duels, Powerhouse is slow and strong, Trickster is the most mobile. Each has its own hits, special moves, stance, walk and run.
+- **Defense:** block, parry, dash and dodge, different in each style. A blocked or parried blow can be answered at once.
+- **Divergent Fist:** a blow with energy lands a second time a moment later. Four steps to climb: Lag, Echo, Rhythm and Mastery.
+- **Becoming a Sorcerer:** choose it in the Sorcery book, or eat a Cursed Relic and win a close fight.
+- **Cursed mobs**, the **Sorcery book**, which lists every move of your style, and an interface you can rearrange with F7.
+
+Comes later: energy skills, stronger specials, Black Flash, more effects, then new Cursed mobs and the balance of damage.
 
 ## Planned for v0.1
 
@@ -16,8 +26,8 @@ v0.1 is a player-versus-environment (PvE) release with two paths, Sorcerer and H
 | Feature | What it does |
 |---|---|
 | **Cursed energy (CE)** | Earned in real fights, not by standing still. Good fighting fills the Focus: blows that land, parries, dodges. A key puts the Focus into the next blow, and at the last step of a style into its specials too. A guard raised at the right moment parries |
-| **Divergent Fist** | A Sorcerer's bare hands get their own moveset. A hit lands twice: the punch, then a delayed cursed-energy impact. It grows through the four steps of the style ladder: Lag, Echo, Rhythm and Mastery, one more impact per charge at each |
-| **Black Flash and the Zone** | Keep a clean rhythm of hits to fill Flow, and the next Divergent Fist hit becomes a Black Flash. It opens the Zone, where hits on a timing ring chain more Black Flashes |
+| **Divergent Fist** | A Sorcerer's bare hands get their own moveset. A hit with energy lands twice: the punch, then a delayed cursed-energy impact. It grows through the four steps of the style ladder: Lag, Echo, Rhythm and Mastery, one more impact per charge at each |
+| **Black Flash and the Zone** | Not built yet. Keep a clean rhythm of hits to fill Flow, and the next Divergent Fist hit becomes a Black Flash. It opens the Zone, where hits on a timing ring chain more Black Flashes |
 | **Cursed mobs and relics** | Rare cursed variants of hostile mobs, each dropping one Cursed Relic |
 | **Awakening** | A Human who eats a relic and wins a close fight awakens as a Sorcerer |
 | **Sorcery book** | One screen for your path, CE, fighting style and trials |
@@ -97,7 +107,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── data/                        # player data: path, cursed energy, progress, meters
 ├── network/                     # the packets that send player data to clients
 ├── config/                      # every tunable number (server config) and the balance profiles
-├── command/                     # the /sorcery command: path, style, stage, energy, focus, trial, stats, config; dummy and debug for testing
+├── command/                     # the /sorcery command: path, style, stage, energy, focus, trial, stats, config; dummy and test in the development run
 ├── ce/                          # cursed energy and the Focus: gain, the energy key, hold, the blow with energy
 ├── combat/                      # what counts as a real fight; stuns
 ├── feat/                        # feats: the registry and how one is earned
@@ -137,7 +147,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 src/test/java/                   # unit tests, run by ./gradlew build
 src/main/resources/
 ├── META-INF/neoforge.mods.toml  # mod metadata and dependencies
-└── assets/epicfight_sorcery/    # Divergent Fist animations, item textures and models
+└── assets/epicfight_sorcery/    # animations, sounds, textures, models and texts
 docs/
 ├── roadmap-v0.1.md              # the v0.1 plan, step by step
 ├── animations.md                # the Divergent Fist clips
@@ -212,7 +222,7 @@ On F7 the element then has two arrows more among its buttons; with the mouse on 
 
 ### Windows
 
-`.window()` is all a test panel needs to be used like a window of Windows. The title bar shows the element's name and, while F7 is open, its buttons; `draw` draws only the content under it, and the ground comes from the window. In play the mouse turns the camera, so **F7** frees it, on the same screen as for every other element: click a button, drag the window, turn the wheel over it for its size. A window that was hidden completely leaves a dim title bar there, with an eye that brings it back. F7 or Esc goes back to the game. In the development run an operator has the window **Test menu** there (`client/testui/TestTools`): test mode, the meters that never run out, step, style, the dummy and the test windows, with the rarer switches behind "More". A press runs the command its hint names and writes nothing into the chat (`command/MenuCommands`); when it cannot work, a red line in the menu says why.
+`.window()` is all a test panel needs to be used like a window of Windows. The title bar shows the element's name and, while F7 is open, its buttons; `draw` draws only the content under it, and the ground comes from the window. In play the mouse turns the camera, so **F7** frees it, on the same screen as for every other element: click a button, drag the window, turn the wheel over it for its size. A window that was hidden completely leaves a dim title bar there, with an eye that brings it back. F7 or Esc goes back to the game. In the development run an operator has the window **Test menu** there (`client/testui/TestTools`): test mode, and three tabs. "Set" has the meters that never run out, style, step and the dummy, "Config" the numbers to tune while playing, "More" the test windows and the rarer switches. A press runs the command its hint names and writes nothing into the chat (`command/MenuCommands`); when it cannot work, a red line in the menu says why.
 
 Everything a player changes there is saved to `config/epicfight_sorcery-hud-places.txt`.
 
