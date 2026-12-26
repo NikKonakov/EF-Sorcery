@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
+import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
 import com.sorcery.epicfightsorcery.client.ui.UiBuilder;
 import com.sorcery.epicfightsorcery.client.ui.UiElement;
 import com.sorcery.epicfightsorcery.client.ui.UiPlace;
@@ -156,6 +157,27 @@ public final class CeHud {
             int markX = x + 1 + markColumn;
             graphics.fill(markX, focusY + 1, markX + 1, focusY + CeHudLayout.BAR_HEIGHT - 1,
                 markColumn < focusFilled ? FRAME_COLOR : EMPTY_MARK_COLOR);
+        }
+        FocusBlows.Share missing = status.missing();
+        if (missing != null) {
+            int from = x + 1 + focusFilled;
+            int to = x + 1 + Math.round(missing.to() * innerWidth);
+            graphics.fill(from, focusY + 1, to, focusY + CeHudLayout.BAR_HEIGHT - 1, GateArt.PAPER);
+            graphics.fill(from, focusY + 2, to, focusY + CeHudLayout.BAR_HEIGHT - 2, GateArt.GREY);
+        }
+        if (status.isArmed()) {
+            graphics.drawManaged(() -> armedEdge(graphics::fill, x, focusY, width, CeHudLayout.BAR_HEIGHT));
+        }
+    }
+
+    /** The Focus bar of an activated Focus: a bright frame, and an arrow head at each end that shows into the bar. */
+    static void armedEdge(Canvas canvas, int x, int y, int width, int height) {
+        canvas.fill(x, y, x + width, y + 1, GateArt.ICE);
+        canvas.fill(x, y + height - 1, x + width, y + height, GateArt.ICE);
+        for (int row = 0; row < height; row++) {
+            int length = 1 + Math.min(row, height - 1 - row);
+            canvas.fill(x, y + row, x + length, y + row + 1, GateArt.ICE);
+            canvas.fill(x + width - length, y + row, x + width, y + row + 1, GateArt.ICE);
         }
     }
 

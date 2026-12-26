@@ -41,6 +41,9 @@ final class GateLooks {
     static final int LOW_SMALLEST = 62;
     static final int LOW_HEIGHT = 39;
 
+    /** Tunes how long the eye twitches after a press in vain. */
+    private static final float TWITCH_SECONDS = 0.35F;
+
     /** The least free space between two numbers in the low gate's line. */
     private static final int NUMBER_GAP = 2;
 
@@ -97,7 +100,7 @@ final class GateLooks {
             GateArt.ROUND_WINDOW_LIT.draw(graphics, windowLeft - 2, 0);
         }
         graphics.drawManaged(() -> FocusRing.draw(graphics::fill, windowLeft, windowTop, status));
-        eye(graphics, windowLeft + 10, windowTop + 15, status);
+        eye(graphics, windowLeft + FocusRing.SIZE / 2 - 1, windowTop + FocusRing.SIZE / 2, status);
     }
 
     // =====================================================================
@@ -132,7 +135,7 @@ final class GateLooks {
 
         Font font = Minecraft.getInstance().font;
         energyNumber(graphics, font, numbersRight, ROOF + 6, status);
-        eye(graphics, archLeft + 5, ROOF + 8, status);
+        eye(graphics, archLeft + 13, ROOF + 12, status);
         // In the middle of the plate under the arch. The spark's picture has a dark edge one pixel wide on its left.
         blow(graphics, font, archLeft + 1 + (PLATE - blowWidth(font, status) + 1) / 2, ROOF + 21, status);
     }
@@ -173,6 +176,9 @@ final class GateLooks {
             : status.isReady() ? GateArt.KEYSTONE_OPEN
             : status.focus() > 0.0F ? 1 : 0;
         GateArt.KEYSTONE.draw(graphics, keystone, size.width() / 2 - 13, 0);
+        if (status.isArmed()) {
+            graphics.drawManaged(() -> ArmedEye.small(graphics::fill, size.width() / 2, 6, status));
+        }
     }
 
     /**
@@ -210,6 +216,9 @@ final class GateLooks {
             graphics.fill(left, ROOF + 13, left + filledEnergy, ROOF + 15, GateArt.ENERGY_BASE);
             graphics.fill(left, ROOF + 19, left + width, ROOF + 26, GateArt.TRACK);
             graphics.fill(left, ROOF + 19, left + filledFocus, ROOF + 26, status.isReady() ? GateArt.ICE : GateArt.FOCUS_BLUE);
+            if (status.missing() != null) {
+                graphics.fill(left + filledFocus, ROOF + 19, left + Math.round(status.missing().to() * width), ROOF + 26, GateArt.PAPER);
+            }
             for (int mark : GateBars.markColumns(status.blows(), width)) {
                 graphics.fill(left + mark, ROOF + 19, left + mark + 1, ROOF + 26, GateArt.DARK);
             }
@@ -285,17 +294,33 @@ final class GateLooks {
         }
     }
 
-    /** Closed on an empty Focus, open when a blow is ready, in between as far as the Focus is full. A blow lights it up, also the last one. */
+    /**
+     * Closed on an empty Focus, open when a blow is ready, in between as far as the Focus is full. A blow lights
+     * it up, also the last one. An activated Focus tears it open, and a press in vain makes it twitch.
+     *
+     * @param x its middle pixel
+     */
     private static void eye(GuiGraphics graphics, int x, int y, EnergyStatus status) {
+        if (status.isArmed()) {
+            graphics.drawManaged(() -> ArmedEye.large(graphics::fill, x, y, status));
+            return;
+        }
         int number;
-        if (status.motion().flash() && !status.calm()) {
+        int aside = 0;
+        float refused = status.press().refused();
+        if (refused >= 0.0F && refused < TWITCH_SECONDS && !status.calm()) {
+            // It tries to open and cannot: half open and shut in turn, a pixel to each side.
+            boolean opens = (int) (refused / TWITCH_SECONDS * 4.0F) % 2 == 0;
+            number = opens ? 2 : 0;
+            aside = opens ? 1 : -1;
+        } else if (status.motion().flash() && !status.calm()) {
             number = GateArt.EYE_FLASH;
         } else if (status.isReady()) {
             number = status.isFull() ? GateArt.EYE_FULL : GateArt.EYE_OPEN;
         } else {
             number = !(status.focus() > 0.0F) ? 0 : status.focus() < 0.35F ? 1 : 2;
         }
-        GateArt.EYE.draw(graphics, number, x, y);
+        GateArt.EYE.draw(graphics, number, x - GateArt.EYE.width() / 2 + aside, y - GateArt.EYE.height() / 2);
     }
 
     /** The spark and the damage of the strongest blow, or a dash while there is none. */

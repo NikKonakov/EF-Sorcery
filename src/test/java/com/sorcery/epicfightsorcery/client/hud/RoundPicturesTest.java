@@ -33,11 +33,11 @@ class RoundPicturesTest {
 
     private static EnergyStatus status(float energy, float focus, FocusBlows blows) {
         return new EnergyStatus(energy, 100.0F, 30.0F, focus, blows, new EnergyMotion.Now(false, false, focus, 1.0F),
-            1234L, false, true, StyleStep.ECHO, 0.0F);
+            FocusPress.Now.NOTHING, 1234L, false, true, StyleStep.ECHO, 0.0F);
     }
 
     private static EnergyStatus moving(float focus, EnergyMotion.Now motion, boolean calm) {
-        return new EnergyStatus(57.0F, 100.0F, 30.0F, focus, fists(StyleStep.ECHO, focus), motion, 1234L, calm, true, StyleStep.ECHO, 0.0F);
+        return new EnergyStatus(57.0F, 100.0F, 30.0F, focus, fists(StyleStep.ECHO, focus), motion, FocusPress.Now.NOTHING, 1234L, calm, true, StyleStep.ECHO, 0.0F);
     }
 
     private static int count(PixelGrid grid, int color) {
@@ -82,7 +82,7 @@ class RoundPicturesTest {
     @Test
     void whileAWorldIsJoinedThereIsNoPoolAndNothingBreaks() {
         EnergyStatus joining = new EnergyStatus(57.0F, 0.0F, 0.0F, 0.0F, FocusBlows.NONE,
-            new EnergyMotion.Now(false, false, 0.0F, 1.0F), 0L, false, true, StyleStep.LAG, 0.0F);
+            new EnergyMotion.Now(false, false, 0.0F, 1.0F), FocusPress.Now.NOTHING, 0L, false, true, StyleStep.LAG, 0.0F);
         ALL.forEach(look -> assertEquals(0, count(look.apply(joining), GateArt.ENERGY_BASE)));
     }
 
@@ -151,10 +151,33 @@ class RoundPicturesTest {
         assertEquals(0, RoundPictures.fire(moving(1.0F, still, true)).at(1, RoundPictures.RING_SIZE / 2));
     }
 
+    /** For a player who turned flashes off, too: then nothing glows, and the shape alone has to say it. */
+    @Test
+    void anActivatedFocusLooksDifferentFromAReadyAndFromAFullOne() {
+        for (Function<EnergyStatus, PixelGrid> look : ALL) {
+            for (float focus : new float[] {0.6F, 1.0F}) {
+                for (boolean calm : new boolean[] {false, true}) {
+                    EnergyMotion.Now still = new EnergyMotion.Now(false, false, focus, 1.0F);
+                    PixelGrid ready = look.apply(moving(focus, still, calm));
+                    PixelGrid armed = look.apply(new EnergyStatus(57.0F, 100.0F, 30.0F, focus, fists(StyleStep.ECHO, focus), still,
+                        new FocusPress.Now(1.0F, -1.0F), 1234L, calm, true, StyleStep.ECHO, 0.0F));
+                    int changed = 0;
+                    for (int y = 0; y < ready.height(); y++) {
+                        for (int x = 0; x < ready.width(); x++) {
+                            changed += ready.at(x, y) != armed.at(x, y) ? 1 : 0;
+                        }
+                    }
+                    assertTrue(changed >= 50, changed + " pixels at " + focus);
+                }
+            }
+        }
+    }
+
     @Test
     void nothingStandsAtTheCrosshair() {
         // Vanilla's crosshair is 15 wide; the bar of the attack strength lies under it.
-        EnergyStatus charging = moving(1.0F, new EnergyMotion.Now(true, false, 1.0F, 1.0F), false);
+        EnergyStatus charging = new EnergyStatus(57.0F, 100.0F, 30.0F, 1.0F, fists(StyleStep.ECHO, 1.0F),
+            new EnergyMotion.Now(true, false, 1.0F, 1.0F), new FocusPress.Now(1.0F, -1.0F), 1234L, false, true, StyleStep.ECHO, 0.0F);
         PixelGrid arcs = RoundPictures.arcs(charging);
         for (int y = 0; y < arcs.height(); y++) {
             for (int x = arcs.width() / 2 - 20; x < arcs.width() / 2 + 20; x++) {

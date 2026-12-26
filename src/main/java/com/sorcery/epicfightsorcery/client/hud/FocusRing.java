@@ -81,7 +81,7 @@ final class FocusRing {
         if (!filled) {
             EnergyMotion.Now motion = status.motion();
             if (turn >= motion.spentUpTo()) {
-                return 0;
+                return !covers(status.missing(), turn) ? 0 : distance > OUTER - 1.0F || distance < INNER + 1.0F ? GateArt.PAPER : GateArt.GREY;
             }
             return motion.flash() && !status.calm() ? GateArt.WHITE : GateBars.spentColor(motion.fading(), status.calm());
         }

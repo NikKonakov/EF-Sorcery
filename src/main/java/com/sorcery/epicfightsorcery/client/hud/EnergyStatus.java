@@ -29,6 +29,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  *                 energy key is off, because the next blow is plain then
  * @param motion   whether the Focus is growing or was just spent; it counts as growing a little longer
  *                 after a doubled gain
+ * @param press    whether the Focus is activated, or the energy key was just pressed in vain
  * @param millis   the time, for everything that moves
  * @param calm     the player turned lightning flashes off: no white flash of a blow and no glint on a full Focus
  * @param awake    the player is in Epic Fight's battle mode, or has F7 open: a look that
@@ -37,10 +38,11 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * @param stepNews 1 when the step changed just now, falling to 0 within a moment
  */
 public record EnergyStatus(float energy, float capacity, float reserve, float focus, FocusBlows blows,
-                           EnergyMotion.Now motion, long millis, boolean calm, boolean awake,
+                           EnergyMotion.Now motion, FocusPress.Now press, long millis, boolean calm, boolean awake,
                            StyleStep step, float stepNews) {
 
     private static final EnergyMotion MOTION = new EnergyMotion();
+    private static final FocusPress PRESS = new FocusPress();
     /** Whose Focus {@link #MOTION} has seen. After a respawn or in another world it is a new object. */
     private static WeakReference<LocalPlayer> seen = new WeakReference<>(null);
 
@@ -56,6 +58,7 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
             seen = new WeakReference<>(player);
             // The dead player's full Focus and the new one's empty one are not a blow.
             MOTION.forget();
+            PRESS.forget();
         }
         // What only the server knows: is the energy key on, was the last gain a doubled one.
         FocusSigns signs = player.getData(SorceryAttachments.FOCUS_SIGNS);
@@ -73,6 +76,7 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
             // Without the key the next blow is plain: no share of the Focus is marked as the next blow's.
             signs.isKeyOn() ? blows : blows.plain(),
             motion,
+            PRESS.update(signs.isKeyOn(), blows.ready() > 0, millis),
             millis,
             minecraft.options.hideLightningFlash().get(),
             minecraft.screen instanceof ArrangeScreen || inBattleMode(player),
@@ -104,6 +108,17 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
     /** A blow is ready. */
     public boolean isReady() {
         return this.blows.ready() > 0;
+    }
+
+    /** The energy key is on and the next blow gets energy. */
+    public boolean isArmed() {
+        return this.press.armed() >= 0.0F;
+    }
+
+    /** The piece of the Focus that a refused press is short of, or null while there is nothing to tell. */
+    public FocusBlows.Share missing() {
+        return this.press.refused() >= 0.0F && this.focus < this.blows.firesFrom()
+            ? new FocusBlows.Share(this.focus, this.blows.firesFrom()) : null;
     }
 
     /** How full the pool is, 0 to 1. */

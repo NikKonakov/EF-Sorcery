@@ -21,7 +21,7 @@ final class GateBars {
 
     /**
      * What lies over the fill of a Focus bar: its edge, the glint of a full one, the piece a blow
-     * has just taken, the cords where a blow fires, and the golden line under it for the
+     * has just taken, the piece a refused press is short of, the cords where a blow fires, and the golden line under it for the
      * strongest blow. The line takes the three rows below the bar, the cords one row above and below it.
      */
     static void overFocus(Canvas canvas, int x, int y, int width, int height, EnergyStatus status) {
@@ -38,6 +38,15 @@ final class GateBars {
         if (spent > filled) {
             canvas.fill(x + filled, y, x + spent, y + height,
                 motion.flash() && !status.calm() ? GateArt.WHITE : spentColor(motion.fading(), status.calm()));
+        }
+        FocusBlows.Share missing = status.missing();
+        if (missing != null) {
+            int from = x + Math.max(filled, spent);
+            int to = x + Math.round(missing.to() * width);
+            if (to > from) {
+                canvas.fill(from, y, to, y + height, GateArt.PAPER);
+                canvas.fill(from, y + 1, to, y + height - 1, GateArt.GREY);
+            }
         }
         FocusBlows blows = status.blows();
         for (int mark : markColumns(blows, width)) {

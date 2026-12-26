@@ -15,7 +15,9 @@ import java.util.List;
  *   <li>A bright part of the Focus pays for a punch, a dim one is still filling. Ice blue is a full Focus.</li>
  *   <li>A lit diamond, or the lit fist: a punch is ready.</li>
  *   <li>The golden line beside the Focus is what the strongest blow takes, as on the gates.</li>
- *   <li>A white piece is what the last blow took.</li>
+ *   <li>A white piece is what the last blow took, a piece in the color of paper is what a refused press is short of.</li>
+ *   <li>While the Focus is activated the fire burns high and blue, the fist stands in blue flames, and by the
+ *       crosshair three points show inwards. Each differs by its shape too from the same look with a full Focus.</li>
  *   <li>The four red seals are the step of the style ladder ({@link StepSign}).</li>
  * </ul>
  */
@@ -102,6 +104,9 @@ final class RoundPictures {
             }
         }
         burn(grid, status);
+        if (status.isArmed()) {
+            burnBlue(grid, status);
+        }
         diamonds(grid, status, turn -> new float[] {
             RING_CENTER + (float) Math.sin(turn * FULL_TURN) * 17.5F, RING_CENTER - (float) Math.cos(turn * FULL_TURN) * 17.5F});
         if (status.motion().charging()) {
@@ -147,6 +152,37 @@ final class RoundPictures {
                 }
             }
         }
+    }
+
+    /** Tunes how high the blue fire of an activated Focus stands in the middle, and the lowest row it is seen from, in rows. */
+    private static final float BLUE_FIRE = 15.0F;
+    private static final int BLUE_FIRE_FROM = 8;
+
+    /**
+     * The fire of an activated Focus: high, pointed and blue, over the violet one. It stands on the level of
+     * the energy, so that this can still be read, and covers the upper part of a pool that is nearly full.
+     */
+    private static void burnBlue(PixelGrid grid, EnergyStatus status) {
+        int foot = Math.min(fireTop(status.energyShare()), BLUE_FIRE_FROM + 1);
+        float grown = Math.min(1.0F, 0.4F + status.press().armed() * 5.0F);
+        for (int x = 0; x < RING_SIZE; x++) {
+            float beside = x + 0.5F - RING_CENTER;
+            // Points side by side, the middle one the highest. They move only where flashes are allowed.
+            float point = 1.0F - 0.3F * Math.abs((float) Math.sin(beside * 0.8F));
+            float moves = status.calm() ? 1.0F : 0.85F + 0.15F * (float) Math.sin(status.seconds() * 7.0F + x * 1.9F);
+            float tall = BLUE_FIRE * grown * point * moves * (1.0F - beside * beside / 150.0F);
+            for (int above = 0; above < tall; above++) {
+                int y = (int) RING_CENTER + 11 - foot - above;
+                if (Spot.of(x, y, RING_CENTER, RING_CENTER).distance() <= 11.6F) {
+                    grid.set(x, y, blueFire(above / tall));
+                }
+            }
+        }
+    }
+
+    /** White at the foot, then ice, then darker blue up to the tips. */
+    private static int blueFire(float up) {
+        return up < 0.2F ? GateArt.WHITE : up < 0.42F ? GateArt.ICE : up < 0.65F ? FULL_BASE : up < 0.88F ? GateArt.FOCUS_BLUE : FOCUS_DARK;
     }
 
     /** The first row above the fill. A pool that holds anything shows a row, and one that is not full leaves one free. */
@@ -212,12 +248,12 @@ final class RoundPictures {
                 } else if (distance > 7.8F) {
                     color = IRON_OUTLINE;
                 } else {
-                    color = !ready ? INSIDE : status.isFull() ? FULL_NIGHT : FOCUS_NIGHT;
+                    color = !ready ? INSIDE : status.isArmed() ? fistFire(spot, status) : status.isFull() ? FULL_NIGHT : FOCUS_NIGHT;
                 }
                 grid.set(x, y, color);
             }
         }
-        int hand = !ready ? IRON : status.isFull() || status.motion().flash() && !status.calm() ? GateArt.WHITE : FOCUS_PALE;
+        int hand = !ready ? IRON : status.isArmed() || status.isFull() || status.motion().flash() && !status.calm() ? GateArt.WHITE : FOCUS_PALE;
         int wrist = !ready ? IRON_DIM : status.isFull() ? FULL_BASE : GateArt.FOCUS_LIGHT;
         for (int row = 0; row < FIST.length; row++) {
             for (int column = 0; column < FIST[row].length(); column++) {
@@ -233,6 +269,14 @@ final class RoundPictures {
         }
         StepSign.byTheRing(grid::fill, status);
         return grid;
+    }
+
+    /** The flames round the fist of an activated Focus: tongues from the edge of the window inwards, light at their feet. */
+    private static int fistFire(Spot spot, EnergyStatus status) {
+        float moves = status.calm() ? 0.0F : status.seconds() * 0.6F;
+        float tongue = 0.5F + 0.5F * (float) Math.sin((spot.turn() * 7.0F + moves) * FULL_TURN);
+        float inwards = (7.8F - spot.distance()) / (1.2F + 2.8F * tongue);
+        return inwards < 0.3F ? GateArt.ICE : inwards < 0.55F ? FULL_BASE : inwards < 0.85F ? GateArt.FOCUS_BLUE : FOCUS_NIGHT;
     }
 
     // =====================================================================
@@ -262,12 +306,36 @@ final class RoundPictures {
         diamonds(grid, status, share -> new float[] {
             ARCS_WIDTH / 2.0F + (float) Math.cos((share - 0.5F) * ARC * FULL_TURN) * 42.4F,
             ARCS_HEIGHT / 2.0F - (float) Math.sin((share - 0.5F) * ARC * FULL_TURN) * 42.4F});
+        if (status.isArmed()) {
+            points(grid, status);
+        }
         if (status.motion().charging()) {
             arcStreams(grid, status);
         }
         // Outside the left arc: nothing may stand between the arcs, where the enemy is.
         StepSign.column(grid::fill, 2, (ARCS_HEIGHT - StepSign.LENGTH) / 2, StepSign.SEAL, status);
         return grid;
+    }
+
+    /** Tunes where the three points of an activated Focus stand beside the right arc, and how long they are. */
+    private static final int[] POINT_ROWS = {-11, 0, 11};
+    private static final int POINT_LENGTH = 6;
+
+    /** Three arrow heads inside the right arc that show at the enemy. They come out of the arc at the press and then stand still. */
+    private static void points(PixelGrid grid, EnergyStatus status) {
+        int length = Math.max(2, Math.min(POINT_LENGTH, 2 + (int) (status.press().armed() * 40.0F)));
+        for (int row : POINT_ROWS) {
+            int y = ARCS_HEIGHT / 2 + row;
+            // The arc bends away from the middle row.
+            int foot = ARCS_WIDTH / 2 + (int) Math.sqrt(ARC_INNER * ARC_INNER - row * row) - 2;
+            for (int out = 0; out < length; out++) {
+                int half = (length - 1 - out) / 2;
+                for (int dy = -half - 1; dy <= half + 1; dy++) {
+                    grid.set(foot - out, y + dy, Math.abs(dy) > half ? GateArt.DARK : out < length / 2 ? GateArt.ICE : GateArt.WHITE);
+                }
+            }
+            grid.set(foot - length, y, GateArt.DARK);
+        }
     }
 
     /** The color of a pixel of an arc by how far up it lies, 0 to 1, and its lane. */
@@ -357,7 +425,8 @@ final class RoundPictures {
     /** The Focus at one place of its band, 0 to 1 from the empty end. */
     private static int focusColor(EnergyStatus status, float at, Lane lane) {
         if (!status.isFull() && at >= status.focus()) {
-            return at < status.motion().spentUpTo() ? spentColor(status) : FOCUS_EMPTY;
+            return at < status.motion().spentUpTo() ? spentColor(status)
+                : !covers(status.missing(), at) ? FOCUS_EMPTY : lane == Lane.MIDDLE ? GateArt.GREY : GateArt.PAPER;
         }
         FocusBlows blows = status.blows();
         if (Math.min(blows.parts() - 1, (int) (at * blows.parts())) >= blows.ready()) {
