@@ -1463,7 +1463,7 @@ public final class ChaseGameTests {
         for (boolean left : new boolean[] {false, true}) {
             ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_round");
             readyToPay(patch.getOriginal());
-            Mob zombie = SpecialMoveGameTests.putBeforeTheSideKick(helper, EntityType.ZOMBIE, left);
+            Mob zombie = SpecialMoveGameTests.putBeforeTheSideKick(helper, EntityType.ZOMBIE);
             // He looks away from the kick, as somebody does whom Mahito has gone round.
             zombie.setYRot(180.0F);
             zombie.setYBodyRot(180.0F);
@@ -1485,8 +1485,7 @@ public final class ChaseGameTests {
                     farthest = Math.toDegrees(Math.acos(Mth.clamp(facedBefore.dot(chestFaces(patch)), -1.0, 1.0)));
                 }
             }
-            // The drawing itself hardly moves the chest in that tick. Not turned back at all it would jump by 122 degrees,
-            // turned back the wrong way by 116.
+            // The drawing itself hardly moves the chest in that tick. Not turned back at all it would jump by half a turn.
             if (!turned || farthest > 45.0 || zombie.getHealth() >= before || !arched) {
                 wrong.add(clip.registryName().getPath() + ": turned " + turned + ", the chest jumps by " + farthest
                     + ", the enemy arches his back " + arched + ", health " + before + " to " + zombie.getHealth());
@@ -1498,14 +1497,22 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
-    /** Blocks between his middle and the enemy's before he goes round. */
+    /** Blocks between his middle and the enemy's before he goes round: near, and where a hit of the series has left that one. */
     private static final double ROUND_FROM = 1.25;
+    private static final double[] ROUND_FROM_THE_SERIES = {1.5, 2.0};
 
     /**
-     * What came of the way round one who stands fast: how many degrees his body looks past him right after its turn and at the end, how
-     * many blocks he stands away from him then, and whether the punch that follows meets him.
+     * What came of the way round one who stands fast: where he is at the kick, how many blocks behind that one and to the side of the
+     * line, how many degrees his body looks past him right after its turn and at the end, and whether the punch that follows meets him.
      */
-    private record WentRound(boolean kicked, boolean turned, double looksPast, double looksPastAtTheEnd, double away, boolean punched) {}
+    private record WentRound(boolean kicked, double behind, double beside, boolean turned, double looksPast, double looksPastAtTheEnd,
+                             boolean punched) {
+
+        /** All the way, the author's "full turn" of Dec 26: on the line, and turned to him. */
+        private boolean endsBehindHim() {
+            return kicked && turned && Math.abs(behind - SpecialPaths.BEHIND_THE_ENEMY) < 0.25 && beside < 0.25 && looksPast <= 5.0;
+        }
+    }
 
     /**
      * After the way round his body looks at the enemy where he really is, also when that one has moved since the kick, and his next punch
@@ -1518,9 +1525,15 @@ public final class ChaseGameTests {
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 8, null);
         for (boolean left : new boolean[] {false, true}) {
             for (double moves : new double[] {0.0, -0.4, 0.4}) {
-                WentRound seen = goesRound(helper, left, moves);
-                if (!seen.kicked() || !seen.turned() || seen.looksPast() > 5.0 || !seen.punched()) {
+                WentRound seen = goesRound(helper, left, ROUND_FROM, moves, false);
+                if (!seen.endsBehindHim() || !seen.punched()) {
                     wrong.add((left ? "left" : "right") + ", he moves " + moves + ": " + seen);
+                }
+            }
+            for (double from : ROUND_FROM_THE_SERIES) {
+                WentRound seen = goesRound(helper, left, from, 0.0, false);
+                if (!seen.endsBehindHim() || !seen.punched()) {
+                    wrong.add((left ? "left" : "right") + ", from " + from + " blocks: " + seen);
                 }
             }
         }
@@ -1529,8 +1542,28 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
-    /** @param moves blocks to the side that the enemy goes between the kick and the turn */
-    private static WentRound goesRound(GameTestHelper helper, boolean left, double moves) {
+    /** Whoever is gone after the kick is still looked at where he stood: the turn ends there, and not a part of it later. */
+    @GameTest(template = "empty")
+    public static void roundOneWhoDisappearsHeTurnsAsFarAsTheWayGoes(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 8, null);
+        for (boolean left : new boolean[] {false, true}) {
+            WentRound seen = goesRound(helper, left, ROUND_FROM, 0.0, true);
+            if (!seen.endsBehindHim() || seen.looksPastAtTheEnd() > 5.0) {
+                wrong.add((left ? "left" : "right") + ": " + seen);
+            }
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 8, null);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
+     * @param from  blocks between the two at the start
+     * @param moves blocks to the side that the enemy goes between the kick and the turn
+     * @param gone  he disappears between the two
+     */
+    private static WentRound goesRound(GameTestHelper helper, boolean left, double from, double moves, boolean gone) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_eyes_on_him");
         ServerPlayer player = patch.getOriginal();
         readyToPay(player);
@@ -1539,21 +1572,26 @@ public final class ChaseGameTests {
         player.setYRot(0.0F);
         patch.setModelYRot(0.0F, false);
         patch.preTick();
-        Mob husk = DropkickChaseGameTests.husk(helper, ROUND_FROM);
+        Mob husk = DropkickChaseGameTests.husk(helper, from);
         husk.setNoAi(true);
-        Vec3 place = SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, ROUND_FROM);
+        Vec3 place = SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, from);
         SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
         AnimationAccessor<SpecialAnimation> clip = left ? SorcerySpecials.CHASE_ROUND_LEFT : SorcerySpecials.CHASE_ROUND_RIGHT;
         float health = husk.getHealth();
         boolean kicked = false;
         boolean turned = false;
+        double behind = 0.0;
+        double beside = 0.0;
         double looksPast = 180.0;
         SpecialMoves.start(patch, SpecialMove.CHASE_ROUND, left);
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, clip); tick++) {
             boolean goes = playing.getAnimation().get() == clip.get() && playing.getElapsedTime() > SorcerySpecials.ROUND_KICK_ARRIVES + 0.05F;
             husk.setPos(goes ? place.add(moves, 0.0, 0.0) : place);
             husk.setDeltaMovement(Vec3.ZERO);
+            if (goes && gone && !husk.isRemoved()) {
+                husk.discard();
+            }
             float yaw = patch.getYRot();
             patch.preTick();
             if (Math.abs(Mth.wrapDegrees(patch.getYRot() - yaw)) > 45.0F && !turned) {
@@ -1568,22 +1606,25 @@ public final class ChaseGameTests {
                 traveller.go(patch, clip.get());
             }
             SpecialMoves.tick(patch);
-            kicked |= husk.getHealth() < health;
+            if (!kicked && husk.getHealth() < health) {
+                kicked = true;
+                behind = player.getZ() - place.z;
+                beside = Math.abs(player.getX() - place.x);
+            }
         }
         double atTheEnd = looksPast(patch, husk);
-        double away = player.position().subtract(husk.position()).horizontalDistance();
         health = husk.getHealth();
         AnimationAccessor<? extends AttackAnimation> punch = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
         husk.invulnerableTime = 0;
         patch.playAnimationInstantly(punch);
-        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && husk.getHealth() >= health; tick++) {
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && !gone && husk.getHealth() >= health; tick++) {
             husk.setPos(place.add(moves, 0.0, 0.0));
             patch.preTick();
         }
         boolean punched = husk.getHealth() < health;
         husk.discard();
         leave(patch);
-        return new WentRound(kicked, turned, looksPast, atTheEnd, away, punched);
+        return new WentRound(kicked, behind, beside, turned, looksPast, atTheEnd, punched);
     }
 
     private static double looksPast(ServerPlayerPatch patch, Mob enemy) {
@@ -1624,7 +1665,7 @@ public final class ChaseGameTests {
             }
             Vec3 ends = Vec3.directionFromRotation(0.0F, view + (left ? SorcerySpecials.ROUND_TURNS : -SorcerySpecials.ROUND_TURNS));
             double drawnAway = Math.toDegrees(Math.acos(Mth.clamp(faces.dot(ends), -1.0, 1.0)));
-            // Seen from him, 122 degrees from where he looked at the start: behind him, and to the side.
+            // Half a circle from where he looked at the start.
             if (turns != 1 || Math.abs(turned - SorcerySpecials.ROUND_TURNS) > 2.0F || drawnAway > 60.0) {
                 wrong.add(miss.registryName().getPath() + ": turned " + turns + " times, stands " + turned + " degrees from his view "
                     + viewed + ", and the chest looks along " + faces);
@@ -1686,7 +1727,7 @@ public final class ChaseGameTests {
                 ServerPlayerPatch patch = mahito(helper, "sorcery_test_side_kick");
                 readyToPay(patch.getOriginal());
                 Mob zombie = blocks ? zombieBehindAShield(helper) : toughZombie(helper);
-                Mob place = SpecialMoveGameTests.putBeforeTheSideKick(helper, EntityType.ZOMBIE, left);
+                Mob place = SpecialMoveGameTests.putBeforeTheSideKick(helper, EntityType.ZOMBIE);
                 Vec3 stood = place.position();
                 place.discard();
                 zombie.setPos(stood);

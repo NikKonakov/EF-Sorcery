@@ -11,10 +11,11 @@ import org.junit.jupiter.api.Test;
 class EyesOnHimTest {
 
     private static final float PICTURE = 1.0F / 60.0F;
-    private static final float ENDS = 0.91F;
-    /** To the left, as when Mahito goes round on the right: 122 degrees in half a second. */
-    private static final float ROUND = -122.0F;
-    private static final float QUICKEST = 678.0F;
+    private static final float ENDS = 1.11F;
+    /** To the left, as when Mahito goes round on the right: half a circle in half a second. */
+    private static final float ROUND = -180.0F;
+    /** Seconds from the beginning to the end of the view as drawn. */
+    private static final float VIEW = 0.37F;
 
     private record Seen(float misses, float furthestOff, boolean letGo) {}
 
@@ -23,7 +24,12 @@ class EyesOnHimTest {
      * @param mouse degrees a second the player's hand adds at a moment
      */
     private static Seen goRound(float enemy, DoubleUnaryOperator mouse) {
-        EyesOnHim eyes = new EyesOnHim(ROUND, QUICKEST);
+        return goRound(ROUND, enemy, mouse);
+    }
+
+    /** @param degrees how far this move goes round him */
+    private static Seen goRound(float degrees, float enemy, DoubleUnaryOperator mouse) {
+        EyesOnHim eyes = new EyesOnHim(degrees, new TurnRound.Turn(ENDS, degrees, ENDS - VIEW, ENDS).quickest());
         // Across the seam of a yaw on purpose.
         float start = -150.0F;
         float view = start + 6.0F;
@@ -31,7 +37,7 @@ class EyesOnHimTest {
         float furthest = 0.0F;
         for (float seconds = 0.0F; seconds < ENDS; seconds += PICTURE) {
             float part = Mth.clamp((seconds - 0.05F) / 0.5F, 0.0F, 1.0F);
-            bearing = start + ROUND * part * part * (3.0F - 2.0F * part) + Math.max(0.0F, seconds - 0.55F) * enemy;
+            bearing = start + degrees * part * part * (3.0F - 2.0F * part) + Math.max(0.0F, seconds - 0.55F) * enemy;
             view += (float) mouse.applyAsDouble(seconds) * PICTURE;
             view += eyes.follow(view, Mth.wrapDegrees(bearing), PICTURE, ENDS - seconds);
             furthest = Math.max(furthest, Math.abs(Mth.wrapDegrees(bearing - view)));
@@ -44,6 +50,19 @@ class EyesOnHimTest {
         Seen seen = goRound(0.0F, seconds -> 0.0);
         assertEquals(0.0F, seen.misses(), 3.0F);
         assertTrue(seen.furthestOff() < 45.0F, "at most " + seen.furthestOff() + " degrees away from the middle");
+    }
+
+    /** A side special goes round him by its own angle: the Trickster's by half a circle, the Brawler's by a quarter, the others' by an eighth. */
+    @Test
+    void theViewTurnsAsFarAsTheMoveGoesAndStops() {
+        for (float degrees : new float[] {180.0F, 90.0F, 45.0F}) {
+            for (float way : new float[] {-degrees, degrees}) {
+                for (float hand : new float[] {0.0F, 1.0F}) {
+                    Seen seen = goRound(way, 0.0F, seconds -> seconds < 0.7 ? hand * way / 0.7 : 0.0);
+                    assertEquals(0.0F, seen.misses(), 3.0F, way + " degrees, his hand turns " + hand + " of it");
+                }
+            }
+        }
     }
 
     @Test

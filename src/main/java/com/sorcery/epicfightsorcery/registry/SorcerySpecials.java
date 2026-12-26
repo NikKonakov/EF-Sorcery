@@ -416,7 +416,7 @@ public final class SorcerySpecials {
     /** The same in {@link #CHASE_UP}, {@link #CHASE_DOWN}, {@link #CHASE_ROUND_RIGHT}, {@link #CHASE_ROUND_LEFT} and {@link #CHASE_LOW}. */
     private static final float UP_KICKED = 0.342F;
     private static final float DOWN_KICKED = 0.640F;
-    private static final float ROUND_KICKED = 0.820F;
+    private static final float ROUND_KICKED = 1.020F;
     private static final float LOW_SWEPT = 0.540F;
     /** In {@link #CHASE_HEADBUTT}: the head has swung through; with nobody hit, {@link #CHASE_HEADBUTT_MISS} goes on from here. */
     private static final float HEADBUTT_SWUNG = 0.620F;
@@ -438,17 +438,17 @@ public final class SorcerySpecials {
     private static final float TOP_LAST_KICK = 1.900F;
     private static final float TOP_IS_OVER = 1.950F;
     /** In {@link #CHASE_ROUND_RIGHT} and {@link #CHASE_ROUND_LEFT}: the sole is at the enemy's back. */
-    public static final float ROUND_KICK_ARRIVES = 0.72F;
+    public static final float ROUND_KICK_ARRIVES = 0.92F;
     /** The same two: no blow finds him in the very short step aside. After it he can be hit. */
     private static final float ROUND_SLIPS_FROM = 0.020F;
     private static final float ROUND_SLIPS_UNTIL = 0.130F;
-    /** And his one long step round the enemy: only there may he go further than drawn, or the foot he stands on would slide. */
-    private static final SpecialPaths.OffTheFloor ROUND_STEP = new SpecialPaths.OffTheFloor(0.250F, 0.460F);
+    /** And his one bound round the enemy: only there may he go further than drawn, or the foot he stands on would slide. */
+    private static final SpecialPaths.OffTheFloor ROUND_STEP = new SpecialPaths.OffTheFloor(0.290F, 0.500F);
     /** Out of a dodge he begins with that step. */
     private static final SideAfterDodge.Later ROUND_AFTER_A_DODGE =
-        new SideAfterDodge.Later(0.120F, 0.460F, ROUND_KICK_ARRIVES, -SpecialPaths.BEHIND_THE_ENEMY);
+        new SideAfterDodge.Later(0.120F, 0.640F, ROUND_KICK_ARRIVES, -SpecialPaths.BEHIND_THE_ENEMY);
     /** How far he has turned at their end, in degrees: then he looks back at the enemy. */
-    public static final float ROUND_TURNS = 122.0F;
+    public static final float ROUND_TURNS = 180.0F;
     /** In {@link #GROUND_BLOW}: he is still down on his fists, and all its endings begin in this picture. */
     public static final float GROUND_BLOW_ENDS = 1.200F;
     /** In {@link #ELBOW_DROP}: the whole body lies flat; both its endings begin in this picture. */
@@ -1370,18 +1370,18 @@ public final class SorcerySpecials {
     }
 
     /**
-     * The answer to a raised shield (the author, Dec 25 and 26): a very short step out of the line, one long low step round the
-     * enemy, and planted on that foot he unwinds towards him; the outer leg goes round on the outside, in one big circle, and
-     * the sole ends in his back. It goes through a shield as well. In the short step no blow finds him; in the turn every hit
-     * breaks it off. The way is fitted so that he ends half a block behind the enemy, however near that one stood; nine tenths
-     * of a block to the side are part of the drawing ({@link SpecialPaths#mayGoRound} asks for room).
+     * The answer to a raised shield (the author, Dec 25 and 26): a very short step out of the line, one low bound in a bow all
+     * the way round the enemy, and behind him, on the foot that lands, he unwinds; the outer leg goes round on the outside, in one
+     * big circle, and the sole ends in the middle of his back. It goes through a shield as well. In the short step no blow finds him; in the turn every hit
+     * breaks it off. The way is fitted so that he ends one block straight behind the enemy, however near that one stood; how
+     * far he swings out to the side is part of the drawing ({@link SpecialPaths#mayGoRound} asks for room).
      *
      * @param leg        the knee of the leg that kicks
      * @param toTheRight of the enemy
      */
     private static SpecialAnimation round(AnimationAccessor<SpecialAnimation> clip, Joint leg, boolean toTheRight) {
         // He stands only after TurnRound has turned the body.
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_ROUND, 0.130F, 0.700F, ROUND_KICKED, 0.920F, 1.370F);
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_ROUND, 0.130F, 0.900F, ROUND_KICKED, 1.120F, 1.570F);
         SpecialAnimation round = struck(StruckPicture.BEHIND, new SpecialAnimation(LEAP_BLEND, clip, timing, List.of(SpecialHit.CHASE_ROUND), null,
             strike(timing, 0.0F, 0.10F, timing.strikes(), foot(leg)))).slipsBlows(ROUND_SLIPS_FROM, ROUND_SLIPS_UNTIL);
         MoveCoordFunctions.MoveCoordSetter way =
@@ -1426,7 +1426,7 @@ public final class SorcerySpecials {
      * Only with nobody there does the view wait until he has whirled and then go as far as the drawing.
      */
     private static TurnRound.Turn turnsRound(boolean toTheRight) {
-        return new TurnRound.Turn(0.860F, toTheRight ? -ROUND_TURNS : ROUND_TURNS, 0.640F, 0.910F, 45.0F);
+        return new TurnRound.Turn(1.060F, toTheRight ? -ROUND_TURNS : ROUND_TURNS, 0.740F, 1.110F, 45.0F);
     }
 
     /** The leg does not stop: it pulls him round once more, comes down far outside, and he sits down into it. Body and view turn at the moment they would have. */

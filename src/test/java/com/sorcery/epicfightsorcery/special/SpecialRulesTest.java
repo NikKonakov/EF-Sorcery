@@ -286,7 +286,8 @@ class SpecialRulesTest {
         storm[7] = SpecialHit.CHASE_STORM_HEEL;
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_STORM), storm);
         assertWorth(LATER, folding, secondsOfAHit(SpecialPhases.CHASE_STORM_HOP), storm);
-        assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_ROUND), SpecialHit.CHASE_ROUND);
+        // All the way round since Dec 26, and the blow comes a fifth of a second later.
+        assertWorth(LATER_ROUND, folding, secondsOfAHit(SpecialPhases.CHASE_ROUND), SpecialHit.CHASE_ROUND);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_OFF), SpecialHit.CHASE_OFF);
         // The rush begins out of the flip, 0.93 seconds after the press.
         assertWorth(folding, 0.93 + secondsOfAHit(SpecialPhases.CHASE_RUSH), SpecialHit.CHASE_OFF, SpecialHit.CHASE_RUSH);
@@ -315,6 +316,7 @@ class SpecialRulesTest {
 
     /** So little may a move be worth until damage has its own turn. */
     private static final double LATER = 0.94;
+    private static final double LATER_ROUND = 0.87;
 
     private static void assertWorth(double punchesPerSecond, double seconds, SpecialHit... hits) {
         assertWorth(1.0, punchesPerSecond, seconds, hits);

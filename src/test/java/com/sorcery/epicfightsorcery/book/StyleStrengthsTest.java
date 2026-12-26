@@ -26,6 +26,8 @@ class StyleStrengthsTest {
      * for the same damage. All damage is balanced in one step of its own (the author, Dec 25): then this exception goes.
      */
     private static final double LEAP_DOWN_UNTIL_THE_BALANCE = 0.78;
+    /** And the kick from behind 0.87: he goes all the way round for it now, and it comes a fifth of a second later. */
+    private static final double KICK_FROM_BEHIND_UNTIL_THE_BALANCE = 0.87;
 
     /** The rule of {@code SpecialHit}: a special is worth the punches of the same time, at most a third more. Wrong seconds or hits break it. */
     @Test
@@ -34,7 +36,8 @@ class StyleStrengthsTest {
             for (BookMove move : StyleStrengths.movesOf(style)) {
                 if (move.group().special()) {
                     double share = StyleStrengths.punchesPerSecond(style, move) * StyleStrengths.secondsPerHit(style);
-                    double least = move.id().equals(SpecialMove.CHASE_DOWN.id()) ? LEAP_DOWN_UNTIL_THE_BALANCE : 1.0;
+                    double least = move.id().equals(SpecialMove.CHASE_DOWN.id()) ? LEAP_DOWN_UNTIL_THE_BALANCE
+                        : move.id().equals(SpecialMove.CHASE_ROUND.id()) ? KICK_FROM_BEHIND_UNTIL_THE_BALANCE : 1.0;
                     assertTrue(share >= least && share <= 4.0 / 3.0, move.id() + " " + move.when() + " is worth " + share + " of the punches");
                 }
             }

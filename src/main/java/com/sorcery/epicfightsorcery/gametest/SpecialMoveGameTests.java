@@ -177,12 +177,10 @@ public final class SpecialMoveGameTests {
 
     /**
      * No stand-in is moved by his clips. So whom Mahito goes round stands where that one would be, seen from him, when the kick
-     * arrives: a little behind the place he starts from, and to his left when he goes past on the right.
+     * arrives: straight behind the place he starts from, on whichever side he goes round.
      */
-    static <T extends Mob> T putBeforeTheSideKick(GameTestHelper helper, EntityType<T> type, boolean left) {
-        T mob = put(helper, type, -SpecialPaths.BEHIND_THE_ENEMY);
-        mob.setPos(mob.position().add(left ? -SpecialPaths.BESIDE_THE_ENEMY : SpecialPaths.BESIDE_THE_ENEMY, 0.0, 0.0));
-        return mob;
+    static <T extends Mob> T putBeforeTheSideKick(GameTestHelper helper, EntityType<T> type) {
+        return put(helper, type, -SpecialPaths.BEHIND_THE_ENEMY);
     }
 
     static boolean plays(LivingEntityPatch<?> patch, AnimationAccessor<? extends StaticAnimation> clip) {
@@ -2381,12 +2379,12 @@ public final class SpecialMoveGameTests {
             ServerPlayerPatch patch = patchOf(helper, player);
             Mob far = move == SpecialMove.BRACE_ANSWER ? put(helper, EntityType.ZOMBIE, 6.0) : null;
             String missed = faultsOfTheEnding(patch, move, BlowOutcome.MISSED, far);
-            Mob zombie = move == SpecialMove.CHASE_ROUND ? putBeforeTheSideKick(helper, EntityType.ZOMBIE, false) : put(helper, EntityType.ZOMBIE, 0.8);
+            Mob zombie = move == SpecialMove.CHASE_ROUND ? putBeforeTheSideKick(helper, EntityType.ZOMBIE) : put(helper, EntityType.ZOMBIE, 0.8);
             zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
             zombie.setHealth(200.0F);
             String hit = faultsOfTheEnding(patch, move, BlowOutcome.HIT, far);
             zombie.discard();
-            Mob blocker = move == SpecialMove.CHASE_ROUND ? putBeforeTheSideKick(helper, EntityType.ZOMBIE, false) : put(helper, EntityType.ZOMBIE, 0.8);
+            Mob blocker = move == SpecialMove.CHASE_ROUND ? putBeforeTheSideKick(helper, EntityType.ZOMBIE) : put(helper, EntityType.ZOMBIE, 0.8);
             blocksEverything(blocker);
             String blocked = faultsOfTheEnding(patch, move, BlowOutcome.BLOCKED, far);
             blocker.discard();

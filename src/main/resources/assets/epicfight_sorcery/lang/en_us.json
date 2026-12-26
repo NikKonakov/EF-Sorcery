@@ -711,6 +711,7 @@
   "epicfight_sorcery.configuration.chaseStormKick": "Chase, each kick of the storm",
   "epicfight_sorcery.configuration.chaseStormHeel": "Chase, the heel of the storm",
   "epicfight_sorcery.configuration.chaseSideKick": "Chase, the kick from behind",
+  "epicfight_sorcery.configuration.chaseAllRound": "Chase, the kick from behind",
   "epicfight_sorcery.configuration.chaseOff": "Chase, off the enemy",
   "epicfight_sorcery.configuration.chaseRush": "Chase, the long rush after it",
   "epicfight_sorcery.configuration.chaseLongRush": "Chase, the long rush after it",

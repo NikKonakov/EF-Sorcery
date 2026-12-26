@@ -82,8 +82,13 @@ public final class TurnRound {
     /** From the drawing he turns no further than this to where the enemy really is, in degrees. */
     private static final float FURTHER_THAN_DRAWN = 60.0F;
 
-    /** Whom somebody goes round, and how far his body has turned to him; null while it has not. */
-    private record Round(WeakReference<LivingEntity> enemy, @Nullable Float turned) {}
+    /**
+     * Whom somebody goes round, where that one was seen last, and how far the body has turned to him.
+     *
+     * @param place  null when there is nobody
+     * @param turned null while it has not
+     */
+    private record Round(WeakReference<LivingEntity> enemy, @Nullable Vec3 place, @Nullable Float turned) {}
 
     /** Both sides keep their own: in a game alone the server's player and the client's are two entities. */
     private static final Map<LivingEntity, Round> ROUNDS = Collections.synchronizedMap(new WeakHashMap<>());
@@ -95,7 +100,7 @@ public final class TurnRound {
     private static void setsOut(LivingEntityPatch<?> patch) {
         LivingEntity mover = patch.getOriginal();
         LivingEntity enemy = SpecialPaths.whomHeGoesRound(mover, patch.getYRot()).orElse(null);
-        ROUNDS.put(mover, new Round(new WeakReference<>(enemy), null));
+        ROUNDS.put(mover, new Round(new WeakReference<>(enemy), enemy == null ? null : enemy.position(), null));
     }
 
     /** For a clip that may also begin later than its first pictures: whoever stands in front of him then is the one. */
@@ -107,11 +112,22 @@ public final class TurnRound {
         }, AnimationEvent.Side.BOTH));
     }
 
-    /** Whom he goes round, also when that one is dead but still there. */
-    public static Optional<LivingEntity> enemyOf(LivingEntity mover) {
+    /**
+     * Where the one is whom he goes round. Whoever is gone in the middle, dead of the kick or blown up, is still looked at where he was
+     * seen last: so body and view go on to the end of the way and stop there. Empty when there was nobody from the start.
+     */
+    public static Optional<Vec3> whereHeIs(LivingEntity mover, float partialTick) {
         Round round = ROUNDS.get(mover);
-        return Optional.ofNullable(round == null ? null : round.enemy().get())
-            .filter(enemy -> !enemy.isRemoved() && enemy.level() == mover.level());
+        if (round == null || round.place() == null) {
+            return Optional.empty();
+        }
+        LivingEntity enemy = round.enemy().get();
+        if (enemy == null || enemy.isRemoved() || enemy.level() != mover.level()) {
+            return Optional.of(round.place());
+        }
+        Vec3 place = enemy.getPosition(partialTick);
+        ROUNDS.put(mover, new Round(round.enemy(), place, round.turned()));
+        return Optional.of(place);
     }
 
     /** The yaw at which one looks from one place to another. */
@@ -122,8 +138,8 @@ public final class TurnRound {
     /** How far his body turns: to the enemy, or as far as the drawing when nobody is there. */
     private static float turnsBy(LivingEntityPatch<?> patch, Turn turn) {
         LivingEntity mover = patch.getOriginal();
-        return enemyOf(mover).map(enemy -> {
-            float off = Mth.wrapDegrees(yawTo(mover.position(), enemy.position()) - patch.getYRot() - turn.degrees());
+        return whereHeIs(mover, 1.0F).map(place -> {
+            float off = Mth.wrapDegrees(yawTo(mover.position(), place) - patch.getYRot() - turn.degrees());
             return turn.degrees() + Mth.clamp(off, -FURTHER_THAN_DRAWN, FURTHER_THAN_DRAWN);
         }).orElse(turn.degrees());
     }
@@ -164,7 +180,7 @@ public final class TurnRound {
         clip.addEvents(AnimationEvent.InTimeEvent.create(turn.bodyAt(), (AnimationEvent.E0) (patch, self, params) -> {
             if (patch instanceof PlayerPatch<?> player) {
                 float degrees = turnsBy(patch, turn);
-                ROUNDS.computeIfPresent(player.getOriginal(), (mover, round) -> new Round(round.enemy(), degrees));
+                ROUNDS.computeIfPresent(player.getOriginal(), (mover, round) -> new Round(round.enemy(), round.place(), degrees));
                 float yaw = Mth.wrapDegrees(player.getYRot() + degrees);
                 // Where the body faced a tick ago too, or it would be drawn spinning for one tick.
                 player.setYRotO(yaw);

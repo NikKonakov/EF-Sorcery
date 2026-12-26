@@ -37,7 +37,7 @@ public final class SideAfterDodge {
      * @param skips    seconds left out at the beginning
      * @param planted  his feet or hands are down for the blow: until here he may go to the enemy
      * @param arrives  the blow is there
-     * @param standOff blocks between him and the enemy's middle at that moment, along the way he faces
+     * @param standOff blocks between him and the enemy's middle at that moment, along the way he faces; less than 0 is behind the enemy
      */
     public record Later(float skips, float planted, float arrives, float standOff) {}
 
@@ -98,7 +98,9 @@ public final class SideAfterDodge {
                 float after = drawn(clip, later.planted(), later.arrives());
                 Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
                 Vec3 line = mover.position().subtract(new Vec3(-ahead.z, 0.0, ahead.x).scale(clip.getCoord().getInterpolatedTranslation(at).x));
-                float most = SorceryConfig.SPECIAL_AFTER_DODGE_STEP.get().floatValue();
+                // Whoever goes round him has to come out behind him, from wherever that way is open to him.
+                float most = later.standOff() < 0.0F ? SorceryConfig.SPECIAL_ROUND_REACH.get().floatValue() - later.standOff()
+                    : SorceryConfig.SPECIAL_AFTER_DODGE_STEP.get().floatValue();
                 double room = SpecialPaths.distanceToFirst(mover, line, patch.getYRot(), Math.max(0.5, most + after + later.standOff()),
                     other -> SpecialPaths.isWorthAChase(patch, other)) - later.standOff() - after;
                 if (!Double.isInfinite(room)) {

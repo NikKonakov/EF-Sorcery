@@ -7,7 +7,7 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
@@ -20,7 +20,8 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 
 /**
  * Mahito goes round an enemy, and the player's view goes with him: it follows the enemy from the first step to the end, wherever
- * that one goes meanwhile, and the mouse only adds to it ({@link EyesOnHim}). In the kick it stays a little to the side until the
+ * that one goes meanwhile, and the mouse only adds to it ({@link EyesOnHim}). It stops where he is, or was when he disappeared: so it
+ * turns as far as the move goes round him, half a circle or less. In the kick it stays a little to the side until the
  * foot has landed, or his own back would hide it ({@link TurnRound.Turn#aside}); in the first person there is no back. Without an
  * enemy the view turns as far as the drawing does ({@link TurnRound.Turn}).
  * <p>
@@ -61,7 +62,7 @@ public final class RoundCamera {
         }
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         float seconds = Mth.lerp(partialTick, playing.getPrevElapsedTime(), playing.getElapsedTime());
-        LivingEntity enemy = TurnRound.enemyOf(patch.getOriginal()).orElse(null);
+        Vec3 enemy = TurnRound.whereHeIs(patch.getOriginal(), partialTick).orElse(null);
         if (enemy == null) {
             eyes = null;
             turnsAsDrawn(patch, turn, seconds);
@@ -79,9 +80,7 @@ public final class RoundCamera {
         }
     }
 
-    private static void follows(LocalPlayerPatch patch, TurnRound.Turn turn, LivingEntity enemy, float seconds, float partialTick) {
-        // Should the enemy be gone in the middle, a creeper that blows up, then only the rest is left to turn as drawn.
-        done = Math.max(done, turn.viewTurned(seconds));
+    private static void follows(LocalPlayerPatch patch, TurnRound.Turn turn, Vec3 enemy, float seconds, float partialTick) {
         float untilEnd = turn.viewUntil() - seconds;
         if (untilEnd <= 0.0F) {
             return; // He is nearly free, and the view is the player's own again.
@@ -93,7 +92,7 @@ public final class RoundCamera {
         float passed = Mth.clamp(seconds - seenAt, 0.0F, 0.1F);
         seenAt = seconds;
         LocalPlayer player = patch.getOriginal();
-        float bearing = TurnRound.yawTo(player.getPosition(partialTick), enemy.getPosition(partialTick));
+        float bearing = TurnRound.yawTo(player.getPosition(partialTick), enemy);
         boolean fromHisEyes = Minecraft.getInstance().options.getCameraType().isFirstPerson();
         // As far as he has gone round already, so that the view does not turn the wrong way at the first step.
         float gone = Math.abs(Mth.wrapDegrees(bearing - patch.getYRot()));

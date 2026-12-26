@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -58,9 +59,11 @@ public final class SpecialPaths {
     /** No drawing lifts him higher than this many blocks. */
     private static final double LEAP = 1.5;
 
-    /** Round the enemy: where he is when the kick arrives, counted from the enemy's middle, behind and to the side. From the drawing. */
-    public static final float BEHIND_THE_ENEMY = 0.54F;
-    public static final double BESIDE_THE_ENEMY = 0.87;
+    /** All the way round the enemy: where he is when the kick arrives, straight behind the enemy's middle. From the drawing. */
+    public static final float BEHIND_THE_ENEMY = 1.00F;
+    /** And how far beside him on the way, and half behind him. */
+    private static final double BESIDE_THE_ENEMY = 1.07;
+    private static final double HALF_ROUND = 0.8;
     /** Whom he can go round: how wide and how tall, in blocks. A spider is too wide, a baby zombie too small. How far away says the config. */
     private static final float ROUND_WIDEST = 1.0F;
     private static final float ROUND_LOWEST = 1.2F;
@@ -500,7 +503,7 @@ public final class SpecialPaths {
     /**
      * May Mahito go round the enemy in front of him? Somebody has to be there, about as big as the
      * drawing takes him for: a wide one would stand in the way, and the kick goes over a small one.
-     * And beside and behind him there has to be room, with a floor. Asked on the server at the press, and on the
+     * And beside him, behind him and between the two there has to be room, with a floor. Asked on the server at the press, and on the
      * client for the icon in the slot.
      *
      * @param yaw  the way he is about to go
@@ -513,10 +516,13 @@ public final class SpecialPaths {
         }
         Vec3 ahead = ahead(yaw);
         Vec3 right = new Vec3(-ahead.z, 0.0, ahead.x);
-        Vec3 beside = ahead.scale(enemy.blocks()).add(right.scale(left ? -BESIDE_THE_ENEMY : BESIDE_THE_ENEMY));
-        // He leans out a little further than he ends.
-        Vec3 behind = beside.add(ahead.scale(BEHIND_THE_ENEMY + 0.2));
-        return hasRoomAndFloor(mover, beside) && hasRoomAndFloor(mover, behind);
+        Vec3 him = ahead.scale(enemy.blocks());
+        Vec3 aside = left ? right.reverse() : right;
+        Vec3 beside = him.add(aside.scale(BESIDE_THE_ENEMY));
+        Vec3 between = him.add(aside.scale(HALF_ROUND)).add(ahead.scale(HALF_ROUND));
+        // After the kick he stands a little further away.
+        Vec3 behind = him.add(ahead.scale(BEHIND_THE_ENEMY + 0.2));
+        return Stream.of(beside, between, behind).allMatch(place -> hasRoomAndFloor(mover, place));
     }
 
     /** Whoever stands in front of him, near enough to be gone round. */

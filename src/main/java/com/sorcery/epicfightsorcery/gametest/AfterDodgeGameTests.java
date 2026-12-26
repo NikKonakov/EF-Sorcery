@@ -69,8 +69,10 @@ public final class AfterDodgeGameTests {
      * @param hit       ticks from its beginning until the enemy was hurt
      * @param isSafe    something protected him while it played
      * @param stepped   blocks he went until then
+     * @param behind    and how far he was behind the enemy then, on the line between the two
+     * @param beside    and to the side of that line
      */
-    private record Seen(Optional<SpecialMove> move, int waited, int hit, boolean isSafe, double stepped) {}
+    private record Seen(Optional<SpecialMove> move, int waited, int hit, boolean isSafe, double stepped, double behind, double beside) {}
 
     /**
      * Dodges with the enemy straight ahead, and presses the key in every tick from so many ticks after the beginning of the dodge on.
@@ -107,6 +109,8 @@ public final class AfterDodgeGameTests {
         Optional<SpecialMove> move = Optional.empty();
         Vec3 stood = player.position();
         double stepped = 0.0;
+        double behind = 0.0;
+        double beside = 0.0;
         for (int tick = 0; tick < TICKS && hit == NEVER; tick++) {
             clock.setGameTime(clock.getGameTime() + 1L);
             patch.preTick();
@@ -119,6 +123,10 @@ public final class AfterDodgeGameTests {
             if (enemy.getHealth() < enemy.getMaxHealth()) {
                 hit = tick - began;
                 stepped = player.position().subtract(stood).horizontalDistance();
+                Vec3 line = enemy.position().subtract(stood).multiply(1.0, 0.0, 1.0).normalize();
+                Vec3 past = player.position().subtract(enemy.position());
+                behind = past.dot(line);
+                beside = Math.abs(past.dot(new Vec3(-line.z, 0.0, line.x)));
             }
             if (began == NEVER && tick >= pressesFrom) {
                 if (tick == pressesFrom) {
@@ -142,7 +150,7 @@ public final class AfterDodgeGameTests {
         SpecialCooldowns.clear(player);
         player.moveTo(FIELD.x, FIELD.y, FIELD.z, 0.0F, 0.0F);
         SorceryPlayers.get(player).reset();
-        return new Seen(move, began, hit, isSafe, stepped);
+        return new Seen(move, began, hit, isSafe, stepped, behind, beside);
     }
 
     /** The press in the dodge counts, he is not safe, and the blow meets whoever stood in front of him, near and far. */
@@ -161,7 +169,10 @@ public final class AfterDodgeGameTests {
                     LOGGER.info("{} dodges to the {}, a zombie {} blocks ahead: {}", style.id(), left ? "left" : "right", ahead, seen);
                     // With the blend into the dodge and the tick in which the state is worked out.
                     boolean atOnce = seen.waited != NEVER && seen.waited <= Math.ceil(free * 20.0F) + 3;
-                    if (!seen.move.equals(expected) || !atOnce || seen.hit == NEVER || seen.isSafe || seen.stepped > most) {
+                    // The Trickster has gone all the way round then: straight behind him, wherever that one stood.
+                    boolean isThere = !expected.equals(Optional.of(SpecialMove.CHASE_ROUND))
+                        || Math.abs(seen.behind - SpecialPaths.BEHIND_THE_ENEMY) < 0.25 && seen.beside < 0.4;
+                    if (!seen.move.equals(expected) || !isThere || !atOnce || seen.hit == NEVER || seen.isSafe || seen.stepped > most) {
                         wrong.add(style.id() + " to the " + (left ? "left" : "right") + ", " + ahead + " ahead, expected " + expected + ": " + seen);
                     }
                 }

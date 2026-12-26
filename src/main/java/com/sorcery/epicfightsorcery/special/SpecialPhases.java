@@ -80,9 +80,9 @@ public enum SpecialPhases {
     CHASE_STORM_HOP("chaseKickStormHop", new Lengths(0.49F, 1.37F, 0.20F, 0.70F, 0.90F)),
     /**
      * The three a movement key chooses. Each is a move of its own, and the push off the enemy is the safest of them. Not
-     * "chaseRound": that was the way round on both hands, and its miss was shorter.
+     * "chaseRound" and "chaseSideKick": those were the way round on both hands and the shorter one, which ended at his side.
      */
-    CHASE_ROUND("chaseSideKick", new Lengths(0.80F, 0.12F, 0.20F, 0.45F, 1.10F)),
+    CHASE_ROUND("chaseAllRound", new Lengths(1.00F, 0.12F, 0.20F, 0.45F, 1.10F)),
     CHASE_OFF("chaseOff", new Lengths(0.30F, 0.08F, 0.46F, 0.60F, 0.70F)),
     /**
      * The rush after it, for more of the Focus. Its attack is the part of the way in which the fist can meet somebody. Not
