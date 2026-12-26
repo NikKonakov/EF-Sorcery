@@ -69,6 +69,11 @@ public final class BareHandGuard {
             CapabilityItem.WeaponCategories.HOE);
     }
 
+    /** Whoever holds this blocks with his crossed arms; with any other thing that can guard he blocks with that. */
+    public static boolean blocksWithArms(CapabilityItem item) {
+        return fallbackCategories().contains(item.getWeaponCategory());
+    }
+
     /**
      * Called once from the mod constructor. Mod constructors run before the game fills its
      * registries, and Epic Fight builds its skills while the registries are filled, so the first

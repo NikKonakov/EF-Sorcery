@@ -54,8 +54,12 @@ ALLOWED_CLIENT_USES = {
     #     "yesman.epicfight.client.gui.BattleModeGui",
     # },
     # Overrides HoldableSkill.gatherHoldArguments(SkillContainer, ControlEngine, CompoundTag), which
-    # runs only on a client; its body asks client/GuardPress and nothing else.
+    # runs only on a client; its body asks client/GuardPress and nothing else. Overrides Skill.shouldDraw
+    # and Skill.drawOnGui too, which only Epic Fight's battle interface calls; they ask client/hud/GuardSign.
     "com/sorcery/epicfightsorcery/cemoves/CeGuardSkill.java": {
+        "net.minecraft.client.gui.GuiGraphics",
+        "yesman.epicfight.client.gui.BattleModeGui",
+        "com.sorcery.epicfightsorcery.client.hud.GuardSign",
         "yesman.epicfight.client.events.engine.ControlEngine",
         "com.sorcery.epicfightsorcery.client.GuardPress",
     },

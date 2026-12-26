@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.cemoves;
 
 import com.sorcery.epicfightsorcery.ce.FocusGain;
 import com.sorcery.epicfightsorcery.client.GuardPress;
+import com.sorcery.epicfightsorcery.client.hud.GuardSign;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import javax.annotation.Nullable;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,6 +36,7 @@ import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.event.EntityEventListener;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
 import yesman.epicfight.client.events.engine.ControlEngine;
+import yesman.epicfight.client.gui.BattleModeGui;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.particle.HitParticleType;
 import yesman.epicfight.registry.entries.EpicFightParticles;
@@ -204,7 +207,7 @@ public final class CeGuardSkill extends ParryingSkill {
     private void plainBlock(SkillContainer container, CapabilityItem item, ServerPlayerPatch patch, TakeDamageEvent.Income event,
                             float knockback, float impact, boolean advanced) {
         Runnable guard = () -> super.guard(container, item, patch, event, knockback, impact, advanced);
-        if (!BareHandGuard.fallbackCategories().contains(item.getWeaponCategory())) {
+        if (!BareHandGuard.blocksWithArms(item)) {
             guard.run();
             return;
         }
@@ -324,6 +327,24 @@ public final class CeGuardSkill extends ParryingSkill {
         return clip == null && blockType == BlockType.ADVANCED_GUARD
             ? super.getGuardMotion(container, patch, item, BlockType.GUARD)
             : clip;
+    }
+
+    /** Both on the screen, so only a client calls them. */
+    @Override
+    public boolean shouldDraw(SkillContainer container) {
+        return GuardSign.isSeen(container, isBreaking(container));
+    }
+
+    @Override
+    public void drawOnGui(BattleModeGui gui, SkillContainer container, GuiGraphics graphics, float x, float y, float partialTick) {
+        GuardSign.draw(container, graphics, (int) x, (int) y);
+    }
+
+    /** The clip with which a broken guard throws him back plays, or he blends into it. */
+    private boolean isBreaking(SkillContainer container) {
+        PlayerPatch<?> patch = container.getExecutor();
+        AnimationAccessor<? extends StaticAnimation> clip = getGuardMotion(container, patch, patch.getPrimaryItemCapability(), BlockType.GUARD_BREAK);
+        return clip != null && clip.registryName().equals(patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName());
     }
 
     /**
