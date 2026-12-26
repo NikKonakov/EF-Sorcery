@@ -55,23 +55,27 @@ public final class KillingBlow {
     private static final class Carried {
         private final LivingEntity body;
         private Vec3 speed;
+        /** Kept here: with no speed of its own the body is told in every tick that it stands on nothing. */
+        private boolean onTheFloor;
 
         private Carried(LivingEntity body, Vec3 speed) {
             this.body = body;
             this.speed = speed;
+            this.onTheFloor = body.onGround();
         }
 
         private boolean goesOn() {
             if (body.isRemoved() || !body.isDeadOrDying()) {
                 return false;
             }
-            double keeps = body.onGround() ? FightingStyleRules.GROUND_SLIDE_KEEP : 0.91;
+            double keeps = onTheFloor ? FightingStyleRules.GROUND_SLIDE_KEEP : 0.91;
             body.setDeltaMovement(Vec3.ZERO);
             body.move(MoverType.SELF, speed);
             body.hurtMarked = true;
-            double falls = body.onGround() ? 0.0 : speed.y;
+            onTheFloor = body.onGround();
+            double falls = onTheFloor ? 0.0 : speed.y;
             speed = new Vec3(speed.x * keeps, (falls - body.getGravity()) * 0.98, speed.z * keeps);
-            return !body.onGround() || speed.horizontalDistance() > LIES;
+            return !onTheFloor || speed.horizontalDistance() > LIES;
         }
     }
 
@@ -111,9 +115,12 @@ public final class KillingBlow {
         }
     }
 
-    /** Does he die as Epic Fight lets a human die? Then the mod's own falls fit his body. */
+    /**
+     * Does he die as Epic Fight lets a human die? Then the mod's own falls fit his body. Whoever holds something in his hand has no death of his own any
+     * more, and Epic Fight takes that of a human.
+     */
     public static boolean diesLikeAHuman(LivingEntityPatch<?> patch) {
-        AssetAccessor<? extends StaticAnimation> own = patch.getAnimator().getLivingAnimation(LivingMotions.DEATH, Animations.EMPTY_ANIMATION);
+        AssetAccessor<? extends StaticAnimation> own = patch.getAnimator().getLivingAnimation(LivingMotions.DEATH, Animations.BIPED_DEATH);
         return own != null && Animations.BIPED_DEATH.registryName().equals(own.registryName());
     }
 

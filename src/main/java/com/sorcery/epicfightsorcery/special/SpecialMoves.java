@@ -498,6 +498,9 @@ public final class SpecialMoves {
             if (patch != null) {
                 tick(patch);
             }
+        } else {
+            // The last hit of a series kills too, and a body may still be on its way when the special is over.
+            KillingBlow.tick(player);
         }
     }
 

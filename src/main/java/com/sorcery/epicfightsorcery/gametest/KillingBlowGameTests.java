@@ -100,8 +100,13 @@ public final class KillingBlowGameTests {
         patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
         patch.preTick();
         Mob enemy = put(helper, type, 0.0);
-        enemy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+        if (!kills) {
+            // Not for the others: whoever Epic Fight does not know weighs as much as he has health.
+            enemy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+        }
         enemy.setHealth(kills ? 0.2F : 400.0F);
+        // What another test has left lying near.
+        helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(RUNWAY, RUNWAY).inflate(24.0)).forEach(ItemEntity::discard);
         // He does not walk, and he has something that he always drops.
         enemy.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
         enemy.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND));

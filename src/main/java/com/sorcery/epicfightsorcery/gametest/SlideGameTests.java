@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.gametest;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.HeldStill;
 import com.sorcery.epicfightsorcery.combat.HoldRules;
+import com.sorcery.epicfightsorcery.combat.KillingBlowRules;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -182,7 +183,9 @@ public final class SlideGameTests {
     }
 
     private static void checkTheKick(String what, Slide slide, List<String> wrong) {
-        boolean flies = slide.back > 4.2 && slide.back < 7.0 && slide.up > 0.2 && slide.up < 0.6;
+        // Whoever it kills flies further (combat/KillingBlow).
+        float times = slide.enemy.isDeadOrDying() ? SorceryConfig.STYLE_KILLING_BLOW_TIMES.get().floatValue() : 1.0F;
+        boolean flies = slide.back > 4.2 * times && slide.back < Math.min(7.0 * times, KillingBlowRules.MOST + 0.5) && slide.up > 0.2 && slide.up < 0.6;
         // The player flies on behind him and never through him.
         if (!slide.isKickedInTime() || slide.free > 0 || slide.slippedAway > 0.1 || !flies || slide.nearest < 0.45 || slide.rolled) {
             wrong.add(what + ": " + slide);
