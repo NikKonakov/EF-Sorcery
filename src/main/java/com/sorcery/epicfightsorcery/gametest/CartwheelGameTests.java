@@ -128,6 +128,8 @@ public final class CartwheelGameTests {
         private boolean knockedDown;
         private double lowest = PLACE.y;
         private double widest;
+        /** What the last ordinary hit was like, for the message. */
+        private String lastHit = "";
 
         /** @param away blocks in front of him; nobody when it is null */
         private Wheel(GameTestHelper helper, boolean toTheLeft, Double away) {
@@ -233,12 +235,15 @@ public final class CartwheelGameTests {
         private boolean hits(int index) {
             AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(index);
             boolean begins = false;
-            for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && !begins; tick++) {
+            int waited = 0;
+            for (; waited < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && !begins; waited++) {
                 begins = patch.getSkill(SkillSlots.COMBO_ATTACKS).requestCasting(patch, new CompoundTag());
                 if (!begins) {
-                    oneTick(tick, none -> { });
+                    oneTick(waited, none -> { });
                 }
             }
+            lastHit = String.format(Locale.ROOT, "hit %d: begins %s after %d ticks as %s, the enemy %.2f ahead and %.2f aside", index + 1, begins, waited,
+                patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName(), enemy.getZ() - player.getZ(), enemy.getX() - player.getX());
             if (!begins || !SpecialMoveGameTests.plays(patch, hit)) {
                 return false;
             }
@@ -455,7 +460,7 @@ public final class CartwheelGameTests {
                 wheel.goThrough(tick -> { });
                 if (!first || !second || !inFront || !onHisFeet || !wheel.tippedOver) {
                     wrong.add("the first hit landed " + first + ", the second after the wheel " + second + ", the enemy in front " + inFront
-                        + ", on his feet " + onHisFeet + " (" + after + "), the second wheel: " + wheel);
+                        + ", on his feet " + onHisFeet + ", " + wheel.lastHit + " (" + after + "), the second wheel: " + wheel);
                 }
                 wheel.leave();
                 return null;
@@ -493,7 +498,10 @@ public final class CartwheelGameTests {
             int hit = last ? 3 : 0;
             Wheel wheel = new Wheel(helper, false, last ? 0.9 : 1.2).inASeries(hit);
             boolean landed = wheel.hits(hit);
-            if (!last) {
+            if (last) {
+                // It knocks him a block back, and in the game the player goes after his fist; the stand-in has stayed where he was.
+                wheel.enemy.setPos(PLACE.add(0.0, 0.0, 1.2));
+            } else {
                 wheel.withEnergy(StyleStep.MASTERY);
             }
             wheel.play();
