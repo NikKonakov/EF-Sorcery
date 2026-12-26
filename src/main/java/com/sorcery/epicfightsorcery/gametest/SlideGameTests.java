@@ -272,14 +272,19 @@ public final class SlideGameTests {
         helper.succeed();
     }
 
-    /** From the touch until the kick has landed a blow of somebody else hurts him and stops nothing. Before and after it does. */
+    /** From the touch until the kick has landed a blow of somebody else neither hurts nor stops him (the author, Dec 26). Before and after it does. */
     @GameTest(template = "empty")
     public static void aBlowOfSomebodyElseDoesNotBreakTheKick(GameTestHelper helper) {
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 20, null);
         Slide slide = new Slide(helper, EntityType.HUSK, new Vec3(0.0, 0.0, 5.0));
         List<Integer> firm = new ArrayList<>();
         List<Integer> stands = new ArrayList<>();
+        List<Integer> unhurt = new ArrayList<>();
+        slide.player.getAbilities().invulnerable = false;
         slide.play(tick -> {
+            if (!slide.patch.tryHurt(slide.player.damageSources().generic(), 1.0F).resultType.dealtDamage()) {
+                unhurt.add(tick);
+            }
             if (!SpecialMoveGameTests.stunsHim(slide.patch)) {
                 firm.add(tick);
             }
@@ -292,9 +297,9 @@ public final class SlideGameTests {
         });
         SpecialMoveGameTests.runway(helper, Blocks.AIR, 20, null);
         // The kick lands in the tick called "kicked", and with that his reward is safe.
-        for (List<Integer> ticks : List.of(firm, stands)) {
+        for (List<Integer> ticks : List.of(firm, stands, unhurt)) {
             helper.assertTrue(slide.isKickedInTime() && !ticks.isEmpty() && ticks.get(0) == slide.touched && ticks.contains(slide.kicked - 1)
-                && ticks.get(ticks.size() - 1) <= slide.kicked, "firm in " + firm + ", not pushed in " + stands + ", " + slide);
+                && ticks.get(ticks.size() - 1) <= slide.kicked, "firm in " + firm + ", not pushed in " + stands + ", not hurt in " + unhurt + ", " + slide);
         }
         helper.succeed();
     }

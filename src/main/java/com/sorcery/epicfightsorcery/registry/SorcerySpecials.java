@@ -21,6 +21,7 @@ import com.sorcery.epicfightsorcery.special.SpecialTiming;
 import com.sorcery.epicfightsorcery.special.StanceAnimation;
 import com.sorcery.epicfightsorcery.special.StompPath;
 import com.sorcery.epicfightsorcery.special.TurnRound;
+import com.sorcery.epicfightsorcery.special.Untouchable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -624,7 +625,7 @@ public final class SorcerySpecials {
                 List.of(SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_STRAIGHT), null,
                 new Phase(0.0F, 0.60F, 0.667F, 0.780F, 0.800F, 0.800F, InteractionHand.MAIN_HAND, fist(body().toolR)),
                 new Phase(0.800F, 0.800F, 0.967F, 1.080F, 1.100F, 1.100F, InteractionHand.MAIN_HAND, fist(body().toolL)),
-                strike(timing, 1.100F, 1.100F, 1.500F, fist(body().toolR))).findsWhoIsLow()
+                strike(timing, 1.100F, 1.100F, 1.500F, fist(body().toolR))).findsWhoIsLow().untouchable(Untouchable.withSomebodyThereFrom(0.500F))
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
@@ -668,7 +669,7 @@ public final class SorcerySpecials {
             MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.kicksWhomHeTouched(0.330F, 0.74F, 1.5F);
             // The touch and the kick are one blow, so nothing gets in between (the author, Dec 25).
             return new SpecialAnimation(0.05F, clip, timing, List.of(SpecialHit.SLIDE_KICK), SpecialAims::strikeTouched,
-                strike(timing, 0.0F, 0.0F, 0.310F, foot(body().legR), foot(body().legL))).withHyperArmor()
+                strike(timing, 0.0F, 0.0F, 0.310F, foot(body().legR), foot(body().legL))).untouchable(Untouchable.ALL_OF_IT)
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 3.2));
@@ -682,7 +683,7 @@ public final class SorcerySpecials {
         GROUND_WAVE = builder.nextAccessor("biped/skill/planted_b_ground_blow_wave", clip -> {
             SpecialTiming timing = SpecialTiming.of(SpecialPhases.GROUND_WAVE, 0.200F, 0.375F, 0.475F, 0.500F, 0.875F);
             return struck(StruckPicture.UP, new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.GROUND_BLOW), SpecialAims::tearOutTheWave,
-                strike(timing, 0.0F, 0.0F, 0.375F, fist(body().toolR), fist(body().toolL))))
+                strike(timing, 0.0F, 0.0F, 0.375F, fist(body().toolR), fist(body().toolL))).untouchable(Untouchable.ALL_OF_IT))
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, null);
         });
@@ -843,7 +844,7 @@ public final class SorcerySpecials {
             MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.slidesBackAndStepsIn(new SpecialPaths.OffTheFloor(0.430F, 0.690F), 0.700F, 1.10F,
                 SorceryConfig::followUpCatchUp);
             return new SpecialAnimation(STRUCK_BLEND, clip, timing, List.of(SpecialHit.BRACE_ANSWER), null,
-                strike(timing, 0.0F, 0.0F, timing.strikes(), fist(body().toolR))).findsWhoIsLow()
+                strike(timing, 0.0F, 0.0F, timing.strikes(), fist(body().toolR))).findsWhoIsLow().untouchable(Untouchable.ALL_OF_IT)
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
@@ -881,7 +882,7 @@ public final class SorcerySpecials {
         ELBOW_STOMP = builder.nextAccessor("biped/skill/planted_b_air_stomp", clip -> {
             SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.ELBOW_DROP, AirDrop.SINKS_WITH_HIM, 1.735F, 1.760F).down();
             return struck(StruckPicture.at(AirDrop.SINKS_WITH_HIM), new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.ELBOW_STOMP), AirDrop::stomps,
-                strike(timing, 0.0F, 0.0F, AirDrop.STANDS_ON_HIM, foot(body().legR), foot(body().legL))))
+                strike(timing, 0.0F, 0.0F, AirDrop.STANDS_ON_HIM, foot(body().legR), foot(body().legL))).untouchable(Untouchable.UNTIL_THE_NEXT_CLIP))
                 .movedBy((self, patch, sheet, before, now) -> AirDrop.jumpsOnHim(self, patch, before, now), timing.next() + 1.0F);
         });
         PRESSED_DOWN = builder.nextAccessor("biped/skill/planted_b_air_stomp_target", clip -> {
@@ -1058,7 +1059,7 @@ public final class SorcerySpecials {
     private static SpecialAnimation runsAfter(AnimationAccessor<SpecialAnimation> clip) {
         // The blend only counts when he leaves out the push for the long bound.
         SpecialAnimation run = hammer(clip, RUNNING_BLEND, SpecialPhases.DROPKICK_CHASE, SpecialHit.DROPKICK_CHASE, 0.530F + CHASE_TAKES_LONGER, 0.0F,
-            CHASE_TAKES_LONGER, SpecialPaths.runsUpTo(0.960F, HAMMER_STAND_OFF));
+            CHASE_TAKES_LONGER, SpecialPaths.runsUpTo(0.960F, HAMMER_STAND_OFF)).untouchable(Untouchable.ALL_OF_IT);
         run.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD);
         return run;
     }
@@ -1093,7 +1094,7 @@ public final class SorcerySpecials {
         strikes.add(strike(timing, begins, begins, ANSWER_LAST - ANSWER_WINDOW, fist(body().toolR)));
         hits.add(SpecialHit.COUNTER_LAST);
         MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.goesAlongWith(ANSWER_PLACES, 0.100F, () -> ANSWER_CATCHES_UP, ANSWER_LAST);
-        return new SpecialAnimation(ANSWER_BLEND, clip, timing, List.copyOf(hits), SpecialAims::strikeTheSameAgain, strikes.toArray(Phase[]::new))
+        return new SpecialAnimation(ANSWER_BLEND, clip, timing, List.copyOf(hits), SpecialAims::strikeTheSameAgain, strikes.toArray(Phase[]::new)).untouchable(Untouchable.ALL_OF_IT)
             .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
@@ -1267,7 +1268,8 @@ public final class SorcerySpecials {
         strikes.add(strike(timing, begins, begins, later + STORM_HEEL, foot(body().legR)));
         hits.add(SpecialHit.CHASE_STORM_HEEL);
         SpecialAnimation storm = struck(StruckPicture.DOWN,
-            new SpecialAnimation(LEAP_BLEND, clip, timing, List.copyOf(hits), SpecialAims::strikeTheSameAgain, strikes.toArray(Phase[]::new)));
+            new SpecialAnimation(LEAP_BLEND, clip, timing, List.copyOf(hits), SpecialAims::strikeTheSameAgain, strikes.toArray(Phase[]::new))
+                .untouchable(Untouchable.AFTER_ITS_FIRST_BLOW));
         storm.addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, later + STORM_FLOOR));
         List<SpecialPaths.Beside> places = STORM_PLACES.stream()
             .map(place -> new SpecialPaths.Beside(later + place.time(), place.gap(), place.above())).toList();
@@ -1281,7 +1283,7 @@ public final class SorcerySpecials {
     private static SpecialAnimation rush(AnimationAccessor<SpecialAnimation> clip) {
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_RUSH, RUSH_TAKES_OFF, 0.600F, RUSH_PAST_HIM, 1.020F, 1.450F);
         SpecialAnimation rush = new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.CHASE_RUSH), SpecialAims::strikeInTheRush,
-            strike(timing, 0.0F, RUSH_TAKES_OFF, 0.600F, fist(body().toolR)));
+            strike(timing, 0.0F, RUSH_TAKES_OFF, 0.600F, fist(body().toolR))).untouchable(Untouchable.ALL_OF_IT);
         rush.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.jumpsAfter(
                 new SpecialPaths.OffTheFloor(RUSH_TAKES_OFF, RUSH_ARRIVES), RUSH_ARRIVES, 0.93F, SorceryConfig::chaseCatchUp))
@@ -1387,7 +1389,8 @@ public final class SorcerySpecials {
         }
         strikes.add(strike(timing, begins, begins, TOP_LAST_KICK, feet));
         hits.add(SpecialHit.CHASE_TOP);
-        SpecialAnimation top = new SpecialAnimation(LEAP_BLEND, clip, timing, List.copyOf(hits), SpecialAims::kickEverybodyRound, strikes.toArray(Phase[]::new));
+        SpecialAnimation top = new SpecialAnimation(LEAP_BLEND, clip, timing, List.copyOf(hits), SpecialAims::kickEverybodyRound, strikes.toArray(Phase[]::new))
+            .untouchable(Untouchable.AFTER_ITS_FIRST_BLOW);
         MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(timing.loads(), 0.790F), 0.800F, 1.10F,
             () -> Math.min(HEAVY_CATCHES_UP, SorceryConfig.chaseCatchUp()));
         top.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
@@ -1482,7 +1485,7 @@ public final class SorcerySpecials {
         float floor = 0.520F;
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.ELBOW_DROP, waitsAt, floor, 0.620F, ELBOW_DROP_ENDS, 1.100F).down().skipping(skips);
         return struck(StruckPicture.DOWN, new SpecialAnimation(blend, clip, timing, List.of(SpecialHit.ELBOW_DROP), SpecialAims::strikeWithElbow,
-            SpecialPaths.waitsForTheFloor(waitsAt, floor), strike(timing, 0.0F, 0.0F, floor, fist(body().elbowL))))
+            SpecialPaths.waitsForTheFloor(waitsAt, floor), strike(timing, 0.0F, 0.0F, floor, fist(body().elbowL))).untouchable(Untouchable.WHEN_THE_PART_BEFORE_HIT))
             .movedBy((self, patch, sheet, before, now) -> AirDrop.drops(self, patch, before, now), floor + 0.01F);
     }
 

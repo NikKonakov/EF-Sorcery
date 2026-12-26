@@ -34,6 +34,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -59,7 +60,6 @@ import yesman.epicfight.api.event.types.entity.StunnedEvent;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
 import yesman.epicfight.api.event.types.player.SkillCastEvent;
 import yesman.epicfight.api.utils.AttackResult;
-import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.network.EpicFightNetworkManager;
 import yesman.epicfight.network.server.SPSkillFeedback;
 import yesman.epicfight.registry.entries.EpicFightParticles;
@@ -112,11 +112,11 @@ public final class SpecialMoves {
     /** The Air Kick throws somebody who is up already as far as one who stands. Calculated for two or three blocks of height. */
     private static final float PUSH_IN_THE_AIR = 0.55F;
 
+    /** A series of blows after a short block begins at whoever is so many blocks away: its first step goes that far. */
+    private static final double SOMEBODY_IS_NEAR = 3.5;
+
     /** For so long whoever bounces off the floor can do nothing: Mahito stands up in it, and his next punch still finds him. */
     private static final float BOUNCES_SECONDS = 1.2F;
-
-    /** Whoever runs after somebody who is gone stands in so many seconds, on top of Epic Fight's own blend. */
-    private static final float STANDS_UP_SECONDS = 0.1F;
 
     /** The blow that is landing right now. */
     private record Blow(ServerPlayer player, SpecialHit hit, float damage, @Nullable Vec3 from, boolean givesEnergy) {}
@@ -314,12 +314,6 @@ public final class SpecialMoves {
         return cast.part == SpecialCast.Part.OVER ? Optional.empty() : Optional.ofNullable(cast.move);
     }
 
-    /** He breaks the move off by himself and is free at once. */
-    private static void stops(ServerPlayerPatch patch, SpecialCast cast) {
-        cast.part = SpecialCast.Part.OVER;
-        patch.playAnimationSynchronized(Animations.BIPED_IDLE, STANDS_UP_SECONDS);
-    }
-
     /** Server. Begins the move that fits. Nothing happens when there is none. */
     static void start(ServerPlayerPatch patch, ChaseRules.Held held) {
         moveNow(patch, held).filter(move -> paysFor(patch, move)).ifPresent(move -> start(patch, move, held == ChaseRules.Held.LEFT));
@@ -489,6 +483,13 @@ public final class SpecialMoves {
             return;
         }
 
+        if (cast.part == SpecialCast.Part.RUN && !cast.touched) {
+            RunsAfter.turnsAfterHim(patch, cast, time);
+        }
+        if (!cast.somebodyThere && clipOf(cast).get() instanceof SpecialAnimation clip && clip.untouchable() instanceof Untouchable when
+                && when.once() == Untouchable.Once.SOMEBODY_IS_THERE && time >= when.from()) {
+            cast.somebodyThere = SpecialPaths.whoIsAhead(player, patch.getYRot(), SOMEBODY_IS_NEAR).isPresent();
+        }
         boolean jumpsOnSomebody = AirDrop.isJumping(cast);
         // The author, Dec 25: whoever was touched gets the kick. Only somebody who blocks stops the slide: no kick, and he sits
         // there in front of him. Whoever has died in that moment, of something else, he leaves behind and slides on.
@@ -509,6 +510,7 @@ public final class SpecialMoves {
             // The wave is his own second movement, and he makes it only when it will meet somebody.
             if (cast.held.wouldMeetSomebody(player)) {
                 cast.part = SpecialCast.Part.WAVE;
+                cast.lastBlowDone = false;
                 patch.playAnimationInstantly(SorcerySpecials.GROUND_WAVE);
             } else {
                 cast.held = null;
@@ -523,10 +525,6 @@ public final class SpecialMoves {
             AirDrop.jumps(patch, cast, time);
         } else if (cast.part == SpecialCast.Part.MOVE && cast.runsAfter != null && time >= SorcerySpecials.CHASE_FOLLOWS - 0.001F) {
             RunsAfter.begins(patch, cast);
-        } else if (cast.part == SpecialCast.Part.RUN && !cast.touched && !RunsAfter.goesOn(patch, cast, time)) {
-            stops(patch, cast);
-            FightLog.note(player, "Nobody is there any more: he stops in the run.");
-            return;
         } else if ((cast.part == SpecialCast.Part.MOVE || cast.part == SpecialCast.Part.RUSH || cast.part == SpecialCast.Part.RUN
                 || cast.part == SpecialCast.Part.ANSWER || cast.part == SpecialCast.Part.DROP) && !cast.touched) {
             missOf(cast).filter(miss -> time >= miss.from() - 0.001F).ifPresent(miss -> {
@@ -811,6 +809,7 @@ public final class SpecialMoves {
             cast.hits++;
         }
         cast.damage += damage;
+        cast.lastBlowDone |= clipOf(cast).get() instanceof SpecialAnimation clip && clip.endsWith(now.hit());
         if (event.getTarget() == cast.pressed) {
             // The elbow has come: whatever it does to him takes the place of the hold.
             cast.pressed = null;
@@ -925,11 +924,12 @@ public final class SpecialMoves {
 
     /**
      * Does a blow that reaches this one now only hurt him? He neither staggers nor flies, and what he does goes on: a clip with
-     * {@link SpecialAnimation#withHyperArmor hyper armor} until its blow has landed, and Todo when the blow he was braced for has come.
+     * {@link SpecialAnimation#withHyperArmor hyper armor} until its blow has landed, and Todo when the blow he was braced for has come. In the
+     * second part of a special it does not even hurt him ({@link #isUntouchable}).
      * Everything that stuns or pushes asks here ({@code combat/Stuns}, {@link #push}, Epic Fight's own events).
      */
     public static boolean cannotBeBrokenOff(LivingEntity target) {
-        return target instanceof ServerPlayer player && player.isAlive() && (hasHyperArmor(player) || standsFirm(player));
+        return target instanceof ServerPlayer player && player.isAlive() && (hasHyperArmor(player) || standsFirm(player) || isUntouchable(player));
     }
 
     private static boolean hasHyperArmor(ServerPlayer player) {
@@ -937,6 +937,18 @@ public final class SpecialMoves {
         ServerPlayerPatch patch = cast.part == SpecialCast.Part.OVER || cast.outcome() != BlowOutcome.MISSED ? null
             : EpicFightCapabilities.getServerPlayerPatch(player);
         return patch != null && clipOf(cast).get() instanceof SpecialAnimation clip && clip.hasHyperArmorAt(timeIn(patch, clipOf(cast)));
+    }
+
+    /**
+     * Server. Is he in the second part of a special ({@link Untouchable}; which clip has one stands in {@code registry/SorcerySpecials})? No
+     * blow, shot, fire or spell hurts him then, and nothing stuns or pushes him. Only a fall, the void and {@code /kill} do.
+     */
+    public static boolean isUntouchable(ServerPlayer player) {
+        SpecialCast cast = castOf(player);
+        ServerPlayerPatch patch = cast.part == SpecialCast.Part.OVER || cast.part == SpecialCast.Part.MISSED ? null
+            : EpicFightCapabilities.getServerPlayerPatch(player);
+        return patch != null && clipOf(cast).get() instanceof SpecialAnimation clip
+            && clip.isUntouchableAt(timeIn(patch, clipOf(cast)), cast.forUntouchable());
     }
 
     /** Has the blow he was braced for just come? It costs him its damage, but he neither staggers nor flies. */
@@ -1191,7 +1203,7 @@ public final class SpecialMoves {
     /**
      * Server. A blow is about to reach a player. While the forearms are up it is stopped, if it
      * comes from the front and Epic Fight's guard could stop it too. It costs nothing: the
-     * player has given up moving and dodging for it. When Todo stands braced, the first such blow goes through and
+     * player has given up moving and dodging for it. In the second part of a special nothing hurts him at all. When Todo stands braced, the first such blow goes through and
      * is answered in the next tick.
      */
     private static void beforeDamageTaken(TakeDamageEvent.Income event) {
@@ -1200,6 +1212,12 @@ public final class SpecialMoves {
         }
         ServerPlayer player = patch.getOriginal();
         SpecialCast cast = castOf(player);
+        DamageSource source = event.getDamageSource();
+        if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !source.is(DamageTypeTags.IS_FALL) && isUntouchable(player)) {
+            event.cancel();
+            event.setResult(AttackResult.ResultType.MISSED);
+            return;
+        }
         if (isBraced(patch) && !event.isCanceled()) {
             cast.target = ForearmBlock.couldStop(patch, event);
             return;

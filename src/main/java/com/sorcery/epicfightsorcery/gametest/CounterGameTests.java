@@ -211,9 +211,9 @@ public final class CounterGameTests {
         helper.succeed();
     }
 
-    /** In the slip a second enemy misses him too. In the middle of the punches he does not. */
+    /** From the slip to the last blow a second enemy does nothing to him (the author, Dec 26); after it he can be hit like anybody. */
     @GameTest(template = "empty")
-    public static void onlyTheSlipCarriesHimPastASecondEnemy(GameTestHelper helper) {
+    public static void aSecondEnemyDoesNothingToHimInTheAnswer(GameTestHelper helper) {
         ServerPlayerPatch patch = itadori(helper, "sorcery_test_counter_crowd");
         Mob first = tough(helper, 1.2);
         Mob second = tough(helper, 1.6);
@@ -227,11 +227,16 @@ public final class CounterGameTests {
             tick(patch);
         }
         boolean later = hits(patch, second);
+        while (answers(patch) && !Stuns.isKnockedDown(first)) {
+            tick(patch);
+        }
+        boolean afterwards = hits(patch, second);
         first.discard();
         second.discard();
         leave(patch);
         helper.assertTrue(!inTheSlip, "a second blow at " + early + " s hit him");
-        helper.assertTrue(later, "a blow in the middle of his punches did nothing");
+        helper.assertTrue(!later, "a blow in the middle of his punches hit him");
+        helper.assertTrue(afterwards, "after the last blow he still cannot be hit");
         helper.succeed();
     }
 

@@ -84,7 +84,7 @@ public final class DropkickChaseGameTests {
      * @param besides   what somebody lost who stood 1.6 blocks beside the enemy at the second blow
      */
     private record Seen(boolean ran, boolean missed, int blows, int between, double went, double gap, int heldGaps, boolean fell, float besides,
-                        boolean freeAtOnce, List<String> run) {}
+                        List<String> run) {}
 
     static Mob husk(GameTestHelper helper, double ahead) {
         Mob husk = SpecialMoveGameTests.put(helper, EntityType.HUSK, 0.0);
@@ -165,7 +165,6 @@ public final class DropkickChaseGameTests {
         boolean missed = false;
         boolean fell = false;
         boolean happened = false;
-        boolean freeAtOnce = false;
         int blows = 0;
         int firstBlow = -1;
         int between = -1;
@@ -178,7 +177,6 @@ public final class DropkickChaseGameTests {
             if (playing.getRealAnimation().get() instanceof ActionAnimation clip && SpecialMoves.isUnderWay(player)) {
                 traveller.go(patch, clip);
             }
-            boolean ranBefore = plays(patch, SorcerySpecials.DROPKICK_CHASE);
             SpecialMoves.tick(patch);
             if (enemy.isAlive() && enemy.getHealth() < health) {
                 blows++;
@@ -197,10 +195,6 @@ public final class DropkickChaseGameTests {
             missed |= plays(patch, SorcerySpecials.DROPKICK_CHASE_MISS);
             if (runs && blows == 1) {
                 run.add(String.format(Locale.ROOT, "%.2f: %.1f/%.1f", time, player.getZ() - RUNWAY.z, enemy.getZ() - RUNWAY.z));
-            }
-            if (ranBefore && meanwhile == Meanwhile.DIES && happened && !SpecialMoves.isUnderWay(player)) {
-                patch.preTick();
-                freeAtOnce |= !missed && !plays(patch, SorcerySpecials.DROPKICK_CHASE);
             }
             if (!happened) {
                 int ahead = (int) Math.round(player.getZ() - RUNWAY.z) + 2;
@@ -253,7 +247,7 @@ public final class DropkickChaseGameTests {
                 went = enemy.getZ() - RUNWAY.z - AWAY;
             }
         }
-        return new Seen(ran, missed, blows, between, went, gap, heldGaps, fell, other.getMaxHealth() - other.getHealth(), freeAtOnce, run);
+        return new Seen(ran, missed, blows, between, went, gap, heldGaps, fell, other.getMaxHealth() - other.getHealth(), run);
     }
 
     /** The whole of it: he staggers far back on his feet, Todo is there 1.8 seconds later, and he lies. Whoever stands beside feels it less. */
@@ -302,12 +296,12 @@ public final class DropkickChaseGameTests {
         helper.succeed();
     }
 
-    /** The enemy dies in the run: no blow, and the player is free at once. He is gone when the fists are up: they hit the floor. */
+    /** The enemy dies in the run, or he is gone when the fists are up: he runs on all the same, and they hit the floor (the author, Dec 26: a second part always plays). */
     @GameTest(template = "empty")
-    public static void theRunEndsWhenNobodyIsThereAnyMore(GameTestHelper helper) {
+    public static void theRunPlaysToItsEndAlsoWithNobodyThere(GameTestHelper helper) {
         Seen dies = kick(helper, Guard.SHIELD, Meanwhile.DIES);
         Seen gone = kick(helper, Guard.SHIELD, Meanwhile.GONE);
-        helper.assertTrue(dies.ran && !dies.missed && dies.blows == 1 && dies.freeAtOnce, "he died: " + dies);
+        helper.assertTrue(dies.ran && dies.missed && dies.blows == 1, "he died: " + dies);
         helper.assertTrue(gone.ran && gone.missed && gone.blows == 1, "he was gone: " + gone);
         helper.succeed();
     }

@@ -325,14 +325,16 @@ public final class SpecialMoveGameTests {
     // The clips
     // =====================================================================
 
-    /** Each clip was loaded, holds its strikes in order, and only the dropkick, Todo's special in the air, Mahito's leaps and Itadori's two in the air may lift the player. */
-    @GameTest(template = "empty")
-    public static void everySpecialFitsIntoItsClip(GameTestHelper helper) {
-        List<AnimationAccessor<SpecialAnimation>> lifting = List.of(SorcerySpecials.DROPKICK, SorcerySpecials.CHASE_START,
+    /** The clips that lift the player. */
+    private static List<AnimationAccessor<SpecialAnimation>> liftingClips() {
+        return List.of(SorcerySpecials.DROPKICK, SorcerySpecials.CHASE_START,
             SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_UP, SorcerySpecials.CHASE_DOWN, SorcerySpecials.CHASE_OFF,
             SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP, SorcerySpecials.CHASE_STORM,
             SorcerySpecials.CHASE_STORM_HOP, SorcerySpecials.CHASE_OFF_FAR, SorcerySpecials.RISING_UPPERCUT, SorcerySpecials.AIR_KICK,
             SorcerySpecials.ELBOW_DROP, SorcerySpecials.ELBOW_DROP_SHORT, SorcerySpecials.ELBOW_DROP_TURNED, SorcerySpecials.ELBOW_STOMP);
+    }
+
+    static List<AnimationAccessor<SpecialAnimation>> everySpecialClip() {
         List<AnimationAccessor<SpecialAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.TWO_HAND_PUSH, SorcerySpecials.TWO_HAND_PUSH_NEAR,
             SorcerySpecials.FLYING_KICK, SorcerySpecials.AXE_KICK, SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH, SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.GROUND_BLOW,
             SorcerySpecials.GROUND_WAVE, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER,
@@ -345,8 +347,15 @@ public final class SpecialMoveGameTests {
             clips.add(SorcerySpecials.cartwheel(toTheLeft).kick());
             clips.add(SorcerySpecials.backKick(toTheLeft).kick());
         }
-        clips.addAll(lifting);
-        for (AnimationAccessor<SpecialAnimation> accessor : clips) {
+        clips.addAll(liftingClips());
+        return clips;
+    }
+
+    /** Each clip was loaded, holds its strikes in order, and only the dropkick, Todo's special in the air, Mahito's leaps and Itadori's two in the air may lift the player. */
+    @GameTest(template = "empty")
+    public static void everySpecialFitsIntoItsClip(GameTestHelper helper) {
+        List<AnimationAccessor<SpecialAnimation>> lifting = liftingClips();
+        for (AnimationAccessor<SpecialAnimation> accessor : everySpecialClip()) {
             SpecialAnimation clip = accessor.get();
             float before = 0.0F;
             for (Phase strike : clip.phases) {
@@ -509,15 +518,14 @@ public final class SpecialMoveGameTests {
         ServerPlayerPatch patch = patchOf(helper, player);
         Mob front = put(helper, EntityType.ZOMBIE, 1.2);
         Mob back = put(helper, EntityType.ZOMBIE, -1.2);
-        // Nobody has asked Epic Fight about a hit on a stand-in player that lands: only whether it is stopped is told apart here.
-        boolean[] stopped = {false, true, true};
+        // Nobody has asked Epic Fight about a hit on a stand-in player that lands: only whether it is stopped is told apart here. What
+        // comes after the block is the second part, in which nothing gets at him (UntouchableGameTests).
+        boolean[] stopped = {false, true};
         play(patch, SpecialMove.RETURN_BLOW, time -> {
             if (time > 0.25 && time < 0.35) {
                 // The second blow is as heavy as the whole health bar: big enough for the CE Guard feat, had a guard stopped it.
                 stopped[0] = isStopped(patch, front) && isStopped(patch, front, player.getMaxHealth());
                 stopped[1] = isStopped(patch, back);
-            } else if (time > 0.60 && time < 0.70) {
-                stopped[2] = isStopped(patch, front);
             }
         });
         front.discard();
@@ -527,7 +535,6 @@ public final class SpecialMoveGameTests {
         helper.assertTrue(!openedCeGuard, "a blow stopped by a special's forearms opened CE Guard, which only a guard's block may");
         helper.assertTrue(stopped[0], "a blow from the front came through the raised forearms");
         helper.assertTrue(!stopped[1], "a blow from behind was stopped");
-        helper.assertTrue(!stopped[2], "a blow was stopped with the arms down");
         helper.succeed();
     }
 

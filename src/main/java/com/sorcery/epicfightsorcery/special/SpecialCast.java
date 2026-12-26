@@ -132,6 +132,10 @@ public final class SpecialCast {
     int hits;
     /** {@link #hits} when this part began. */
     private int hitsBefore;
+    /** The last blow of the clip of this part has landed. */
+    boolean lastBlowDone;
+    /** Somebody stood in front of him when the part began in which nothing gets at him ({@link Untouchable.Once#SOMEBODY_IS_THERE}). */
+    boolean somebodyThere;
     /** For the test panel only. */
     float damage;
 
@@ -150,6 +154,11 @@ public final class SpecialCast {
         touched = false;
         blockers.clear();
         hitsBefore = hits;
+        lastBlowDone = false;
+    }
+
+    Untouchable.State forUntouchable() {
+        return new Untouchable.State(hits - hitsBefore, hitsBefore, lastBlowDone, somebodyThere);
     }
 
     /** Has this move reached somebody else before him? */

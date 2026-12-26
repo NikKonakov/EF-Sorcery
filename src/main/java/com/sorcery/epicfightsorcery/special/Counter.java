@@ -45,15 +45,12 @@ final class Counter {
         }
         boolean waits = cast.part == SpecialCast.Part.MOVE && SorcerySpecials.COUNTER_STANCES.get(cast.stance).get()
             .listensAt(SpecialMoves.timeIn(patch, SorcerySpecials.COUNTER_STANCES.get(cast.stance)));
-        float answered = cast.part == SpecialCast.Part.ANSWER ? SpecialMoves.timeIn(patch, SorcerySpecials.COUNTER_ANSWER) : -1.0F;
-        if (!waits && !(answered >= 0.0F && answered < CounterRules.SLIPS_UNTIL)) {
-            return;
+        if (!waits) {
+            return; // In the answer nothing gets at him at all (Untouchable).
         }
         event.cancel();
         event.setResult(AttackResult.ResultType.MISSED);
-        if (waits) {
-            answers(patch, cast, attacker);
-        }
+        answers(patch, cast, attacker);
     }
 
     private static Incoming whatIs(DamageSource source) {

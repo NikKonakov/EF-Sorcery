@@ -82,6 +82,8 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     private boolean movedByCode;
     private boolean hyperArmor;
     private boolean findsWhoIsLow;
+    @Nullable
+    private Untouchable untouchable;
 
     /**
      * @param timing where wind-up, attack and struck pose lie in the clip
@@ -234,6 +236,27 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
             }
         });
         return this;
+    }
+
+    /** In this part of the clip nothing gets at him ({@link SpecialMoves#isUntouchable}). */
+    public SpecialAnimation untouchable(Untouchable when) {
+        this.untouchable = when;
+        return this;
+    }
+
+    /** Null when all of it can be broken off. Public for the GameTest over the whole table. */
+    @Nullable
+    public Untouchable untouchable() {
+        return untouchable;
+    }
+
+    boolean isUntouchableAt(float time, Untouchable.State state) {
+        return untouchable != null && untouchable.holdsAt(time, phases[phases.length - 1].contact, state);
+    }
+
+    /** Is this the blow the clip ends with? */
+    boolean endsWith(SpecialHit hit) {
+        return hits.getLast() == hit;
     }
 
     /** Is he past stopping at this moment of the clip, as long as the blow has not landed? */

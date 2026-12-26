@@ -9,8 +9,6 @@ public final class CounterRules {
 
     /** Blocks between the middles of the two: whoever strikes from further away hits him. The hook gets as far as this. */
     public static final double REACH = 3.0;
-    /** In the answer: up to here the slip carries him out of every other blow from close by as well. */
-    public static final float SLIPS_UNTIL = 0.25F;
 
     /** What comes at him in the stance. */
     public enum Incoming {

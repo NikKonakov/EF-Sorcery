@@ -30,8 +30,6 @@ final class RunsAfter {
     /** While he runs he turns after an enemy who steps aside, so many degrees at most, and not for less than a few. */
     private static final float TURNS_MOST = 30.0F;
     private static final float TURNS_LEAST = 3.0F;
-    /** When he raises his fists for the blow, an enemy further away than this is not to be reached any more. */
-    private static final double REACHES = 3.5;
 
     /** The roll has come to the picture in which the run begins. When he cannot get to the enemy he ends the roll as drawn. */
     static void begins(ServerPlayerPatch patch, SpecialCast cast) {
@@ -64,29 +62,20 @@ final class RunsAfter {
     }
 
     /**
-     * One tick of the run, up to the moment in which he raises his fists for the blow.
-     *
-     * @return false = there is nobody to strike any more: he stops in the run, and the player has him back
+     * One tick of the run, up to the moment in which he raises his fists for the blow. When the enemy has died or gone he runs on the way he
+     * was going and strikes the floor: a second part always plays to its end (the author, Dec 26).
      */
-    static boolean goesOn(ServerPlayerPatch patch, SpecialCast cast, float time) {
+    static void turnsAfterHim(ServerPlayerPatch patch, SpecialCast cast, float time) {
         ServerPlayer player = patch.getOriginal();
         LivingEntity enemy = cast.target;
-        if (cast.committed) {
-            return true;
-        }
-        if (enemy == null || !isThere(player, enemy)) {
-            return false;
-        }
-        if (time >= SorcerySpecials.CHASE_RAISES_HIS_FISTS) {
-            cast.committed = true;
-            return player.distanceTo(enemy) <= REACHES;
+        if (time >= SorcerySpecials.CHASE_RAISES_HIS_FISTS || enemy == null || !isThere(player, enemy)) {
+            return;
         }
         float aside = Mth.wrapDegrees(SpecialPaths.yawTo(player, enemy) - cast.ranTowards);
         float yaw = cast.ranTowards + Mth.clamp(aside, -TURNS_MOST, TURNS_MOST);
         if (Math.abs(Mth.wrapDegrees(yaw - patch.getYRot())) > TURNS_LEAST) {
             patch.setModelYRot(yaw, true);
         }
-        return true;
     }
 
     /** While the kick lands: seconds until the blow at the end of the run has landed at the latest. */
