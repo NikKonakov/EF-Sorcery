@@ -108,6 +108,18 @@
       "epicfight_sorcery:floor/crack_big"
     ]
   },
+  "zone.clap": {
+    "subtitle": "subtitles.epicfight_sorcery.zone.clap",
+    "sounds": [
+      "epicfight_sorcery:zone/clap"
+    ]
+  },
+  "zone.floor": {
+    "subtitle": "subtitles.epicfight_sorcery.zone.floor",
+    "sounds": [
+      "epicfight_sorcery:zone/floor"
+    ]
+  },
   "second_impact.half": {
     "subtitle": "subtitles.epicfight_sorcery.second_impact",
     "sounds": [
@@ -143,6 +155,19 @@
       "epicfight_sorcery:block/plain_1",
       "epicfight_sorcery:block/plain_2",
       "epicfight_sorcery:block/plain_3"
+    ]
+  },
+  "parry.hit": {
+    "subtitle": "subtitles.epicfight_sorcery.parry",
+    "sounds": [
+      "epicfight_sorcery:parry/hit_1",
+      "epicfight_sorcery:parry/hit_2"
+    ]
+  },
+  "parry.shot": {
+    "subtitle": "subtitles.epicfight_sorcery.parry",
+    "sounds": [
+      "epicfight_sorcery:parry/shot"
     ]
   },
   "dash.step": {

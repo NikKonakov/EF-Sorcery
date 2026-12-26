@@ -351,6 +351,7 @@ The mod's own sounds have `gametest/SoundGameTests.java`, which listens to NeoFo
 
 - `everyStyleHasItsSetOfSounds`: the 24 ordinary hits, light set or heavy set, the last hit of a series heavier.
 - `aBlockSoundsLikeWhatStopsTheBlow`: bare arms, bare arms with the Focus paying, a sword.
+- `aParryHasItsOwnSound`: the ringing one for a blow, the small one for a shot, and no block's sound with it.
 - `aSecondImpactSoundsLikeItsEnergy`: a whole Focus, half of it, a smaller part.
 - `theStanceHasItsDrum`: the drum at the start, "ready" only when the stance is complete.
 - `aSorcerersDashIsHeard`: Epic Fight's Step, by a Sorcerer and by a Human, and Folding's dash round the enemy.

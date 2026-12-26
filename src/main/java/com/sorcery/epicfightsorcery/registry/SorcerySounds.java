@@ -51,10 +51,21 @@ public final class SorcerySounds {
     /** The same from 1.5 blocks on: lower, and the crumbs fall longer. */
     public static final DeferredHolder<SoundEvent, SoundEvent> FLOOR_CRACK_BIG = sound("floor.crack_big");
 
+    // The Zone of two styles, one sound for the whole move, also when nobody stands near. The enemies have their hits on top.
+    /** The heavy style claps his palms together, and the air rolls outwards. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZONE_CLAP = sound("zone.clap");
+    /** The aggressive style drives his fist into the floor, and the slab gives way under it. The crack itself is {@link #FLOOR_CRACK_SMALL}. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZONE_FLOOR = sound("zone.floor");
+
     /** Bare forearms stop a blow. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BLOCK_PLAIN = sound("block.plain");
     /** The same, and cursed energy pays for it. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BLOCK_CHARGED = sound("block.charged");
+
+    /** A parry that has worked: wood and iron. It rings, and nothing else in a guard does. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PARRY_HIT = sound("parry.hit");
+    /** The same, small and dry, for an arrow or another shot. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PARRY_SHOT = sound("parry.shot");
 
     /** Epic Fight's own Step, when a Sorcerer has it on. The dash and the dodges of his style have the sounds of the feet below. */
     public static final DeferredHolder<SoundEvent, SoundEvent> DASH_STEP = sound("dash.step");

@@ -37,9 +37,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -167,6 +169,40 @@ public final class SoundGameTests {
         CeGuardGameTests.raiseGuard(helper, player);
         player.getData(SorceryAttachments.PARRY_TIMER).raised(player.level().getGameTime() - 100, 0, true);
         return heard(() -> patch.tryHurt(player.damageSources().mobAttack(zombie), 3.0F));
+    }
+
+    /** A parry rings, for a blow and more softly for a shot, and is never mixed up with the sound of a block. */
+    @GameTest(template = "empty")
+    public static void aParryHasItsOwnSound(GameTestHelper helper) {
+        ServerPlayer player = CeGuardGameTests.testPlayer(helper, "sorcery_sound_parry");
+        SorceryData data = SorceryPlayers.get(player);
+        data.awaken();
+        SorcererSkills.settle(player);
+        ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
+        Arrow arrow = helper.spawn(EntityType.ARROW, new BlockPos(1, 2, 1));
+
+        List<SoundEvent> blow = parried(helper, player, patch, player.damageSources().mobAttack(zombie));
+        assertHeard(helper, blow, SorcerySounds.PARRY_HIT, "a parry");
+        assertNotHeard(helper, blow, SorcerySounds.BLOCK_PLAIN, "a parry");
+        assertNotHeard(helper, blow, EpicFightSounds.CLASH, "a parry");
+        List<SoundEvent> shot = parried(helper, player, patch, player.damageSources().arrow(arrow, zombie));
+        assertHeard(helper, shot, SorcerySounds.PARRY_SHOT, "a parried shot");
+        assertNotHeard(helper, shot, SorcerySounds.PARRY_HIT, "a parried shot");
+
+        patch.resetHolding();
+        arrow.discard();
+        zombie.discard();
+        data.reset();
+        SorcererSkills.settle(player);
+        helper.succeed();
+    }
+
+    /** One blow or shot against a guard that has just gone up. */
+    private static List<SoundEvent> parried(GameTestHelper helper, ServerPlayer player, ServerPlayerPatch patch, DamageSource source) {
+        CeGuardGameTests.raiseGuard(helper, player);
+        player.getData(SorceryAttachments.PARRY_TIMER).raised(player.level().getGameTime(), 0, true);
+        return heard(() -> patch.tryHurt(source, 3.0F));
     }
 
     /** One drum for a whole Focus, a burst for a part of it. */

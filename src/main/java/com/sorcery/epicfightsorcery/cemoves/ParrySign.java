@@ -1,14 +1,15 @@
 package com.sorcery.epicfightsorcery.cemoves;
 
+import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.particle.HitParticleType;
 import yesman.epicfight.registry.entries.EpicFightParticles;
-import yesman.epicfight.registry.entries.EpicFightSounds;
 
 /**
  * How everybody near hears and sees that a blow was really parried (the author, Dec 26: a sound of its own, "so that it can be heard
@@ -27,18 +28,17 @@ final class ParrySign {
     }
 
     static void show(ServerPlayer player, Entity offender, Vec3 place) {
-        sound(player);
+        sound(player, offender);
         sparks(player, offender, place);
     }
 
     /**
-     * The one place for the sound of a parry. Told apart from a block at once: the block's clash is higher here, and Epic Fight's
-     * "perfect timing" sound of its Technician skill rings with it. Both are Epic Fight's own, until the mod has its own. They go through
-     * the level: the two pitch numbers of Epic Fight's own playSound only set how far the pitch may stray at random.
+     * The one place for the sound of a parry: wood and iron (the author's pick of Dec 26), and a smaller one for a shot. It rings, a block
+     * never does, so the two are told apart at once.
      */
-    private static void sound(ServerPlayer player) {
-        player.serverLevel().playSound(null, player, EpicFightSounds.CLASH.get(), player.getSoundSource(), 1.0F, 1.35F);
-        player.serverLevel().playSound(null, player, EpicFightSounds.TECHNICIAN.get(), player.getSoundSource(), 1.0F, 1.0F);
+    private static void sound(ServerPlayer player, Entity offender) {
+        player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
+            (offender instanceof Projectile ? SorcerySounds.PARRY_SHOT : SorcerySounds.PARRY_HIT).get(), player.getSoundSource(), 1.0F, 1.0F);
     }
 
     /** Epic Fight's flash and its ring of air between the two, and a small spray of sparks. */
