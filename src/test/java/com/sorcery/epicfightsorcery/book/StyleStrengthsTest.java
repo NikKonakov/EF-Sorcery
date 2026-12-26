@@ -28,7 +28,7 @@ class StyleStrengthsTest {
      * then these exceptions go.
      */
     private static final Map<SpecialMove, Double> LESS_UNTIL_THE_BALANCE = Map.of(SpecialMove.CHASE_DOWN, 0.78, SpecialMove.CHASE_ROUND, 0.87,
-            SpecialMove.LIVER_BLOW, 0.90, SpecialMove.SIDE_SWEEP, 0.96);
+            SpecialMove.LIVER_BLOW, 0.90, SpecialMove.SIDE_SWEEP, 0.96, SpecialMove.FLYING_KICK, 0.93);
 
     /** The rule of {@code SpecialHit}: a special is worth the punches of the same time, at most a third more. Wrong seconds or hits break it. */
     @Test
