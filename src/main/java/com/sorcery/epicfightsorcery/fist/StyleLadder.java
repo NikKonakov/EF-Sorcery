@@ -117,7 +117,7 @@ public final class StyleLadder {
     private static final String TOAST = "style_step_";
     private static final String NOTICE = "notice." + EpicFightSorcery.MOD_ID + ".style_step";
 
-    /** The id the "you earned it" toast is sent with for a step. The toast asks {@link #stepOf} and shows the step's own name. */
+    /** The id the "you earned it" packet is sent with for a step ({@link #stepOf}). The client plays the sound; the title names the step. */
     static ResourceLocation toastId(StyleStep step) {
         return ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, TOAST + step.id());
     }
@@ -343,10 +343,9 @@ public final class StyleLadder {
     }
 
     /**
-     * Puts the player on a step and tells them so that it cannot be missed: the toast, a gold
-     * title in the middle of the screen and a line in the chat, like a feat. All three name the
-     * step, and the title and the chat say what it gives. The counter of the next goal starts from
-     * zero (the player data does that).
+     * Puts the player on a step and tells them once, so that it cannot be missed: a gold title in the
+     * middle of the screen with the step's name, under it what it gives, and a sound. The counter of
+     * the next goal starts from zero (the player data does that).
      */
     public static void open(ServerPlayer player, StyleStep step) {
         if (SorceryPlayers.get(player).getStyleStep() == step) {
@@ -355,18 +354,14 @@ public final class StyleLadder {
         // The minutes fought at the new step earlier stay: each step has its own clock, and only the command clears one.
         enter(player, step, false);
         PacketDistributor.sendToPlayer(player, new FeatEarnedPayload(toastId(step)));
-        Component name = Component.translatable(nameKey(step));
-        Component punches = punchesOf(step);
-        boolean opensSpecials = SorceryConfig.specialEnergyFrom() == step;
-        Component specials = Component.translatable(NOTICE + ".specials");
-        // The title has room for one short line, so the greater gain stands there; the chat has both.
-        ProgressNotice.show(player, Component.translatable(NOTICE, name), opensSpecials ? specials : punches,
-            opensSpecials ? Component.translatable(NOTICE + ".chat.two", name, punches, specials) : Component.translatable(NOTICE + ".chat", name, punches));
+        // There is room for one short line, so of two gains the greater one stands there; the book has both.
+        ProgressNotice.show(player, Component.translatable(NOTICE, Component.translatable(nameKey(step))),
+            SorceryConfig.specialEnergyFrom() == step ? Component.translatable(NOTICE + ".specials") : punchesOf(step));
         // The line after the kill that did it (the author, Dec 26): the fight log says that the step is open.
         tellKill(player, FightLogText.stepOpened(step));
     }
 
-    /** "One full Focus is enough for 3 punches", with the number of the config. */
+    /** "Full Focus: 3 punches", with the number of the config. */
     private static Component punchesOf(StyleStep step) {
         int punches = StyleLadderRules.impacts(step, SorceryConfig.styleLadderTuning());
         return punches == 1 ? Component.translatable(NOTICE + ".punch") : Component.translatable(NOTICE + ".punches", punches);

@@ -150,8 +150,8 @@ public final class FightRulesGameTests {
         helper.assertTrue(data.hasCeStep(CeStep.CE_GUARD), "the feat did not open its CE step");
         helper.assertTrue(data.hasUnseenProgress(), "the feat did not set the book's \"!\"");
 
-        // A feat that opens a technique stage. Granting it also sends the title and the chat
-        // line of ProgressNotice; a stand-in player has no screen, so the test only proves that
+        // A feat that opens a technique stage. Granting it also sends the title
+        // of ProgressNotice; a stand-in player has no screen, so the test only proves that
         // sending them does not fail.
         helper.assertTrue(FeatGrants.grant(player, Feats.SPARK), "the grant of a stage feat was refused");
         helper.assertTrue(data.getTechniqueStage() == TechniqueStage.SPARK, "the feat did not open its technique stage");

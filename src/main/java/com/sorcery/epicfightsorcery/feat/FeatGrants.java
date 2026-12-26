@@ -49,8 +49,7 @@ public final class FeatGrants {
         // The player data reaches the client by itself on the next tick. This packet only says
         // "show the toast now", which the data cannot say: it has no idea what is new.
         PacketDistributor.sendToPlayer(player, new FeatEarnedPayload(feat.id()));
-        // The toast is small and in a corner. The title and the chat line make sure the player
-        // sees what they have just gained.
+        // The toast is small and in a corner. For a new step a title says it in its place.
         ProgressNotice.featEarned(player, feat);
         return true;
     }
