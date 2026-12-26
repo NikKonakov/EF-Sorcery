@@ -154,12 +154,14 @@ public final class AfterDodgeGameTests {
             for (boolean left : new boolean[] {true, false}) {
                 Optional<SpecialMove> expected = SpecialRules.pick(style, Situation.STANDING, left ? Held.LEFT : Held.RIGHT);
                 float free = SorceryDefense.of(style).step(left ? DefenseMove.LEFT : DefenseMove.RIGHT).get().free();
+                // Up to the enemy and not through him. The Trickster's way is the one round him.
+                double most = 1.0 + (expected.equals(Optional.of(SpecialMove.CHASE_ROUND)) ? SorceryConfig.SPECIAL_ROUND_REACH : SorceryConfig.SPECIAL_AFTER_DODGE_STEP).get();
                 for (double ahead : AHEAD) {
                     Seen seen = dodgeAndPress(helper, style, left, ahead, 0, Held.NONE, patch -> { });
                     LOGGER.info("{} dodges to the {}, a zombie {} blocks ahead: {}", style.id(), left ? "left" : "right", ahead, seen);
                     // With the blend into the dodge and the tick in which the state is worked out.
                     boolean atOnce = seen.waited != NEVER && seen.waited <= Math.ceil(free * 20.0F) + 3;
-                    if (!seen.move.equals(expected) || !atOnce || seen.hit == NEVER || seen.isSafe || seen.stepped > SorceryConfig.SPECIAL_AFTER_DODGE_STEP.get() + 1.0) {
+                    if (!seen.move.equals(expected) || !atOnce || seen.hit == NEVER || seen.isSafe || seen.stepped > most) {
                         wrong.add(style.id() + " to the " + (left ? "left" : "right") + ", " + ahead + " ahead, expected " + expected + ": " + seen);
                     }
                 }
