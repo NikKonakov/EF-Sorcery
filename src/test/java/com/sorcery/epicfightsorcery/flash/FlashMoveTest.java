@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.flash.FlashMove.Situation;
+import com.sorcery.epicfightsorcery.special.SpecialCooldown;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -97,14 +99,36 @@ class FlashMoveTest {
     }
 
     @Test
-    void fiveDeliveringMovesRestLongerThanTheLockLasts() {
-        // Open, the author's to decide: a lock of 8 s against a rest of 12 s. Whoever fills the gauge with one of these cannot
-        // deliver with it, and Base can lose its Return Blow that way. This test names the five so that a change shows.
-        List<FlashMove> resting = java.util.Arrays.stream(FlashMove.values())
-            .filter(move -> com.sorcery.epicfightsorcery.special.SpecialCooldown.MOVES.stream().anyMatch(waits -> waits.hits().contains(move.blow())))
-            .toList();
-        assertEquals(List.of(FlashMove.RETURN_BLOW, FlashMove.LIVER_BLOW, FlashMove.COUNTER_BARRAGE, FlashMove.BRACE_ANSWER, FlashMove.KICK_FROM_BEHIND), resting);
-        assertTrue(com.sorcery.epicfightsorcery.special.SpecialCooldown.DEFAULT_SECONDS > FlashTuning.START.lockSeconds());
+    void theDeliveringMovesThatRestLongerThanTheLockAreReadyWhenTheGaugeLocks() {
+        // A rest of 12 s against a lock of 8 s: the reason for the rule.
+        assertTrue(SpecialCooldown.DEFAULT_SECONDS > FlashTuning.START.lockSeconds());
+        assertEquals(List.of(SpecialMove.RETURN_BLOW), FlashMove.readyAtLock(FightingStyle.DIVERGENT, true));
+        assertEquals(List.of(SpecialMove.LIVER_BLOW, SpecialMove.COUNTER_BARRAGE), FlashMove.readyAtLock(FightingStyle.STEP_IN, true));
+        assertEquals(List.of(SpecialMove.BRACE_ANSWER), FlashMove.readyAtLock(FightingStyle.BRACED, true));
+        assertEquals(List.of(SpecialMove.CHASE_ROUND), FlashMove.readyAtLock(FightingStyle.FOLDING, true));
+    }
+
+    @Test
+    void everyDeliveringMoveThatRestsIsAmongTheOnesMadeReady() {
+        for (FlashMove move : FlashMove.values()) {
+            boolean rests = SpecialCooldown.MOVES.stream().anyMatch(waits -> waits.hits().contains(move.blow()));
+            boolean freed = FlashMove.readyAtLock(move.style(), true).stream().anyMatch(ready -> ready.hits().contains(move.blow()));
+            assertEquals(rests, freed, move.name());
+        }
+    }
+
+    @Test
+    void noOtherSpecialIsMadeReady() {
+        // Rising Knee and Side Sweep rest too, and deliver nothing: their rest stays.
+        for (FightingStyle style : FightingStyle.values()) {
+            assertFalse(FlashMove.readyAtLock(style, true).contains(SpecialMove.KNEE_UP), style.name());
+            assertFalse(FlashMove.readyAtLock(style, true).contains(SpecialMove.SIDE_SWEEP), style.name());
+        }
+    }
+
+    @Test
+    void withTheSettingOffNoRestEnds() {
+        assertEquals(List.of(), FlashMove.readyAtLock(FightingStyle.STEP_IN, false));
     }
 
     private static double flight(FlashMove move) {

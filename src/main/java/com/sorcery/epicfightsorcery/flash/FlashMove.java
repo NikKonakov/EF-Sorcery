@@ -1,7 +1,9 @@
 package com.sorcery.epicfightsorcery.flash;
 
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.special.SpecialCooldown;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -84,6 +86,21 @@ public enum FlashMove {
     /** The delivering move this blow belongs to, empty for every other blow. */
     public static Optional<FlashMove> of(SpecialHit blow) {
         return Arrays.stream(values()).filter(move -> move.blow == blow).findFirst();
+    }
+
+    /**
+     * The specials whose rest is over the moment his gauge locks. Some delivering moves rest longer after use than a full gauge
+     * is locked; without this, whoever filled the gauge with one of them could not deliver with it, and nothing on the screen
+     * would tell him why. The price: for these moves the rest means less, once for every gauge he fills.
+     *
+     * @param frees the setting {@code blackFlash.gauge.lockFreesDeliveringMoves}
+     */
+    public static List<SpecialMove> readyAtLock(FightingStyle his, boolean frees) {
+        if (!frees) {
+            return List.of();
+        }
+        List<SpecialHit> delivering = of(his).stream().map(FlashMove::blow).toList();
+        return SpecialCooldown.MOVES.stream().filter(move -> move.hits().stream().anyMatch(delivering::contains)).toList();
     }
 
     /** The delivering moves of a style, the easiest situation first. */
