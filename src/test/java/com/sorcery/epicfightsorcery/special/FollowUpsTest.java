@@ -68,6 +68,17 @@ class FollowUpsTest {
         }
     }
 
+    /** Base answers behind his forearms after every hit on the ground, whichever key is held. */
+    @Test
+    void afterAHitTheBaseGivesReturnBlow() {
+        for (Opening hit : List.of(Opening.COMBO, Opening.LAST)) {
+            assertEquals(Optional.of(SpecialMove.RETURN_BLOW), FollowUps.of(FightingStyle.DIVERGENT, hit, Held.NONE), hit.name());
+        }
+        for (Opening hit : List.of(Opening.SPRINT, Opening.AIR)) {
+            assertFalse(FollowUps.any(FightingStyle.DIVERGENT, hit), hit.name());
+        }
+    }
+
     /** Whoever holds a key without a row gets the move without a key; with no such move either, the key gives nothing new. */
     @Test
     void aKeyWithoutARowGivesTheMoveWithoutAKey() {

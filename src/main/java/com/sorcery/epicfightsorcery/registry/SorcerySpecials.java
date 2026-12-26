@@ -64,6 +64,12 @@ public final class SorcerySpecials {
     private SorcerySpecials() {}
 
     public static AnimationAccessor<SpecialAnimation> RETURN_BLOW;
+    /** Base, standing: three steps, and both palms send everybody in front of him away. */
+    public static AnimationAccessor<SpecialAnimation> TWO_HAND_PUSH;
+    /** The same with somebody right there: he gathers and steps in once. From the stamp on it is the same drawing. */
+    public static AnimationAccessor<SpecialAnimation> TWO_HAND_PUSH_NEAR;
+    /** Nobody was there: his arms pull him on over the front foot, and one big step catches him. */
+    public static AnimationAccessor<MissAnimation> TWO_HAND_PUSH_MISS;
     public static AnimationAccessor<SpecialAnimation> GUARD_CRASH;
     /** The end of Guard Crash when the ram met nobody: he stumbles on and stands open. */
     public static AnimationAccessor<MissAnimation> GUARD_CRASH_MISS;
@@ -272,6 +278,14 @@ public final class SorcerySpecials {
     /** Blocks these two go further than drawn at most to get to the enemy. */
     private static final float LEAPS_FURTHER = 1.0F;
 
+    /** With somebody up to so many blocks away {@link #TWO_HAND_PUSH_NEAR} plays: three steps for less would shuffle on the spot. */
+    public static final float PUSH_WITH_ONE_STEP = 2.6F;
+    /** Blocks its one step goes further than drawn at most, up to somebody that far away. */
+    private static final float ONE_STEP_FURTHER = 1.0F;
+    /** In {@link #TWO_HAND_PUSH} and {@link #TWO_HAND_PUSH_NEAR}: the arms are out; with nobody hit {@link #TWO_HAND_PUSH_MISS} goes on from here. */
+    private static final float PUSHED = 0.917F;
+    private static final float PUSHED_NEAR = 0.583F;
+
     /** In {@link #GUARD_CRASH}: with nobody hit by now, {@link #GUARD_CRASH_MISS} goes on from this picture. */
     public static final float CRASH_MISSED = 1.800F;
     /** In {@link #DROPKICK}: the kick is over, and with nobody hit {@link #DROPKICK_MISS} goes on from this picture. */
@@ -379,6 +393,7 @@ public final class SorcerySpecials {
     /** The clip a move begins with. Of two for two sides it is the one for the right side. */
     public static AnimationAccessor<? extends StaticAnimation> of(SpecialMove move) {
         return switch (move) {
+            case TWO_HAND_PUSH -> TWO_HAND_PUSH;
             case RETURN_BLOW -> RETURN_BLOW;
             case GUARD_CRASH -> GUARD_CRASH;
             case FINAL_BLOW -> FINAL_BLOW;
@@ -449,6 +464,11 @@ public final class SorcerySpecials {
         return new Miss(CHASE_STORM_MISS, STORM_MISSED + STORM_HOP_TAKES);
     }
 
+    /** The end of {@link #TWO_HAND_PUSH_NEAR} when it met nobody. */
+    public static Miss missOfThePushWithOneStep() {
+        return new Miss(TWO_HAND_PUSH_MISS, PUSHED_NEAR);
+    }
+
     /** The end of {@link #SIDE_SWEEP_LEFT} when it met nobody. */
     public static Miss missOfTheLeftSweep() {
         return new Miss(SIDE_SWEEP_LEFT_MISS, SWEPT);
@@ -466,6 +486,7 @@ public final class SorcerySpecials {
      */
     public static Optional<Miss> missOf(SpecialMove move, boolean outOfARun) {
         return Optional.ofNullable(switch (move) {
+            case TWO_HAND_PUSH -> new Miss(TWO_HAND_PUSH_MISS, PUSHED);
             case GUARD_CRASH -> new Miss(GUARD_CRASH_MISS, CRASH_MISSED);
             case DROPKICK -> new Miss(DROPKICK_MISS, DROPKICK_MISSED);
             case SLIDE -> new Miss(SLIDE_MISS, SLIDE_MISSED);
@@ -495,16 +516,20 @@ public final class SorcerySpecials {
     static void build(AnimationBuilder builder) {
         // --- Plain style ---
         // Forearms up from 0.15 to 0.50 (SpecialMove), then right jab, left jab, right hook. He steps with every blow,
-        // and his way ends in front of the enemy, or he would stand inside one who was a step away.
+        // and his way ends in front of the enemy, or he would stand inside one who was a step away. It follows a hit that has pushed
+        // the enemy away, so the first step goes after him.
         RETURN_BLOW = builder.nextAccessor("biped/skill/divergent_fist_b_three_blows", clip -> {
             SpecialTiming timing = SpecialTiming.of(SpecialPhases.RETURN_BLOW, 0.500F, 0.600F, 1.483F, 1.550F, 1.800F);
+            MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.catchesUpAndEndsInFront(new SpecialPaths.OffTheFloor(0.440F, 0.650F),
+                0.700F, 1.20F, timing.stands(), 0.95F, SorceryConfig::returnCatchUp);
             return new SpecialAnimation(BLEND, clip, timing,
                 List.of(SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_HOOK), null,
                 new Phase(0.0F, 0.60F, 0.667F, 0.780F, 0.800F, 0.800F, InteractionHand.MAIN_HAND, fist(body().toolR)),
                 new Phase(0.800F, 0.800F, 0.967F, 1.080F, 1.100F, 1.100F, InteractionHand.MAIN_HAND, fist(body().toolL)),
                 strike(timing, 1.100F, 1.100F, 1.383F, fist(body().toolR)))
-                .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.endsInFront(timing.stands(), 0.95F))
-                .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.endsInFront(timing.stands(), 0.95F));
+                .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
+                .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         });
         // One charge: runs, gathers behind both forearms (shut from 0.40 on), pushes off, and the forearms go out as the
         // window opens. It meets everybody in the way once, and whoever is hit goes along. With somebody near it begins
@@ -788,6 +813,25 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.MOVE_VERTICAL, false)
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 4.0)));
         BENT_OVER = builder.nextAccessor("biped/skill/bent_over", clip -> bounced(clip));
+        // --- Plain style, once more ---
+        // Three steps from 0.27 on, the last one a stamp at 0.80. With one step he is down at 0.47.
+        TWO_HAND_PUSH = builder.nextAccessor("biped/skill/divergent_fist_b_push", clip ->
+            push(clip, SpecialTiming.of(SpecialPhases.TWO_HAND_PUSH, 0.260F, 0.833F, PUSHED, 0.950F, 1.350F), 0.600F, SpecialPaths.endsInFront(0.900F, 1.10F)));
+        TWO_HAND_PUSH_NEAR = builder.nextAccessor("biped/skill/divergent_fist_b_push_near", clip ->
+            push(clip, SpecialTiming.of(SpecialPhases.TWO_HAND_PUSH, 0.260F, 0.500F, PUSHED_NEAR, 0.617F, 1.017F), 0.290F,
+                SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.290F, 0.450F), 0.567F, 1.10F, () -> ONE_STEP_FURTHER)));
+        TWO_HAND_PUSH_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_push_miss", clip ->
+            staggers(clip, SpecialTiming.missed(SpecialPhases.TWO_HAND_PUSH, 0.900F, 0.950F)));
+    }
+
+    /**
+     * Sinks onto the rear foot with both palms at his ribs, and as the front foot stamps the whole body goes through them.
+     *
+     * @param commits from here on the player cannot turn any more
+     */
+    private static SpecialAnimation push(AnimationAccessor<SpecialAnimation> clip, SpecialTiming timing, float commits, MoveCoordFunctions.MoveCoordSetter way) {
+        return stopsAtEdges(new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.TWO_HAND_PUSH), SpecialAims::pushEverybodyAhead,
+            strike(timing, 0.0F, commits, timing.strikes(), fist(body().toolR), fist(body().toolL))), way);
     }
 
     /**

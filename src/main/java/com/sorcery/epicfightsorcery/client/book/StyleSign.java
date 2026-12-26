@@ -43,7 +43,7 @@ final class StyleSign {
 
     private static SpecialMove moveOf(FightingStyle style) {
         return switch (style) {
-            case DIVERGENT -> SpecialMove.RETURN_BLOW;
+            case DIVERGENT -> SpecialMove.TWO_HAND_PUSH;
             case STEP_IN -> SpecialMove.FINAL_BLOW;
             case BRACED -> SpecialMove.GROUND_BLOW;
             case FOLDING -> SpecialMove.CHASE_FORWARD;

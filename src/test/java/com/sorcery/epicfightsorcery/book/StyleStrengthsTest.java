@@ -60,6 +60,8 @@ class StyleStrengthsTest {
         assertEquals(startValue("special.sweepReachBlocks"), StyleStrengths.SWEEP_REACH);
         assertEquals(startValue("special.topRadius"), StyleStrengths.TOP_RADIUS);
         assertEquals(startValue("special.cartwheelReach"), StyleStrengths.CARTWHEEL_REACH);
+        assertEquals(startValue("special.pushReach"), StyleStrengths.PUSH_REACH);
+        assertEquals(startValue("special.returnCatchUpBlocks"), StyleStrengths.RETURN_CATCHES_UP);
         assertEquals(startValue("special.crowdShare"), StyleStrengths.CROWD_SHARE);
     }
 

@@ -18,6 +18,8 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
  * Plain Java without a Minecraft import.
  */
 public enum SpecialHit {
+    /** Both palms, for everybody in front of him. They keep their feet, and he has room again. */
+    TWO_HAND_PUSH("twoHandPush", 3.2, 4.0, SpecialHit.STAGGER_SECONDS, 1.5),
     /** Return Blow, right out of the block. The two jabs push nobody, or the hook would come too short. */
     RETURN_RIGHT_JAB("returnRightJab", 1.2, 0.0, 0.5F),
     RETURN_LEFT_JAB("returnLeftJab", 1.2, 0.0, 0.5F),
@@ -154,7 +156,7 @@ public enum SpecialHit {
     /** Whose special it belongs to. */
     public FightingStyle style() {
         return switch (this) {
-            case RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_HOOK, CRASH_RAM -> FightingStyle.DIVERGENT;
+            case TWO_HAND_PUSH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_HOOK, CRASH_RAM -> FightingStyle.DIVERGENT;
             case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_HOOK, COUNTER_PUNCH, COUNTER_LAST,
                  RISING_UPPERCUT, AIR_KICK -> FightingStyle.STEP_IN;
             case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_STOMP, ELBOW_DROP, ELBOW_SPLASH, SHOULDER_SHOVE,
@@ -289,7 +291,7 @@ public enum SpecialHit {
      * after him and too far for a style that walks.
      */
     public boolean stopsWhereThePushEnds() {
-        return this == SHOULDER_SHOVE || this == SIDE_SWEEP;
+        return this == SHOULDER_SHOVE || this == SIDE_SWEEP || this == TWO_HAND_PUSH;
     }
 
     /** A wall in the way of the push holds the target there for {@code special.shoveWallSeconds} ({@link AgainstTheWall}). */

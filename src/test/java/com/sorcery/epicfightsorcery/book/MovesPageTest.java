@@ -52,7 +52,7 @@ class MovesPageTest {
         }
     }
 
-    /** Whatever a style without a chase may do after a hit has one line, and the one after its last hit says so. */
+    /** Whatever a style without a chase may do after a hit has one line: at the last hit, unless it follows the ones before too. */
     @Test
     void whatFollowsAHitStandsInTheGuide() {
         for (FightingStyle style : FightingStyle.values()) {
@@ -63,7 +63,8 @@ class MovesPageTest {
                 assertEquals(1, specials(style).stream().filter(line -> line.id().equals(move.id())).count(), style + ": " + move);
             }
             FollowUps.of(style, ChaseRules.Opening.LAST, ChaseRules.Held.NONE).ifPresent(move ->
-                assertTrue(lists(style, move, When.AFTER_LAST), style + ": " + move));
+                assertTrue(lists(style, move, FollowUps.of(style, ChaseRules.Opening.COMBO, ChaseRules.Held.NONE).filter(move::equals).isPresent()
+                    ? When.AFTER_COMBO : When.AFTER_LAST), style + ": " + move));
         }
     }
 

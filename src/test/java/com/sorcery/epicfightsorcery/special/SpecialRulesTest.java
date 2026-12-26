@@ -41,7 +41,7 @@ class SpecialRulesTest {
 
     @Test
     void whatTheKeyGivesDependsOnStyleAndSituation() {
-        assertEquals(Optional.of(SpecialMove.RETURN_BLOW), SpecialRules.pick(FightingStyle.DIVERGENT, Situation.STANDING));
+        assertEquals(Optional.of(SpecialMove.TWO_HAND_PUSH), SpecialRules.pick(FightingStyle.DIVERGENT, Situation.STANDING));
         assertEquals(Optional.of(SpecialMove.GUARD_CRASH), SpecialRules.pick(FightingStyle.DIVERGENT, Situation.RUNNING));
         assertEquals(Optional.empty(), SpecialRules.pick(FightingStyle.DIVERGENT, Situation.AIR));
         assertEquals(Optional.of(SpecialMove.FINAL_BLOW), SpecialRules.pick(FightingStyle.STEP_IN, Situation.STANDING));
@@ -72,7 +72,7 @@ class SpecialRulesTest {
         assertEquals(EnumSet.complementOf(EnumSet.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN,
             SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF, SpecialMove.CHASE_LOW, SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STORM,
             SpecialMove.CHASE_STOMP, SpecialMove.HAMMER, SpecialMove.SHOULDER_SHOVE, SpecialMove.SIDE_SWEEP, SpecialMove.BRACE_ANSWER,
-            SpecialMove.COUNTER_BARRAGE, SpecialMove.RISING_UPPERCUT)), given);
+            SpecialMove.COUNTER_BARRAGE, SpecialMove.RISING_UPPERCUT, SpecialMove.RETURN_BLOW)), given);
         // Every other one has a row of its own, or it could never be begun. The second and third leap follow a leap.
         for (SpecialMove move : EnumSet.complementOf(EnumSet.copyOf(given))) {
             assertTrue(Arrays.stream(FightingStyle.values()).anyMatch(style -> FollowUps.gives(style, move)) || move == SpecialMove.CHASE_STOMP
@@ -230,6 +230,7 @@ class SpecialRulesTest {
     @Test
     void aSpecialThatLandsIsWorthThePunchesOfTheSameTime() {
         double plain = 1.0 / StyleStrengths.secondsPerHit(FightingStyle.DIVERGENT);
+        assertWorth(plain, secondsOfAHit(SpecialPhases.TWO_HAND_PUSH), SpecialHit.TWO_HAND_PUSH);
         assertWorth(plain, secondsOfAHit(SpecialPhases.RETURN_BLOW), SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_HOOK);
         // Three quarters of a second of wind-up with an enemy within six blocks. Further away nobody could punch him either.
         SpecialPhases ram = SpecialPhases.GUARD_CRASH;
@@ -332,6 +333,20 @@ double share = damage / (punchesPerSecond * seconds);
         // Pushed away by a quick kick nobody would be there for the last one.
         assertTrue(SpecialHit.CHASE_TOP_KICK.leadsOn() && !SpecialHit.CHASE_TOP_KICK.carriesFocus() && SpecialHit.CHASE_TOP_KICK.defaultPush() == 0.0);
         assertTrue(SpecialHit.CHASE_TOP.goesRound() && SpecialHit.CHASE_TOP.carriesFocus());
+    }
+
+    /** Drawn he goes 0.4 blocks to the first blow and 1.2 to the end; he strikes from 1.2 away and ends 0.95 in front of the enemy. */
+    @Test
+    void aSeriesReachesTheEnemyWithItsFirstBlow() {
+        for (float distance = 1.7F; distance < 3.6F; distance += 0.1F) {
+            float further = SpecialRules.extraWay(distance, 0.4F, 1.2F, 2.0F);
+            assertEquals(1.2F, distance - SpecialRules.wayOfASeries(0.4F, 0.4F, 1.2F, further, 1.0F, distance, 0.95F), CLOSE, "the first blow at " + distance);
+            assertEquals(0.95F, distance - SpecialRules.wayOfASeries(1.2F, 0.4F, 1.2F, further, 1.0F, distance, 0.95F), CLOSE, "the end at " + distance);
+        }
+        // Too far away for the first blow: he goes on as drawn, and the last one may still arrive.
+        assertEquals(3.2F, SpecialRules.wayOfASeries(1.2F, 0.4F, 1.2F, 2.0F, 1.0F, 5.0F, 0.95F), CLOSE);
+        // Before the step he stands.
+        assertEquals(-0.1F, SpecialRules.wayOfASeries(-0.1F, 0.4F, 1.2F, 2.0F, 0.0F, 3.0F, 0.95F), CLOSE);
     }
 
     /** From straight ahead round one side to a little behind him; the other side and his back are left out. */

@@ -313,6 +313,8 @@ public final class SpecialMoves {
         cast.sentAway.addAll(castOf(player).sentAway);
         cast.outOfARun = move == SpecialMove.CHASE_START && situation(patch) == SpecialRules.Situation.RUNNING;
         cast.hopsUp = move == SpecialMove.CHASE_STORM && player.onGround();
+        cast.near = move == SpecialMove.TWO_HAND_PUSH && SpecialPaths.whoIsAhead(player, patch.getYRot(), SorcerySpecials.PUSH_WITH_ONE_STEP)
+            .filter(there -> there.blocks() <= SorcerySpecials.PUSH_WITH_ONE_STEP).isPresent();
         // A special asks for energy when it begins: its picture has to be true from the start.
         cast.withEnergy = SpecialCharge.carriesEnergy(player, move);
         Optional<Entity> striker = move.isLeap() ? Chasing.strikerOf(player) : Optional.empty();
@@ -326,7 +328,7 @@ public final class SpecialMoves {
         cast.toTheLeft = toTheLeft && SorcerySpecials.leftOf(move).isPresent();
         if (move == SpecialMove.CARTWHEEL_KICK) {
             cast.tookOff = player.position();
-            cast.target = SpecialAims.inFrontOf(player, cast.tookOff, patch.getYRot()).stream().findFirst().orElse(null);
+            cast.target = SpecialAims.kickedFrom(player, cast.tookOff, patch.getYRot()).stream().findFirst().orElse(null);
         }
         if (move == SpecialMove.ELBOW_DROP) {
             AirDrop.begins(player, cast);
@@ -553,6 +555,7 @@ public final class SpecialMoves {
             : cast.ran ? Optional.of(SorcerySpecials.missOfTheChase())
             : cast.flipsFar ? Optional.of(SorcerySpecials.missOfTheRush()).filter(miss -> cast.part != SpecialCast.Part.MOVE)
             : cast.hopsUp ? Optional.of(SorcerySpecials.missOfTheHop())
+            : cast.near ? Optional.of(SorcerySpecials.missOfThePushWithOneStep())
             : cast.toTheLeft && cast.move == SpecialMove.SIDE_SWEEP ? Optional.of(SorcerySpecials.missOfTheLeftSweep())
             : cast.toTheLeft ? Optional.of(SorcerySpecials.missOfTheWayLeft())
             : SorcerySpecials.missOf(cast.move, cast.outOfARun);
@@ -571,6 +574,7 @@ public final class SpecialMoves {
                 : cast.flipsFar ? SorcerySpecials.CHASE_OFF_FAR : cast.outOfARun ? SorcerySpecials.CHASE_RUN
                 : cast.toTheLeft ? SorcerySpecials.leftOf(cast.move).orElseThrow()
                 : cast.hopsUp ? SorcerySpecials.CHASE_STORM_HOP
+                : cast.near ? SorcerySpecials.TWO_HAND_PUSH_NEAR
                 : cast.move == SpecialMove.COUNTER_BARRAGE ? SorcerySpecials.COUNTER_STANCES.get(cast.stance) : SorcerySpecials.of(cast.move);
         };
     }

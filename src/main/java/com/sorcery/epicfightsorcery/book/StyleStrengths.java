@@ -61,13 +61,16 @@ public record StyleStrengths(double damage, double reach, double enemies) {
     static final double HAMMER_CATCHES_UP = 2.5;
     /** The same for what follows another hit of his: {@code special.followUpCatchUpBlocks}. */
     static final double FOLLOWS_UP = 1.0;
+    /** The same for Base's Return Blow: {@code special.returnCatchUpBlocks}. */
+    static final double RETURN_CATCHES_UP = 2.0;
     /** Mahito's stomp and his spinning top go no further than this, and Itadori's uppercut not than that. */
     private static final double HEAVY_CATCHES_UP = 1.5;
     private static final double UPPERCUT_CATCHES_UP = 1.0;
-    /** Blocks to the edge of a body, the reach of a move without a hit box: {@code special.sweepReachBlocks}, {@code topRadius}, {@code cartwheelReach}. */
+    /** Blocks to the edge of a body, the reach of a move without a hit box: {@code special.sweepReachBlocks}, {@code topRadius}, {@code cartwheelReach}, {@code pushReach}. */
     static final double SWEEP_REACH = 2.1;
     static final double TOP_RADIUS = 1.4;
     static final double CARTWHEEL_REACH = 1.5;
+    static final double PUSH_REACH = 1.4;
     /** What everybody but the first enemy gets of Mahito's moves for all around him: {@code special.crowdShare}. */
     static final double CROWD_SHARE = 0.4;
     /** A body is 0.6 blocks wide. */
@@ -176,6 +179,7 @@ public record StyleStrengths(double damage, double reach, double enemies) {
     /** What one enemy gets who takes the whole move. */
     static List<SpecialHit> hitsOf(SpecialMove move) {
         return switch (move) {
+            case TWO_HAND_PUSH -> List.of(SpecialHit.TWO_HAND_PUSH);
             case RETURN_BLOW -> List.of(SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_HOOK);
             case GUARD_CRASH -> List.of(SpecialHit.CRASH_RAM);
             case FINAL_BLOW -> List.of(SpecialHit.FINAL_BLOW);
@@ -225,7 +229,9 @@ public record StyleStrengths(double damage, double reach, double enemies) {
             };
         }
         return switch (specialOf(move)) {
-            case RETURN_BLOW -> 2.2;
+            // Three steps.
+            case TWO_HAND_PUSH -> 2.86 + PUSH_REACH + HALF_A_BODY;
+            case RETURN_BLOW -> 2.2 + RETURN_CATCHES_UP;
             case FINAL_BLOW -> 1.6 + ARMS_LENGTH;
             case CARTWHEEL_KICK -> CARTWHEEL_REACH + HALF_A_BODY;
             case COUNTER_BARRAGE -> CounterRules.REACH;
@@ -263,6 +269,8 @@ public record StyleStrengths(double damage, double reach, double enemies) {
             case GROUND_BLOW, HAMMER, ELBOW_DROP, SIDE_SWEEP, CHASE_LOW -> CROWD;
             // The others get a share only (SpecialHit.weakensInACrowd).
             case CHASE_STOMP, CHASE_TOP -> 1.0 + (CROWD - 1) * CROWD_SHARE;
+            // Everybody but the one behind him.
+            case TWO_HAND_PUSH -> CROWD - 1;
             case GUARD_CRASH -> 3.0;
             case RETURN_BLOW, FINAL_BLOW, SLIDE, CARTWHEEL_KICK, COUNTER_BARRAGE, RISING_UPPERCUT, AIR_KICK, DROPKICK, SHOULDER_SHOVE,
                  BRACE_ANSWER, CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_STORM, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_HEADBUTT -> 1.0;

@@ -306,8 +306,8 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP, SorcerySpecials.CHASE_STORM,
             SorcerySpecials.CHASE_STORM_HOP, SorcerySpecials.CHASE_OFF_FAR, SorcerySpecials.RISING_UPPERCUT, SorcerySpecials.AIR_KICK,
             SorcerySpecials.ELBOW_DROP, SorcerySpecials.ELBOW_DROP_SHORT, SorcerySpecials.ELBOW_DROP_TURNED, SorcerySpecials.ELBOW_STOMP);
-        List<AnimationAccessor<SpecialAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH,
-            SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.GROUND_BLOW,
+        List<AnimationAccessor<SpecialAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.TWO_HAND_PUSH, SorcerySpecials.TWO_HAND_PUSH_NEAR,
+            SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH, SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.GROUND_BLOW,
             SorcerySpecials.GROUND_WAVE, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER,
             SorcerySpecials.SHOULDER_SHOVE, SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.SIDE_SWEEP_LEFT, SorcerySpecials.BRACE_ANSWER_STRIKE,
             SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
@@ -389,6 +389,70 @@ public final class SpecialMoveGameTests {
         helper.assertTrue(alone > 1.0F, "alone he goes " + alone);
         helper.assertTrue(near > 0.4F && near < 0.6F, "with somebody 1.5 blocks away he goes " + near);
         helper.assertTrue(Math.abs(close) < 0.01F, "with somebody right there he goes " + close);
+        helper.succeed();
+    }
+
+    /** The hit before has pushed the enemy away: the first step goes after him, and he still ends in front of him. */
+    @GameTest(template = "empty")
+    public static void returnBlowGoesAfterWhoeverWasPushedAway(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_return_after", FightingStyle.DIVERGENT);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        float end = SorcerySpecials.RETURN_BLOW.get().getTotalTime();
+        List<String> wrong = new ArrayList<>();
+        for (double distance : new double[] {1.8, 2.5, 3.5}) {
+            Mob zombie = put(helper, EntityType.ZOMBIE, distance);
+            double gap = distance - wayOf(patch, SorcerySpecials.RETURN_BLOW, end);
+            double atTheFirstBlow = distance - wayOf(patch, SorcerySpecials.RETURN_BLOW, 0.70F);
+            zombie.discard();
+            if (gap < 0.85 || gap > 1.05 || atTheFirstBlow > 1.3) {
+                wrong.add("at " + distance + " the first jab comes from " + atTheFirstBlow + " away, and he ends " + gap + " in front of it");
+            }
+        }
+        // Nobody goes after a cow.
+        Mob cow = put(helper, EntityType.COW, 3.5);
+        float past = wayOf(patch, SorcerySpecials.RETURN_BLOW, end);
+        cow.discard();
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty() && past < 1.4F, String.join("; ", wrong) + ", after a cow he goes " + past);
+        helper.succeed();
+    }
+
+    /** With somebody right there he takes one step, else three. Everybody in front of him is pushed once and keeps his feet; the one behind him is not. */
+    @GameTest(template = "empty")
+    public static void thePushMovesEverybodyInFrontOfHim(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_push", FightingStyle.DIVERGENT);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        List<String> wrong = new ArrayList<>();
+        boolean[] oneStep = {false, false};
+        play(patch, SpecialMove.TWO_HAND_PUSH, time -> oneStep[0] |= plays(patch, SorcerySpecials.TWO_HAND_PUSH_NEAR));
+        // Ahead, a little to each side, and behind him.
+        double[][] places = {{0.0, 1.2}, {0.9, 1.0}, {-0.9, 1.0}, {0.0, -1.1}};
+        List<Mob> crowd = new ArrayList<>();
+        for (double[] place : places) {
+            Mob zombie = put(helper, EntityType.ZOMBIE, 1.2);
+            zombie.setPos(FIELD.x + place[0], FIELD.y, FIELD.z + place[1]);
+            crowd.add(zombie);
+        }
+        float before = crowd.getFirst().getHealth();
+        double[] farthest = new double[places.length];
+        play(patch, SpecialMove.TWO_HAND_PUSH, time -> {
+            oneStep[1] |= plays(patch, SorcerySpecials.TWO_HAND_PUSH_NEAR);
+            for (int index = 0; index < farthest.length; index++) {
+                farthest[index] = Math.max(farthest[index], crowd.get(index).getDeltaMovement().horizontalDistance());
+            }
+        });
+        for (int index = 0; index < places.length; index++) {
+            boolean ahead = places[index][1] > 0.0;
+            Mob zombie = crowd.get(index);
+            if (ahead != zombie.getHealth() < before || ahead != farthest[index] > 0.5 || Stuns.isKnockedDown(zombie)) {
+                wrong.add("the one at " + Arrays.toString(places[index]) + " lost " + (before - zombie.getHealth()) + ", pushed " + farthest[index]
+                    + ", lies " + Stuns.isKnockedDown(zombie));
+            }
+            zombie.discard();
+        }
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(!oneStep[0] && oneStep[1], "one step with nobody there: " + oneStep[0] + ", with somebody: " + oneStep[1]);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 
@@ -1684,7 +1748,7 @@ public final class SpecialMoveGameTests {
         boolean staggersOn = expected == BlowOutcome.MISSED && (move == SpecialMove.GUARD_CRASH || move == SpecialMove.DROPKICK
             || move == SpecialMove.SLIDE || move == SpecialMove.HAMMER || move.isLeap() && move != SpecialMove.CHASE_OFF
             || move == SpecialMove.SHOULDER_SHOVE || move == SpecialMove.SIDE_SWEEP || move == SpecialMove.BRACE_ANSWER || move == SpecialMove.CARTWHEEL_KICK
-            || move == SpecialMove.RISING_UPPERCUT || move == SpecialMove.AIR_KICK);
+            || move == SpecialMove.RISING_UPPERCUT || move == SpecialMove.AIR_KICK || move == SpecialMove.TWO_HAND_PUSH);
         if (staggersOn ? stood[0] > 0 : stood[0] * TICK < SHORTEST_POSE - 0.001F) {
             faults.add("stood for " + stood[0] * TICK + " s");
         }
@@ -1787,7 +1851,7 @@ public final class SpecialMoveGameTests {
         attacker.moveTo(FIELD.x, FIELD.y, FIELD.z + 1.2, 180.0F, 0.0F);
         ServerPlayerPatch striker = patchOf(helper, attacker);
         List<String> wrong = new ArrayList<>();
-        List<AnimationAccessor<SpecialAnimation>> clips = List.of(SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH, SorcerySpecials.FINAL_BLOW,
+        List<AnimationAccessor<SpecialAnimation>> clips = List.of(SorcerySpecials.TWO_HAND_PUSH, SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH, SorcerySpecials.FINAL_BLOW,
             SorcerySpecials.SLIDE, SorcerySpecials.GROUND_BLOW, SorcerySpecials.DROPKICK, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER,
             SorcerySpecials.ELBOW_DROP, SorcerySpecials.SHOULDER_SHOVE, SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.BRACE_ANSWER_STRIKE,
             SorcerySpecials.CHASE_FORWARD,

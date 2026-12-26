@@ -19,7 +19,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The blows of the specials that do not simply hit whomever a limb touches: the kick that only goes to the enemy
- * the slide has touched, the storm of kicks, the spinning top, the long rush, Todo's sweep through a crowd and his two blows against the floor, and
+ * the slide has touched, the storm of kicks, the spinning top, the long rush, Todo's sweep through a crowd, the push with both hands, and Todo's two blows against the floor, and
  * Mahito's one. Each {@code strike...} method is a {@link SpecialAnimation.Aim}, asked on the server in every tick of the hit window.
  */
 public final class SpecialAims {
@@ -37,7 +37,7 @@ public final class SpecialAims {
     private static final double RUSH_FINDS = 11.5;
     private static final double RUSH_REACH = 1.7;
     private static final double RUSH_REACH_WITH_LAG = 5.0;
-    /** The cartwheel finds its enemy up to 60 degrees to each side of where he looks: this is the cosine. */
+    /** The cartwheel and the push find whom they meet up to 60 degrees to each side of where he looks: this is the cosine. */
     private static final double IN_FRONT = 0.5;
     /** Blocks since the last tick; less and something has stopped him. */
     private static final double STILL_RUSHING = 0.3;
@@ -115,7 +115,7 @@ public final class SpecialAims {
         if (cast.hits > 0 || !cast.blockers.isEmpty()) {
             return;
         }
-        List<LivingEntity> there = inFrontOf(player, cast.tookOff == null ? player.position() : cast.tookOff, patch.getYRot());
+        List<LivingEntity> there = kickedFrom(player, cast.tookOff == null ? player.position() : cast.tookOff, patch.getYRot());
         if (!there.contains(cast.target)) {
             cast.target = there.isEmpty() ? null : there.getFirst();
         }
@@ -125,10 +125,33 @@ public final class SpecialAims {
         }
     }
 
-    /** Everybody the cartwheel can reach from this place, enemies before everybody else and the nearest first. */
-    static List<LivingEntity> inFrontOf(ServerPlayer player, Vec3 place, float yaw) {
+    /** Everybody the cartwheel can reach from this place. */
+    static List<LivingEntity> kickedFrom(ServerPlayer player, Vec3 place, float yaw) {
+        return inFrontOf(player, place, yaw, SorceryConfig.SPECIAL_CARTWHEEL_REACH.get());
+    }
+
+    /**
+     * Both palms and the whole body behind them: everybody in front of him at once. The hands are not asked, because somebody beside the
+     * one he runs at would be left standing. Whoever is no enemy is pushed only when nobody else is there.
+     */
+    public static void pushEverybodyAhead(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+        SpecialCast cast = castOf(patch);
+        ServerPlayer player = patch.getOriginal();
+        for (LivingEntity other : inFrontOf(player, player.position(), patch.getYRot(), SorceryConfig.SPECIAL_PUSH_REACH.get())) {
+            // Only the first one gives cursed energy, or a crowd would pay for the next blow.
+            boolean first = cast.target == null || cast.target == other;
+            cast.target = first ? other : cast.target;
+            if (first || FloorWave.isEnemyOf(player, other)) {
+                SpecialMoves.during(patch, clip.hitOf(phase), SorceryConfig.specialDamage(clip.hitOf(phase)), null, first,
+                    () -> hit(patch, clip, phase, other));
+            }
+        }
+    }
+
+    /** Everybody in front of this place, enemies before everybody else and the nearest first. @param reach blocks to the edge of a body */
+    private static List<LivingEntity> inFrontOf(ServerPlayer player, Vec3 place, float yaw, double reach) {
         Vec3 ahead = SpecialPaths.ahead(yaw);
-        List<LivingEntity> there = new ArrayList<>(FloorWave.touched(player, place, SorceryConfig.SPECIAL_CARTWHEEL_REACH.get()));
+        List<LivingEntity> there = new ArrayList<>(FloorWave.touched(player, place, reach));
         there.removeIf(other -> other.position().subtract(place).multiply(1.0, 0.0, 1.0).normalize().dot(ahead) < IN_FRONT);
         there.sort(Comparator.comparing(other -> !FloorWave.isEnemyOf(player, other)));
         return there;

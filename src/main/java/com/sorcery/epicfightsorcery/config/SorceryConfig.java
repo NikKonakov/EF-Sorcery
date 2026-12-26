@@ -286,6 +286,8 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_HEIGHT;
     public static final ModConfigSpec.DoubleValue SPECIAL_TOP_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_CARTWHEEL_REACH;
+    public static final ModConfigSpec.DoubleValue SPECIAL_PUSH_REACH;
+    private static final ModConfigSpec.DoubleValue SPECIAL_RETURN_CATCH_UP;
     public static final ModConfigSpec.DoubleValue SPECIAL_HEADBUTT_CRACK;
     public static final ModConfigSpec.DoubleValue SPECIAL_HEADBUTT_BROKEN_CRACK;
     // What follows a hit of Todo's series (special/FollowUps).
@@ -843,6 +845,14 @@ public final class SorceryConfig {
             .comment("Blocks from where the Brawler begins his cartwheel to the edge of an enemy's body in front of him within which its kick reaches.",
                 "Drawn, the foot comes 1.1 blocks ahead.")
             .defineInRange("cartwheelReach", 1.5, 0.5, 6.0));
+        SPECIAL_PUSH_REACH = track(builder
+            .comment("Blocks from Base, when his push with both hands arrives, to the edge of a body in front of him that it still moves. Everybody there is pushed.",
+                "Drawn, the palms come 0.9 blocks ahead of him.")
+            .defineInRange("pushReach", 1.4, 0.5, 6.0));
+        SPECIAL_RETURN_CATCH_UP = track(builder
+            .comment("Blocks the first step of Base's Return Blow goes further than drawn, to reach an enemy whom the hit before has pushed away.",
+                "After the last hit of the series, which pushes 2.5 blocks, it takes about 2.")
+            .defineInRange("returnCatchUpBlocks", 2.0, 0.0, 5.0));
         SPECIAL_CROWD_SHARE = track(builder
             .comment("What every enemy after the first one gets of the Trickster's stomp and spinning top: this part of the damage,",
                 "the stagger and the push, and he is not thrown. 1.0 = as much as the first one, the throw too. A crowd is the Powerhouse's work.")
@@ -1300,6 +1310,11 @@ public final class SorceryConfig {
     /** Blocks a special after a hit of the Powerhouse goes further than drawn. */
     public static float followUpCatchUp() {
         return SPECIAL_FOLLOW_UP_CATCH_UP.get().floatValue();
+    }
+
+    /** Blocks Base's Return Blow goes further than drawn after an enemy. */
+    public static float returnCatchUp() {
+        return SPECIAL_RETURN_CATCH_UP.get().floatValue();
     }
 
     /** What a block of this blow costs the blocker, as a multiplier of what a punch costs him. */

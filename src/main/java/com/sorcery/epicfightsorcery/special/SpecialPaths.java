@@ -74,6 +74,41 @@ public final class SpecialPaths {
     }
 
     /**
+     * The same for a series of blows at an enemy whom the hit before has pushed away. The first step goes as much further as the first
+     * blow needs to reach him, or the first ones would strike the air and only the last one meet him.
+     *
+     * @param step      the part of the clip in which the front foot is in the air: it alone goes further than drawn
+     * @param firstBlow seconds in the clip when the first blow arrives
+     * @param firstGap  blocks between the player and the enemy's middle at that moment
+     * @param until     seconds in the clip when he stands
+     * @param standOff  blocks between them then
+     * @param most      blocks he goes further than drawn at most; asked while the move plays, because it is a config value
+     */
+    public static MoveCoordSetter catchesUpAndEndsInFront(OffTheFloor step, float firstBlow, float firstGap, float until, float standOff,
+                                                          Supplier<Float> most) {
+        MoveCoordSetter near = endsInFront(until, standOff);
+        return (self, patch, sheet) -> {
+            TransformSheet path = self.getCoord().copyAll();
+            float first = -path.getInterpolatedTranslation(firstBlow).z;
+            float last = -path.getInterpolatedTranslation(until).z;
+            Vec3 start = patch.getAnimator().getVariables().getOrDefault(ActionAnimation.BEGINNING_LOCATION, self.getRealAnimation());
+            float distance = self.isLinkAnimation() ? Float.POSITIVE_INFINITY : (float) distanceToFirst(patch.getOriginal(),
+                start == null ? patch.getOriginal().position() : start, patch.getYRot(), last + standOff + most.get(), other -> isWorthAChase(patch, other));
+            float further = SpecialRules.extraWay(distance, first, firstGap, most.get());
+            if (!(further > 0.0F)) {
+                near.set(self, patch, sheet);
+                return;
+            }
+            for (Keyframe key : path.getKeyframes()) {
+                Vec3f at = key.transform().translation();
+                // In a loaded clip "forward" is minus z. Once he stands he does not move on.
+                at.z = -SpecialRules.wayOfASeries(key.time() <= until ? -at.z : last, first, last, further, step.share(key.time()), distance, standOff);
+            }
+            sheet.readFrom(path);
+        };
+    }
+
+    /**
      * Like {@link #endsInFront}, but after the hit he moves on as drawn, and an enemy who is further away than the clip travels is
      * reached too, up to {@code most} blocks more: the leaps of Mahito's chase go after somebody who has just been
      * pushed away. For a villager or a pet nobody goes further than drawn.

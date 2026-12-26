@@ -116,6 +116,8 @@ public final class SpecialCast {
     boolean outOfARun;
     /** Mahito stands on the floor when his storm of kicks begins: a clip of its own, in which he hops up to the first kick. */
     boolean hopsUp;
+    /** Somebody stands right in front of Base when he pushes: a clip of its own with one step in place of three. */
+    boolean near;
     /** Which stance Itadori waits in: 0 is the usual one, the others come rarely ({@link CounterRules#stance}). */
     int stance;
     /** Seconds at the beginning of the clip that were not played, because an enemy is near or he is in the air. */

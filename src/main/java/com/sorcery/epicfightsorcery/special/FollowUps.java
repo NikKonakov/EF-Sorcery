@@ -31,6 +31,9 @@ public final class FollowUps {
 
     /** One row for a style, a hit and a key, never two: {@code FollowUpsTest}. A move that is put aside keeps its row here and counts for nothing. */
     static final List<Row> TABLE = Stream.of(
+        // Base answers behind his forearms. The last hit has kicked the enemy away, and the first step goes after him.
+        new Row(FightingStyle.DIVERGENT, Opening.COMBO, Held.NONE, SpecialMove.RETURN_BLOW),
+        new Row(FightingStyle.DIVERGENT, Opening.LAST, Held.NONE, SpecialMove.RETURN_BLOW),
         // Both hands from above, on whom the last hit has driven back.
         new Row(FightingStyle.BRACED, Opening.LAST, Held.NONE, SpecialMove.HAMMER),
         // Between two hits of the series: the shoulder, which sends one enemy away, the arm for everybody at one side, and

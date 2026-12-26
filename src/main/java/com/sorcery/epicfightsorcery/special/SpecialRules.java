@@ -45,7 +45,7 @@ public final class SpecialRules {
     public static Optional<SpecialMove> pick(FightingStyle style, Situation situation) {
         SpecialMove move = switch (style) {
             case DIVERGENT -> switch (situation) {
-                case STANDING -> SpecialMove.RETURN_BLOW;
+                case STANDING -> SpecialMove.TWO_HAND_PUSH;
                 case RUNNING -> SpecialMove.GUARD_CRASH;
                 default -> null;
             };
@@ -265,6 +265,26 @@ public final class SpecialRules {
     }
 
     private static final double AIR_KEEPS = 0.91;
+
+    /**
+     * Where he is in a series of blows that goes after an enemy: before its first blow he makes up what is missing, and what is
+     * left of his way after it ends in front of the enemy.
+     *
+     * @param drawn    blocks he has gone at this moment of the clip, as drawn
+     * @param first    the same when the first blow arrives
+     * @param last     the same when he stands
+     * @param further  blocks he goes further up to the first blow
+     * @param made     how much of that he has gone by now, 0 to 1
+     * @param distance blocks from where the move began to the enemy
+     * @param standOff blocks between the two at the end
+     */
+    public static float wayOfASeries(float drawn, float first, float last, float further, float made, float distance, float standOff) {
+        if (drawn <= first || !(last > first)) {
+            return drawn + further * made;
+        }
+        float left = Math.max(0.0F, Math.min(last - first, distance - standOff - first - further));
+        return first + further + (drawn - first) * left / (last - first);
+    }
 
     /**
      * Blocks he has to travel further than the clip does, so that the limb reaches an enemy who has
