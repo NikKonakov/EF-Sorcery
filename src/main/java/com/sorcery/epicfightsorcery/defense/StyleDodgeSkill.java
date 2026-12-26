@@ -9,7 +9,6 @@ import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
 import yesman.epicfight.api.event.types.player.SkillCastEvent;
 import yesman.epicfight.gameasset.Animations;
@@ -32,6 +31,8 @@ public final class StyleDodgeSkill extends DodgeSkill {
 
     /** Degrees from where the player looks to where he goes. Written by his own client, see {@link #tellTheWay}. */
     private static final String WAY = "epicfight_sorcery:way";
+    /** Whether he held a movement key. Without one there is no second dodge. */
+    private static final String KEY_HELD = "epicfight_sorcery:key_held";
     /** The place in Epic Fight's list of clips that holds the clip of the style, after its two steps. */
     private static final int OF_THE_STYLE = 2;
 
@@ -54,6 +55,7 @@ public final class StyleDodgeSkill extends DodgeSkill {
         if (!anyMovementKey) {
             arguments.putInt("direction", 1);
         }
+        arguments.putBoolean(KEY_HELD, anyMovementKey);
         arguments.putFloat(WAY, Mth.wrapDegrees(arguments.getFloat("yRot") - looksAt));
     }
 
@@ -62,22 +64,30 @@ public final class StyleDodgeSkill extends DodgeSkill {
         return DefenseMove.of(arguments.getInt("direction") == 1, arguments.getFloat(WAY));
     }
 
-    /** Both sides: every move has its own price. The server also refuses a dodge too soon after the last one. */
+    /** Both sides: would this request be the second of a pair now? */
+    private static boolean isSecond(PlayerPatch<?> patch, FightingStyle style, CompoundTag arguments) {
+        return arguments.getBoolean(KEY_HELD) && StyleDefense.maySecond(patch, style);
+    }
+
+    /** Both sides: every move has its own price. The server also refuses a move too soon after the last one. */
     @Override
     public boolean resourcePredicate(PlayerPatch<?> patch, SkillCastEvent event) {
         Optional<FightingStyle> style = styleOf(patch);
         if (style.isEmpty() || event.getArguments() == null) {
             return super.resourcePredicate(patch, event);
         }
-        if (patch instanceof ServerPlayerPatch player && moveOf(event.getArguments()).isDodge() && !StyleDefense.mayDodge(player, style.get())) {
+        DefenseMove move = moveOf(event.getArguments());
+        boolean second = isSecond(patch, style.get(), event.getArguments());
+        if (patch instanceof ServerPlayerPatch && !second && !StyleDefense.hasRested(patch, style.get(), move)) {
             return false;
         }
-        return patch.consumeForSkill(this, this.resource, priceOf(patch, style.get(), moveOf(event.getArguments())), false, event.getArguments());
+        return patch.consumeForSkill(this, this.resource, priceOf(patch, style.get(), move, second), false, event.getArguments());
     }
 
-    /** As Epic Fight does it for its own price: heavy armor makes a dodge dearer. */
-    private static float priceOf(PlayerPatch<?> patch, FightingStyle style, DefenseMove move) {
-        return patch.getModifiedStaminaConsume(SorceryConfig.defense(style).stamina(move));
+    /** As Epic Fight does it for its own price: heavy armor makes a dodge dearer. The second of a pair costs more. */
+    private static float priceOf(PlayerPatch<?> patch, FightingStyle style, DefenseMove move, boolean second) {
+        float times = second ? SorceryConfig.STYLE_MAHITO_SECOND_STAMINA.get().floatValue() : 1.0F;
+        return patch.getModifiedStaminaConsume(SorceryConfig.defense(style).stamina(move) * times);
     }
 
     /**
@@ -88,7 +98,7 @@ public final class StyleDodgeSkill extends DodgeSkill {
         if (!(patch.getSkill(SkillSlots.DODGE).getSkill() instanceof StyleDodgeSkill skill)) {
             return 0.0F;
         }
-        return styleOf(patch).map(style -> priceOf(patch, style, DefenseMove.BACK)).orElseGet(() -> skill.getDefaultConsumptionAmount(patch));
+        return styleOf(patch).map(style -> priceOf(patch, style, DefenseMove.BACK, StyleDefense.maySecond(patch, style))).orElseGet(() -> skill.getDefaultConsumptionAmount(patch));
     }
 
     /**
@@ -96,15 +106,15 @@ public final class StyleDodgeSkill extends DodgeSkill {
      * later than the server and so waits that much longer; it never shows a dodge as free that the server refuses.
      */
     public static boolean isResting(PlayerPatch<?> patch) {
-        return styleOf(patch).filter(style -> !StyleDefense.mayDodge(patch, style)).isPresent();
+        return styleOf(patch).filter(style -> !StyleDefense.maySecond(patch, style) && !StyleDefense.hasRested(patch, style, DefenseMove.BACK)).isPresent();
     }
 
     /** The player's own client, when a press leaves for the server: the answer will not say what was asked for. */
     @Override
     public CustomPacketPayload getExecutionPacket(SkillContainer container, @Nullable CompoundTag arguments) {
         PlayerPatch<?> patch = container.getExecutor();
-        StyleDefense.stateOf(patch.getOriginal())
-            .asks(arguments != null && styleOf(patch).isPresent() && moveOf(arguments).isDodge());
+        StyleDefense.stateOf(patch.getOriginal()).asks(arguments == null ? null
+            : styleOf(patch).map(style -> new DefenseState.Asked(moveOf(arguments), isSecond(patch, style, arguments))).orElse(null));
         return super.getExecutionPacket(container, arguments);
     }
 
@@ -112,8 +122,9 @@ public final class StyleDodgeSkill extends DodgeSkill {
     @Override
     public void executeOnClient(SkillContainer container, CompoundTag arguments) {
         super.executeOnClient(container, arguments);
-        Player player = container.getExecutor().getOriginal();
-        StyleDefense.stateOf(player).granted(player.level().getGameTime());
+        PlayerPatch<?> patch = container.getExecutor();
+        StyleDefense.stateOf(patch.getOriginal()).granted()
+            .ifPresent(asked -> styleOf(patch).ifPresent(style -> StyleDefense.moveBegins(patch, style, asked.move(), asked.second())));
     }
 
     @Override
@@ -121,10 +132,9 @@ public final class StyleDodgeSkill extends DodgeSkill {
         ServerPlayerPatch patch = container.getServerExecutor();
         styleOf(patch).ifPresent(style -> {
             DefenseMove move = moveOf(arguments);
-            this.animations[OF_THE_STYLE] = StyleDefense.clipOf(patch, style, move, arguments.getFloat("yRot"));
-            if (move.isDodge()) {
-                StyleDefense.dodgeBegins(patch);
-            }
+            boolean second = isSecond(patch, style, arguments);
+            this.animations[OF_THE_STYLE] = StyleDefense.clipOf(patch, style, move, second, arguments.getFloat("yRot"));
+            StyleDefense.moveBegins(patch, style, move, second);
             if (move == DefenseMove.LEFT || move == DefenseMove.RIGHT) {
                 arguments.putFloat("yRot", Mth.wrapDegrees(arguments.getFloat("yRot") - arguments.getFloat(WAY)));
             }

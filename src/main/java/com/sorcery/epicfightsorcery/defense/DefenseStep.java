@@ -18,14 +18,15 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * The dash or a dodge of a bare-hand fighting style. Epic Fight's dodge clip, with these differences:
  * <ul>
  *   <li>Blows miss him only for the first part of it, as long as {@link DefenseNumbers} says. Epic Fight's own
- *       protects from the first picture to the last.</li>
+ *       protects from the first picture to the last. The second one of a pair begins a moment without protection.</li>
  *   <li>He does not slide over an edge.</li>
  *   <li>A speed effect does not make it longer: it ends where the drawing puts the feet.</li>
  * </ul>
  */
 public final class DefenseStep extends DodgeAnimation {
 
-    private static final float BLEND = 0.05F;
+    /** Seconds in which he blends into the clip, before its first picture. */
+    static final float BLEND = 0.05F;
     /** The room a standing player takes up, a little narrower: Epic Fight's own numbers for its Step. */
     private static final float WIDTH = 0.6F;
     private static final float HEIGHT = 1.65F;
@@ -59,8 +60,8 @@ public final class DefenseStep extends DodgeAnimation {
     }
 
     /** Do blows still miss him at this moment of the clip? Asked on both sides. */
-    public boolean protectsAt(float time) {
-        return time < SorceryConfig.defense(this.style).protectedSeconds(this.move);
+    public boolean protectsAt(LivingEntityPatch<?> patch, float time) {
+        return time < SorceryConfig.defense(this.style).protectedSeconds(this.move) && time >= StyleDefense.protectedFrom(patch);
     }
 
     @Override
@@ -78,7 +79,7 @@ public final class DefenseStep extends DodgeAnimation {
     public ParameterizedHashMap<StateFactor<?>> getStatesMap(LivingEntityPatch<?> patch, float time) {
         // Epic Fight makes this map anew for every question.
         ParameterizedHashMap<StateFactor<?>> states = super.getStatesMap(patch, time);
-        if (!protectsAt(time)) {
+        if (!protectsAt(patch, time)) {
             states.remove(EntityState.ATTACK_RESULT);
             states.remove(EntityState.PROJECTILE_IMPACT_RESULT);
         }
@@ -88,6 +89,6 @@ public final class DefenseStep extends DodgeAnimation {
     @Override
     public <T> T getState(StateFactor<T> factor, LivingEntityPatch<?> patch, float time) {
         boolean protection = factor == EntityState.ATTACK_RESULT || factor == EntityState.PROJECTILE_IMPACT_RESULT;
-        return protection && !protectsAt(time) ? factor.defaultValue() : super.getState(factor, patch, time);
+        return protection && !protectsAt(patch, time) ? factor.defaultValue() : super.getState(factor, patch, time);
     }
 }

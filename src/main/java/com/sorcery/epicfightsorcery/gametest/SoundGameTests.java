@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.defense.DefenseMove;
+import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
@@ -28,6 +29,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -246,15 +248,18 @@ public final class SoundGameTests {
             boolean quick = style == FightingStyle.STEP_IN || style == FightingStyle.FOLDING;
             SoundEvent push = (quick ? SorcerySounds.DODGE_QUICK_PUSH : SorcerySounds.DODGE_MASSIVE_PUSH).get();
             SoundEvent land = (quick ? SorcerySounds.DODGE_QUICK_LAND : SorcerySounds.DODGE_MASSIVE_LAND).get();
-            for (DefenseMove move : DefenseMove.values()) {
+            List<AnimationAccessor<DefenseStep>> steps = Stream.of(DefenseMove.values())
+                .flatMap(move -> style == FightingStyle.FOLDING ? Stream.of(SorceryDefense.of(style).step(move), SorceryDefense.second(move))
+                    : Stream.of(SorceryDefense.of(style).step(move))).toList();
+            for (AnimationAccessor<DefenseStep> step : steps) {
                 List<SoundEvent> feet = heard(() -> {
-                    patch.playAnimationSynchronized(SorceryDefense.of(style).step(move), 0.0F);
+                    patch.playAnimationSynchronized(step, 0.0F);
                     for (int tick = 0; tick < TICKS_OF_THE_LONGEST_DODGE; tick++) {
                         patch.preTick();
                     }
                 }).stream().filter(sound -> sound.getLocation().getPath().startsWith("dodge.")).toList();
                 helper.assertTrue(feet.equals(List.of(push, land)),
-                    style.id() + ", " + move + " sounds like " + feet.stream().map(SoundEvent::getLocation).toList());
+                    step.registryName() + " sounds like " + feet.stream().map(SoundEvent::getLocation).toList());
             }
         }
         patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);

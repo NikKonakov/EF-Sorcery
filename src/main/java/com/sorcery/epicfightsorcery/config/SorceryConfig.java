@@ -254,6 +254,14 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FINISHER_KNOCKBACK;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_HIT_STOP;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_GIVE_WAY_BLOCKS;
+    /** The double dodge: how long the second one may follow, its price, when it begins to protect, and the rest after it. */
+    public static final ModConfigSpec.DoubleValue STYLE_MAHITO_SECOND_WINDOW;
+    public static final ModConfigSpec.DoubleValue STYLE_MAHITO_SECOND_STAMINA;
+    public static final ModConfigSpec.DoubleValue STYLE_MAHITO_SECOND_OPEN;
+    public static final ModConfigSpec.DoubleValue STYLE_MAHITO_PAIR_REST;
+    private static final ModConfigSpec.DoubleValue STYLE_MAHITO_SECOND_DASH_BLOCKS;
+    private static final ModConfigSpec.DoubleValue STYLE_MAHITO_SECOND_ASIDE_BLOCKS;
+    private static final ModConfigSpec.DoubleValue STYLE_MAHITO_SECOND_BACK_BLOCKS;
 
     // ---- block, dash and dodge of the fighting styles (the author's pick of Dec 24; not in the design doc) ----
     /** Read them through {@link #defense}. */
@@ -843,6 +851,21 @@ public final class SorceryConfig {
         STYLE_MAHITO_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 1.0, 0.0, 5.0));
         STYLE_MAHITO_GIVE_WAY_BLOCKS = track(builder.comment("How many blocks a blocked blow takes him back. 0 = he stands.")
             .defineInRange("giveWayBlocks", 0.9, 0.0, 10.0));
+        builder.comment("The dodge key again, with a direction held, right after a dash or dodge: a second dash, a cartwheel aside,",
+            "or back over the hands.").push("secondDodge");
+        STYLE_MAHITO_SECOND_WINDOW = track(builder.comment("Seconds after he is free again in which the next dash or dodge is the second of a pair. 0 = there is none.")
+            .defineInRange("secondWindowSeconds", 0.35, 0.0, 3.0));
+        STYLE_MAHITO_SECOND_STAMINA = track(builder.comment("Multiplier on the stamina of the second one. With less stamina than that it does not begin.")
+            .defineInRange("secondStamina", 1.5, 0.0, 10.0));
+        STYLE_MAHITO_SECOND_OPEN = track(builder.comment("Seconds at the start of the second one in which he can still be hit. After that he is protected until defense.dodgeProtectedSeconds, or dashProtectedSeconds, are over.")
+            .defineInRange("secondOpenSeconds", 0.10, 0.0, 2.0));
+        STYLE_MAHITO_PAIR_REST = track(builder.comment("Seconds from the start of the second one until he may dash or dodge again.")
+            .defineInRange("pairRestSeconds", 1.8, 0.0, 10.0));
+        STYLE_MAHITO_SECOND_DASH_BLOCKS = track(builder.comment("How many blocks the second dash goes. The start value of these three is what the move was drawn with.")
+            .defineInRange("secondDashBlocks", 3.6, 0.5, 8.0));
+        STYLE_MAHITO_SECOND_ASIDE_BLOCKS = track(builder.comment("How many blocks the cartwheel goes.").defineInRange("secondAsideBlocks", 2.3, 0.2, 6.0));
+        STYLE_MAHITO_SECOND_BACK_BLOCKS = track(builder.comment("How many blocks he goes back over the hands.").defineInRange("secondBackBlocks", 2.8, 0.2, 6.0));
+        builder.pop();
         sprint(builder, FightingStyle.FOLDING, 0.65, 4.05);
         defense(builder, FightingStyle.FOLDING);
         builder.pop();
@@ -1383,6 +1406,15 @@ public final class SorceryConfig {
             case DASH -> keys.dashBlocks;
             case LEFT, RIGHT -> keys.asideBlocks;
             case BACK -> keys.backBlocks;
+        };
+    }
+
+    /** How many blocks the second dash or dodge of Folding goes. */
+    public static ModConfigSpec.DoubleValue secondDodgeBlocks(DefenseMove move) {
+        return switch (move) {
+            case DASH -> STYLE_MAHITO_SECOND_DASH_BLOCKS;
+            case LEFT, RIGHT -> STYLE_MAHITO_SECOND_ASIDE_BLOCKS;
+            case BACK -> STYLE_MAHITO_SECOND_BACK_BLOCKS;
         };
     }
 

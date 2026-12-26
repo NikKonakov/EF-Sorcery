@@ -38,7 +38,7 @@ class DefenseRulesTest {
                 "a full bar of 15 has to pay for three moves: " + style.id());
             for (DefenseMove move : DefenseMove.values()) {
                 float further = folding.blocks(move) - numbers.blocks(move);
-                assertTrue(style == FightingStyle.FOLDING || numbers.blocks(move) == plain.blocks(move) && further > 0.0F,
+                assertTrue(style == FightingStyle.FOLDING || numbers.blocks(move) == plain.blocks(move) && further >= 0.0F,
                     "everybody dodges as far as the next, and Folding furthest: " + style.id() + " " + move);
             }
         }
@@ -87,7 +87,7 @@ class DefenseRulesTest {
     void aDodgeMayHaveToWait() {
         DefenseState state = new DefenseState();
         assertTrue(state.mayDodge(0, 1.5F));
-        state.dodged(100);
+        state.begins(DefenseMove.LEFT, 100, 0);
         assertFalse(state.mayDodge(129, 1.5F));
         assertTrue(state.mayDodge(130, 1.5F));
         assertTrue(state.mayDodge(101, 0.0F), "a style without a rest");
@@ -97,16 +97,28 @@ class DefenseRulesTest {
     @Test
     void theClientKnowsOfItsOwnDodge() {
         DefenseState state = new DefenseState();
-        state.asks(false);
-        state.granted(100);
-        assertTrue(state.mayDodge(100, 1.5F), "a dash needs no rest");
-        state.asks(true);
+        assertTrue(state.granted().isEmpty(), "nothing asked");
+        state.asks(new DefenseState.Asked(DefenseMove.LEFT, false));
         assertTrue(state.mayDodge(110, 1.5F), "asked is not granted");
-        state.granted(112);
-        assertFalse(state.mayDodge(141, 1.5F));
-        assertTrue(state.mayDodge(142, 1.5F));
-        state.granted(150);
-        assertTrue(state.mayDodge(150, 1.5F), "one answer for one press");
+        assertEquals(DefenseMove.LEFT, state.granted().orElseThrow().move());
+        assertTrue(state.granted().isEmpty(), "one answer for one press");
+    }
+
+    @Test
+    void aSecondDodgeMayFollowForAMoment() {
+        DefenseState state = new DefenseState();
+        assertFalse(state.maySecond(0));
+        state.begins(DefenseMove.DASH, 100, 118);
+        assertTrue(state.mayDodge(100, 1.5F), "a dash needs no rest");
+        assertTrue(state.maySecond(118) && !state.maySecond(119));
+        assertFalse(state.inSecond());
+        state.secondBegins(110);
+        assertTrue(state.inSecond());
+        assertFalse(state.maySecond(110), "no third one");
+        assertFalse(state.hasRestedFromAPair(145, 1.8F));
+        assertTrue(state.hasRestedFromAPair(146, 1.8F));
+        state.begins(DefenseMove.BACK, 150, 0);
+        assertFalse(state.inSecond());
     }
 
     @Test

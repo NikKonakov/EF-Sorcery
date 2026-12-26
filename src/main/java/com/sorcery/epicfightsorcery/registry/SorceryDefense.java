@@ -18,6 +18,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -97,10 +98,14 @@ public final class SorceryDefense {
     /** Step-in's dash begins in the push-off, with the rear foot still on the floor. In the first tick, not at the key: only then he faces the way he goes. */
     private static final float PUSHES_OFF = 0.02F;
 
+    /** Folding's dashes end so many blocks before the first one in the way. */
+    private static final float STOPS_BEFORE_THE_ENEMY = 1.1F;
+
     /** Folding's dash round the enemy: the drawing is behind him and faces him again; the view has stayed on him and is there by then. */
     private static final TurnRound.Turn ROUND = new TurnRound.Turn(0.45F, -180.0F, 0.10F, 0.44F);
 
     private static final Map<FightingStyle, Clips> CLIPS = new EnumMap<>(FightingStyle.class);
+    private static final Map<DefenseMove, AnimationAccessor<DefenseStep>> SECOND = new EnumMap<>(DefenseMove.class);
     private static AnimationAccessor<DefenseStep> dashRound;
 
     /** The clips of a style. Filled while mods are constructed, long before a moveset is built. */
@@ -111,6 +116,11 @@ public final class SorceryDefense {
     /** Folding's dash when an enemy stands in the way: past him and round, so that it ends behind him, face to him. */
     public static AnimationAccessor<DefenseStep> dashRound() {
         return dashRound;
+    }
+
+    /** What Folding does when he dashes or dodges again right after a dash or a dodge. */
+    public static AnimationAccessor<DefenseStep> second(DefenseMove move) {
+        return SECOND.get(move);
     }
 
     /** Does this clip take the place of a hit of the series, which goes on after it: the counter or the Zone? Null, "no clip", does not. */
@@ -165,11 +175,11 @@ public final class SorceryDefense {
             builder.nextAccessor("biped/skill/planted_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.BRACED, 0.535F, 0.640F, 0.700F, 0.700F, SorceryStyleHits.BRACED_RIGHT)),
             0.110F, 0.450F, SorceryStyleHits.BRACED_RIGHT, new Times(0.49F, 0.41F, 0.42F), new Times(0.40F, 0.20F, 0.21F), 0.0F);
-        // Out of reach: cartwheels aside, and back one long flat leap, after which he nearly falls.
+        // Out of reach: aside a low loose skid, and back one long flat leap, after which he nearly falls. Then a second one, below.
         put(builder, FightingStyle.FOLDING,
             builder.nextAccessor("biped/skill/loose_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.FOLDING, 0.520F, 0.620F, 0.660F, SorceryStyleHits.RIGHT_FIST)),
-            0.095F, 0.640F, SorceryStyleHits.RIGHT_FIST, new Times(0.48F, 0.70F, 0.47F), new Times(0.40F, 0.50F, 0.30F), 1.1F);
+            0.095F, 0.640F, SorceryStyleHits.RIGHT_FIST, new Times(0.48F, 0.42F, 0.47F), new Times(0.40F, 0.33F, 0.30F), STOPS_BEFORE_THE_ENEMY);
         dashRound = builder.nextAccessor("biped/skill/loose_b_burst_round", clip -> {
             DefenseStep step = new DefenseStep(clip, FightingStyle.FOLDING, DefenseMove.DASH, 0.48F);
             MoveCoordSetter way = DefensePaths.roundTheFirst();
@@ -178,6 +188,16 @@ public final class SorceryDefense {
             TurnRound.addTo(step, ROUND);
             return step;
         });
+        // The second one of a pair: with the other shoulder ahead, a cartwheel aside, and back over the hands.
+        second(builder, DefenseMove.DASH, "biped/skill/loose_b_burst_again", 0.50F, 0.39F);
+        second(builder, DefenseMove.LEFT, "biped/skill/loose_b_wheel_l", 0.70F, 0.50F);
+        second(builder, DefenseMove.RIGHT, "biped/skill/loose_b_wheel_r", 0.70F, 0.50F);
+        second(builder, DefenseMove.BACK, "biped/skill/loose_b_handspring", 0.74F, 0.67F);
+    }
+
+    private static void second(AnimationBuilder builder, DefenseMove move, String file, float free, float lands) {
+        SECOND.put(move, builder.nextAccessor(file, clip -> step(clip, FightingStyle.FOLDING, move, free, lands,
+            STOPS_BEFORE_THE_ENEMY, () -> SorceryConfig.secondDodgeBlocks(move).get().floatValue())));
     }
 
     /** A moment in the dash, in a dodge aside and in the dodge back. */
@@ -204,33 +224,8 @@ public final class SorceryDefense {
         String name = "biped/skill/" + SorceryStandardMotions.filePrefix(style) + "_b_";
         Map<DefenseMove, AnimationAccessor<DefenseStep>> steps = new EnumMap<>(DefenseMove.class);
         for (DefenseMove move : DefenseMove.values()) {
-            steps.put(move, builder.nextAccessor(name + fileOf(move), clip -> {
-                DefenseStep step = new DefenseStep(clip, style, move, free.of(move));
-                step.addEvents(InTimeEvent.create(lands.of(move), Animations.ReusableSources.PLAY_SOUND, AnimationEvent.Side.SERVER)
-                    .params(FootSounds.land(style)));
-                MoveCoordSetter asLong = DefensePaths.asLongAs(() -> SorceryConfig.defense(style).blocks(move));
-                MoveCoordSetter way = move == DefenseMove.DASH && standOff > 0.0F ? SpecialPaths.stopsInFront(asLong, standOff) : asLong;
-                step.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
-                step.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
-                if (move == DefenseMove.DASH && style == FightingStyle.BRACED) {
-                    step.addEvents(InPeriodEvent.create(BARGES_FROM, BARGES_UNTIL, (AnimationEvent.E0) (patch, self, params) -> {
-                        if (patch instanceof ServerPlayerPatch player) {
-                            StyleDefense.barge(player);
-                        }
-                    }, AnimationEvent.Side.SERVER));
-                }
-                if (move == DefenseMove.DASH && style == FightingStyle.STEP_IN) {
-                    step.addEvents(InTimeEvent.create(PUSHES_OFF, (AnimationEvent.E0) (patch, self, params) -> {
-                        if (patch instanceof ServerPlayerPatch player) {
-                            StyleDefense.pushesOff(player);
-                        }
-                    }, AnimationEvent.Side.SERVER));
-                }
-                if (move.isDodge() && style == FightingStyle.STEP_IN) {
-                    step.addProperty(ActionAnimationProperty.RESET_PLAYER_COMBO_COUNTER, false);
-                }
-                return step;
-            }));
+            steps.put(move, builder.nextAccessor(name + fileOf(move), clip ->
+                step(clip, style, move, free.of(move), lands.of(move), standOff, () -> SorceryConfig.defense(style).blocks(move))));
         }
         CLIPS.put(style, new Clips(
             builder.nextAccessor(name + "guard", clip -> new StaticAnimation(GUARD_BLEND, true, clip, Armatures.BIPED)),
@@ -239,6 +234,36 @@ public final class SorceryDefense {
                 builder.nextAccessor(name + "parry_l", clip -> parry(clip))),
             answer, builder.nextAccessor(name + "punish", clip -> new GuardPunish(clip, style, punishLands)),
             builder.nextAccessor(name + "zone", clip -> SorceryStyleHits.zone(clip, style, ZONE_OPENS, ZONE_CLOSES, zoneStands, zoneLimb)), steps));
+    }
+
+    /** One dash or dodge. {@code blocks} is how far it goes, asked while it plays. */
+    private static DefenseStep step(AnimationAccessor<DefenseStep> clip, FightingStyle style, DefenseMove move, float free, float lands,
+                                    float standOff, Supplier<Float> blocks) {
+        DefenseStep step = new DefenseStep(clip, style, move, free);
+        step.addEvents(InTimeEvent.create(lands, Animations.ReusableSources.PLAY_SOUND, AnimationEvent.Side.SERVER)
+            .params(FootSounds.land(style)));
+        MoveCoordSetter asLong = DefensePaths.asLongAs(blocks);
+        MoveCoordSetter way = move == DefenseMove.DASH && standOff > 0.0F ? SpecialPaths.stopsInFront(asLong, standOff) : asLong;
+        step.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
+        step.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
+        if (move == DefenseMove.DASH && style == FightingStyle.BRACED) {
+            step.addEvents(InPeriodEvent.create(BARGES_FROM, BARGES_UNTIL, (AnimationEvent.E0) (patch, self, params) -> {
+                if (patch instanceof ServerPlayerPatch player) {
+                    StyleDefense.barge(player);
+                }
+            }, AnimationEvent.Side.SERVER));
+        }
+        if (move == DefenseMove.DASH && style == FightingStyle.STEP_IN) {
+            step.addEvents(InTimeEvent.create(PUSHES_OFF, (AnimationEvent.E0) (patch, self, params) -> {
+                if (patch instanceof ServerPlayerPatch player) {
+                    StyleDefense.pushesOff(player);
+                }
+            }, AnimationEvent.Side.SERVER));
+        }
+        if (move.isDodge() && style == FightingStyle.STEP_IN) {
+            step.addProperty(ActionAnimationProperty.RESET_PLAYER_COMBO_COUNTER, false);
+        }
+        return step;
     }
 
     private static String fileOf(DefenseMove move) {

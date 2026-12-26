@@ -28,7 +28,7 @@ public record DefenseNumbers(float blockCost, float guardWalk, float dashStamina
 
     /**
      * First guesses for the playtest (the proposal of Dec 24, sets 1, 3, 5 and 7). The blocks are the author's of Dec 26:
-     * about the same for everyone, and most for Folding. They are what the clips are drawn with.
+     * about the same for everyone, and more for Folding, who also has a second dodge. They are what the clips are drawn with.
      */
     public static DefenseNumbers defaultsOf(FightingStyle style) {
         return switch (style) {
@@ -39,7 +39,7 @@ public record DefenseNumbers(float blockCost, float guardWalk, float dashStamina
             // The rock: he stands, and makes room.
             case BRACED -> new DefenseNumbers(0.8F, 0.0F, 3.0F, 4.0F, 0.0F, 0.41F, 1.5F, 3.0F, 1.6F, 1.6F, 1.0F, 3.5F);
             // Out of reach: the worst block, the longest protection.
-            case FOLDING -> new DefenseNumbers(1.3F, 0.5F, 3.0F, 4.0F, 0.38F, 0.47F, 1.2F, 3.6F, 2.3F, 2.8F, 0.0F, 0.0F);
+            case FOLDING -> new DefenseNumbers(1.3F, 0.5F, 3.0F, 4.0F, 0.38F, 0.47F, 1.2F, 3.6F, 1.6F, 2.8F, 0.0F, 0.0F);
         };
     }
 

@@ -289,20 +289,53 @@ public final class StyleDefense {
     // The dash and the dodges
     // =====================================================================
 
-    /** The clip of a move. Folding goes round an enemy who stands in this way and is not too big; with nobody there, straight on. */
-    static AnimationAccessor<DefenseStep> clipOf(ServerPlayerPatch patch, FightingStyle style, DefenseMove move, float yaw) {
+    /**
+     * The clip of a move. Folding goes round an enemy who stands in this way and is not too big; with nobody there, straight on.
+     *
+     * @param second it is the second of a pair
+     */
+    static AnimationAccessor<DefenseStep> clipOf(ServerPlayerPatch patch, FightingStyle style, DefenseMove move, boolean second, float yaw) {
         boolean goesRound = style == FightingStyle.FOLDING && move == DefenseMove.DASH
             && SpecialPaths.mayGoRound(patch.getOriginal(), yaw, false);
-        return goesRound ? SorceryDefense.dashRound() : SorceryDefense.of(style).step(move);
+        return goesRound ? SorceryDefense.dashRound() : second ? SorceryDefense.second(move) : SorceryDefense.of(style).step(move);
     }
 
-    /** Some styles cannot dodge again at once ({@link DefenseNumbers#dodgeRestSeconds}). */
-    static boolean mayDodge(PlayerPatch<?> patch, FightingStyle style) {
-        return stateOf(patch.getOriginal()).mayDodge(now(patch.getOriginal()), SorceryConfig.defense(style).dodgeRestSeconds());
+    /**
+     * Both sides: Folding's double dodge (the author, Dec 26: "that will be his trait: he is very mobile"). For a moment
+     * after a dash or dodge the next one is a second, other move. {@link SorceryConfig#STYLE_MAHITO_SECOND_WINDOW} says how long.
+     */
+    static boolean maySecond(PlayerPatch<?> patch, FightingStyle style) {
+        return style == FightingStyle.FOLDING && stateOf(patch.getOriginal()).maySecond(now(patch.getOriginal()));
     }
 
-    static void dodgeBegins(ServerPlayerPatch patch) {
-        stateOf(patch.getOriginal()).dodged(now(patch.getOriginal()));
+    /**
+     * Both sides: may he begin this move, as far as his rest goes? Some styles cannot dodge again at once
+     * ({@link DefenseNumbers#dodgeRestSeconds}), and after a pair Folding can do neither for longer.
+     */
+    static boolean hasRested(PlayerPatch<?> patch, FightingStyle style, DefenseMove move) {
+        DefenseState state = stateOf(patch.getOriginal());
+        long now = now(patch.getOriginal());
+        return (!move.isDodge() || state.mayDodge(now, SorceryConfig.defense(style).dodgeRestSeconds()))
+            && (style != FightingStyle.FOLDING || state.hasRestedFromAPair(now, SorceryConfig.STYLE_MAHITO_PAIR_REST.get().floatValue()));
+    }
+
+    /** Both sides: this dash or dodge has just been let through. */
+    static void moveBegins(PlayerPatch<?> patch, FightingStyle style, DefenseMove move, boolean second) {
+        DefenseState state = stateOf(patch.getOriginal());
+        long now = now(patch.getOriginal());
+        if (second) {
+            state.secondBegins(now);
+            return;
+        }
+        double window = style == FightingStyle.FOLDING ? SorceryConfig.STYLE_MAHITO_SECOND_WINDOW.get() : 0.0;
+        double free = DefenseStep.BLEND + SorceryDefense.of(style).step(move).get().free();
+        state.begins(move, now, window > 0.0 ? now + Math.round((free + window) * 20.0) : Long.MIN_VALUE);
+    }
+
+    /** Both sides: between the two moves of a pair he can be hit. Seconds in the clip from which its protection holds. */
+    static float protectedFrom(LivingEntityPatch<?> patch) {
+        return patch instanceof PlayerPatch<?> player && stateOf(player.getOriginal()).inSecond()
+            ? SorceryConfig.STYLE_MAHITO_SECOND_OPEN.get().floatValue() : 0.0F;
     }
 
     /** The dash or dodge this player is in, or blends into. */
@@ -377,7 +410,7 @@ public final class StyleDefense {
                     FightLog.add(patch.getOriginal(), "Dash blocked " + attacker.getName().getString(),
                         "Base keeps its guard up during the dash, at no cost.");
                 }
-            } else if (step.protectsAt(time) && isDodgeable(event.getDamageSource())) {
+            } else if (step.protectsAt(patch, time) && isDodgeable(event.getDamageSource())) {
                 missed(patch, step, event.getDamageSource());
             }
         });
@@ -425,6 +458,6 @@ public final class StyleDefense {
             .row("Block", String.format(Locale.ROOT, "costs x%.2f, walks at %.0f%%", numbers.blockCost(), numbers.guardWalk() * 100.0F))
             .row("Dash / dodge", String.format(Locale.ROOT, "%.1f / %.1f stamina, protected %.2f / %.2f s", numbers.dashStamina(),
                 numbers.dodgeStamina(), numbers.dashProtectedSeconds(), numbers.dodgeProtectedSeconds()))
-            .row("Next dodge", state.mayDodge(now(player), numbers.dodgeRestSeconds()) ? "at once" : "in a moment");
+            .row("Next dodge", maySecond(patch, style.get()) ? "the second of a pair" : hasRested(patch, style.get(), DefenseMove.BACK) ? "at once" : "in a moment");
     }
 }

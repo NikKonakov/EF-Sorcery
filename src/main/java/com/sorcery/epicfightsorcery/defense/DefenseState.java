@@ -4,11 +4,13 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import javax.annotation.Nullable;
 
 /**
  * What the defence of one player remembers, on the server: until when his next punch is an answer and to what, whom a
- * parry punishes by itself, when he dodged last, and whom he has just shoved. His own client keeps one too, for the last dodge alone: the stamina bar shows
- * his rest. Plain Java; time is the level's game time in ticks. Kept in {@code SorceryAttachments.DEFENSE_STATE},
+ * parry punishes by itself, when he dodged last and whether a second dodge may follow, and whom he has just shoved. His own
+ * client keeps one too, for the dodges alone: the stamina bar shows his rest and the price. Plain Java; time is the level's
+ * game time in ticks. Kept in {@code SorceryAttachments.DEFENSE_STATE},
  * unsaved and gone after a death.
  */
 public final class DefenseState {
@@ -39,9 +41,13 @@ public final class DefenseState {
     private OptionalInt parried = OptionalInt.empty();
     private boolean byItself;
     private long dodgedAt = Long.MIN_VALUE / 2;
-    private boolean asked;
     private int side;
     private long sideUntil = Long.MIN_VALUE;
+    private long pairedAt = Long.MIN_VALUE / 2;
+    private long secondUntil = Long.MIN_VALUE;
+    private boolean inSecond;
+    @Nullable
+    private Asked asked;
     /** Entity id to the time from which it may be shoved again. */
     private final Map<Integer, Long> shoved = new HashMap<>();
 
@@ -115,27 +121,60 @@ public final class DefenseState {
         return now < this.sideUntil ? this.side : 0;
     }
 
-    /** A dodge begins. */
-    public void dodged(long now) {
-        this.dodgedAt = now;
-    }
-
-    /** On the player's own client: he asks the server for a dodge, or for a move that needs no rest. */
-    public void asks(boolean dodge) {
-        this.asked = dodge;
-    }
-
-    /** On the player's own client: the server has let him do what he asked for last. */
-    public void granted(long now) {
-        if (this.asked) {
-            this.asked = false;
-            this.dodged(now);
+    /**
+     * A dash or dodge begins that is not the second of a pair.
+     *
+     * @param secondUntil the last tick in which a second one may follow it; anything before {@code now} = none may
+     */
+    public void begins(DefenseMove move, long now, long secondUntil) {
+        if (move.isDodge()) {
+            this.dodgedAt = now;
         }
+        this.inSecond = false;
+        this.secondUntil = secondUntil;
+    }
+
+    /** The second of a pair begins: no third one follows, and the longer rest counts from now. */
+    public void secondBegins(long now) {
+        this.dodgedAt = now;
+        this.pairedAt = now;
+        this.inSecond = true;
+        this.secondUntil = Long.MIN_VALUE;
+    }
+
+    /** May the next dash or dodge be the second of a pair? */
+    public boolean maySecond(long now) {
+        return now <= this.secondUntil;
+    }
+
+    /** Was the last dash or dodge the second of a pair? */
+    public boolean inSecond() {
+        return this.inSecond;
+    }
+
+    /** What the player's own client has asked the server for. */
+    public record Asked(DefenseMove move, boolean second) {}
+
+    /** On the player's own client. Null = a move that is none of the style's. */
+    public void asks(@Nullable Asked move) {
+        this.asked = move;
+    }
+
+    /** On the player's own client, when the server has let him: what he asked for last. One answer for one press. */
+    public Optional<Asked> granted() {
+        Optional<Asked> granted = Optional.ofNullable(this.asked);
+        this.asked = null;
+        return granted;
     }
 
     /** @param restSeconds from the beginning of one dodge to the next */
     public boolean mayDodge(long now, float restSeconds) {
         return now - this.dodgedAt >= Math.round(restSeconds * 20.0F);
+    }
+
+    /** @param restSeconds from the beginning of the second of a pair until he may dash or dodge again */
+    public boolean hasRestedFromAPair(long now, float restSeconds) {
+        return now - this.pairedAt >= Math.round(restSeconds * 20.0F);
     }
 
     /** May this one be shoved now? If so he is noted, and not shoved again before {@code restTicks} have passed. */

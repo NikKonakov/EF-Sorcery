@@ -186,7 +186,10 @@ class SorceryConfigTest {
             }
         }
         for (String key : List.of("todo.shoveBlocks", "todo.shoveRestSeconds", "todo.bargeBlocks", "todo.ramMissSeconds", "todo.ram.blockDamage",
-                "todo.ram.lateBlockDamage", "todo.ram.latePushBlocks", "mahito.giveWayBlocks")) {
+                "todo.ram.lateBlockDamage", "todo.ram.latePushBlocks", "mahito.giveWayBlocks",
+                "mahito.secondDodge.secondWindowSeconds", "mahito.secondDodge.secondStamina", "mahito.secondDodge.secondOpenSeconds",
+                "mahito.secondDodge.pairRestSeconds", "mahito.secondDodge.secondDashBlocks", "mahito.secondDodge.secondAsideBlocks",
+                "mahito.secondDodge.secondBackBlocks")) {
             keys.put("style." + key, null);
         }
         // The hit out of a sprint (his words of Dec 24: a dash goes several blocks and opens no series at once). First guesses.

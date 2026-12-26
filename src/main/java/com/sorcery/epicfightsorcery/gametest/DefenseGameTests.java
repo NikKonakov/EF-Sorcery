@@ -138,12 +138,21 @@ public final class DefenseGameTests {
         });
     }
 
+    /** The dodge key with no movement key held. */
+    private static boolean dodgeKeyAlone(ServerPlayerPatch patch) {
+        return dodgeKey(patch, true, 0.0F, false);
+    }
+
     /** @param way degrees from where he looks, which is always straight ahead in these tests */
     private static boolean dodgeKey(ServerPlayerPatch patch, boolean backward, float way) {
+        return dodgeKey(patch, backward, way, true);
+    }
+
+    private static boolean dodgeKey(ServerPlayerPatch patch, boolean backward, float way, boolean anyMovementKey) {
         CompoundTag arguments = new CompoundTag();
         arguments.putInt("direction", backward ? 1 : 0);
         arguments.putFloat("yRot", way);
-        StyleDodgeSkill.tellTheWay(arguments, true, 0.0F);
+        StyleDodgeSkill.tellTheWay(arguments, anyMovementKey, 0.0F);
         return patch.getSkill(SkillSlots.DODGE).requestCasting(patch, arguments);
     }
 
@@ -635,8 +644,8 @@ public final class DefenseGameTests {
     }
 
     /**
-     * The author, Dec 26: everybody dodges about as far, and Folding furthest. Every dash and dodge goes as many blocks as the config
-     * says and has nearly all of its way behind it when he is free. The start value is the length it was drawn with.
+     * The author, Dec 26: everybody dodges about as far, and Folding furthest. Every dash and dodge, the second ones too, goes as many
+     * blocks as the config says and has nearly all of its way behind it when he is free. The start value is the length it was drawn with.
      */
     @GameTest(template = "empty")
     public static void everyDodgeGoesAsFarAsTheConfigSays(GameTestHelper helper) {
@@ -644,28 +653,88 @@ public final class DefenseGameTests {
         for (FightingStyle style : FightingStyle.values()) {
             ServerPlayerPatch patch = fighter(helper, "sorcery_defense_far", style);
             for (DefenseMove move : DefenseMove.values()) {
-                AnimationAccessor<DefenseStep> clip = SorceryDefense.of(style).step(move);
-                double drawn = blocks(clip.get().getCoord().getInterpolatedTranslation(clip.get().getTotalTime()), move);
-                if (Math.abs(drawn - DefenseNumbers.defaultsOf(style).blocks(move)) > 0.02) {
-                    wrong.add(style.id() + " " + move + " is drawn " + drawn + " blocks long");
-                }
-                ModConfigSpec.DoubleValue setting = SorceryConfig.defenseBlocks(style, move);
-                double before = setting.get();
-                try {
-                    for (double wanted : new double[] {before, 1.0, before * 1.25}) {
-                        setting.set(wanted);
-                        double goes = blocks(SpecialMoveGameTests.placeOf(patch, clip, clip.get().getTotalTime()), move);
-                        double whenFree = blocks(SpecialMoveGameTests.placeOf(patch, clip, clip.get().free()), move);
-                        if (Math.abs(goes - wanted) > 0.05 || whenFree < 0.9 * wanted) {
-                            wrong.add(style.id() + " " + move + ", " + wanted + " asked for: he goes " + goes + ", and " + whenFree + " until he is free");
-                        }
-                    }
-                } finally {
-                    setting.set(before);
+                goesAsFarAs(patch, SorceryDefense.of(style).step(move).get(), SorceryConfig.defenseBlocks(style, move), wrong);
+                if (style == FightingStyle.FOLDING) {
+                    goesAsFarAs(patch, SorceryDefense.second(move).get(), SorceryConfig.secondDodgeBlocks(move), wrong);
                 }
             }
             leave(patch);
         }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static void goesAsFarAs(ServerPlayerPatch patch, DefenseStep clip, ModConfigSpec.DoubleValue setting, List<String> wrong) {
+        DefenseMove move = clip.move();
+        double drawn = blocks(clip.getCoord().getInterpolatedTranslation(clip.getTotalTime()), move);
+        if (Math.abs(drawn - setting.getDefault()) > 0.02) {
+            wrong.add(clip.getRegistryName() + " is drawn " + drawn + " blocks long");
+        }
+        double before = setting.get();
+        try {
+            for (double wanted : new double[] {before, 1.0, before * 1.25}) {
+                setting.set(wanted);
+                double goes = blocks(SpecialMoveGameTests.placeOf(patch, clip.getAccessor(), clip.getTotalTime()), move);
+                double whenFree = blocks(SpecialMoveGameTests.placeOf(patch, clip.getAccessor(), clip.free()), move);
+                if (Math.abs(goes - wanted) > 0.05 || whenFree < 0.9 * wanted) {
+                    wrong.add(clip.getRegistryName() + ", " + wanted + " asked for: he goes " + goes + ", and " + whenFree + " until he is free");
+                }
+            }
+        } finally {
+            setting.set(before);
+        }
+    }
+
+    /**
+     * Folding's double dodge (the author, Dec 26): the key pressed again with a direction held, as soon as he is free, gives the
+     * second move of that direction, whatever the first was. It costs more, begins with a moment in which he can be hit, and no
+     * third one follows. Without a direction, without the stamina and in the other styles there is no second one.
+     */
+    @GameTest(template = "empty")
+    public static void foldingDodgesTwiceInAnyDirection(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (DefenseMove first : DefenseMove.values()) {
+            for (DefenseMove second : DefenseMove.values()) {
+                ServerPlayerPatch patch = fighter(helper, "sorcery_defense_twice", FightingStyle.FOLDING);
+                String what = first + ", then " + second;
+                dodgeKey(patch, first);
+                float before = patch.getStamina();
+                boolean begins = false;
+                for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && !begins; tick++) {
+                    patch.preTick();
+                    begins = dodgeKey(patch, second);
+                }
+                AnimationAccessor<DefenseStep> clip = SorceryDefense.second(second);
+                if (!begins || !plays(patch, clip)) {
+                    wrong.add(what + " plays " + playing(patch));
+                    leave(patch);
+                    continue;
+                }
+                float price = patch.getModifiedStaminaConsume(1.5F * SorceryConfig.defense(FightingStyle.FOLDING).stamina(second));
+                if (Math.abs(before - patch.getStamina() - price) > 0.01F) {
+                    wrong.add(what + " cost " + (before - patch.getStamina()) + " and not " + price);
+                }
+                if (clip.get().protectsAt(patch, 0.05F) || !clip.get().protectsAt(patch, 0.2F)) {
+                    wrong.add(what + ": protected at 0.05 s " + clip.get().protectsAt(patch, 0.05F) + ", at 0.2 s " + clip.get().protectsAt(patch, 0.2F));
+                }
+                patch.setStamina(patch.getMaxStamina());
+                patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+                patch.preTick();
+                if (dodgeKey(patch, second) || dodgeKey(patch, DefenseMove.DASH)) {
+                    wrong.add(what + ", then a third one");
+                }
+                leave(patch);
+            }
+        }
+        ServerPlayerPatch tired = fighter(helper, "sorcery_defense_twice", FightingStyle.FOLDING);
+        dodgeKey(tired, DefenseMove.BACK);
+        tired.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+        tired.preTick();
+        boolean withNoKey = dodgeKeyAlone(tired);
+        tired.setStamina(1.0F);
+        boolean withoutStamina = dodgeKey(tired, DefenseMove.BACK);
+        leave(tired);
+        helper.assertTrue(!withNoKey && !withoutStamina, "a second one with no direction held " + withNoKey + ", without the stamina " + withoutStamina);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
@@ -752,7 +821,7 @@ public final class DefenseGameTests {
         helper.succeed();
     }
 
-    /** Braced and Folding cannot dodge again at once, and pay nothing for the try. The dash is free of that. */
+    /** Braced and Folding cannot dodge again at once, and pay nothing for the try. The dash is free of that, and so is Folding's second one, which needs a direction. */
     @GameTest(template = "empty")
     public static void aHeavyDodgeNeedsARest(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -764,7 +833,7 @@ public final class DefenseGameTests {
             boolean freshAndResting = StyleDodgeSkill.isResting(patch);
             dodgeKey(patch, DefenseMove.BACK);
             if (Math.abs(full - patch.getStamina() - marked) > 0.01F || freshAndResting
-                    || StyleDodgeSkill.isResting(patch) != SorceryConfig.defense(style).dodgeRestSeconds() > 0.0F) {
+                    || StyleDodgeSkill.isResting(patch) != (style == FightingStyle.BRACED)) {
                 wrong.add(style.id() + ": the bar marks " + marked + ", the dodge cost " + (full - patch.getStamina())
                     + ", resting before it " + freshAndResting + " and after it " + StyleDodgeSkill.isResting(patch));
             }
@@ -772,7 +841,7 @@ public final class DefenseGameTests {
             patch.preTick();
             float before = patch.getStamina();
             // The world's clock stands still in a test, so it is still the moment of the first dodge.
-            boolean again = dodgeKey(patch, DefenseMove.BACK);
+            boolean again = dodgeKeyAlone(patch);
             boolean rests = SorceryConfig.defense(style).dodgeRestSeconds() > 0.0F;
             if (again == rests || rests && patch.getStamina() != before || rests && !dodgeKey(patch, DefenseMove.DASH)) {
                 wrong.add(style.id() + ": dodged again " + again + ", paid " + (before - patch.getStamina()));
