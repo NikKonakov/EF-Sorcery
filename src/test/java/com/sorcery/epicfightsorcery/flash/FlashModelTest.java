@@ -227,16 +227,16 @@ class FlashModelTest {
     // =====================================================================
 
     @Test
-    void theEdgeShowsNothingUnderAThird() {
+    void theCornersShowNothingUnderAThird() {
         assertEquals(Stage.NOTHING, FlashModel.stage(0.30F, false, false));
-        assertEquals(Stage.EMBERS, FlashModel.stage(0.34F, false, false));
-        assertEquals(Stage.FIRE, FlashModel.stage(0.70F, false, false));
+        assertEquals(Stage.LOWER_CORNERS, FlashModel.stage(0.34F, false, false));
+        assertEquals(Stage.ALL_CORNERS, FlashModel.stage(0.70F, false, false));
         assertEquals(Stage.LOCKED, FlashModel.stage(1.0F, true, false));
         assertEquals(Stage.ASLEEP, FlashModel.stage(0.0F, false, true));
     }
 
     @Test
-    void theFireGrowsWithinItsStage() {
+    void theBoltsGrowWithinTheirStage() {
         assertEquals(0.5F, FlashModel.withinStage(0.5F), 0.001F);
         assertEquals(0.0F, FlashModel.withinStage(1.0F / 3.0F), 0.001F);
         assertEquals(1.0F, FlashModel.withinStage(1.0F), CLOSE);

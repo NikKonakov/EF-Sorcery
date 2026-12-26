@@ -39,15 +39,15 @@ public final class FlashModel {
         SHOT_ANSWER
     }
 
-    /** What the edge of the screen shows. */
+    /** What the corners of the screen show: black and red bolts that grow with the gauge. */
     public enum Stage {
         /** Under a third: nothing, so that a short fight stays clean. */
         NOTHING,
-        /** A third to two thirds: violet embers low in the corners. */
-        EMBERS,
-        /** Two thirds to full: violet fire with red tips climbs the edges. */
-        FIRE,
-        /** Full and locked: red fire all round. */
+        /** A third to two thirds: one thin bolt in each lower corner. */
+        LOWER_CORNERS,
+        /** Two thirds to full: thicker bolts in all four corners. */
+        ALL_CORNERS,
+        /** Full and locked: the bolts run toward each other along the edges, and draw back as the lock runs out. */
         LOCKED,
         /** After the Zone: the gauge takes nothing. */
         ASLEEP
@@ -181,7 +181,7 @@ public final class FlashModel {
         return clamp01(tuning.afterLock());
     }
 
-    /** The share of the lock that is left, 1 when it has just begun: how high the red fire still burns. */
+    /** The share of the lock that is left, 1 when it has just begun: how far along the edges the bolts still reach. */
     public static float lockLeft(int lockTicksLeft, FlashTuning tuning) {
         int whole = lockTicks(tuning);
         return whole <= 0 ? 0.0F : clamp01(lockTicksLeft / (float) whole);
@@ -191,7 +191,7 @@ public final class FlashModel {
     // What he sees
     // =====================================================================
 
-    /** What the edge of his screen shows for this gauge. */
+    /** What the corners of his screen show for this gauge. */
     public static Stage stage(float gauge, boolean locked, boolean asleep) {
         if (asleep) {
             return Stage.ASLEEP;
@@ -202,10 +202,10 @@ public final class FlashModel {
         if (gauge < 1.0F / 3.0F) {
             return Stage.NOTHING;
         }
-        return gauge < 2.0F / 3.0F ? Stage.EMBERS : Stage.FIRE;
+        return gauge < 2.0F / 3.0F ? Stage.LOWER_CORNERS : Stage.ALL_CORNERS;
     }
 
-    /** How far the gauge is through its stage, from 0 to 1: how much of the edge the embers or the fire have taken. */
+    /** How far the gauge is through its stage, from 0 to 1: how far the bolts of that stage have grown. */
     public static float withinStage(float gauge) {
         float third = 1.0F / 3.0F;
         float value = clamp01(gauge);
