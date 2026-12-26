@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.fist.FightingStyleRules.Finisher;
  * @param dodgeRestSeconds       until a dodge that he has used up is back; 0 = as soon as he is free
  * @param dashRestSeconds        the same for the dash, which has a stock of one of its own, and shares that of the dodges only in Folding; 0 = it never waits
  * @param dashBlocks             how far the dash goes with nobody in the way
+ * @param slantBlocks            how far the dodge on the slant goes forward, and as far to the side
  * @param asideBlocks            how far a dodge to the left or right goes
  * @param backBlocks             how far the dodge back goes
  * @param answerStunSeconds      how long the answer holds its target; 0 = like any punch
@@ -24,7 +25,7 @@ import com.sorcery.epicfightsorcery.fist.FightingStyleRules.Finisher;
  */
 public record DefenseNumbers(float blockCost, float guardWalk, float dashStamina, float dodgeStamina,
                              float dashProtectedSeconds, float dodgeProtectedSeconds,
-                             float dodgeRestSeconds, float dashRestSeconds, float dashBlocks, float asideBlocks, float backBlocks,
+                             float dodgeRestSeconds, float dashRestSeconds, float dashBlocks, float slantBlocks, float asideBlocks, float backBlocks,
                              float answerStunSeconds, float answerPushBlocks) {
 
     /**
@@ -43,13 +44,13 @@ public record DefenseNumbers(float blockCost, float guardWalk, float dashStamina
     public static DefenseNumbers defaultsOf(FightingStyle style) {
         return switch (style) {
             // Shield and answer: the cheapest block, the hardest answer.
-            case DIVERGENT -> new DefenseNumbers(0.6F, 0.5F, 2.0F, 2.0F, 0.0F, 0.38F, 1.2F, REST, 3.0F, 1.6F, 1.6F, 1.4F, 0.4F);
+            case DIVERGENT -> new DefenseNumbers(0.6F, 0.5F, 2.0F, 2.0F, 0.0F, 0.38F, 1.2F, REST, 3.0F, 1.31F, 1.6F, 1.6F, 1.4F, 0.4F);
             // Always at the enemy: walks on behind the guard, and pays for it. One mighty dash, and then none for a while.
-            case STEP_IN -> new DefenseNumbers(1.5F, 1.0F, 3.0F, 2.0F, 0.2F, 0.35F, 2.5F, 2.0F, 4.0F, 1.6F, 1.6F, 0.0F, 0.0F);
+            case STEP_IN -> new DefenseNumbers(1.5F, 1.0F, 3.0F, 2.0F, 0.2F, 0.35F, 2.5F, 2.0F, 4.0F, 1.31F, 1.6F, 1.6F, 0.0F, 0.0F);
             // The rock: he stands, and makes room.
-            case BRACED -> new DefenseNumbers(0.8F, 0.0F, 3.0F, 4.0F, 0.0F, 0.41F, 1.5F, REST, 3.0F, 1.6F, 1.6F, 1.0F, 3.5F);
+            case BRACED -> new DefenseNumbers(0.8F, 0.0F, 3.0F, 4.0F, 0.0F, 0.41F, 1.5F, REST, 3.0F, 1.31F, 1.6F, 1.6F, 1.0F, 3.5F);
             // Out of reach: the worst block, the longest protection, the shortest rest.
-            case FOLDING -> new DefenseNumbers(1.3F, 0.5F, 3.0F, 4.0F, 0.38F, 0.47F, FOLDING_RESTS, FOLDING_RESTS, 3.6F, 1.6F, 2.8F, 0.0F, 0.0F);
+            case FOLDING -> new DefenseNumbers(1.3F, 0.5F, 3.0F, 4.0F, 0.38F, 0.47F, FOLDING_RESTS, FOLDING_RESTS, 3.6F, 1.63F, 1.6F, 2.8F, 0.0F, 0.0F);
         };
     }
 
@@ -64,6 +65,7 @@ public record DefenseNumbers(float blockCost, float guardWalk, float dashStamina
     public float blocks(DefenseMove move) {
         return switch (move) {
             case DASH -> dashBlocks;
+            case SLANT_LEFT, SLANT_RIGHT -> slantBlocks;
             case LEFT, RIGHT -> asideBlocks;
             case BACK -> backBlocks;
         };

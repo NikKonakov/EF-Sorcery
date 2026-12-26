@@ -333,6 +333,7 @@ public final class SoundGameTests {
             SoundEvent land = (quick ? SorcerySounds.DODGE_QUICK_LAND : SorcerySounds.DODGE_MASSIVE_LAND).get();
             List<AnimationAccessor<DefenseStep>> steps = Stream.of(DefenseMove.values())
                 .flatMap(move -> style == FightingStyle.FOLDING ? Stream.of(SorceryDefense.of(style).step(move), SorceryDefense.second(move))
+                    : move.isSlant() ? Stream.of(SorceryDefense.of(style).step(move), SorceryDefense.of(style).slantTo(move))
                     : Stream.of(SorceryDefense.of(style).step(move))).toList();
             for (AnimationAccessor<DefenseStep> step : steps) {
                 List<SoundEvent> feet = heard(() -> {

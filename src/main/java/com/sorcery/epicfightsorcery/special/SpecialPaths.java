@@ -56,6 +56,8 @@ public final class SpecialPaths {
 
     /** Someone this far to the side of the line is not in the way. */
     private static final double CORRIDOR = 0.8;
+    private static final double HALF_A_BLOCK = 0.5;
+    private static final double BRUSHES = 0.1;
     /** No drawing lifts him higher than this many blocks. */
     private static final double LEAP = 1.5;
 
@@ -560,6 +562,11 @@ public final class SpecialPaths {
         return way.places().stream().allMatch(place -> hasRoomAndFloor(mover, ahead.scale(enemy.blocks() + place.z).add(aside.scale(place.x))));
     }
 
+    /** Whoever stands in front of him, near enough to be gone round. */
+    public static Optional<LivingEntity> whomHeGoesRound(LivingEntity mover, float yaw) {
+        return whomHeGoesRound(mover, mover.position(), yaw, other -> true);
+    }
+
     /** Whoever stands in front of this place, near enough to be gone round. */
     static Optional<LivingEntity> whomHeGoesRound(LivingEntity mover, Vec3 start, float yaw, Predicate<LivingEntity> counts) {
         return Optional.ofNullable(first(mover, start, yaw, SorceryConfig.SPECIAL_ROUND_REACH.get(), counts.and(LivingEntity::isAlive))).map(Ahead::who);
@@ -584,6 +591,20 @@ public final class SpecialPaths {
     public static boolean isSafe(LivingEntity mover, Vec3 away) {
         BlockPos feet = BlockPos.containing(mover.position().add(away));
         return hasRoomAndFloor(mover, away) && !mover.level().getFluidState(feet).is(FluidTags.LAVA) && !mover.level().getFluidState(feet.below()).is(FluidTags.LAVA);
+    }
+
+    /** Can he go this straight way: is it safe at every half block, and is nobody's body in it? He may brush somebody. */
+    public static boolean isWayFree(LivingEntity mover, Vec3 way) {
+        int steps = (int) Math.ceil(way.horizontalDistance() / HALF_A_BLOCK);
+        for (int step = 1; step <= steps; step++) {
+            Vec3 away = way.scale((double) step / steps);
+            AABB there = mover.getBoundingBox().move(away).inflate(-BRUSHES, 0.0, -BRUSHES);
+            if (!isSafe(mover, away) || !mover.level().getEntitiesOfClass(LivingEntity.class, there,
+                    other -> other != mover && other.isAlive() && other.isPickable()).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean hasRoomAndFloor(LivingEntity mover, Vec3 away) {

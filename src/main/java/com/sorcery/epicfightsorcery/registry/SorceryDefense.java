@@ -41,7 +41,7 @@ import yesman.epicfight.skill.guard.GuardSkill.BlockType;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Block, parry, answer, dash and dodges of the four bare-hand fighting styles: thirteen clips each, two more for
+ * Block, parry, answer, dash and dodges of the four bare-hand fighting styles: seventeen clips each, two more for
  * Braced and three more for Folding (the author's pick of Dec 24). They took the place of the crossed forearms every style shared, of Epic Fight's sword
  * parries and, with bare hands, of its Step.
  * <p>
@@ -63,7 +63,8 @@ public final class SorceryDefense {
      * @param answer  the counter after a blow that was parried or dodged
      * @param punish  the quick blow out of the raised guard
      * @param zone    the small sweep out of the raised guard after a blocked blow
-     * @param steps   the dash and the three dodges
+     * @param steps   the dash and the dodges; those on the slant without a turn, for when nobody is there
+     * @param slants  those on the slant past an enemy: at the end he has turned to him
      */
     public record Clips(AnimationAccessor<StaticAnimation> guard,
                         AnimationAccessor<GuardAnimation> recoil,
@@ -73,10 +74,15 @@ public final class SorceryDefense {
                         AnimationAccessor<ComboAttackAnimation> answer,
                         AnimationAccessor<GuardPunish> punish,
                         AnimationAccessor<GuardZone> zone,
-                        Map<DefenseMove, AnimationAccessor<DefenseStep>> steps) {
+                        Map<DefenseMove, AnimationAccessor<DefenseStep>> steps,
+                        Map<DefenseMove, AnimationAccessor<DefenseStep>> slants) {
 
         public AnimationAccessor<DefenseStep> step(DefenseMove move) {
             return this.steps.get(move);
+        }
+
+        public AnimationAccessor<DefenseStep> slantTo(DefenseMove move) {
+            return this.slants.get(move);
         }
 
         public AnimationAccessor<GuardAnimation> wave(boolean shotOnTheRight) {
@@ -125,6 +131,11 @@ public final class SorceryDefense {
     /** Folding's dash round the enemy: the drawing is behind him and faces him again; the view has stayed on him and is there by then. */
     private static final TurnRound.Turn ROUND = new TurnRound.Turn(0.45F, -180.0F, 0.10F, 0.44F);
 
+    /** The dodge on the slant: so many seconds before he is free the body turns to the enemy, and the view is there a moment before that. */
+    private static final float SLANT_TURNS_BEFORE_FREE = 0.03F;
+    private static final float SLANT_VIEW_FROM = 0.04F;
+    private static final float SLANT_VIEW_BEFORE_BODY = 0.01F;
+
     private static final Map<FightingStyle, Clips> CLIPS = new EnumMap<>(FightingStyle.class);
     private static final Map<DefenseMove, AnimationAccessor<DefenseStep>> SECOND = new EnumMap<>(DefenseMove.class);
     private static AnimationAccessor<DefenseStep> dashRound;
@@ -139,9 +150,9 @@ public final class SorceryDefense {
         return dashRound;
     }
 
-    /** What Folding does when he dashes or dodges again right after a dash or a dodge, and does not go {@link #dashRound round} anybody. */
+    /** What Folding does when he dashes or dodges again right after a dash or a dodge, and does not go {@link #dashRound round} anybody. On the slant it is the one aside. */
     public static AnimationAccessor<DefenseStep> second(DefenseMove move) {
-        return SECOND.get(move);
+        return SECOND.get(move.withoutSlant());
     }
 
     /** Does this clip take the place of a hit of the series, which goes on after it: the counter or the Zone? Null, "no clip", does not. */
@@ -185,22 +196,22 @@ public final class SorceryDefense {
         put(builder, FightingStyle.DIVERGENT,
             builder.nextAccessor("biped/skill/divergent_fist_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.DIVERGENT, 0.500F, 0.600F, 0.660F, SorceryStyleHits.LEFT_FIST)),
-            0.095F, 0.640F, SorceryStyleHits.RIGHT_FOOT, new Times(0.40F, 0.36F, 0.38F), new Times(0.33F, 0.17F, 0.20F), 1.1F);
+            0.095F, 0.640F, SorceryStyleHits.RIGHT_FOOT, new Times(0.40F, 0.36F, 0.36F, 0.38F), new Times(0.33F, 0.17F, 0.17F, 0.20F), 1.1F, 71.0F);
         // Always at the enemy: the dodge aside is a wide step that goes forward too, and no dodge breaks the series. The dash is the longest single one.
         put(builder, FightingStyle.STEP_IN,
             builder.nextAccessor("biped/skill/compact_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.STEP_IN, 0.460F, 0.560F, 0.620F, SorceryStyleHits.RIGHT_FIST)),
-            0.085F, 0.640F, SorceryStyleHits.RIGHT_FIST, new Times(0.43F, 0.35F, 0.34F), new Times(0.35F, 0.18F, 0.19F), 1.0F);
+            0.085F, 0.640F, SorceryStyleHits.RIGHT_FIST, new Times(0.43F, 0.35F, 0.35F, 0.34F), new Times(0.35F, 0.18F, 0.18F, 0.19F), 1.0F, 71.0F);
         // The rock: a shoulder that goes through a crowd from the first step on.
         put(builder, FightingStyle.BRACED,
             builder.nextAccessor("biped/skill/planted_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.BRACED, 0.535F, 0.640F, 0.700F, 0.700F, SorceryStyleHits.BRACED_RIGHT)),
-            0.110F, 0.550F, SorceryStyleHits.BRACED_BOTH, new Times(0.49F, 0.41F, 0.42F), new Times(0.40F, 0.20F, 0.21F), 0.0F);
+            0.110F, 0.550F, SorceryStyleHits.BRACED_BOTH, new Times(0.49F, 0.41F, 0.41F, 0.42F), new Times(0.40F, 0.20F, 0.20F, 0.21F), 0.0F, 71.0F);
         // Out of reach: aside a low loose skid, and back one long flat leap, after which he nearly falls. Then a second one, below.
         put(builder, FightingStyle.FOLDING,
             builder.nextAccessor("biped/skill/loose_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.FOLDING, 0.520F, 0.620F, 0.660F, SorceryStyleHits.RIGHT_FIST)),
-            0.095F, 0.640F, SorceryStyleHits.RIGHT_FIST, new Times(0.48F, 0.42F, 0.47F), new Times(0.40F, 0.33F, 0.30F), STOPS_BEFORE_THE_ENEMY);
+            0.095F, 0.640F, SorceryStyleHits.RIGHT_FIST, new Times(0.48F, 0.47F, 0.42F, 0.47F), new Times(0.40F, 0.37F, 0.33F, 0.30F), STOPS_BEFORE_THE_ENEMY, 85.0F);
         dashRound = builder.nextAccessor("biped/skill/loose_b_burst_round", clip -> {
             DefenseStep step = new DefenseStep(clip, FightingStyle.FOLDING, DefenseMove.DASH, 0.48F);
             MoveCoordSetter way = DefensePaths.roundTheFirst();
@@ -222,11 +233,12 @@ public final class SorceryDefense {
             STOPS_BEFORE_THE_ENEMY, () -> SorceryConfig.secondDodgeBlocks(move).get().floatValue())));
     }
 
-    /** A moment in the dash, in a dodge aside and in the dodge back. */
-    private record Times(float dash, float aside, float back) {
+    /** A moment in the dash, in a dodge on the slant, in one aside and in the dodge back. */
+    private record Times(float dash, float slant, float aside, float back) {
         private float of(DefenseMove move) {
             return switch (move) {
                 case DASH -> dash;
+                case SLANT_LEFT, SLANT_RIGHT -> slant;
                 case LEFT, RIGHT -> aside;
                 case BACK -> back;
             };
@@ -240,14 +252,25 @@ public final class SorceryDefense {
      * @param free        from when on he is free again
      * @param lands       the foot that carries him comes down after the way, and that is heard; the other follows
      * @param standOff    blocks between him and the first one in the way when his dash ends; 0 = it goes on through
+     * @param slantTurns  degrees by which the dodge on the slant turns him to the enemy, as drawn
      */
     private static void put(AnimationBuilder builder, FightingStyle style, AnimationAccessor<ComboAttackAnimation> answer, float punishLands,
-                            float zoneStands, SorceryStyleHits.Limb zoneLimb, Times free, Times lands, float standOff) {
+                            float zoneStands, SorceryStyleHits.Limb zoneLimb, Times free, Times lands, float standOff, float slantTurns) {
         String name = "biped/skill/" + SorceryStandardMotions.filePrefix(style) + "_b_";
         Map<DefenseMove, AnimationAccessor<DefenseStep>> steps = new EnumMap<>(DefenseMove.class);
         for (DefenseMove move : DefenseMove.values()) {
             steps.put(move, builder.nextAccessor(name + fileOf(move), clip ->
                 step(clip, style, move, free.of(move), lands.of(move), standOff, () -> SorceryConfig.defense(style).blocks(move))));
+        }
+        Map<DefenseMove, AnimationAccessor<DefenseStep>> slants = new EnumMap<>(DefenseMove.class);
+        for (DefenseMove move : List.of(DefenseMove.SLANT_LEFT, DefenseMove.SLANT_RIGHT)) {
+            slants.put(move, builder.nextAccessor(name + (move.side() < 0 ? "slant_l" : "slant_r"), clip -> {
+                DefenseStep step = step(clip, style, move, free.of(move), lands.of(move), standOff, () -> SorceryConfig.defense(style).blocks(move));
+                float bodyAt = free.of(move) - SLANT_TURNS_BEFORE_FREE;
+                // He goes to one side and so turns to the other.
+                TurnRound.addTo(step, new TurnRound.Turn(bodyAt, -move.side() * slantTurns, SLANT_VIEW_FROM, bodyAt - SLANT_VIEW_BEFORE_BODY));
+                return step;
+            }));
         }
         CLIPS.put(style, new Clips(
             builder.nextAccessor(name + "guard", clip -> new StaticAnimation(GUARD_BLEND, true, clip, Armatures.BIPED)),
@@ -262,7 +285,7 @@ public final class SorceryDefense {
                 default -> List.of();
             },
             answer, builder.nextAccessor(name + "punish", clip -> new GuardPunish(clip, style, punishLands)),
-            builder.nextAccessor(name + "zone", clip -> zone(clip, style, zoneStands, zoneLimb)), steps));
+            builder.nextAccessor(name + "zone", clip -> zone(clip, style, zoneStands, zoneLimb)), steps, slants));
     }
 
     private static GuardZone zone(AnimationAccessor<GuardZone> clip, FightingStyle style, float stands, SorceryStyleHits.Limb limb) {
@@ -316,6 +339,8 @@ public final class SorceryDefense {
     private static String fileOf(DefenseMove move) {
         return switch (move) {
             case DASH -> "burst";
+            case SLANT_LEFT -> "slant_l_alone";
+            case SLANT_RIGHT -> "slant_r_alone";
             case LEFT -> "slip_l";
             case RIGHT -> "slip_r";
             case BACK -> "slip_back";

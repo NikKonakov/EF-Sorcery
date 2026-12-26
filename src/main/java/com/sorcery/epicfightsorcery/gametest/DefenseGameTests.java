@@ -24,9 +24,11 @@ import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.special.TurnRound;
 import java.util.ArrayList;
@@ -147,6 +149,8 @@ public final class DefenseGameTests {
     /** The dodge key, with what the player's own client sends for this way. */
     private static boolean dodgeKey(ServerPlayerPatch patch, DefenseMove move) {
         return dodgeKey(patch, move == DefenseMove.BACK, switch (move) {
+            case SLANT_LEFT -> -45.0F;
+            case SLANT_RIGHT -> 45.0F;
             case LEFT -> -90.0F;
             case RIGHT -> 90.0F;
             case DASH, BACK -> 0.0F;
@@ -897,7 +901,7 @@ public final class DefenseGameTests {
     // =====================================================================
 
     /**
-     * The one key in four directions and four styles: the style's own clip at the style's own price, protected
+     * The one key in six directions and four styles, with nobody there: the style's own clip at the style's own price, protected
      * as long as the config says and not to the end, and free to act before the clip is over.
      */
     @GameTest(template = "empty")
@@ -907,6 +911,8 @@ public final class DefenseGameTests {
             DefenseNumbers numbers = SorceryConfig.defense(style);
             for (DefenseMove move : DefenseMove.values()) {
                 ServerPlayerPatch patch = fighter(helper, "sorcery_defense_key", style);
+                // Without one there is no way for a slant.
+                smallFloor(patch.getOriginal(), true);
                 String what = style.id() + " " + move;
                 AnimationAccessor<DefenseStep> clip = SorceryDefense.of(style).step(move);
                 float before = patch.getStamina();
@@ -942,11 +948,98 @@ public final class DefenseGameTests {
                     wrong.add(what + ": answer open after blows that missed: " + isOpen(patch.getOriginal()));
                 }
                 zombie.discard();
+                smallFloor(patch.getOriginal(), false);
                 leave(patch);
             }
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /**
+     * Forward and aside with an enemy ahead (the author, Dec 26): past his shoulder on that side, and at the end the body faces him, wherever he stands
+     * by then. The special of that side may follow. With a wall, a hole or somebody in that way it is the dodge aside, and a second dodge of
+     * Folding on the slant is his cartwheel.
+     */
+    @GameTest(template = "empty")
+    public static void onTheSlantHeGoesPastTheEnemyAndFacesHim(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            SorceryDefense.Clips own = SorceryDefense.of(style);
+            for (DefenseMove move : List.of(DefenseMove.SLANT_LEFT, DefenseMove.SLANT_RIGHT)) {
+                String what = style.id() + " " + move;
+                ServerPlayerPatch patch = fighter(helper, "sorcery_defense_slant", style);
+                ServerPlayer player = patch.getOriginal();
+                smallFloor(player, true);
+                Vec3 begin = player.position();
+                double blocks = SorceryConfig.defense(style).blocks(move);
+                Vec3 way = SpecialPaths.ahead(patch.getYRot()).scale(blocks).add(StyleDefense.toTheRight(patch.getYRot()).scale(blocks * move.side()));
+                Mob zombie = toughZombie(helper, 1.75);
+                float yaw = patch.getYRot();
+                boolean past = dodgeKey(patch, move) && plays(patch, own.slantTo(move));
+                String played = playing(patch);
+                boolean side = StyleDefense.sideJustDodgedTo(player) == (move.side() < 0 ? ChaseRules.Held.LEFT : ChaseRules.Held.RIGHT);
+                // The farthest, not the last: once he is free the body follows the player's view, which only his own client turns.
+                float turned = 0.0F;
+                float looksPast = 180.0F;
+                for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, own.slantTo(move)); tick++) {
+                    if (tick == 4) {
+                        player.setPos(begin.add(way));
+                        zombie.setPos(zombie.getX(), zombie.getY(), zombie.getZ() + 0.4);
+                    }
+                    patch.preTick();
+                    float now = Mth.wrapDegrees(patch.getYRot() - yaw);
+                    if (Math.abs(now) > Math.abs(turned) + 20.0F) {
+                        looksPast = Math.abs(Mth.wrapDegrees(TurnRound.yawTo(player.position(), zombie.position()) - patch.getYRot()));
+                        turned = now;
+                    }
+                }
+                zombie.discard();
+                if (!past || !side || turned * move.side() > -20.0F || looksPast > 5.0F) {
+                    wrong.add(what + " plays " + played + ", its side counts " + side + ", turns by " + turned + " and looks past him by " + looksPast);
+                }
+                player.setPos(begin);
+                leave(patch);
+
+                Vec3 end = begin.add(way);
+                BlockPos wall = BlockPos.containing(end);
+                helper.getLevel().setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+                goesAsideInstead(helper, style, move, "a wall", null).ifPresent(wrong::add);
+                helper.getLevel().setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+
+                goesAsideInstead(helper, style, move, "somebody", end).ifPresent(wrong::add);
+
+                smallFloor(player, false);
+                goesAsideInstead(helper, style, move, "a hole", null).ifPresent(wrong::add);
+            }
+        }
+        ServerPlayerPatch folding = fighter(helper, "sorcery_defense_slant", FightingStyle.FOLDING);
+        dodgeKey(folding, DefenseMove.BACK);
+        boolean wheel = false;
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && !wheel; tick++) {
+            folding.preTick();
+            wheel = dodgeKey(folding, DefenseMove.SLANT_LEFT);
+        }
+        wheel &= plays(folding, SorceryDefense.second(DefenseMove.LEFT));
+        leave(folding);
+        helper.assertTrue(wheel, "Folding's second dodge on the slant is no cartwheel");
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static Optional<String> goesAsideInstead(GameTestHelper helper, FightingStyle style, DefenseMove slant, String inTheWay, @Nullable Vec3 somebodyAt) {
+        ServerPlayerPatch patch = fighter(helper, "sorcery_defense_slant", style);
+        Mob somebody = somebodyAt == null ? null : toughZombie(helper, 0.0);
+        if (somebody != null) {
+            somebody.setPos(somebodyAt);
+        }
+        boolean aside = dodgeKey(patch, slant) && plays(patch, SorceryDefense.of(style).step(slant.withoutSlant()));
+        String played = playing(patch);
+        if (somebody != null) {
+            somebody.discard();
+        }
+        leave(patch);
+        return aside ? Optional.empty() : Optional.of(style.id() + " " + slant + ", " + inTheWay + " in that way: plays " + played);
     }
 
     /**
@@ -990,6 +1083,15 @@ public final class DefenseGameTests {
             ServerPlayerPatch patch = fighter(helper, "sorcery_defense_far", style);
             for (DefenseMove move : DefenseMove.values()) {
                 goesAsFarAs(patch, SorceryDefense.of(style).step(move).get(), SorceryConfig.defenseBlocks(style, move), wrong);
+                if (move.isSlant()) {
+                    // The turn is only in the picture: the way is the same.
+                    DefenseStep alone = SorceryDefense.of(style).step(move).get();
+                    DefenseStep past = SorceryDefense.of(style).slantTo(move).get();
+                    float same = alone.getCoord().getInterpolatedTranslation(alone.getTotalTime()).z - past.getCoord().getInterpolatedTranslation(past.getTotalTime()).z;
+                    if (Math.abs(same) > 0.01F || Math.abs(alone.getTotalTime() - past.getTotalTime()) > 0.01F) {
+                        wrong.add(style.id() + " " + move + ": past an enemy he goes " + same + " further than alone");
+                    }
+                }
                 if (style == FightingStyle.FOLDING) {
                     goesAsFarAs(patch, SorceryDefense.second(move).get(), SorceryConfig.secondDodgeBlocks(move), wrong);
                 }
@@ -1116,7 +1218,7 @@ public final class DefenseGameTests {
         List<String> wrong = new ArrayList<>();
         ServerPlayerPatch patch = fighter(helper, "sorcery_defense_two_aside", FightingStyle.STEP_IN);
         List<Integer> left = new ArrayList<>(List.of(leftOf(patch)));
-        for (DefenseMove move : List.of(DefenseMove.LEFT, DefenseMove.BACK, DefenseMove.RIGHT, DefenseMove.LEFT, DefenseMove.BACK, DefenseMove.DASH)) {
+        for (DefenseMove move : List.of(DefenseMove.LEFT, DefenseMove.BACK, DefenseMove.SLANT_RIGHT, DefenseMove.LEFT, DefenseMove.BACK, DefenseMove.DASH)) {
             patch.setStamina(patch.getMaxStamina());
             patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
             patch.preTick();
@@ -1176,6 +1278,7 @@ public final class DefenseGameTests {
         return switch (move) {
             case DASH -> -way.z;
             case BACK -> way.z;
+            case SLANT_LEFT, SLANT_RIGHT -> Math.min(-way.z, Math.abs(way.x));
             case LEFT, RIGHT -> Math.abs(way.x);
         };
     }
@@ -1327,7 +1430,8 @@ public final class DefenseGameTests {
             enemy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
             enemy.setHealth(200.0F);
         }
-        AnimationAccessor<DefenseStep> step = SorceryDefense.of(style).step(way);
+        // There is no floor here, so a slant is the dodge aside.
+        AnimationAccessor<DefenseStep> step = SorceryDefense.of(style).step(way.withoutSlant());
         String what = style.id() + ", " + (special == null ? "first hit" : special.id()) + (atSomebody ? " that hit, " : " at nobody, ") + way;
         int struck = -1;
         int free = -1;
@@ -1521,16 +1625,7 @@ public final class DefenseGameTests {
         afterADodge.discard();
         leave(patch);
 
-        // Forward and right: nobody stands that way, so the second one goes straight on. The one ahead of his eyes does not count.
-        patch = fighter(helper, "sorcery_defense_round", FightingStyle.FOLDING);
-        Mob besideTheWay = toughZombie(helper, 1.6);
-        dodgeKey(patch, DefenseMove.DASH);
-        patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
-        patch.preTick();
-        boolean straight = dodgeKey(patch, false, 45.0F) && plays(patch, SorceryDefense.second(DefenseMove.DASH));
-        besideTheWay.discard();
         floor(player, false);
-        leave(patch);
 
         patch = fighter(helper, "sorcery_defense_round", FightingStyle.FOLDING);
         Mob striker = toughZombie(helper, 0.0);
@@ -1550,7 +1645,6 @@ public final class DefenseGameTests {
         helper.assertTrue(roundAfterADodge, "with a zombie ahead the dash after a dodge plays " + afterADodgePlayed);
         helper.assertTrue(turned > 150.0F, "in the dash round him the body turns by " + turned);
         helper.assertTrue(looksPast < 5.0F, "after the dash round him the body looks past him by " + looksPast);
-        helper.assertTrue(straight, "the slanting dash went round somebody who was not in its way");
         helper.assertTrue(Math.abs(turnedTo + 90.0F) < 1.0F, "the leap back goes to " + turnedTo + " and not to -90, where the zombie stands");
         helper.assertTrue(next == SpecialMove.CHASE_FORWARD, "after a blow that missed the special key gives " + next);
         helper.succeed();
@@ -1656,8 +1750,17 @@ public final class DefenseGameTests {
     }
 
     private static void floor(ServerPlayer player, boolean floor) {
+        floor(player, 3, 4, floor);
+    }
+
+    /** As far as a dodge goes. */
+    private static void smallFloor(ServerPlayer player, boolean floor) {
+        floor(player, 2, 2, floor);
+    }
+
+    private static void floor(ServerPlayer player, int aside, int ahead, boolean floor) {
         BlockPos under = player.blockPosition().below();
-        for (BlockPos at : BlockPos.betweenClosed(under.offset(-3, 0, -4), under.offset(3, 0, 4))) {
+        for (BlockPos at : BlockPos.betweenClosed(under.offset(-aside, 0, -ahead), under.offset(aside, 0, ahead))) {
             player.level().setBlockAndUpdate(at, (floor ? Blocks.STONE : Blocks.AIR).defaultBlockState());
         }
     }

@@ -1,7 +1,6 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.defense.DefenseMove;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.fist.KeptClick;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
@@ -58,7 +57,7 @@ public final class EarlyPunch {
         if (playing.getRealAnimation().get() instanceof SpecialAnimation special) {
             return KeptClick.longerBy(special.waitsForThePicture(patch), epicFightsTicks);
         }
-        if (key == SkillSlots.WEAPON_INNATE && playing.getRealAnimation().get() instanceof DefenseStep dodge && (dodge.move() == DefenseMove.LEFT || dodge.move() == DefenseMove.RIGHT)) {
+        if (key == SkillSlots.WEAPON_INNATE && playing.getRealAnimation().get() instanceof DefenseStep dodge && dodge.move().side() != 0) {
             return KeptClick.ticks(dodge.free() - (playing.getAnimation().get().isLinkAnimation() ? 0.0F : playing.getElapsedTime()), 1.0F, epicFightsTicks);
         }
         if (key != SkillSlots.COMBO_ATTACKS) {

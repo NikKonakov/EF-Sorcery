@@ -17,12 +17,28 @@ class DefenseRulesTest {
     @Test
     void theDirectionOfTheOneKeyDecides() {
         assertEquals(DefenseMove.DASH, DefenseMove.of(false, 0.0F));
-        assertEquals(DefenseMove.DASH, DefenseMove.of(false, -45.0F), "forward and left is still the dash");
-        assertEquals(DefenseMove.DASH, DefenseMove.of(false, 45.0F));
+        assertEquals(DefenseMove.DASH, DefenseMove.of(false, -10.0F), "a hair aside is still the dash");
+        assertEquals(DefenseMove.SLANT_LEFT, DefenseMove.of(false, -45.0F), "forward and left goes past the enemy");
+        assertEquals(DefenseMove.SLANT_RIGHT, DefenseMove.of(false, 45.0F));
         assertEquals(DefenseMove.LEFT, DefenseMove.of(false, -90.0F));
         assertEquals(DefenseMove.RIGHT, DefenseMove.of(false, 90.0F));
         assertEquals(DefenseMove.BACK, DefenseMove.of(true, 0.0F));
         assertEquals(DefenseMove.BACK, DefenseMove.of(true, -45.0F), "back and left goes back");
+    }
+
+    /** The author, Dec 26: forward and aside is one more way to dodge, and no cheaper or safer one. */
+    @Test
+    void onTheSlantItIsADodgeToThatSide() {
+        for (DefenseMove move : DefenseMove.values()) {
+            assertEquals(move.side(), move.withoutSlant().side());
+            assertEquals(move.isSlant(), move != move.withoutSlant());
+        }
+        assertEquals(DefenseMove.LEFT, DefenseMove.SLANT_LEFT.withoutSlant());
+        for (FightingStyle style : FightingStyle.values()) {
+            DefenseNumbers numbers = DefenseNumbers.defaultsOf(style);
+            assertEquals(numbers.stamina(DefenseMove.LEFT), numbers.stamina(DefenseMove.SLANT_LEFT));
+            assertEquals(numbers.protectedSeconds(DefenseMove.RIGHT), numbers.protectedSeconds(DefenseMove.SLANT_RIGHT));
+        }
     }
 
     @Test

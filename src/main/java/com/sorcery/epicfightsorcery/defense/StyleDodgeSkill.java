@@ -20,12 +20,12 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The dodge key of a Sorcerer. With bare hands it is the dash and the dodges of the fighting style: forward goes to
- * the enemy, aside, back or no key gets him out of a blow ({@link DefenseMove}). With a weapon in hand it is Epic
+ * the enemy, aside, back or no key gets him out of a blow, forward and aside does so past the enemy ({@link DefenseMove}). With a weapon in hand it is Epic
  * Fight's Step, unchanged. {@code cemoves/SorcererSlots} puts it into every Sorcerer's dodge slot.
  * <p>
  * It is Epic Fight's own dodge skill, which picks a clip from a list by the number the client sends ("direction") and
  * turns the body into the way he goes ("yRot"). Both are kept: the number then points at the clip of the style, and
- * for a dodge to the side the body goes on looking ahead, because the side step is drawn into the clip.
+ * for a dodge to the side or on the slant the body goes on looking ahead, because the side step is drawn into the clip.
  */
 public final class StyleDodgeSkill extends DodgeSkill {
 
@@ -133,11 +133,11 @@ public final class StyleDodgeSkill extends DodgeSkill {
         styleOf(patch).ifPresent(style -> {
             DefenseMove move = moveOf(arguments);
             boolean second = isSecond(patch, style, arguments);
-            this.animations[OF_THE_STYLE] = StyleDefense.clipOf(patch, style, move, second, arguments.getFloat("yRot"));
-            StyleDefense.moveBegins(patch, style, move, second);
-            if (move == DefenseMove.LEFT || move == DefenseMove.RIGHT) {
+            if (move.side() != 0) {
                 arguments.putFloat("yRot", Mth.wrapDegrees(arguments.getFloat("yRot") - arguments.getFloat(WAY)));
             }
+            this.animations[OF_THE_STYLE] = StyleDefense.clipOf(patch, style, move, second, arguments.getFloat("yRot"));
+            StyleDefense.moveBegins(patch, style, move, second);
             arguments.putInt("direction", OF_THE_STYLE);
         });
         super.executeOnServer(container, arguments);

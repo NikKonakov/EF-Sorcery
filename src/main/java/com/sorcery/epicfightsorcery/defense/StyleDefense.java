@@ -525,13 +525,30 @@ public final class StyleDefense {
     /**
      * The clip of a move. The first dash always goes straight and ends in front of whoever stands in the way. Folding's second one goes round
      * him, if he is not too big and there is room behind him (the author, Dec 26); with nobody there, straight on.
+     * A dodge on the slant turns him to the enemy he looks at; where that way is not free it is the dodge aside.
      *
      * @param second it is the second of a pair
+     * @param yaw    the way his body faces in it
      */
     static AnimationAccessor<DefenseStep> clipOf(ServerPlayerPatch patch, FightingStyle style, DefenseMove move, boolean second, float yaw) {
         boolean goesRound = second && move == DefenseMove.DASH
             && SpecialPaths.mayGoRound(patch.getOriginal(), yaw, false, DefensePaths::isInTheWay);
-        return goesRound ? SorceryDefense.dashRound() : second ? SorceryDefense.second(move) : SorceryDefense.of(style).step(move);
+        if (goesRound) {
+            return SorceryDefense.dashRound();
+        }
+        if (second) {
+            return SorceryDefense.second(move);
+        }
+        SorceryDefense.Clips clips = SorceryDefense.of(style);
+        if (!move.isSlant()) {
+            return clips.step(move);
+        }
+        double blocks = SorceryConfig.defense(style).blocks(move);
+        Vec3 way = SpecialPaths.ahead(yaw).scale(blocks).add(toTheRight(yaw).scale(blocks * move.side()));
+        if (!SpecialPaths.isWayFree(patch.getOriginal(), way)) {
+            return clips.step(move.withoutSlant());
+        }
+        return SpecialPaths.whomHeGoesRound(patch.getOriginal(), yaw).isPresent() ? clips.slantTo(move) : clips.step(move);
     }
 
     /**
@@ -571,7 +588,7 @@ public final class StyleDefense {
         if (move == DefenseMove.DASH) {
             return dashRestsAlone(style) ? 0.0F : SorceryConfig.defense(style).dashRestSeconds();
         }
-        boolean usesOneUp = style == FightingStyle.STEP_IN ? move == DefenseMove.LEFT || move == DefenseMove.RIGHT : move.isDodge();
+        boolean usesOneUp = style == FightingStyle.STEP_IN ? move.side() != 0 : move.isDodge();
         return usesOneUp ? SorceryConfig.defense(style).dodgeRestSeconds() : 0.0F;
     }
 
@@ -605,8 +622,7 @@ public final class StyleDefense {
 
     /** Both sides, called by the clip when it begins. */
     static void sideBegins(Player player, DefenseStep step) {
-        int side = step.move() == DefenseMove.LEFT ? -1 : step.move() == DefenseMove.RIGHT ? 1 : 0;
-        stateOf(player).stepBegins(now(player), side, Math.round((step.free() + SorceryConfig.SPECIAL_AFTER_DODGE_SECONDS.get().floatValue()) * 20.0F));
+        stateOf(player).stepBegins(now(player), step.move().side(), Math.round((step.free() + SorceryConfig.SPECIAL_AFTER_DODGE_SECONDS.get().floatValue()) * 20.0F));
     }
 
     /** Both sides. The side he is dodging to, or has a moment ago; {@code NONE} when there is none. */

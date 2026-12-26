@@ -296,7 +296,7 @@ public final class SorceryConfig {
                                ModConfigSpec.DoubleValue dashStamina, ModConfigSpec.DoubleValue dodgeStamina,
                                ModConfigSpec.DoubleValue dashProtected, ModConfigSpec.DoubleValue dodgeProtected,
                                ModConfigSpec.DoubleValue dodgeRest, ModConfigSpec.DoubleValue dashRest,
-                               ModConfigSpec.DoubleValue dashBlocks, ModConfigSpec.DoubleValue asideBlocks, ModConfigSpec.DoubleValue backBlocks,
+                               ModConfigSpec.DoubleValue dashBlocks, ModConfigSpec.DoubleValue slantBlocks, ModConfigSpec.DoubleValue asideBlocks, ModConfigSpec.DoubleValue backBlocks,
                                ModConfigSpec.DoubleValue answerStun, ModConfigSpec.DoubleValue answerPush) {}
 
     // ---- special moves of the fighting styles (build plan block 3; not in the design doc) ----
@@ -1448,7 +1448,7 @@ public final class SorceryConfig {
             keys.dashStamina.get().floatValue(), keys.dodgeStamina.get().floatValue(),
             keys.dashProtected.get().floatValue(), keys.dodgeProtected.get().floatValue(),
             keys.dodgeRest.get().floatValue(), keys.dashRest.get().floatValue(),
-            keys.dashBlocks.get().floatValue(), keys.asideBlocks.get().floatValue(), keys.backBlocks.get().floatValue(),
+            keys.dashBlocks.get().floatValue(), keys.slantBlocks.get().floatValue(), keys.asideBlocks.get().floatValue(), keys.backBlocks.get().floatValue(),
             keys.answerStun.get().floatValue(), keys.answerPush.get().floatValue());
     }
 
@@ -1457,6 +1457,7 @@ public final class SorceryConfig {
         DefenseKeys keys = STYLE_DEFENSE.get(style);
         return switch (move) {
             case DASH -> keys.dashBlocks;
+            case SLANT_LEFT, SLANT_RIGHT -> keys.slantBlocks;
             case LEFT, RIGHT -> keys.asideBlocks;
             case BACK -> keys.backBlocks;
         };
@@ -1464,7 +1465,7 @@ public final class SorceryConfig {
 
     /** How many blocks the second dash or dodge of Folding goes. */
     public static ModConfigSpec.DoubleValue secondDodgeBlocks(DefenseMove move) {
-        return STYLE_MAHITO_SECOND_BLOCKS.get(move);
+        return STYLE_MAHITO_SECOND_BLOCKS.get(move.withoutSlant());
     }
 
     /**
@@ -1744,8 +1745,10 @@ public final class SorceryConfig {
             track(builder.comment("Seconds until the dash is back after it has begun. 0 = as soon as he is free. The Trickster can't dodge in that time either, but for the second one right after it.")
                 .defineInRange("dashRestSeconds", asWritten(first.dashRestSeconds()), 0.0, 10.0)),
             track(builder.comment("How many blocks the dash goes. With an enemy in the way it ends in front of him, whatever this says; only Braced goes on through.",
-                    "The start value of these three is what the move was drawn with; far from it the feet slide.")
+                    "The start value of these four is what the move was drawn with; far from it the feet slide.")
                 .defineInRange("dashBlocks", asWritten(first.dashBlocks()), 0.5, 8.0)),
+            track(builder.comment("How many blocks the dodge forward and aside goes forward; it goes as far aside. Price, rest and protection are those of a dodge aside.")
+                .defineInRange("dodgeSlantBlocks", asWritten(first.slantBlocks()), 0.2, 6.0)),
             track(builder.comment("How many blocks a dodge to the left or right goes.")
                 .defineInRange("dodgeAsideBlocks", asWritten(first.asideBlocks()), 0.2, 6.0)),
             track(builder.comment("How many blocks the dodge back goes: the dodge key with back or nothing held.")
