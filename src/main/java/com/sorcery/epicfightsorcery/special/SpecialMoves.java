@@ -221,7 +221,7 @@ public final class SpecialMoves {
         Optional<SpecialMove> followUp = situation == SpecialRules.Situation.NONE ? Optional.empty()
             : Chasing.next(patch, held).filter(move -> move.isLeap() || situation != SpecialRules.Situation.AIR);
         return (followUp.isPresent() ? followUp
-            : styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation, held, move -> canBegin(patch, move, held)))
+            : styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation, held, Chasing.isInASeries(patch), move -> canBegin(patch, move, held)))
                 .filter(move -> !SpecialRules.onlyFromNeutral(move) || !Chasing.isInASeries(patch)))
             .filter(move -> hasStaminaFor(patch, move));
     }

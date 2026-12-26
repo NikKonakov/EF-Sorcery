@@ -77,12 +77,12 @@ class MovesPageTest {
         return line.when() == When.TO_THE_SIDE || line.when() == When.BACKWARDS;
     }
 
-    /** What a movement key gives from standing is a line of its own beside the one after a hit. */
+    /** What "back" gives from standing, and a dodge to a side, is a line of its own beside the one after a hit. */
     @Test
     void whatAKeyGivesFromStandingStandsInTheGuide() {
         for (FightingStyle style : FightingStyle.values()) {
             Optional<SpecialMove> without = SpecialRules.pick(style, Situation.STANDING);
-            SpecialRules.pick(style, Situation.STANDING, ChaseRules.Held.RIGHT).ifPresent(move -> assertTrue(lists(style, move, When.TO_THE_SIDE), style + ": " + move));
+            SpecialRules.toTheSide(style).ifPresent(move -> assertTrue(lists(style, move, When.TO_THE_SIDE), style + ": " + move));
             SpecialRules.pick(style, Situation.STANDING, ChaseRules.Held.BACK).ifPresent(move ->
                 assertEquals(!without.equals(Optional.of(move)), lists(style, move, When.BACKWARDS), style + ": " + move));
         }

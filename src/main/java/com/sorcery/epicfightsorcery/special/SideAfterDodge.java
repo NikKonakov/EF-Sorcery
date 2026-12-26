@@ -54,7 +54,7 @@ public final class SideAfterDodge {
         if (held == ChaseRules.Held.BACK || !onTheFloor || Chasing.isInASeries(patch)) {
             return Optional.empty();
         }
-        return SpecialMoves.styleInHand(patch).flatMap(style -> SpecialRules.pick(style, SpecialRules.Situation.STANDING, side))
+        return SpecialMoves.styleInHand(patch).flatMap(SpecialRules::toTheSide)
             .map(move -> aimed(patch, move, side == ChaseRules.Held.LEFT)).filter(aim -> SpecialMoves.canBeginNow(patch, aim.move()))
             .filter(aim -> aim.move() != SpecialMove.CHASE_ROUND || aim.enemy() != null && SpecialPaths.mayGoRound(player, aim.yaw(), aim.toTheLeft()));
     }

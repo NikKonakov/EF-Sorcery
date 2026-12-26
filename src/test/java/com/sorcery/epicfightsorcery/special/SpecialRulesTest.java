@@ -26,9 +26,12 @@ class SpecialRulesTest {
 
     private static final float CLOSE = 0.0001F;
 
-    /** The author, Dec 26: a side key gives every style its move for the side, "back" gives two styles their counter, and only while he stands or walks. */
+    /**
+     * The author, Dec 26: "back" gives two styles their counter while they stand or walk. A side key gives every style its move for the side while a series
+     * runs, and nothing of its own from standing, because in a fight he walks to the side all the time.
+     */
     @Test
-    void aKeyFromStandingGivesTheMoveItHasInTheSeries() {
+    void aSideKeyMeansSomethingOnlyInASeries() {
         for (FightingStyle style : FightingStyle.values()) {
             SpecialMove aside = switch (style) {
                 case DIVERGENT -> SpecialMove.BACK_KICK;
@@ -46,9 +49,11 @@ class SpecialRulesTest {
                         case BACK -> back;
                         case NONE, SNEAK -> plain;
                     };
-                    assertEquals(expected, SpecialRules.pick(style, situation, held), style + ", " + situation + ", " + held);
-                    // In a fight he walks to the side all the time: while that move cannot begin, the key is no dead key.
-                    assertEquals(SpecialRules.pick(style, situation), SpecialRules.pick(style, situation, held, move -> false), style + ", " + situation + ", " + held);
+                    assertEquals(expected, SpecialRules.pick(style, situation, held, true, move -> true), style + ", " + situation + ", " + held);
+                    boolean aSide = held == ChaseRules.Held.LEFT || held == ChaseRules.Held.RIGHT;
+                    assertEquals(aSide ? SpecialRules.pick(style, situation) : expected, SpecialRules.pick(style, situation, held), style + ", " + situation + ", " + held);
+                    // While that move cannot begin, the key is no dead key.
+                    assertEquals(SpecialRules.pick(style, situation), SpecialRules.pick(style, situation, held, true, move -> false), style + ", " + situation + ", " + held);
                 }
             }
         }
@@ -76,10 +81,11 @@ class SpecialRulesTest {
         Set<SpecialMove> given = EnumSet.noneOf(SpecialMove.class);
         for (FightingStyle style : FightingStyle.values()) {
             for (Situation situation : Situation.values()) {
-                // A key to the side or back can give another move than no key at all.
-                Stream.of(ChaseRules.Held.NONE, ChaseRules.Held.LEFT, ChaseRules.Held.BACK).map(held -> SpecialRules.pick(style, situation, held))
+                // A key back can give another move than no key at all.
+                Stream.of(ChaseRules.Held.NONE, ChaseRules.Held.BACK).map(held -> SpecialRules.pick(style, situation, held))
                     .flatMap(Optional::stream).distinct().forEach(move -> assertTrue(given.add(move), move + " is given twice"));
             }
+            SpecialRules.toTheSide(style).ifPresent(move -> assertTrue(given.add(move), move + " is given twice"));
             assertEquals(Optional.empty(), SpecialRules.pick(style, Situation.NONE));
             assertTrue(SpecialRules.hasSpecials(style), style.id());
         }

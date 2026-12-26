@@ -375,14 +375,14 @@ public final class CartwheelGameTests {
     // Which key gives it
     // =====================================================================
 
-    /** Standing with "left" or "right" held; with "back" he waits for a blow, without a key it is Final Blow, out of a run the slide, and in the air the air kick. */
+    /** In the series the side keys give it, from standing not (the author, Dec 26): there it is Final Blow; with "back" he waits for a blow, out of a run the slide, and in the air the air kick. */
     @GameTest(template = "empty")
-    public static void aSideKeyGivesTheLiverBlowButNeverOutOfARun(GameTestHelper helper) {
+    public static void aSideKeyGivesTheLiverBlowOnlyInTheSeries(GameTestHelper helper) {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_side_key", FightingStyle.STEP_IN);
         ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
         List<String> wrong = new ArrayList<>();
         for (Held held : Held.values()) {
-            SpecialMove expected = held == Held.LEFT || held == Held.RIGHT ? SpecialMove.LIVER_BLOW : held == Held.BACK ? SpecialMove.COUNTER_BARRAGE : SpecialMove.FINAL_BLOW;
+            SpecialMove expected = held == Held.BACK ? SpecialMove.COUNTER_BARRAGE : SpecialMove.FINAL_BLOW;
             Optional<SpecialMove> standing = SpecialMoves.moveNow(patch, held);
             player.setOnGround(false);
             Optional<SpecialMove> inTheAir = SpecialMoves.moveNow(patch, held);

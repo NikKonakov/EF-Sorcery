@@ -45,8 +45,9 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
     public enum When {
         IN_A_ROW("in_a_row"),
         STANDING("standing"),
-        /** The same with "left" or "right" held or right after a dodge to that side, or with "back" held. */
+        /** Right after a dodge to a side. */
         TO_THE_SIDE("to_the_side"),
+        /** Standing or walking with "back" held. */
         BACKWARDS("backwards"),
         RUNNING("running"),
         IN_THE_AIR("in_the_air"),

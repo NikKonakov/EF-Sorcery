@@ -63,7 +63,9 @@ public final class MovesPage {
         List<BookMove> specials = new ArrayList<>();
         for (Situation situation : Situation.values()) {
             SpecialRules.pick(style, situation).map(move -> special(move, whenIn(situation))).ifPresent(specials::add);
-            addMoveOfTheKey(style, situation, ChaseRules.Held.RIGHT, When.TO_THE_SIDE, specials);
+            if (situation == Situation.STANDING) {
+                SpecialRules.toTheSide(style).map(move -> special(move, When.TO_THE_SIDE)).ifPresent(specials::add);
+            }
             addMoveOfTheKey(style, situation, ChaseRules.Held.BACK, When.BACKWARDS, specials);
         }
         if (ChaseRules.chases(style)) {

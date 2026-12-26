@@ -152,7 +152,7 @@ public final class AfterDodgeGameTests {
         SeriesSpecialGameTests.floor(helper, Blocks.STONE);
         for (FightingStyle style : FightingStyle.values()) {
             for (boolean left : new boolean[] {true, false}) {
-                Optional<SpecialMove> expected = SpecialRules.pick(style, Situation.STANDING, left ? Held.LEFT : Held.RIGHT);
+                Optional<SpecialMove> expected = SpecialRules.toTheSide(style);
                 float free = SorceryDefense.of(style).step(left ? DefenseMove.LEFT : DefenseMove.RIGHT).get().free();
                 // Up to the enemy and not through him. The Trickster's way is the one round him.
                 double most = 1.0 + (expected.equals(Optional.of(SpecialMove.CHASE_ROUND)) ? SorceryConfig.SPECIAL_ROUND_REACH : SorceryConfig.SPECIAL_AFTER_DODGE_STEP).get();
@@ -178,7 +178,7 @@ public final class AfterDodgeGameTests {
         List<String> wrong = new ArrayList<>();
         SeriesSpecialGameTests.floor(helper, Blocks.STONE);
         for (FightingStyle style : FightingStyle.values()) {
-            SpecialMove side = SpecialRules.pick(style, Situation.STANDING, Held.LEFT).orElseThrow();
+            SpecialMove side = SpecialRules.toTheSide(style).orElseThrow();
             Optional<SpecialMove> plain = SpecialRules.pick(style, Situation.STANDING);
             float free = SorceryDefense.of(style).step(DefenseMove.LEFT).get().free();
             int tooLate = Math.round((free + SorceryConfig.SPECIAL_AFTER_DODGE_SECONDS.get().floatValue()) * 20.0F) + 3;

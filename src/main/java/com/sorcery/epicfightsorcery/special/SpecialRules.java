@@ -76,30 +76,38 @@ public final class SpecialRules {
         return Optional.ofNullable(move).filter(given -> !PutAside.is(given));
     }
 
-    /** The same with a movement key held at the press, for whom nothing keeps from the move of that key. */
+    /** The same from neutral with a movement key held at the press, for whom nothing keeps from the move of that key. */
     public static Optional<SpecialMove> pick(FightingStyle style, Situation situation, ChaseRules.Held held) {
-        return pick(style, situation, held, move -> true);
+        return pick(style, situation, held, false, move -> true);
+    }
+
+    /** The special to the side: in a running series with a side key held, and out of a dodge to that side ({@link SideAfterDodge}). */
+    public static Optional<SpecialMove> toTheSide(FightingStyle style) {
+        return FollowUps.of(style, ChaseRules.Opening.COMBO, ChaseRules.Held.RIGHT);
     }
 
     /**
      * The same with a movement key held at the press. Out of a run and in the air no key changes anything. What a key gives after a hit
      * that landed is in {@link FollowUps}.
      *
-     * @param canBegin may the move of the key begin now: its cooldown is over, its stamina is there, its enemy is near? If not, the key gives
-     *                 the special without a key, because in a fight he walks to the side all the time
+     * @param inASeries his series still runs, though this hit of it has met nobody ({@link Chasing#isInASeries})
+     * @param canBegin  may the move of the key begin now: its cooldown is over, its stamina is there, its enemy is near? If not, the key gives
+     *                  the special without a key
      */
-    static Optional<SpecialMove> pick(FightingStyle style, Situation situation, ChaseRules.Held held, Predicate<SpecialMove> canBegin) {
-        Optional<SpecialMove> ofKey = situation == Situation.STANDING ? standingWithKey(style, held).filter(canBegin) : Optional.empty();
+    static Optional<SpecialMove> pick(FightingStyle style, Situation situation, ChaseRules.Held held, boolean inASeries, Predicate<SpecialMove> canBegin) {
+        Optional<SpecialMove> ofKey = situation == Situation.STANDING ? standingWithKey(style, held, inASeries).filter(canBegin) : Optional.empty();
         return ofKey.isPresent() ? ofKey : pick(style, situation);
     }
 
     /**
-     * What a movement key makes of the special from standing (the author, Dec 26): to the side and back it is the move that the same key gives in
-     * the series, so that a key always means one thing. Only the two styles that wait for a blow have one for "back".
+     * What a movement key makes of the special from standing (the author, Dec 26): "back" is the move that the same key gives in the series, for the two
+     * styles that wait for a blow. A side key means something only while a series runs: in a fight he walks round the enemy all the time, and then
+     * he wants the special he always has.
      */
-    private static Optional<SpecialMove> standingWithKey(FightingStyle style, ChaseRules.Held held) {
+    private static Optional<SpecialMove> standingWithKey(FightingStyle style, ChaseRules.Held held, boolean inASeries) {
         boolean waitsForABlow = held == ChaseRules.Held.BACK && (style == FightingStyle.STEP_IN || style == FightingStyle.BRACED);
-        return waitsForABlow || held == ChaseRules.Held.LEFT || held == ChaseRules.Held.RIGHT ? FollowUps.of(style, ChaseRules.Opening.COMBO, held) : Optional.empty();
+        boolean toTheSide = inASeries && (held == ChaseRules.Held.LEFT || held == ChaseRules.Held.RIGHT);
+        return waitsForABlow || toTheSide ? FollowUps.of(style, ChaseRules.Opening.COMBO, held) : Optional.empty();
     }
 
     /**

@@ -319,7 +319,7 @@ The new rules of the Focus (Dec 25) have `gametest/FocusGainGameTests.java` (wha
 
 They do not see that the player's own client hears of the parry (`special/ChasePayload`), nor the sparks (`client/fx/SpecialFxClient`).
 
-The movement keys from standing have `gametest/NeutralKeyGameTests.java`: for every style and key the slot shows the move, the press begins it, and while it waits, has no stamina or nobody to go round, the same key gives the special without a key; the moves for the side are played at a zombie that walks towards him from four distances (when each hit stands in the log); and an empty wait of the Powerhouse is longer from neutral than in the series. `aCounterThatWaitsLeavesItsKey` in `SpecialCooldownGameTests` holds the rule for the series.
+The movement keys from standing have `gametest/NeutralKeyGameTests.java`: for every style and key the slot shows the move, the press begins it, and while it waits the same key gives the special without a key; a side key gives nothing of its own there; and an empty wait of the Powerhouse is longer from neutral than in the series. `aCounterThatWaitsLeavesItsKey` in `SpecialCooldownGameTests` holds the rule for the series.
 
 Whoever is low has `gametest/LowMobGameTests.java`: every ordinary hit and every special of the four styles, without a look down, meets the smallest slime, a silverfish, a spider and a baby zombie, right in front of him and at half the way at which it still meets a zombie; that way stands in the log. A new clip is in the table by itself. `aBlowEndsAtTheFloorAndAtABlock`: a slime under a table, or one block below an edge, is not met, and its body is as high afterwards as before. The rule in numbers has `LowReachRulesTest`.
 
