@@ -426,7 +426,9 @@ public final class DefenseGameTests {
         DamageSource source = player.damageSources().mobAttack(zombie);
         Arrow arrow = null;
         if (what == AfterAParry.IT_WAS_AN_ARROW) {
+            // He stands in a field of his own, far from the place of this test, and a guard stops only what comes from in front of him.
             arrow = helper.spawn(EntityType.ARROW, new BlockPos(1, 2, 1));
+            arrow.setPos(player.position().add(0.0, 1.0, 1.0));
             source = player.damageSources().arrow(arrow, zombie);
         }
         boolean parried = !patch.tryHurt(source, 3.0F).resultType.dealtDamage() && isOpen(player);
