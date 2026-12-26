@@ -295,8 +295,16 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         SpecialHit hit = SpecialMoves.hitOfBlow().orElse(hitOf(phase));
         HitKind kind = hit.isSplash() ? HitKind.COMBO : kindOf(hit);
         return styleOf(patch)
-            .map(style -> hit == SpecialHit.BRACE_ANSWER ? BlowSounds.intoTheBelly() : BlowSounds.hit(style, kind))
+            .map(style -> ownSound(hit).orElseGet(() -> BlowSounds.hit(style, kind)))
             .orElseGet(() -> super.getHitSound(patch, phase));
+    }
+
+    private static Optional<SoundEvent> ownSound(SpecialHit hit) {
+        return switch (hit) {
+            case BRACE_ANSWER -> Optional.of(BlowSounds.intoTheBelly());
+            case SIDE_SWEEP -> Optional.of(BlowSounds.acrossTheChest());
+            default -> Optional.empty();
+        };
     }
 
     /** The same for the swing, where the clip does not name one of its own. */

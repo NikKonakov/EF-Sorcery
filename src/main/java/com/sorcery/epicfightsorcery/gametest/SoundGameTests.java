@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
+import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
@@ -36,6 +37,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
@@ -303,14 +305,20 @@ public final class SoundGameTests {
         helper.succeed();
     }
 
-    /** Braced's fist into the belly has a sound of its own; his other specials share theirs. */
+    /** Braced's fist into the belly and his arm to the side have sounds of their own; his other specials share theirs. */
     @GameTest(template = "empty")
-    public static void theAnswerIntoTheBellyHasItsOwnSound(GameTestHelper helper) {
+    public static void twoOfBracedsSpecialsHaveTheirOwnSound(GameTestHelper helper) {
         ServerPlayer player = CeGuardGameTests.testPlayer(helper, "sorcery_sound_belly");
         ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
         SorceryPlayers.get(player).awaken();
         SorceryPlayers.get(player).setFightingStyle(FightingStyle.BRACED);
         assertLandsWith(helper, patch, SorcerySpecials.BRACE_ANSWER_STRIKE.get(), SorcerySounds.HIT_MASSIVE_BODY);
+        for (AnimationAccessor<SpecialAnimation> sweep : List.of(SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.SIDE_SWEEP_LEFT)) {
+            assertLandsWith(helper, patch, sweep.get(), SorcerySounds.HIT_MASSIVE_SWEEP);
+            boolean ownSwing = sweep.get().phases[0].getProperty(AttackPhaseProperty.SWING_SOUND)
+                .filter(sound -> sound == SorcerySounds.SWING_MASSIVE_SWEEP.get()).isPresent();
+            helper.assertTrue(ownSwing, sweep.registryName() + " has another swing");
+        }
         assertLandsWith(helper, patch, SorcerySpecials.SHOULDER_SHOVE.get(), SorcerySounds.HIT_MASSIVE_SPECIAL);
         SorceryPlayers.get(player).reset();
         helper.succeed();
@@ -341,8 +349,57 @@ public final class SoundGameTests {
         helper.succeed();
     }
 
+    /** The arm to the side meets one enemy after the other: still one full hit. Other hits two ticks apart are two blows. */
+    @GameTest(template = "empty")
+    public static void anArmThatSweepsAlongIsHeardOnceInFull(GameTestHelper helper) {
+        // Far from every test, as above, and from that one.
+        Vec3 here = new Vec3(20000.5, 100.0, 20200.5);
+        Supplier<List<Float>> both = () -> volumes(() -> {
+            play(helper, SorcerySounds.HIT_MASSIVE_SWEEP, here, 1.0F);
+            playHit(helper, here, 1.0F);
+        });
+        List<Float> first = both.get();
+        helper.assertTrue(first.equals(List.of(1.0F, 1.0F)), "the first enemy is heard as " + first);
+        helper.runAfterDelay(2, () -> {
+            List<Float> second = both.get();
+            helper.assertTrue(second.equals(List.of(CrowdSound.OTHERS, 1.0F)), "two ticks later: " + second);
+        });
+        helper.runAfterDelay(20, () -> {
+            List<Float> next = both.get();
+            helper.assertTrue(next.equals(List.of(1.0F, 1.0F)), "the next blow is heard as " + next);
+            helper.succeed();
+        });
+    }
+
+    /** Cracks in the floor sound like stone, a wide one lower, and not like Epic Fight's slam; without a floor there is nothing. */
+    @GameTest(template = "empty")
+    public static void theFloorCracksWithItsOwnSound(GameTestHelper helper) {
+        ServerPlayer player = CeGuardGameTests.testPlayer(helper, "sorcery_sound_floor");
+        helper.setBlock(new BlockPos(1, 1, 1), Blocks.STONE);
+        Vec3 floor = helper.absoluteVec(new Vec3(1.5, 2.0, 1.5));
+        List<SoundEvent> heard = new ArrayList<>();
+        Consumer<PlayLevelSoundEvent.AtPosition> ear = event -> {
+            if (event.getPosition().closerThan(floor, 0.1)) {
+                heard.add(event.getSound().value());
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, PlayLevelSoundEvent.AtPosition.class, ear);
+        try {
+            helper.assertTrue(FloorWave.crack(player, floor, 1.4) && FloorWave.crack(player, floor, 3.0), "the stone does not crack");
+            FloorWave.crack(player, floor.add(0.0, 3.0, 0.0), 3.0);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(ear);
+        }
+        helper.assertTrue(heard.equals(List.of(SorcerySounds.FLOOR_CRACK_SMALL.get(), SorcerySounds.FLOOR_CRACK_BIG.get())), "heard " + heard);
+        helper.succeed();
+    }
+
     private static void playHit(GameTestHelper helper, Vec3 at, float pitch) {
-        helper.getLevel().playSound(null, at.x, at.y, at.z, SorcerySounds.HIT_MASSIVE_SPECIAL.get(), SoundSource.HOSTILE, 1.0F, pitch);
+        play(helper, SorcerySounds.HIT_MASSIVE_SPECIAL, at, pitch);
+    }
+
+    private static void play(GameTestHelper helper, Supplier<SoundEvent> sound, Vec3 at, float pitch) {
+        helper.getLevel().playSound(null, at.x, at.y, at.z, sound.get(), SoundSource.HOSTILE, 1.0F, pitch);
     }
 
     /** How loud each sound is sent while {@code moment} runs. */

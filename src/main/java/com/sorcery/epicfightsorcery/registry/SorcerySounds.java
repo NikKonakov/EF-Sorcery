@@ -28,10 +28,14 @@ public final class SorcerySounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_SPECIAL = sound("hit.massive_special");
     /** One special only: Braced has taken a blow and answers with his fist into the belly. Dense, and the weight sinks in after it. */
     public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_BODY = sound("hit.massive_body");
+    /** One special only: Braced's whole arm goes across the chest of everyone at his side. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_SWEEP = sound("hit.massive_sweep");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWING_QUICK_LIGHT = sound("swing.quick_light");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWING_QUICK_HEAVY = sound("swing.quick_heavy");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWING_MASSIVE_LIGHT = sound("swing.massive_light");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWING_MASSIVE_HEAVY = sound("swing.massive_heavy");
+    /** The same arm on its way: slow, deep air. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWING_MASSIVE_SWEEP = sound("swing.massive_sweep");
     /** He runs up for an attack out of a run, whatever the style: low air and cloth, over when the blow lands. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SWING_RUSH = sound("swing.rush");
 
@@ -41,6 +45,11 @@ public final class SorcerySounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SECOND_IMPACT_HALF = sound("second_impact.half");
     /** The same burst, shorter, for a third or a quarter: several of them follow each other closely. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SECOND_IMPACT_PART = sound("second_impact.part");
+
+    /** The floor cracks under a blow, less than 1.5 blocks wide. It lies under the hit and is quieter. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLOOR_CRACK_SMALL = sound("floor.crack_small");
+    /** The same from 1.5 blocks on: lower, and the crumbs fall longer. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLOOR_CRACK_BIG = sound("floor.crack_big");
 
     /** Bare forearms stop a blow. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BLOCK_PLAIN = sound("block.plain");

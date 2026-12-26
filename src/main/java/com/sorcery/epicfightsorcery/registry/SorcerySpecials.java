@@ -1235,7 +1235,8 @@ public final class SorcerySpecials {
     private static SpecialAnimation sweepsOneSide(AnimationAccessor<SpecialAnimation> clip, Joint hand) {
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.SIDE_SWEEP, 0.150F, 0.400F, SWEPT, 0.620F, 1.070F);
         return new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.SIDE_SWEEP), SpecialAims::sweepTheSide,
-            strike(timing, 0.0F, timing.loads(), 0.420F, fist(hand)))
+            strike(timing, 0.0F, timing.loads(), 0.420F, fist(hand))
+                .addProperty(AttackPhaseProperty.SWING_SOUND, SorcerySounds.SWING_MASSIVE_SWEEP.get()))
             .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, null)
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));

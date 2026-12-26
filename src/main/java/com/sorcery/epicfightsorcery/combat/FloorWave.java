@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.combat;
 
+import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -8,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -40,6 +42,8 @@ public final class FloorWave {
 
     /** It runs along the floor: nobody this much higher or lower feels it. */
     private static final double HEIGHT = 1.5;
+    /** Blocks from which on Epic Fight draws a cloud of dust over the cracks, and they sound big. */
+    private static final double BIG = 1.5;
     /** Blocks above its middle from which a wave "sees" whom it can reach, so that a low step does not stop it. */
     private static final double LOOKS_FROM = 1.0;
 
@@ -91,8 +95,8 @@ public final class FloorWave {
     }
 
     /**
-     * Shows Epic Fight's cracks in the floor. Below a radius of 1.5 Epic Fight plays its light slam sound
-     * and no cloud of dust. The cracks are only drawn on the clients, no block changes: Epic Fight's own
+     * Shows Epic Fight's cracks in the floor, with the mod's own sound of stone instead of its slam. Below a radius of
+     * {@link #BIG} there is no cloud of dust. The cracks are only drawn on the clients, no block changes: Epic Fight's own
      * server method would also break every torch, flower and crop within the radius, so only its message
      * to the clients is used here.
      *
@@ -109,7 +113,9 @@ public final class FloorWave {
             return false;
         }
         EpicFightNetworkManager.sendToAllPlayerTrackingThisChunkWithSelf(
-            new SPCreateTerrainFracture(inTheFloor, Math.max(1.0, radius), false, false), level, new ChunkPos(block));
+            new SPCreateTerrainFracture(inTheFloor, Math.max(1.0, radius), true, false), level, new ChunkPos(block));
+        SoundEvent stone = (radius < BIG ? SorcerySounds.FLOOR_CRACK_SMALL : SorcerySounds.FLOOR_CRACK_BIG).get();
+        level.playSound(null, middle.x, middle.y, middle.z, stone, SoundSource.BLOCKS, 1.0F, 1.0F);
         return true;
     }
 

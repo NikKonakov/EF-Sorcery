@@ -5,6 +5,12 @@
       "epicfight_sorcery:hit/massive_body"
     ]
   },
+  "hit.massive_sweep": {
+    "subtitle": "subtitles.epicfight_sorcery.hit",
+    "sounds": [
+      "epicfight_sorcery:hit/massive_sweep"
+    ]
+  },
   "hit.massive_heavy": {
     "subtitle": "subtitles.epicfight_sorcery.hit",
     "sounds": [
@@ -77,11 +83,29 @@
       "epicfight_sorcery:swing/quick_light_3"
     ]
   },
+  "swing.massive_sweep": {
+    "subtitle": "subtitles.epicfight_sorcery.swing",
+    "sounds": [
+      "epicfight_sorcery:swing/massive_sweep"
+    ]
+  },
   "swing.rush": {
     "subtitle": "subtitles.epicfight_sorcery.swing.rush",
     "sounds": [
       "epicfight_sorcery:swing/rush_1",
       "epicfight_sorcery:swing/rush_2"
+    ]
+  },
+  "floor.crack_small": {
+    "subtitle": "subtitles.epicfight_sorcery.floor.crack",
+    "sounds": [
+      "epicfight_sorcery:floor/crack_small"
+    ]
+  },
+  "floor.crack_big": {
+    "subtitle": "subtitles.epicfight_sorcery.floor.crack",
+    "sounds": [
+      "epicfight_sorcery:floor/crack_big"
     ]
   },
   "second_impact.half": {
