@@ -305,11 +305,11 @@ public final class DefenseGameTests {
                 // The world's clock stands still in a test, so the blow is made older instead.
                 long now = player.level().getGameTime();
                 int open = DefenseState.ticksToAnswerABlock(SorceryConfig.STYLE_BLOCK_ANSWER_SECONDS.get().floatValue(), 0);
-                player.getData(SorceryAttachments.DEFENSE_STATE).open(now - open - 1, open, DefenseState.Opening.BLOCK);
+                blockedEarlier(player, now - open - 1, open);
                 press(patch, special, 0);
                 boolean late = plays(patch, answer);
                 boolean up = patch.isHoldingAny();
-                player.getData(SorceryAttachments.DEFENSE_STATE).open(now - open - 1, open, DefenseState.Opening.BLOCK);
+                blockedEarlier(player, now - open - 1, open);
                 press(patch, special, 3); // Held that long before Epic Fight knew what it is.
                 boolean held = plays(patch, answer);
                 if (!stays || oldPress || late || !up || !held) {
@@ -333,6 +333,13 @@ public final class DefenseGameTests {
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /** Puts a blow of that time in the place of the last one. */
+    private static void blockedEarlier(ServerPlayer player, long at, int open) {
+        DefenseState state = player.getData(SorceryAttachments.DEFENSE_STATE);
+        state.close();
+        state.open(at, open, DefenseState.Opening.BLOCK);
     }
 
     /** @param ticksAgo what the player's own client says about when the key went down */
