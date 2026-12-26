@@ -1,5 +1,7 @@
 package com.sorcery.epicfightsorcery.client.ui;
 
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+
 /**
  * A colour in five steps, from nearly black to nearly white. A screen or a page takes one, and its
  * frame, lines and light all come from it. So the player knows a page by its colour before reading
@@ -42,6 +44,16 @@ public enum UiAccent {
         this.base = base;
         this.light = light;
         this.shine = shine;
+    }
+
+    /** The colour of a fighting style, the same on its page in the book and in a fight. */
+    public static UiAccent of(FightingStyle style) {
+        return switch (style) {
+            case DIVERGENT -> BASE;
+            case STEP_IN -> STRIKE;
+            case BRACED -> POWERHOUSE;
+            case FOLDING -> TRICKSTER;
+        };
     }
 
     public int deep() {

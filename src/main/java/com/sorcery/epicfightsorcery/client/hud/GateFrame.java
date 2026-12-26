@@ -53,7 +53,12 @@ final class GateFrame {
     /** Drawn at the left upper corner of the arch and of the keystone. */
     static final Part ARCH = new Part(0, 84, 37, 54, -5, -6);
     static final Part KEYSTONE = new Part(270, 0, 31, 18, -2, -5);
-    static final Part[] ALL = {CORNER_TOP, CORNER_TOP_RIGHT, CORNER_BOTTOM, CORNER_BOTTOM_RIGHT, POST, DROP, RING, RING_ORNAMENTS, ARCH, KEYSTONE};
+    /** On the plate of the stamina's frame: drawn at its left upper corner, at the column behind its right one, and at its middle. */
+    static final Part HORN_LEFT = new Part(150, 84, 8, 7, -4, -6);
+    static final Part HORN_RIGHT = new Part(184, 84, 8, 7, -4, -6);
+    static final Part CREST = new Part(218, 84, 9, 5, -4, -5);
+    static final Part[] ALL = {CORNER_TOP, CORNER_TOP_RIGHT, CORNER_BOTTOM, CORNER_BOTTOM_RIGHT, POST, DROP, RING, RING_ORNAMENTS, ARCH, KEYSTONE,
+        HORN_LEFT, HORN_RIGHT, CREST};
 
     /** The row of the lower beam that the corner pieces are drawn for. */
     private static final int CORNER_BEAM = 40;
@@ -83,8 +88,8 @@ final class GateFrame {
         {0xFF4A3970, 0xFF715E99, 0xFFB1A2CF},
         {0xFF4A3970, 0xFF715E99, 0xFFB1A2CF},
         {0xFFB07A1E, 0xFFF4C84E, 0xFFFFF0B0}};
-    private static final int[] THREAD = {0xFF8C1A2E, 0xFFD63640, 0xFFFF867C};
-    private static final int FIRST_WITH_THREAD = 2;
+    static final int[] THREAD = {0xFF8C1A2E, 0xFFD63640, 0xFFFF867C};
+    static final int FIRST_WITH_THREAD = 2;
     /** Tunes how much of a turn one winding of the thread covers, to each side of its middle. */
     private static final float WINDING = 0.033F;
 

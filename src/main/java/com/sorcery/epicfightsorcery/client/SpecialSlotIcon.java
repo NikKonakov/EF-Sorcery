@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.sorcery.epicfightsorcery.client.CooldownsShown.Cooling;
+import com.sorcery.epicfightsorcery.client.ui.HudBox;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
@@ -57,6 +58,16 @@ public final class SpecialSlotIcon {
             COOLDOWNS.forget();
         }
         return COOLDOWNS.show(SpecialCooldowns.of(player), player.level().getGameTime(), partialTick);
+    }
+
+    /**
+     * What the slot takes of the screen: its window, and over it the row of the moves that wait.
+     *
+     * @param x where Epic Fight puts the icon; y the same for its upper edge
+     */
+    public static HudBox room(int x, int y) {
+        int above = SpecialCooldownView.GAP_TO_SLOT + SpecialCooldownView.SMALL;
+        return new HudBox(x - SIGN_OVER - SpecialWindow.ICON, y - SIGN_OVER - SpecialWindow.ICON - above, SpecialWindow.SIZE, SpecialWindow.SIZE + above);
     }
 
     /** Called in every frame while the skill is in the slot. The slot's sliding in and out is in the pose already. */

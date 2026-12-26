@@ -40,9 +40,6 @@ public final class EmptySlotCell {
      */
     static final int PICTURE_HEIGHT = EmptySlotPlace.HEIGHT + 1;
 
-    /** How far below its set place Epic Fight draws the stamina bar while it is seen ({@code BattleModeGui}). */
-    private static final int STAMINA_LOWER = 4;
-
     private static UiElement cell;
 
     /** Called once, from {@link EmptySlotClient}. */
@@ -68,13 +65,19 @@ public final class EmptySlotCell {
     }
 
     /**
-     * The stamina bar in battle mode, with the mark that stands on it ({@link StaminaBar}). On a narrow screen it reaches under the usual place
-     * of the empty slot, and it is not seen while a player with full stamina moves the slot.
+     * The stamina bar in battle mode with its frame. At its usual place it begins right of the empty slot's
+     * ({@link StaminaPlace}), so this only matters where the player moved one of the two.
      */
     private static HudBox staminaBar(UiSize screen) {
         Vec2i stamina = ClientConfig.getStaminaPosition();
-        return new HudBox(stamina.x - StaminaBar.EDGE, stamina.y + STAMINA_LOWER - StaminaBar.ABOVE,
-            StaminaBar.WIDTH + 2 * StaminaBar.EDGE, StaminaBar.ABOVE + StaminaBar.HEIGHT + StaminaBar.EDGE);
+        return StaminaPlace.barOn(screen, stamina.x, stamina.y + StaminaView.LOWER, rightOfHotbar(screen)).box(stamina.y + StaminaView.LOWER);
+    }
+
+    /** Where the hotbar ends on the right, with the empty slot when it stands at its usual place there. */
+    static int rightOfHotbar(UiSize screen) {
+        boolean beside = EmptySlotClient.isReachable() && !cell.isMoved();
+        return beside ? usualPlace(screen, new UiSize(EmptySlotPlace.WIDTH, EmptySlotPlace.HEIGHT)).left() + EmptySlotPlace.WIDTH
+            : screen.width() / 2 + CeHudLayout.HOTBAR_HALF_WIDTH;
     }
 
     /** True when the player hid the cell with F7. A choice nobody can see is not offered: {@link EmptySlotClient}. */

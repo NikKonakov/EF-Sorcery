@@ -35,7 +35,8 @@ public abstract class BattleModeGuiMixin {
     /** A Sorcerer's stamina bar also shows whether a dodge is left ({@link StaminaView}); a Human keeps Epic Fight's. */
     @Inject(method = "renderStaminaBar", at = @At("HEAD"), cancellable = true)
     private void sorcery$staminaBar(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo callback) {
-        if (StaminaView.draw(graphics, this.getSliding(deltaTracker.getGameTimeDeltaPartialTick(false)))) {
+        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
+        if (StaminaView.draw(graphics, this.getSliding(partialTick), partialTick)) {
             callback.cancel();
         }
     }

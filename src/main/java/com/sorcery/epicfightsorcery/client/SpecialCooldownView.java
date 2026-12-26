@@ -32,7 +32,7 @@ final class SpecialCooldownView {
     /** The small window, the gap to the next one, and the gap to the window of the slot. */
     static final int SMALL = 22;
     private static final int GAP = 1;
-    private static final int GAP_TO_SLOT = 2;
+    static final int GAP_TO_SLOT = 2;
     private static final int AT_MOST = 3;
     /** The small window's frame, and the half-size icon in it. */
     private static final int SMALL_FRAME = 2;
