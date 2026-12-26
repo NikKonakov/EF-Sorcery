@@ -64,6 +64,8 @@ public final class DefenseState {
     private long pressedAt = Long.MIN_VALUE;
     private Kept kept = Kept.NOTHING;
     private long zoneRestsUntil = Long.MIN_VALUE;
+    /** The Zone that began last has cursed energy in it: it is an Outburst ({@code energy/Outburst}). */
+    private boolean zoneHasEnergy;
     /** Until when his screen may say that the special key is the Zone. */
     private long zoneShownUntil = Long.MIN_VALUE;
     /** The entity id of whoever was parried, for the Punish that follows by itself. */
@@ -195,8 +197,19 @@ public final class DefenseState {
 
     /** A Zone begins, and the next one has to wait for so long. The Punish never waits. */
     public void zoneBegins(long now, int restTicks) {
+        this.zoneBegins(now, restTicks, false);
+    }
+
+    /** @param withEnergy it is an Outburst; asked until the next Zone begins */
+    public void zoneBegins(long now, int restTicks, boolean withEnergy) {
         this.zoneRestsUntil = now + restTicks;
+        this.zoneHasEnergy = withEnergy;
         this.close();
+    }
+
+    /** Is the Zone that began last an Outburst? */
+    public boolean zoneHasEnergy() {
+        return this.zoneHasEnergy;
     }
 
     public boolean mayZone(long now) {

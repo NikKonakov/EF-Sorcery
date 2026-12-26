@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.registry;
 
 import com.mojang.serialization.Codec;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.EnergyKey;
 import com.sorcery.epicfightsorcery.ce.FocusSigns;
 import com.sorcery.epicfightsorcery.ce.HitReport;
@@ -16,6 +17,12 @@ import com.sorcery.epicfightsorcery.combat.KillingBlow;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.defense.DefenseState;
+import com.sorcery.epicfightsorcery.energy.Debt;
+import com.sorcery.epicfightsorcery.energy.EnergyRules;
+import com.sorcery.epicfightsorcery.energy.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.Rebound;
+import com.sorcery.epicfightsorcery.energy.Redirect;
+import com.sorcery.epicfightsorcery.energy.SkillKeyState;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.hint.LastWordsState;
@@ -110,6 +117,22 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<EnergyKey>> ENERGY_KEY =
         REGISTRY.register("energy_key", () -> AttachmentType.builder(() -> new EnergyKey()).build());
+
+    /**
+     * {@code epicfight_sorcery:skill_key}: on the server, a player's skill key, the key of the skills of cursed energy: held or
+     * not, and with the switch whether it is on. Use {@link com.sorcery.epicfightsorcery.energy.SkillKey} to read and set it.
+     * Unsaved and not copied on death, like the energy key above.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<SkillKeyState>> SKILL_KEY =
+        REGISTRY.register("skill_key", () -> AttachmentType.builder(() -> new SkillKeyState()).build());
+
+    /**
+     * {@code epicfight_sorcery:skill_trials}: on the server, which skills of cursed energy this player tries though the server
+     * has them switched off ({@code energy/SkillTrials}, a test tool). Unsaved, so it is off after a relog; after a death it is
+     * carried over there.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Set<EnergySkill>>> SKILL_TRIALS =
+        REGISTRY.register("skill_trials", () -> AttachmentType.<Set<EnergySkill>>builder(() -> EnumSet.noneOf(EnergySkill.class)).build());
 
     /**
      * {@code epicfight_sorcery:view_sent}: on the server, what this player's clients were last told
@@ -305,6 +328,65 @@ public final class SorceryAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> ENEMY_STATUS =
         REGISTRY.register("enemy_status", () -> AttachmentType.builder(() -> Boolean.FALSE)
             .serialize(Codec.BOOL)
+            .copyOnDeath()
+            .build());
+
+    /**
+     * {@code epicfight_sorcery:energy_paid_at}: on the server, the game time at which this player last paid cursed
+     * energy for a skill ({@code ce/CursedEnergy.spend}); the pool does not refill by itself for a while after it.
+     * Unsaved: after a relog or a death nothing was paid.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> ENERGY_PAID_AT =
+        REGISTRY.register("energy_paid_at", () -> AttachmentType.<Long>builder(() -> CeModel.NEVER_PAID).build());
+
+    /**
+     * {@code epicfight_sorcery:energy_ran_down_at}: on the server, the game time of the last tick in which this player's pool
+     * ran down as a clock ({@code ce/CursedEnergy.runDown}, for borrowed time). In that tick and the next nothing fills the
+     * pool, neither a hit nor time. Unsaved.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> ENERGY_RAN_DOWN_AT =
+        REGISTRY.register("energy_ran_down_at", () -> AttachmentType.<Long>builder(() -> CeModel.NEVER_PAID).build());
+
+    /**
+     * {@code epicfight_sorcery:debt}: on the server, on a player whom a blow should have killed: whom he owes his life to and
+     * how many blows are owed ({@code energy/BorrowedTime}); his bar of cursed energy is the clock. Unsaved, and not kept after
+     * death: leaving the game lets it fall due.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Debt>> DEBT =
+        REGISTRY.register("debt", () -> AttachmentType.builder(() -> Debt.NONE).build());
+
+    /**
+     * {@code epicfight_sorcery:borrowed_at}: on the server, the game time at which borrowed time last saved this player; the
+     * skill rests after it. Saved, and kept after death: neither a relog nor a death ends the rest.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> BORROWED_AT =
+        REGISTRY.register("borrowed_at", () -> AttachmentType.<Long>builder(() -> EnergyRules.NEVER_USED)
+            .serialize(Codec.LONG)
+            .copyOnDeath()
+            .build());
+
+    /**
+     * {@code epicfight_sorcery:thrown}: on the server, on somebody a blow of a player has just hurt: who it was, for how long a
+     * wall still sends him back, and how fast he went in the last tick ({@code energy/Rebound}). Unsaved.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Rebound.Thrown>> THROWN =
+        REGISTRY.register("thrown", () -> AttachmentType.builder(() -> Rebound.Thrown.NONE).build());
+
+    /**
+     * {@code epicfight_sorcery:quarrel}: on the server, on a mob: whom he fights in place of the player after a Redirect, and
+     * for how long still ({@code energy/Redirect}). Unsaved: after a reload everybody remembers the player.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Redirect.Quarrel>> QUARREL =
+        REGISTRY.register("quarrel", () -> AttachmentType.builder(() -> Redirect.Quarrel.NONE).build());
+
+    /**
+     * {@code epicfight_sorcery:broke_free_at}: the game time at which this player last broke free of a stun
+     * ({@code energy/BreakFree}); the skill rests after it. On the server, and on the player's own client, which is told.
+     * Saved, and kept after death: neither a relog nor a death ends the rest.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> BROKE_FREE_AT =
+        REGISTRY.register("broke_free_at", () -> AttachmentType.<Long>builder(() -> EnergyRules.NEVER_USED)
+            .serialize(Codec.LONG)
             .copyOnDeath()
             .build());
 

@@ -6,6 +6,12 @@ import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.combat.Airborne;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.energy.BorrowedTime;
+import com.sorcery.epicfightsorcery.energy.EnergyPanel;
+import com.sorcery.epicfightsorcery.energy.Rebound;
+import com.sorcery.epicfightsorcery.energy.Redirect;
+import com.sorcery.epicfightsorcery.energy.SkillTrials;
+import com.sorcery.epicfightsorcery.energy.Thorns;
 import com.sorcery.epicfightsorcery.fist.MountedLanding;
 import com.sorcery.epicfightsorcery.fist.StyleLadder;
 import com.sorcery.epicfightsorcery.hotbar.EmptySlot;
@@ -44,6 +50,14 @@ final class SorceryFightSetup {
         MountedLanding.register(NeoForge.EVENT_BUS);
         // The empty hotbar slot for bare hands.
         EmptySlot.register(NeoForge.EVENT_BUS);
+        // The skills of cursed energy (the author, Dec 26). The Outburst, Quick legs and breaking free have no event of their own:
+        // the Zone, the dash and the dodge key ask them.
+        Thorns.register();
+        Redirect.register();
+        Rebound.register();
+        BorrowedTime.register();
+        EnergyPanel.register();
+        SkillTrials.register();
         // A testing tool, not a game feature: the training dummy of /sorcery dummy reports
         // the hits, second impacts and stuns it takes.
         TrainingDummy.register(NeoForge.EVENT_BUS);

@@ -40,7 +40,7 @@ Keys already taken:
 | Source | Default keys |
 | --- | --- |
 | Vanilla 1.21.1 | W A S D, Space, Left Shift, Left Ctrl, E, Q, F, T, L, P, C, X, Tab, /, 1 to 9, F2, F5, F11, all three mouse buttons |
-| Epic Fight: Sorcery | H (book), mouse button 4 (energy), F7 (change the interface), 0 (the empty slot beside the hotbar, since Dec 25) |
+| Epic Fight: Sorcery | H (book), mouse button 4 (energy), mouse button 5 (the skills of cursed energy, since Dec 26), F7 (change the interface), 0 (the empty slot beside the hotbar, since Dec 25) |
 | Epic Fight 21.17.3 | K (skill editor), Y (emotes), R (switch mode), G (lock on), Left Alt (dodge), Space (mover skill), Left Shift (tooltip, in menus), Left and Right arrows, all three mouse buttons |
 | Epic Fight: Skill Tree 21.3.3 | N |
 | Drawlade Counter | V, N |
@@ -60,6 +60,13 @@ The vanilla row is the standard Controls list, written from memory. Section 6 ch
 | 3. V | Best reach from D | Drawlade Counter binds V |
 
 C and X are not offered: vanilla binds them (save and load hotbar), so the Controls screen marks them red.
+
+The **skill key** (the author, Dec 26: the skills of cursed energy get "a second key", not the energy key) is held while he blocks, dashes or parries, so it sits under the thumb too.
+
+| Option | Why | Catch |
+| --- | --- | --- |
+| 1. Mouse button 5 (default, the agent's proposal) | The second side button, beside the energy key; free in every row above. The Controls screen calls it "Button 5" | A mouse with one side button or none has no place for it. The thumb cannot hold both side buttons at once, so a blow with the Focus and a skill in the same moment need a rebind |
+| 2. Z | Free in every row above | The stretch the author found awkward for the energy key on Dec 20 |
 
 A third key is **F7**, "Change the interface" (it came on Dec 21 as "Move the test UI", for debug mode only, and was "Arrange the interface" until Dec 26). Since Dec 22 it frees the mouse for every player to change the mod's interface; since Dec 26 there is no list, and the buttons for the size, the look, hiding and putting back are on each part itself. Since Dec 24 it is also the key that frees the mouse for the buttons on the test panel and the fight log; from Dec 23 to then a key of its own, F8, did that in the development run. The test windows are there in debug mode only. No row of the table has F7: vanilla uses F1, F2, F3, F4, F5 and F11, and Epic Fight uses no function key. Some light level mods default to F7 (from memory, not checked); a player who has one rebinds either key.
 

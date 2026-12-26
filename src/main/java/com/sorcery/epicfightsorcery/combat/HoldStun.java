@@ -455,12 +455,17 @@ public final class HoldStun {
         if (whip != null) {
             return (int) Math.ceil(whip.secondsLeft(patch, playing) * 20.0F);
         }
+        return (int) Math.ceil((secondsOfClip(playing) + HeavyImpact.stillAdds(playing)) * 20.0F);
+    }
+
+    /** Both sides: seconds until the clip somebody plays is over, the blend into it included. */
+    public static float secondsOfClip(AnimationPlayer playing) {
         DynamicAnimation clip = playing.getAnimation().get();
         float seconds = clip.getTotalTime() - playing.getElapsedTime();
         if (clip.isLinkAnimation()) {
             seconds += playing.getRealAnimation().get().getTotalTime();
         }
-        return (int) Math.ceil((seconds + HeavyImpact.stillAdds(playing)) * 20.0F);
+        return seconds;
     }
 
     /** Asked by {@link Stuns}: ticks a mob is still held. The second impact of a punch lands in the middle of an answer. */

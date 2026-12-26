@@ -9,6 +9,8 @@ import com.sorcery.epicfightsorcery.config.StyleConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.defense.DefenseState.Kept;
 import com.sorcery.epicfightsorcery.defense.DefenseState.Opening;
+import com.sorcery.epicfightsorcery.energy.Outburst;
+import com.sorcery.epicfightsorcery.energy.QuickLegs;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
@@ -227,6 +229,11 @@ public final class StyleDefense {
         return stateOf(player).zoneTicksLeft(now(player));
     }
 
+    /** Server. Is the Zone he began last an Outburst ({@code energy/Outburst})? */
+    public static boolean isOutburst(Player player) {
+        return stateOf(player).zoneHasEnergy();
+    }
+
     /** Server. For how many ticks from now on the Zone rests; 0 = it does not. */
     public static int zoneRestLeft(Player player) {
         return Math.max(0, stateOf(player).zoneRestLeft(now(player)));
@@ -314,8 +321,11 @@ public final class StyleDefense {
             answer(patch, SorceryDefense.of(style).answer(), "counter", opening);
         } else if (opening == Opening.BLOCK && patch.getHoldingSkill() instanceof GuardSkill && state.mayZone(now(player))) {
             begins.run();
-            state.zoneBegins(now(player), Math.round(SorceryConfig.STYLE.zoneRestSeconds.get().floatValue() * 20.0F));
-            answer(patch, SorceryDefense.of(style).zone(), "Zone", opening);
+            // With the skill key on and enough in the bar it is an Outburst: the same sweep, further, and they fall.
+            boolean outburst = Outburst.takes(player);
+            state.zoneBegins(now(player), outburst ? Outburst.restTicks() : Math.round(SorceryConfig.STYLE.zoneRestSeconds.get().floatValue() * 20.0F),
+                outburst);
+            answer(patch, SorceryDefense.of(style).zone(), outburst ? "Outburst" : "Zone", opening);
         }
     }
 
@@ -548,8 +558,9 @@ public final class StyleDefense {
      *
      * @param second it is the second of a pair
      * @param yaw    the way his body faces in it
+     * @param mayBeQuick false for a dodge the server starts itself and that is paid for already: Quick legs is not asked
      */
-    static AnimationAccessor<DefenseStep> clipOf(ServerPlayerPatch patch, FightingStyle style, DefenseMove move, boolean second, float yaw) {
+    static AnimationAccessor<DefenseStep> clipOf(ServerPlayerPatch patch, FightingStyle style, DefenseMove move, boolean second, float yaw, boolean mayBeQuick) {
         boolean goesRound = second && move == DefenseMove.DASH
             && SpecialPaths.mayGoRound(patch.getOriginal(), yaw, false, DefensePaths::isInTheWay);
         if (goesRound) {
@@ -560,7 +571,8 @@ public final class StyleDefense {
         }
         SorceryDefense.Clips clips = SorceryDefense.of(style);
         if (!move.isSlant()) {
-            return clips.step(move);
+            // With the skill key on and the price in the bar the dash is the quick one.
+            return move == DefenseMove.DASH && mayBeQuick && QuickLegs.takes(patch.getOriginal()) ? SorceryDefense.quickDash(style) : clips.step(move);
         }
         double blocks = SorceryConfig.STYLE.defense(style).blocks(move);
         Vec3 way = SpecialPaths.ahead(yaw).scale(blocks).add(toTheRight(yaw).scale(blocks * move.side()));
@@ -776,7 +788,7 @@ public final class StyleDefense {
         DefenseState state = stateOf(player);
         panel.section("Block, dash, dodge")
             .row("Open for an answer", state.opening(now(player)).map(by -> "yes, to " + by.words()).orElse("no"))
-            .row("Zone", state.mayZone(now(player)) ? "ready, after a blocked blow" : "rests")
+            .row("Zone", state.mayZone(now(player)) ? "ready, after a blocked blow" : state.zoneHasEnergy() ? "rests after an Outburst" : "rests")
             .row("Block", String.format(Locale.ROOT, "costs x%.2f, walks at %.0f%%", numbers.blockCost(), numbers.guardWalk() * 100.0F))
             .row("Dash / dodge", String.format(Locale.ROOT, "%.1f / %.1f stamina, protected %.2f / %.2f s", numbers.dashStamina(),
                 numbers.dodgeStamina(), numbers.dashProtectedSeconds(), numbers.dodgeProtectedSeconds()))

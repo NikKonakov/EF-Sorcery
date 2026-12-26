@@ -1,0 +1,63 @@
+package com.sorcery.epicfightsorcery.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.energy.SkillKeyPayload;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * Client-only entry point for the skill key, the key of the skills of cursed energy (the author, Dec 26: "a second key").
+ * It registers the key and tells the server when it goes down and when it comes up. Nothing else: which move becomes a
+ * skill is decided by the server ({@code energy/SkillKey}).
+ */
+@Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
+public final class SkillKeyClient {
+
+    /**
+     * Default: mouse button 5, the second side button under the thumb, which browsers use for "forward"; the energy key is
+     * on button 4 beside it. Like that key it has to be held while the other fingers move, block and dodge, and
+     * docs/checks.md (section 2) finds the button free in vanilla, Epic Fight and the addons it lists. Weak sides: a mouse
+     * with one side button or none has no place for it, and the thumb cannot hold both side buttons at once.
+     * <p>
+     * A plain key mapping, so it also counts outside battle mode. IN_GAME: only while no screen is open.
+     */
+    public static final KeyMapping KEY = new KeyMapping("key.epicfight_sorcery.skill",
+        KeyConflictContext.IN_GAME, InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_5, "key.categories.epicfight_sorcery");
+
+    private static final KeyTold TOLD = new KeyTold();
+
+    public SkillKeyClient(IEventBus modEventBus) {
+        modEventBus.addListener(SkillKeyClient::registerKeys);
+        NeoForge.EVENT_BUS.addListener(SkillKeyClient::onClientTick);
+    }
+
+    private static void registerKeys(RegisterKeyMappingsEvent event) {
+        event.register(KEY);
+    }
+
+    private static void onClientTick(ClientTickEvent.Post event) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) {
+            TOLD.forget();
+            return;
+        }
+        // isDown() is false while a screen is open, so opening the inventory lets the key go.
+        // A Human has no cursed energy to spend, so their presses are not sent at all.
+        boolean held = KEY.isDown() && SorceryPlayers.view(player).isSorcerer();
+        if (TOLD.changes(player, held)) {
+            PacketDistributor.sendToServer(new SkillKeyPayload(held));
+        }
+    }
+}

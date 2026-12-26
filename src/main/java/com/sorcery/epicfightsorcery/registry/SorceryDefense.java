@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.registry;
 
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.cemoves.DashRules;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -9,6 +10,7 @@ import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.defense.GuardPunish;
 import com.sorcery.epicfightsorcery.defense.GuardZone;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
+import com.sorcery.epicfightsorcery.energy.QuickLegs;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.OrdinaryHit;
@@ -139,9 +141,18 @@ public final class SorceryDefense {
     private static final float SLANT_VIEW_FROM = 0.04F;
     private static final float SLANT_VIEW_BEFORE_FREE = 0.04F;
 
+    /** The end of the id of a style's quick dash, after the name of its dash. */
+    private static final String QUICK = "_quick";
+
     private static final Map<FightingStyle, Clips> CLIPS = new EnumMap<>(FightingStyle.class);
     private static final Map<DefenseMove, AnimationAccessor<DefenseStep>> SECOND = new EnumMap<>(DefenseMove.class);
     private static AnimationAccessor<DefenseStep> dashRound;
+    private static final Map<FightingStyle, AnimationAccessor<DefenseStep>> QUICK_DASH = new EnumMap<>(FightingStyle.class);
+    /** What {@link #put} knows of a style's dash, kept for {@link #buildQuickDashes}. */
+    private static final Map<FightingStyle, DashParts> DASH_PARTS = new EnumMap<>(FightingStyle.class);
+
+    /** @param file the dash's drawing, without the folder of all clips */
+    private record DashParts(String file, float free, float lands, float standOff) {}
 
     /** The clips of a style. Filled while mods are constructed, long before a moveset is built. */
     public static Clips of(FightingStyle style) {
@@ -151,6 +162,24 @@ public final class SorceryDefense {
     /** Folding's second dash of a pair when an enemy stands in the way: past him and round, so that it ends behind him, face to him. */
     public static AnimationAccessor<DefenseStep> dashRound() {
         return dashRound;
+    }
+
+    /** The style's dash with cursed energy ({@code energy/QuickLegs}): the same drawing, farther and faster. */
+    public static AnimationAccessor<DefenseStep> quickDash(FightingStyle style) {
+        return QUICK_DASH.get(style);
+    }
+
+    /**
+     * Called by the mod's one animation builder after every other clip, so that no other clip's id moves. Each quick dash has
+     * an id of its own and no file of its own: it reads the drawing of the style's dash.
+     */
+    static void buildQuickDashes(AnimationBuilder builder) {
+        DASH_PARTS.forEach((style, dash) -> QUICK_DASH.put(style, builder.nextAccessor(dash.file() + QUICK, clip -> {
+            DefenseStep quick = QuickLegs.quick(step(clip, style, DefenseMove.DASH, dash.free(), dash.lands(), dash.standOff(),
+                () -> SorceryConfig.STYLE.defense(style).blocks(DefenseMove.DASH) * QuickLegs.farther()));
+            quick.setResourceLocation(EpicFightSorcery.MOD_ID, dash.file());
+            return quick;
+        })));
     }
 
     /** What Folding does when he dashes or dodges again right after a dash or a dodge, and does not go {@link #dashRound round} anybody. On the slant it is the one aside. */
@@ -260,6 +289,7 @@ public final class SorceryDefense {
     private static void put(AnimationBuilder builder, FightingStyle style, AnimationAccessor<ComboAttackAnimation> answer, float punishLands,
                             float zoneStands, SorceryStyleHits.Limb zoneLimb, Times free, Times lands, float standOff, float slantTurns) {
         String name = "biped/skill/" + SorceryStandardMotions.filePrefix(style) + "_b_";
+        DASH_PARTS.put(style, new DashParts(name + fileOf(DefenseMove.DASH), free.of(DefenseMove.DASH), lands.of(DefenseMove.DASH), standOff));
         Map<DefenseMove, AnimationAccessor<DefenseStep>> steps = new EnumMap<>(DefenseMove.class);
         for (DefenseMove move : DefenseMove.values()) {
             steps.put(move, builder.nextAccessor(name + fileOf(move), clip ->

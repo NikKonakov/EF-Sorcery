@@ -33,6 +33,8 @@ public final class StyleDodgeSkill extends DodgeSkill {
     private static final String WAY = "epicfight_sorcery:way";
     /** Whether he held a movement key. Without one there is no second dodge. */
     private static final String KEY_HELD = "epicfight_sorcery:key_held";
+    /** Set by the server itself for a dodge that is already paid for ({@link #arguments}): no skill of cursed energy is asked again. */
+    private static final String PAID = "epicfight_sorcery:paid";
     /** The place in Epic Fight's list of clips that holds the clip of the style, after its two steps. */
     private static final int OF_THE_STYLE = 2;
 
@@ -57,6 +59,21 @@ public final class StyleDodgeSkill extends DodgeSkill {
         }
         arguments.putBoolean(KEY_HELD, anyMovementKey);
         arguments.putFloat(WAY, Mth.wrapDegrees(arguments.getFloat("yRot") - looksAt));
+    }
+
+    /** The way {@link #tellTheWay} wrote; 0 = straight, also for a request without one. */
+    public static float wayOf(CompoundTag arguments) {
+        return arguments.getFloat(WAY);
+    }
+
+    /** A request as the player's own client would send it, for a single dodge: {@code energy/BreakFree} dodges out of a stun with it. */
+    public static CompoundTag arguments(boolean backward, float yaw, float way) {
+        CompoundTag arguments = new CompoundTag();
+        arguments.putInt("direction", backward ? 1 : 0);
+        arguments.putFloat("yRot", yaw);
+        arguments.putFloat(WAY, way);
+        arguments.putBoolean(PAID, true);
+        return arguments;
     }
 
     /** Which move this request asks for. A request without the way, as in the GameTests, goes straight. */
@@ -142,7 +159,8 @@ public final class StyleDodgeSkill extends DodgeSkill {
             if (move.side() != 0) {
                 arguments.putFloat("yRot", Mth.wrapDegrees(arguments.getFloat("yRot") - arguments.getFloat(WAY)));
             }
-            this.animations[OF_THE_STYLE] = StyleDefense.clipOf(patch, style, move, second, arguments.getFloat("yRot"));
+            // A client that set PAID itself would only lose its quick dash.
+            this.animations[OF_THE_STYLE] = StyleDefense.clipOf(patch, style, move, second, arguments.getFloat("yRot"), !arguments.getBoolean(PAID));
             StyleDefense.moveBegins(patch, style, move, second);
             arguments.putInt("direction", OF_THE_STYLE);
         });

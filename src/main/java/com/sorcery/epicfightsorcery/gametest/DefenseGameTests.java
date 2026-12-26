@@ -3,9 +3,11 @@ package com.sorcery.epicfightsorcery.gametest;
 import com.mojang.logging.LogUtils;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.cemoves.ParryTimer;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.combat.HeldStill;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
+import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -17,6 +19,10 @@ import com.sorcery.epicfightsorcery.defense.DodgesLeft;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.energy.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.QuickLegs;
+import com.sorcery.epicfightsorcery.energy.Redirect;
+import com.sorcery.epicfightsorcery.energy.SkillKey;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules.Finisher;
 import com.sorcery.epicfightsorcery.fx.FxMoment;
@@ -49,6 +55,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -100,7 +107,7 @@ public final class DefenseGameTests {
     private static final int TICKS_BETWEEN_BLOWS = 10;
 
     /** A Sorcerer of this style with bare hands, all slots right, full stamina, nothing behind him. */
-    private static ServerPlayerPatch fighter(GameTestHelper helper, String name, FightingStyle style) {
+    static ServerPlayerPatch fighter(GameTestHelper helper, String name, FightingStyle style) {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, name, style);
         TestPlayers.weighsLikeAPlayer(player);
         player.getAbilities().invulnerable = false;
@@ -122,7 +129,7 @@ public final class DefenseGameTests {
         return patch;
     }
 
-    private static void leave(ServerPlayerPatch patch) {
+    static void leave(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
         patch.resetHolding();
         player.removeAllEffects();
@@ -547,6 +554,129 @@ public final class DefenseGameTests {
             everybody.forEach(Mob::discard);
             leave(patch);
         }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
+     * With the skill key on and enough in the bar the Zone is an Outburst (the author, Dec 26): it takes its price once, reaches past the
+     * plain Zone's edge, throws whoever it meets on his back and away from him, and rests for its own, longer time. With too little energy,
+     * or with the key up, the plain Zone comes and the bar keeps what it has.
+     */
+    @GameTest(template = "empty")
+    public static void withEnergyTheZoneIsAnOutburst(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        float full = SorceryConfig.ceTuning().capacity();
+        float price = EnergySkill.OUTBURST.price() * full;
+        int plainRest = Math.round(SorceryConfig.STYLE.zoneRestSeconds.get().floatValue() * 20.0F);
+        // The key on with a full bar, the key on with an empty bar, the key up with a full bar.
+        boolean[][] cases = {{true, true}, {true, false}, {false, true}};
+        for (FightingStyle style : FightingStyle.values()) {
+            for (boolean[] which : cases) {
+                boolean keyOn = which[0];
+                boolean outburst = which[0] && which[1];
+                ServerPlayerPatch patch = fighter(helper, "sorcery_outburst", style);
+                ServerPlayer player = patch.getOriginal();
+                Mob near = toughMob(helper, EntityType.ZOMBIE, 0.0, 1.4);
+                // Past the edge of the plain Zone, inside that of an Outburst.
+                Mob beyond = toughMob(helper, EntityType.ZOMBIE, 0.0, 3.3);
+                SorceryPlayers.get(player).setCursedEnergy(which[1] ? full : 0.0F);
+                raiseGuardForAPlainBlock(helper, patch);
+                blow(patch, near);
+                SkillKey.setHeld(player, keyOn);
+                float before = SorceryPlayers.get(player).getCursedEnergy();
+                boolean begins = specialKey(patch) && plays(patch, SorceryDefense.of(style).zone());
+                // Before it lands: the hits of the sweep give energy back.
+                float paid = before - SorceryPlayers.get(player).getCursedEnergy();
+                int rest = StyleDefense.zoneRestLeft(player);
+                int landsAfter = 0;
+                boolean down = false;
+                while (landsAfter < MORE_TICKS_THAN_ANY_CLIP && near.getHealth() == TOUGH) {
+                    patch.preTick();
+                    landsAfter++;
+                }
+                down = Stuns.isKnockedDown(near);
+                boolean reached = beyond.getHealth() < TOUGH;
+                boolean away = near.getDeltaMovement().dot(near.position().subtract(player.position())) > 0.05;
+                boolean right = begins && landsAfter <= 8 && away && (outburst
+                    ? Math.abs(paid - price) < 0.01F && reached && down && rest > plainRest
+                    : paid == 0.0F && !reached && !down && rest <= plainRest);
+                if (!right) {
+                    wrong.add(style.id() + ", key " + (keyOn ? "on" : "up") + ", bar " + (which[1] ? "full" : "empty") + ": begins " + begins
+                        + ", lands after " + landsAfter + " ticks, paid " + paid + " of " + price + ", reaches 3.3 blocks " + reached + ", on his back " + down
+                        + ", slides away " + away + ", rests " + rest + " ticks (plain " + plainRest + ")");
+                }
+                SkillKey.setHeld(player, false);
+                near.discard();
+                beyond.discard();
+                leave(patch);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
+     * Thorns (the author, Dec 26): with the skill key on, a blow the guard stops gives a quarter of itself back to whoever struck, for a
+     * small price. He is hurt and nothing else: he stands where he stood and does not stagger. With the key up, or with an empty bar,
+     * nothing goes back and nothing is paid. A shot gives nothing back to the shooter, and the thorns never take the last health.
+     */
+    @GameTest(template = "empty")
+    public static void theRaisedGuardHasThorns(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        float full = SorceryConfig.ceTuning().capacity();
+        float price = EnergySkill.THORNS.price() * full;
+        float back = 3.0F * SorceryConfig.ENERGY_SKILLS.thornsShare.get().floatValue();
+        // The key on with a full bar, the key on with an empty bar, the key up with a full bar.
+        boolean[][] cases = {{true, true}, {true, false}, {false, true}};
+        for (FightingStyle style : FightingStyle.values()) {
+            for (boolean[] which : cases) {
+                boolean thorns = which[0] && which[1];
+                ServerPlayerPatch patch = fighter(helper, "sorcery_thorns", style);
+                ServerPlayer player = patch.getOriginal();
+                Mob zombie = toughZombie(helper, 1.2);
+                SorceryPlayers.get(player).setCursedEnergy(which[1] ? full : 0.0F);
+                raiseGuardForAPlainBlock(helper, patch);
+                SkillKey.setHeld(player, which[0]);
+                float before = SorceryPlayers.get(player).getCursedEnergy();
+                AttackResult.ResultType result = blow(patch, zombie);
+                float paid = before - SorceryPlayers.get(player).getCursedEnergy();
+                float lost = TOUGH - zombie.getHealth();
+                boolean stands = zombie.getDeltaMovement().horizontalDistance() < 0.001 && !TrainingDummy.isStunned(zombie);
+                boolean right = result == AttackResult.ResultType.BLOCKED && stands && (thorns
+                    ? Math.abs(lost - back) < 0.01F && Math.abs(paid - price) < 0.01F
+                    : lost == 0.0F && paid == 0.0F);
+                if (!right) {
+                    wrong.add(style.id() + ", key " + (which[0] ? "on" : "up") + ", bar " + (which[1] ? "full" : "empty") + ": the blow was " + result
+                        + ", the zombie lost " + lost + " (thorns give " + back + "), paid " + paid + " of " + price + ", stands unmoved " + stands);
+                }
+                SkillKey.setHeld(player, false);
+                zombie.discard();
+                leave(patch);
+            }
+        }
+        // A shot: whoever shot it feels nothing. And who has one point of health left keeps it.
+        ServerPlayerPatch patch = fighter(helper, "sorcery_thorns", FightingStyle.values()[0]);
+        ServerPlayer player = patch.getOriginal();
+        SorceryPlayers.get(player).setCursedEnergy(full);
+        Mob shooter = toughMob(helper, EntityType.SKELETON, 0.0, 4.0);
+        Projectile arrow = shot(helper, EntityType.ARROW, shooter, player, 2.0);
+        raiseGuardForAPlainBlock(helper, patch);
+        SkillKey.setHeld(player, true);
+        patch.tryHurt(player.damageSources().arrow((AbstractArrow) arrow, shooter), 3.0F);
+        helper.assertTrue(shooter.getHealth() == TOUGH && SorceryPlayers.get(player).getCursedEnergy() == full,
+            "a stopped arrow hurt its shooter by " + (TOUGH - shooter.getHealth()) + ", or the thorns were paid for");
+        arrow.discard();
+        shooter.discard();
+        Mob weak = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
+        weak.setHealth(1.0F);
+        raiseGuardForAPlainBlock(helper, patch);
+        blow(patch, weak);
+        helper.assertTrue(weak.isAlive() && weak.getHealth() == 1.0F && SorceryPlayers.get(player).getCursedEnergy() == full,
+            "the thorns took the last health of a zombie, or were paid for nothing: health " + weak.getHealth());
+        SkillKey.setHeld(player, false);
+        weak.discard();
+        leave(patch);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
@@ -1264,6 +1394,123 @@ public final class DefenseGameTests {
         }
         leave(patch);
         return aside ? Optional.empty() : Optional.of(style.id() + " " + slant + ", " + inTheWay + " in that way: plays " + played);
+    }
+
+    /**
+     * Redirect (the author liked it on Dec 26): a parry with the skill key on, beside a second enemy, leads the blow into that one. He is
+     * hurt and staggers, the two turn on each other, the price is paid once and the Focus stays as it was. With the key up, with an empty
+     * bar or with nobody beside the attacker it is the plain parry: nobody else is hurt, the Redirect takes nothing and the Focus grows. After
+     * its time the quarrel is over and both forget each other. One parry is one skill: led away it has no Thorns, and plain, with the key
+     * on, it has them with the parry's double share.
+     */
+    @GameTest(template = "empty")
+    public static void aParryWithEnergyLeadsTheBlowIntoTheEnemyBeside(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        float full = SorceryConfig.ceTuning().capacity();
+        float price = EnergySkill.REDIRECT.price() * full;
+        int lasts = Math.round(SorceryConfig.ENERGY_SKILLS.redirectSeconds.get().floatValue() * 20.0F);
+        float thornsPrice = EnergySkill.THORNS.price() * full;
+        float thornsBack = 3.0F * SorceryConfig.ENERGY_SKILLS.thornsShare.get().floatValue() * SorceryConfig.ENERGY_SKILLS.thornsParryFactor.get().floatValue();
+        // The key, the bar, somebody beside the attacker.
+        boolean[][] cases = {{true, true, true}, {false, true, true}, {true, false, true}, {true, true, false}};
+        for (FightingStyle style : FightingStyle.values()) {
+            for (boolean[] which : cases) {
+                boolean led = which[0] && which[1] && which[2];
+                ServerPlayerPatch patch = fighter(helper, "sorcery_redirect", style);
+                ServerPlayer player = patch.getOriginal();
+                Mob attacker = toughZombie(helper, 1.2);
+                Mob other = toughMob(helper, EntityType.ZOMBIE, which[2] ? 1.0 : 6.0, 1.2);
+                SorceryPlayers.get(player).setCursedEnergy(which[1] ? full : 0.0F);
+                SorceryPlayers.get(player).setFocus(0.2F);
+                player.removeData(SorceryAttachments.PARRY_TIMER);
+                CeGuardGameTests.raiseGuard(helper, player);
+                SkillKey.setHeld(player, which[0]);
+                float before = SorceryPlayers.get(player).getCursedEnergy();
+                boolean parried = !patch.tryHurt(player.damageSources().mobAttack(attacker), 3.0F).resultType.dealtDamage()
+                    && CeGuardGameTests.lastVerdict(player) == ParryTimer.Verdict.PARRIED;
+                float paid = before - SorceryPlayers.get(player).getCursedEnergy();
+                float focus = SorceryPlayers.get(player).getFocus();
+                float lost = TOUGH - other.getHealth();
+                boolean quarrel = attacker.getTarget() == other && other.getTarget() == attacker && Redirect.isQuarrelling(attacker) && Redirect.isQuarrelling(other);
+                // A parry that leads the blow away has no Thorns. A plain parry with the key on and energy in the bar has them, with the parry's double share.
+                boolean thorny = which[0] && which[1] && !led;
+                float pricked = TOUGH - attacker.getHealth();
+                boolean thorns = thorny ? Math.abs(pricked - thornsBack) < 0.01F && Math.abs(paid - thornsPrice) < 0.01F : pricked == 0.0F;
+                boolean right = parried && thorns && (led
+                    ? lost > 0.0F && Math.abs(paid - price) < 0.01F && focus == 0.2F && quarrel && TrainingDummy.isStunned(other)
+                    : lost == 0.0F && (thorny || paid == 0.0F) && focus > 0.2F && !Redirect.isQuarrelling(attacker) && !Redirect.isQuarrelling(other));
+                boolean over = true;
+                if (led && quarrel) {
+                    for (int tick = 0; tick < lasts; tick++) {
+                        // In the tick before the last one they still keep to each other.
+                        over &= tick < lasts - 1 || attacker.getTarget() == other;
+                        Redirect.quarrelTick(attacker);
+                        Redirect.quarrelTick(other);
+                    }
+                    over &= !Redirect.isQuarrelling(attacker) && !Redirect.isQuarrelling(other) && attacker.getTarget() == null && other.getTarget() == null;
+                }
+                if (!right || !over) {
+                    wrong.add(style.id() + ", key " + (which[0] ? "on" : "up") + ", bar " + (which[1] ? "full" : "empty") + ", somebody beside " + which[2]
+                        + ": parried " + parried + ", the other lost " + lost + ", the attacker lost " + pricked + " to the Thorns (" + (thorny ? thornsBack : 0.0F)
+                        + "), paid " + paid + " of " + (led ? price : thorny ? thornsPrice : 0.0F) + ", Focus 0.2 and then " + focus
+                        + ", they quarrel " + quarrel + ", and it ends after its time " + over);
+                }
+                SkillKey.setHeld(player, false);
+                attacker.discard();
+                other.discard();
+                leave(patch);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
+     * Quick legs (the author, Dec 26: "simply a faster dash"): with the skill key on and the price in the bar the dash of every style is
+     * the quick one. It takes its price once, goes farther by the config's factor and lets him go sooner. With the key up, or with too
+     * little energy, the plain dash comes and the bar keeps what it has.
+     */
+    @GameTest(template = "empty")
+    public static void withEnergyTheDashIsQuick(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        float full = SorceryConfig.ceTuning().capacity();
+        float price = EnergySkill.QUICK_LEGS.price() * full;
+        // The key on with a full bar, the key on with an empty bar, the key up with a full bar.
+        boolean[][] cases = {{true, true}, {true, false}, {false, true}};
+        for (FightingStyle style : FightingStyle.values()) {
+            double plainBlocks = SorceryConfig.STYLE.defense(style).blocks(DefenseMove.DASH);
+            int[] freeAfter = new int[cases.length];
+            for (int which = 0; which < cases.length; which++) {
+                boolean quick = cases[which][0] && cases[which][1];
+                ServerPlayerPatch patch = fighter(helper, "sorcery_quick_legs", style);
+                ServerPlayer player = patch.getOriginal();
+                SorceryPlayers.get(player).setCursedEnergy(cases[which][1] ? full : 0.0F);
+                SkillKey.setHeld(player, cases[which][0]);
+                float before = SorceryPlayers.get(player).getCursedEnergy();
+                AnimationAccessor<DefenseStep> expected = quick ? SorceryDefense.quickDash(style) : SorceryDefense.of(style).step(DefenseMove.DASH);
+                boolean begins = dodgeKey(patch, DefenseMove.DASH) && plays(patch, expected);
+                float paid = before - SorceryPlayers.get(player).getCursedEnergy();
+                double goes = blocks(SpecialMoveGameTests.placeOf(patch, expected, expected.get().getTotalTime()), DefenseMove.DASH);
+                double wanted = plainBlocks * (quick ? QuickLegs.farther() : 1.0F);
+                while (freeAfter[which] < MORE_TICKS_THAN_ANY_CLIP && plays(patch, expected)
+                        && patch.getAnimator().getPlayerFor(null).getElapsedTime() < expected.get().free()) {
+                    patch.preTick();
+                    freeAfter[which]++;
+                }
+                if (!begins || Math.abs(paid - (quick ? price : 0.0F)) > 0.01F || Math.abs(goes - wanted) > 0.05) {
+                    wrong.add(style.id() + ", key " + (cases[which][0] ? "on" : "up") + ", bar " + (cases[which][1] ? "full" : "empty") + ": begins " + begins
+                        + " (plays " + playing(patch) + "), paid " + paid + " of " + price + ", goes " + goes + " of " + wanted + " blocks");
+                }
+                SkillKey.setHeld(player, false);
+                leave(patch);
+            }
+            if (freeAfter[0] >= freeAfter[2] || freeAfter[1] != freeAfter[2]) {
+                wrong.add(style.id() + ": free after " + freeAfter[0] + " ticks of the quick dash, " + freeAfter[2] + " of the plain one, "
+                    + freeAfter[1] + " with too little energy");
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
     }
 
     /**

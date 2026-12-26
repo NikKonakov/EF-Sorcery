@@ -2,7 +2,7 @@ package com.sorcery.epicfightsorcery.ce;
 
 /**
  * Every cursed energy (CE) number as plain arithmetic (roadmap step 2.1): how much CE a hit
- * gives, how armor weakens it, how it regenerates, and how the Focus charges and leaks.
+ * gives, how armor weakens it, how it regenerates, what a price comes to, and how the Focus charges and leaks.
  * <p>
  * The class has no Minecraft import and keeps no state. Each method takes numbers and returns
  * numbers, so {@code CeModelTest} can prove every rule without starting the game. The game code
@@ -157,6 +157,59 @@ public final class CeModel {
             result = Math.min(tuning.capacity(), result + slow * seconds);
         }
         return result;
+    }
+
+    // =====================================================================
+    // What cursed energy is spent on (config section energySkills)
+    // =====================================================================
+
+    /** No payment yet: the value {@link #refillPaused} reads as "never". */
+    public static final long NEVER_PAID = -1L;
+
+    /** A price given as a share of the full pool, in points: a third of 100 is 33. */
+    public static float priceOf(float shareOfCapacity, CeTuning tuning) {
+        return atLeastZero(shareOfCapacity) * atLeastZero(tuning.capacity());
+    }
+
+    /** What is left of the pool once this price is taken. Never below 0; {@link #canPay} is asked first. */
+    public static float afterPaying(float cursedEnergy, float price) {
+        return Math.max(0.0F, cursedEnergy - atLeastZero(price));
+    }
+
+    /**
+     * What is left of a pool that runs down at one speed for everybody (borrowed time, the author on Dec 26: the bar is the
+     * clock). Never below 0.
+     *
+     * @param sharePerSecond the share of the full pool it loses in a second, 0 to 1
+     * @param ticks          how long it ran
+     */
+    public static float afterRunningDown(float cursedEnergy, float sharePerSecond, int ticks, CeTuning tuning) {
+        return afterPaying(cursedEnergy, priceOf(sharePerSecond, tuning) * Math.max(0, ticks) / CeTuning.TICKS_PER_SECOND);
+    }
+
+    /** For how many ticks such a pool still runs. As long as an int can say when it does not run down at all. */
+    public static int ticksUntilEmpty(float cursedEnergy, float sharePerSecond, CeTuning tuning) {
+        float aSecond = priceOf(sharePerSecond, tuning);
+        if (aSecond <= 0.0F) {
+            return Integer.MAX_VALUE;
+        }
+        return (int) Math.ceil(atLeastZero(cursedEnergy) * CeTuning.TICKS_PER_SECOND / aSecond);
+    }
+
+    /** Is there enough for this price? Nothing is sold on credit: whoever has too little pays nothing and gets nothing. */
+    public static boolean canPay(float cursedEnergy, float price) {
+        return cursedEnergy >= price;
+    }
+
+    /**
+     * After a payment the pool does not refill by itself for a while. Without this pause the fast part of the
+     * regeneration would pay for a skill that is held, and it would cost less the longer it lasts.
+     *
+     * @param now    the game time in ticks
+     * @param paidAt the game time of the last payment, or {@link #NEVER_PAID}
+     */
+    public static boolean refillPaused(long now, long paidAt, int pauseTicks) {
+        return paidAt != NEVER_PAID && now >= paidAt && now - paidAt < pauseTicks;
     }
 
     // =====================================================================

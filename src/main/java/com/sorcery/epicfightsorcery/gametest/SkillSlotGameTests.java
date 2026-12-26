@@ -245,7 +245,8 @@ public final class SkillSlotGameTests {
 
     /**
      * The passive skills the config forbids leave the slots of a Sorcerer, the others stay, and
-     * none of them can be put in again. As a Human he has them back.
+     * none of them can be put in again. As a Human he has them back. Emergency Escape is one of them since Dec 26 (the author:
+     * getting out of a stun costs a Sorcerer cursed energy).
      */
     @GameTest(template = "empty")
     public static void aForbiddenSkillWaitsForTheHuman(GameTestHelper helper) {
@@ -253,7 +254,8 @@ public final class SkillSlotGameTests {
         Skill berserker = EpicFightSkills.BERSERKER.get();
         equip(helper, player, SkillSlots.PASSIVE2, berserker);
         SkillContainer first = skills(helper, player).getSkillContainerFor(SkillSlots.PASSIVE1);
-        for (Skill forbidden : List.of(EpicFightSkills.FORBIDDEN_STRENGTH.get(), EpicFightSkills.STAMINA_PILLAGER.get(), EpicFightSkills.ADRENALINE_FIEND.get())) {
+        for (Skill forbidden : List.of(EpicFightSkills.FORBIDDEN_STRENGTH.get(), EpicFightSkills.STAMINA_PILLAGER.get(), EpicFightSkills.ADRENALINE_FIEND.get(),
+                EpicFightSkills.EMERGENCY_ESCAPE.get())) {
             first.setSkill(null);
             equip(helper, player, SkillSlots.PASSIVE1, forbidden);
 

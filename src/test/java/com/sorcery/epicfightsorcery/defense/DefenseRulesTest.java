@@ -395,4 +395,17 @@ class DefenseRulesTest {
         state.stepBegins(202L, 0, 15);
         assertEquals(0, state.sideJustDodgedTo(203L));
     }
+
+    /** A Zone remembers whether it has cursed energy in it, until the next one begins: the Outburst asks that when it lands. */
+    @Test
+    void aZoneWithEnergyIsRememberedUntilTheNextZone() {
+        DefenseState state = new DefenseState();
+        assertFalse(state.zoneHasEnergy());
+        state.zoneBegins(100, 200, true);
+        assertTrue(state.zoneHasEnergy());
+        assertFalse(state.mayZone(299), "it rests for its own time");
+        assertTrue(state.mayZone(300));
+        state.zoneBegins(300, 60);
+        assertFalse(state.zoneHasEnergy(), "the next one is plain");
+    }
 }

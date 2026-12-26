@@ -522,4 +522,53 @@ class CeModelTest {
         CeModel.ChargedHit nanFocus = hit(Float.NaN, CeModel.Carrier.WEAPON);
         assertEquals(0.0F, nanFocus.extraDamage(), 0.0F);
     }
+
+    // ---- what cursed energy is spent on ----
+
+    @Test
+    void aPriceIsAShareOfTheFullBar() {
+        assertEquals(45.0F, CeModel.priceOf(0.45F, DEFAULTS), CLOSE);
+        assertEquals(0.0F, CeModel.priceOf(-1.0F, DEFAULTS), 0.0F);
+    }
+
+    @Test
+    void nothingIsSoldOnCredit() {
+        assertTrue(CeModel.canPay(45.0F, 45.0F));
+        assertTrue(!CeModel.canPay(44.9F, 45.0F));
+        assertTrue(CeModel.canPay(0.0F, 0.0F));
+    }
+
+    @Test
+    void afterAPaymentTheBarWaitsBeforeItRefillsByItself() {
+        assertTrue(!CeModel.refillPaused(1_000L, CeModel.NEVER_PAID, 100), "nothing was paid yet");
+        assertTrue(CeModel.refillPaused(1_000L, 1_000L, 100));
+        assertTrue(CeModel.refillPaused(1_099L, 1_000L, 100));
+        assertTrue(!CeModel.refillPaused(1_100L, 1_000L, 100), "the pause is over");
+        assertTrue(!CeModel.refillPaused(900L, 1_000L, 100), "a clock that was set back holds nothing");
+        assertTrue(!CeModel.refillPaused(1_000L, 1_000L, 0), "no pause set");
+    }
+
+    @Test
+    void payingTakesThePriceAndNeverGoesBelowNothing() {
+        assertEquals(55.0F, CeModel.afterPaying(100.0F, 45.0F), 0.0001F);
+        assertEquals(0.0F, CeModel.afterPaying(10.0F, 45.0F), 0.0F);
+        assertEquals(10.0F, CeModel.afterPaying(10.0F, -5.0F), 0.0F);
+        assertEquals(10.0F, CeModel.afterPaying(10.0F, Float.NaN), 0.0F);
+    }
+
+    @Test
+    void aPoolThatRunsDownLosesTheSameForEverybodyAndLastsAsLongAsItHolds() {
+        CeTuning tuning = DEFAULTS;
+        float aSecond = CeModel.priceOf(0.1F, tuning);
+        float full = tuning.capacity();
+        assertEquals(full - aSecond, CeModel.afterRunningDown(full, 0.1F, 20, tuning), 0.001F, "a second takes a tenth of the full pool");
+        assertEquals(full * 0.1F - aSecond / 20.0F, CeModel.afterRunningDown(full * 0.1F, 0.1F, 1, tuning), 0.001F,
+            "a tenth of a pool loses in a tick what a full one loses");
+        assertEquals(0.0F, CeModel.afterRunningDown(aSecond / 40.0F, 0.1F, 1, tuning), 0.0F, "never below nothing");
+        assertEquals(full, CeModel.afterRunningDown(full, 0.1F, -3, tuning), 0.0F);
+        assertEquals(200, CeModel.ticksUntilEmpty(full, 0.1F, tuning), "a full pool is ten seconds");
+        assertEquals(20, CeModel.ticksUntilEmpty(full * 0.1F, 0.1F, tuning), "a tenth of it is one second: several times shorter");
+        assertEquals(0, CeModel.ticksUntilEmpty(0.0F, 0.1F, tuning));
+        assertEquals(Integer.MAX_VALUE, CeModel.ticksUntilEmpty(full, 0.0F, tuning), "a pool that does not run down never ends");
+    }
 }

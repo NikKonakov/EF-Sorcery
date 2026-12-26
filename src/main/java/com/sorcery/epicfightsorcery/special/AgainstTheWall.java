@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.energy.Rebound;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -42,8 +43,16 @@ final class AgainstTheWall {
         if (ticksLeft-- <= 0 || !target.isAlive() || target.level() != player.level()) {
             return false;
         }
+        if (Rebound.hasBounced(target)) {
+            // A wall has sent him back for this blow already: nothing more happens to him at it.
+            return false;
+        }
         if (!isAtAWall()) {
             return true;
+        }
+        // With the Rebound and its price in the bar he comes back from the wall instead of standing stunned at it.
+        if (Rebound.bounces(player, target, goes)) {
+            return false;
         }
         float seconds = SorceryConfig.SPECIAL.shoveWallSeconds.get().floatValue();
         HoldStun.goesOn(player, target, seconds);

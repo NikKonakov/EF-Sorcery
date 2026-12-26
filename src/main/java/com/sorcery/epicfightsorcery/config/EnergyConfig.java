@@ -166,7 +166,7 @@ public final class EnergyConfig {
             .defineInRange("pressLastsSeconds", 3.0, 0.0, 600.0));
         keyToggle = file.track(builder
             .comment("true = a press turns the energy on and the next press turns it off, with no time limit and no holding:",
-                "for a laptop, or for whoever cannot hold a key and click at the same time.")
+                "for a laptop, or for whoever cannot hold a key and click at the same time. The skill key (section energySkills) follows it too.")
             .define("toggle", false));
         builder.pop();
 

@@ -10,7 +10,9 @@ import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.energy.Outburst;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -101,6 +103,8 @@ public final class FightingStyleEffects {
         COUNTER("Counter", "Counter"),
         /** The sweep out of a block. It stuns like a punch, for a time of its own ({@link HoldStun}), and pushes. */
         ZONE("Zone", "Zone"),
+        /** The same sweep with cursed energy in it ({@link Outburst}): whoever it meets is thrown on his back, and further. */
+        OUTBURST("Outburst", "Outburst"),
         /** The Powerhouse's ram that meets somebody late ({@link SorceryStyleHits#RAM_DRAG}). */
         LATE_RAM("Late ram", "Ram that came late");
 
@@ -222,7 +226,8 @@ public final class FightingStyleEffects {
         }
 
         Optional<OrdinaryHit> outsideTheSeries = source.getAnimation() == null ? Optional.empty() : SorceryDefense.blowOf(source.getAnimation().registryName());
-        Kind kind = outsideTheSeries.map(hit -> hit == OrdinaryHit.COUNTER ? Kind.COUNTER : hit == OrdinaryHit.ZONE ? Kind.ZONE : null)
+        Kind kind = outsideTheSeries.map(hit -> hit == OrdinaryHit.COUNTER ? Kind.COUNTER
+                : hit != OrdinaryHit.ZONE ? null : StyleDefense.isOutburst(player) ? Kind.OUTBURST : Kind.ZONE)
             .orElseGet(() -> isLastGroundHit(patch, source.getAnimation()) ? Kind.LAST_HIT : null);
         if (SorceryStyleHits.isLateRam(source.getAnimation()) && source.getAnimation().get() instanceof SprintHit drag) {
             source.attachDamageModifier(ValueModifier.multiplier(SorceryConfig.BALANCE.damage(DamageKey.RAM_LATE)));
@@ -246,6 +251,7 @@ public final class FightingStyleEffects {
         FightingStyleRules.Finisher finisher = switch (kind) {
             case COUNTER -> SorceryConfig.STYLE.defense(style.get()).answer();
             case ZONE -> new FightingStyleRules.Finisher(0.0F, SorceryConfig.STYLE.zonePushBlocks.get().floatValue());
+            case OUTBURST -> Outburst.finisher();
             default -> SorceryConfig.STYLE.finisher(style.get());
         };
         if (finisher.isNone()) {
@@ -257,7 +263,8 @@ public final class FightingStyleEffects {
             source.setStunType(StunType.NONE);
         }
         pending = new Pending(player, event.getTarget(), style.get(), finisher,
-            kind == Kind.LAST_HIT ? reactionTo(style.get(), source.getAnimation()) : Stuns::apply, kind, player.level().getGameTime());
+            kind == Kind.LAST_HIT ? reactionTo(style.get(), source.getAnimation()) : kind == Kind.OUTBURST ? Outburst::fells : Stuns::apply,
+            kind, player.level().getGameTime());
     }
 
     private static Reaction reactionTo(FightingStyle style, @Nullable AnimationAccessor<? extends StaticAnimation> lastHit) {
@@ -289,14 +296,15 @@ public final class FightingStyleEffects {
             return;
         }
         FightingStyleRules.Finisher finisher = noted.finisher();
-        if (finisher.stuns() && noted.kind() != Kind.LATE_RAM) {
+        // Whoever an Outburst throws down lies as long as his fall is drawn: no hold of a series is asked for him.
+        if (finisher.stuns() && noted.kind() != Kind.LATE_RAM && noted.kind() != Kind.OUTBURST) {
             float held = HoldStun.beforeLastHit(noted.attacker(), noted.target());
             finisher = new FightingStyleRules.Finisher(Math.max(finisher.stunSeconds(), held), finisher.knockbackBlocks());
         }
         Finished done = finish(noted.target(), finisher, noted.reaction(), from != null ? from : noted.attacker().position());
         if (noted.kind() == Kind.COUNTER) {
             HoldStun.seriesOver(noted.target()); // A counter is no hit of the series: no special may prolong its stun.
-        } else if (noted.kind() != Kind.ZONE) {
+        } else if (noted.kind() != Kind.ZONE && noted.kind() != Kind.OUTBURST) {
             HoldStun.afterLastHit(noted.attacker(), noted.target()); // A Zone ends no series: he may go on with the first hit of one.
         }
         // Remembered for the test panel; the rules are done with this hit.

@@ -5,8 +5,11 @@ import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialBlows;
+import com.sorcery.epicfightsorcery.text.NumberText;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,7 +25,8 @@ import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
 
 /**
  * Cursed energy in the running game (roadmap step 2.4): a Sorcerer gains it by landing hits,
- * gains less by taking them, and out of combat it creeps back up to the reserve.
+ * gains less by taking them, and out of combat it creeps back up to the reserve. The skills of cursed energy
+ * spend it ({@link #spend}, package {@code energy/}).
  * <p>
  * This class only connects: it reads a hit or a tick from the game, asks {@link CeModel} for the
  * number and writes the result into the player data. All arithmetic is in {@link CeModel}.
@@ -138,7 +142,7 @@ public final class CursedEnergy {
      */
     public static void hitDealt(ServerPlayer player, LivingEntity target, float damage, float targetHealthBefore) {
         SorceryData data = SorceryPlayers.get(player);
-        if (!data.isSorcerer() || !CombatTracker.canBeOpponent(player, target) || !SpecialBlows.mayGiveEnergy(player)) {
+        if (!data.isSorcerer() || !CombatTracker.canBeOpponent(player, target) || !SpecialBlows.mayGiveEnergy(player) || isRunningDown(player)) {
             return;
         }
         // "Enemy" is vanilla's marker for mobs that are always hostile, like a zombie.
@@ -168,7 +172,7 @@ public final class CursedEnergy {
      */
     public static void hitTaken(ServerPlayer player, Entity attacker, float damage) {
         SorceryData data = SorceryPlayers.get(player);
-        if (!data.isSorcerer() || attacker == null || !CombatTracker.isFighting(player, attacker)) {
+        if (!data.isSorcerer() || attacker == null || !CombatTracker.isFighting(player, attacker) || isRunningDown(player)) {
             return;
         }
         CeTuning tuning = SorceryConfig.ceTuning();
@@ -177,6 +181,71 @@ public final class CursedEnergy {
         float healthBefore = Math.min(player.getMaxHealth(), player.getHealth() + damage);
         float gain = CeModel.gainOnHitTaken(damage, healthBefore, strengthOf(player, tuning), tuning);
         data.setCursedEnergy(CeModel.add(data.getCursedEnergy(), gain, tuning));
+    }
+
+    // =====================================================================
+    // Spending
+    // =====================================================================
+
+    /**
+     * The one place where cursed energy is paid. Takes the whole price or nothing, and stops the pool from
+     * refilling by itself for {@code energySkills.refillPauseSeconds}. It costs the same in creative, so that a
+     * tester sees the bar move.
+     *
+     * @param share the price as a share of the full pool, 0 to 1
+     * @param what  what it is for, for the fight log
+     * @return false for a Human and for a Sorcerer with too little, who keeps what he has
+     */
+    public static boolean spend(ServerPlayer player, float share, String what) {
+        SorceryData data = SorceryPlayers.get(player);
+        float price = CeModel.priceOf(share, SorceryConfig.ceTuning());
+        float before = data.getCursedEnergy();
+        if (!data.isSorcerer() || !CeModel.canPay(before, price)) {
+            return false;
+        }
+        data.setCursedEnergy(CeModel.afterPaying(before, price));
+        if (price > 0.0F) {
+            player.setData(SorceryAttachments.ENERGY_PAID_AT, player.level().getGameTime());
+            FightLog.note(player, what + " took " + NumberText.oneDecimal(price) + " CE, " + NumberText.oneDecimal(data.getCursedEnergy()) + " left.");
+        }
+        return true;
+    }
+
+    /**
+     * One tick of a pool that runs down as a clock (borrowed time): it loses the same share of the full pool for everybody,
+     * and while it runs nothing fills it, neither a hit nor time, so that whoever has more in the bar has more time and
+     * nobody can stretch it.
+     *
+     * @param sharePerSecond the share of the full pool it loses in a second, 0 to 1
+     * @return what is left; 0 means the clock has run out
+     */
+    public static float runDown(ServerPlayer player, float sharePerSecond) {
+        SorceryData data = SorceryPlayers.get(player);
+        data.setCursedEnergy(CeModel.afterRunningDown(data.getCursedEnergy(), sharePerSecond, 1, SorceryConfig.ceTuning()));
+        long now = player.level().getGameTime();
+        player.setData(SorceryAttachments.ENERGY_RAN_DOWN_AT, now);
+        // And the refill by itself waits as after every payment.
+        player.setData(SorceryAttachments.ENERGY_PAID_AT, now);
+        return data.getCursedEnergy();
+    }
+
+    /** Did the pool run down as a clock in this tick or the one before? Then nothing fills it. */
+    public static boolean isRunningDown(ServerPlayer player) {
+        long at = player.getData(SorceryAttachments.ENERGY_RAN_DOWN_AT);
+        long now = player.level().getGameTime();
+        return at != CeModel.NEVER_PAID && now >= at && now - at <= 1L;
+    }
+
+    /** Could this player pay that share of the full pool right now? Asks only; {@link #spend} takes it. */
+    public static boolean canPay(ServerPlayer player, float share) {
+        SorceryData data = SorceryPlayers.get(player);
+        return data.isSorcerer() && CeModel.canPay(data.getCursedEnergy(), CeModel.priceOf(share, SorceryConfig.ceTuning()));
+    }
+
+    /** Does the pool stand still because something was paid a moment ago? */
+    public static boolean isRefillPaused(ServerPlayer player) {
+        return CeModel.refillPaused(player.level().getGameTime(), player.getData(SorceryAttachments.ENERGY_PAID_AT),
+            SorceryConfig.ENERGY_SKILLS.refillPauseTicks());
     }
 
     // =====================================================================
@@ -194,7 +263,7 @@ public final class CursedEnergy {
     /** Out of combat, a Sorcerer's cursed energy below the reserve creeps back up to it. */
     public static void regenerate(ServerPlayer player, int ticks) {
         SorceryData data = SorceryPlayers.get(player);
-        if (!data.isSorcerer()) {
+        if (!data.isSorcerer() || isRefillPaused(player)) {
             return;
         }
         CeTuning tuning = SorceryConfig.ceTuning();

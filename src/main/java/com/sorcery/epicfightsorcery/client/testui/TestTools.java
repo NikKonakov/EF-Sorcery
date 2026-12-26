@@ -138,6 +138,9 @@ final class TestTools {
                     () -> isOn(TestSwitch.VOICES), () -> run("test " + TestSwitch.VOICES.word())),
                 button("Dig blocks", withCommand("The left button breaks blocks in battle mode", "test blocks"),
                     TestTools::noCommands, BattleDig::isOn, BattleDig::flip)))
+            .row("Skills", List.of(
+                forSorcerers(serverSwitch("Rebound", TestSwitch.REBOUND)),
+                forSorcerers(serverSwitch("Borrowed time", TestSwitch.BORROWED_TIME))))
             .row("Book", List.of(
                 serverSwitch("All goals", TestSwitch.ALL_GOALS),
                 button("Lightning", withCommand("Opens the book: one black lightning after the other", "test lightning"),

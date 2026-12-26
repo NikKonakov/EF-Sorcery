@@ -1,0 +1,217 @@
+package com.sorcery.epicfightsorcery.config;
+
+import com.sorcery.epicfightsorcery.ce.CeTuning;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * What the skills of cursed energy cost and do. Section {@code energySkills}.
+ * Read a value as {@code SorceryConfig.ENERGY_SKILLS.name.get()}, only while a world is running.
+ */
+public final class EnergySkillsConfig {
+    public final ModConfigSpec.DoubleValue refillPauseSeconds;
+
+    public final ModConfigSpec.BooleanValue outburstOn;
+    public final ModConfigSpec.DoubleValue outburstPrice;
+    public final ModConfigSpec.DoubleValue outburstReach;
+    public final ModConfigSpec.DoubleValue outburstDegrees;
+    public final ModConfigSpec.DoubleValue outburstPushBlocks;
+    public final ModConfigSpec.DoubleValue outburstRestSeconds;
+
+    public final ModConfigSpec.BooleanValue thornsOn;
+    public final ModConfigSpec.BooleanValue thornsNeedsKey;
+    public final ModConfigSpec.DoubleValue thornsPrice;
+    public final ModConfigSpec.DoubleValue thornsShare;
+    public final ModConfigSpec.DoubleValue thornsParryFactor;
+    public final ModConfigSpec.DoubleValue thornsMost;
+
+    public final ModConfigSpec.BooleanValue breakFreeOn;
+    public final ModConfigSpec.DoubleValue breakFreePrice;
+    public final ModConfigSpec.DoubleValue breakFreeRestSeconds;
+    public final ModConfigSpec.DoubleValue breakFreeMinStunSeconds;
+    public final ModConfigSpec.DoubleValue breakFreeSteadySeconds;
+
+    public final ModConfigSpec.BooleanValue quickLegsOn;
+    public final ModConfigSpec.DoubleValue quickLegsPrice;
+    public final ModConfigSpec.DoubleValue quickLegsBlocks;
+    public final ModConfigSpec.DoubleValue quickLegsSpeed;
+
+    public final ModConfigSpec.BooleanValue redirectOn;
+    public final ModConfigSpec.DoubleValue redirectPrice;
+    public final ModConfigSpec.DoubleValue redirectReach;
+    public final ModConfigSpec.DoubleValue redirectSeconds;
+    public final ModConfigSpec.DoubleValue redirectStunSeconds;
+
+    public final ModConfigSpec.BooleanValue reboundOn;
+    public final ModConfigSpec.DoubleValue reboundPrice;
+    public final ModConfigSpec.DoubleValue reboundBlocks;
+    public final ModConfigSpec.DoubleValue reboundSpeed;
+    public final ModConfigSpec.DoubleValue reboundWithinSeconds;
+    public final ModConfigSpec.DoubleValue reboundStunSeconds;
+
+    public final ModConfigSpec.BooleanValue borrowedTimeOn;
+    public final ModConfigSpec.DoubleValue borrowedTimePrice;
+    public final ModConfigSpec.IntValue borrowedTimeHits;
+    public final ModConfigSpec.DoubleValue borrowedTimeHealth;
+    public final ModConfigSpec.DoubleValue borrowedTimeRestSeconds;
+
+    EnergySkillsConfig(ConfigFile file) {
+        ModConfigSpec.Builder builder = file.builder();
+
+        builder.comment("The skills of cursed energy: what the violet bar is spent on. Every price is a share of the full bar, 0 to 1.",
+            "All numbers are first values and not balanced yet. With too little energy a skill does not come, and nothing is taken.",
+            "Outburst, Thorns, Quick legs and Redirect come only while the skill key is held (mouse button 5 by default): it is a key of its own,",
+            "not the energy key, and with energyKey.toggle a press switches it on and the next press off.").push("energySkills");
+        refillPauseSeconds = file.track(builder
+            .comment("Seconds after a payment in which the bar does not refill by itself. Hits still fill it.")
+            .defineInRange("refillPauseSeconds", 5.0, 0.0, 600.0));
+        builder.comment("Outburst: the Zone out of the block with the skill key on. It reaches further, and everybody it meets is thrown on his back: time to get away.",
+            "When it may come and its damage are the Zone's (style.guardZone).").push("outburst");
+        outburstOn = file.track(builder
+            .comment("false = Sorcerers do not have this skill; the Zone is always the plain one.")
+            .define("outburstOn", true));
+        outburstPrice = file.track(builder
+            .comment("Its price, as a share of the full bar.")
+            .defineInRange("outburstPrice", 0.45, 0.0, 1.0));
+        outburstReach = file.track(builder
+            .comment("Blocks from him to the edge of an enemy's body. The plain Zone has style.guardZone.zoneReach.")
+            .defineInRange("outburstReach", 4.0, 0.0, 16.0));
+        outburstDegrees = file.track(builder
+            .comment("How wide it sweeps, in degrees. 360 = all round him, whatever the style's plain Zone does.")
+            .defineInRange("outburstDegrees", 360.0, 30.0, 360.0));
+        outburstPushBlocks = file.track(builder
+            .comment("How far it throws them away from him, in blocks.")
+            .defineInRange("outburstPushBlocks", 3.5, 0.0, 16.0));
+        outburstRestSeconds = file.track(builder
+            .comment("Seconds from an Outburst to the next Zone or Outburst.")
+            .defineInRange("outburstRestSeconds", 10.0, 0.0, 600.0));
+        builder.pop();
+
+        builder.comment("Thorns: with the skill key on, every blow the raised guard stops gives a part of itself back to whoever struck with his own hand. He is not pushed and not stunned,",
+            "and it never takes his last health. It is no blow of the player: no Focus, no energy, no progress.").push("thorns");
+        thornsOn = file.track(builder
+            .comment("false = Sorcerers do not have this skill.")
+            .define("thornsOn", true));
+        thornsNeedsKey = file.track(builder
+            .comment("true = the thorns are out only while the skill key is on, so that he chooses when the block eats the bar. false = always.")
+            .define("thornsNeedsKey", true));
+        thornsPrice = file.track(builder
+            .comment("Its price for one blow, as a share of the full bar.")
+            .defineInRange("thornsPrice", 0.03, 0.0, 1.0));
+        thornsShare = file.track(builder
+            .comment("The share of the stopped blow that goes back: 0.25 = a quarter.")
+            .defineInRange("thornsShare", 0.25, 0.0, 10.0));
+        thornsParryFactor = file.track(builder
+            .comment("A parry gives back so many times as much as a plain block.")
+            .defineInRange("thornsParryFactor", 2.0, 0.0, 10.0));
+        thornsMost = file.track(builder
+            .comment("The most one blow gives back, in points of health (2 = one heart).")
+            .defineInRange("thornsMost", 6.0, 0.0, 1000.0));
+        builder.pop();
+
+        builder.comment("Breaking free: the dodge key in a stun or on the floor. Standing he dodges out of it, lying he jumps to his feet. Then the skill rests.").push("breakFree");
+        breakFreeOn = file.track(builder
+            .comment("false = Sorcerers do not have this skill.")
+            .define("breakFreeOn", true));
+        breakFreePrice = file.track(builder
+            .comment("Its price as a share of the full bar: 0.33 = a third.")
+            .defineInRange("breakFreePrice", 0.33, 0.0, 1.0));
+        breakFreeRestSeconds = file.track(builder
+            .comment("Seconds until he can break free again, so that it is no free card out of every situation. 0 = no rest.")
+            .defineInRange("breakFreeRestSeconds", 30.0, 0.0, 3600.0));
+        breakFreeMinStunSeconds = file.track(builder
+            .comment("Seconds the stun must still last. Below it the key does nothing, so that a flinch does not eat a third of the bar.",
+                "An ordinary blow of a mob stops a player for about 0.15 seconds, a heavy one for 0.75, a fall for 2.3.")
+            .defineInRange("breakFreeMinStunSeconds", 0.4, 0.0, 10.0));
+        breakFreeSteadySeconds = file.track(builder
+            .comment("Seconds afterwards in which no blow stuns him again. The blows still hurt.")
+            .defineInRange("breakFreeSteadySeconds", 1.0, 0.0, 10.0));
+        builder.pop();
+
+        builder.comment("Quick legs: with the skill key on, the dash of a bare-hand style goes farther and is over sooner.",
+            "Its stamina and its rest are those of the plain dash. Its protection is over sooner too, because the whole dash is.").push("quickLegs");
+        quickLegsOn = file.track(builder
+            .comment("false = Sorcerers do not have this skill.")
+            .define("quickLegsOn", true));
+        quickLegsPrice = file.track(builder
+            .comment("Its price for one dash, as a share of the full bar.")
+            .defineInRange("quickLegsPrice", 0.15, 0.0, 1.0));
+        quickLegsBlocks = file.track(builder
+            .comment("How many times as far as the style's plain dash it goes: 1.6 = a dash of 4 blocks becomes one of 6.4.")
+            .defineInRange("quickLegsBlocks", 1.6, 1.0, 4.0));
+        quickLegsSpeed = file.track(builder
+            .comment("How many times as fast as the plain dash it plays: 1.4 = a dash of 0.4 seconds is over in under 0.3.")
+            .defineInRange("quickLegsSpeed", 1.4, 1.0, 4.0));
+        builder.pop();
+
+        builder.comment("Redirect: a parry with the skill key on leads the blow into the enemy beside the attacker. The two then fight each other for a while.",
+            "Such a parry does not fill the Focus. With nobody beside the attacker it is the plain parry and nothing is paid.").push("redirect");
+        redirectOn = file.track(builder
+            .comment("false = Sorcerers do not have this skill.")
+            .define("redirectOn", true));
+        redirectPrice = file.track(builder
+            .comment("Its price as a share of the full bar: 0.25 = a quarter.")
+            .defineInRange("redirectPrice", 0.25, 0.0, 1.0));
+        redirectReach = file.track(builder
+            .comment("Blocks between the attacker and the one beside him at most, body to body.")
+            .defineInRange("redirectReach", 2.0, 0.0, 16.0));
+        redirectSeconds = file.track(builder
+            .comment("Seconds the two fight each other before they remember the player. 0 = the blow is led, and nothing more.")
+            .defineInRange("redirectSeconds", 4.0, 0.0, 60.0));
+        redirectStunSeconds = file.track(builder
+            .comment("Seconds the one who took the blow staggers.")
+            .defineInRange("redirectStunSeconds", 0.6, 0.0, 10.0));
+        builder.pop();
+
+        builder.comment("Rebound: an enemy whom a blow sent flying and whom a wall stops comes back from the wall, bent over, in front of the fists.",
+            "It works by itself. One throw gives one bounce. In the open nothing happens and nothing is paid.").push("rebound");
+        reboundOn = file.track(builder
+            .comment("true = every Sorcerer has this skill. Off for now: it pays by itself, and until a player can choose",
+                "his skills, energy must not leave without his decision. A tester tries it with the switch \"Rebound\" of the test menu.")
+            .define("reboundOn", false));
+        reboundPrice = file.track(builder
+            .comment("Its price for one bounce, as a share of the full bar: 0.2 = a fifth.")
+            .defineInRange("reboundPrice", 0.2, 0.0, 1.0));
+        reboundBlocks = file.track(builder
+            .comment("How far he comes back from the wall, in blocks, for an enemy of a zombie's weight.")
+            .defineInRange("reboundBlocks", 2.5, 0.0, 16.0));
+        reboundSpeed = file.track(builder
+            .comment("How fast he must fly when the wall stops him, in blocks a second. A zombie walks at about 2, a thrown one flies at 8 and more.")
+            .defineInRange("reboundSpeed", 5.0, 0.0, 100.0));
+        reboundWithinSeconds = file.track(builder
+            .comment("Seconds after the blow in which a wall still sends him back.")
+            .defineInRange("reboundWithinSeconds", 1.5, 0.0, 10.0));
+        reboundStunSeconds = file.track(builder
+            .comment("Seconds he is bent over after the bounce, open to the next blow.")
+            .defineInRange("reboundStunSeconds", 0.8, 0.0, 10.0));
+        builder.pop();
+
+        builder.comment("Borrowed time: a blow that would kill a Sorcerer leaves him standing, and his bar of cursed energy becomes a clock that runs down.",
+            "If he lands his blows on the one who struck him, or kills him, before the bar is empty, he lives. If not, he dies of that blow after all.",
+            "No blow kills him meanwhile, but every blow of an enemy adds one to the blows he owes.").push("borrowedTime");
+        borrowedTimeOn = file.track(builder
+            .comment("true = every Sorcerer has this skill. Off for now, for the same reason as the Rebound.",
+                "A tester tries it with the switch \"Borrowed time\" of the test menu.")
+            .define("borrowedTimeOn", false));
+        borrowedTimePrice = file.track(builder
+            .comment("The share of the full bar the debt takes each second, the same for everybody. 0.1 = a full bar is ten seconds, half a bar five,",
+                "a tenth of it one. A full bar is the longest a debt can hang, and nothing fills the bar meanwhile.",
+                "The bar must hold one second of it, or the blow kills as ever. First value, for the balance stage.")
+            .defineInRange("borrowedTimePrice", 0.1, 0.001, 1.0));
+        borrowedTimeHits = file.track(builder
+            .comment("Blows of his own hand on the one who struck him that pay the debt. Every blow he takes meanwhile adds one.")
+            .defineInRange("borrowedTimeHits", 3, 1, 20));
+        borrowedTimeHealth = file.track(builder
+            .comment("The health he keeps when the debt is paid, in points: 4 = two hearts.")
+            .defineInRange("borrowedTimeHealth", 4.0, 1.0, 1000.0));
+        borrowedTimeRestSeconds = file.track(builder
+            .comment("Seconds until it can save him again.")
+            .defineInRange("borrowedTimeRestSeconds", 120.0, 0.0, 36000.0));
+        builder.pop();
+        builder.pop();
+    }
+
+    /** {@link #refillPauseSeconds} in game ticks. Like {@link SorceryConfig#ceTuning()}, call it only while a world is running. */
+    public int refillPauseTicks() {
+        return (int) Math.round(refillPauseSeconds.get() * CeTuning.TICKS_PER_SECOND);
+    }
+}

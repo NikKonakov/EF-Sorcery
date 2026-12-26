@@ -76,9 +76,10 @@ public final class GuardConfig {
 
         builder.comment("Epic Fight skills a Sorcerer cannot use. A Human has them all, and gets back what was equipped before.").push("skills");
         skillsForbidden = file.track(builder
-            .comment("Skills a Sorcerer cannot equip, by their ids. The three get around stamina, which is what limits a Sorcerer's defence.",
+            .comment("Skills a Sorcerer cannot equip, by their ids. The first three get around stamina, which is what limits a Sorcerer's defence.",
+                "Emergency Escape dodges out of a stun for nothing: a Sorcerer gets out of a stun with cursed energy only (energySkills.breakFree).",
                 "One that was equipped before the Sorcerer path comes back with the Human path. An empty list forbids none.")
-            .defineListAllowEmpty("forbidden", List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend"),
+            .defineListAllowEmpty("forbidden", List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend", "epicfight:emergency_escape"),
                 () -> "epicfight:forbidden_strength", ConfigFile::isResourceLocation));
         skillsWeaponSkills = file.track(builder
             .comment("May a Sorcerer use the special skill of the weapon in the hand? false = no. The weapon's ordinary hits work either way.",

@@ -223,6 +223,8 @@ Drawn in December 2026; the author picked the four ideas on Dec 24. The numbers 
 - **A parry stands** in its struck pose for the pause of half a second, like a punch.
 - **Protection** is a number of its own and ends before the clip does: it covers the way of a dodge straight aside or back, and not the second half of a cartwheel.
 
+**The kip-up of breaking free** (`biped/skill/energy_b_kip_up`, `registry/SorceryBodyClips`, `energy/BreakFree`): off the back and onto the feet in one movement, one drawing for every style and every weapon. It is 1.0 s long, protects him like a dodge until both feet are down at 0.63 s, and leaves him free from there. Drawn on Dec 25 with the first version of the skill; the author has not seen it in the game yet.
+
 ### The special moves
 
 **The clips on one key, for four styles. Nobody has seen them in the game yet.**

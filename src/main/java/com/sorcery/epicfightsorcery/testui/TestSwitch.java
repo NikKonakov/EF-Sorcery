@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.testui;
 
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.energy.EnergySkill;
 import com.sorcery.epicfightsorcery.hint.LastWords;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialCharge;
@@ -45,7 +46,13 @@ public enum TestSwitch {
     /** The specials that prolong a combo can be used again at once. */
     NO_COOLDOWNS("cooldowns", "No cooldowns", "The specials that have a cooldown are ready again at once",
         SpecialCooldowns::isOffForTest, SpecialCooldowns::toggleForTest),
-    ENDLESS_FOOD("food", Endless.Meter.FOOD, "You never get hungry. A full stomach also heals you quickly, as always");
+    ENDLESS_FOOD("food", Endless.Meter.FOOD, "You never get hungry. A full stomach also heals you quickly, as always"),
+    /** The Rebound, which is off in the game until a player can choose his skills ({@code energy/SkillTrials}). */
+    REBOUND("rebound", "The Rebound", "A wall sends back whom your blow threw, for cursed energy. Off in the game until skills can be chosen",
+        EnergySkill.REBOUND::isTried, EnergySkill.REBOUND::toggleTrial),
+    /** Borrowed time, off in the game for the same reason. */
+    BORROWED_TIME("borrowed", "Borrowed time", "A blow that would kill you leaves you a moment to earn your life back. Off in the game until skills can be chosen",
+        EnergySkill.BORROWED_TIME::isTried, EnergySkill.BORROWED_TIME::toggleTrial);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD);

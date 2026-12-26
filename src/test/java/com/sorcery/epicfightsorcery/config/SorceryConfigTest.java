@@ -80,6 +80,45 @@ class SorceryConfigTest {
         // The key puts energy into the next move. The three seconds are a first guess.
         keys.put("energyKey.pressLastsSeconds", null);
         keys.put("energyKey.toggle", false);
+        // The skills of cursed energy (the author, Dec 26). First values, to be balanced later.
+        keys.put("energySkills.refillPauseSeconds", 5.0);
+        keys.put("energySkills.outburst.outburstOn", true);
+        keys.put("energySkills.outburst.outburstPrice", 0.45);
+        keys.put("energySkills.outburst.outburstReach", 4.0);
+        keys.put("energySkills.outburst.outburstDegrees", 360.0);
+        keys.put("energySkills.outburst.outburstPushBlocks", 3.5);
+        keys.put("energySkills.outburst.outburstRestSeconds", 10.0);
+        keys.put("energySkills.thorns.thornsOn", true);
+        keys.put("energySkills.thorns.thornsNeedsKey", true);
+        keys.put("energySkills.thorns.thornsPrice", 0.03);
+        keys.put("energySkills.thorns.thornsShare", 0.25);
+        keys.put("energySkills.thorns.thornsParryFactor", 2.0);
+        keys.put("energySkills.thorns.thornsMost", 6.0);
+        keys.put("energySkills.breakFree.breakFreeOn", true);
+        keys.put("energySkills.breakFree.breakFreePrice", 0.33);
+        keys.put("energySkills.breakFree.breakFreeRestSeconds", 30.0);
+        keys.put("energySkills.breakFree.breakFreeMinStunSeconds", 0.4);
+        keys.put("energySkills.breakFree.breakFreeSteadySeconds", 1.0);
+        keys.put("energySkills.quickLegs.quickLegsOn", true);
+        keys.put("energySkills.quickLegs.quickLegsPrice", 0.15);
+        keys.put("energySkills.quickLegs.quickLegsBlocks", 1.6);
+        keys.put("energySkills.quickLegs.quickLegsSpeed", 1.4);
+        keys.put("energySkills.redirect.redirectOn", true);
+        keys.put("energySkills.redirect.redirectPrice", 0.25);
+        keys.put("energySkills.redirect.redirectReach", 2.0);
+        keys.put("energySkills.redirect.redirectSeconds", 4.0);
+        keys.put("energySkills.redirect.redirectStunSeconds", 0.6);
+        keys.put("energySkills.rebound.reboundOn", false);
+        keys.put("energySkills.rebound.reboundPrice", 0.2);
+        keys.put("energySkills.rebound.reboundBlocks", 2.5);
+        keys.put("energySkills.rebound.reboundSpeed", 5.0);
+        keys.put("energySkills.rebound.reboundWithinSeconds", 1.5);
+        keys.put("energySkills.rebound.reboundStunSeconds", 0.8);
+        keys.put("energySkills.borrowedTime.borrowedTimeOn", false);
+        keys.put("energySkills.borrowedTime.borrowedTimePrice", 0.1);
+        keys.put("energySkills.borrowedTime.borrowedTimeHits", 3);
+        keys.put("energySkills.borrowedTime.borrowedTimeHealth", 4.0);
+        keys.put("energySkills.borrowedTime.borrowedTimeRestSeconds", 120.0);
         // Added by step 2.2 (combat tracker). Not in the design doc's section 12 yet; first guesses.
         keys.put("combat.nearRadius", null);
         keys.put("combat.memorySeconds", null);
@@ -348,8 +387,8 @@ class SorceryConfigTest {
         // A shot from far is waved aside.
         keys.put("guard.shots.wavedAside", true);
         keys.put("guard.shots.parryDodges", true);
-        // The author's word: what a Sorcerer may not use of Epic Fight's skills.
-        keys.put("skills.forbidden", List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend"));
+        // The author's word of Dec 25: what a Sorcerer may not use of Epic Fight's skills.
+        keys.put("skills.forbidden", List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend", "epicfight:emergency_escape"));
         keys.put("skills.weaponSkills", false);
         // The empty slot for bare hands.
         keys.put("hotbar.emptySlot", true);

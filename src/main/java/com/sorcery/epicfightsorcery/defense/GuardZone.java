@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.defense;
 
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.energy.Outburst;
 import com.sorcery.epicfightsorcery.fist.BlowPauseRules;
 import com.sorcery.epicfightsorcery.special.SpecialProtection;
 import java.util.List;
@@ -26,7 +27,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * around him, the same area for every style, however long the limb is that is drawn: so it asks who stands there, not what the limb touches.
  * Until it has landed a blow only hurts him and breaks nothing off ({@code special/SpecialProtection.cannotBeBrokenOff}).
  * When it comes is decided in {@link StyleDefense}, how long it stuns in {@code combat/HoldStun}, how far it pushes in
- * {@code fist/FightingStyleEffects}.
+ * {@code fist/FightingStyleEffects}. With cursed energy in it, it is an Outburst ({@code energy/Outburst}): the same clip, a bigger area.
  */
 public final class GuardZone extends ComboAttackAnimation {
     /** Shorter than that of a punch: he has to get out of the block. */
@@ -60,11 +61,14 @@ public final class GuardZone extends ComboAttackAnimation {
     /** Everybody the Zone of this player meets now: enemies, or the nearest other one when there is none. */
     private static List<LivingEntity> met(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
-        double toEachSide = Math.toRadians(SorceryConfig.STYLE.zoneDegrees.get() / 2.0);
-        List<LivingEntity> there = FloorWave.inFrontOf(player, player.position(), patch.getYRot(), SorceryConfig.STYLE.zoneReach.get(),
-            Math.cos(toEachSide) - ON_THE_EDGE);
+        // With cursed energy in it the same sweep is an Outburst: further, and all round.
+        boolean outburst = StyleDefense.isOutburst(player);
+        double toEachSide = Math.toRadians((outburst ? Outburst.degrees() : SorceryConfig.STYLE.zoneDegrees.get()) / 2.0);
+        List<LivingEntity> there = FloorWave.inFrontOf(player, player.position(), patch.getYRot(),
+            outburst ? Outburst.reach() : SorceryConfig.STYLE.zoneReach.get(), Math.cos(toEachSide) - ON_THE_EDGE);
         List<LivingEntity> enemies = there.stream().filter(other -> FloorWave.isEnemyOf(player, other)).toList();
-        return enemies.isEmpty() ? there.stream().limit(1).toList() : enemies;
+        // The plain Zone takes the nearest other one when no enemy is there. An Outburst reaches all round and far: it takes enemies only.
+        return enemies.isEmpty() && !outburst ? there.stream().limit(1).toList() : enemies;
     }
 
     /** The hit window: who stands in the area, in place of what the limb touches. */

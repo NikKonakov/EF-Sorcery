@@ -1,0 +1,504 @@
+package com.sorcery.epicfightsorcery.gametest;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.ce.CursedEnergy;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryPath;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.defense.DefenseMove;
+import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.energy.BorrowedTime;
+import com.sorcery.epicfightsorcery.energy.BreakFree;
+import com.sorcery.epicfightsorcery.energy.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.Rebound;
+import com.sorcery.epicfightsorcery.energy.SkillKey;
+import com.sorcery.epicfightsorcery.energy.SkillKeyPayload;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
+import com.sorcery.epicfightsorcery.registry.SorceryDefense;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.testui.TestUi;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.registry.entries.EpicFightMobEffects;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * The skills of cursed energy that have no place among the tests of the block ({@code energy/}): borrowed time, the Rebound
+ * and breaking free.
+ * The Outburst and the Thorns belong to the raised guard and are tested in {@link DefenseGameTests}.
+ */
+@GameTestHolder(EpicFightSorcery.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class EnergySkillGameTests {
+    private EnergySkillGameTests() {}
+
+    private static final float CLOSE = 0.01F;
+
+    private static float energy(ServerPlayer player) {
+        return SorceryPlayers.get(player).getCursedEnergy();
+    }
+
+    // =====================================================================
+    // Borrowed time
+    // =====================================================================
+
+    /** A fighter with this share of a full bar who owes nothing and whose borrowed time has rested. */
+    private static ServerPlayerPatch mortal(GameTestHelper helper, float shareOfTheBar) {
+        ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_borrowed_time", FightingStyle.STEP_IN);
+        ServerPlayer player = patch.getOriginal();
+        player.removeData(SorceryAttachments.DEBT);
+        player.removeData(SorceryAttachments.BORROWED_AT);
+        player.setHealth(player.getMaxHealth());
+        SorceryPlayers.get(player).setCursedEnergy(shareOfTheBar * SorceryConfig.ceTuning().capacity());
+        tries(player, EnergySkill.BORROWED_TIME);
+        return patch;
+    }
+
+    /** The skill is off in the game until skills can be chosen: this tester tries it, as with the switch of the test menu. */
+    private static void tries(ServerPlayer player, EnergySkill skill) {
+        if (!skill.isTried(player)) {
+            skill.toggleTrial(player);
+        }
+    }
+
+    private static void rise(ServerPlayerPatch patch) {
+        ServerPlayer player = patch.getOriginal();
+        player.removeData(SorceryAttachments.DEBT);
+        player.removeData(SorceryAttachments.BORROWED_AT);
+        player.setHealth(player.getMaxHealth());
+        DefenseGameTests.leave(patch);
+    }
+
+    /**
+     * Borrowed time (the author's rule of Dec 26): a blow that would kill leaves him standing with a debt of three blows on the one who
+     * struck, and takes nothing from the bar at once. Blows on somebody else do not count. A blow he takes meanwhile does not hurt him
+     * and adds one to what he owes; fire adds nothing. The last blow that is owed pays the debt and he keeps two hearts, and so does
+     * the creditor's death. Then the skill rests: the next killing blow kills.
+     */
+    @GameTest(template = "empty")
+    public static void aKillingBlowGivesTimeToEarnTheLifeBack(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        int hits = SorceryConfig.ENERGY_SKILLS.borrowedTimeHits.get();
+        float keeps = SorceryConfig.ENERGY_SKILLS.borrowedTimeHealth.get().floatValue();
+        float full = SorceryConfig.ceTuning().capacity();
+        for (boolean byHisDeath : new boolean[] {false, true}) {
+            ServerPlayerPatch patch = mortal(helper, 1.0F);
+            ServerPlayer player = patch.getOriginal();
+            Mob creditor = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
+            Mob other = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 2.4);
+            boolean borrowed = BorrowedTime.borrows(player, player.damageSources().mobAttack(creditor));
+            boolean stands = player.getHealth() == 1.0F && energy(player) == full && BorrowedTime.debtOf(player).hitsLeft() == hits
+                && BorrowedTime.debtOf(player).creditor() == creditor.getId();
+            BorrowedTime.landed(player, other);
+            BorrowedTime.creditorDied(player, other);
+            boolean othersDoNotCount = BorrowedTime.debtOf(player).hitsLeft() == hits;
+            // Through the game's own way of hurting him: the blow of a second enemy, then fire.
+            player.invulnerableTime = 0;
+            player.hurt(player.damageSources().mobAttack(other), 6.0F);
+            boolean aBlowAddsOne = BorrowedTime.debtOf(player).hitsLeft() == hits + 1 && player.getHealth() == 1.0F && player.isAlive();
+            player.invulnerableTime = 0;
+            player.hurt(player.damageSources().onFire(), 6.0F);
+            boolean fireAddsNothing = BorrowedTime.debtOf(player).hitsLeft() == hits + 1 && player.getHealth() == 1.0F;
+            boolean openUntilTheLast = true;
+            if (byHisDeath) {
+                BorrowedTime.creditorDied(player, creditor);
+            } else {
+                for (int hit = 0; hit < hits + 1; hit++) {
+                    openUntilTheLast &= BorrowedTime.debtOf(player).runs();
+                    BorrowedTime.landed(player, creditor);
+                }
+            }
+            boolean lives = !BorrowedTime.debtOf(player).runs() && player.getHealth() == keeps;
+            // The bar is full, and the skill still rests.
+            boolean again = BorrowedTime.borrows(player, player.damageSources().mobAttack(creditor));
+            if (!borrowed || !stands || !othersDoNotCount || !aBlowAddsOne || !fireAddsNothing || !openUntilTheLast || !lives || again
+                    || BorrowedTime.restLeft(player) <= 0) {
+                wrong.add((byHisDeath ? "the creditor dies" : (hits + 1) + " blows") + ": borrowed " + borrowed + ", stands with 1 health and the bar untouched " + stands
+                    + ", blows on others do not count " + othersDoNotCount + ", a blow he took added one and did not hurt " + aBlowAddsOne
+                    + ", fire added nothing " + fireAddsNothing + ", open until the last blow " + openUntilTheLast + ", lives with " + player.getHealth()
+                    + " of " + keeps + ", a second time at once " + again + ", rests " + BorrowedTime.restLeft(player) + " ticks");
+            }
+            creditor.discard();
+            other.discard();
+            rise(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
+     * The bar is the clock of the debt (the author, Dec 26): it runs down at one speed for everybody, so half a bar gives half the
+     * time of a full one, and nothing fills it meanwhile. With blows still owed when it is empty he dies after all, in the tick it
+     * runs out and not before.
+     */
+    @GameTest(template = "empty")
+    public static void theBarIsTheClockOfTheDebt(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        float aSecond = EnergySkill.BORROWED_TIME.price() * SorceryConfig.ceTuning().capacity();
+        for (float bar : new float[] {1.0F, 0.5F}) {
+            ServerPlayerPatch patch = mortal(helper, bar);
+            ServerPlayer player = patch.getOriginal();
+            Mob creditor = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
+            boolean borrowed = BorrowedTime.borrows(player, player.damageSources().mobAttack(creditor));
+            int ticks = BorrowedTime.ticksLeft(player);
+            boolean asLongAsTheBarHolds = ticks == Math.round(bar / EnergySkill.BORROWED_TIME.price() * 20.0F);
+            BorrowedTime.landed(player, creditor);
+            BorrowedTime.tick(player);
+            float afterATick = energy(player);
+            // A hit he lands gives no energy while the clock runs.
+            CursedEnergy.hitDealt(player, creditor, 4.0F, 20.0F);
+            boolean nothingFillsIt = energy(player) == afterATick && Math.abs(bar * SorceryConfig.ceTuning().capacity() - afterATick - aSecond / 20.0F) < CLOSE;
+            for (int tick = 1; tick < ticks - 1; tick++) {
+                BorrowedTime.tick(player);
+            }
+            boolean stillStands = BorrowedTime.debtOf(player).runs() && player.getHealth() == 1.0F;
+            BorrowedTime.tick(player);
+            BorrowedTime.tick(player);
+            boolean dead = !BorrowedTime.debtOf(player).runs() && player.getHealth() == 0.0F;
+            if (!borrowed || !asLongAsTheBarHolds || !nothingFillsIt || !stillStands || !dead) {
+                wrong.add("bar " + bar + ": borrowed " + borrowed + ", time " + ticks + " ticks is what the bar holds " + asLongAsTheBarHolds
+                    + ", a tick took its share and a hit gave nothing " + nothingFillsIt + " (" + afterATick + ", then " + energy(player)
+                    + "), a tick before the end he still stands " + stillStands + ", with the bar empty he is dead " + dead);
+            }
+            creditor.discard();
+            rise(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Less than a second of time in the bar, nobody alive behind the blow, a fall, a shot, an explosion, a Human: the blow kills as ever and nothing runs down. */
+    @GameTest(template = "empty")
+    public static void onlyABlowOfSomebodyAliveGivesTime(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
+        Mob gone = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 2.4);
+        gone.setHealth(0.0F);
+        record Case(String what, float bar, boolean human, Function<ServerPlayer, DamageSource> blow) {}
+        for (Case one : List.of(
+                new Case("half a second of time in the bar", EnergySkill.BORROWED_TIME.price() / 2.0F, false, player -> player.damageSources().mobAttack(zombie)),
+                new Case("the one who struck is dead", 1.0F, false, player -> player.damageSources().mobAttack(gone)),
+                new Case("a fall", 1.0F, false, player -> player.damageSources().fall()),
+                new Case("a shot of his", 1.0F, false, player -> player.damageSources().mobProjectile(gone, zombie)),
+                new Case("he blew up", 1.0F, false, player -> player.damageSources().explosion(zombie, zombie)),
+                new Case("a Human", 1.0F, true, player -> player.damageSources().mobAttack(zombie)))) {
+            ServerPlayerPatch patch = mortal(helper, one.bar());
+            ServerPlayer player = patch.getOriginal();
+            if (one.human()) {
+                SorceryPlayers.get(player).setPath(SorceryPath.HUMAN);
+            }
+            float before = energy(player);
+            if (BorrowedTime.borrows(player, one.blow().apply(player)) || BorrowedTime.debtOf(player).runs() || energy(player) != before) {
+                wrong.add(one.what() + ": he got borrowed time, energy " + before + " and then " + energy(player));
+            }
+            rise(patch);
+        }
+        zombie.discard();
+        gone.discard();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    // =====================================================================
+    // Rebound
+    // =====================================================================
+
+    /**
+     * Rebound (the author liked it on Dec 26): whom a blow of the player sends flying and a wall stops comes back towards him, bent over, for
+     * a fifth of the bar, and once for one throw, also when he stood at the wall already and the wall stops him in his first tick. Who only
+     * walks against the wall, who was not struck, and an empty bar: nothing happens and nothing is paid. The wall is given by hand.
+     */
+    @GameTest(template = "empty")
+    public static void aWallSendsAThrownEnemyBack(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        float full = SorceryConfig.ceTuning().capacity();
+        float price = EnergySkill.REBOUND.price() * full;
+        // He was struck, he flies, the bar is full.
+        boolean[][] cases = {{true, true, true}, {false, true, true}, {true, false, true}, {true, true, false}};
+        for (boolean[] which : cases) {
+            boolean bounces = which[0] && which[1] && which[2];
+            ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_rebound", FightingStyle.BRACED);
+            ServerPlayer player = patch.getOriginal();
+            SorceryPlayers.get(player).setCursedEnergy(which[2] ? full : 0.0F);
+            tries(player, EnergySkill.REBOUND);
+            Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 2.0);
+            if (which[0]) {
+                Rebound.marks(player, zombie);
+            }
+            // He stands at the wall when he is struck. The push sends him away from the player, at 12 blocks a second or at a walk.
+            zombie.setDeltaMovement(new Vec3(0.0, 0.0, which[1] ? 0.6 : 0.08));
+            boolean marked = zombie.hasData(SorceryAttachments.THROWN);
+            // His next tick: the speed is taken before he moves, then the wall stops him at once.
+            if (marked) {
+                Rebound.remembersSpeed(zombie);
+            }
+            zombie.setDeltaMovement(Vec3.ZERO);
+            zombie.horizontalCollision = true;
+            float before = energy(player);
+            boolean stopped = marked && Rebound.wallStopped(zombie).map(way -> way.z > 0.99 && Rebound.bounces(player, zombie, way)).orElse(false);
+            float paid = before - energy(player);
+            boolean comesBack = zombie.getDeltaMovement().z < -0.05;
+            // One throw, one bounce: the wall on his way back, and the Shoulder Shove's own look at the wall, do nothing more.
+            boolean once = !bounces || Rebound.hasBounced(zombie) && Rebound.wallStopped(zombie).isEmpty()
+                && !Rebound.bounces(player, zombie, new Vec3(0.0, 0.0, 1.0)) && Math.abs(before - energy(player) - price) < CLOSE;
+            boolean right = once && (bounces
+                ? stopped && Math.abs(paid - price) < CLOSE && comesBack && TrainingDummy.isStunned(zombie)
+                : !stopped && paid == 0.0F && !comesBack && !Rebound.hasBounced(zombie));
+            if (!right) {
+                wrong.add("struck " + which[0] + ", flies " + which[1] + ", bar " + (which[2] ? "full" : "empty") + ": bounced at the wall " + stopped
+                    + ", paid " + paid + " of " + price + ", comes back " + comesBack + " (" + zombie.getDeltaMovement()
+                    + "), bent over " + TrainingDummy.isStunned(zombie) + ", only once " + once);
+            }
+            zombie.discard();
+            DefenseGameTests.leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    // =====================================================================
+    // Breaking free
+    // =====================================================================
+
+    /** A fighter in battle mode with this share of a full bar, in the first picture of this clip, whose skill has rested. */
+    private static ServerPlayerPatch heldBy(GameTestHelper helper, FightingStyle style, float shareOfTheBar, AnimationAccessor<? extends StaticAnimation> clip) {
+        ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_break_free", style);
+        ServerPlayer player = patch.getOriginal();
+        patch.toEpicFightMode(false);
+        player.removeData(SorceryAttachments.BROKE_FREE_AT);
+        player.setOnGround(true);
+        SorceryPlayers.get(player).setCursedEnergy(shareOfTheBar * SorceryConfig.ceTuning().capacity());
+        patch.playAnimationInstantly(clip);
+        patch.preTick();
+        return patch;
+    }
+
+    private static void leave(ServerPlayerPatch patch) {
+        patch.getOriginal().removeData(SorceryAttachments.BROKE_FREE_AT);
+        patch.getOriginal().setOnGround(true);
+        DefenseGameTests.leave(patch);
+    }
+
+    /** Every stun of the list lets go for a third of the bar: he stands in his own dodge, or kips up, with all his stamina, and steady. */
+    @GameTest(template = "empty")
+    public static void theDodgeKeyBreaksEveryStun(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        float price = EnergySkill.BREAK_FREE.price() * SorceryConfig.ceTuning().capacity();
+        for (AnimationAccessor<? extends StaticAnimation> stun : List.<AnimationAccessor<? extends StaticAnimation>>of(Animations.BIPED_HIT_LONG,
+                Animations.BIPED_COMMON_NEUTRALIZED, SorcerySpecials.STAGGERED, Animations.BIPED_KNOCKDOWN, SorcerySpecials.THROWN)) {
+            for (FightingStyle style : FightingStyle.values()) {
+                ServerPlayerPatch patch = heldBy(helper, style, 1.0F, stun);
+                ServerPlayer player = patch.getOriginal();
+                float before = energy(player);
+                float stamina = patch.getStamina();
+                boolean lies = patch.getEntityState().knockDown();
+                boolean free = BreakFree.press(player, true, player.getYRot(), 0.0F);
+                AnimationAccessor<? extends StaticAnimation> expected = lies ? SorceryBodyClips.KIP_UP : SorceryDefense.of(style).step(DefenseMove.BACK);
+                float paid = before - energy(player);
+                if (!free || !SpecialMoveGameTests.plays(patch, expected) || Math.abs(paid - price) > CLOSE
+                        || patch.getStamina() != stamina || !player.hasEffect(EpicFightMobEffects.STUN_IMMUNITY) || BreakFree.hasRested(player)) {
+                    wrong.add(stun.registryName() + ", " + style.id() + ": free " + free + ", plays "
+                        + patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName() + ", paid " + paid + " of " + price + ", stamina "
+                        + patch.getStamina() + " of " + stamina + ", steady " + player.hasEffect(EpicFightMobEffects.STUN_IMMUNITY)
+                        + ", the skill rests " + !BreakFree.hasRested(player));
+                }
+                leave(patch);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
+     * The author, Dec 26: it needs a cooldown, "half a minute for example, so that it is no free card out of every situation". After he
+     * broke free the next stun holds him and costs nothing, to the last tick of the rest. Then the key breaks a stun again.
+     */
+    @GameTest(template = "empty")
+    public static void afterBreakingFreeTheSkillRests(GameTestHelper helper) {
+        ServerPlayerPatch patch = heldBy(helper, FightingStyle.STEP_IN, 1.0F, Animations.BIPED_HIT_LONG);
+        ServerPlayer player = patch.getOriginal();
+        int rest = Math.round(SorceryConfig.ENERGY_SKILLS.breakFreeRestSeconds.get().floatValue() * 20.0F);
+        boolean first = BreakFree.press(player, true, player.getYRot(), 0.0F);
+        int restAtOnce = BreakFree.restLeft(player);
+        // The next stun, right away.
+        patch.playAnimationInstantly(Animations.BIPED_HIT_LONG);
+        patch.preTick();
+        player.setOnGround(true);
+        float before = energy(player);
+        boolean second = BreakFree.press(player, true, player.getYRot(), 0.0F);
+        boolean secondWasFree = energy(player) == before;
+        // The last tick of the rest, and the tick after it.
+        long now = player.level().getGameTime();
+        player.setData(SorceryAttachments.BROKE_FREE_AT, now - rest + 1);
+        boolean lastTick = BreakFree.press(player, true, player.getYRot(), 0.0F);
+        player.setData(SorceryAttachments.BROKE_FREE_AT, now - rest);
+        boolean after = BreakFree.press(player, true, player.getYRot(), 0.0F);
+        leave(patch);
+        helper.assertTrue(first && restAtOnce == rest && !second && secondWasFree && !lastTick && after,
+            "the first press freed him: " + first + ", then the skill rests " + restAtOnce + " of " + rest + " ticks; a press in the rest freed him: "
+                + second + ", and cost nothing: " + secondWasFree + "; in the last tick of the rest: " + lastTick + "; after it: " + after);
+        helper.succeed();
+    }
+
+    /**
+     * The two skills that pay by themselves are off in the game until a player can choose his skills (the author, Dec 26): a Sorcerer
+     * has neither, a blow that would kill him gives him no time, and a blow of his marks nobody for the wall. The five skills he asks
+     * for with a key are his. A tester has the two for as long as he tries them, and with test mode off he has them no more.
+     */
+    @GameTest(template = "empty")
+    public static void theSkillsThatPayByThemselvesAreOffUntilTheyAreTried(GameTestHelper helper) {
+        ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_skill_trials", FightingStyle.values()[0]);
+        ServerPlayer player = patch.getOriginal();
+        List<String> wrong = new ArrayList<>();
+        for (EnergySkill skill : EnergySkill.values()) {
+            boolean paysByItself = skill == EnergySkill.REBOUND || skill == EnergySkill.BORROWED_TIME;
+            if (skill.has(player) == paysByItself) {
+                wrong.add(skill.shownName() + " is " + (paysByItself ? "his without a trial" : "not his"));
+            }
+        }
+        SorceryPlayers.get(player).setCursedEnergy(SorceryConfig.ceTuning().capacity());
+        Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
+        Rebound.marks(player, zombie);
+        if (zombie.hasData(SorceryAttachments.THROWN) || BorrowedTime.borrows(player, player.damageSources().mobAttack(zombie))) {
+            wrong.add("without a trial a blow marked the zombie for the wall, or a killing blow gave time");
+        }
+        for (TestSwitch each : List.of(TestSwitch.REBOUND, TestSwitch.BORROWED_TIME)) {
+            EnergySkill skill = each == TestSwitch.REBOUND ? EnergySkill.REBOUND : EnergySkill.BORROWED_TIME;
+            if (!each.flip(player) || !skill.has(player)) {
+                wrong.add("the switch of " + skill.shownName() + " did not give it to him");
+            }
+        }
+        // Test mode off: every switch goes off with it.
+        TestUi.setOn(player, true);
+        TestUi.setOn(player, false);
+        if (EnergySkill.REBOUND.has(player) || EnergySkill.BORROWED_TIME.has(player)) {
+            wrong.add("with test mode off he still has a skill he only tried");
+        }
+        zombie.discard();
+        DefenseGameTests.leave(patch);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
+     * The skills have a key of their own (the author, Dec 26: "a second key"). The energy key, which puts the Focus into a blow,
+     * brings no skill and takes nothing from the violet bar; the skill key does, while it is held, and its packet reaches the
+     * server. No press waits: with the key up again the next move is plain.
+     */
+    @GameTest(template = "empty")
+    public static void theSkillsHaveAKeyOfTheirOwn(GameTestHelper helper) {
+        ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_skill_key", FightingStyle.values()[0]);
+        ServerPlayer player = patch.getOriginal();
+        float full = SorceryConfig.ceTuning().capacity();
+        SorceryPlayers.get(player).setCursedEnergy(full);
+        SkillKey.setHeld(player, false);
+        FocusCharge.setKeyHeld(player, true);
+        boolean energyKeyAlone = SkillKey.isOn(player) || EnergySkill.OUTBURST.takesWithTheKey(player) || EnergySkill.QUICK_LEGS.takesWithTheKey(player);
+        float paidWithTheEnergyKey = full - energy(player);
+        FocusCharge.setKeyHeld(player, false);
+        TestPlayers.letTheEnergyKeyGo(player);
+
+        TestPlayers.sendFromClient(player, new SkillKeyPayload(true));
+        boolean down = SkillKey.isOn(player) && !FocusCharge.asksEnergy(player);
+        boolean taken = EnergySkill.QUICK_LEGS.takesWithTheKey(player);
+        float paid = full - energy(player);
+        TestPlayers.sendFromClient(player, new SkillKeyPayload(false));
+        boolean up = !SkillKey.isOn(player) && !EnergySkill.QUICK_LEGS.takesWithTheKey(player);
+        leave(patch);
+        helper.assertTrue(!energyKeyAlone && paidWithTheEnergyKey == 0.0F && down && taken
+                && Math.abs(paid - EnergySkill.QUICK_LEGS.price() * full) < CLOSE && up,
+            "the energy key alone brought a skill: " + energyKeyAlone + ", and cost " + paidWithTheEnergyKey + "; the skill key's packet turned it on, and not the energy key: "
+                + down + "; Quick legs came with it: " + taken + " for " + paid + "; with the key up again nothing comes: " + up);
+        helper.succeed();
+    }
+
+    /** Out of a stun forward with the skill key on: the plain dash of the style, and only the price of breaking free. Quick legs is not asked on top. */
+    @GameTest(template = "empty")
+    public static void breakingFreeForwardIsNoQuickDash(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        float price = EnergySkill.BREAK_FREE.price() * SorceryConfig.ceTuning().capacity();
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayerPatch patch = heldBy(helper, style, 1.0F, Animations.BIPED_HIT_LONG);
+            ServerPlayer player = patch.getOriginal();
+            SkillKey.setHeld(player, true);
+            float before = energy(player);
+            boolean free = BreakFree.press(player, false, player.getYRot(), 0.0F);
+            float paid = before - energy(player);
+            if (!free || !SpecialMoveGameTests.plays(patch, SorceryDefense.of(style).step(DefenseMove.DASH)) || Math.abs(paid - price) > CLOSE) {
+                wrong.add(style.id() + ": free " + free + ", plays " + patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName()
+                    + ", paid " + paid + " of " + price);
+            }
+            SkillKey.setHeld(player, false);
+            leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** No stun, a flinch that is over at once, too little energy, a clip that is no stun of the list, in the air, a Human: nothing happens and nothing is paid. */
+    @GameTest(template = "empty")
+    public static void whatCannotBeBrokenCostsNothing(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        refuses(helper, wrong, "nothing holds him", 1.0F, Animations.EMPTY_ANIMATION, patch -> { });
+        refuses(helper, wrong, "too little energy", 0.3F, Animations.BIPED_HIT_LONG, patch -> { });
+        refuses(helper, wrong, "the death of a heavy blow", 1.0F, SorcerySpecials.DIES_THROWN, patch -> { });
+        refuses(helper, wrong, "in the air", 1.0F, Animations.BIPED_HIT_LONG, patch -> patch.getOriginal().setOnGround(false));
+        refuses(helper, wrong, "a Human", 1.0F, Animations.BIPED_HIT_LONG, patch -> SorceryPlayers.get(patch.getOriginal()).setPath(SorceryPath.HUMAN));
+        refuses(helper, wrong, "nearly over", 1.0F, Animations.BIPED_HIT_LONG, patch -> {
+            for (int tick = 0; tick < 13; tick++) {
+                patch.preTick();
+            }
+        });
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static void refuses(GameTestHelper helper, List<String> wrong, String what, float shareOfTheBar,
+                                AnimationAccessor<? extends StaticAnimation> clip, Consumer<ServerPlayerPatch> first) {
+        ServerPlayerPatch patch = heldBy(helper, FightingStyle.STEP_IN, shareOfTheBar, clip);
+        ServerPlayer player = patch.getOriginal();
+        first.accept(patch);
+        float before = energy(player);
+        if (BreakFree.press(player, false, 0.0F, 0.0F) || energy(player) != before || !BreakFree.hasRested(player)) {
+            wrong.add(what + ": he broke free, or the skill rests: energy " + before + " and then " + energy(player));
+        }
+        leave(patch);
+    }
+
+    /** The kip-up was loaded, protects him until his feet are down, and leaves him free then. */
+    @GameTest(template = "empty")
+    public static void theKipUpEndsOnTheFeetAndFree(GameTestHelper helper) {
+        ServerPlayerPatch patch = heldBy(helper, FightingStyle.BRACED, 1.0F, Animations.BIPED_KNOCKDOWN);
+        BreakFree.press(patch.getOriginal(), false, 0.0F, 0.0F);
+        int locked = 0;
+        for (int tick = 0; tick < 40 && !patch.getEntityState().canUseSkill(); tick++) {
+            patch.preTick();
+            locked++;
+        }
+        float at = patch.getAnimator().getPlayerFor(null).getElapsedTime();
+        boolean stillTheClip = SpecialMoveGameTests.plays(patch, SorceryBodyClips.KIP_UP);
+        float length = SorceryBodyClips.KIP_UP.get().getTotalTime();
+        leave(patch);
+        helper.assertTrue(length > 0.9F && locked >= 11 && locked <= 16 && stillTheClip,
+            "the kip-up is " + length + " s long, he is free after " + locked + " ticks at " + at + " s, still in it: " + stillTheClip);
+        helper.succeed();
+    }
+}

@@ -15,6 +15,9 @@ import com.sorcery.epicfightsorcery.command.MenuCommandPayload;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
+import com.sorcery.epicfightsorcery.energy.BreakFreePayload;
+import com.sorcery.epicfightsorcery.energy.BreakFreeRestPayload;
+import com.sorcery.epicfightsorcery.energy.SkillKeyPayload;
 import com.sorcery.epicfightsorcery.feat.FeatEarnedPayload;
 import com.sorcery.epicfightsorcery.fightlog.FightLogPayload;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
@@ -95,6 +98,9 @@ class PayloadsTest {
         new Sent<>(new FocusSignsPayload(true, 120, 0.12F, true), FocusSignsPayload.STREAM_CODEC),
         new Sent<>(new EmptySlotPayload(true, false), EmptySlotPayload.STREAM_CODEC),
         new Sent<>(new GuardPressPayload(true), GuardPressPayload.STREAM_CODEC),
+        new Sent<>(new BreakFreePayload(true, 91.5F, -45.25F), BreakFreePayload.STREAM_CODEC),
+        new Sent<>(new BreakFreeRestPayload(9_000_000_040L), BreakFreeRestPayload.STREAM_CODEC),
+        new Sent<>(new SkillKeyPayload(true), SkillKeyPayload.STREAM_CODEC),
         new Sent<>(new FeintPayload(), FeintPayload.STREAM_CODEC),
         new Sent<>(new ChoosePathPayload(SorceryPath.SORCERER), ChoosePathPayload.STREAM_CODEC),
         new Sent<>(new ChooseStylePayload(FightingStyle.BRACED), ChooseStylePayload.STREAM_CODEC),
