@@ -1,21 +1,31 @@
 package com.sorcery.epicfightsorcery.gametest;
 
+import com.mojang.logging.LogUtils;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.HeldStill;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
+import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
+import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Slime;
@@ -26,6 +36,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.slf4j.Logger;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -38,6 +49,8 @@ public final class HeldStillGameTests {
 
     private HeldStillGameTests() {
     }
+
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     /** So long a hold takes in the tests below, in seconds and in ticks with what is added for safety. */
     private static final float HELD = 0.5F;
@@ -171,6 +184,45 @@ public final class HeldStillGameTests {
         SorceryPlayers.get(player).reset();
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /** Whatever throws, the light ones start at most one and a half times as fast as a zombie, and so they slide as much further. */
+    @GameTest(template = "empty")
+    public static void nobodyLightFliesOutOfSight(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        // A zombie weighs a little more than the weight that counts, and up to a twentieth of a push may not move it.
+        double most = SorceryConfig.STYLE_LIGHT_FLY_TIMES.get() * 1.2;
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_light_throw", style);
+            ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+            Vec3 from = player.position();
+            Map<String, Consumer<Mob>> throwing = new LinkedHashMap<>();
+            throwing.put("a push of two blocks", mob -> SpecialMoves.push(mob, 2.0F, from));
+            throwing.put("the last hit", mob -> FightingStyleEffects.finish(mob, new FightingStyleRules.Finisher(0.0F, 2.0F), Stuns::apply, from));
+            throwing.put("the hit in the air", mob -> mob.hurt(patch.getDamageSource(SorceryStyleHits.of(style).air(), InteractionHand.MAIN_HAND), 0.1F));
+            throwing.put("the hit out of a run", mob -> mob.hurt(patch.getDamageSource(SorceryStyleHits.of(style).sprint(), InteractionHand.MAIN_HAND), 0.1F));
+            throwing.forEach((what, blow) -> {
+                double zombie = speedAfter(SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.0), blow);
+                for (EntityType<? extends Mob> light : List.of(EntityType.SLIME, EntityType.SILVERFISH, EntityType.CHICKEN)) {
+                    double speed = speedAfter(light == EntityType.SLIME ? slime(helper, 1, 1.0) : SpecialMoveGameTests.put(helper, light, 1.0), blow);
+                    LOGGER.info("{}, {}: a zombie starts with {}, {} with {}", style.id(), what, zombie, light.toShortString(), speed);
+                    if (speed > zombie * most + 0.05) {
+                        wrong.add(style.id() + ", " + what + ": a zombie starts with " + zombie + ", " + light.toShortString() + " with " + speed);
+                    }
+                }
+            });
+            SorceryPlayers.get(player).reset();
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static double speedAfter(Mob mob, Consumer<Mob> blow) {
+        mob.setDeltaMovement(Vec3.ZERO);
+        blow.accept(mob);
+        double speed = mob.getDeltaMovement().horizontalDistance();
+        mob.discard();
+        return speed;
     }
 
     /** A blow after which the attack goes on moves a small slime no further than a zombie; Epic Fight would send it twenty times as far. */

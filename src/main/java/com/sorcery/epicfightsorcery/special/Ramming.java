@@ -1,8 +1,8 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.Pushes;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import java.util.List;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -63,7 +63,7 @@ final class Ramming {
     }
 
     private static void push(HurtableEntityPatch<?> patch, Vec3 from) {
-        float strength = FightingStyleRules.pushStrength(SorceryConfig.specialPush(SpecialHit.CRASH_RAM), patch.getWeight());
+        float strength = Pushes.strength(patch, SorceryConfig.specialPush(SpecialHit.CRASH_RAM));
         if (strength > 0.0F) {
             patch.knockBackEntity(from, strength);
         }

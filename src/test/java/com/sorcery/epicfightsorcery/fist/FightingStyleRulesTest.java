@@ -155,6 +155,15 @@ class FightingStyleRulesTest {
     }
 
     @Test
+    void nobodyIsTooLightForAPush() {
+        assertEquals(40.0F / 1.5F, FightingStyleRules.weightForAPush(2.0F, 1.5F), TINY, "the smallest slime");
+        assertEquals(40.0F, FightingStyleRules.weightForAPush(2.0F, 1.0F), TINY, "as a zombie");
+        assertEquals(40.0F, FightingStyleRules.weightForAPush(2.0F, 0.5F), TINY, "never less far than a zombie");
+        assertEquals(200.0F, FightingStyleRules.weightForAPush(200.0F, 1.5F), TINY, "a golem keeps his weight");
+        assertEquals(40.0F, FightingStyleRules.weightForAPush(Float.NaN, 1.5F), TINY, "no weight counts as a zombie's");
+    }
+
+    @Test
     void noPushComesOutOfNoDistanceAndThePushIsCapped() {
         assertEquals(0.0F, FightingStyleRules.pushStrength(0.0F, 40.0F), TINY);
         assertEquals(0.0F, FightingStyleRules.pushStrength(-1.0F, 40.0F), TINY);

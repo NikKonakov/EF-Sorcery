@@ -530,6 +530,7 @@
   "epicfight_sorcery.configuration.seriesHitStop": "Hit-stop strength of the series",
   "epicfight_sorcery.configuration.lastHoldSeconds": "Hit-stop of the last hit (seconds)",
   "epicfight_sorcery.configuration.hitsReachDownToBlocks": "Hits reach down to so far above the floor (blocks)",
+  "epicfight_sorcery.configuration.lightFliesAtMostTimes": "Light mobs fly at most so many times as far as a zombie",
   "epicfight_sorcery.configuration.hitPauseSeconds": "Pause after every hit and every special that hit (seconds)",
   "epicfight_sorcery.configuration.seriesEndlagSeconds": "After the last hit of a series: he can do nothing for (seconds)",
   "epicfight_sorcery.configuration.seriesGesture": "Gesture of the style after the last hit of a series",

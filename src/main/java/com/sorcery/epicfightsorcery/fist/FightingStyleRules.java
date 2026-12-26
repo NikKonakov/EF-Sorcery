@@ -189,6 +189,16 @@ public final class FightingStyleRules {
         return Math.min(strength, MAX_PUSH_STRENGTH);
     }
 
+    /**
+     * The weight a push counts with, so that nobody flies more than {@code mostTimes} as far as a zombie. Epic Fight's own rule sends a small slime,
+     * a twentieth of a zombie's weight, twenty times as far, out of the fight and out of sight. Whoever is heavier keeps his weight.
+     *
+     * @param mostTimes not under 1
+     */
+    public static float weightForAPush(float weight, float mostTimes) {
+        return Math.max(weight > 0.0F ? weight : REFERENCE_WEIGHT, REFERENCE_WEIGHT / Math.max(1.0F, mostTimes));
+    }
+
     /** Nobody is thrown up faster than this, in blocks per tick: about 60 blocks high. */
     private static final double MAX_LIFT_SPEED = 4.0;
     /** Whoever flies keeps this share of the speed up or down in every tick, a vanilla number. */

@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.combat.Airborne;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.ForearmBlock;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
+import com.sorcery.epicfightsorcery.combat.Pushes;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -1224,14 +1225,14 @@ public final class SpecialMoves {
         return target.position().subtract(goes);
     }
 
-    /** Slides somebody away from a place, as many blocks as a target of a zombie's weight goes. */
+    /** Slides somebody away from a place, as many blocks as a target of a zombie's weight goes; a lighter one a little further ({@link Pushes}). */
     public static void push(LivingEntity target, float blocks, Vec3 from) {
         push(target, blocks, from, false);
     }
 
     /**
-     * The same for a blow after which the attack goes on: whoever is lighter than a zombie goes no further than one. Epic Fight's own
-     * rule would send a small slime twenty times as far, and the next blow would meet nobody.
+     * The same for a blow after which the attack goes on: whoever is lighter than a zombie goes no further than one, or the next blow
+     * would meet nobody.
      */
     static void pushNear(LivingEntity target, float blocks, Vec3 from) {
         push(target, blocks, from, true);
@@ -1242,8 +1243,7 @@ public final class SpecialMoves {
         if (patch == null || cannotBeBrokenOff(target)) {
             return;
         }
-        float weight = staysNear ? Math.max(patch.getWeight(), FightingStyleRules.REFERENCE_WEIGHT) : patch.getWeight();
-        float strength = FightingStyleRules.pushStrength(blocks, weight);
+        float strength = staysNear ? Pushes.strengthNear(patch, blocks) : Pushes.strength(patch, blocks);
         if (strength > 0.0F) {
             patch.knockBackEntity(from, strength);
         }

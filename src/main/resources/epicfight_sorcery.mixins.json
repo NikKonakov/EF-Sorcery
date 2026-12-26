@@ -12,7 +12,8 @@
     "LivingEntityPatchMixin",
     "PlayerMixin",
     "SkillContainerMixin",
-    "SkillReloadListenerMixin"
+    "SkillReloadListenerMixin",
+    "VanillaEntityEventHooksMixin"
   ],
   "client": [
     "client.BattleModeGuiMixin",

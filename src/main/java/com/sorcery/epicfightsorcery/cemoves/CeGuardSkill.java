@@ -4,13 +4,13 @@ import com.sorcery.epicfightsorcery.ce.FocusGain;
 import com.sorcery.epicfightsorcery.client.GuardPress;
 import com.sorcery.epicfightsorcery.client.hud.GuardSign;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
+import com.sorcery.epicfightsorcery.combat.Pushes;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
-import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.HiddenCreativeTab;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -310,8 +310,7 @@ public final class CeGuardSkill extends ParryingSkill {
         }
         // Something heavier than a zombie slides less far. Something lighter does not fly further,
         // or the punch after the parry could never reach it.
-        float strength = FightingStyleRules.pushStrength(SorceryConfig.GUARD_PARRY_PUSH_BLOCKS.get().floatValue(),
-            Math.max(attackerPatch.getWeight(), FightingStyleRules.REFERENCE_WEIGHT));
+        float strength = Pushes.strengthNear(attackerPatch, SorceryConfig.GUARD_PARRY_PUSH_BLOCKS.get().floatValue());
         if (strength > 0.0F) {
             attackerPatch.knockBackEntity(player.position(), strength);
         }

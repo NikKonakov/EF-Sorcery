@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.fist;
 
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
+import com.sorcery.epicfightsorcery.combat.Pushes;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -359,7 +360,7 @@ public final class FightingStyleEffects {
         if (finisher.pushes()) {
             HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
             if (patch != null) {
-                strength = FightingStyleRules.pushStrength(finisher.knockbackBlocks(), patch.getWeight());
+                strength = Pushes.strength(patch, finisher.knockbackBlocks());
                 // Takes the target's knockback resistance off by itself.
                 patch.knockBackEntity(from, strength);
             }

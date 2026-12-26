@@ -318,7 +318,7 @@ Whoever is low has `gametest/LowMobGameTests.java`: every ordinary hit and every
 
 The second part of a special, in which nothing gets at him, has `gametest/UntouchableGameTests.java`: five specials are played tick by tick, and he is safe exactly from the beginning of the second part to the last blow, with nobody there never, and a fall and the void always count. One test holds the whole table of clips: a new clip with several blows and no second part fails it.
 
-Whoever Epic Fight does not animate, a slime for example, has `gametest/HeldStillGameTests.java`: every blow of Return Blow, Counter Barrage, Brace and Answer, the storm of kicks and the spinning top meets a small and a middle slime that hops by itself; the hold stops every movement, always ends, and is given to no golem, zombie or player. `SlideGameTests.aSlimeWaitsForTheKickToo` plays the slide against slimes that stand, hop towards him and hop away.
+Whoever Epic Fight does not animate, a slime for example, has `gametest/HeldStillGameTests.java`: every blow of Return Blow, Counter Barrage, Brace and Answer, the storm of kicks and the spinning top meets a small and a middle slime that hops by itself; the hold stops every movement, always ends, and is given to no golem, zombie or player. `nobodyLightFliesOutOfSight`: the smallest slime, a silverfish and a chicken against a zombie, for a push of a special, the last hit of every style, and its hits in the air and out of a run. `SlideGameTests.aSlimeWaitsForTheKickToo` plays the slide against slimes that stand, hop towards him and hop away.
 
 The hold of an enemy has `gametest/HoldStunGameTests.java`, which counts in ticks how long a real mob is stunned:
 
