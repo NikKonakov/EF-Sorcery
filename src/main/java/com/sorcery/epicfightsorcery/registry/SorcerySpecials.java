@@ -16,6 +16,7 @@ import com.sorcery.epicfightsorcery.special.LariatRules;
 import com.sorcery.epicfightsorcery.special.BraceAnimation;
 import com.sorcery.epicfightsorcery.special.DrivenDown;
 import com.sorcery.epicfightsorcery.special.FeintAnimation;
+import com.sorcery.epicfightsorcery.special.GoesOn;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
 import com.sorcery.epicfightsorcery.special.SideAfterDodge;
 import com.sorcery.epicfightsorcery.special.SpecialAims;
