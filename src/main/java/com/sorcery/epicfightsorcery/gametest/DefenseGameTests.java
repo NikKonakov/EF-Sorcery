@@ -627,10 +627,13 @@ public final class DefenseGameTests {
         for (FightingStyle style : FightingStyle.values()) {
             for (AfterAParry what : AfterAParry.values()) {
                 SorceryConfig.STYLE_PUNISH_AFTER_PARRY.set(what != AfterAParry.SWITCHED_OFF);
+                // Whether he may dodge out of a shot depends on the floor beside him, and another test may be using that field.
+                SorceryConfig.GUARD_SHOTS_PARRY_DODGES.set(what != AfterAParry.IT_WAS_AN_ARROW);
                 try {
                     afterAParry(helper, style, what, wrong);
                 } finally {
                     SorceryConfig.STYLE_PUNISH_AFTER_PARRY.set(true);
+                    SorceryConfig.GUARD_SHOTS_PARRY_DODGES.set(true);
                 }
             }
         }
