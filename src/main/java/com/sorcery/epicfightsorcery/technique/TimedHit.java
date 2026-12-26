@@ -15,6 +15,7 @@ import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
+import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
@@ -135,7 +136,7 @@ public final class TimedHit {
             : event.getDamageSource().getAnimation().registryName();
         boolean leftOut = SorceryDefense.blowOf(clip).filter(blow -> !TimedHitRules.canBeTimed(blow)).isPresent();
         // The splash of a heavy hit is not the fist itself.
-        boolean special = SpecialMoves.isStriking(player) || leftOut || HitSplash.isStriking();
+        boolean special = SpecialBlows.isStriking(player) || leftOut || HitSplash.isStriking();
         touched(player, event.getTarget(), event.getModifiedDamage(), fist, special);
     }
 
