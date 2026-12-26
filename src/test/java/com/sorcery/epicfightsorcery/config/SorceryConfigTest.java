@@ -226,8 +226,8 @@ class SorceryConfigTest {
             if (hit.defaultLift() > 0.0) {
                 keys.put("special." + hit.key() + ".liftBlocks", hit.defaultLift());
             }
-            keys.put("special." + hit.key() + ".blockDamage", hit.defaultBlockDamage());
-            keys.put("special." + hit.key() + ".breaksBlock", hit.breaksBlockByDefault());
+            keys.put("special." + hit.key() + ".blockCostsTimes", hit.defaultBlockDamage());
+            keys.put("special." + hit.key() + ".goesThroughAGuard", hit.breaksBlockByDefault());
         }
         // The phases of the specials: the proposal the author took as a start on Dec 24.
         keys.put("special.energyFrom", StyleStep.MASTERY);
@@ -251,7 +251,7 @@ class SorceryConfigTest {
         keys.put("special.topRadius", null);
         keys.put("special.lastBlowTakesOthersBlocks", 3.5);
         keys.put("special.closeReach", null);
-        keys.put("special.pushReach", null);
+        keys.put("special.twoHandPushReach", null);
         // The author, Dec 25: a miss of the kick in the air costs Base a little.
         keys.put("special.axeKickRadius", null);
         keys.put("special.axeKickMissHurts", 1.0);

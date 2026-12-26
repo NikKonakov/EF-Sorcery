@@ -980,10 +980,11 @@ public final class SorceryConfig {
                     "A fall of more than 3 blocks hurts.")
                     .defineInRange("liftBlocks", hit.defaultLift(), 0.0, 10.0)));
             }
+            // Called "blockDamage" and "breaksBlock" until Dec 26, as "twoHandPushReach" was "pushReach": a file from before would keep the numbers of then.
             SPECIAL_BLOCK_DAMAGE.put(hit, track(builder.comment("What a block of this blow costs the blocker, as a multiplier. 1.0 = like a punch.")
-                .defineInRange("blockDamage", hit.defaultBlockDamage(), 0.0, 20.0)));
+                .defineInRange("blockCostsTimes", hit.defaultBlockDamage(), 0.0, 20.0)));
             SPECIAL_BREAKS_BLOCK.put(hit, track(builder.comment("true = this blow goes through a raised guard as if it were not there, a parry included.")
-                .define("breaksBlock", hit.breaksBlockByDefault())));
+                .define("goesThroughAGuard", hit.breaksBlockByDefault())));
             builder.pop();
         }
         builder.comment("How long the phases of every special last, in real seconds. The clip is played slower or faster to fit.",
@@ -1053,7 +1054,7 @@ public final class SorceryConfig {
         SPECIAL_PUSH_REACH = track(builder
             .comment("Blocks from Base, when his push with both hands arrives, to the edge of a body in front of him that it still moves. Everybody there is pushed,",
                 "and whoever stands right beside him up to four fifths of that away. Drawn, the palms come 0.9 blocks ahead of him.")
-            .defineInRange("pushReach", 1.8, 0.5, 6.0));
+            .defineInRange("twoHandPushReach", 1.8, 0.5, 6.0));
         SPECIAL_AXE_RADIUS = track(builder
             .comment("Blocks round the place where the heel of Base's kick in the air comes down within which the floor hurts other enemies.")
             .defineInRange("axeKickRadius", 2.0, 0.0, 16.0));

@@ -73,7 +73,7 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
     /** Mahito's stomp and his spinning top go no further than this, and Itadori's uppercut not than that. */
     private static final double HEAVY_CATCHES_UP = 1.5;
     private static final double UPPERCUT_CATCHES_UP = 1.0;
-    /** Blocks to the edge of a body, the reach of a move without a hit box: {@code special.sweepReachBlocks}, {@code topRadius}, {@code closeReach}, {@code pushReach}. */
+    /** Blocks to the edge of a body, the reach of a move without a hit box: {@code special.sweepReachBlocks}, {@code topRadius}, {@code closeReach}, {@code twoHandPushReach}. */
     static final double SWEEP_REACH = 2.1;
     static final double TOP_RADIUS = 1.4;
     static final double CLOSE_REACH = 1.5;

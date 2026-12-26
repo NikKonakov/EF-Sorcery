@@ -208,12 +208,12 @@ public enum SpecialHit {
         return defaultPush;
     }
 
-    /** {@code special.<key>.blockDamage}: what blocking it costs, as a multiplier of what blocking a punch costs. */
+    /** {@code special.<key>.blockCostsTimes}: what blocking it costs, as a multiplier of what blocking a punch costs. */
     public double defaultBlockDamage() {
         return breaksBlockByDefault() ? 1.0 : blockDamage;
     }
 
-    /** {@code special.<key>.breaksBlock}: a raised guard does not stop it. */
+    /** {@code special.<key>.goesThroughAGuard}: a raised guard does not stop it. */
     public boolean breaksBlockByDefault() {
         return blockDamage == BREAKS;
     }
