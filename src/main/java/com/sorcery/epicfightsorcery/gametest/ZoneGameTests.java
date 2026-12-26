@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.flash.FlashModel;
 import com.sorcery.epicfightsorcery.flash.FlashMove.Situation;
 import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.flash.ZoneTuning;
+import com.sorcery.epicfightsorcery.flash.ZoneView;
 import com.sorcery.epicfightsorcery.network.SorceryStatePayload;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.TimedHit;
@@ -90,7 +91,7 @@ public final class ZoneGameTests {
                     boolean told = false;
                     for (SorceryStatePayload payload : TestPlayers.received(player, SorceryStatePayload.class)) {
                         told |= payload.entityId() == player.getId() && payload.view().inZone()
-                            && payload.view().flash().isInZone(player.level().getGameTime());
+                            && payload.view().zone().secondsLeft(player.level().getGameTime()) > 0.0F;
                     }
                     DivergentFist.forgetAfterDeath(player);
                     Zone.clear(player);
@@ -129,6 +130,38 @@ public final class ZoneGameTests {
         letPass(player, left);
         helper.assertFalse(FlashGauge.view(player).asleep(), "it sleeps longer than the Zone has lasted");
         leave(helper, player);
+        helper.succeed();
+    }
+
+    /**
+     * Everybody is told how long it still lasts, and once is enough until something happens to it. The picture of a further Black
+     * Flash takes no time from it.
+     */
+    @GameTest(template = "empty")
+    public static void everybodyIsToldHowLongItLastsAndItsClockStandsInAPicture(GameTestHelper helper) {
+        ServerPlayer player = fighter(helper, "sorcery_test_zone_clock");
+        ZoneTuning tuning = SorceryConfig.FLASH.zoneTuning();
+        opens(helper, player, Situation.SERIES);
+        long now = player.level().getGameTime();
+        float begun = Zone.shown(player).secondsLeft(now);
+        Zone.blowTaken(player);
+        float struck = Zone.shown(player).secondsLeft(now);
+
+        float freeze = 0.5F;
+        Zone.flashLanded(player, Situation.SERIES, freeze);
+        ZoneView further = Zone.shown(player);
+        int before = SorceryPlayers.get(player).getZoneTicksLeft();
+        int stands = Math.round(freeze * FlashModel.TICKS);
+        letPass(player, stands);
+        int after = SorceryPlayers.get(player).getZoneTicksLeft();
+        letPass(player, 1);
+        int runs = SorceryPlayers.get(player).getZoneTicksLeft();
+        boolean same = further.secondsLeft(now) == further.secondsLeft(now + stands) && further.secondsLeft(now + stands + 1) < further.secondsLeft(now);
+        leave(helper, player);
+        helper.assertTrue(begun == tuning.shortSeconds() && struck == begun - tuning.secondsLostPerBlow(),
+            "the others were told " + begun + " s, and after a blow " + struck + " s");
+        helper.assertTrue(before == after && runs == before - 1 && same,
+            "in the picture it went from " + before + " to " + after + " ticks, then to " + runs + "; the others count " + further);
         helper.succeed();
     }
 

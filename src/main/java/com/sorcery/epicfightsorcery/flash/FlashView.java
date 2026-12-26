@@ -1,13 +1,13 @@
 package com.sorcery.epicfightsorcery.flash;
 
 /**
- * What a player's own game is told about his gauge of Black Flash and about his Zone, so that it can draw them: the bolts in the
- * corners of the screen, and the rim that burns down. It travels in {@code SorceryView.Own}. The others are told no number, only what they see on his fists
- * ({@code data/FlashShown}).
+ * What a player's own game is told about his gauge of Black Flash, so that it can draw it: the bolts in the corners of the
+ * screen. It travels in {@code SorceryView.Own}. The others are told no number, only what they see on his fists
+ * ({@code data/FlashShown}). His Zone is no secret and stands apart: {@link ZoneView}.
  * <p>
  * The lock is sent as the moment it ends and not as the ticks that are left: that number would be another one every
  * tick, and the state would be sent twenty times a second for as long as the lock runs. The game on his side has the same
- * clock ({@code level.getGameTime()}) and counts down by itself. The Zone is sent in the same way.
+ * clock ({@code level.getGameTime()}) and counts down by itself.
  * <p>
  * No Minecraft import.
  *
@@ -15,13 +15,11 @@ package com.sorcery.epicfightsorcery.flash;
  * @param lockedUntil the game time of the level at which the lock ends; 0 when the gauge is not locked
  * @param lockTicks   how long the whole lock is, in game ticks, so that the picture knows which share of it is left
  * @param asleep      the gauge takes nothing, as after the Zone
- * @param zoneUntil   the game time of the level at which the Zone ends; 0 when he is not in it
- * @param zoneTicks   what the time that is left of the Zone is measured against ({@link ZoneModel#whole})
  */
-public record FlashView(float gauge, long lockedUntil, int lockTicks, boolean asleep, long zoneUntil, int zoneTicks) {
+public record FlashView(float gauge, long lockedUntil, int lockTicks, boolean asleep) {
 
     /** Nothing to draw: the view of another player, and of a player nothing is known about yet. */
-    public static final FlashView NONE = new FlashView(0.0F, 0L, 0, false, 0L, 0);
+    public static final FlashView NONE = new FlashView(0.0F, 0L, 0, false);
 
     /**
      * @param lockTicksLeft how long the lock still runs, 0 when the gauge is not locked
@@ -29,31 +27,12 @@ public record FlashView(float gauge, long lockedUntil, int lockTicks, boolean as
      * @param now           the game time of the level
      */
     public static FlashView of(float gauge, int lockTicksLeft, int lockTicks, long now) {
-        return new FlashView(gauge, lockTicksLeft > 0 ? now + lockTicksLeft : 0L, lockTicksLeft > 0 ? Math.max(lockTicksLeft, lockTicks) : 0, false, 0L, 0);
-    }
-
-    /** The same gauge of somebody in the Zone. */
-    FlashView inZone(long until, int whole) {
-        return new FlashView(gauge, lockedUntil, lockTicks, false, until, whole);
+        return new FlashView(gauge, lockTicksLeft > 0 ? now + lockTicksLeft : 0L, lockTicksLeft > 0 ? Math.max(lockTicksLeft, lockTicks) : 0, false);
     }
 
     /** The same gauge after the Zone. */
     FlashView fallsAsleep() {
-        return new FlashView(gauge, lockedUntil, lockTicks, true, 0L, 0);
-    }
-
-    public boolean isInZone(long now) {
-        return zoneUntil > now;
-    }
-
-    /** The share of the Zone that is left, 1 when it has just begun and 0 outside it: how much of the rim still burns. */
-    public float zoneLeft(long now) {
-        return isInZone(now) ? ZoneModel.left((int) (zoneUntil - now), zoneTicks) : 0.0F;
-    }
-
-    /** Seconds until the Zone ends. */
-    public float zoneSecondsLeft(long now) {
-        return isInZone(now) ? (zoneUntil - now) / (float) FlashModel.TICKS : 0.0F;
+        return new FlashView(gauge, lockedUntil, lockTicks, true);
     }
 
     public boolean isLocked(long now) {

@@ -321,13 +321,7 @@ class FlashStateTest {
     }
 
     @Test
-    void theRimBurnsDownWithTheTimeOfTheZone() {
-        FlashView view = FlashView.of(0.5F, 0, 160, 1000L).inZone(1100L, 200);
-        assertTrue(view.isInZone(1000L));
-        assertEquals(0.5F, view.zoneLeft(1000L), CLOSE);
-        assertEquals(0.25F, view.zoneLeft(1050L), CLOSE);
-        assertEquals(5.0F, view.zoneSecondsLeft(1000L), CLOSE);
-        assertEquals(0.0F, view.zoneLeft(1100L), 0.0F);
+    void afterTheZoneTheGaugeIsSeenAsleep() {
         assertEquals(Stage.ASLEEP, FlashView.of(0.0F, 0, 160, 1000L).fallsAsleep().stage(1000L));
     }
 

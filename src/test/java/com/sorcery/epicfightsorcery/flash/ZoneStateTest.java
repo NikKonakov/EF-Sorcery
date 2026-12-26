@@ -69,7 +69,7 @@ class ZoneStateTest {
         zone.tick(T);
         zone.flashLanded(Situation.SIGNATURE, FREEZE, T);
         assertEquals(99 + 100, zone.ticksLeft());
-        assertEquals(199, zone.whole(), "the rim is full again");
+        assertEquals(199, zone.whole(), "the share is 1 again");
         zone.flashLanded(Situation.SERIES, FREEZE, T);
         assertFalse(zone.isFull(T));
         zone.flashLanded(Situation.SERIES, FREEZE, T);
@@ -77,6 +77,22 @@ class ZoneStateTest {
         assertTrue(zone.isFull(T));
         ticksUntil(zone, Turn.ENDS);
         assertFalse(zone.isFull(T), "the next Zone counts from nothing");
+    }
+
+    @Test
+    void itsClockStandsInThePictureOfAFurtherOne() {
+        ZoneState zone = begun(Situation.SERIES);
+        zone.flashLanded(Situation.SERIES, 10, T);
+        int left = zone.ticksLeft();
+        for (int tick = 0; tick < 10; tick++) {
+            assertEquals(10 - tick, zone.standsTicks());
+            assertEquals(Turn.NOTHING, zone.tick(T));
+            assertEquals(left, zone.ticksLeft());
+        }
+        zone.tick(T);
+        assertEquals(left - 1, zone.ticksLeft());
+        ticksUntil(zone, Turn.ENDS);
+        assertEquals(left, zone.sleepTicksLeft(), "the picture is not slept for either");
     }
 
     @Test

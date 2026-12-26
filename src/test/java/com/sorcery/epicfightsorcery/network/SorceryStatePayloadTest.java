@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import com.sorcery.epicfightsorcery.flash.FlashView;
+import com.sorcery.epicfightsorcery.flash.ZoneView;
 import io.netty.buffer.Unpooled;
 import java.util.List;
 import net.minecraft.network.FriendlyByteBuf;
@@ -121,8 +122,8 @@ class SorceryStatePayloadTest {
     @Test
     void theGaugeOfBlackFlashArrivesWithItsLockAndOnlyAtHisOwnClient() {
         // Locked until tick 1160 of the level, by a lock of 160 ticks: the values differ so that a swap of two would show.
-        FlashView flash = new FlashView(1.0F, 1160L, 160, true, 1250L, 140);
-        SorceryView view = mixedData().toUpdate().withFlash(flash, FlashShown.ALWAYS, true);
+        FlashView flash = new FlashView(1.0F, 1160L, 160, true);
+        SorceryView view = mixedData().toUpdate().withFlash(flash, FlashShown.ALWAYS, new ZoneView(1250L, 1110L, 140));
 
         assertEquals(flash, throughTheWire(new SorceryStatePayload(7, view)).view().flash());
         assertEquals(flash, throughTheWire(new SorceryStatePayload(7, view.withUnsaved(2, EnergyShown.NONE, true))).view().flash(),
@@ -131,8 +132,9 @@ class SorceryStatePayloadTest {
         assertEquals(FlashShown.ALWAYS, seenByOthers.flashShown(), "the bolts on his fists everybody sees");
         assertEquals(FlashView.NONE, seenByOthers.flash(),
             "how near somebody is to a Black Flash is not for other players");
-        assertTrue(seenByOthers.inZone(), "that he is in the Zone is");
-        assertFalse(throughTheWire(new SorceryStatePayload(7, view.withFlash(flash, FlashShown.ALWAYS, false))).view().inZone());
+        assertEquals(new ZoneView(1250L, 1110L, 140), seenByOthers.zone(), "how long his Zone still lasts everybody sees");
+        assertTrue(seenByOthers.inZone());
+        assertFalse(throughTheWire(new SorceryStatePayload(7, view.withFlash(flash, FlashShown.ALWAYS, ZoneView.NONE))).view().inZone());
         assertEquals(FlashView.NONE, throughTheWire(new SorceryStatePayload(7, mixedData().toUpdate())).view().flash());
     }
 

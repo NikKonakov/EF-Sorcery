@@ -8,7 +8,7 @@ import com.sorcery.epicfightsorcery.flash.FlashMove.Situation;
  * step needs, so a whole Zone has a unit test ({@code ZoneStateTest}).
  * <p>
  * The Zone begins when the picture of the Black Flash moves again and not at the blow: a clock that ran while he stands still
- * would take time from him in which he can do nothing.
+ * would take time from him in which he can do nothing. For the same reason it stands while the picture of a further one does.
  * <p>
  * No Minecraft import. One object per player, used from the server thread only ({@link Zone}).
  */
@@ -26,6 +26,7 @@ public final class ZoneState {
     private int waitsTicks;
     private int opensTicks;
     private int ticksLeft;
+    private int standsTicks;
     private int whole;
     private int lasted;
     private int flashes;
@@ -43,6 +44,11 @@ public final class ZoneState {
 
     public int ticksLeft() {
         return ticksLeft;
+    }
+
+    /** Ticks for which the clock still stands, because the picture of a further Black Flash does; 0 when it runs. */
+    public int standsTicks() {
+        return standsTicks;
     }
 
     /** What the time that is left is measured against ({@link ZoneModel#whole}). */
@@ -76,13 +82,14 @@ public final class ZoneState {
     /**
      * A Black Flash has landed. The first one opens a Zone, a further one lengthens it.
      *
-     * @param afterTicks how long the picture of the two stands: until then a new Zone waits
+     * @param afterTicks how long the picture of the two stands: until then a new Zone waits, and the clock of one that runs stands
      */
     public void flashLanded(Situation situation, int afterTicks, ZoneTuning tuning) {
         if (isIn()) {
             flashes++;
             ticksLeft = ZoneModel.afterNextFlash(ticksLeft, situation, tuning);
             whole = ZoneModel.whole(whole, ticksLeft);
+            standsTicks = Math.max(standsTicks, afterTicks);
             return;
         }
         opensTicks = ZoneModel.openTicks(situation, tuning);
@@ -120,6 +127,10 @@ public final class ZoneState {
             lasted = 0;
             return Turn.BEGINS;
         }
+        if (standsTicks > 0) {
+            standsTicks--;
+            return Turn.NOTHING;
+        }
         if (ticksLeft > 0) {
             ticksLeft--;
             lasted++;
@@ -145,6 +156,7 @@ public final class ZoneState {
         }
         waitsTicks = 0;
         ticksLeft = 0;
+        standsTicks = 0;
         whole = 0;
         flashes = 0;
     }
@@ -154,6 +166,7 @@ public final class ZoneState {
         waitsTicks = 0;
         opensTicks = 0;
         ticksLeft = 0;
+        standsTicks = 0;
         whole = 0;
         lasted = 0;
         flashes = 0;

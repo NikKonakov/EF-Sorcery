@@ -83,10 +83,14 @@ public final class Zone {
         gauge.zoneIs(zone.isIn(), zone.isAsleep(), zone.isFull(SorceryConfig.FLASH.zoneTuning()));
     }
 
-    /** The same picture with the Zone in it, for his own game. This only reads. */
+    /** The same picture for his own game, with the sleep after the Zone in it. This only reads. */
     static FlashView view(ServerPlayer player, FlashView gauge) {
-        ZoneState zone = stateOf(player);
-        return zone.isIn() ? gauge.inZone(player.level().getGameTime() + zone.ticksLeft(), zone.whole()) : zone.isAsleep() ? gauge.fallsAsleep() : gauge;
+        return stateOf(player).isAsleep() ? gauge.fallsAsleep() : gauge;
+    }
+
+    /** What everybody who sees him is told about his Zone. Asked every tick, so it only reads. */
+    public static ZoneView shown(ServerPlayer player) {
+        return ZoneView.of(stateOf(player), player.level().getGameTime());
     }
 
     /** Server. Does this player go without the Zone, to test? */
@@ -245,7 +249,7 @@ public final class Zone {
         }
         ZoneState zone = stateOf(player);
         panel.section("Zone")
-            .fightRow("Zone", isOffForTest(player) ? "off" : zone.isIn() ? seconds(zone.ticksLeft()) + " s left" : zone.isComing() ? "begins" : "not in it")
+            .fightRow("Zone", isOffForTest(player) ? "off" : zone.isIn() ? seconds(zone.ticksLeft()) + " s left" + (zone.standsTicks() > 0 ? ", the clock stands" : "") : zone.isComing() ? "begins" : "not in it")
             .row("Black Flashes in it", zone.flashes() + " of " + SorceryConfig.FLASH.zoneTuning().maxFlashes())
             .row("The gauge sleeps", zone.isAsleep() ? seconds(zone.sleepTicksLeft()) + " s left" : "no");
     }

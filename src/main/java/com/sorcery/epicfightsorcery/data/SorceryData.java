@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.sorcery.epicfightsorcery.flash.FlashTries;
+import com.sorcery.epicfightsorcery.flash.ZoneView;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -914,7 +915,7 @@ public final class SorceryData {
      * them ({@link SorceryView#withUnsaved}).
      */
     public SorceryView toUpdate() {
-        return new SorceryView(path, techniqueStage, usesDivergentFist(), fightingStyle, styleStep, 0, EnergyShown.NONE, FlashShown.NONE, isInZone(),
+        return new SorceryView(path, techniqueStage, usesDivergentFist(), fightingStyle, styleStep, 0, EnergyShown.NONE, FlashShown.NONE, ZoneView.NONE,
             Optional.of(new SorceryView.Own(cursedEnergy, focus, false)), Optional.empty());
     }
 

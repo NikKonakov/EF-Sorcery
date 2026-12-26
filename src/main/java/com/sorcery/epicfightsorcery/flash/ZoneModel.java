@@ -64,18 +64,18 @@ public final class ZoneModel {
     }
 
     /**
-     * The share of the Zone that is left, 1 when it has just begun: how much of the red rim still burns.
+     * The share of the Zone that is left, 1 when it has just begun.
      *
-     * @param whole the time the rim is measured against ({@link #whole})
+     * @param whole the time it is measured against ({@link #whole})
      */
-    public static float left(int ticksLeft, int whole) {
-        return whole <= 0 ? 0.0F : Math.max(0.0F, Math.min(1.0F, ticksLeft / (float) whole));
+    public static float left(double ticksLeft, int whole) {
+        return whole <= 0 ? 0.0F : (float) Math.max(0.0, Math.min(1.0, ticksLeft / whole));
     }
 
     /**
-     * What the rim is measured against after the Zone's time has changed. When a further Black Flash makes the time longer than the
-     * rim's whole, the whole grows with it: the rim is full again and burns down from there. Otherwise it would stand at full for
-     * seconds and tell him nothing.
+     * What the share is measured against after the Zone's time has changed. When a further Black Flash makes the time longer than the
+     * whole, the whole grows with it: the share is 1 again and falls from there. Otherwise it would stand at 1 for
+     * seconds and tell nothing.
      */
     public static int whole(int wholeBefore, int ticksLeft) {
         return Math.max(wholeBefore, ticksLeft);
