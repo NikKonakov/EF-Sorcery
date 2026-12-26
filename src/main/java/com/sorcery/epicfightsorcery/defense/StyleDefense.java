@@ -62,8 +62,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  *       <b>Zone</b>, a small sweep around him ({@link GuardZone}). After a parry the Punish comes by itself.</li>
  *   <li><b>Plain, shield and answer:</b> his guard stays up during the dash.</li>
  *   <li><b>Step-in, always at the enemy:</b> all in numbers and clips: he walks on behind the guard, his dodge aside
- *       is a wide step that takes him forward too, and no dodge breaks the series. Under the foot that pushes him off
- *       into the dash the floor cracks; that is only a picture.</li>
+ *       is a wide step that takes him forward too, and no dodge breaks the series. His dash is the strongest single one
+ *       and has to come back; under the foot that pushes him off the floor breaks, which is only a picture.</li>
  *   <li><b>Braced, the rock:</b> after a block he shoves away whoever stands in front of him. No blow stops his dash,
  *       and it shoves people aside.</li>
  *   <li><b>Folding, out of reach:</b> a blocked blow takes him back with it, his dash goes round the enemy, and after a
@@ -310,11 +310,14 @@ public final class StyleDefense {
 
     /**
      * Both sides: may he begin this move, as far as his rest goes? A dodge that is used up comes back after
-     * {@link DefenseNumbers#dodgeRestSeconds}, and after a pair Folding can neither dash nor dodge for longer.
+     * {@link DefenseNumbers#dodgeRestSeconds}, Step-in's dash after {@link DefenseNumbers#dashRestSeconds}, and after a pair Folding can neither dash nor dodge for longer.
      */
     static boolean hasRested(PlayerPatch<?> patch, FightingStyle style, DefenseMove move) {
         DefenseState state = stateOf(patch.getOriginal());
         long now = now(patch.getOriginal());
+        if (move == DefenseMove.DASH && state.dashNext(now, 0.0F, SorceryConfig.defense(style).dashRestSeconds()) < 1.0F) {
+            return false;
+        }
         return state.hasRestedFromAPair(now) && state.missing(now, restAfter(style, move)) < dodgesInStock(style);
     }
 
@@ -323,7 +326,7 @@ public final class StyleDefense {
         return style == FightingStyle.STEP_IN ? SorceryConfig.STYLE_ITADORI_SIDE_DODGES.get() : 1;
     }
 
-    /** Seconds until this move comes back; 0 = it is never used up. That is so for every dash, and for Step-in's dodge back. */
+    /** Seconds until the dodge that this move uses up comes back; 0 = it uses none up. That is so for every dash, and for Step-in's dodge back. */
     private static float restAfter(FightingStyle style, DefenseMove move) {
         boolean usesOneUp = style == FightingStyle.STEP_IN ? move == DefenseMove.LEFT || move == DefenseMove.RIGHT : move.isDodge();
         return usesOneUp ? SorceryConfig.defense(style).dodgeRestSeconds() : 0.0F;
@@ -336,6 +339,9 @@ public final class StyleDefense {
         if (second) {
             state.secondBegins(now, SorceryConfig.STYLE_MAHITO_PAIR_REST.get().floatValue());
             return;
+        }
+        if (move == DefenseMove.DASH) {
+            state.dashBegins(now, SorceryConfig.defense(style).dashRestSeconds());
         }
         double window = style == FightingStyle.FOLDING ? SorceryConfig.STYLE_MAHITO_SECOND_WINDOW.get() : 0.0;
         double free = DefenseStep.BLEND + SorceryDefense.of(style).step(move).get().free();

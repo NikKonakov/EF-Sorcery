@@ -287,7 +287,7 @@ public final class SorceryConfig {
     private record DefenseKeys(ModConfigSpec.DoubleValue blockCost, ModConfigSpec.DoubleValue guardWalk,
                                ModConfigSpec.DoubleValue dashStamina, ModConfigSpec.DoubleValue dodgeStamina,
                                ModConfigSpec.DoubleValue dashProtected, ModConfigSpec.DoubleValue dodgeProtected,
-                               ModConfigSpec.DoubleValue dodgeRest,
+                               ModConfigSpec.DoubleValue dodgeRest, ModConfigSpec.DoubleValue dashRest,
                                ModConfigSpec.DoubleValue dashBlocks, ModConfigSpec.DoubleValue asideBlocks, ModConfigSpec.DoubleValue backBlocks,
                                ModConfigSpec.DoubleValue answerStun, ModConfigSpec.DoubleValue answerPush) {}
 
@@ -806,9 +806,9 @@ public final class SorceryConfig {
         STYLE_ITADORI_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 0.8, 0.0, 5.0));
         STYLE_ITADORI_SIDE_DODGES = track(builder.comment("How many dodges aside he has. Each one that he uses comes back after defense.dodgeRestSeconds, one after the other.")
             .defineInRange("sideDodges", 2, 1, 5));
-        STYLE_ITADORI_DASH_CRACK_BLOCKS = track(builder.comment("The dash cracks the floor under the foot that pushes him off: how many blocks. They close again. 0 = none.",
-                "It hurts nobody. The cracks of the Powerhouse begin at four or five blocks.")
-            .defineInRange("dashCrackBlocks", 2, 0, 4));
+        STYLE_ITADORI_DASH_CRACK_BLOCKS = track(builder.comment("The dash breaks the floor under the foot that pushes him off: how many blocks, the more the deeper. They close again. 0 = none.",
+                "Only a picture: it hurts nobody and breaks no block.")
+            .defineInRange("dashCrackBlocks", 6, 0, 9));
         sprint(builder, FightingStyle.STEP_IN, 0.65, 4.05);
         defense(builder, FightingStyle.STEP_IN);
         builder.pop();
@@ -1397,7 +1397,7 @@ public final class SorceryConfig {
         return new DefenseNumbers(keys.blockCost.get().floatValue(), keys.guardWalk.get().floatValue(),
             keys.dashStamina.get().floatValue(), keys.dodgeStamina.get().floatValue(),
             keys.dashProtected.get().floatValue(), keys.dodgeProtected.get().floatValue(),
-            keys.dodgeRest.get().floatValue(),
+            keys.dodgeRest.get().floatValue(), keys.dashRest.get().floatValue(),
             keys.dashBlocks.get().floatValue(), keys.asideBlocks.get().floatValue(), keys.backBlocks.get().floatValue(),
             keys.answerStun.get().floatValue(), keys.answerPush.get().floatValue());
     }
@@ -1693,8 +1693,10 @@ public final class SorceryConfig {
                 .defineInRange("dashProtectedSeconds", asWritten(first.dashProtectedSeconds()), 0.0, 2.0)),
             track(builder.comment("Seconds from the start of a dodge in which no blow can hurt him.")
                 .defineInRange("dodgeProtectedSeconds", asWritten(first.dodgeProtectedSeconds()), 0.0, 2.0)),
-            track(builder.comment("Seconds until a dodge is back after it has begun. 0 = as soon as he is free. The dash never waits, and Brawler's dodge back does not either.")
+            track(builder.comment("Seconds until a dodge is back after it has begun. 0 = as soon as he is free. Brawler's dodge back never waits.")
                 .defineInRange("dodgeRestSeconds", asWritten(first.dodgeRestSeconds()), 0.0, 10.0)),
+            track(builder.comment("Seconds until the dash is back after it has begun. 0 = as soon as he is free.")
+                .defineInRange("dashRestSeconds", asWritten(first.dashRestSeconds()), 0.0, 10.0)),
             track(builder.comment("How many blocks the dash goes. With an enemy in the way it ends in front of him, whatever this says; only Braced goes on through.",
                     "The start value of these three is what the move was drawn with; far from it the feet slide.")
                 .defineInRange("dashBlocks", asWritten(first.dashBlocks()), 0.5, 8.0)),

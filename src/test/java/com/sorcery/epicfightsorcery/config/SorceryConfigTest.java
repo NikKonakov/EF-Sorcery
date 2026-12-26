@@ -146,7 +146,7 @@ class SorceryConfigTest {
         keys.put("notUsedYet.hitStop.blackFlashSeconds", null);
         keys.put("style.itadori.hitStopStrength", null);
         // The author's wish of Dec 26: "one or a few blocks" break under him in the dash.
-        keys.put("style.itadori.dashCrackBlocks", 2);
+        keys.put("style.itadori.dashCrackBlocks", 6);
         keys.put("style.itadori.sideDodges", 2);
         keys.put("style.todo.hitStopStrength", null);
         keys.put("style.todo.seriesHitStop", null);
@@ -181,7 +181,7 @@ class SorceryConfigTest {
         keys.put("style.guardZone.zoneStunSeconds", 0.5);
         for (String style : List.of("divergent", "itadori", "todo", "mahito")) {
             for (String key : List.of("blockCost", "guardWalk", "dashStamina", "dodgeStamina", "dashProtectedSeconds",
-                "dodgeProtectedSeconds", "dodgeRestSeconds", "dashBlocks", "dodgeAsideBlocks", "dodgeBackBlocks",
+                "dodgeProtectedSeconds", "dodgeRestSeconds", "dashRestSeconds", "dashBlocks", "dodgeAsideBlocks", "dodgeBackBlocks",
                 "answerStunSeconds", "answerPushBlocks")) {
                 keys.put("style." + style + ".defense." + key, null);
             }

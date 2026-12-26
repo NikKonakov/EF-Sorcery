@@ -49,6 +49,8 @@ public final class FloorWave {
     private static final double HEIGHT = 1.5;
     /** Blocks from which on Epic Fight draws a cloud of dust over the cracks, and they sound big. */
     private static final double BIG = 1.5;
+    /** How loud the stone is under a foot; 1 = as under a blow. */
+    private static final float UNDER_A_FOOT = 0.7F;
     /** Blocks above its middle from which a wave "sees" whom it can reach, so that a low step does not stop it. */
     private static final double LOOKS_FROM = 1.0;
 
@@ -144,8 +146,9 @@ public final class FloorWave {
     }
 
     /**
-     * A small crack under one foot, without a sound: it belongs to a step and not to a blow. Drawn block by block by
-     * {@code client/fx/SpecialFxClient}, because {@link #crack} never opens fewer than four or five.
+     * The floor breaks under one foot, with the small sound of stone, not so loud: it belongs to a step and not to a blow.
+     * Drawn block by block by {@code client/fx/SpecialFxClient}, because {@link #crack} never opens fewer than four or five
+     * and draws them round, as after a blow.
      *
      * @param foot   where the foot stands, about as high as the player
      * @param blocks how many blocks crack
@@ -164,6 +167,8 @@ public final class FloorWave {
             return false;
         }
         SpecialFx.floorCracked(player, inTheFloor, blocks);
+        player.level().playSound(null, inTheFloor.x, inTheFloor.y + 0.5, inTheFloor.z, SorcerySounds.FLOOR_CRACK_SMALL.get(),
+            SoundSource.BLOCKS, UNDER_A_FOOT, 1.0F);
         return true;
     }
 

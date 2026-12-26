@@ -15,6 +15,7 @@ import com.sorcery.epicfightsorcery.fist.FightingStyleRules.Finisher;
  * @param dashProtectedSeconds   how long no blow can hurt him from the start of the dash on
  * @param dodgeProtectedSeconds  the same for the dodges
  * @param dodgeRestSeconds       until a dodge that he has used up is back; 0 = as soon as he is free
+ * @param dashRestSeconds        the same for the dash, which has a stock of one of its own; 0 = it never waits
  * @param dashBlocks             how far the dash goes with nobody in the way
  * @param asideBlocks            how far a dodge to the left or right goes
  * @param backBlocks             how far the dodge back goes
@@ -23,23 +24,23 @@ import com.sorcery.epicfightsorcery.fist.FightingStyleRules.Finisher;
  */
 public record DefenseNumbers(float blockCost, float guardWalk, float dashStamina, float dodgeStamina,
                              float dashProtectedSeconds, float dodgeProtectedSeconds,
-                             float dodgeRestSeconds, float dashBlocks, float asideBlocks, float backBlocks,
+                             float dodgeRestSeconds, float dashRestSeconds, float dashBlocks, float asideBlocks, float backBlocks,
                              float answerStunSeconds, float answerPushBlocks) {
 
     /**
      * First guesses for the playtest (the proposal of Dec 24, sets 1, 3, 5 and 7). The blocks are the author's of Dec 26:
-     * about the same for everyone, and more for Folding, who also has a second dodge. They are what the clips are drawn with.
+     * about the same for everyone, more for Folding, who also has a second dodge, and the strongest single dash for Step-in. They are what the clips are drawn with.
      */
     public static DefenseNumbers defaultsOf(FightingStyle style) {
         return switch (style) {
             // Shield and answer: the cheapest block, the hardest answer.
-            case DIVERGENT -> new DefenseNumbers(0.6F, 0.5F, 2.0F, 2.0F, 0.0F, 0.38F, 1.2F, 3.0F, 1.6F, 1.6F, 1.4F, 0.4F);
-            // Always at the enemy: walks on behind the guard, and pays for it.
-            case STEP_IN -> new DefenseNumbers(1.5F, 1.0F, 3.0F, 2.0F, 0.15F, 0.35F, 2.5F, 3.0F, 1.6F, 1.6F, 0.0F, 0.0F);
+            case DIVERGENT -> new DefenseNumbers(0.6F, 0.5F, 2.0F, 2.0F, 0.0F, 0.38F, 1.2F, 0.0F, 3.0F, 1.6F, 1.6F, 1.4F, 0.4F);
+            // Always at the enemy: walks on behind the guard, and pays for it. One mighty dash, and then none for a while.
+            case STEP_IN -> new DefenseNumbers(1.5F, 1.0F, 3.0F, 2.0F, 0.2F, 0.35F, 2.5F, 2.0F, 4.0F, 1.6F, 1.6F, 0.0F, 0.0F);
             // The rock: he stands, and makes room.
-            case BRACED -> new DefenseNumbers(0.8F, 0.0F, 3.0F, 4.0F, 0.0F, 0.41F, 1.5F, 3.0F, 1.6F, 1.6F, 1.0F, 3.5F);
+            case BRACED -> new DefenseNumbers(0.8F, 0.0F, 3.0F, 4.0F, 0.0F, 0.41F, 1.5F, 0.0F, 3.0F, 1.6F, 1.6F, 1.0F, 3.5F);
             // Out of reach: the worst block, the longest protection.
-            case FOLDING -> new DefenseNumbers(1.3F, 0.5F, 3.0F, 4.0F, 0.38F, 0.47F, 1.2F, 3.6F, 1.6F, 2.8F, 0.0F, 0.0F);
+            case FOLDING -> new DefenseNumbers(1.3F, 0.5F, 3.0F, 4.0F, 0.38F, 0.47F, 1.2F, 0.0F, 3.6F, 1.6F, 2.8F, 0.0F, 0.0F);
         };
     }
 

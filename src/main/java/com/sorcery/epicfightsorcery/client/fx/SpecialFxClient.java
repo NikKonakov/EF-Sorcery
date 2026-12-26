@@ -38,6 +38,8 @@ public final class SpecialFxClient {
 
     /** The slabs of a small crack: how far they tilt and turn at most, in radians, and how long they stay, in ticks. */
     private static final float TILTS = 0.14F;
+    /** So many blocks tilt by {@link #TILTS}; more of them by more. */
+    private static final float TILT_AS_DRAWN = 4.0F;
     private static final float TURNS = 0.22F;
     private static final int LIES_BROKEN = 30;
 
@@ -79,19 +81,20 @@ public final class SpecialFxClient {
     /**
      * The nearest solid blocks break loose, tilt and close again after a second and a half. The same stand-in block as in
      * Epic Fight's own cracks: only this client sees it, and the real block comes back by itself. Whoever has switched
-     * those off in Epic Fight's settings gets none here either.
+     * those off in Epic Fight's settings gets none here either. More blocks also tilt more: a harder push.
      */
     private static void cracksUnderAFoot(ClientLevel level, SpecialFxPayload payload) {
         if (!ClientConfig.groundSlams) {
             return;
         }
         RandomSource random = RandomSource.create(payload.seed());
+        float tilts = TILTS * Math.max(1.0F, payload.reach() / TILT_AS_DRAWN);
         FloorWave.nearestBlocks(new Vec3(payload.x(), payload.y(), payload.z())).stream()
             .filter(block -> mayCrack(level, block)).limit(Math.round(payload.reach())).forEach(block -> {
                 BlockState real = level.getBlockState(block);
                 FractureBlockState broken = FractureBlock.getDefaultFractureBlockState(null);
                 broken.setFractureInfo(block, real, new Vector3f(), new Quaternionf().rotationXYZ(
-                    upTo(random, TILTS), upTo(random, TURNS), upTo(random, TILTS)), 0.0, LIES_BROKEN);
+                    upTo(random, tilts), upTo(random, TURNS), upTo(random, tilts)), 0.0, LIES_BROKEN);
                 level.setBlock(block, broken, 0);
                 if (real.shouldSpawnTerrainParticles()) {
                     LevelUtil.createParticle(level, block, real);

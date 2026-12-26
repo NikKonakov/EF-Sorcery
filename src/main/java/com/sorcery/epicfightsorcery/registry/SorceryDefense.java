@@ -165,11 +165,11 @@ public final class SorceryDefense {
             builder.nextAccessor("biped/skill/divergent_fist_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.DIVERGENT, 0.500F, 0.600F, 0.660F, SorceryStyleHits.LEFT_FIST)),
             0.095F, 0.640F, SorceryStyleHits.RIGHT_FOOT, new Times(0.40F, 0.36F, 0.38F), new Times(0.33F, 0.17F, 0.20F), 1.1F);
-        // Always at the enemy: the dodge aside is a wide step that goes forward too, and no dodge breaks the series.
+        // Always at the enemy: the dodge aside is a wide step that goes forward too, and no dodge breaks the series. The dash is the longest single one.
         put(builder, FightingStyle.STEP_IN,
             builder.nextAccessor("biped/skill/compact_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.STEP_IN, 0.460F, 0.560F, 0.620F, SorceryStyleHits.RIGHT_FIST)),
-            0.085F, 0.420F, SorceryStyleHits.RIGHT_FIST, new Times(0.40F, 0.35F, 0.34F), new Times(0.32F, 0.21F, 0.19F), 1.0F);
+            0.085F, 0.420F, SorceryStyleHits.RIGHT_FIST, new Times(0.43F, 0.35F, 0.34F), new Times(0.35F, 0.18F, 0.19F), 1.0F);
         // The rock: a shoulder that goes through a crowd from the first step on.
         put(builder, FightingStyle.BRACED,
             builder.nextAccessor("biped/skill/planted_b_counter", clip ->

@@ -38,9 +38,14 @@ class DefenseRulesTest {
                 "a full bar of 15 has to pay for three moves: " + style.id());
             for (DefenseMove move : DefenseMove.values()) {
                 float further = folding.blocks(move) - numbers.blocks(move);
+                if (style == FightingStyle.STEP_IN && move == DefenseMove.DASH) {
+                    assertTrue(further < 0.0F, "the strongest single dash is Step-in's");
+                    continue;
+                }
                 assertTrue(style == FightingStyle.FOLDING || numbers.blocks(move) == plain.blocks(move) && further >= 0.0F,
                     "everybody dodges as far as the next, and Folding furthest: " + style.id() + " " + move);
             }
+            assertEquals(style == FightingStyle.STEP_IN, numbers.dashRestSeconds() > 0.0F, "only the strongest dash has to come back: " + style.id());
         }
         assertEquals(1.0F, stepIn.guardWalk(), "Step-in walks on as if there were no guard");
         assertEquals(0.0F, braced.guardWalk(), "the rock stands");
@@ -95,6 +100,22 @@ class DefenseRulesTest {
         assertEquals(0, state.missing(101, 0.0F), "a style without a rest");
         state.begins(200, 0.0F, 0);
         assertEquals(0, state.missing(200, 1.5F), "a dash uses none up");
+    }
+
+    @Test
+    void theStrongestDashHasToComeBack() {
+        DefenseState state = new DefenseState();
+        assertEquals(1.0F, state.dashNext(0, 0.0F, 2.0F), "never dashed");
+        state.begins(100, 0.0F, 0);
+        state.dashBegins(100, 2.0F);
+        assertEquals(0.0F, state.dashNext(100, 0.0F, 2.0F));
+        assertEquals(0.5125F, state.dashNext(120, 0.5F, 2.0F), 0.001F);
+        assertTrue(state.dashNext(139, 0.0F, 2.0F) < 1.0F);
+        assertEquals(1.0F, state.dashNext(140, 0.0F, 2.0F));
+        assertEquals(1.0F, state.dashNext(101, 0.0F, 0.0F), "a dash without a rest");
+        assertEquals(0, state.missing(101, 2.5F), "it uses no dodge up");
+        state.begins(110, 2.5F, 0);
+        assertTrue(state.dashNext(120, 0.0F, 2.0F) == 0.5F, "a dodge does not bring it back sooner or later");
     }
 
     @Test

@@ -47,6 +47,8 @@ public final class DefenseState {
     private long allBackAt = Long.MIN_VALUE / 2;
     private long secondUntil = Long.MIN_VALUE;
     private boolean inSecond;
+    /** When the dash is back, for a style whose dash has a rest. */
+    private long dashBackAt = Long.MIN_VALUE / 2;
     @Nullable
     private Asked asked;
     /** Entity id to the time from which it may be shoved again. */
@@ -135,6 +137,18 @@ public final class DefenseState {
         }
         this.inSecond = false;
         this.secondUntil = secondUntil;
+    }
+
+    /** The dash begins that has a rest of its own; it is told of beside {@link #begins}. */
+    public void dashBegins(long now, float restSeconds) {
+        this.dashBackAt = now + ticks(restSeconds);
+    }
+
+    /** How far the dash is back, 0 to 1. 1 = he can dash. */
+    public float dashNext(long now, float partialTick, float restSeconds) {
+        int rest = ticks(restSeconds);
+        float left = (this.dashBackAt - now) - partialTick;
+        return rest == 0 || left <= 0.0F ? 1.0F : Math.max(0.0F, 1.0F - left / rest);
     }
 
     /** The second of a pair begins: no third one follows, and the longer rest of both counts from now. */

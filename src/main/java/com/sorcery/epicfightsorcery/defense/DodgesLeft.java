@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.defense;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 /**
@@ -24,6 +25,17 @@ public record DodgesLeft(int left, int most, float next, boolean together) {
     public static Optional<DodgesLeft> of(PlayerPatch<?> patch, float partialTick) {
         return StyleDodgeSkill.styleOf(patch).map(style -> of(style, StyleDefense.stateOf(patch.getOriginal()),
             patch.getOriginal().level().getGameTime(), partialTick));
+    }
+
+    /**
+     * Both sides: how far the dash is back, 0 to 1; 1 = he can dash. Empty when it never has to come back, as in every
+     * style but Step-in with the start values, with a weapon in hand and for a Human: then there is nothing to draw.
+     */
+    public static OptionalDouble dashOf(PlayerPatch<?> patch, float partialTick) {
+        Optional<FightingStyle> style = StyleDodgeSkill.styleOf(patch);
+        float rest = style.map(of -> SorceryConfig.defense(of).dashRestSeconds()).orElse(0.0F);
+        return rest <= 0.0F ? OptionalDouble.empty() : OptionalDouble.of(
+            StyleDefense.stateOf(patch.getOriginal()).dashNext(patch.getOriginal().level().getGameTime(), partialTick, rest));
     }
 
     private static DodgesLeft of(FightingStyle style, DefenseState state, long now, float partialTick) {

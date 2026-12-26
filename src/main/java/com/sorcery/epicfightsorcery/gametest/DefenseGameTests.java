@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -766,6 +767,41 @@ public final class DefenseGameTests {
         helper.succeed();
     }
 
+    /**
+     * Step-in's dash is the strongest one and has to come back (the author, Dec 26): a second one is not let through and costs
+     * nothing, his dodges aside are free of that, and the mark beside his stamina is told. The other styles dash as often as
+     * they like, and have no mark.
+     */
+    @GameTest(template = "empty")
+    public static void stepInsDashNeedsARest(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayerPatch patch = fighter(helper, "sorcery_defense_dash_rest", style);
+            boolean rests = style == FightingStyle.STEP_IN;
+            OptionalDouble fresh = DodgesLeft.dashOf(patch, 0.0F);
+            boolean first = dodgeKey(patch, DefenseMove.DASH);
+            OptionalDouble used = DodgesLeft.dashOf(patch, 0.0F);
+            patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+            patch.preTick();
+            float before = patch.getStamina();
+            // The world's clock stands still in a test, so it is still the moment of the first dash.
+            boolean again = dodgeKey(patch, DefenseMove.DASH);
+            if (!first || again == rests || rests && patch.getStamina() != before) {
+                wrong.add(style.id() + ": first dash " + first + ", at once again " + again + ", paid " + (before - patch.getStamina()));
+            }
+            if (!fresh.equals(rests ? OptionalDouble.of(1.0) : OptionalDouble.empty())
+                    || !used.equals(rests ? OptionalDouble.of(0.0) : OptionalDouble.empty())) {
+                wrong.add(style.id() + ": the mark is told " + fresh + " and then " + used);
+            }
+            if (rests && !dodgeKey(patch, DefenseMove.LEFT)) {
+                wrong.add("no dodge aside after the dash");
+            }
+            leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
     private static int leftOf(ServerPlayerPatch patch) {
         return DodgesLeft.of(patch, 0.0F).orElseThrow().left();
     }
@@ -786,7 +822,8 @@ public final class DefenseGameTests {
 
     /**
      * Step-in's dash cracks as many blocks under the foot that pushes off as the config says, once, and only in the
-     * picture: no block changes. Not in his other dodges, not in another style's dash, not in the air and not over a hole.
+     * picture: no block changes. Not in the air and not over a hole, and no other dash or dodge of any style cracks the floor
+     * (the author, Dec 26: "only when he moves forward").
      */
     @GameTest(template = "empty")
     public static void theFloorCracksUnderStepInWhenHeDashes(GameTestHelper helper) {
@@ -797,32 +834,42 @@ public final class DefenseGameTests {
         floor.forEach(block -> helper.setBlock(block, Blocks.STONE));
         helper.runAfterDelay(20, () -> {
             ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
-            List<SpecialFxPayload> dash = cracksOf(patch, FightingStyle.STEP_IN, DefenseMove.DASH, true);
-            int back = cracksOf(patch, FightingStyle.STEP_IN, DefenseMove.BACK, true).size();
-            int plain = cracksOf(patch, FightingStyle.DIVERGENT, DefenseMove.DASH, true).size();
-            int inTheAir = cracksOf(patch, FightingStyle.STEP_IN, DefenseMove.DASH, false).size();
+            AnimationAccessor<DefenseStep> dashOfStepIn = SorceryDefense.of(FightingStyle.STEP_IN).step(DefenseMove.DASH);
+            List<SpecialFxPayload> dash = cracksOf(patch, dashOfStepIn, true);
+            List<String> others = new ArrayList<>();
+            for (FightingStyle style : FightingStyle.values()) {
+                for (DefenseMove move : DefenseMove.values()) {
+                    if (style != FightingStyle.STEP_IN || move != DefenseMove.DASH) {
+                        cracksOf(patch, SorceryDefense.of(style).step(move), true).forEach(crack -> others.add(style.id() + " " + move));
+                    }
+                    if (style == FightingStyle.FOLDING) {
+                        cracksOf(patch, SorceryDefense.second(move), true).forEach(crack -> others.add("the second " + move));
+                    }
+                }
+            }
+            cracksOf(patch, SorceryDefense.dashRound(), true).forEach(crack -> others.add("the dash round an enemy"));
+            int inTheAir = cracksOf(patch, dashOfStepIn, false).size();
             boolean whole = floor.stream().allMatch(block -> helper.getBlockState(block).is(Blocks.STONE));
             floor.forEach(block -> helper.setBlock(block, Blocks.AIR));
-            int overAHole = cracksOf(patch, FightingStyle.STEP_IN, DefenseMove.DASH, true).size();
+            int overAHole = cracksOf(patch, dashOfStepIn, true).size();
 
             helper.assertTrue(dash.size() == 1, "in the dash the floor cracks " + dash.size() + " times");
             helper.assertTrue(Math.round(dash.getFirst().reach()) == SorceryConfig.STYLE_ITADORI_DASH_CRACK_BLOCKS.get(),
                 "the clients are told of " + dash.getFirst().reach() + " blocks");
             BlockPos under = BlockPos.containing(dash.getFirst().x(), dash.getFirst().y(), dash.getFirst().z());
             helper.assertTrue(floor.stream().map(helper::absolutePos).anyMatch(under::equals), "the crack is at " + under + ", not in the floor");
-            helper.assertTrue(back == 0 && plain == 0 && inTheAir == 0 && overAHole == 0, "cracks in his dodge back " + back
-                + ", in the plain dash " + plain + ", in the air " + inTheAir + ", over a hole " + overAHole);
+            helper.assertTrue(others.isEmpty(), "the floor cracks in " + String.join(", ", others) + " too");
+            helper.assertTrue(inTheAir == 0 && overAHole == 0, "cracks in the air " + inTheAir + ", over a hole " + overAHole);
             helper.assertTrue(whole, "the crack broke a block");
             helper.succeed();
         });
     }
 
     /** Plays this move to its end on the spot. What were the clients told about the floor? */
-    private static List<SpecialFxPayload> cracksOf(ServerPlayerPatch patch, FightingStyle style, DefenseMove move, boolean onTheFloor) {
+    private static List<SpecialFxPayload> cracksOf(ServerPlayerPatch patch, AnimationAccessor<DefenseStep> clip, boolean onTheFloor) {
         ServerPlayer player = patch.getOriginal();
         TestPlayers.forgetReceived(player);
         player.setOnGround(onTheFloor);
-        AnimationAccessor<DefenseStep> clip = SorceryDefense.of(style).step(move);
         patch.playAnimationInstantly(clip);
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, clip); tick++) {
             patch.preTick();
