@@ -1521,10 +1521,9 @@ public final class SpecialMoveGameTests {
             for (float time = 0.0F; time <= end; time += TICK) {
                 aside = Math.max(aside, Math.abs(way.getInterpolatedTranslation(time).x - way.getInterpolatedTranslation(0.0F).x));
             }
-            // The dropkick's is the longest: he flies past, crashes and rolls. In the flying kick he lay a little to the right of his line, and he comes back to it.
+            // The dropkick's is the longest: he flies past, crashes and rolls.
             float most = miss == SorcerySpecials.DROPKICK_MISS ? 6.5F : 4.8F;
-            float line = miss == SorcerySpecials.FLYING_KICK_MISS ? 0.45F : 0.1F;
-            helper.assertTrue(ahead > 2.0F && ahead < most && aside < line, miss.registryName() + " goes " + ahead + " ahead and " + aside + " aside");
+            helper.assertTrue(ahead > 2.0F && ahead < most && aside < 0.1F, miss.registryName() + " goes " + ahead + " ahead and " + aside + " aside");
         }
         helper.succeed();
     }

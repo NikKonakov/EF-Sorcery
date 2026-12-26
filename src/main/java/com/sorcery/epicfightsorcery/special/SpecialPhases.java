@@ -14,8 +14,11 @@ import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
 public enum SpecialPhases {
     /** The same with the bound and with one step: the short clip gathers for longer. */
     TWO_HAND_PUSH("twoHandPush", new Lengths(0.83F, 0.10F, 0.30F, 0.50F, 0.95F)),
-    /** Its attack is the flight, from the jump to the kick. */
-    FLYING_KICK("flyingKick", new Lengths(0.75F, 0.40F, 0.35F, 0.60F, 1.43F), 5.0F),
+    /**
+     * Its attack is the flight, from the jump to the kick. After a hit he lands and catches his balance before he can do anything. Not
+     * "flyingKick": a file with the times of the shorter landing would cut that off.
+     */
+    FLYING_KICK("flyingKickLands", new Lengths(0.75F, 0.40F, 0.65F, 0.75F, 1.43F), 5.0F),
     /** Its wind-up is that of a jump. Out of a deeper fall he waits with the leg up until the floor is near. */
     AXE_KICK("axeKick", new Lengths(0.55F, 0.12F, 0.40F, 0.60F, 0.95F)),
     /** Not named "returnBlow" or "returnSeries" in the config: a file with the times of before would play its last wind-up too fast. */

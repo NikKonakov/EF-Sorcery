@@ -1132,11 +1132,11 @@ public final class SorcerySpecials {
 
     /**
      * He runs, jumps off the right foot at 0.733 and lies in the air with his back up when the left foot goes out at 1.05. It is
-     * 0.65 blocks ahead of him then.
+     * 0.75 blocks ahead of him then, on one line with his body and the enemy.
      */
     private static SpecialAnimation flyingKick(AnimationAccessor<SpecialAnimation> clip, @Nullable RunUp.Brakes brakes) {
         float jumps = 0.733F;
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.FLYING_KICK, jumps, jumps, FLYING_KICKED, 1.400F, 1.700F);
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.FLYING_KICK, jumps, jumps, FLYING_KICKED, 1.720F, 2.150F);
         return new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.FLYING_KICK), null,
             strike(timing, 0.0F, jumps, 1.050F, JointColliderPair.of(body().legL, WIDE_FOOT)))
             .outOfASprint(charge(SpecialPhases.FLYING_KICK, 1.10F, jumps, 1.080F).braking(brakes))

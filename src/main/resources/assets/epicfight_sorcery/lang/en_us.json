@@ -661,6 +661,7 @@
   "epicfight_sorcery.configuration.chaseStormSeconds": "Trickster: Kick Storm, cooldown (seconds)",
   "epicfight_sorcery.configuration.twoHandPush": "Two-Hand Push",
   "epicfight_sorcery.configuration.flyingKick": "Flying Kick",
+  "epicfight_sorcery.configuration.flyingKickLands": "Flying Kick",
   "epicfight_sorcery.configuration.axeKick": "Axe Kick",
   "epicfight_sorcery.configuration.axeSplash": "Axe Kick: splash",
   "epicfight_sorcery.configuration.axeKickRadius": "Base: Axe Kick, radius of the splash (blocks)",

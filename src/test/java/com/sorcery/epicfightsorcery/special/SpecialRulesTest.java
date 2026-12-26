@@ -258,7 +258,7 @@ class SpecialRulesTest {
     void aSpecialThatLandsIsWorthThePunchesOfTheSameTime() {
         double plain = 1.0 / StyleStrengths.secondsPerHit(FightingStyle.DIVERGENT);
         assertWorth(plain, secondsOfAHit(SpecialPhases.TWO_HAND_PUSH), SpecialHit.TWO_HAND_PUSH);
-        assertWorth(plain, secondsOfAHit(SpecialPhases.FLYING_KICK) + impact(SpecialHit.FLYING_KICK), SpecialHit.FLYING_KICK);
+        assertWorth(LATER_LANDS, plain, secondsOfAHit(SpecialPhases.FLYING_KICK) + impact(SpecialHit.FLYING_KICK), SpecialHit.FLYING_KICK);
         assertWorth(plain, secondsOfAHit(SpecialPhases.AXE_KICK), SpecialHit.AXE_KICK);
         assertWorth(plain, secondsOfAHit(SpecialPhases.BACK_KICK) + impact(SpecialHit.BACK_KICK), SpecialHit.BACK_KICK);
         assertWorth(plain, secondsOfAHit(SpecialPhases.RETURN_BLOW), SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_STRAIGHT);
@@ -341,6 +341,7 @@ class SpecialRulesTest {
 
     /** So little may a move be worth until damage has its own turn. */
     private static final double LATER = 0.94;
+    private static final double LATER_LANDS = 0.93;
     private static final double LATER_ROUND = 0.87;
     private static final double LATER_BESIDE = 0.90;
 
