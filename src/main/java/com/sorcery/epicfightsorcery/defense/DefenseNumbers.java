@@ -27,12 +27,12 @@ public record DefenseNumbers(float blockCost, float guardWalk, float dashStamina
         return switch (style) {
             // Shield and answer: the cheapest block, the hardest answer.
             case DIVERGENT -> new DefenseNumbers(0.6F, 0.5F, 2.0F, 2.0F, 0.0F, 0.36F, 0.0F, 1.4F, 0.4F);
-            // Never a step back: walks on behind the guard, and pays for it.
+            // Always at the enemy: walks on behind the guard, and pays for it.
             case STEP_IN -> new DefenseNumbers(1.5F, 1.0F, 3.0F, 2.0F, 0.15F, 0.30F, 0.0F, 0.0F, 0.0F);
             // The rock: he stands, and makes room.
             case BRACED -> new DefenseNumbers(0.8F, 0.0F, 3.0F, 4.0F, 0.0F, 0.35F, 1.5F, 1.0F, 3.5F);
             // Out of reach: the worst block, the longest protection.
-            case FOLDING -> new DefenseNumbers(1.3F, 0.5F, 3.0F, 4.0F, 0.35F, 0.55F, 1.2F, 0.0F, 0.0F);
+            case FOLDING -> new DefenseNumbers(1.3F, 0.5F, 3.0F, 4.0F, 0.35F, 0.40F, 1.2F, 0.0F, 0.0F);
         };
     }
 

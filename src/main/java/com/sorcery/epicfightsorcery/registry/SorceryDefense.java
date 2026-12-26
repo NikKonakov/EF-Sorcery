@@ -73,11 +73,11 @@ public final class SorceryDefense {
      * second after this one) and begin the recoil anew. And he runs with the shoulder ahead between these.
      */
     private static final float SHOVES = 0.36F;
-    private static final float BARGES_FROM = 0.40F;
-    private static final float BARGES_UNTIL = 0.74F;
+    private static final float BARGES_FROM = 0.02F;
+    private static final float BARGES_UNTIL = 0.42F;
 
     /** Folding's dash round the enemy: the drawing is behind him and faces him again; the view has gone round by then. */
-    private static final TurnRound.Turn ROUND = new TurnRound.Turn(0.60F, -180.0F, 0.18F, 0.58F);
+    private static final TurnRound.Turn ROUND = new TurnRound.Turn(0.45F, -180.0F, 0.10F, 0.44F);
 
     private static final Map<FightingStyle, Clips> CLIPS = new EnumMap<>(FightingStyle.class);
     private static AnimationAccessor<DefenseStep> dashRound;
@@ -112,24 +112,24 @@ public final class SorceryDefense {
         put(builder, FightingStyle.DIVERGENT,
             builder.nextAccessor("biped/skill/divergent_fist_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.DIVERGENT, 0.500F, 0.600F, 0.660F, SorceryStyleHits.LEFT_FIST)),
-            new Free(0.50F, 0.36F, 0.36F), SpecialPaths.endsInFront(0.55F, 1.1F));
-        // Never a step back: the longest dash; the dodge aside goes forward, and no dodge breaks the series.
+            new Free(0.34F, 0.36F, 0.30F), SpecialPaths.stopsInFront(1.1F));
+        // Always at the enemy: the longest dash; the dodge aside is a wide step that goes forward too, and no dodge breaks the series.
         put(builder, FightingStyle.STEP_IN,
             builder.nextAccessor("biped/skill/compact_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.STEP_IN, 0.460F, 0.560F, 0.620F, SorceryStyleHits.RIGHT_FIST)),
-            new Free(0.52F, 0.34F, 0.32F), SpecialPaths.endsInFront(0.56F, 1.0F));
-        // The rock: a slow start, then a shoulder that goes through a crowd.
+            new Free(0.40F, 0.30F, 0.26F), SpecialPaths.stopsInFront(1.0F));
+        // The rock: a shoulder that goes through a crowd from the first step on.
         put(builder, FightingStyle.BRACED,
             builder.nextAccessor("biped/skill/planted_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.BRACED, 0.535F, 0.640F, 0.700F, SorceryStyleHits.BRACED_RIGHT)),
-            new Free(0.76F, 0.42F, 0.36F), null);
-        // Out of reach: cartwheels and a back handspring.
+            new Free(0.48F, 0.36F, 0.34F), null);
+        // Out of reach: cartwheels aside, and back a hop in which he nearly falls.
         put(builder, FightingStyle.FOLDING,
             builder.nextAccessor("biped/skill/loose_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.FOLDING, 0.520F, 0.620F, 0.660F, SorceryStyleHits.RIGHT_FIST)),
-            new Free(0.64F, 0.70F, 0.62F), SpecialPaths.endsInFront(0.62F, 1.1F));
+            new Free(0.44F, 0.70F, 0.40F), SpecialPaths.stopsInFront(1.1F));
         dashRound = builder.nextAccessor("biped/skill/loose_b_burst_round", clip -> {
-            DefenseStep step = new DefenseStep(clip, FightingStyle.FOLDING, DefenseMove.DASH, 0.64F);
+            DefenseStep step = new DefenseStep(clip, FightingStyle.FOLDING, DefenseMove.DASH, 0.48F);
             MoveCoordSetter way = DefensePaths.roundTheFirst();
             step.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
             step.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);

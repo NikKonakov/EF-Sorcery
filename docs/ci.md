@@ -281,8 +281,9 @@ Block, dash and dodge of the four fighting styles have `gametest/DefenseGameTest
 - `everyStylePaysItsOwnPriceForABlock`, `onlyStepInKeepsTheSeriesThroughADodge`, `aHeavyDodgeNeedsARest`: what the settings of each style do.
 - `aDodgeBeginsAsSoonAsHisBlowLetsHimGo`: after the first hit of the series and after two specials of each style, at somebody and at nobody, the dash and every dodge begin in the very tick in which he is free; the seconds stand in the log. That Epic Fight's client keeps a press that came early for 8 ticks (0.4 s) and no longer is not seen here.
 - `withAWeaponTheKeyIsEpicFightsStep`, `thePlainStyleDashesBehindItsGuard`, `bracedMakesRoom`, `foldingGoesRoundAndComesBack`: what only one style does.
+- `aDashIsUnderWayAtOnceAndABackDodgeIsOneBlock`: how far the clips carry him, as drawn and with a zombie in the way.
 
-They do not see how far he goes or how fast he walks behind the guard: the player's own client does both.
+They do not see how far he really goes or how fast he walks behind the guard: the player's own client does both.
 
 What a parry opens has `gametest/ParryFollowUpGameTests.java`, with the same stand-in player:
 

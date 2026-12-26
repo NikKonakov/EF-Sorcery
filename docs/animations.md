@@ -132,7 +132,7 @@ One of them is a second version, `_follow` in the name: hips and chest now go in
 
 ### Block, dash and dodge
 
-**Thirty-seven clips: every fighting style defends itself in its own way. Nobody has seen them in the game yet.**
+**Thirty-seven clips: every fighting style defends itself in its own way. The author played them on Dec 26; the dash of all four, all dodges back and the dodges aside of Step-in and Braced were drawn anew after that, and nobody has seen these thirteen in the game yet.**
 
 Drawn in December 2026; the author picked the four ideas on Dec 24. The numbers are in `registry/SorceryDefense.java`, what the moves do is in `defense/StyleDefense.java`, the settings are `style.<name>.defense`. All under `biped/skill/`, with the style's prefix: `divergent_fist_b_`, `compact_b_`, `planted_b_`, `loose_b_`.
 
@@ -142,12 +142,16 @@ Drawn in December 2026; the author picked the four ideas on Dec 24. The numbers 
 | `guard_hit` | A blow is blocked. Braced shoves at 0.36 s, before the next blow of a crowd can land, Folding skids back | 0.42 s | 0.50 s | 0.81 s | 0.77 s |
 | `parry_r`, `parry_l` | A blow is parried, one arm and the other in turn | 0.66 s | 0.66 s | 0.66 s | 0.66 s |
 | `counter` | The next punch after a stopped or dodged blow; the fist is there at | 0.54 s, left | 0.50 s, right | 0.575 s, right | 0.56 s, right |
-| `burst` | The dash; how far as drawn | 1.4 blocks | 3.0 | 2.6 | 2.8 |
-| `slip_r`, `slip_l` | The dodge aside | 0.52 s | 0.50 s | 0.62 s | 0.88 s, cartwheel |
-| `slip_back` | The dodge back, also with no key | 0.52 s | 0.48 s | 0.62 s | 0.84 s, back handspring |
+| `burst` | The dash; how far as drawn, and when he is free again | 2.2 blocks, 0.34 s | 4.0, 0.40 s | 2.6, 0.48 s | 2.8, 0.44 s |
+| `slip_r`, `slip_l` | The dodge aside | 0.52 s | 0.50 s, 1.2 blocks aside and 0.65 ahead | 0.60 s, 1.2 blocks | 0.88 s, cartwheel |
+| `slip_back` | The dodge back, also with no key: one block for everybody | 0.47 s | 0.42 s | 0.60 s | 0.63 s, a hop, he nearly falls |
 
-- **`loose_b_burst_round`** is Folding's dash with an enemy in the way: past him, with the enemy at his left shoulder, and round, so that it ends behind him, face to him. Like the leap round an enemy it turns the body and the picture (`special/TurnRound`, at 0.60 s) and the player's view (`client/RoundCamera`, 0.18 to 0.58 s). The way forward is stretched to where the enemy stands (`defense/DefensePaths`). When the drawing changes, change these numbers.
-- **The dash stops in front of whoever is in the way,** except Braced, who goes through.
+- **`loose_b_burst_round`** is Folding's dash with an enemy in the way: past him, with the enemy at his left shoulder, and round, so that it ends behind him, face to him. Like the leap round an enemy it turns the body and the picture (`special/TurnRound`, at 0.45 s) and the player's view (`client/RoundCamera`, 0.10 to 0.44 s). The way forward is stretched to where the enemy stands (`defense/DefensePaths`). When the drawing changes, change these numbers.
+- **The dash stops in front of whoever is in the way,** except Braced, who goes through. He goes as fast as drawn up to there (`SpecialPaths.stopsInFront`). Before Dec 26 the whole way was slowed down instead, and with somebody 1.5 blocks away he crept.
+- **He is under way from the first picture** (the author, Dec 26: "with the dodge forward there is a delay"). A sprinting player makes 0.84 blocks in 0.15 s; the old dashes made 0.12 to 0.26, so out of a run the dash was a brake. Now the clip begins in the push-off: the stance lies 0.06 s before the first picture, in the time in which Epic Fight blends into the clip. In 0.15 s they make 0.81 to 1.77 blocks.
+- **A dodge back gives no distance,** one block for every style (the author, Dec 26): it slips the blow, that is all. Plain leans back by 3 degrees instead of 20. Folding had a back handspring of 2.8 blocks; his ways out of a crowd are the cartwheels aside and Push Off.
+- **Braced holds the arms in,** opens them for balance and lets them hang again, in all his dodges.
+- **Folding is late in every joint:** hips first, then chest, shoulders, arms and head, each 0.01 to 0.04 s after the one before. In his dash, his dash round and his dodge back no part changes its speed at once (the author found the first try jerky).
 - **He is free again** when the way is done, before the clip is over: the rest of the drawing plays only when the player does nothing.
 - **A parry stands** in its struck pose for the pause of half a second, like a punch.
 - **Protection** is a number of its own and ends before the clip does.

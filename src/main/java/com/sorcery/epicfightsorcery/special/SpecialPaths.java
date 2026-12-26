@@ -68,6 +68,30 @@ public final class SpecialPaths {
     private static final float ROUND_LOWEST = 1.2F;
 
     /**
+     * A dash that begins at full speed: he goes as fast as drawn until he is in front of the first one in the way, and
+     * no further. {@link #endsInFront} slows the whole way down instead, so that a blow arrives when he does; without a blow
+     * that only looks like creeping.
+     */
+    public static MoveCoordSetter stopsInFront(float standOff) {
+        return (self, patch, sheet) -> {
+            TransformSheet path = self.getCoord().copyAll();
+            if (!self.isLinkAnimation()) {
+                float way = -path.getInterpolatedTranslation(self.getTotalTime()).z;
+                Vec3 start = patch.getAnimator().getVariables().getOrDefault(ActionAnimation.BEGINNING_LOCATION, self.getRealAnimation());
+                double distance = distanceToFirst(patch.getOriginal(), start == null ? patch.getOriginal().position() : start,
+                    patch.getYRot(), way + standOff, other -> true);
+                float most = way * SpecialRules.shareOfTheWay((float) distance, way, standOff);
+                for (Keyframe key : path.getKeyframes()) {
+                    // In a loaded clip "forward" is minus z.
+                    Vec3f at = key.transform().translation();
+                    at.z = most < way ? Math.max(at.z, -most) : at.z;
+                }
+            }
+            sheet.readFrom(path);
+        };
+    }
+
+    /**
      * A lunge whose way ends at {@code until} in front of the first one in the way. With somebody there he
      * does not move on after it either; with nobody there it is as drawn.
      */

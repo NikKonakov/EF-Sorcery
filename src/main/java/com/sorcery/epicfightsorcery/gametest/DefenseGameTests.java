@@ -328,6 +328,43 @@ public final class DefenseGameTests {
         helper.succeed();
     }
 
+    /**
+     * What the author asked for after he had played them (Dec 26): a dash is under way at once, nobody dodges back by more
+     * than a block, and with somebody near the dash is as quick and only ends sooner.
+     */
+    @GameTest(template = "empty")
+    public static void aDashIsUnderWayAtOnceAndABackDodgeIsOneBlock(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            AnimationAccessor<DefenseStep> dash = SorceryDefense.of(style).step(DefenseMove.DASH);
+            DefenseStep back = SorceryDefense.of(style).step(DefenseMove.BACK).get();
+            float soon = drawnAhead(dash.get(), 0.15F);
+            float goesBack = -drawnAhead(back, back.getTotalTime());
+            if (soon < 0.75F || Math.abs(goesBack - 1.0F) > 0.1F) {
+                wrong.add(style.id() + ": after 0.15 s the dash has gone " + soon + ", the dodge back goes " + goesBack);
+            }
+            if (style == FightingStyle.BRACED) {
+                continue; // He goes through whoever is there.
+            }
+            ServerPlayerPatch patch = fighter(helper, "sorcery_defense_near", style);
+            Mob zombie = toughZombie(helper, 1.9);
+            float first = SpecialMoveGameTests.wayOf(patch, dash, 0.05F);
+            float whole = SpecialMoveGameTests.wayOf(patch, dash, dash.get().getTotalTime());
+            zombie.discard();
+            leave(patch);
+            if (Math.abs(first - drawnAhead(dash.get(), 0.05F)) > 0.02F || whole < 0.7F || whole > 1.0F) {
+                wrong.add(style.id() + ", a zombie 1.9 blocks away: " + first + " in the first tick and " + whole + " in all");
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Blocks ahead until then, as drawn. In a loaded clip "forward" is minus z. */
+    private static float drawnAhead(DefenseStep clip, float until) {
+        return -clip.getCoord().getInterpolatedTranslation(until).z;
+    }
+
     /** Step-in's dodge does not break the series: after the first punch and a dodge comes the second. Plain begins anew. */
     @GameTest(template = "empty")
     public static void onlyStepInKeepsTheSeriesThroughADodge(GameTestHelper helper) {

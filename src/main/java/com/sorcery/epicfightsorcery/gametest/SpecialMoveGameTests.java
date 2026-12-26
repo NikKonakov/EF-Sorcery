@@ -708,7 +708,7 @@ public final class SpecialMoveGameTests {
     }
 
     /** Blocks ahead that the clip carries this player until then, worked out from where he and the others stand now. */
-    private static float wayOf(ServerPlayerPatch patch, AnimationAccessor<? extends ActionAnimation> clip, float until) {
+    static float wayOf(ServerPlayerPatch patch, AnimationAccessor<? extends ActionAnimation> clip, float until) {
         TransformSheet way = new TransformSheet();
         clip.get().getProperty(ActionAnimationProperty.COORD_SET_BEGIN).orElseThrow().set(clip.get(), patch, way);
         return -way.getInterpolatedTranslation(until).z;

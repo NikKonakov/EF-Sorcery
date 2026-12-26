@@ -49,8 +49,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  *       dodged the next punch is a counter of the style's own. It takes the place of one punch of the series, which
  *       goes on after it where it was.</li>
  *   <li><b>Plain, shield and answer:</b> his guard stays up during the dash.</li>
- *   <li><b>Step-in, never a step back:</b> all in numbers and clips: he walks on behind the guard, his dodge aside
- *       takes him forward, and no dodge breaks the series.</li>
+ *   <li><b>Step-in, always at the enemy:</b> all in numbers and clips: he walks on behind the guard, his dodge aside
+ *       is a wide step that takes him forward too, and no dodge breaks the series.</li>
  *   <li><b>Braced, the rock:</b> after a block he shoves away whoever stands in front of him. No blow stops his dash,
  *       and it shoves people aside.</li>
  *   <li><b>Folding, out of reach:</b> a blocked blow takes him back with it, his dash goes round the enemy, and after a
