@@ -137,7 +137,9 @@ public final class CeGuardGameTests {
         if (SorceryConfig.GUARD_PARRY_STUN_SECONDS.get() > 0.0) {
             helper.assertTrue(TrainingDummy.isStunned(zombie), "a parried zombie does not stagger");
         }
-        if (SorceryConfig.GUARD_PARRY_PUSH_BLOCKS.get() > 0.0) {
+        // With the Punish to come, the push waits for it (DefenseGameTests).
+        boolean punishes = player.getData(SorceryAttachments.DEFENSE_STATE).parried().isPresent();
+        if (SorceryConfig.GUARD_PARRY_PUSH_BLOCKS.get() > 0.0 && !punishes) {
             helper.assertTrue(zombie.getDeltaMovement().z > 0.0, "a parried zombie is not pushed away: " + zombie.getDeltaMovement());
         }
         zombie.discard();

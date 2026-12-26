@@ -2,6 +2,8 @@ package com.sorcery.epicfightsorcery.combat;
 
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
+import com.sorcery.epicfightsorcery.special.SpecialPaths;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -26,6 +28,7 @@ import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.api.utils.LevelUtil;
 import yesman.epicfight.network.EpicFightNetworkManager;
 import yesman.epicfight.network.server.SPCreateTerrainFracture;
+import yesman.epicfight.particle.HitParticleType;
 import yesman.epicfight.registry.entries.EpicFightParticles;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.EpicFightDamageSource;
@@ -69,9 +72,28 @@ public final class FloorWave {
         double box = (radius + 2.0) * 2.0;
         List<LivingEntity> near = player.level().getEntitiesOfClass(LivingEntity.class,
             AABB.ofSize(middle, box, HEIGHT * 2.0 + 2.0, box), other -> other != player && other.isAlive()
-                && distance(middle, other) <= radius && Math.abs(other.getY() - middle.y) <= HEIGHT && reaches.test(other));
+                && isWithin(middle, other, radius) && reaches.test(other));
         near.sort(Comparator.comparingDouble(other -> other.distanceToSqr(middle)));
         return near;
+    }
+
+    /** Does the edge of this body stand within so many blocks of a place, about as high as that? */
+    public static boolean isWithin(Vec3 middle, LivingEntity other, double radius) {
+        return distance(middle, other) <= radius && Math.abs(other.getY() - middle.y) <= HEIGHT;
+    }
+
+    /**
+     * Everybody in front of this place, enemies before everybody else and the nearest first.
+     *
+     * @param reach  blocks to the edge of a body
+     * @param cosine how far to the side still counts as in front: the cosine of that angle
+     */
+    public static List<LivingEntity> inFrontOf(ServerPlayer player, Vec3 place, float yaw, double reach, double cosine) {
+        Vec3 ahead = SpecialPaths.ahead(yaw);
+        List<LivingEntity> there = new ArrayList<>(touched(player, place, reach));
+        there.removeIf(other -> other.position().subtract(place).multiply(1.0, 0.0, 1.0).normalize().dot(ahead) < cosine);
+        there.sort(Comparator.comparing(other -> !isEnemyOf(player, other)));
+        return there;
     }
 
     /** Blocks over the floor from the middle of the wave to the edge of this body; below 0 inside it. */
@@ -154,6 +176,11 @@ public final class FloorWave {
 
     /** One hit on one target: the inner part of Epic Fight's {@code AttackAnimation.hurtCollidingEntities}. Nobody is hit twice by one swing. */
     public static void hit(ServerPlayerPatch patch, EpicFightDamageSource source, LivingEntity target, SoundEvent sound) {
+        hit(patch, source, target, sound, EpicFightParticles.AIR_BURST.get());
+    }
+
+    /** The same with another picture on the target. */
+    public static void hit(ServerPlayerPatch patch, EpicFightDamageSource source, LivingEntity target, SoundEvent sound, HitParticleType picture) {
         if (!target.isAlive() || patch.getCurrentlyAttackTriedEntities().contains(target) || patch.isTargetInvulnerable(target)) {
             return;
         }
@@ -164,7 +191,7 @@ public final class FloorWave {
         target.invulnerableTime = invulnerableBefore;
         if (result.resultType.dealtDamage()) {
             target.level().playSound(null, target.getX(), target.getY(), target.getZ(), sound, target.getSoundSource(), 1.0F, 1.0F);
-            EpicFightParticles.AIR_BURST.get().spawnParticleWithArgument((ServerLevel) target.level(), target, patch.getOriginal());
+            picture.spawnParticleWithArgument((ServerLevel) target.level(), target, patch.getOriginal());
         }
         patch.getCurrentlyAttackTriedEntities().add(target);
         if (result.resultType.shouldCount()) {

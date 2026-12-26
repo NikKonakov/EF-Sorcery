@@ -4,8 +4,8 @@ import com.sorcery.epicfightsorcery.fist.FightingStyleRules.HitSlot;
 import java.util.Optional;
 
 /**
- * The seven ordinary blows every fighting style has: the four hits of its series, the hit out of a sprint, the hit
- * in the air and the counter after a block, a parry or a dodge. Each has a damage of its own for every style
+ * The eight ordinary blows every fighting style has: the four hits of its series, the hit out of a sprint, the hit
+ * in the air, the counter after a block, a parry or a dodge, and the Punish out of the raised guard. Each has a damage of its own for every style
  * ({@code config/DamageKey}).
  * <p>
  * Plain Java without a Minecraft import.
@@ -20,7 +20,9 @@ public enum OrdinaryHit {
     SPRINT("sprintHit", 1.1),
     /** Half as much again: the number Epic Fight has for every attack in the air. */
     AIR("airHit", 1.5),
-    COUNTER("counter", 1.0);
+    COUNTER("counter", 1.0),
+    /** Quick and safe, the guard stays up: a third of a punch (the author, Dec 26). */
+    PUNISH("punish", 0.33);
 
     private final String key;
     private final double defaultDamage;
@@ -42,7 +44,7 @@ public enum OrdinaryHit {
 
     /**
      * Which hit stands at this place of a combo list of Epic Fight's (the series, then the hit out of a sprint, then
-     * the one in the air). Empty for a place outside the list. The counter stands in no list.
+     * the one in the air). Empty for a place outside the list. The counter and the Punish stand in no list.
      */
     public static Optional<OrdinaryHit> at(int index, int comboListSize) {
         HitSlot slot = FightingStyleRules.slotOf(index, comboListSize);

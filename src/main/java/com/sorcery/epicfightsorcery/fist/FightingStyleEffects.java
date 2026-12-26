@@ -230,7 +230,8 @@ public final class FightingStyleEffects {
         }
         // A splash comes with the clip of the last hit and has a number of its own. A special is in no list: SpecialAnimation has its number.
         if (!HitSplash.isStriking()) {
-            Optional<OrdinaryHit> hit = isAnswer ? Optional.of(OrdinaryHit.COUNTER) : ordinaryHit(patch, source.getAnimation());
+            Optional<OrdinaryHit> hit = source.getAnimation() == null ? Optional.empty()
+                : SorceryDefense.blowOf(source.getAnimation().registryName()).or(() -> ordinaryHit(patch, source.getAnimation()));
             hit.map(which -> SorceryConfig.damage(DamageKey.of(style.get(), which))).filter(damage -> damage != 1.0F)
                 .ifPresent(damage -> source.attachDamageModifier(ValueModifier.multiplier(damage)));
         }

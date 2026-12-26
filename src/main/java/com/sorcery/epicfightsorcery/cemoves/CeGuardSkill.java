@@ -9,6 +9,8 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.defense.GuardPunish;
+import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
@@ -259,8 +261,9 @@ public final class CeGuardSkill extends ParryingSkill {
         EpicFightParticles.AIR_BURST.get().spawnParticleWithArgument(player.serverLevel(), player, offender);
 
         // For an arrow the offender is the arrow, so a shooter far away feels nothing.
+        boolean punishes = StyleDefense.parryPunishes(patch, offender);
         if (offender instanceof LivingEntity attacker) {
-            repel(attacker, player);
+            repel(attacker, player, punishes ? 0.0F : SorceryConfig.GUARD_PARRY_PUSH_BLOCKS.get().floatValue());
         }
 
         AnimationAccessor<? extends StaticAnimation> clip = getGuardMotion(container, patch, item, BlockType.ADVANCED_GUARD);
@@ -299,8 +302,10 @@ public final class CeGuardSkill extends ParryingSkill {
      * The attacker staggers and slides back. The stun comes first, because it stops the attacker
      * where it stands. A target that cannot be stunned (stun immunity, a boss with its stun
      * shield up, a mob without a flinch clip) is only pushed.
+     *
+     * @param pushBlocks 0 when the Punish follows by itself: that one pushes him
      */
-    private static void repel(LivingEntity attacker, ServerPlayer player) {
+    private static void repel(LivingEntity attacker, ServerPlayer player, float pushBlocks) {
         HurtableEntityPatch<?> attackerPatch = EpicFightCapabilities.getEntityPatch(attacker, HurtableEntityPatch.class);
         if (attackerPatch == null) {
             return; // Epic Fight does not animate this kind of entity.
@@ -310,7 +315,7 @@ public final class CeGuardSkill extends ParryingSkill {
         }
         // Something heavier than a zombie slides less far. Something lighter does not fly further,
         // or the punch after the parry could never reach it.
-        float strength = Pushes.strengthNear(attackerPatch, SorceryConfig.GUARD_PARRY_PUSH_BLOCKS.get().floatValue());
+        float strength = Pushes.strengthNear(attackerPatch, pushBlocks);
         if (strength > 0.0F) {
             attackerPatch.knockBackEntity(player.position(), strength);
         }
@@ -338,11 +343,17 @@ public final class CeGuardSkill extends ParryingSkill {
         return blockType != BlockType.ADVANCED_GUARD && super.isHoldingWeaponAvailable(patch, item, blockType);
     }
 
-    /** The clip of a parry, or of a block for a weapon that has none for a parry. */
+    /**
+     * The clip of a parry, or of a block for a weapon that has none for a parry. None for a block in the middle of a Punish: the blow is
+     * stopped and paid for, and the fist goes on.
+     */
     @Nullable
     @Override
     protected AnimationAccessor<? extends StaticAnimation> getGuardMotion(SkillContainer container, PlayerPatch<?> patch,
                                                                          CapabilityItem item, BlockType blockType) {
+        if (blockType == BlockType.GUARD && GuardPunish.playedBy(patch).isPresent()) {
+            return null;
+        }
         AnimationAccessor<? extends StaticAnimation> clip = super.getGuardMotion(container, patch, item, blockType);
         return clip == null && blockType == BlockType.ADVANCED_GUARD
             ? super.getGuardMotion(container, patch, item, BlockType.GUARD)

@@ -284,6 +284,8 @@ Block, dash and dodge of the four fighting styles have `gametest/DefenseGameTest
 
 - `everyStyleBlocksParriesAndAnswersItsOwnWay`: a blocked and a parried blow play the clip of the style, the next punch is its counter, and the one after that the first of the series.
 - `outOfABlockInACrowdTheCounterBeginsAtOnce`: three plain blocks half a second apart, then the guard is let go and the counter begins in that very tick, in the middle of the recoil. The log says in which styles it lands before a fourth blow would. It does not see the player's own client, where the click could get lost and the guard stay up (`client/HeldGuard`): `ControlEngineMixinTest` checks only the names.
+- `outOfTheRaisedGuardAPunchIsAPunish`: after a plain block a click with the guard up lands within four ticks, once, and the guard stays; a second click does nothing; a blow in the middle of it is blocked and does not break it off; the series and a full Focus are as before.
+- `aParryPunishesByItself`: once, with the push of the parry, and only at somebody near, also when the block key was only tapped or is let go in the middle; not after an arrow and not when it is switched off; a click gives the counter, a dodge before it leaves it out. Both tests do not see what the player's own client does with the keys.
 - `everyAnswerLandsOnce`: the counter hurts a zombie 1.2 blocks ahead once and holds him; where the config pushes, he slides.
 - `theDodgeKeyFollowsStyleAndDirection`: four styles, four directions: the clip, the price, how long no blow hurts him, and that he may punch before the clip is over.
 - `everyStylePaysItsOwnPriceForABlock`, `onlyStepInKeepsTheSeriesThroughADodge`, `aHeavyDodgeNeedsARest`: what the settings of each style do.

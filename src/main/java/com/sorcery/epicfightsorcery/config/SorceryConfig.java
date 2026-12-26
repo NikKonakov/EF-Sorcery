@@ -217,6 +217,10 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_IDLE_LOOK_DEGREES;
     public static final ModConfigSpec.IntValue STYLE_CHANGE_RELICS;
     public static final ModConfigSpec.DoubleValue STYLE_ANSWER_SECONDS;
+    public static final ModConfigSpec.DoubleValue STYLE_PUNISH_REACH;
+    public static final ModConfigSpec.DoubleValue STYLE_PUNISH_FLINCH_SECONDS;
+    public static final ModConfigSpec.DoubleValue STYLE_PUNISH_STAMINA;
+    public static final ModConfigSpec.BooleanValue STYLE_PUNISH_AFTER_PARRY;
     public static final ModConfigSpec.DoubleValue STYLE_SPRINT_NEXT_HIT_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_DIVERGENT_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_DIVERGENT_FINISHER_KNOCKBACK;
@@ -750,6 +754,17 @@ public final class SorceryConfig {
         STYLE_ANSWER_SECONDS = track(builder.comment("How long after a blow that was blocked, parried or dodged the next punch is the style's counter, in seconds.",
             "Every style has a section 'defense': its block, its dash and its dodge on Epic Fight's dodge key, and what the counter does. 0 = no counter.")
             .defineInRange("answerSeconds", 1.0, 0.0, 5.0));
+        builder.comment("The Punish: the attack key with the block key still held, after a blocked blow. A quick light blow, and the guard stays up.",
+            "The same for every style. Its damage stands with the other blows, 'punish'.").push("punish");
+        STYLE_PUNISH_REACH = track(builder.comment("Blocks from him to the edge of the enemy's body. It meets one enemy, the nearest in front of him.")
+            .defineInRange("punishReach", 2.0, 0.0, 10.0));
+        STYLE_PUNISH_FLINCH_SECONDS = track(builder.comment("Seconds the enemy flinches. A longer stun he is in already stays.")
+            .defineInRange("punishFlinchSeconds", 0.4, 0.0, 5.0));
+        STYLE_PUNISH_STAMINA = track(builder.comment("Stamina it costs, besides what the blocked blow has cost. A full bar is 15. Not for the one that follows a parry.")
+            .defineInRange("punishStamina", 0.0, 0.0, 100.0));
+        STYLE_PUNISH_AFTER_PARRY = track(builder.comment("Does a parry with bare hands play the Punish by itself, at whoever struck, if he is that near? Also after a mere tap of the block key. Anything else he does comes in its place.")
+            .define("punishAfterParry", true));
+        builder.pop();
         builder.comment("The hit out of a sprint, the same for every style: it closes the distance and opens no series at once.",
             "Its wind-up and its distance belong to each style, section 'sprint' there.").push("sprint");
         STYLE_SPRINT_NEXT_HIT_SECONDS = track(builder.comment("Seconds after the contact until the next hit, a special or a step. A dodge, a block and the leap after a knee of the Trickster that landed may come sooner.")

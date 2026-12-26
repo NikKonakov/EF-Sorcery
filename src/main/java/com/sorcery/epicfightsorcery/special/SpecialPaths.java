@@ -527,7 +527,7 @@ public final class SpecialPaths {
     }
 
     /** The yaw at which one looks at the other. */
-    static float yawTo(Entity from, Entity to) {
+    public static float yawTo(Entity from, Entity to) {
         return (float) Math.toDegrees(Mth.atan2(to.getZ() - from.getZ(), to.getX() - from.getX())) - 90.0F;
     }
 

@@ -140,6 +140,7 @@ public final class DamageKey {
             case SPRINT -> "The ordinary hit out of a sprint.";
             case AIR -> "The ordinary hit in the air.";
             case COUNTER -> "The first punch after a blow that was blocked, parried or dodged.";
+            case PUNISH -> "The quick blow out of the raised guard, after a blow that was blocked or parried.";
         };
     }
 

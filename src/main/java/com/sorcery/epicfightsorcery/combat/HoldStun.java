@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.combat;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.defense.GuardPunish;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
@@ -176,7 +177,7 @@ public final class HoldStun {
      * A punch is about to deal its damage. Epic Fight stuns for it by itself right after this. That stun gets
      * the length of the hold, see {@link #lengthOfPunch}; in the enemy's turn it is switched off, a stagger only in
      * the turn after the limit. The hit out of a sprint holds for a time of its own, a setting of its style
-     * ({@code style.<name>.sprint.sprintStunSeconds}), and never whom Epic Fight protects from stuns.
+     * ({@code style.<name>.sprint.sprintStunSeconds}), a Punish for a shorter one, and never whom Epic Fight protects from stuns.
      */
     private static void beforePunch(DealDamageEvent.Pre event) {
         punch = null;
@@ -199,7 +200,10 @@ public final class HoldStun {
         // The short flinch and the stagger. Whoever is thrown down lies longer than any pause.
         boolean flinch = source.getStunType() == StunType.HOLD || source.getStunType() == StunType.SHORT;
         boolean stagger = source.getStunType() == StunType.LONG;
-        int ticks = ticks(outOfASprint ? SorceryConfig.sprintOf(style).stun() : SorceryConfig.HOLD_AFTER_HIT_SECONDS);
+        boolean punish = source.getAnimation() != null && source.getAnimation().get() instanceof GuardPunish;
+        // A light blow, but never shorter than what holds him already: after a parry that is the longer one.
+        int ticks = punish ? Math.max(ticks(SorceryConfig.STYLE_PUNISH_FLINCH_SECONDS), ticksLeft(target))
+            : ticks(outOfASprint ? SorceryConfig.sprintOf(style).stun() : SorceryConfig.HOLD_AFTER_HIT_SECONDS);
         if (outOfASprint && ticks <= 0) {
             source.setStunType(StunType.NONE);
         }

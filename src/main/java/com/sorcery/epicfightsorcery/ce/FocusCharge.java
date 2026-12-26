@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
@@ -414,6 +415,9 @@ public final class FocusCharge {
         ServerPlayer player = MeleeHits.epicFightAttacker(event);
         if (player == null || !(event.getOriginalDamage() > 0.0F)) {
             return; // An arrow or a thrown trident too, and a blow a shield has stopped: the Focus stays for the next fist.
+        }
+        if (event.getDamageSource().getAnimation() != null && SorceryDefense.isPunish(event.getDamageSource().getAnimation().registryName())) {
+            return; // Too light to carry energy. A press waits for the next real blow.
         }
         // Epic Fight records the item the attack was made with; an empty stack is a bare hand.
         float extraDamage = energyOfBlow(player, event.getTarget(), event.getDamageSource().getUsedItem());

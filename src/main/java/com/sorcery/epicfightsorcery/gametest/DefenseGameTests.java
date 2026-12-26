@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.mojang.logging.LogUtils;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -39,6 +40,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -271,6 +273,157 @@ public final class DefenseGameTests {
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /**
+     * The guard stays up, a blow is blocked, a click: the Punish begins at once, lands within a fifth of a second and once, and the
+     * guard is still there. A second click for the same blow does nothing. A blow in the middle of it is blocked like any other and
+     * does not break it off, and it earns the next one. The series and the Focus are as before.
+     */
+    @GameTest(template = "empty")
+    public static void outOfTheRaisedGuardAPunchIsAPunish(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayerPatch patch = fighter(helper, "sorcery_defense_punish", style);
+            ServerPlayer player = patch.getOriginal();
+            Mob zombie = toughZombie(helper, 1.2);
+            var punish = SorceryDefense.of(style).punish();
+            raiseGuardForAPlainBlock(helper, patch);
+            blow(patch, zombie);
+            FocusCharge.setKeyHeld(player, true);
+            SorceryPlayers.get(player).setFocus(1.0F);
+            float stamina = patch.getStamina();
+            float health = zombie.getHealth();
+
+            boolean begins = punch(patch) && plays(patch, punish) && patch.isHoldingAny();
+            int landsAfter = 0;
+            while (landsAfter < MORE_TICKS_THAN_ANY_CLIP && zombie.getHealth() == health) {
+                patch.preTick();
+                landsAfter++;
+            }
+            float once = zombie.getHealth();
+            boolean free = patch.getStamina() >= stamina && SorceryPlayers.get(player).getFocus() == 1.0F;
+            punch(patch);
+            boolean goesOn = plays(patch, punish);
+            ticks(patch, MORE_TICKS_THAN_ANY_CLIP);
+            punch(patch);
+            ticks(patch, MORE_TICKS_THAN_ANY_CLIP);
+            if (!begins || landsAfter > 4 || !free || !goesOn || !patch.isHoldingAny() || zombie.getHealth() != once) {
+                wrong.add(style.id() + ": begins " + begins + ", lands after " + landsAfter + " ticks, costs nothing " + free
+                    + ", guard up " + patch.isHoldingAny() + ", lost " + (health - once) + " and then " + (once - zombie.getHealth()));
+            }
+
+            blow(patch, zombie);
+            punch(patch);
+            patch.preTick();
+            stamina = patch.getStamina();
+            boolean blocked = !blow(patch, zombie).dealtDamage() && patch.getStamina() < stamina && plays(patch, punish);
+            ticks(patch, MORE_TICKS_THAN_ANY_CLIP);
+            boolean landed = zombie.getHealth() < once;
+            boolean next = punch(patch) && plays(patch, punish);
+            patch.resetHolding();
+            ticks(patch, MORE_TICKS_THAN_ANY_CLIP);
+            boolean series = punch(patch) && plays(patch, SorceryStyleHits.of(style).combo().get(0));
+            if (!blocked || !landed || !next || !series) {
+                wrong.add(style.id() + ", a blow in the middle of it: blocked and no recoil " + blocked + ", still lands " + landed
+                    + ", earns the next " + next + ", the series begins with its first hit " + series + " and plays " + playing(patch));
+            }
+            FocusCharge.setKeyHeld(player, false);
+            zombie.discard();
+            leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** What happens between a parry and the Punish that follows it by itself. */
+    private enum AfterAParry { NOTHING, HE_IS_FAR, IT_WAS_AN_ARROW, SWITCHED_OFF, HE_ONLY_TAPPED, GUARD_LET_GO, A_CLICK, A_DODGE }
+
+    /**
+     * A parry plays the Punish by itself, once, and pushes the attacker then. The guard stays up if its key is held; whoever only tapped
+     * it, or lets go in the middle, gets the Punish all the same. Not at somebody who is not in reach, not after an arrow, not when it is
+     * switched off. A click gives the counter in its place, and a dodge before it leaves it out.
+     */
+    @GameTest(template = "empty")
+    public static void aParryPunishesByItself(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            for (AfterAParry what : AfterAParry.values()) {
+                SorceryConfig.STYLE_PUNISH_AFTER_PARRY.set(what != AfterAParry.SWITCHED_OFF);
+                try {
+                    afterAParry(helper, style, what, wrong);
+                } finally {
+                    SorceryConfig.STYLE_PUNISH_AFTER_PARRY.set(true);
+                }
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static void afterAParry(GameTestHelper helper, FightingStyle style, AfterAParry what, List<String> wrong) {
+        ServerPlayerPatch patch = fighter(helper, "sorcery_defense_auto_punish", style);
+        ServerPlayer player = patch.getOriginal();
+        Mob zombie = toughZombie(helper, 1.2);
+        var punish = SorceryDefense.of(style).punish();
+        player.removeData(SorceryAttachments.PARRY_TIMER);
+        CeGuardGameTests.raiseGuard(helper, player);
+        DamageSource source = player.damageSources().mobAttack(zombie);
+        Arrow arrow = null;
+        if (what == AfterAParry.IT_WAS_AN_ARROW) {
+            arrow = helper.spawn(EntityType.ARROW, new BlockPos(1, 2, 1));
+            source = player.damageSources().arrow(arrow, zombie);
+        }
+        boolean parried = !patch.tryHurt(source, 3.0F).resultType.dealtDamage() && isOpen(player);
+        boolean pushedByTheParry = zombie.getDeltaMovement().horizontalDistance() > 0.05;
+        if (what == AfterAParry.HE_IS_FAR) {
+            zombie.setPos(zombie.position().add(0.0, 0.0, 4.0));
+        }
+        if (what == AfterAParry.HE_ONLY_TAPPED) {
+            patch.getSkill(SkillSlots.GUARD).requestCancel(patch, null);
+        }
+        if (what == AfterAParry.A_DODGE) {
+            patch.playAnimationSynchronized(SorceryDefense.of(style).step(DefenseMove.LEFT), 0.0F);
+        }
+        float health = zombie.getHealth();
+        boolean began = false;
+        boolean guardUp = true;
+        int hits = 0;
+        boolean pushed = false;
+        boolean counters = false;
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP; tick++) {
+            patch.preTick();
+            if (!began && plays(patch, punish)) {
+                began = true;
+                guardUp = patch.isHoldingAny();
+                if (what == AfterAParry.GUARD_LET_GO) {
+                    patch.getSkill(SkillSlots.GUARD).requestCancel(patch, null);
+                } else if (what == AfterAParry.A_CLICK) {
+                    counters = punch(patch) && plays(patch, SorceryDefense.of(style).answer());
+                    break;
+                }
+            }
+            if (zombie.getHealth() < health) {
+                health = zombie.getHealth();
+                hits++;
+                pushed |= zombie.getDeltaMovement().horizontalDistance() > 0.05;
+            }
+        }
+        boolean right = parried && guardUp != (what == AfterAParry.HE_ONLY_TAPPED) && switch (what) {
+            case NOTHING -> began && !pushedByTheParry && hits == 1 && pushed && patch.isHoldingAny();
+            case HE_IS_FAR, IT_WAS_AN_ARROW, SWITCHED_OFF, A_DODGE -> !began && hits == 0;
+            case HE_ONLY_TAPPED, GUARD_LET_GO -> began && hits == 1 && pushed && !patch.isHoldingAny();
+            case A_CLICK -> counters;
+        };
+        if (!right) {
+            wrong.add(style.id() + ", " + what + ": parried " + parried + ", began " + began + ", guard up " + guardUp + ", hits " + hits
+                + ", pushed by the parry " + pushedByTheParry + ", by the Punish " + pushed + ", counter " + counters + ", plays " + playing(patch));
+        }
+        if (arrow != null) {
+            arrow.discard();
+        }
+        zombie.discard();
+        leave(patch);
     }
 
     /** The guard up for so long that a blow is a plain block and no parry. */

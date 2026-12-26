@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.defense.DefenseState.Opening;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /** The plain rules of block, dash, dodge and answer: {@link DefenseMove}, {@link DefenseNumbers}, {@link DefenseState}. */
@@ -47,14 +49,33 @@ class DefenseRulesTest {
     void oneStoppedBlowOpensOneAnswerForAWhile() {
         DefenseState state = new DefenseState();
         assertFalse(state.isOpen(0));
-        state.open(100, 20, "a block");
+        state.open(100, 20, Opening.BLOCK);
         assertTrue(state.isOpen(100) && state.isOpen(119));
         assertFalse(state.isOpen(120));
-        assertEquals("a block", state.why());
+        assertEquals(Optional.of(Opening.BLOCK), state.opening(100));
+        assertEquals(Optional.empty(), state.opening(120));
         state.close();
         assertFalse(state.isOpen(101));
-        state.open(200, 0, "switched off in the config");
-        assertFalse(state.isOpen(200));
+        state.open(200, 0, Opening.DODGE);
+        assertFalse(state.isOpen(200), "switched off in the config");
+    }
+
+    /** Whoever clicks fast after a Punish must not punch himself out of his guard. */
+    @Test
+    void aPunishUsesTheAnswerUpAndTheNextClicksDoNothing() {
+        DefenseState state = new DefenseState();
+        assertFalse(state.hasJustPunished(0));
+        state.open(100, 20, Opening.BLOCK);
+        state.punished();
+        assertFalse(state.isOpen(105), "one for one blocked blow");
+        assertTrue(state.hasJustPunished(119));
+        assertFalse(state.hasJustPunished(120));
+        state.open(110, 20, Opening.BLOCK);
+        assertTrue(state.isOpen(110), "the next blow gives the next one");
+        state.punishesByItself();
+        assertTrue(state.isPunishingByItself());
+        state.punished();
+        assertFalse(state.isPunishingByItself(), "this one he has clicked for");
     }
 
     @Test

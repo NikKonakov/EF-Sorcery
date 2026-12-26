@@ -8,7 +8,6 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -166,11 +165,7 @@ public final class SpecialAims {
 
     /** Everybody in front of this place, enemies before everybody else and the nearest first. @param reach blocks to the edge of a body */
     private static List<LivingEntity> inFrontOf(ServerPlayer player, Vec3 place, float yaw, double reach) {
-        Vec3 ahead = SpecialPaths.ahead(yaw);
-        List<LivingEntity> there = new ArrayList<>(FloorWave.touched(player, place, reach));
-        there.removeIf(other -> other.position().subtract(place).multiply(1.0, 0.0, 1.0).normalize().dot(ahead) < IN_FRONT);
-        there.sort(Comparator.comparing(other -> !FloorWave.isEnemyOf(player, other)));
-        return there;
+        return FloorWave.inFrontOf(player, place, yaw, reach, IN_FRONT);
     }
 
     /**

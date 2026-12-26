@@ -169,6 +169,11 @@ class SorceryConfigTest {
         keys.put("style.changeRelics", 1);
         // Block, dash and dodge of every style, and its counter (the author's pick of Dec 24). First guesses.
         keys.put("style.answerSeconds", null);
+        // The Punish: the author, Dec 26. The numbers are first guesses.
+        keys.put("style.punish.punishReach", null);
+        keys.put("style.punish.punishFlinchSeconds", null);
+        keys.put("style.punish.punishStamina", 0.0);
+        keys.put("style.punish.punishAfterParry", true);
         for (String style : List.of("divergent", "itadori", "todo", "mahito")) {
             for (String key : List.of("blockCost", "guardWalk", "dashStamina", "dodgeStamina", "dashProtectedSeconds",
                 "dodgeProtectedSeconds", "dodgeRestSeconds", "answerStunSeconds", "answerPushBlocks")) {

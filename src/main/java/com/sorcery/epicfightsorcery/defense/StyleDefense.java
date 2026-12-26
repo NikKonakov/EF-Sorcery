@@ -6,10 +6,13 @@ import com.sorcery.epicfightsorcery.combat.ForearmBlock;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.defense.DefenseState.Opening;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
+import com.sorcery.epicfightsorcery.sound.BlowSounds;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.Chasing;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
@@ -19,9 +22,11 @@ import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.OptionalInt;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -36,6 +41,8 @@ import yesman.epicfight.api.event.types.player.ComboAttackEvent;
 import yesman.epicfight.api.event.types.player.SkillConsumeEvent;
 import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.registry.entries.EpicFightMobEffects;
+import yesman.epicfight.registry.entries.EpicFightParticles;
+import yesman.epicfight.registry.entries.EpicFightSkills;
 import yesman.epicfight.skill.Skill;
 import yesman.epicfight.skill.guard.GuardSkill;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
@@ -50,7 +57,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * <ul>
  *   <li><b>For every style:</b> what a block costs, and the <b>answer</b>: after a blow that was blocked, parried or
  *       dodged the next punch is a counter of the style's own. It takes the place of one punch of the series, which
- *       goes on after it where it was.</li>
+ *       goes on after it where it was. Out of the raised guard, after a block, it is the <b>Punish</b>: a quick light
+ *       blow, and the guard stays. After a parry the Punish comes by itself ({@link GuardPunish}).</li>
  *   <li><b>Plain, shield and answer:</b> his guard stays up during the dash.</li>
  *   <li><b>Step-in, always at the enemy:</b> all in numbers and clips: he walks on behind the guard, his dodge aside
  *       is a wide step that takes him forward too, and no dodge breaks the series. Under the foot that pushes him off
@@ -76,6 +84,8 @@ public final class StyleDefense {
     /** Step-in, as drawn: where his rear foot stands when the dash begins, in blocks from his middle. */
     private static final double PUSHES_OFF_BEHIND = 0.45;
     private static final double PUSHES_OFF_RIGHT = 0.35;
+    /** A Punish meets whoever stands less than about 70 degrees from where he looks, as cosine. */
+    private static final double PUNISHES_AHEAD = 0.35;
 
     /** Called once from the mod constructor. */
     public static void init() {
@@ -117,8 +127,9 @@ public final class StyleDefense {
             return;
         }
         StyleDodgeSkill.styleOf(patch).ifPresent(style -> {
-            open(patch, event.isParried() ? "a parry" : "a block");
-            if (style == FightingStyle.FOLDING && !event.isParried()
+            open(patch, event.isParried() ? Opening.PARRY : Opening.BLOCK);
+            // In a Punish he keeps his feet: no recoil plays that skids.
+            if (style == FightingStyle.FOLDING && !event.isParried() && GuardPunish.playedBy(patch).isEmpty()
                     && event.getDamageSource().getDirectEntity() instanceof LivingEntity attacker) {
                 // The clip skids back on both soles; this is the way it goes.
                 patch.knockBackEntity(attacker.position(),
@@ -154,9 +165,9 @@ public final class StyleDefense {
     // The answer
     // =====================================================================
 
-    private static void open(ServerPlayerPatch patch, String why) {
+    private static void open(ServerPlayerPatch patch, Opening by) {
         ServerPlayer player = patch.getOriginal();
-        stateOf(player).open(now(player), Math.round(SorceryConfig.STYLE_ANSWER_SECONDS.get().floatValue() * 20.0F), why);
+        stateOf(player).open(now(player), Math.round(SorceryConfig.STYLE_ANSWER_SECONDS.get().floatValue() * 20.0F), by);
     }
 
     /** Epic Fight is about to choose the next punch. While the answer is open, the counter is played in its place. */
@@ -165,7 +176,18 @@ public final class StyleDefense {
         ServerPlayer player = patch.getOriginal();
         DefenseState state = stateOf(player);
         Optional<FightingStyle> style = StyleDodgeSkill.styleOf(patch);
-        if (style.isEmpty() || !state.isOpen(now(player)) || !player.onGround() || player.isPassenger()) {
+        if (style.isEmpty() || !player.onGround() || player.isPassenger()) {
+            return;
+        }
+        Optional<Opening> opening = state.opening(now(player));
+        if (patch.getHoldingSkill() instanceof GuardSkill && opening.filter(by -> by != Opening.BLOCK).isEmpty()) {
+            if (opening.isPresent() || state.hasJustPunished(now(player))) {
+                event.cancel();
+                punishOnAClick(patch, style.get(), opening.isPresent());
+            }
+            return;
+        }
+        if (opening.isEmpty()) {
             return;
         }
         state.close();
@@ -175,7 +197,89 @@ public final class StyleDefense {
         player.setSprinting(false);
         patch.resetSprintTickCount();
         patch.updateEntityState();
-        FightLog.note(player, "The punch is the answer to " + state.why() + ".");
+        FightLog.note(player, "The punch is the answer to " + opening.get().words() + ".");
+    }
+
+    // =====================================================================
+    // The Punish: an answer that keeps the guard up
+    // =====================================================================
+
+    /** He clicks with the guard up. One Punish for one blocked blow, and never a second before the first has landed. */
+    private static void punishOnAClick(ServerPlayerPatch patch, FightingStyle style, boolean mayPunish) {
+        DefenseState state = stateOf(patch.getOriginal());
+        boolean onItsWay = !state.isPunishingByItself() && GuardPunish.playedBy(patch).filter(punish -> !punish.hasLanded(patch)).isPresent();
+        float stamina = SorceryConfig.STYLE_PUNISH_STAMINA.get().floatValue();
+        if (!mayPunish || onItsWay
+                || stamina > 0.0F && !patch.consumeForSkill(EpicFightSkills.COMBO_ATTACKS.get(), Skill.Resource.STAMINA, stamina)) {
+            return;
+        }
+        state.punished();
+        punish(patch, style, patch.getOriginal().getYRot());
+        FightLog.note(patch.getOriginal(), "The punch is a Punish: the guard stays up.");
+    }
+
+    private static void punish(ServerPlayerPatch patch, FightingStyle style, float yaw) {
+        patch.playAnimationSynchronized(SorceryDefense.of(style).punish(), 0.0F);
+        patch.setModelYRot(yaw, true);
+        patch.updateEntityState();
+        patch.playSound(BlowSounds.swing(style, HitKind.COMBO), 0.0F, 0.0F);
+    }
+
+    /**
+     * A parry is about to stagger this attacker. Will the Punish follow by itself? Only with bare hands, and only at somebody the fist
+     * can reach, so never after an arrow. Then the push of the parry waits for the Punish, or he would be out of its reach.
+     */
+    public static boolean parryPunishes(ServerPlayerPatch patch, Entity attacker) {
+        ServerPlayer player = patch.getOriginal();
+        boolean follows = SorceryConfig.STYLE_PUNISH_AFTER_PARRY.get() && StyleDodgeSkill.styleOf(patch).isPresent()
+            && player.onGround() && !player.isPassenger() && attacker instanceof LivingEntity enemy && canPunish(player, enemy);
+        stateOf(player).parried(follows ? OptionalInt.of(attacker.getId()) : OptionalInt.empty());
+        return follows;
+    }
+
+    /**
+     * The arm of the parry is out: from here it goes over into the Punish, also when he only tapped the block key and has let go of it.
+     * Called by the parry's clip, so whatever else he did in the meantime has ended this already.
+     */
+    public static void afterTheParry(ServerPlayerPatch patch) {
+        ServerPlayer player = patch.getOriginal();
+        Optional<LivingEntity> enemy = parriedBy(player);
+        Optional<FightingStyle> style = StyleDodgeSkill.styleOf(patch);
+        if (enemy.isEmpty() || style.isEmpty()) {
+            return;
+        }
+        stateOf(player).punishesByItself();
+        punish(patch, style.get(), SpecialPaths.yawTo(player, enemy.get()));
+        // A special may take its place, as it may take the place of the parry's own clip.
+        SpecialMoves.afterParry(player, SorceryDefense.of(style.get()).punish().registryName());
+        FightLog.note(player, "The parry punishes " + enemy.get().getName().getString() + " by itself.");
+    }
+
+    /** Whom he has parried and may punish for it, if that one is still there. */
+    private static Optional<LivingEntity> parriedBy(ServerPlayer player) {
+        OptionalInt id = stateOf(player).parried();
+        return id.isPresent() && player.level().getEntity(id.getAsInt()) instanceof LivingEntity enemy && canPunish(player, enemy)
+            ? Optional.of(enemy) : Optional.empty();
+    }
+
+    private static boolean canPunish(ServerPlayer player, LivingEntity enemy) {
+        return enemy.isAlive() && FloorWave.isWithin(player.position(), enemy, SorceryConfig.STYLE_PUNISH_REACH.get());
+    }
+
+    /** The fist is there. After a parry it meets that attacker and nobody else, otherwise the first one in front of him. Called by the clip. */
+    static void punishLands(ServerPlayerPatch patch, GuardPunish punish) {
+        ServerPlayer player = patch.getOriginal();
+        boolean ofAParry = stateOf(player).isPunishingByItself();
+        Optional<LivingEntity> enemy = ofAParry ? parriedBy(player)
+            : FloorWave.inFrontOf(player, player.position(), patch.getYRot(), SorceryConfig.STYLE_PUNISH_REACH.get(), PUNISHES_AHEAD).stream().findFirst();
+        stateOf(player).parried(OptionalInt.empty());
+        patch.removeHurtEntities();
+        enemy.ifPresent(met -> {
+            FloorWave.hit(patch, punish.blow(patch), met, BlowSounds.hit(punish.style(), HitKind.COMBO), EpicFightParticles.HIT_BLUNT.get());
+            if (ofAParry && met.isAlive()) {
+                SpecialMoves.push(met, SorceryConfig.GUARD_PARRY_PUSH_BLOCKS.get().floatValue(), player.position());
+            }
+        });
     }
 
     // =====================================================================
@@ -266,7 +370,7 @@ public final class StyleDefense {
                 LivingEntity attacker = ForearmBlock.stop(patch, event);
                 if (attacker != null) {
                     HoldStun.afterBlock(patch.getOriginal(), attacker);
-                    open(patch, "a blow blocked in the dash");
+                    open(patch, Opening.DASH_BLOCK);
                     FightLog.add(patch.getOriginal(), "Dash blocked " + attacker.getName().getString(),
                         "Base keeps its guard up during the dash, at no cost.");
                 }
@@ -294,7 +398,7 @@ public final class StyleDefense {
         if (!stateOf(player).isOpen(now(player)) && source.getEntity() != null) {
             FightLog.add(player, "Dodged " + source.getEntity().getName().getString(), "The next punch is the answer.");
         }
-        open(patch, "a dodge");
+        open(patch, Opening.DODGE);
         FocusGain.dodged(player, source.getEntity());
         if (step.style() == FightingStyle.FOLDING && step.move().isDodge() && source.getEntity() instanceof LivingEntity striker) {
             Chasing.dodged(player, step.getRegistryName(), striker);
@@ -314,7 +418,7 @@ public final class StyleDefense {
         DefenseNumbers numbers = SorceryConfig.defense(style.get());
         DefenseState state = stateOf(player);
         panel.section("Block, dash, dodge")
-            .row("Next punch", state.isOpen(now(player)) ? "the answer to " + state.why() : "as usual")
+            .row("Next punch", state.opening(now(player)).map(by -> "the answer to " + by.words()).orElse("as usual"))
             .row("Block", String.format(Locale.ROOT, "costs x%.2f, walks at %.0f%%", numbers.blockCost(), numbers.guardWalk() * 100.0F))
             .row("Dash / dodge", String.format(Locale.ROOT, "%.1f / %.1f stamina, protected %.2f / %.2f s", numbers.dashStamina(),
                 numbers.dodgeStamina(), numbers.dashProtectedSeconds(), numbers.dodgeProtectedSeconds()))

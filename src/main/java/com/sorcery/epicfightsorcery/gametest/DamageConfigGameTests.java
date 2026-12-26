@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.defense.GuardPunish;
 import com.sorcery.epicfightsorcery.fist.OrdinaryHit;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
@@ -47,7 +48,9 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager;
 import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 /**
  * All damage can be set in the config, for each balance profile on its own (the author's wish of Dec 25). These tests
@@ -83,7 +86,7 @@ public final class DamageConfigGameTests {
     public static void everyAttackClipHasADamageNumber(GameTestHelper helper) {
         Set<ResourceLocation> known = new HashSet<>();
         for (FightingStyle style : FightingStyle.values()) {
-            List<AttackAnimation> ordinary = ordinaryClips(style);
+            List<StaticAnimation> ordinary = ordinaryClips(style);
             helper.assertTrue(ordinary.size() == OrdinaryHit.values().length,
                 style.id() + " has " + ordinary.size() + " ordinary hits, and OrdinaryHit names " + OrdinaryHit.values().length + ": add the new one there");
             ordinary.forEach(clip -> known.add(clip.getRegistryName()));
@@ -98,13 +101,14 @@ public final class DamageConfigGameTests {
         helper.succeed();
     }
 
-    /** The series, the sprint, the air, and the counter behind them: the order of {@link OrdinaryHit}. */
-    private static List<AttackAnimation> ordinaryClips(FightingStyle style) {
-        List<AttackAnimation> clips = new ArrayList<>();
+    /** The series, the sprint, the air, the counter and the Punish behind them: the order of {@link OrdinaryHit}. */
+    private static List<StaticAnimation> ordinaryClips(FightingStyle style) {
+        List<StaticAnimation> clips = new ArrayList<>();
         for (var clip : SorceryStyleHits.of(style).inEpicFightsOrder()) {
             clips.add(clip.get());
         }
         clips.add(SorceryDefense.of(style).answer().get());
+        clips.add(SorceryDefense.of(style).punish().get());
         return clips;
     }
 
@@ -188,9 +192,9 @@ public final class DamageConfigGameTests {
             data.setFightingStyle(style);
             String section = "damage." + style.id() + ".";
 
-            List<AttackAnimation> clips = ordinaryClips(style);
+            List<StaticAnimation> clips = ordinaryClips(style);
             for (OrdinaryHit hit : OrdinaryHit.values()) {
-                AttackAnimation clip = clips.get(hit.ordinal());
+                StaticAnimation clip = clips.get(hit.ordinal());
                 compare(book, style.id() + " " + hit.key(), lostTo(helper, data, mob -> strike(patch, clip, mob)),
                     book.punch(style) * book.number(section + hit.key()), wrong);
             }
@@ -234,8 +238,10 @@ public final class DamageConfigGameTests {
     }
 
     /** What an attack clip does when it meets somebody. */
-    private static void strike(ServerPlayerPatch patch, AttackAnimation clip, LivingEntity target) {
-        patch.attack(clip.getEpicFightDamageSource(patch, target, clip.phases[0]), target, InteractionHand.MAIN_HAND);
+    private static void strike(ServerPlayerPatch patch, StaticAnimation clip, LivingEntity target) {
+        AttackAnimation attack = clip instanceof AttackAnimation ? (AttackAnimation) clip : null;
+        EpicFightDamageSource blow = attack == null ? ((GuardPunish) clip).blow(patch) : attack.getEpicFightDamageSource(patch, target, attack.phases[0]);
+        patch.attack(blow, target, InteractionHand.MAIN_HAND);
     }
 
     /** A new enemy for every blow: one who lies on the floor takes no second one. No Focus, so that no second impact comes later. */

@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.defense.GuardPunish;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
@@ -127,6 +128,10 @@ public final class HitStop {
         // "Real animation": while Epic Fight blends into a clip, this is the clip it blends into.
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
         AssetAccessor<? extends StaticAnimation> clip = playing.getRealAnimation();
+        if (clip.get() instanceof GuardPunish) {
+            play(player, target, HitKind.COMBO, charged);
+            return;
+        }
         if (!(clip.get() instanceof AttackAnimation attack)) {
             return;
         }
