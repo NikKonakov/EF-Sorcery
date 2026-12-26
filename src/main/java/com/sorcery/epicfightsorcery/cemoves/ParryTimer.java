@@ -68,6 +68,11 @@ public final class ParryTimer {
         announcedPress = newPress;
     }
 
+    /** Has the client said that the button was pressed for the block it asks for? */
+    public boolean isPressed() {
+        return announcedPress;
+    }
+
     /** The guard goes up, and it is a new press only if the client said so for this block. */
     public boolean raisedAsAnnounced(long now, int restTicks) {
         boolean newPress = announcedPress;

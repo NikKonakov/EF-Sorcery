@@ -61,6 +61,7 @@ import yesman.epicfight.api.event.types.entity.StunnedEvent;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
 import yesman.epicfight.api.event.types.player.SkillCastEvent;
 import yesman.epicfight.api.utils.AttackResult;
+import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.network.EpicFightNetworkManager;
 import yesman.epicfight.network.server.SPSkillFeedback;
 import yesman.epicfight.registry.entries.EpicFightParticles;
@@ -118,6 +119,9 @@ public final class SpecialMoves {
 
     /** For so long whoever bounces off the floor can do nothing: Mahito stands up in it, and his next punch still finds him. */
     private static final float BOUNCES_SECONDS = 1.2F;
+
+    /** Whoever was held for a blow that the player has broken off can act after so many seconds. */
+    private static final float BROKEN_OFF_LETS_GO = 0.3F;
 
     /** The blow that is landing right now. */
     private record Blow(ServerPlayer player, SpecialHit hit, float damage, @Nullable Vec3 from, boolean givesEnergy) {}
@@ -315,6 +319,26 @@ public final class SpecialMoves {
     public static Optional<SpecialMove> moveRunning(ServerPlayer player) {
         SpecialCast cast = castOf(player);
         return cast.part == SpecialCast.Part.OVER ? Optional.empty() : Optional.ofNullable(cast.move);
+    }
+
+    /** Both sides. Does he wind up for a special that the block key breaks off ({@link SpecialAnimation#givesWayToTheGuard}), and is there still time? */
+    public static boolean givesWayToTheGuard(PlayerPatch<?> patch) {
+        return patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof SpecialAnimation clip
+            && clip.givesWayToTheGuardAt(patch, timeIn(patch, clip.getAccessor()));
+    }
+
+    /** Server. The guard goes up: if he was winding up for such a special, that is over, and with it his hyper armor. It costs nothing. */
+    public static void guardGoesUp(ServerPlayerPatch patch) {
+        if (!givesWayToTheGuard(patch)) {
+            return;
+        }
+        ServerPlayer player = patch.getOriginal();
+        castOf(player).part = SpecialCast.Part.OVER;
+        // Epic Fight's own short blend, and out of it he is in his guard.
+        patch.playAnimationSynchronized(Animations.BIPED_IDLE, 0.0F);
+        // Else a wind-up and a block would hold an enemy for two seconds at no price.
+        HoldStun.attackBrokenOff(player, BROKEN_OFF_LETS_GO);
+        FightLog.note(player, "The block key broke the special off.");
     }
 
     /** Server. Begins the move that fits. Nothing happens when there is none. */

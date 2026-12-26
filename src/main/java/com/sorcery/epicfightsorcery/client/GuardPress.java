@@ -43,6 +43,11 @@ public final class GuardPress {
         PacketDistributor.sendToServer(new GuardPressPayload(isNew));
     }
 
+    /** Was the button pressed for the next block, or has it only stayed down since an earlier one? */
+    public static boolean isNew() {
+        return isNew;
+    }
+
     private static void onClientTick(ClientTickEvent.Pre event) {
         // Outside a world, and while a screen is open, nothing blocks and Epic Fight's keys are not to be asked.
         if (Minecraft.getInstance().player == null || Minecraft.getInstance().screen != null) {

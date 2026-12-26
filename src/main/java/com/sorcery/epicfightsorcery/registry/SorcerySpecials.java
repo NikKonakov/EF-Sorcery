@@ -659,7 +659,7 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.stepsBackAndEndsInFront(timing.stands(), 1.20F))
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.stepsBackAndEndsInFront(timing.stands(), 1.20F))
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
-            return HitSplash.cracksTheFloor(blow.withHyperArmor(), 2.100F, 0.45, () -> 1.0);
+            return HitSplash.cracksTheFloor(blow.withHyperArmor().givesWayToTheGuard(), 2.100F, 0.45, () -> 1.0);
         });
         SLIDE = builder.nextAccessor("biped/skill/compact_b_slide_rush", clip -> slide(clip));
         // Back onto the shoulders, and out of them he jumps feet first into the enemy, flies on behind him and lands on his

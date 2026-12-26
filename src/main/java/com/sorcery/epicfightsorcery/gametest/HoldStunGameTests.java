@@ -1,6 +1,8 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
+import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.combat.WhipAnimation;
@@ -27,6 +29,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.ComboAttackAnimation;
+import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -372,6 +375,33 @@ public final class HoldStunGameTests {
             about(helper, "with a special on its way the zombie was held", watch.first(), begins + contact + SLACK);
             helper.assertTrue(watch.longest(false) > 15, "the zombie did not get free");
             done(helper, player, zombie);
+        });
+    }
+
+    /** He breaks that special off with the block key: then nobody is held for a blow that never comes, or a wind-up and a block would hold him for free. */
+    @GameTest(template = "empty", timeoutTicks = 150)
+    public static void aSpecialBrokenOffHoldsHimNoLonger(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_hold_broken_off");
+        ServerPlayerPatch patch = patchOf(player);
+        SorceryPlayers.get(player).setFightingStyle(FightingStyle.STEP_IN);
+        SorcererSkills.settle(player);
+        patch.toEpicFightMode(false);
+        Mob zombie = still(helper, EntityType.ZOMBIE);
+        punch(player, zombie, SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(3).get());
+        Watch watch = new Watch(helper, zombie);
+        int begins = ticks(SorceryConfig.HOLD_AFTER_HIT_SECONDS) - 4;
+        boolean[] up = {false};
+        helper.runAfterDelay(begins, () -> patch.playAnimationSynchronized(SorcerySpecials.FINAL_BLOW, 0.0F));
+        helper.runAfterDelay(begins + 15, () -> {
+            CeGuardSkill.announce(player, true);
+            up[0] = patch.getSkill(SkillSlots.GUARD).requestHold(patch, null);
+            patch.resetHolding();
+        });
+        helper.runAfterDelay(begins + 45, () -> {
+            helper.assertTrue(up[0], "the block key did not break it off");
+            about(helper, "with the special broken off the zombie was held", watch.first(), begins + 15 + 6);
+            done(helper, player, zombie);
+            SorcererSkills.settle(player);
         });
     }
 

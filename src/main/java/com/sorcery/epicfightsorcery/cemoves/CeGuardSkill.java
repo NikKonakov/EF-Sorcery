@@ -150,6 +150,26 @@ public final class CeGuardSkill extends ParryingSkill {
     @Override
     public void gatherHoldArguments(SkillContainer container, ControlEngine controlEngine, @Nullable CompoundTag arguments) {
         GuardPress.tellServer();
+        if (SpecialMoves.givesWayToTheGuard(container.getExecutor())) {
+            // Another press of the special key may be kept for later. After the break-off it would begin the same move again.
+            controlEngine.releaseAllServedKeys();
+        }
+    }
+
+    /**
+     * Epic Fight raises no guard while a clip locks the player. One wind-up lets him out of it: a press of the block key breaks Final Blow
+     * off ({@link SpecialMoves#guardGoesUp}). A press, not a button that has stayed down since before the move. Both sides ask: the
+     * client before it sends the request, so its clip, which is never ahead of the server's, may still say yes when the server says no.
+     * Then the blow comes.
+     */
+    @Override
+    public boolean isExecutableState(PlayerPatch<?> patch) {
+        return super.isExecutableState(patch)
+            || SpecialMoves.givesWayToTheGuard(patch) && isPressed(patch) && patch.isEpicFightMode() && !patch.isInAir() && !patch.isHoldingAny();
+    }
+
+    private static boolean isPressed(PlayerPatch<?> patch) {
+        return patch.isLogicalClient() ? GuardPress.isNew() : patch.getOriginal().getData(SorceryAttachments.PARRY_TIMER).isPressed();
     }
 
     private static void onGuardPress(GuardPressPayload payload, IPayloadContext context) {
@@ -166,6 +186,7 @@ public final class CeGuardSkill extends ParryingSkill {
     /** The server has accepted the block and the guard goes up: the moment the window is counted from. */
     @Override
     public void startHolding(SkillContainer container) {
+        container.runOnServer(SpecialMoves::guardGoesUp);
         super.startHolding(container);
         container.runOnServer(patch -> {
             ServerPlayer player = patch.getOriginal();

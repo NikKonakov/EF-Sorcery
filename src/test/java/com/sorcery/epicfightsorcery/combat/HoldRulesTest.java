@@ -35,6 +35,20 @@ class HoldRulesTest {
     }
 
     @Test
+    void anAttackThatIsBrokenOffLetsHimGo() {
+        enemy.contact(1000, NIK, 12, LIMITS);
+        assertFalse(enemy.isHeldForAnAttackOf(NIK, 1005), "the pause after a hit is no attack on its way");
+        assertEquals(40, enemy.prolongBySpecial(1008, NIK, 40, LIMITS));
+        assertTrue(enemy.isHeldForAnAttackOf(NIK, 1010));
+        assertFalse(enemy.isHeldForAnAttackOf(OTHER, 1010));
+        enemy.letGo(1010, 6, LIMITS);
+        assertFalse(enemy.isHeldForAnAttackOf(NIK, 1010));
+        assertTrue(enemy.isHeld(1015));
+        assertFalse(enemy.isHeld(1016));
+        assertFalse(enemy.mayBeHeld(1016), "then it is his turn");
+    }
+
+    @Test
     void anAttackThatLandsInTimeChangesNothing() {
         enemy.contact(1000, NIK, 12, LIMITS);
         assertEquals(0, enemy.prolong(1002, NIK, 6, LIMITS));

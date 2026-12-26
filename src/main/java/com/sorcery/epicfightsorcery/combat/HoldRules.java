@@ -61,6 +61,8 @@ public final class HoldRules {
     private UUID mayProlong;
     /** Whose special may still end the series after its last hit; null when nobody's may. */
     private UUID mayEndIt;
+    /** Whose attack he is held for until it lands; null when no attack has made the hold longer. */
+    private UUID heldFor;
 
     /** He was blocked, parried or hit by this player. Returns how many ticks he is held from now, 0 for not at all. */
     public int contact(long now, UUID player, int ticks, Limits limits) {
@@ -77,6 +79,7 @@ public final class HoldRules {
         int granted = hold(now, ticks, limits);
         this.mayProlong = granted > 0 ? player : null;
         this.mayEndIt = null;
+        this.heldFor = null;
         return granted;
     }
 
@@ -114,7 +117,9 @@ public final class HoldRules {
             return 0;
         }
         this.mayProlong = null;
-        return now + ticks > this.heldUntil ? hold(now, ticks, limits) : 0;
+        int granted = now + ticks > this.heldUntil ? hold(now, ticks, limits) : 0;
+        this.heldFor = granted > 0 ? player : this.heldFor;
+        return granted;
     }
 
     /**
@@ -131,6 +136,7 @@ public final class HoldRules {
             return 0;
         }
         beginTurnAt(now, now + granted, limits);
+        this.heldFor = player;
         return granted;
     }
 
@@ -153,6 +159,12 @@ public final class HoldRules {
     public void letGo(long now, int ticks, Limits limits) {
         beginTurnAt(now, now + Math.min(ticks, ticksLeft(now)), limits);
         this.mayEndIt = null;
+        this.heldFor = null;
+    }
+
+    /** Is he held only because an attack of this player is on its way? */
+    public boolean isHeldForAnAttackOf(UUID player, long now) {
+        return isHeld(now) && player.equals(this.heldFor);
     }
 
     /** Something else stunned him. That is no chance to act; and if it is his turn, the turn waits until he can move. */

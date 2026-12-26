@@ -84,6 +84,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     private boolean findsWhoIsLow;
     @Nullable
     private Untouchable untouchable;
+    private boolean givesWayToTheGuard;
 
     /**
      * @param timing where wind-up, attack and struck pose lie in the clip
@@ -257,6 +258,21 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     /** Is this the blow the clip ends with? */
     boolean endsWith(SpecialHit hit) {
         return hits.getLast() == hit;
+    }
+
+    /**
+     * The player himself may break the wind-up off with the block key (the author, Dec 26), or he has pressed a slow special and can only stand
+     * there until it is over. Up to a moment before the attack begins ({@code special.finalBlowBreakOffSeconds}); after that the blow comes.
+     */
+    public SpecialAnimation givesWayToTheGuard() {
+        this.givesWayToTheGuard = true;
+        return this;
+    }
+
+    /** Both sides. Would the block key break it off at this moment of the clip? */
+    boolean givesWayToTheGuardAt(LivingEntityPatch<?> patch, float time) {
+        return givesWayToTheGuard && time >= 0.0F && time < timing.strikes()
+            && clock(patch).secondsBetween(time, timing.strikes()) > SorceryConfig.SPECIAL_FINAL_BLOW_BREAK_OFF_SECONDS.get() - 0.001;
     }
 
     /** Is he past stopping at this moment of the clip, as long as the blow has not landed? */

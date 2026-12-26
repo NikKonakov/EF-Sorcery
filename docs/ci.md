@@ -180,6 +180,8 @@ The pause after those hits has `gametest/BlowPauseGameTests.java`, and its clock
 - `gametest/SeriesSpecialGameTests.java`, the specials with which the series goes on: `theClickForTheNextHitKnowsWhatItWaitsFor` plays every one that the table of the follow-ups names, after a real hit and by the special key, and asks in every tick from its hit until the next hit may begin whether the series is said to go on; the seconds stand in the log. The click itself is kept on the client (`KeptClickTest` for the rule) and shows only in game.
 - `busyHandsEndThePause`: eating ends it. That a jump, a push and another player's block end it too, that a held movement key does not, and how it looks, shows only in game.
 
+Breaking Final Blow off with the block key has `gametest/BreakOffGameTests.java`: a press at the start, early, in the middle and just in time ends it, and a blow in that very tick is stopped; a press too late, and a button that only stayed down, change nothing. What the client itself decides, with lag and with a kept press, no test sees.
+
 The impact of a heavy blow has `gametest/HeavyImpactGameTests.java`: Final Blow meets a husk that lives, one that it kills, and one while something else breaks the blow off, each near and far. He has to stay where he was hit until the impact is over and then fly about four blocks. A miss waits for nothing, and the picture is held for the heavy blow's own time.
 
 The special moves have `gametest/SpecialMoveGameTests.java`. It plays each move tick by tick on the server, at real mobs, in the middle of the world for the same reason:

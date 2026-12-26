@@ -348,6 +348,16 @@ public final class HoldStun {
         }
     }
 
+    /** This player has broken his attack off by himself: whoever was held until it lands can act in so many seconds, and then it is his turn. */
+    public static void attackBrokenOff(ServerPlayer player, float seconds) {
+        for (LivingEntity enemy : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(REACH),
+                other -> other != player && other.isAlive() && other.hasData(SorceryAttachments.HOLD_RULES))) {
+            if (rulesOf(enemy).isHeldForAnAttackOf(player.getUUID(), now(enemy))) {
+                letGo(enemy, seconds);
+            }
+        }
+    }
+
     /** Told by {@link Stuns}: somebody is thrown on his back and gets up in so many ticks. */
     static void thrown(LivingEntity target, int ticks) {
         if (!(target instanceof Player)) {
