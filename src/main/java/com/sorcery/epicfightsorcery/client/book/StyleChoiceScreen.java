@@ -14,8 +14,6 @@ import com.sorcery.epicfightsorcery.fist.StyleChoiceRules.Answer;
 import com.sorcery.epicfightsorcery.fist.StyleChoiceRules.Situation;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.function.Predicate;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -29,7 +27,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * The window where a Sorcerer chooses the fighting style (the author's design of Dec 25): the
  * {@link StyleTriangle} with a medal for each style, the {@link StylePanel} about one of them, a button to confirm, and a
  * question before anything happens. A click on a medal gives the whole window the colour of that style. The step Rhythm
- * opens it for the first, free choice; the Styles button of the Style page opens it later, when the
+ * opens it for the first, free choice; the button "Change style" of {@link StylesView} opens it later, when the
  * player carries the Cursed Relic that a change uses up.
  * <p>
  * It is a screen of its own in the frame of the Style page ({@link StyleLook}), without the book's tabs. Closing it
@@ -162,11 +160,7 @@ final class StyleChoiceScreen extends Screen {
 
     /** The style the panel tells about: the one under the mouse, the one the keyboard is at, or the selected one. */
     private FightingStyle looksAt() {
-        return this.medalWhich(AbstractWidget::isHovered).or(() -> this.medalWhich(AbstractWidget::isFocused)).orElse(this.selected);
-    }
-
-    private Optional<FightingStyle> medalWhich(Predicate<StyleMedalButton> is) {
-        return this.medals.stream().filter(medal -> medal.active && is.test(medal)).findFirst().map(StyleMedalButton::style);
+        return StyleMedalButton.pointedAt(this.medals).orElse(this.selected);
     }
 
     /** At the first choice no medal is before the first click, though Base is what the player has and could confirm. */

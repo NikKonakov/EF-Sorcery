@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.client.book;
 
 import java.util.List;
+import java.util.Locale;
 
 import com.sorcery.epicfightsorcery.book.BookRules;
 import com.sorcery.epicfightsorcery.book.BookState;
@@ -82,8 +83,9 @@ public class SorceryBookScreen extends Screen {
     /** Where the Style page's buttons end on the right, and their top. */
     private static final int STYLE_VIEWS_RIGHT = BOOK_ICON_X - 7;
     private static final int STYLE_VIEWS_Y = 5;
-    /** The top of the hint of the Styles button, and of the plate with the player's style. */
-    private static final int STYLES_HINT_Y = 62;
+    /** The hint of the button that changes the style, with two lines of text, ends above it. */
+    private static final int CHANGE_HINT_ROOM = 42;
+    /** The top of the plate with the player's style, and of the one with the kills. */
     private static final int STYLE_PLATE_Y = 30;
     /** The line at the foot of the Style page. */
     private static final int STYLE_NOTE_Y = MovesView.BOTTOM + 4;
@@ -91,12 +93,26 @@ public class SorceryBookScreen extends Screen {
     /** The tab that was open last time, so the book reopens where the player left it. */
     private static BookTab lastTab = BookTab.PATH;
 
-    /** What the Style page shows: the guide to the moves, or the diagram of the steps. Kept like the tab. */
-    private static boolean lastShowsMoves;
+    /** What the Style page can show. */
+    private enum StyleView {
+        /** The diagram of the steps. */
+        STEPS,
+        /** The guide to the moves. */
+        MOVES,
+        /** The four styles side by side. */
+        STYLES;
+
+        Component title() {
+            return Component.translatable("book.epicfight_sorcery.style.view." + this.name().toLowerCase(Locale.ROOT));
+        }
+    }
+
+    /** What the Style page showed last. Kept like the tab. */
+    private static StyleView lastStyleView = StyleView.STEPS;
     /** Which of the two lists of moves was open last. */
     private static MovesView.Shows lastMoves = MovesView.Shows.HITS;
 
-    /** The chain on the Styles button. Kept like the tab, so that it moves when the player looks at it. */
+    /** The chain on the button that changes the style. Kept like the tab, so that it moves when the player looks at it. */
     private static final StylesLock STYLES_LOCK = new StylesLock();
 
     private BookTab tab = lastTab;
@@ -118,8 +134,10 @@ public class SorceryBookScreen extends Screen {
     private KillsLeftView killsLeft;
     /** The burned palm on the step that calls the player to choose a style, or null. */
     private BrandButton brand;
+    /** The four styles side by side; null while the page shows something else. */
+    private StylesView styles;
     /** The button that opens the choice of a style later on, or null. */
-    private StyleViewButton stylesButton;
+    private StyleViewButton changeButton;
     /** The tree of the Trials page; null on the other tabs. A Human has one too. */
     private TrialsView trials;
     /** The tab the widgets and the diagram were made for. A click changes the tab at once and these at the next tick. */
@@ -150,10 +168,10 @@ public class SorceryBookScreen extends Screen {
         minecraft.setScreen(screen);
     }
 
-    /** The step that calls the player stands among the steps, so the Style page does not open on the moves then. */
+    /** The step that calls the player stands among the steps, so the Style page opens on them then. */
     private static void showStepsIfTheyCall(BookState state) {
         if (state.styleCalls()) {
-            lastShowsMoves = false;
+            lastStyleView = StyleView.STEPS;
         }
     }
 
@@ -178,7 +196,7 @@ public class SorceryBookScreen extends Screen {
             return;
         }
         lastTab = BookTab.STYLE;
-        lastShowsMoves = false; // the lightning strikes at the steps
+        lastStyleView = StyleView.STEPS; // the lightning strikes at the steps
         SorceryBookScreen screen = new SorceryBookScreen();
         screen.cracks = new CrackView(true);
         minecraft.setScreen(screen); // the server is not told: what is new in the book stays new for the player
@@ -207,15 +225,16 @@ public class SorceryBookScreen extends Screen {
         }
         boolean stylePage = this.tab == BookTab.STYLE && this.shown.isSorcerer();
         this.brand = null;
-        this.stylesButton = null;
+        this.styles = null;
+        this.changeButton = null;
         if (stylePage) {
             this.initStyleTab();
         }
-        this.moves = stylePage && lastShowsMoves
+        this.moves = stylePage && lastStyleView == StyleView.MOVES
                 ? new MovesView(this.font, this.look().accent(), this.shown.fightingStyle(), lastMoves, this.left, this.top) : null;
-        this.diagram = this.shown.isSorcerer() && this.moves == null ? this.createDiagram() : null;
+        this.diagram = this.shown.isSorcerer() && this.moves == null && this.styles == null ? this.createDiagram() : null;
         List<SpecialGoal> asked = this.shown.style().specials();
-        this.killsLeft = stylePage && this.moves == null && !asked.isEmpty()
+        this.killsLeft = stylePage && lastStyleView == StyleView.STEPS && !asked.isEmpty()
                 ? new KillsLeftView(this.font, this.look().accent(), this.shown.fightingStyle(), asked, this.left + MARGIN, this.top + STYLE_PLATE_Y) : null;
         if (stylePage && this.diagram != null && this.shown.styleCalls()) {
             int step = StyleChoiceRules.FROM.place();
@@ -252,29 +271,47 @@ public class SorceryBookScreen extends Screen {
         }
     }
 
-    /** Left of the small book: the buttons that switch between the steps and the moves, and Styles once a style was chosen. */
+    /** Left of the small book: the buttons that switch between the steps, the moves and the four styles. */
     private void initStyleTab() {
-        Component steps = Component.translatable("book.epicfight_sorcery.style.view.steps");
-        Component moves = Component.translatable("book.epicfight_sorcery.style.view.moves");
-        int right = this.left + STYLE_VIEWS_RIGHT;
-        if (this.shown.style().chosen()) {
-            Component styles = Component.translatable("book.epicfight_sorcery.style.view.styles");
-            right -= StyleViewButton.widthOf(this.font, styles);
-            this.stylesButton = new StyleViewButton(this.font, right, this.top + STYLE_VIEWS_Y, styles, false, this.look().accent(),
-                    () -> STYLES_LOCK.motion(stylesClosed(), Util.getMillis()), this::chooseStyle);
-            this.stylesButton.active = !stylesClosed();
-            this.addRenderableWidget(this.stylesButton);
-        } else {
+        int x = this.left + STYLE_VIEWS_RIGHT;
+        for (StyleView view : StyleView.values()) {
+            x -= StyleViewButton.widthOf(this.font, view.title());
+        }
+        for (StyleView view : StyleView.values()) {
+            this.addRenderableWidget(new StyleViewButton(this.font, x, this.top + STYLE_VIEWS_Y, view.title(), lastStyleView == view,
+                    this.look().accent(), () -> this.show(view)));
+            x += StyleViewButton.widthOf(this.font, view.title());
+        }
+        if (!this.shown.style().chosen()) {
             STYLES_LOCK.isAbsent();
         }
-        int movesX = right - StyleViewButton.widthOf(this.font, moves);
-        int stepsX = movesX - StyleViewButton.widthOf(this.font, steps);
-        this.addRenderableWidget(new StyleViewButton(this.font, stepsX, this.top + STYLE_VIEWS_Y, steps, !lastShowsMoves, this.look().accent(),
-                () -> this.showMoves(false)));
-        this.addRenderableWidget(new StyleViewButton(this.font, movesX, this.top + STYLE_VIEWS_Y, moves, lastShowsMoves, this.look().accent(),
-                () -> this.showMoves(true)));
-        if (lastShowsMoves) {
-            this.initMovesTabs();
+        switch (lastStyleView) {
+            case STEPS -> {
+            }
+            case MOVES -> this.initMovesTabs();
+            case STYLES -> this.initStyles();
+        }
+    }
+
+    /** The triangle, and under its plate the button to the choice, once there is one. */
+    private void initStyles() {
+        this.styles = new StylesView(this.font, this.shown.fightingStyle(), StyleLook.of(this.shown) != StyleLook.UNCHOSEN, this.left, this.top);
+        this.styles.medals().forEach(this::addRenderableWidget);
+        this.addRenderableOnly((graphics, mouseX, mouseY, partialTick) -> this.styles.drawOver(graphics));
+        boolean chosen = this.shown.style().chosen();
+        if (!chosen && !this.shown.styleCalls()) {
+            return;
+        }
+        Component name = Component.translatable("book.epicfight_sorcery.styles." + (chosen ? "change" : "choose"));
+        int x = this.left + StylesView.PLATE_X + (StylePanel.WIDTH - StyleViewButton.widthOf(this.font, name)) / 2;
+        int y = this.top + StylesView.UNDER_PLATE_Y;
+        if (chosen) {
+            this.changeButton = new StyleViewButton(this.font, x, y, name, false, this.look().accent(),
+                    () -> STYLES_LOCK.motion(stylesClosed(), Util.getMillis()), this::chooseStyle);
+            this.changeButton.active = !stylesClosed();
+            this.addRenderableWidget(this.changeButton);
+        } else {
+            this.addRenderableWidget(new StyleViewButton(this.font, x, y, name, false, this.look().accent(), this::chooseStyle));
         }
     }
 
@@ -304,8 +341,8 @@ public class SorceryBookScreen extends Screen {
         Minecraft.getInstance().setScreen(new StyleChoiceScreen(this.shown.fightingStyle()));
     }
 
-    private void showMoves(boolean show) {
-        lastShowsMoves = show;
+    private void show(StyleView view) {
+        lastStyleView = view;
         this.needsRebuild = true;
     }
 
@@ -418,9 +455,9 @@ public class SorceryBookScreen extends Screen {
             // The server has just agreed to the choice, and the player is looking: the other card closes now.
             this.choiceMadeAt = Util.getMillis();
         }
-        if (this.stylesButton != null) {
+        if (this.changeButton != null) {
             // A relic can be picked up while the book is open.
-            this.stylesButton.active = !stylesClosed();
+            this.changeButton.active = !stylesClosed();
         }
         if (this.needsRebuild || latest != this.shown) {
             this.needsRebuild = false;
@@ -492,9 +529,11 @@ public class SorceryBookScreen extends Screen {
         if (this.widgetsTab == this.tab) {
             if (this.brand != null && this.brand.isHovered()) {
                 this.brandHint().draw(graphics, mouseX, mouseY, this.width, this.height);
-            } else if (this.stylesButton != null && this.stylesButton.isHovered()) {
-                // Below the padlock, which has to stay in sight.
-                this.stylesHint().draw(graphics, mouseX, this.top + STYLES_HINT_Y, this.width, this.height);
+            } else if (this.changeButton != null && this.changeButton.isHovered()) {
+                // Above the button: the padlock under it has to stay in sight.
+                this.changeHint().drawAt(graphics, this.left + StylesView.PLATE_X, this.changeButton.getY() - CHANGE_HINT_ROOM, this.width, this.height);
+            } else if (this.styles != null) {
+                this.styles.drawHint(graphics, this.width, this.height);
             } else if (this.diagram != null) {
                 this.diagram.drawHint(graphics, mouseX, mouseY, this.width, this.height);
             }
@@ -519,7 +558,7 @@ public class SorceryBookScreen extends Screen {
                 .add(Component.translatable("book.epicfight_sorcery.styles.click"), BookColors.GOLD, HintBox.GAP);
     }
 
-    private HintBox stylesHint() {
+    private HintBox changeHint() {
         Component price = StyleChoiceScreen.price(ClientStyleChoice.now());
         return new HintBox(this.font, this.look().accent())
                 .add(Component.translatable("book.epicfight_sorcery.styles.title.change"), BookColors.GOLD, 0)
@@ -647,6 +686,9 @@ public class SorceryBookScreen extends Screen {
         }
         if (this.showsMoves()) {
             this.moves.draw(graphics);
+        } else if (this.styles != null && this.widgetsTab == this.tab) {
+            this.drawStyles(graphics);
+            return;
         } else {
             if (this.brand != null) {
                 this.brand.drawCircles(graphics);
@@ -659,6 +701,19 @@ public class SorceryBookScreen extends Screen {
             }
         }
         this.drawStyleNote(graphics);
+    }
+
+    /** What lies under the medals. Before Rhythm the place of the button says when the choice comes. */
+    private void drawStyles(GuiGraphics graphics) {
+        this.styles.draw(graphics);
+        graphics.drawString(this.font, Component.translatable("book.epicfight_sorcery.styles.arrows"), this.left + MARGIN,
+                this.top + STYLE_NOTE_Y, BookColors.TEXT_DIM, false);
+        if (!this.shown.style().chosen() && !this.shown.styleCalls()) {
+            Component from = Component.translatable("book.epicfight_sorcery.style_step." + StyleChoiceRules.FROM.id());
+            Component later = Component.translatable("book.epicfight_sorcery.styles.later", from);
+            graphics.drawString(this.font, later, this.left + StylesView.PLATE_X + (StylePanel.WIDTH - this.font.width(later)) / 2,
+                    this.top + StylesView.UNDER_PLATE_Y + 3, BookColors.TEXT_DIM, false);
+        }
     }
 
     /**

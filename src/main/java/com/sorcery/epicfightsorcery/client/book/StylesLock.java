@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.client.book;
 
 /**
- * Remembers whether the Styles button was closed when the player last saw it, so that its chain
+ * Remembers whether the button that changes the style was closed when the player last saw it, so that its chain
  * closes and breaks before their eyes and not while the book is shut. No Minecraft classes.
  * <p>
  * It is only a picture. Whether the button can be pressed is asked anew every time.

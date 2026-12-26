@@ -41,9 +41,10 @@ final class StyleSign {
         return Component.translatable(BookText.nameKey(style));
     }
 
-    private static SpecialMove moveOf(FightingStyle style) {
+    /** The special a style is known by. */
+    static SpecialMove moveOf(FightingStyle style) {
         return switch (style) {
-            case DIVERGENT -> SpecialMove.TWO_HAND_PUSH;
+            case DIVERGENT -> SpecialMove.RETURN_BLOW;
             case STEP_IN -> SpecialMove.FINAL_BLOW;
             case BRACED -> SpecialMove.GROUND_BLOW;
             case FOLDING -> SpecialMove.CHASE_FORWARD;

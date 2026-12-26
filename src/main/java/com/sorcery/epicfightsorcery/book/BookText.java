@@ -65,6 +65,11 @@ public final class BookText {
         return nameKey(style) + ".against";
     }
 
+    /** Which enemies the style is weak against, on the page that tells the four apart. */
+    public static String weakKey(FightingStyle style) {
+        return nameKey(style) + ".weak";
+    }
+
     /**
      * The name of a deed on the Trials page, for example "feat.epicfight_sorcery.cursed_meal". What to do
      * for it stands under the same key with ".desc" at the end. The toast at the end of a feat uses the

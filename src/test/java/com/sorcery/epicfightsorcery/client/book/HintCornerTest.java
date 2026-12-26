@@ -28,4 +28,12 @@ class HintCornerTest {
             }
         }
     }
+
+    @Test
+    void aHintWithAPlaceOfItsOwnMovesOnlyAsFarAsTheScreenAsksFor() {
+        assertEquals(new HintCorner(50, 60), HintCorner.at(50, 60, 100, 80, 320, 240));
+        HintCorner pushed = HintCorner.at(-10, 200, 100, 80, 320, 240);
+        assertTrue(pushed.x() >= 0 && pushed.x() < 10, "x " + pushed.x());
+        assertTrue(pushed.y() + 80 <= 240 && pushed.y() > 150, "y " + pushed.y());
+    }
 }

@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 import com.sorcery.epicfightsorcery.client.ui.UiTheme;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiFunction;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -81,7 +82,17 @@ final class HintBox {
         }
     }
 
+    /** Beside the cursor. */
     void draw(GuiGraphics graphics, int mouseX, int mouseY, int screenWidth, int screenHeight) {
+        this.draw(graphics, (width, height) -> HintCorner.of(mouseX, mouseY, width, height, screenWidth, screenHeight));
+    }
+
+    /** At a place of its own, where it leaves something in sight; as near to it as the screen allows. */
+    void drawAt(GuiGraphics graphics, int x, int y, int screenWidth, int screenHeight) {
+        this.draw(graphics, (width, height) -> HintCorner.at(x, y, width, height, screenWidth, screenHeight));
+    }
+
+    private void draw(GuiGraphics graphics, BiFunction<Integer, Integer, HintCorner> place) {
         int width = 0;
         int height = 0;
         for (Row row : this.rows) {
@@ -90,7 +101,7 @@ final class HintBox {
         }
         width += 2 * PADDING;
         height += 2 * PADDING - 1; // a text line has one empty pixel row at its foot
-        HintCorner corner = HintCorner.of(mouseX, mouseY, width, height, screenWidth, screenHeight);
+        HintCorner corner = place.apply(width, height);
 
         graphics.pose().pushPose();
         graphics.pose().translate(0.0F, 0.0F, DEPTH);

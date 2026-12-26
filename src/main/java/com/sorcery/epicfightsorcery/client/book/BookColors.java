@@ -22,6 +22,8 @@ final class BookColors {
     static final int TEXT_DIM = 0xFFA098B4;
     static final int GOLD = 0xFFE8C36A;
     static final int GREEN = 0xFF6FD98A;
+    /** Where a style is weak. */
+    static final int WEAK = 0xFFE07A6A;
 
     /** The living question marks. No other text of the book may use this violet. */
     static final int MARK = 0xFFD06BFF;

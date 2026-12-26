@@ -1,10 +1,13 @@
 package com.sorcery.epicfightsorcery.client.book;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.sorcery.epicfightsorcery.book.BookMove;
 import com.sorcery.epicfightsorcery.book.BookText;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import java.io.IOException;
@@ -19,17 +22,47 @@ class StyleChoiceTextTest {
 
     @Test
     void everyTextFitsThePanel() throws IOException {
-        JsonObject lang;
-        try (InputStream in = StyleChoiceTextTest.class.getResourceAsStream("/assets/epicfight_sorcery/lang/en_us.json")) {
-            assertNotNull(in, "en_us.json is not on the test classpath");
-            lang = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
-        }
+        JsonObject lang = lang();
         for (FightingStyle style : FightingStyle.values()) {
             assertFits(lang, BookText.descriptionKey(style), StylePanel.TEXT_WIDTH, StylePanel.LINES);
             assertFits(lang, BookText.againstKey(style), StylePanel.AGAINST_WIDTH, StylePanel.AGAINST_LINES);
         }
         for (String bar : List.of("damage", "reach", "crowds")) {
             assertFits(lang, "book.epicfight_sorcery.styles.bar." + bar, StylePanel.BAR_NAME_WIDTH, 1);
+        }
+    }
+
+    @Test
+    void everyTextFitsThePlateOfTheBook() throws IOException {
+        JsonObject lang = lang();
+        for (FightingStyle style : FightingStyle.values()) {
+            for (String key : List.of(BookText.againstKey(style), BookText.weakKey(style), BookMove.nameKey(StyleSign.moveOf(style).id()))) {
+                assertFits(lang, key, StylePanel.TEXT_WIDTH, 1);
+            }
+        }
+    }
+
+    @Test
+    void noStyleIsWeakWhereItIsGood() throws IOException {
+        JsonObject lang = lang();
+        for (FightingStyle style : FightingStyle.values()) {
+            assertNotEquals(lang.get(BookText.againstKey(style)).getAsString().replace("Good", "Weak"), lang.get(BookText.weakKey(style)).getAsString());
+        }
+    }
+
+    /** The hint names the one a style loses to by going round the circle. */
+    @Test
+    void theThreeAtTheCornersBeatEachOtherInACircle() {
+        for (FightingStyle style : FightingStyle.values()) {
+            assertEquals(StyleTriangle.isCorner(style), StyleTriangle.beats(style).isPresent());
+            StyleTriangle.beats(style).flatMap(StyleTriangle::beats).flatMap(StyleTriangle::beats).ifPresent(last -> assertEquals(style, last));
+        }
+    }
+
+    private static JsonObject lang() throws IOException {
+        try (InputStream in = StyleChoiceTextTest.class.getResourceAsStream("/assets/epicfight_sorcery/lang/en_us.json")) {
+            assertNotNull(in, "en_us.json is not on the test classpath");
+            return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
         }
     }
 

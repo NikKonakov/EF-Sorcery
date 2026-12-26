@@ -210,7 +210,7 @@ final class MovesView {
             hint.add(Component.translatable("book.epicfight_sorcery.moves.empty_slot", EmptySlotClient.KEY.getTranslatedKeyMessage()),
                     BookColors.TEXT_DIM, HintBox.GAP);
         }
-        MovesPage.styleKey(style, move).ifPresent(own -> hint.add(Component.translatable(own), BookColors.TEXT, HintBox.GAP));
+        MovesPage.styleKey(style, move).ifPresent(own -> hint.add(Component.translatable("book.epicfight_sorcery.style.this_style", Component.translatable(own)), BookColors.TEXT, HintBox.GAP));
         return hint;
     }
 }

@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** The chain of the Styles button moves when something changed since the player last looked, and only then. */
+/** The chain of the button that changes the style moves when something changed since the player last looked, and only then. */
 class StylesLockTest {
 
     @Test

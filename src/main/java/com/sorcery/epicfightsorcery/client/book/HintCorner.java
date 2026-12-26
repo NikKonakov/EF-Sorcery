@@ -26,4 +26,10 @@ record HintCorner(int x, int y) {
         }
         return new HintCorner(x, Math.max(SCREEN_GAP, y));
     }
+
+    /** This place, moved only as far as it takes to stand wholly on the screen. */
+    static HintCorner at(int x, int y, int width, int height, int screenWidth, int screenHeight) {
+        return new HintCorner(Math.max(SCREEN_GAP, Math.min(x, screenWidth - SCREEN_GAP - width)),
+                Math.max(SCREEN_GAP, Math.min(y, screenHeight - SCREEN_GAP - height)));
+    }
 }

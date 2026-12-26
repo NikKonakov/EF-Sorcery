@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.book;
 
+import com.sorcery.epicfightsorcery.book.BookMove;
 import com.sorcery.epicfightsorcery.book.BookText;
 import com.sorcery.epicfightsorcery.book.StyleStrengths;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
@@ -35,6 +36,11 @@ final class StylePanel {
     private static final int TEXT_Y = 24;
     private static final int AGAINST_Y = 66;
     private static final int BARS_Y = 100;
+    /** In {@link #drawToRead}. */
+    static final int READ_HEIGHT = 117;
+    private static final int WEAK_Y = AGAINST_Y + 10;
+    private static final int SECOND_RULE_Y = WEAK_Y + 12;
+    private static final int KNOWN_FOR_Y = SECOND_RULE_Y + 5;
     private static final int BAR_STEP = 13;
     private static final int BAR_X = WIDTH - 45;
     private static final int PART_WIDTH = 6;
@@ -59,11 +65,7 @@ final class StylePanel {
 
     static void draw(GuiGraphics graphics, Font font, FightingStyle style, int x, int y) {
         UiAccent accent = StyleLook.of(style).accent();
-        UiTheme.hint(graphics, x, y, WIDTH, HEIGHT, accent);
-        Component name = StyleSign.nameOf(style);
-        graphics.drawString(font, name, x + (WIDTH - font.width(name) + 1) / 2, y + NAME_Y, BookColors.GOLD, false);
-        graphics.fill(x + PADDING, y + RULE_Y, x + WIDTH - PADDING, y + RULE_Y + 1, SOLID | accent.dark());
-        drawLines(graphics, font, Component.translatable(BookText.descriptionKey(style)), x + PADDING, y + TEXT_Y, TEXT_WIDTH, LINES, BookColors.TEXT);
+        drawHead(graphics, font, style, x, y, HEIGHT);
 
         boolean corner = StyleTriangle.isCorner(style);
         drawLines(graphics, font, goodAgainst(style), x + PADDING, y + AGAINST_Y + 1, corner ? AGAINST_WIDTH : TEXT_WIDTH, AGAINST_LINES, BookColors.TEXT_DIM);
@@ -75,6 +77,32 @@ final class StylePanel {
         drawBar(graphics, font, "damage", strengths.damage(), x, y + BARS_Y, accent);
         drawBar(graphics, font, "reach", strengths.reach(), x, y + BARS_Y + BAR_STEP, accent);
         drawBar(graphics, font, "crowds", strengths.enemies(), x, y + BARS_Y + 2 * BAR_STEP, accent);
+    }
+
+    /** The plate itself with the style's name and how it fights: the part {@link StylesView} has too. */
+    private static void drawHead(GuiGraphics graphics, Font font, FightingStyle style, int x, int y, int height) {
+        UiAccent accent = StyleLook.of(style).accent();
+        UiTheme.hint(graphics, x, y, WIDTH, height, accent);
+        Component name = StyleSign.nameOf(style);
+        graphics.drawString(font, name, x + (WIDTH - font.width(name) + 1) / 2, y + NAME_Y, BookColors.GOLD, false);
+        drawRule(graphics, accent, x, y + RULE_Y);
+        drawLines(graphics, font, Component.translatable(BookText.descriptionKey(style)), x + PADDING, y + TEXT_Y, TEXT_WIDTH, LINES, BookColors.TEXT);
+    }
+
+    private static void drawRule(GuiGraphics graphics, UiAccent accent, int x, int y) {
+        graphics.fill(x + PADDING, y, x + WIDTH - PADDING, y + 1, SOLID | accent.dark());
+    }
+
+    /** The plate of {@link StylesView}: how the style fights, where it is good and where it is weak, and the special it is known by. */
+    static void drawToRead(GuiGraphics graphics, Font font, FightingStyle style, int x, int y) {
+        drawHead(graphics, font, style, x, y, READ_HEIGHT);
+        boolean corner = StyleTriangle.isCorner(style);
+        graphics.drawString(font, goodAgainst(style), x + PADDING, y + AGAINST_Y, corner ? BookColors.GREEN : BookColors.TEXT_DIM, false);
+        graphics.drawString(font, Component.translatable(BookText.weakKey(style)), x + PADDING, y + WEAK_Y, corner ? BookColors.WEAK : BookColors.TEXT_DIM, false);
+        drawRule(graphics, StyleLook.of(style).accent(), x, y + SECOND_RULE_Y);
+        graphics.drawString(font, Component.translatable("book.epicfight_sorcery.styles.known_for"), x + PADDING, y + KNOWN_FOR_Y, BookColors.TEXT_DIM, false);
+        graphics.drawString(font, Component.translatable(BookMove.nameKey(StyleSign.moveOf(style).id())), x + PADDING, y + KNOWN_FOR_Y + font.lineHeight + 1,
+                BookColors.TEXT, false);
     }
 
     /** @param filledParts how many parts are filled; the last one may be filled in part */

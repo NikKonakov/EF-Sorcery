@@ -1,13 +1,14 @@
 package com.sorcery.epicfightsorcery.client.book;
 
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 /**
- * The picture of the four styles in {@link StyleChoiceScreen} (the author's design of Dec 25): Base in the middle, the other
+ * The picture of the four styles in {@link StyleChoiceScreen} and in {@link StylesView} (the author's design of Dec 25): Base in the middle, the other
  * three at the corners of a triangle, as in rock, paper, scissors. From each corner an arrow with two swords goes to the
  * style it beats: Trickster beats Powerhouse, Powerhouse beats Brawler, Brawler beats Trickster. The arrows are drawn into
  * the texture, so the other way round needs a new one. Beside each corner hangs a charm with the enemy it is good against.
@@ -54,6 +55,16 @@ final class StyleTriangle {
     /** False for the one in the middle: it beats nobody, and nobody beats it. */
     static boolean isCorner(FightingStyle style) {
         return style != FightingStyle.DIVERGENT;
+    }
+
+    /** The style this one beats, as the arrows show it; empty for the one in the middle. */
+    static Optional<FightingStyle> beats(FightingStyle style) {
+        return switch (style) {
+            case DIVERGENT -> Optional.empty();
+            case STEP_IN -> Optional.of(FightingStyle.FOLDING);
+            case BRACED -> Optional.of(FightingStyle.STEP_IN);
+            case FOLDING -> Optional.of(FightingStyle.BRACED);
+        };
     }
 
     /**
