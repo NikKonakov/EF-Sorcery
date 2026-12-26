@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
@@ -64,6 +65,7 @@ public final class Chasing {
     private static void onPayload(ChasePayload payload, IPayloadContext context) {
         context.player().setData(SorceryAttachments.CLIENT_CHASE_NEXT, payload.next());
         context.player().setData(SorceryAttachments.CLIENT_PARRY_CLIP, payload.parryClip());
+        context.player().setData(SorceryAttachments.CLIENT_SERIES_CLIP, payload.seriesClip());
     }
 
     /** Server. This player's chase, also when none is running. */
@@ -123,6 +125,25 @@ public final class Chasing {
         Optional<String> clip = patch.getOriginal() instanceof ServerPlayer player ? Optional.ofNullable(of(player).parryClip)
             : patch.getOriginal().getData(SorceryAttachments.CLIENT_PARRY_CLIP);
         return clip.isPresent() && SpecialMoves.isPlaying(patch, clip.get());
+    }
+
+    // =====================================================================
+    // A running series
+    // =====================================================================
+
+    /**
+     * Both sides. Is a series running that can still go on? He is in an ordinary hit on the ground before the last one, whether it has met
+     * somebody, a guard or nobody, or in the special that has gone on with the series, and the pause in which he decides is not over
+     * ({@code fist/BlowPause}). From then on he is in neutral again. Each side looks at the clip that plays.
+     */
+    static boolean isInASeries(PlayerPatch<?> patch) {
+        ResourceLocation clip = patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName();
+        if (clip == null || !SpecialMoves.isPlaying(patch, clip.toString()) || BlowPause.isOver(patch)) {
+            return false;
+        }
+        Optional<String> special = patch.getOriginal() instanceof ServerPlayer player ? Optional.ofNullable(of(player).seriesClip)
+            : patch.getOriginal().getData(SorceryAttachments.CLIENT_SERIES_CLIP);
+        return openingOf(patch, clip) == ChaseRules.Opening.COMBO || special.filter(clip.toString()::equals).isPresent();
     }
 
     // =====================================================================
@@ -204,7 +225,7 @@ public final class Chasing {
     }
 
     /** Which kind of ordinary hit this clip is, by its place in the list of the bare hands; null when it is none. */
-    private static ChaseRules.Opening openingOf(ServerPlayerPatch patch, ResourceLocation clip) {
+    private static ChaseRules.Opening openingOf(PlayerPatch<?> patch, ResourceLocation clip) {
         if (SorceryDefense.isAnswer(clip)) {
             return ChaseRules.Opening.COMBO; // It takes the place of a punch of the series.
         }
@@ -275,7 +296,10 @@ public final class Chasing {
         if (data.hasData(EpicFightSkillDataKeys.COMBO_COUNTER)) {
             data.setData(EpicFightSkillDataKeys.COMBO_COUNTER, next);
         }
-        of(patch.getOriginal()).extended();
+        ChaseState chase = of(patch.getOriginal());
+        chase.extended();
+        chase.seriesClip = String.valueOf(patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName());
+        tellClient(patch.getOriginal(), chase);
         FightLog.note(patch.getOriginal(), "The series goes on with hit " + (next + 1) + ".");
     }
 
@@ -340,14 +364,20 @@ public final class Chasing {
         if (chase.parryClip != null && !SpecialMoves.isPlaying(patch, chase.parryClip)) {
             chase.parryClip = null;
         }
+        if (chase.seriesClip != null && !SpecialMoves.isPlaying(patch, chase.seriesClip)) {
+            chase.seriesClip = null;
+        }
         tellClient(player, chase);
     }
 
     private static void tellClient(ServerPlayer player, ChaseState chase) {
-        if (!Objects.equals(chase.sentNext, chase.choice()) || !Objects.equals(chase.sentParryClip, chase.parryClip)) {
+        if (!Objects.equals(chase.sentNext, chase.choice()) || !Objects.equals(chase.sentParryClip, chase.parryClip)
+                || !Objects.equals(chase.sentSeriesClip, chase.seriesClip)) {
             chase.sentNext = chase.choice();
             chase.sentParryClip = chase.parryClip;
-            PacketDistributor.sendToPlayer(player, new ChasePayload(Optional.ofNullable(chase.choice()), Optional.ofNullable(chase.parryClip)));
+            chase.sentSeriesClip = chase.seriesClip;
+            PacketDistributor.sendToPlayer(player, new ChasePayload(Optional.ofNullable(chase.choice()), Optional.ofNullable(chase.parryClip),
+                Optional.ofNullable(chase.seriesClip)));
         }
     }
 

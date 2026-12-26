@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.client.HeldKeys;
 import com.sorcery.epicfightsorcery.client.SpecialSlotIcon;
+import java.util.Arrays;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.nbt.CompoundTag;
 import yesman.epicfight.client.events.engine.ControlEngine;
@@ -53,10 +54,10 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
             && (executor.isLogicalClient() ? SpecialMoves.mayFollow(executor, HeldKeys.now()) : SpecialMoves.mayFollow(executor));
     }
 
-    /** Also decides whether the icon is drawn in color: is there a move for what the player does now? */
+    /** Is there a move for what the player does now, with whichever movement key? The key itself is known only when the press begins. */
     @Override
     public boolean checkExecuteCondition(SkillContainer container) {
-        return SpecialMoves.moveNow(container.getExecutor()).isPresent();
+        return Arrays.stream(ChaseRules.Held.values()).anyMatch(held -> SpecialMoves.moveNow(container.getExecutor(), held).isPresent());
     }
 
     /** The slot on the screen. Only a client calls it; why Epic Fight's own drawing is not used is said there. */

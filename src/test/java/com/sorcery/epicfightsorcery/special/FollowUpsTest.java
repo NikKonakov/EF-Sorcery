@@ -153,7 +153,7 @@ class FollowUpsTest {
     @Test
     void theCartwheelGoesOnWithASeriesOnce() {
         for (FollowUps.Row row : FollowUps.TABLE) {
-            boolean extended = row.style() == FightingStyle.STEP_IN && row.hit() == Opening.COMBO && (row.held() == Held.LEFT || row.held() == Held.RIGHT);
+            boolean extended = row.style() == FightingStyle.STEP_IN && row.hit() == Opening.COMBO && row.held() != Held.BACK;
             assertEquals(extended, FollowUps.extendsTheSeries(row.move(), row.hit()), row.toString());
         }
         ChaseState state = new ChaseState();
@@ -169,6 +169,32 @@ class FollowUpsTest {
         assertFalse(state.mayExtend(SpecialMove.CARTWHEEL_KICK), "a second one in the same series");
         state.seriesBegins();
         assertTrue(state.mayExtend(SpecialMove.CARTWHEEL_KICK), "the next series");
+    }
+
+    /** The author, Dec 26: without a movement key too, but only the one that goes on with the series. A second one has to be asked for with its key. */
+    @Test
+    void withoutAKeyTheCartwheelComesOnceInASeries() {
+        ChaseState state = new ChaseState();
+        state.hitOpens(FightingStyle.STEP_IN, Opening.COMBO);
+        assertEquals(SpecialMove.CARTWHEEL_KICK, state.choice().with(Held.NONE));
+        state.followUpBegins();
+        state.extended();
+        state.hitOpens(FightingStyle.STEP_IN, Opening.COMBO);
+        assertNull(state.choice().with(Held.NONE));
+        assertEquals(SpecialMove.CARTWHEEL_KICK, state.choice().with(Held.LEFT));
+        assertEquals(SpecialMove.COUNTER_BARRAGE, state.choice().with(Held.BACK));
+        state.hitOpens(FightingStyle.STEP_IN, Opening.LAST);
+        assertEquals(SpecialMove.RISING_UPPERCUT, state.choice().with(Held.NONE));
+        state.seriesBegins();
+        state.hitOpens(FightingStyle.STEP_IN, Opening.COMBO);
+        assertEquals(SpecialMove.CARTWHEEL_KICK, state.choice().with(Held.NONE));
+    }
+
+    /** What comes from neutral only is no answer to a hit. */
+    @Test
+    void whatNeedsNeutralFollowsNoHit() {
+        assertTrue(SpecialRules.onlyFromNeutral(SpecialMove.FINAL_BLOW));
+        assertTrue(FollowUps.TABLE.stream().map(FollowUps.Row::move).noneMatch(SpecialRules::onlyFromNeutral));
     }
 
     /** Whoever changes the style takes nothing with him from the one before. */

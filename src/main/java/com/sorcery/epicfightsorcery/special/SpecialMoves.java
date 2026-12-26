@@ -53,6 +53,7 @@ import yesman.epicfight.api.event.EventContext;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.api.event.types.entity.StunnedEvent;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
+import yesman.epicfight.api.event.types.player.SkillCastEvent;
 import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.network.EpicFightNetworkManager;
@@ -134,6 +135,7 @@ public final class SpecialMoves {
         EpicFightEventHooks.Entity.DELIVER_DAMAGE_POST.registerEvent(SpecialMoves::afterHitDealt);
         EpicFightEventHooks.Entity.ON_STUNNED.registerEvent(SpecialMoves::beforeHeIsStunned);
         NeoForge.EVENT_BUS.addListener(SpecialMoves::beforeHeIsPushed);
+        EpicFightEventHooks.Player.CAST_SKILL.registerEvent(SpecialMoves::forgetsAPressInTheSeries);
         Chasing.init();
         TestPanelSources.register(SpecialMoves::panelRows);
     }
@@ -191,8 +193,21 @@ public final class SpecialMoves {
         // A hit has just landed: what follows it in this style. In the air only the leaps of the chase do.
         Optional<SpecialMove> followUp = situation == SpecialRules.Situation.NONE ? Optional.empty()
             : Chasing.next(patch, held).filter(move -> move.isLeap() || situation != SpecialRules.Situation.AIR);
-        return (followUp.isPresent() ? followUp : styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation, held)))
+        return (followUp.isPresent() ? followUp : styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation, held))
+                .filter(move -> !SpecialRules.onlyFromNeutral(move) || !Chasing.isInASeries(patch)))
             .filter(move -> staminaFor(patch, move) <= 0.0F || patch.hasStamina(staminaFor(patch, move)));
+    }
+
+    /**
+     * Both sides. A press that gives nothing inside a series is gone, as soon as it is known whether the running hit has landed. Epic Fight
+     * would keep it for 8 ticks and try again, and then the move he did not get in the series could still come right after it.
+     */
+    private static void forgetsAPressInTheSeries(SkillCastEvent event) {
+        if (event.getSkillContainer().getSkill() instanceof StyleSpecialSkill && event.getArguments() != null && event.getPlayerPatch().getEntityState().canUseSkill()
+                && moveNow(event.getPlayerPatch(), ChaseRules.Held.read(event.getArguments().getInt(StyleSpecialSkill.HELD))).isEmpty()
+                && Chasing.isInASeries(event.getPlayerPatch())) {
+            event.cancel();
+        }
     }
 
     /** What this move costs him in stamina; 0 for nearly all of them. As for a dodge, heavy armor makes it dearer. */
@@ -273,7 +288,8 @@ public final class SpecialMoves {
 
     /** Server. Begins the move that fits. Nothing happens when there is none. */
     static void start(ServerPlayerPatch patch, ChaseRules.Held held) {
-        moveNow(patch, held).filter(move -> paysFor(patch, move)).ifPresent(move -> start(patch, move, held == ChaseRules.Held.LEFT));
+        moveNow(patch, held).filter(move -> paysFor(patch, move)).ifPresent(move -> start(patch, move, held == ChaseRules.Held.LEFT
+            || move == SpecialMove.CARTWHEEL_KICK && held != ChaseRules.Held.RIGHT && SpecialPaths.wheelsToTheLeft(patch.getOriginal(), patch.getYRot())));
     }
 
     /** Server. Takes the stamina through Epic Fight, so that what others say about the price of a skill counts here too. */

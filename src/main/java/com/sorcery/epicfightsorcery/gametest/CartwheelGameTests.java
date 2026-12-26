@@ -231,15 +231,21 @@ public final class CartwheelGameTests {
             return this;
         }
 
+        /**
+         * The game presses a real player onto the floor in every tick. Between two steps of a stand-in it takes him for somebody in the air,
+         * and then a press would give him the hit or the special in the air.
+         */
+        private void standsOnTheFloor() {
+            player.setOnGround(!player.level().noCollision(player, player.getBoundingBox().move(0.0, -0.1, 0.0)));
+        }
+
         /** Asks for an ordinary hit in every tick until it may begin. True when it was this one of the series and has hurt the enemy; his pause has begun then. */
         private boolean hits(int index) {
             AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(index);
             boolean begins = false;
             int waited = 0;
             for (; waited < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && !begins; waited++) {
-                // The game presses a real player onto the floor in every tick. Between two steps of a stand-in it takes him for somebody in the air,
-                // and then this would be the hit in the air.
-                player.setOnGround(!player.level().noCollision(player, player.getBoundingBox().move(0.0, -0.1, 0.0)));
+                standsOnTheFloor();
                 begins = patch.getSkill(SkillSlots.COMBO_ATTACKS).requestCasting(patch, new CompoundTag());
                 if (!begins) {
                     oneTick(waited, none -> { });
@@ -419,6 +425,119 @@ public final class CartwheelGameTests {
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /** A press of the special key without a movement key, the way of a real one. */
+    private static boolean press(Wheel wheel) {
+        return wheel.patch.getSkill(SkillSlots.WEAPON_INNATE).requestCasting(wheel.patch, new CompoundTag());
+    }
+
+    /**
+     * The author, Dec 26: the key without a direction gives the cartwheel after a hit that landed, to the freer side: away from a wall, a
+     * hole or a second enemy, else to the right.
+     */
+    @GameTest(template = "empty")
+    public static void withoutADirectionItTakesTheFreerSide(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        // He looks along +z, so his right is -x.
+        for (String there : List.of("nothing", "a wall", "a hole", "an enemy")) {
+            floor(helper, Blocks.STONE, WIDE);
+            if (there.equals("a wall")) {
+                wall(helper, Blocks.STONE, -2);
+            } else if (there.equals("a hole")) {
+                noFloorOnHisRight(helper);
+            }
+            Wheel wheel = new Wheel(helper, true, 1.2).inASeries(0);
+            SpecialSlot.settle(wheel.player);
+            Mob second = there.equals("an enemy") ? SpecialMoveGameTests.put(helper, EntityType.HUSK, 0.0) : null;
+            if (second != null) {
+                second.setPos(PLACE.add(-1.84, 0.0, 0.3));
+            }
+            boolean landed = wheel.hits(0);
+            boolean taken = press(wheel);
+            boolean left = SpecialMoveGameTests.plays(wheel.patch, SorcerySpecials.cartwheel(true).kick());
+            boolean right = SpecialMoveGameTests.plays(wheel.patch, SorcerySpecials.cartwheel(false).kick());
+            if (!landed || !taken || (there.equals("nothing") ? !right : !left)) {
+                wrong.add("to his right " + there + ": the hit landed " + landed + ", the press was taken " + taken + ", left " + left + ", right " + right);
+            }
+            if (second != null) {
+                second.discard();
+            }
+            wheel.leave();
+            wall(helper, Blocks.AIR, -2);
+        }
+        succeed(helper, wrong);
+    }
+
+    private static void noFloorOnHisRight(GameTestHelper helper) {
+        BlockPos middle = BlockPos.containing(PLACE).below();
+        for (int side = 1; side <= WIDE; side++) {
+            for (int ahead = -3; ahead <= LONG; ahead++) {
+                helper.getLevel().setBlockAndUpdate(middle.offset(-side, 0, ahead), Blocks.AIR.defaultBlockState());
+            }
+        }
+    }
+
+    /**
+     * The author, Dec 26: Final Blow comes from neutral only, or it breaks the series. After a hit that met nobody the key does nothing: his
+     * hit stands, the next one is still the second, and the press is gone. When the pause is over the key gives Final Blow.
+     */
+    @GameTest(template = "empty")
+    public static void finalBlowComesFromNeutralOnly(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.STEP_IN).combo().getFirst();
+        Wheel wheel = new Wheel(helper, false, 5.0).inASeries(0);
+        SpecialSlot.settle(wheel.player);
+        boolean landed = wheel.hits(0);
+        Optional<SpecialMove> inThePause = SpecialMoves.moveNow(wheel.patch);
+        Optional<SpecialMove> toTheSide = SpecialMoves.moveNow(wheel.patch, Held.LEFT);
+        boolean taken = press(wheel);
+        int next = wheel.patch.getSkill(SkillSlots.COMBO_ATTACKS).getDataManager().getDataValue(EpicFightSkillDataKeys.COMBO_COUNTER);
+        boolean stands = SpecialMoveGameTests.plays(wheel.patch, hit);
+        if (landed || inThePause.isPresent() || !toTheSide.equals(Optional.of(SpecialMove.CARTWHEEL_KICK)) || taken || next != 1 || !stands) {
+            wrong.add("in the pause: the hit landed " + landed + ", the key gives " + inThePause + ", with left " + toTheSide + ", the press was taken "
+                + taken + ", the next hit is " + next + ", he still stands in the hit " + stands);
+        }
+        for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && SpecialMoves.moveNow(wheel.patch).isEmpty(); tick++) {
+            wheel.oneTick(tick, none -> { });
+        }
+        Optional<SpecialMove> afterIt = SpecialMoves.moveNow(wheel.patch);
+        boolean begins = press(wheel) && SpecialMoveGameTests.plays(wheel.patch, SorcerySpecials.FINAL_BLOW);
+        if (!begins) {
+            wrong.add("after the pause the key gives " + afterIt + ", and it does not begin");
+        }
+        wheel.leave();
+        succeed(helper, wrong);
+    }
+
+    /** Inside a series that a cartwheel has gone on with, the key without a direction gives nothing any more, in the wheel's own pause and after the next hit. */
+    @GameTest(template = "empty")
+    public static void theSecondPressInTheSeriesGivesNothing(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.withItsWay(SorcerySpecials.cartwheel(false).kick(), () -> {
+            Wheel wheel = new Wheel(helper, false, 1.2).inASeries(0);
+            SpecialSlot.settle(wheel.player);
+            boolean first = wheel.hits(0);
+            wheel.begin();
+            for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && !BlowPause.hasBegun(wheel.patch); tick++) {
+                wheel.oneTick(tick, none -> { });
+            }
+            wheel.standsOnTheFloor();
+            Optional<SpecialMove> inTheWheel = SpecialMoves.moveNow(wheel.patch);
+            boolean taken = press(wheel);
+            boolean second = wheel.hits(1);
+            Optional<SpecialMove> afterTheSecond = SpecialMoves.moveNow(wheel.patch);
+            taken |= press(wheel);
+            if (!first || inTheWheel.isPresent() || !second || afterTheSecond.isPresent() || taken) {
+                wrong.add("the hits landed " + first + " and " + second + ", in the wheel the key gives " + inTheWheel + ", after the second hit "
+                    + afterTheSecond + ", a press was taken " + taken);
+            }
+            wheel.leave();
+            return null;
+        });
+        succeed(helper, wrong);
     }
 
     // =====================================================================

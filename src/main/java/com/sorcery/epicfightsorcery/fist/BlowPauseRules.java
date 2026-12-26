@@ -97,6 +97,11 @@ public record BlowPauseRules(float stands, float free, float length, float secon
         return clipTime >= Math.max(this.stands, this.free) - NEARLY;
     }
 
+    /** Is the pause over, so that the arm comes back? */
+    public boolean isOver(float clipTime) {
+        return clipTime >= goesOnAt() - NEARLY;
+    }
+
     /**
      * Does a held movement key wait? In a fight the forward key is nearly always down, and he would never be
      * seen standing. So walking does not end the pause, and it does not begin on the way to it either.

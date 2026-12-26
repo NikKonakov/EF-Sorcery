@@ -119,6 +119,8 @@ class BlowPauseRulesTest {
         assertFalse(kick(0.5F).hasBegun(0.400F), "the foot is still in the air");
         assertTrue(kick(0.5F).hasBegun(0.540F));
         assertTrue(kick(0.5F).hasBegun(0.800F), "the pause is over, the arm comes back");
+        assertFalse(kick(0.5F).isOver(0.540F), "he stands in it");
+        assertTrue(kick(0.5F).isOver(0.800F));
         assertFalse(airHit(0.5F).hasBegun(0.4401F), "he stands, but nothing may follow yet");
         assertTrue(airHit(0.5F).hasBegun(airHit(0.5F).free()));
         assertTrue(punch(0.0F).hasBegun(0.300F), "also when nobody wants a pause");

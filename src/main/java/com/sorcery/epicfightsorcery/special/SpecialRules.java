@@ -97,6 +97,14 @@ public final class SpecialRules {
     }
 
     /**
+     * The author, Dec 26: a slow move begun in the middle of a series breaks the series. So this one comes from neutral only: he stands or
+     * walks, and no series is running that could still go on ({@link Chasing#isInASeries}). Until then the key gives nothing.
+     */
+    public static boolean onlyFromNeutral(SpecialMove move) {
+        return move == SpecialMove.FINAL_BLOW;
+    }
+
+    /**
      * The move whose icon the slot shows: the one the key gives now. While it gives none (in water,
      * in the air for most styles) it is the one from standing, which the slot then draws gray, so
      * that a player still sees whose style he has.

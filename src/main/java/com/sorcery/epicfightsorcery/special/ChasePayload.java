@@ -21,8 +21,9 @@ import net.minecraft.resources.ResourceLocation;
  * @param parryClip  the registry name of the recoil clip of a parry, or empty for none. A special
  *                   may follow while the player is in this clip. The name travels and not a plain
  *                   yes, so that the client itself sees when the clip is over
+ * @param seriesClip the name of the special that has gone on with the running series, or empty for none; in this clip it is still running
  */
-public record ChasePayload(Optional<FollowUpChoice> next, Optional<String> parryClip) implements CustomPacketPayload {
+public record ChasePayload(Optional<FollowUpChoice> next, Optional<String> parryClip, Optional<String> seriesClip) implements CustomPacketPayload {
 
     /** The packet's name on the wire: {@code epicfight_sorcery:chase}. */
     public static final Type<ChasePayload> TYPE =
@@ -39,12 +40,14 @@ public record ChasePayload(Optional<FollowUpChoice> next, Optional<String> parry
             out.writeOptional(choice.notThis(), FriendlyByteBuf::writeEnum);
         });
         buffer.writeOptional(parryClip, FriendlyByteBuf::writeUtf);
+        buffer.writeOptional(seriesClip, FriendlyByteBuf::writeUtf);
     }
 
     private static ChasePayload read(FriendlyByteBuf buffer) {
         return new ChasePayload(buffer.readOptional(in -> new FollowUpChoice(in.readEnum(FightingStyle.class),
             in.readOptional(move -> move.readEnum(SpecialMove.class)), in.readOptional(hit -> hit.readEnum(ChaseRules.Opening.class)),
-            in.readOptional(last -> last.readEnum(SpecialMove.class)))), buffer.readOptional(FriendlyByteBuf::readUtf));
+            in.readOptional(last -> last.readEnum(SpecialMove.class)))), buffer.readOptional(FriendlyByteBuf::readUtf),
+            buffer.readOptional(FriendlyByteBuf::readUtf));
     }
 
     @Override

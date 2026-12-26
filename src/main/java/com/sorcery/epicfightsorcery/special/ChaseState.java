@@ -48,8 +48,11 @@ public final class ChaseState {
     OptionalInt strikerId = OptionalInt.empty();
     @Nullable String openInClip;
     @Nullable String parryClip;
+    /** The clip of a special that has gone on with the series: in it the series is still running. */
+    @Nullable String seriesClip;
     @Nullable FollowUpChoice sentNext;
     @Nullable String sentParryClip;
+    @Nullable String sentSeriesClip;
 
     /**
      * Can the next leap be paid at this moment? Told every tick, because the key goes on and off and the
@@ -94,11 +97,16 @@ public final class ChaseState {
         return new FollowUpChoice(FightingStyle.FOLDING, Optional.of(fits), keys, notThis);
     }
 
-    /** An ordinary hit of a style without a chase landed. The key gives what {@link FollowUps} says until the clip of the hit is over. */
+    /**
+     * An ordinary hit of a style without a chase landed. The key gives what {@link FollowUps} says until the clip of the hit is over.
+     * The special that goes on with the series comes without a movement key only once in each: the second one ends the series, and that has
+     * to be asked for with its own key.
+     */
     void hitOpens(FightingStyle style, ChaseRules.Opening hit) {
         next = null;
         afterHit = FollowUps.any(style, hit)
-            ? new FollowUpChoice(style, FollowUps.of(style, hit, ChaseRules.Held.NONE), Optional.of(hit), Optional.empty()) : null;
+            ? new FollowUpChoice(style, FollowUps.of(style, hit, ChaseRules.Held.NONE)
+            .filter(move -> !extended || !FollowUps.extendsTheSeries(move, hit)), Optional.of(hit), Optional.empty()) : null;
     }
 
     /** Would this special, begun now, go on with the series? Asked before {@link #followUpBegins}. */
@@ -119,6 +127,7 @@ public final class ChaseState {
     /** A special that is no leap has begun: one hit opens one follow-up. */
     void followUpBegins() {
         afterHit = null;
+        seriesClip = null;
     }
 
     /**

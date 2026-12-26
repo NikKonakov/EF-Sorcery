@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.fist.RunUp;
@@ -10,6 +11,7 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -44,6 +46,10 @@ public final class SpecialPaths {
     /** Blocks to the side and ahead at which the drawing of the cartwheel ends. */
     private static final double WHEEL_ENDS_BESIDE = 1.84;
     private static final double WHEEL_ENDS_AHEAD = 0.12;
+    /** A side with no floor so close under the place where the wheel ends is a hole. */
+    private static final double WHEEL_NEEDS_A_FLOOR_WITHIN = 2.5;
+    /** Blocks round that place in which another enemy counts. */
+    private static final double WHEEL_LANDS_CLEAR_OF = 1.0;
 
     /** Seconds of one game tick. */
     private static final float TICK = 0.05F;
@@ -556,11 +562,35 @@ public final class SpecialPaths {
         if (cast.tookOff == null) {
             return player.position();
         }
-        Vec3 ahead = ahead(yaw);
-        Vec3 aside = new Vec3(ahead.z, 0.0, -ahead.x).scale(cast.toTheLeft ? WHEEL_ENDS_BESIDE : -WHEEL_ENDS_BESIDE);
-        Vec3 there = cast.tookOff.add(aside).add(ahead.scale(WHEEL_ENDS_AHEAD));
-        Vec3 rest = there.subtract(player.position()).multiply(1.0, 0.0, 1.0);
+        Vec3 rest = cast.tookOff.add(wayOfTheWheel(yaw, cast.toTheLeft)).subtract(player.position()).multiply(1.0, 0.0, 1.0);
         return player.level().noCollision(player, player.getBoundingBox().move(rest)) ? player.position().add(rest) : player.position();
+    }
+
+    private static Vec3 wayOfTheWheel(float yaw, boolean toTheLeft) {
+        Vec3 ahead = ahead(yaw);
+        return new Vec3(ahead.z, 0.0, -ahead.x).scale(toTheLeft ? WHEEL_ENDS_BESIDE : -WHEEL_ENDS_BESIDE).add(ahead.scale(WHEEL_ENDS_AHEAD));
+    }
+
+    /**
+     * Which side does Itadori's cartwheel take when no key names one? The freer one: away from a wall or a hole, else away from other
+     * enemies. With both the same it is the right.
+     */
+    static boolean wheelsToTheLeft(ServerPlayer player, float yaw) {
+        boolean left = isFreeForTheWheel(player, yaw, true);
+        return left == isFreeForTheWheel(player, yaw, false) ? enemiesAtTheWheelsEnd(player, yaw, true) < enemiesAtTheWheelsEnd(player, yaw, false) : left;
+    }
+
+    /** No wall on the way and in the place where it ends, and a floor under that place. */
+    private static boolean isFreeForTheWheel(ServerPlayer player, float yaw, boolean toTheLeft) {
+        Vec3 way = wayOfTheWheel(yaw, toTheLeft);
+        AABB there = player.getBoundingBox().move(way);
+        return player.level().noCollision(player, player.getBoundingBox().move(way.scale(0.5))) && player.level().noCollision(player, there)
+            && !player.level().noCollision(player, there.move(0.0, -WHEEL_NEEDS_A_FLOOR_WITHIN, 0.0));
+    }
+
+    private static int enemiesAtTheWheelsEnd(ServerPlayer player, float yaw, boolean toTheLeft) {
+        AABB round = player.getBoundingBox().move(wayOfTheWheel(yaw, toTheLeft)).inflate(WHEEL_LANDS_CLEAR_OF, 0.0, WHEEL_LANDS_CLEAR_OF);
+        return player.level().getEntitiesOfClass(LivingEntity.class, round, other -> other != player && other.isAlive() && FloorWave.isEnemyOf(player, other)).size();
     }
 
     /**

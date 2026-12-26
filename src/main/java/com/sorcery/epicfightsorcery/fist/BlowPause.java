@@ -250,6 +250,11 @@ public final class BlowPause {
         return ask(patch, BlowPauseRules::hasBegun);
     }
 
+    /** Both sides. Is the pause of the blow he is in over? False before it, in it, and for a clip without one. */
+    public static boolean isOver(LivingEntityPatch<?> patch) {
+        return ask(patch, BlowPauseRules::isOver);
+    }
+
     private static boolean ask(LivingEntityPatch<?> patch, BiPredicate<BlowPauseRules, Float> question) {
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
         if (playing.isEnd() || !(playing.getAnimation().get() instanceof StaticAnimation clip)) {

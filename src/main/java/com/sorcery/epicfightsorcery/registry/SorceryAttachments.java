@@ -260,6 +260,13 @@ public final class SorceryAttachments {
         REGISTRY.register("client_parry_clip", () -> AttachmentType.builder(() -> Optional.<String>empty()).build());
 
     /**
+     * {@code epicfight_sorcery:client_series_clip}: on a client, the special that has gone on with the running series of
+     * ordinary hits ({@code special/Chasing.isInASeries}). Unsaved; a new player entity starts with none.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<String>>> CLIENT_SERIES_CLIP =
+        REGISTRY.register("client_series_clip", () -> AttachmentType.builder(() -> Optional.<String>empty()).build());
+
+    /**
      * {@code epicfight_sorcery:debug_mode}: on the server, whether debug mode is on for this
      * player ({@code /sorcery debug}). Use
      * {@link com.sorcery.epicfightsorcery.testui.TestUi} to read and set it: a player who never

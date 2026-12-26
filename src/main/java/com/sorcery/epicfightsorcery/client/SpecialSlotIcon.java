@@ -39,7 +39,7 @@ public final class SpecialSlotIcon {
         // None for the moment between a weapon leaving the hand and the slot being emptied: the skill's own icon.
         ResourceLocation icon = SpecialMoves.moveShown(slot.getExecutor(), HeldKeys.now()).map(SpecialIcons::of)
             .orElseGet(slot.getSkill()::getSkillTexture);
-        boolean works = !slot.isDisabled() && slot.getSkill().checkExecuteCondition(slot);
+        boolean works = !slot.isDisabled() && SpecialMoves.moveNow(slot.getExecutor(), HeldKeys.now()).isPresent();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         ResourceLocation shadow = DerivedTexture.of(icon, "shadow", SpecialSlotIcon::shadow);

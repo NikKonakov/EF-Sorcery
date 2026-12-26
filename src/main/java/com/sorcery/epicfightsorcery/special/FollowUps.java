@@ -45,7 +45,8 @@ public final class FollowUps {
         new Row(FightingStyle.BRACED, Opening.COMBO, Held.LEFT, SpecialMove.SIDE_SWEEP),
         new Row(FightingStyle.BRACED, Opening.COMBO, Held.RIGHT, SpecialMove.SIDE_SWEEP),
         new Row(FightingStyle.BRACED, Opening.COMBO, Held.BACK, SpecialMove.BRACE_ANSWER),
-        // Itadori waits for the enemy's blow. Without the key Final Blow stays, and after the last hit he leaps up with his fist.
+        // Itadori waits for the enemy's blow, and after the last hit he leaps up with his fist. Final Blow is for neutral only
+        // (SpecialRules.onlyFromNeutral), so inside the series it has no row.
         new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.BACK, SpecialMove.COUNTER_BARRAGE),
         new Row(FightingStyle.STEP_IN, Opening.LAST, Held.NONE, SpecialMove.RISING_UPPERCUT),
         // The chase: after the enemy, round him, off him, low round himself.
@@ -67,7 +68,9 @@ public final class FollowUps {
         new Row(FightingStyle.FOLDING, Opening.SPRINT, Held.NONE, SpecialMove.CHASE_STORM),
         new Row(FightingStyle.FOLDING, Opening.AIR, Held.NONE, SpecialMove.CHASE_STORM),
         // Itadori slips to that side and kicks. After a hit before the last the enemy only staggers, and the series goes on
-        // (extendsTheSeries); after the last one he is kicked over, as out of standing.
+        // (extendsTheSeries); after the last one he is kicked over, as out of standing. Without a key he takes the freer side
+        // (the author, Dec 26: SpecialPaths.wheelsToTheLeft).
+        new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.NONE, SpecialMove.CARTWHEEL_KICK),
         new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.LEFT, SpecialMove.CARTWHEEL_KICK),
         new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.RIGHT, SpecialMove.CARTWHEEL_KICK),
         new Row(FightingStyle.STEP_IN, Opening.LAST, Held.LEFT, SpecialMove.CARTWHEEL_KICK),
