@@ -823,7 +823,7 @@ public final class SorceryConfig {
             .defineInRange("chargedExtraSeconds", 0.04, 0.0, 1.0));
         hitStopSeconds(builder, HitKind.SECOND_IMPACT, "secondImpactSeconds", 0.15, "The second impact of Divergent Fist. Only the target is held.");
         hitStopSeconds(builder, HitKind.SPECIAL, "specialHoldSeconds", HitStopSet.LONG.seconds(HitKind.SPECIAL), "The last blow of a special move. The style's hitStopStrength does not count for any special.",
-            "Mahito's leaps and Side Sweep, which meet one enemy after the other, count as an attack out of a sprint.");
+            "The Trickster's leaps and Side Sweep, which meet one enemy after the other, count as an attack out of a sprint.");
         hitStopSeconds(builder, HitKind.HEAVY, "heavyHoldSeconds", HitStopSet.LONG.seconds(HitKind.HEAVY), "A special that puts all its weight into one blow: the kick of the slide, the Air Kick, the last blow of Counter Barrage and many more.",
             "Here not only the picture waits: the attacker goes on, and the enemy flies away, when it is over.");
         hitStopSeconds(builder, HitKind.HEAVIEST, "heaviestHoldSeconds", HitStopSet.LONG.seconds(HitKind.HEAVIEST), "The same for the strongest blow of all, Final Blow.");
