@@ -5,16 +5,19 @@ import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import com.sorcery.epicfightsorcery.client.ui.UiFit;
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
 import com.sorcery.epicfightsorcery.client.ui.UiTheme;
+import com.sorcery.epicfightsorcery.command.MenuCommandPayload;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelLayout;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The content of the test panel: the mod's values for the local player, in groups.
@@ -54,6 +57,27 @@ public final class TestPanelHud {
     /** True while the server sends this client the panel, which means debug mode is on for the local player. */
     public static boolean isOn() {
         return snapshot() != null;
+    }
+
+    /** Tunes how long after asking for test mode it is not asked for again, in milliseconds: longer than the server's answer takes. */
+    private static final long ASKED_MILLIS = 1000L;
+    /** Tunes for how many of the player's first ticks in a world or after a respawn it is not asked for: the server's word that it is on may still be on its way. */
+    private static final int ARRIVING_TICKS = 10;
+    private static long askedAt = -ASKED_MILLIS;
+
+    /**
+     * Asks the server for test mode unless it is on: a switch of the client that works only with it starts it. The server's
+     * {@code /sorcery test} switches it the other way each time, so two quick presses must not send it twice, and a press
+     * before the server's word has arrived must not switch off what is on.
+     */
+    public static void askFor() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        long now = Util.getMillis();
+        if (isOn() || player == null || player.tickCount < ARRIVING_TICKS || now - askedAt < ASKED_MILLIS) {
+            return;
+        }
+        askedAt = now;
+        PacketDistributor.sendToServer(new MenuCommandPayload("test"));
     }
 
     private static TestPanel.Snapshot snapshot() {

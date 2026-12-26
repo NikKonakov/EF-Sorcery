@@ -64,7 +64,7 @@ This file authorizes nothing: merging is the author's word alone.
 | Pictures of energy | `fx/`, `client/fx/`, `ce/ChargeEffects.java` | The aura of a charge and the sparks of a charged hit are still vanilla particles; the next part of v0.1 replaces them |
 | Hints at later versions | `hint/` | A hint promises nothing: no mechanic, no date, no name |
 | Test panel and fight log | `testui/`, `client/testui/`, `fightlog/` | They only read. No rule asks them anything |
-| Test switches of the client | `client/dig/` | Development run only |
+| Test switches of the client | `client/dig/`, `client/ShoulderCamera.java`, `client/ui/ClientSwitch.java`, `client/testui/ShownSwitches.java` | Development run only. What the client draws asks its `ClientSwitch`, never the test UI |
 
 ### Checks
 

@@ -55,6 +55,12 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *                                                   A command of the game client, registered in client/book/CrackCommand
  * /sorcery test blocks                              the left button breaks blocks in battle mode.
  *                                                   A command of the game client, registered in client/dig/BattleDig
+ * /sorcery test camera                              Epic Fight's camera over the shoulder on or off; camera left|right: the shoulder;
+ *                                                   camera body: the body follows the crosshair or is free; camera close|shoulder|high:
+ *                                                   a place; camera behind|beside|above &lt;blocks&gt;: one number of the place.
+ *                                                   A command of the game client, registered in client/ShoulderCamera
+ * /sorcery test show &lt;word&gt;                        something the client draws on or off, for a tester: hitboxes, zonesign and
+ *                                                   whatever else declares a client/testui/ClientSwitch. A command of the game client
  * </pre>
  * An old name answers with the new one, see {@link OldNames}.
  * <p>
@@ -127,6 +133,7 @@ public final class SorceryCommand {
             lines.add("/sorcery test: test mode on or off; test focus|energy|stamina|health|food: that meter never runs out; test cooldowns: no special has to wait");
             lines.add("/sorcery test set <" + Arrays.stream(TestDial.values()).map(TestDial::word).collect(Collectors.joining("|")) + "> <number|usual>: a number to tune while playing; set usual: all of them");
             lines.add("/sorcery test goals|voices|charged|enemy|guard|lightning|blocks; test off: everything for testing off");
+            lines.add("/sorcery test camera, camera left|right|body|close|shoulder|high, camera behind|beside|above <blocks>: the camera over the shoulder; test show <word>: something the client draws on or off");
         }
         say(context, String.join("\n", lines));
         return 1;

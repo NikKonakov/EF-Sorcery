@@ -1,8 +1,12 @@
 package com.sorcery.epicfightsorcery.client.testui;
 
+import com.sorcery.epicfightsorcery.client.ShoulderCamera;
+import com.sorcery.epicfightsorcery.client.ShoulderView;
 import com.sorcery.epicfightsorcery.client.book.SorceryBookScreen;
 import com.sorcery.epicfightsorcery.client.dig.BattleDig;
+import com.sorcery.epicfightsorcery.client.hud.ZoneArrows;
 import com.sorcery.epicfightsorcery.client.ui.ButtonGrid;
+import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
 import com.sorcery.epicfightsorcery.client.ui.HudPositions;
 import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import com.sorcery.epicfightsorcery.client.ui.UiDial;
@@ -19,8 +23,11 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.hitstop.HitStopSet;
 import com.sorcery.epicfightsorcery.testui.TestDial;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.text.NumberText;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.DoubleConsumer;
+import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -29,12 +36,13 @@ import net.minecraft.commands.Commands;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The window "Test menu" on F7: test mode, the meters that never run out, and what a tester sets
- * often, as buttons. {@link TestUiClient} declares it.
+ * The window "Test menu" on F7: test mode, the meters that never run out, what a tester sets
+ * often, and on the tab "View" the camera over the shoulder and what is shown, as buttons. {@link TestUiClient} declares it.
  * <p>
  * A button stands for a command and its hint names it. A press runs the command without a word in the
  * chat ({@link MenuCommands}): the button lights up, or a red line in the menu says why nothing
- * happened. A new switch of the server is a value of {@link TestSwitch} and one line here.
+ * happened. A new switch of the server is a value of {@link TestSwitch} and one line here; a new one of
+ * the client, for something it draws, is a {@link ClientSwitch} and its button in a row here.
  */
 final class TestTools {
     private TestTools() {}
@@ -44,6 +52,12 @@ final class TestTools {
 
     /** Until then the button "Copy" says that it has copied. */
     private static final long COPIED_MILLIS = 2000L;
+    /** Minecraft's own switch of F3 + B, which also works without test mode. Epic Fight draws the boxes of a blow with it. */
+    private static final ClientSwitch HIT_BOXES = ClientSwitch.ofTheGame("hitboxes", "Hit boxes", "The boxes of every body and of your blows, as F3 + B shows them",
+        () -> Minecraft.getInstance().getEntityRenderDispatcher().shouldRenderHitBoxes(),
+        () -> Minecraft.getInstance().getEntityRenderDispatcher().setRenderHitBoxes(!Minecraft.getInstance().getEntityRenderDispatcher().shouldRenderHitBoxes()));
+    /** Two places of the camera this close are the same one: its smallest step is a fifth of a block. */
+    private static final double CAMERA_STEP_SAME = 0.01;
     private static long copiedAt = -COPIED_MILLIS;
 
     /**
@@ -85,6 +99,30 @@ final class TestTools {
                     () -> Util.getMillis() - copiedAt < COPIED_MILLIS, TestTools::copy),
                 button("Reset all", withCommand("Gives back the usual number of every row here", "test set " + TestDial.USUAL),
                     () -> TestDial.areAllUsual() ? "Everything here is as usual" : noCommands(), () -> false, () -> run("test set " + TestDial.USUAL))))
+            .tab("view", "View")
+            .row("Camera", List.of(
+                button("On", withCommand("Epic Fight's camera over the shoulder, with a crosshair. It is Epic Fight's own setting and counts for every weapon", "test camera"),
+                    () -> first(noCommands(), ShoulderCamera.whyNot()), ShoulderCamera::isOn, ShoulderCamera::flip),
+                camera("Left", "The camera stands over the left shoulder: for a wall at your right", "left",
+                    ShoulderCamera::isLeft, () -> ShoulderCamera.shoulder(true)),
+                camera("Right", "The camera stands over the right shoulder: for a wall at your left", "right",
+                    () -> !ShoulderCamera.isLeft(), () -> ShoulderCamera.shoulder(false)),
+                camera("Body turns", "Your body follows the crosshair, as without this camera. Off: the mouse goes round you, and you turn where you walk", "body",
+                    ShoulderCamera::bodyFollows, ShoulderCamera::flipBody)))
+            .row("Place", List.of(
+                place("Close", "Two blocks behind you: fist and enemy large", "close", ShoulderView.CLOSE),
+                place("Shoulder", "Three blocks behind you, a body's width beside your head: the usual place", "shoulder", ShoulderView.SHOULDER),
+                place("High", "Farther and higher, for a crowd: whoever stands behind you is in the picture", "high", ShoulderView.HIGH)))
+            .row(cameraDial("Behind", "How far behind your head the camera stands. Under 3 blocks Epic Fight keeps it only until the game is closed", "behind",
+                new UiDial.Range(ShoulderView.BEHIND_MIN, ShoulderView.BEHIND_MAX, ShoulderView.BEHIND_STEP, ShoulderView.SHOULDER.behind()),
+                ShoulderCamera::behind, ShoulderCamera::behind))
+            .row(cameraDial("Beside", "How far beside your head the camera stands, on the side of the shoulder", "beside",
+                new UiDial.Range(ShoulderView.BESIDE_STEP, ShoulderView.BESIDE_MAX, ShoulderView.BESIDE_STEP, ShoulderView.SHOULDER.beside()),
+                ShoulderCamera::beside, ShoulderCamera::beside))
+            .row(cameraDial("Above", "How far above your eyes the camera stands. A low ceiling pulls a high camera in", "above",
+                new UiDial.Range(ShoulderView.ABOVE_MIN, ShoulderView.ABOVE_MAX, ShoulderView.ABOVE_STEP, ShoulderView.SHOULDER.above()),
+                ShoulderCamera::above, ShoulderCamera::above))
+            .row("Shown", List.of(HIT_BOXES.button(), ZoneArrows.SHOWN.button()))
             .tab("more", "More")
             .row("Windows", List.of(
                 window("Values", "Every value the mod keeps about you", HudSpots.PANEL),
@@ -112,6 +150,34 @@ final class TestTools {
         return new UiDial(which.shownName(), withCommand(which.effect(), line + "<number>"), TestTools::noCommands,
             new UiDial.Range(which.min(), which.max(), which.step(), which.usual()), which::number, which::isUsual,
             number -> which.words(number, view().fightingStyle()), number -> run(line + number), () -> run(line + TestDial.USUAL));
+    }
+
+    /** A button for the shoulder camera: it lights up, and can be pressed, only while that camera is on. */
+    private static ButtonGrid.Button camera(String words, String hint, String word, BooleanSupplier lit, Runnable action) {
+        return button(words, withCommand(hint, "test camera " + word), TestTools::noCamera, () -> ShoulderCamera.isOn() && lit.getAsBoolean(), action);
+    }
+
+    private static ButtonGrid.Button place(String words, String hint, String word, ShoulderView.Place place) {
+        return camera(words, hint, word, () -> ShoulderCamera.isAt(place), () -> ShoulderCamera.place(place));
+    }
+
+    /** A number of the camera's place, in blocks. Epic Fight keeps it, so nothing goes to the server. */
+    private static UiDial cameraDial(String name, String hint, String word, UiDial.Range range, DoubleSupplier number, DoubleConsumer set) {
+        return new UiDial(name, withCommand(hint, "test camera " + word + " <blocks>"), TestTools::noCamera, range, number,
+            () -> Math.abs(number.getAsDouble() - range.usual()) < CAMERA_STEP_SAME, TestTools::blocks, set, () -> set.accept(range.usual()));
+    }
+
+    private static String blocks(double number) {
+        return NumberText.oneDecimal((float) number) + " blocks";
+    }
+
+    /** Why a button of the camera's place does nothing, or null. */
+    private static String noCamera() {
+        return first(noCommands(), ShoulderCamera.whyNoPlace());
+    }
+
+    private static String first(String problem, String otherwise) {
+        return problem != null ? problem : otherwise;
     }
 
     private static void copy() {
@@ -177,9 +243,7 @@ final class TestTools {
         return button(words, hint, TestTools::noCommands, seen, () -> {
             HudPositions.setHidden(id, seen.getAsBoolean());
             HudPositions.save();
-            if (!TestPanelHud.isOn()) {
-                run("test");
-            }
+            TestPanelHud.askFor();
         });
     }
 
@@ -202,7 +266,7 @@ final class TestTools {
     }
 
     /** Why the buttons do nothing in this world, or null when they work: the same right as for the commands. */
-    private static String noCommands() {
+    static String noCommands() {
         LocalPlayer player = Minecraft.getInstance().player;
         return player != null && player.hasPermissions(Commands.LEVEL_GAMEMASTERS) ? null : "Needs a world with cheats on";
     }

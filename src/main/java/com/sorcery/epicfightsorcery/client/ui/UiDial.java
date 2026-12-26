@@ -151,8 +151,10 @@ public final class UiDial {
 
     /** How wide the number can become. */
     int numberWidth(ToIntFunction<String> width) {
-        return POINT_ROOM + Math.max(width.applyAsInt(this.words.apply(this.range.max())), Math.max(width.applyAsInt(this.words.apply(this.range.usual())),
-            width.applyAsInt(this.words.apply(this.range.nearest(this.range.usual() + this.range.step())))));
+        // The smallest one too: below zero it has a minus sign.
+        return POINT_ROOM + Math.max(Math.max(width.applyAsInt(this.words.apply(this.range.max())), width.applyAsInt(this.words.apply(this.range.min()))),
+            Math.max(width.applyAsInt(this.words.apply(this.range.usual())),
+                width.applyAsInt(this.words.apply(this.range.nearest(this.range.usual() + this.range.step())))));
     }
 
     /** What stands on one of its buttons. The ground and the edge are drawn already. */

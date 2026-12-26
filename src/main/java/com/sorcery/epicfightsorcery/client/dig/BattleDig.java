@@ -2,7 +2,6 @@ package com.sorcery.epicfightsorcery.client.dig;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.testui.TestPanelHud;
-import com.sorcery.epicfightsorcery.command.MenuCommandPayload;
 import com.sorcery.epicfightsorcery.command.SorceryCommand;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.special.SpecialPress;
@@ -23,7 +22,6 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 import yesman.epicfight.api.client.camera.EpicFightCameraAPI;
 import yesman.epicfight.api.client.input.InputManager;
 import yesman.epicfight.api.client.input.action.MinecraftInputAction;
@@ -204,9 +202,9 @@ public final class BattleDig {
     /** Switches it: a button of the test menu on F7, or the command. */
     public static void flip() {
         on = !on;
-        if (on && !TestPanelHud.isOn()) {
+        if (on) {
             // As with the switches of the server: none works without test mode, so it starts it.
-            PacketDistributor.sendToServer(new MenuCommandPayload("test"));
+            TestPanelHud.askFor();
         }
         // Nothing of a fight before the switch counts: the very next click may dig.
         restTicks = BattleDigRules.COMBO_TICKS + 1;

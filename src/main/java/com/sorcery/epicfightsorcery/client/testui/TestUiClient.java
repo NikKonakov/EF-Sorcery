@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import com.sorcery.epicfightsorcery.client.ui.UiBuilder;
 import com.sorcery.epicfightsorcery.client.ui.UiPlace;
+import com.sorcery.epicfightsorcery.command.SorceryCommand;
 import com.sorcery.epicfightsorcery.fightlog.FightLogLines;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
@@ -76,6 +77,9 @@ public final class TestUiClient {
                 .place(UiPlace.topLeft(4, 106))
                 .register();
         NeoForge.EVENT_BUS.addListener(TestUiClient::onClientTick);
+        if (SorceryCommand.debugIsRegistered()) {
+            ShownSwitches.setUp();
+        }
     }
 
     private static void onClientTick(ClientTickEvent.Post event) {
