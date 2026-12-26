@@ -50,7 +50,7 @@ public final class UntouchableGameTests {
         new Case(FightingStyle.FOLDING, SpecialMove.CHASE_STORM, 1, 8, 0.0, false), new Case(FightingStyle.FOLDING, SpecialMove.CHASE_TOP, 1, 6, 0.0, true));
 
     /** Ticks the picture of a blow with weight stands at most, with room for the rest of its window. */
-    private static final int PICTURE_AT_MOST = 14;
+    static final int PICTURE_AT_MOST = 14;
 
     /** Do these ticks follow one another without a gap? */
     static boolean inARow(List<Integer> ticks) {

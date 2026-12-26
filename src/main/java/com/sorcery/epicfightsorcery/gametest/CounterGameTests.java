@@ -230,6 +230,12 @@ public final class CounterGameTests {
         while (answers(patch) && !Stuns.isKnockedDown(first)) {
             tick(patch);
         }
+        // The last blow of the answer is a heavy one: while its picture stands nothing hurts him (special/Protection). He hears of the
+        // hit a tick after it.
+        tick(patch);
+        for (int picture = 0; picture < UntouchableGameTests.PICTURE_AT_MOST && SpecialMoves.isUntouchable(patch.getOriginal()); picture++) {
+            tick(patch);
+        }
         boolean afterwards = hits(patch, second);
         first.discard();
         second.discard();

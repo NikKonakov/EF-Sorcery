@@ -732,7 +732,8 @@ public final class SpecialMoveGameTests {
     /**
      * The author, Dec 25: while he charges he can be hurt, but the attack cannot be broken off. From the press until the blow has gone
      * past no blow stuns or pushes him, and each one costs him its damage; after a miss he can be stunned like anybody. A blow that
-     * has landed is not broken off either, until he is free again ({@code special/Protection}).
+     * has landed is not broken off either, until he is free again ({@code special/Protection}). Nothing hurts him only while the picture of
+     * his own heavy hit stands, and never before it.
      */
     @GameTest(template = "empty")
     public static void nothingBreaksFinalBlowOff(GameTestHelper helper) {
@@ -747,7 +748,8 @@ public final class SpecialMoveGameTests {
             List<Integer> stands = new ArrayList<>();
             int[] tick = {0};
             int[] landed = {-1};
-            boolean[] stopped = {false, false, false};
+            List<Integer> unhurt = new ArrayList<>();
+            boolean[] stopped = {false, false};
             play(patch, SpecialMove.FINAL_BLOW, time -> {
                 if (landed[0] < 0 && zombie.getHealth() < 200.0F) {
                     landed[0] = tick[0];
@@ -761,13 +763,15 @@ public final class SpecialMoveGameTests {
                     stands.add(tick[0]);
                 }
                 player.setDeltaMovement(speed);
-                stopped[0] |= isStopped(patch, zombie);
+                if (isStopped(patch, zombie)) {
+                    unhurt.add(tick[0]);
+                }
                 if (tick[0] == 20) {
                     // The way our own stuns go, for example those of another Sorcerer's special.
-                    stopped[1] = Stuns.apply(player, 0.5F);
+                    stopped[0] = Stuns.apply(player, 0.5F);
                     float health = player.getHealth();
                     player.setHealth(0.0F);
-                    stopped[2] = !stunsHim(patch);
+                    stopped[1] = !stunsHim(patch);
                     player.setHealth(health);
                 }
                 tick[0]++;
@@ -780,9 +784,12 @@ public final class SpecialMoveGameTests {
             boolean asLong = inARow && (away > 2.0 ? firm.size() >= 38 && firm.size() <= 48
                 : landed[0] >= 38 && landed[0] <= 48 && firm.size() > landed[0] && firm.size() <= landed[0] + 30);
             boolean lands = away > 2.0 ? landed[0] < 0 : lost > 6.0F;
-            if (!asLong || !lands || stopped[0] || stopped[1] || stopped[2]) {
+            // A blow at him costs its damage in every tick but those of the picture, which begins when his own blow has landed.
+            boolean onlyInThePicture = unhurt.isEmpty() || landed[0] >= 0 && unhurt.getFirst() >= landed[0]
+                && unhurt.getLast() - unhurt.getFirst() == unhurt.size() - 1 && unhurt.size() <= UntouchableGameTests.PICTURE_AT_MOST;
+            if (!asLong || !lands || !onlyInThePicture || stopped[0] || stopped[1]) {
                 wrong.add("a zombie " + away + " blocks away: no stun in the ticks " + firm + ", no push in " + stands + ", landed in " + landed[0] + " for " + lost
-                    + ", a blow at him was stopped " + stopped[0] + ", our own stun worked " + stopped[1] + ", he stood dead " + stopped[2]);
+                    + ", a blow at him was stopped in " + unhurt + ", our own stun worked " + stopped[0] + ", he stood dead " + stopped[1]);
             }
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));

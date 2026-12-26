@@ -39,12 +39,16 @@ public final class BreakOffGameTests {
      */
     private record Case(int tick, boolean pressed, boolean breaks) {}
 
+    /** Final Blow takes more than this, the Punish after a parry less. */
+    private static final float FINAL_BLOW_TAKES = 6.0F;
+
     private static final List<Case> CASES = List.of(new Case(0, true, true), new Case(6, true, true), new Case(20, true, true), new Case(34, true, true),
         new Case(37, true, false), new Case(20, false, false));
 
     /**
-     * In time the move is over at once: the guard is up, he can be stunned again, a blow in that very tick is stopped, and no fist comes later.
-     * Too late, or with a button that only stayed down, the guard stays down and the blow lands.
+     * In time the move is over at once: the guard is up, he can be stunned again, a blow in that very tick is stopped, and the fist of the move
+     * does not come later. That stopped blow is a parry, and the Punish that follows it by itself takes about a punch off the zombie: it is
+     * not the move. Too late, or with a button that only stayed down, the guard stays down and the blow lands.
      */
     @GameTest(template = "empty")
     public static void theBlockKeyBreaksFinalBlowOff(GameTestHelper helper) {
@@ -81,7 +85,7 @@ public final class BreakOffGameTests {
                 }
             });
             float lost = 200.0F - zombie.getHealth();
-            if (now.breaks() ? lost > 0.0F || !patch.isHoldingAny() : lost < 6.0F) {
+            if (now.breaks() ? lost >= FINAL_BLOW_TAKES || !patch.isHoldingAny() : lost < FINAL_BLOW_TAKES) {
                 seen.add("the zombie lost " + lost + ", guard up at the end " + patch.isHoldingAny());
             }
             if (!seen.isEmpty()) {
