@@ -52,7 +52,7 @@ public enum SpecialPhases {
      */
     GROUND_WAVE("groundWave", new Lengths(0.375F, 0.10F, 0.40F, 0.40F, 0.40F)),
     /** Not "dropkickRun" and "dropkickLeap", for the same reason. After a hit he rolls over his shoulder before he can do anything. */
-    DROPKICK("dropkickDrive", new Lengths(1.00F, 0.62F, 0.80F, 0.80F, 1.20F), 5.8F),
+    DROPKICK("dropkickDrive", new Lengths(1.00F, 0.62F, 0.80F, 0.80F, 1.36F), 5.8F),
     /** What follows a dropkick that has broken a block: he runs after the enemy and strikes from above. Its wind-up is the run. */
     DROPKICK_CHASE("dropkickChase", new Lengths(0.95F, 0.10F, 0.30F, 0.50F, 0.90F)),
     /**

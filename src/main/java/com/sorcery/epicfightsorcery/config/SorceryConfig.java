@@ -958,7 +958,7 @@ public final class SorceryConfig {
             .defineInRange("brokenBlockSeconds", 1.3, 0.1, 5.0));
         SPECIAL_DROPKICK_BROKEN_SECONDS = track(builder
             .comment("Seconds whoever blocked staggers back when the Powerhouse's dropkick breaks his block. In this time he cannot block, and the",
-                "Powerhouse runs after him: the second blow lands about 1.8 seconds after the kick.")
+                "Powerhouse runs after him: the second blow lands about 1.9 seconds after the kick.")
             .defineInRange("dropkickBrokenBlockSeconds", 2.0, 0.1, 5.0));
         SPECIAL_DROPKICK_BROKEN_PUSH = track(builder
             .comment("Blocks he staggers back in that time, a heavier one than a zombie less far.")

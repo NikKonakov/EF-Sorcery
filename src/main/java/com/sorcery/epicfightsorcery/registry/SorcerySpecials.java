@@ -358,8 +358,8 @@ public final class SorcerySpecials {
     public static final float CRASH_MISSED = 1.800F;
     /** In {@link #DROPKICK}: the kick is over, and with nobody hit {@link #DROPKICK_MISS} goes on from this picture. */
     private static final float DROPKICK_MISSED = 1.560F;
-    /** In {@link #DROPKICK}: he still rolls, and {@link #DROPKICK_CHASE} begins with this picture. */
-    public static final float CHASE_FOLLOWS = 2.060F;
+    /** In {@link #DROPKICK}: he has rolled onto his feet and is not up yet, and {@link #DROPKICK_CHASE} begins with this picture. */
+    public static final float CHASE_FOLLOWS = 2.240F;
     /** In {@link #HAMMER}: both hands are on the floor, and the blow is over. */
     private static final float HAMMER_STRUCK = 0.630F;
     /** In {@link #DROPKICK_CHASE}: every picture of that blow comes so much later than in {@link #HAMMER}. */
@@ -758,10 +758,10 @@ public final class SorcerySpecials {
         DIES_THROWN = builder.nextAccessor(DIES_THROWN_ID, clip -> HeavyImpact.foldsAndWaits(staysAtTheFist(diesThrown(clip)), HitKind.HEAVY));
 
         // --- Braced, once more ---
-        // Crashes on his hip, is thrown over his heels into half a roll and brakes on a knee and both hands. He is free before
-        // he has got up.
+        // Crashes on his hip, is thrown over his heels into a roll over the left shoulder and brakes on a knee and both hands. He is
+        // free before he has got up.
         DROPKICK_MISS = builder.nextAccessor("biped/skill/planted_b_dropkick_drive_miss", clip ->
-            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.DROPKICK, 1.180F, 1.200F).movingOn())
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.DROPKICK, 1.340F, 1.360F).movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
 
         // --- Folding, a third time ---
@@ -1204,7 +1204,7 @@ public final class SorcerySpecials {
      */
     private static SpecialAnimation dropkick(AnimationAccessor<SpecialAnimation> clip) {
         float opens = 1.240F;
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.DROPKICK, 0.940F, 0.940F, DROPKICK_MISSED, 2.360F, 2.620F).down();
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.DROPKICK, 0.940F, 0.940F, DROPKICK_MISSED, 2.360F, 2.680F).down();
         SpecialAnimation kick = new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.DROPKICK), null,
             strike(timing, 0.0F, timing.strikes(), opens, foot(body().legR), foot(body().legL))
                 .addProperty(AttackPhaseProperty.SWING_SOUND, SorcerySounds.SWING_RUSH.get()));
