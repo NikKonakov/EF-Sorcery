@@ -532,7 +532,7 @@ double share = damage / (punchesPerSecond * seconds);
     void onlyTheHeaviestBlowsGoThroughABlock() {
         assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.GROUND_BLOW, SpecialHit.DROPKICK, SpecialHit.DROPKICK_CHASE, SpecialHit.HAMMER,
                 SpecialHit.BRACE_ANSWER, SpecialHit.CHASE_ROUND, SpecialHit.CHASE_HEADBUTT, SpecialHit.CHASE_STOMP, SpecialHit.CHASE_TOP,
-                SpecialHit.COUNTER_HOOK, SpecialHit.COUNTER_LAST, SpecialHit.RISING_UPPERCUT, SpecialHit.AIR_KICK, SpecialHit.AXE_KICK,
+                SpecialHit.COUNTER_HOOK, SpecialHit.COUNTER_LAST, SpecialHit.RISING_UPPERCUT, SpecialHit.AXE_KICK,
                 SpecialHit.KNEE_UP),
             Arrays.stream(SpecialHit.values()).filter(SpecialHit::breaksBlockByDefault).collect(Collectors.toCollection(() -> EnumSet.noneOf(SpecialHit.class))));
         for (SpecialHit hit : SpecialHit.values()) {
@@ -546,6 +546,7 @@ double share = damage / (punchesPerSecond * seconds);
         }
         assertEquals(1.5, SpecialHit.CRASH_RAM.defaultBlockDamage());
         assertEquals(2.0, SpecialHit.ELBOW_DROP.defaultBlockDamage());
+        assertEquals(2.0, SpecialHit.AIR_KICK.defaultBlockDamage());
     }
 
     /** What Epic Fight's client does with a key that is refused: it tries again in so many of the next ticks. */

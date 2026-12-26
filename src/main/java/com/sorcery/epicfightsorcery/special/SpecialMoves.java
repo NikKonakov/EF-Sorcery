@@ -940,7 +940,7 @@ public final class SpecialMoves {
             cast.lastBlow = now.hit();
         }
         float share = shareOf(cast, now.hit(), event.getTarget());
-        boolean blockBroken = SorceryConfig.specialBreaksBlock(now.hit()) && isGuardingAgainst(event.getTarget(), now.player());
+        boolean blockBroken = goesThroughAGuard(now.hit(), event.getTarget()) && isGuardingAgainst(event.getTarget(), now.player());
         if (blockBroken) {
             blockBroken(now.player(), event.getTarget());
         }
@@ -1164,6 +1164,12 @@ public final class SpecialMoves {
         }
         Vec3 look = target.getViewVector(1.0F).multiply(1.0, 0.0, 1.0).normalize();
         return attacker.position().subtract(target.position()).normalize().dot(look) > 0.0;
+    }
+
+    /** Does this blow pass a raised guard of this one? By its setting; and nobody who has been thrown up and is off his feet holds off the blow that is drawn for him there. */
+    static boolean goesThroughAGuard(SpecialHit hit, Entity target) {
+        return SorceryConfig.specialBreaksBlock(hit)
+            || hit.throwsOutOfTheAir() && target instanceof LivingEntity struck && !struck.onGround() && Stuns.isKnockedDown(struck);
     }
 
     /** A blow has gone through a raised guard. Both have to notice, so it sounds and looks like Epic Fight's own broken guard. */

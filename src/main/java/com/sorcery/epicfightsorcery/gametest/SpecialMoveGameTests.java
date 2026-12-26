@@ -2641,7 +2641,8 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.ELBOW_DROP, SorcerySpecials.AIR_LARIAT, SorcerySpecials.SHOULDER_SHOVE, SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.BRACE_ANSWER_STRIKE,
             SorcerySpecials.CHASE_FORWARD,
             SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP, SorcerySpecials.CHASE_TOP, SorcerySpecials.cartwheel(false).kick(),
-            SorcerySpecials.liverBlow(false).kick(), SorcerySpecials.KNEE_UP, SorcerySpecials.backKick(false).kick());
+            SorcerySpecials.liverBlow(false).kick(), SorcerySpecials.KNEE_UP, SorcerySpecials.AIR_KICK,
+            SorcerySpecials.backKick(false).kick());
         AnimationAccessor<ComboAttackAnimation> punch = SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(0);
         float punched = punch.get().getEpicFightDamageSource(striker, blocker, punch.get().phases[0]).calculateImpact();
         for (AnimationAccessor<SpecialAnimation> accessor : clips) {

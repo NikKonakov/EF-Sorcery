@@ -282,7 +282,7 @@
   "book.epicfight_sorcery.move.rising_uppercut": "Rising Uppercut",
   "book.epicfight_sorcery.move.rising_uppercut.desc": "Hit|throws the enemy up;Block|breaks it;Miss|you stand open",
   "book.epicfight_sorcery.move.air_kick": "Air Kick",
-  "book.epicfight_sorcery.move.air_kick.desc": "Hit|throws far, air or ground;Block|breaks it;Miss|you stand open",
+  "book.epicfight_sorcery.move.air_kick.desc": "Hit|throws far, air or ground;Block|stops it, costs double;Miss|you stand open",
   "book.epicfight_sorcery.move.ground_blow": "Ground Blow",
   "book.epicfight_sorcery.move.ground_blow.desc": "Hit|floors the front, hurts all around",
   "book.epicfight_sorcery.move.dropkick": "Dropkick",

@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
@@ -24,12 +25,14 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.damagesource.EpicFightDamageTypeTags;
 
 /**
  * GameTests of Itadori's two specials off the floor: the uppercut after the last hit, and the kick in the air. How they look and how he travels is the author's check in game.
@@ -149,6 +152,42 @@ public final class AirKickGameTests {
     public static void theKickThrowsWhoeverItMeets(GameTestHelper helper) {
         Seen seen = play(helper, SpecialMove.AIR_KICK);
         helper.assertTrue(seen.blows() == 1 && seen.down() && seen.pushed() > 0.5, seen.toString());
+        helper.succeed();
+    }
+
+    /** The author, Dec 26: out of a plain jump a shield stops it, and whoever holds it keeps his feet. Thrown up he cannot hold it off. */
+    @GameTest(template = "empty")
+    public static void aShieldStopsTheKickButNotInTheAir(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 16, null);
+        for (boolean thrownUp : new boolean[] {false, true}) {
+            ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_air_kick_shield", FightingStyle.STEP_IN);
+            ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+            player.setPos(SpecialMoveGameTests.RUNWAY);
+            Mob husk = DropkickChaseGameTests.husk(helper, 1.0);
+            DropkickChaseGameTests.raisesAShield(helper, husk, 1.0);
+            if (thrownUp) {
+                Stuns.knockDown(husk);
+                husk.setNoGravity(true);
+                husk.setOnGround(false);
+                husk.setDeltaMovement(Vec3.ZERO);
+                husk.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, 0.5, 1.0));
+            }
+            boolean passes = SorcerySpecials.AIR_KICK.get().getEpicFightDamageSource(patch, husk, SorcerySpecials.AIR_KICK.get().phases[0])
+                .is(EpicFightDamageTypeTags.GUARD_PUNCTURE);
+            SpecialMoveGameTests.play(patch, SpecialMove.AIR_KICK, time -> { });
+            boolean hurt = husk.getHealth() < husk.getMaxHealth();
+            BlowOutcome outcome = player.getData(SorceryAttachments.SPECIAL_OUTCOME);
+            if (passes != thrownUp || hurt != thrownUp || Stuns.isKnockedDown(husk) != thrownUp || outcome != (thrownUp ? BlowOutcome.HIT : BlowOutcome.BLOCKED)) {
+                wrong.add((thrownUp ? "thrown up" : "on the floor") + ": passes " + passes + ", hurt " + hurt + ", down " + Stuns.isKnockedDown(husk) + ", came to " + outcome);
+            }
+            husk.discard();
+            DivergentFist.forgetAfterDeath(player);
+            player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
+            SorceryPlayers.get(player).reset();
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 16, null);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 

@@ -83,8 +83,12 @@ public enum SpecialHit {
      * "risingUppercut": a file with the damage of the shorter one of before would make this too weak.
      */
     RISING_UPPERCUT("uppercutFromBelow", 3.4, 0.15, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
-    /** The shin across, with all of his weight turning: he flies five to six blocks, from the floor or out of the air, so that a dash catches up with him (the author, Dec 25). */
-    AIR_KICK("airKick", 4.4, 2.7, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
+    /**
+     * The shin across, with all of his weight turning: he flies five to six blocks, from the floor or out of the air, so that a dash catches up with him (the author, Dec 25).
+     * A raised guard stops it and pays double, because it comes out of any jump at once (the author, Dec 26); whoever has been thrown up cannot
+     * hold it off ({@link #throwsOutOfTheAir}).
+     */
+    AIR_KICK("airKick", 4.4, 2.7, SpecialHit.KNOCKDOWN, 2.0),
     /** Todo's joined fists on the floor: whoever stands right there. */
     GROUND_BLOW("groundBlow", 3.0, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Its splash, all around. */
@@ -282,7 +286,7 @@ public enum SpecialHit {
      */
     public boolean staggersWhoeverBlocks() {
         return this == CHASE_STOMP || this == CHASE_TOP || this == CHASE_ROUND || this == DROPKICK || this == COUNTER_LAST
-            || this == RISING_UPPERCUT || this == AIR_KICK || this == AXE_KICK || this == KNEE_UP;
+            || this == RISING_UPPERCUT || this == AXE_KICK || this == KNEE_UP;
     }
 
     /** The same, and he does not keep his place: he staggers far back ({@code special.dropkickBrokenPushBlocks}). */
@@ -300,7 +304,7 @@ public enum SpecialHit {
         return this == CHASE_HEADBUTT;
     }
 
-    /** Drawn for somebody who is off his feet already: he is thrown on, though nobody else is thrown twice in a row. */
+    /** Drawn for somebody who is off his feet already: he is thrown on, though nobody else is thrown twice in a row, and his guard does not count ({@link SpecialMoves#goesThroughAGuard}). */
     public boolean throwsOutOfTheAir() {
         return this == AIR_KICK;
     }

@@ -91,6 +91,7 @@ class MoveOrderTest {
         }
         assertEquals(MoveTrait.THROUGH, move(FightingStyle.STEP_IN, SpecialMove.FINAL_BLOW).block());
         assertEquals(MoveTrait.BREAKS, move(FightingStyle.STEP_IN, SpecialMove.KNEE_UP).block());
+        assertEquals(MoveTrait.STOPPED, move(FightingStyle.STEP_IN, SpecialMove.AIR_KICK).block());
     }
 
     /** The author, Dec 26: the Powerhouse is for a crowd and the Brawler for a duel, though his counter meets everybody in front of him. */
