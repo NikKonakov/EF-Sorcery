@@ -548,6 +548,11 @@ public final class SpecialPaths {
         return Optional.ofNullable(first(mover, start, yaw, reach, LivingEntity::isAlive));
     }
 
+    /** The same, for a blow that also meets somebody so many blocks beside the line. */
+    public static Optional<Ahead> whoIsAheadOrBeside(LivingEntity mover, float yaw, double reach, double beside) {
+        return Optional.ofNullable(first(mover, mover.position(), yaw, reach, beside, LivingEntity::isAlive));
+    }
+
     /** Nobody walks faster than this, in blocks per tick: whoever has gone further was put somewhere else. */
     private static final double FASTEST_WALK = 0.7;
 
@@ -564,8 +569,14 @@ public final class SpecialPaths {
 
     @Nullable
     private static Ahead first(LivingEntity mover, Vec3 start, float yaw, double reach, Predicate<LivingEntity> counts) {
+        return first(mover, start, yaw, reach, CORRIDOR, counts);
+    }
+
+    /** @param beside blocks to the side of the line up to which somebody is still in the way */
+    @Nullable
+    private static Ahead first(LivingEntity mover, Vec3 start, float yaw, double reach, double beside, Predicate<LivingEntity> counts) {
         Vec3 ahead = ahead(yaw);
-        AABB corridor = new AABB(start, start.add(ahead.scale(reach))).inflate(CORRIDOR, 0.0, CORRIDOR).expandTowards(0.0, 1.5, 0.0)
+        AABB corridor = new AABB(start, start.add(ahead.scale(reach))).inflate(beside, 0.0, beside).expandTowards(0.0, 1.5, 0.0)
             // In a leap he is higher than a wolf, and it is in his way all the same.
             .expandTowards(0.0, mover.onGround() ? 0.0 : -LEAP, 0.0);
         List<LivingEntity> there = mover.level().getEntitiesOfClass(LivingEntity.class, corridor,
@@ -575,7 +586,7 @@ public final class SpecialPaths {
             Vec3 to = other.position().subtract(start);
             double along = to.x * ahead.x + to.z * ahead.z;
             double aside = Math.abs(to.x * ahead.z - to.z * ahead.x);
-            if (along > 0.0 && aside < CORRIDOR && (nearest == null || along < nearest.blocks())) {
+            if (along > 0.0 && aside < beside && (nearest == null || along < nearest.blocks())) {
                 nearest = new Ahead(other, along);
             }
         }

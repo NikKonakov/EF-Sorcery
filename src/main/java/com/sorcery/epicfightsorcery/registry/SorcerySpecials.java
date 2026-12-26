@@ -457,6 +457,12 @@ public final class SorcerySpecials {
 
     /** The same foot as in {@code SorceryStyleHits}: a leg's joint is the knee, the foot is 0.39 blocks further down. */
     private static final Collider FOOT = new MultiOBBCollider(3, 0.4D, 0.4D, 0.4D, 0.0D, 0.3D, 0.0D);
+    /**
+     * The leap out of a run carries all of him against the enemy: whoever is in front of his body is met too, down to the floor under him,
+     * where the foot alone passed over the lowest and beside the narrow ones. As {@code SorceryStyleHits.BEHIND_THE_KNEE}.
+     */
+    private static final Collider BEHIND_THE_FOOT = new MultiOBBCollider(3, 1.05D, 1.0D, 0.75D, 0.0D, 0.30D, -0.55D);
+    private static final double LEAP_MEETS_BESIDE = 1.2;
     /** The foot of the flying kick is at the height of a chest, and it meets a wolf too. */
     private static final Collider WIDE_FOOT = new MultiOBBCollider(3, 0.65D, 0.4D, 0.65D, 0.0D, 0.3D, 0.0D);
 
@@ -739,9 +745,10 @@ public final class SorcerySpecials {
         // From 0.60 s on the same pictures as in the leap from standing. Before that he runs; he takes off at 0.480. The
         // nearer the enemy, the fewer steps before the jump, and in the air he keeps the speed he took off with.
         CHASE_RUN = builder.nextAccessor("biped/skill/chase_b_forward_far", clip -> {
-            RunUp run = charge(SpecialPhases.CHASE_RUN, 1.05F, 0.480F, 0.760F, new RunUp.Later(4.6F, 0.300F, 0.350F), new RunUp.Later(6.2F, 0.170F, 0.550F));
-            return leap(clip, SpecialHit.CHASE_START, startsTheChase(SpecialPhases.CHASE_RUN, 0.400F), 0.40F, 0.727F, run.way(), foot(body().legR))
-                .outOfASprint(run);
+            RunUp run = charge(SpecialPhases.CHASE_RUN, 1.05F, 0.480F, 0.760F, new RunUp.Later(4.6F, 0.300F, 0.350F), new RunUp.Later(6.2F, 0.170F, 0.550F))
+                .lookingAside(LEAP_MEETS_BESIDE);
+            return leap(clip, SpecialHit.CHASE_START, startsTheChase(SpecialPhases.CHASE_RUN, 0.400F), 0.40F, 0.727F, run.way(), foot(body().legR),
+                JointColliderPair.of(body().rootJoint, BEHIND_THE_FOOT)).outOfASprint(run);
         });
         CHASE_FORWARD_MISS = builder.nextAccessor(CHASE_FORWARD_MISS_ID, clip ->
             fliesPast(clip, SpecialPhases.CHASE_LEAP).setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_MISS_FILE));

@@ -21,6 +21,7 @@ import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimation
 import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
 import yesman.epicfight.api.animation.types.DashAttackAnimation;
 import yesman.epicfight.api.animation.types.DynamicAnimation;
+import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.api.animation.types.EntityState.StateFactor;
 import yesman.epicfight.api.animation.types.LinkAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
@@ -46,6 +47,7 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
     private final Supplier<Float> windUp;
     @Nullable
     private RunUp run;
+    private float steersUntil;
     private Function<ServerPlayerPatch, Optional<? extends AnimationAccessor<? extends StaticAnimation>>> miss = patch -> Optional.empty();
     @Nullable
     private Supplier<Double> blockDamage;
@@ -83,6 +85,17 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
      */
     public SprintHit missesInto(Function<ServerPlayerPatch, Optional<? extends AnimationAccessor<? extends StaticAnimation>>> ending) {
         this.miss = ending;
+        return this;
+    }
+
+    /**
+     * Up to this moment his body follows the player's look, as it does in a run. Epic Fight fixes it a tenth of a second after the
+     * press, and whoever stepped aside meanwhile was missed.
+     *
+     * @param seconds in the clip; the push off the floor for the blow
+     */
+    public SprintHit steersUntil(float seconds) {
+        this.steersUntil = seconds;
         return this;
     }
 
@@ -179,11 +192,17 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
 
     @Override
     public ParameterizedHashMap<StateFactor<?>> getStatesMap(LivingEntityPatch<?> patch, float time) {
-        return super.getStatesMap(patch, clock(patch).askedAt(time, PhasedClip.opensAt(this.stands)));
+        ParameterizedHashMap<StateFactor<?>> states = super.getStatesMap(patch, clock(patch).askedAt(time, PhasedClip.opensAt(this.stands)));
+        if (time < this.steersUntil) {
+            // Epic Fight makes this map anew for every question.
+            states.remove(EntityState.TURNING_LOCKED);
+        }
+        return states;
     }
 
     @Override
     public <T> T getState(StateFactor<T> factor, LivingEntityPatch<?> patch, float time) {
-        return super.getState(factor, patch, clock(patch).askedAt(time, PhasedClip.opensAt(this.stands)));
+        return factor == EntityState.TURNING_LOCKED && time < this.steersUntil ? factor.defaultValue()
+            : super.getState(factor, patch, clock(patch).askedAt(time, PhasedClip.opensAt(this.stands)));
     }
 }

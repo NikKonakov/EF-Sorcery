@@ -16,6 +16,7 @@ import com.sorcery.epicfightsorcery.fist.OrdinaryHit;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.special.TurnRound;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -412,7 +413,7 @@ public final class StyleHitGameTests {
     /**
      * Found by reading the clips, Dec 26: a fist out of a run passed over a silverfish, however he looked at it. With a look down
      * the chest bends as in the series, and the hit of Base, of the Brawler and of the Powerhouse meets a silverfish and a small
-     * slime. The Trickster's knee does not hang at the chest; it is not asked here.
+     * slime. The Trickster's knee does not hang at the chest: {@link #theKneeOutOfARunMeetsWhoeverIsLowBesideHimOrWalks}.
      */
     @GameTest(template = "empty")
     public static void aHitOutOfASprintMeetsALowMobHeLooksDownAt(GameTestHelper helper) {
@@ -446,6 +447,70 @@ public final class StyleHitGameTests {
         SorceryPlayers.get(player).reset();
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /**
+     * The author, Dec 26: the Trickster's hit out of a run "is often hard to hit the enemy with". The knee alone passed over everything
+     * low and beside somebody a block from his line, and he could not turn after one who walked across. Nobody has to look down for it.
+     */
+    @GameTest(template = "empty")
+    public static void theKneeOutOfARunMeetsWhoeverIsLowBesideHimOrWalks(GameTestHelper helper) {
+        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_wide_knee", FightingStyle.FOLDING);
+        ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 8, null);
+        for (EntityType<? extends Mob> type : List.of(EntityType.ZOMBIE, EntityType.SLIME, EntityType.SPIDER, EntityType.SILVERFISH)) {
+            for (double ahead : new double[] {3.0, 4.6}) {
+                for (double beside : new double[] {0.0, 0.5, -0.5, 1.0, -1.0}) {
+                    if (!kneeMeets(helper, patch, type, new Vec3(beside, 0.0, ahead), Vec3.ZERO)) {
+                        wrong.add(type.toShortString() + " " + ahead + " ahead and " + beside + " beside");
+                    }
+                }
+                for (double walks : new double[] {MOB_WALKS, -MOB_WALKS}) {
+                    if (!kneeMeets(helper, patch, type, new Vec3(0.0, 0.0, ahead), new Vec3(walks, 0.0, 0.0))) {
+                        wrong.add(type.toShortString() + " from " + ahead + " blocks away, walking across, " + walks);
+                    }
+                }
+                if (!kneeMeets(helper, patch, type, new Vec3(0.0, 0.0, ahead), new Vec3(0.0, 0.0, -MOB_WALKS))) {
+                    wrong.add(type.toShortString() + " from " + ahead + " blocks away, walking towards him");
+                }
+            }
+        }
+        boolean farAside = kneeMeets(helper, patch, EntityType.ZOMBIE, new Vec3(2.0, 0.0, 3.0), Vec3.ZERO);
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 8, null);
+        player.setYRot(0.0F);
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), "missed: " + String.join("; ", wrong));
+        helper.assertTrue(!farAside, "it also meets a zombie two blocks beside his way");
+        helper.succeed();
+    }
+
+    /** Blocks a tick: a zombie who has seen somebody. */
+    private static final double MOB_WALKS = 0.115;
+
+    /** @param walks blocks it goes in every tick; the player keeps his eyes on it then */
+    private static boolean kneeMeets(GameTestHelper helper, ServerPlayerPatch patch, EntityType<? extends Mob> type, Vec3 place, Vec3 walks) {
+        ServerPlayer player = patch.getOriginal();
+        player.setYRot(0.0F);
+        Mob mob = SpecialMoveGameTests.put(helper, type, 0.0);
+        if (mob instanceof Slime slime) {
+            slime.setSize(1, true);
+        }
+        mob.setNoAi(true);
+        mob.setPos(SpecialMoveGameTests.RUNWAY.add(place).subtract(walks));
+        charge(patch, FightingStyle.FOLDING, clipTime -> {
+            if (mob.getHealth() < mob.getMaxHealth()) {
+                return;
+            }
+            mob.setOldPosAndRot();
+            mob.setPos(mob.position().add(walks));
+            if (walks.lengthSqr() > 0.0) {
+                player.setYRot(TurnRound.yawTo(player.position(), mob.position()));
+            }
+        });
+        boolean met = mob.getHealth() < mob.getMaxHealth();
+        mob.discard();
+        return met;
     }
 
     /**

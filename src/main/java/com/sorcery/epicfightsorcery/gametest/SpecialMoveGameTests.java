@@ -1073,6 +1073,32 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
+    /** The Trickster's leap out of a run meets whoever is low or a block beside his way, as his hit out of a run does ({@code StyleHitGameTests}). */
+    @GameTest(template = "empty")
+    public static void theLeapOutOfARunMeetsWhoeverIsLowOrBesideHim(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_wide_leap", FightingStyle.FOLDING);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        List<String> wrong = new ArrayList<>();
+        runway(helper, Blocks.STONE, 18, null);
+        for (EntityType<? extends Mob> type : List.of(EntityType.ZOMBIE, EntityType.SPIDER, EntityType.SILVERFISH)) {
+            for (double ahead : new double[] {3.0, 5.0, 7.0}) {
+                for (double beside : new double[] {0.0, 0.5, -0.5, 1.0, -1.0}) {
+                    Mob mob = put(helper, type, 0.0);
+                    mob.setPos(RUNWAY.add(beside, 0.0, ahead));
+                    run(patch, Running.LEAP);
+                    if (mob.getHealth() >= mob.getMaxHealth()) {
+                        wrong.add(type.toShortString() + " " + ahead + " ahead and " + beside + " beside");
+                    }
+                    mob.discard();
+                }
+            }
+        }
+        runway(helper, Blocks.AIR, 18, null);
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), "missed: " + String.join("; ", wrong));
+        helper.succeed();
+    }
+
     /** Down a hill he flies on: the floor is far below him only because he was lifted. */
     @GameTest(template = "empty")
     public static void theDropkickFliesDownAHill(GameTestHelper helper) {

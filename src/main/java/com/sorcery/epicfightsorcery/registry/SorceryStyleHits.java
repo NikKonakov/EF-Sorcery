@@ -217,8 +217,17 @@ public final class SorceryStyleHits {
         JointColliderPair.of(body.legL, FOOT), JointColliderPair.of(body.legL, ColliderPreset.FIST));
     private static final Limb RIGHT_FOOT = body -> strikers(JointColliderPair.of(body.legR, FOOT));
     private static final Limb BOTH_FEET = body -> strikers(JointColliderPair.of(body.legR, FOOT), JointColliderPair.of(body.legL, FOOT));
+    /**
+     * He throws all of himself behind the knee, so whoever is in front of his body is met too, from the floor up to the chest: the knee
+     * alone passed over everything lower than a child (the author, Dec 26: "it is often hard to hit the enemy with it"). At the root
+     * the box stands upright and turns with him: half widths, then its middle, to the side, up and, below zero, ahead.
+     */
+    private static final Collider BEHIND_THE_KNEE = new MultiOBBCollider(3, 1.05D, 0.75D, 0.75D, 0.0D, 0.80D, -0.60D);
+    /** Somebody so many blocks beside his way is met by that box; he stops at him. */
+    private static final double KNEE_MEETS_BESIDE = 1.2;
     /** The joint of a leg is the knee, so here the plain box sits right. */
-    private static final Limb RIGHT_KNEE = body -> strikers(JointColliderPair.of(body.legR, ColliderPreset.FIST));
+    private static final Limb RIGHT_KNEE = body -> strikers(
+        JointColliderPair.of(body.legR, ColliderPreset.FIST), JointColliderPair.of(body.rootJoint, BEHIND_THE_KNEE));
 
     private static JointColliderPair[] strikers(JointColliderPair... pairs) {
         return pairs;
@@ -288,7 +297,7 @@ public final class SorceryStyleHits {
             // Drops low at the end of one long bound, leaps, and pulls both arms down as the knee comes up.
             builder.nextAccessor("biped/combat/chase_b_dash_charge", clip -> staggers(sprintCharge(clip, FightingStyle.FOLDING,
                 0.590F, 0.640F, 0.710F, 0.860F, 1.060F, RIGHT_KNEE, 0.72F, 0.60F, new RunUp.Later(2.8F, 0.270F, 0.58F), new RunUp.Later(3.4F, 0.190F, 0.70F),
-                new RunUp.Later(4.1F, 0.120F, 0.82F)))),
+                new RunUp.Later(4.1F, 0.120F, 0.82F)).steersUntil(0.500F))),
             // Tips over to the left, the right leg comes round from the right. Seen from behind it stands out
             // of the body, which the two soles of the first drawing did not (the author's test of 2026-12-24).
             builder.nextAccessor("biped/combat/chase_b_air", clip -> staggers(air(clip, 0.233F, 0.367F, 0.700F, 0.420F, RIGHT_FOOT)))));
@@ -488,7 +497,8 @@ public final class SorceryStyleHits {
         SprintHit hit = sprintAsDrawn(clip, () -> wanted.windUp().get().floatValue(), opens, closes, stands, next, limb);
         RunUp run = new RunUp(() -> RunUp.SPRINT * wanted.longer(), () -> drawnBlocks * wanted.longer(), drawnBlocks, standOff, arrives, arrives, List.of(later));
         // The ram is still drawn with even steps, the others with one long stride.
-        hit.goes(style == FightingStyle.BRACED ? run : run.quickening());
+        RunUp longStrides = style == FightingStyle.BRACED ? run : run.quickening();
+        hit.goes(style == FightingStyle.FOLDING ? longStrides.lookingAside(KNEE_MEETS_BESIDE) : longStrides);
         hit.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         return hit;
     }

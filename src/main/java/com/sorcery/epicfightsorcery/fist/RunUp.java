@@ -41,27 +41,37 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * @param staysAtHim   from the arrival on he goes no further than up to the first one in the way
  * @param keeps        what is left of his speed when he kicks somebody in the air, 0 to 1
  * @param quickens     up to somebody he gets faster from step to step, in place of arriving at the speed of his run
+ * @param looksAside   with nobody in the way he also stops at somebody this many blocks beside it; 0 = he runs past
  */
 public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float drawnBlocks, float standOff, float takesOff, float arrives,
-                    List<Later> later, boolean staysAtHim, float keeps, boolean quickens) {
+                    List<Later> later, boolean staysAtHim, float keeps, boolean quickens, double looksAside) {
 
     public RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float drawnBlocks, float standOff, float takesOff, float arrives, List<Later> later) {
-        this(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, false, AFTER_A_KICK, false);
+        this(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, false, AFTER_A_KICK, false, 0.0);
     }
 
     /** The same for a limb that stays at the first one it meets, wherever on the way that is: the sole of the slide. */
     public RunUp stayingAtHim() {
-        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, true, keeps, quickens);
+        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, true, keeps, quickens, looksAside);
     }
 
     /** The same for a kick into which he puts all of himself: more of his speed is left. */
     public RunUp keeping(float share) {
-        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, staysAtHim, share, quickens);
+        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, staysAtHim, share, quickens, looksAside);
     }
 
     /** The same for a clip of few long strides, each longer than the one before ({@link RunUpRules#quickens}). */
     public RunUp quickening() {
-        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, staysAtHim, keeps, true);
+        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, staysAtHim, keeps, true, looksAside);
+    }
+
+    /** The same for a blow that is wider than the way: he does not run past somebody whom it would meet. */
+    public RunUp lookingAside(double blocks) {
+        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, staysAtHim, keeps, quickens, blocks);
+    }
+
+    private Optional<SpecialPaths.Ahead> whoIsAhead(LivingEntity mover, float yaw, double reach) {
+        return SpecialPaths.whoIsAhead(mover, yaw, reach).or(() -> SpecialPaths.whoIsAheadOrBeside(mover, yaw, reach, looksAside));
     }
 
     /**
@@ -123,7 +133,7 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
             float whole = speed.get() * blendLeft + drawn.at(arrives) - drawn.at(blends ? enters : from);
             float reach = beginsLater ? speed.get() * HURRIES * left : whole;
             LivingEntity mover = patch.getOriginal();
-            Optional<SpecialPaths.Ahead> enemy = SpecialPaths.whoIsAhead(mover, patch.getYRot(), reach + STRETCHES + standOff + FASTEST_ENEMY * left);
+            Optional<SpecialPaths.Ahead> enemy = whoIsAhead(mover, patch.getYRot(), reach + STRETCHES + standOff + FASTEST_ENEMY * left);
             float room = enemy.map(him -> RunUpRules.roomAtTheBlow((float) him.blocks() - standOff, him.comesNearer(patch.getYRot()), left))
                 .orElse(Float.POSITIVE_INFINITY);
             boolean somebody = room <= reach + STRETCHES;
@@ -221,7 +231,7 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
             return 0.0F;
         }
         float furthest = later.getLast().upTo() + FASTEST_ENEMY * whole.secondsUntil(arrives);
-        SpecialPaths.Ahead enemy = SpecialPaths.whoIsAhead(patch.getOriginal(), patch.getYRot(), furthest).orElse(null);
+        SpecialPaths.Ahead enemy = whoIsAhead(patch.getOriginal(), patch.getYRot(), furthest).orElse(null);
         if (enemy == null) {
             return 0.0F;
         }
