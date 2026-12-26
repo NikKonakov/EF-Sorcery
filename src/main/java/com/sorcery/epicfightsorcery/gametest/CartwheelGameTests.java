@@ -150,7 +150,7 @@ public final class CartwheelGameTests {
                 enemy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
                 enemy.setHealth(400.0F);
                 enemy.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
-                // Once he is up again he would now and then step at the player with a blow of his own, and the way he flew would be wrong.
+                // Without a will of his own: once he is up again he could step at the player, and the way he flew would be wrong.
                 enemy.goalSelector.removeAllGoals(goal -> true);
                 enemy.targetSelector.removeAllGoals(goal -> true);
                 enemy.setPos(PLACE.add(0.0, 0.0, away));
@@ -237,6 +237,9 @@ public final class CartwheelGameTests {
             boolean begins = false;
             int waited = 0;
             for (; waited < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && !begins; waited++) {
+                // The game presses a real player onto the floor in every tick. Between two steps of a stand-in it takes him for somebody in the air,
+                // and then this would be the hit in the air.
+                player.setOnGround(!player.level().noCollision(player, player.getBoundingBox().move(0.0, -0.1, 0.0)));
                 begins = patch.getSkill(SkillSlots.COMBO_ATTACKS).requestCasting(patch, new CompoundTag());
                 if (!begins) {
                     oneTick(waited, none -> { });
