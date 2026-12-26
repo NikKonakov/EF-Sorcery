@@ -156,12 +156,13 @@ class DamageKeyTest {
         assertTrue(!file.contains("zone") && !file.contains("ladder"), "the old places stayed in the file");
     }
 
-    /** Every number that had a place before has one now. */
+    /** Every number that had a place before has one now. New are the ordinary hits and what came later than the move of all the others. */
     @Test
     void onlyTheOrdinaryHitsHadNoNumberBefore() {
         int lateHalfOfTheRam = 1;
+        List<DamageKey> cameLater = List.of(DamageKey.HEEL_OTHERS_SHARE);
         Map<String, DamageKey> places = new LinkedHashMap<>(OldConfigKeys.places());
-        List<DamageKey> fresh = DamageKey.all().stream().filter(key -> !places.containsValue(key)).toList();
+        List<DamageKey> fresh = DamageKey.all().stream().filter(key -> !places.containsValue(key) && !cameLater.contains(key)).toList();
         assertEquals(FightingStyle.values().length * OrdinaryHit.values().length + lateHalfOfTheRam, fresh.size(), fresh.toString());
         assertTrue(fresh.stream().allMatch(key -> key.style().isPresent()), fresh.toString());
     }
