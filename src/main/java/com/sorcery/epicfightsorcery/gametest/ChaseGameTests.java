@@ -1119,8 +1119,11 @@ public final class ChaseGameTests {
         hangs(player, stood.add(0.0, 1.2, 0.0));
         Optional<SpecialMove> afterTheHit = SpecialMoves.moveNow(patch);
         zombie.discard();
+        player.setPos(stood);
+        player.setOnGround(true);
         leave(patch);
-        patch = mahito(helper, "sorcery_test_stomp_key");
+        // Somebody else: the first one is still in the clip of his hit.
+        patch = mahito(helper, "sorcery_test_stomp_press");
         player = patch.getOriginal();
         patch.preTick();
         hangs(player, SpecialMoveGameTests.RUNWAY.add(0.0, 1.2, 0.0));

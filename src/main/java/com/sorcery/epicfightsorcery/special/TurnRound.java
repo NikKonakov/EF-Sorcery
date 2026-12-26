@@ -98,9 +98,9 @@ public final class TurnRound {
         // Straight up in the terms of the root joint, whose own axes lie differently.
         OpenMatrix4f rest = patch.getArmature().searchJointByName("Root").getLocalTransform().removeTranslation();
         Vec3f up = OpenMatrix4f.transform3v(OpenMatrix4f.invert(rest, null), new Vec3f(0.0F, 1.0F, 0.0F), null);
-        // A yaw goes clockwise and a rotation round "up" the other way, so the same number turns it back. The root stands
-        // above the player's own place, so there is nothing to move.
-        pose.orElseEmpty("Root").rotation().premul(new Quaternionf().rotationAxis(degrees * Mth.DEG_TO_RAD, up.x, up.y, up.z));
+        // A yaw goes clockwise, and Epic Fight reads a rotation the other way round than its axis says (OpenMatrix4f.fromQuaternion):
+        // so against the turn it is the number with the other sign. The root stands above the player's own place: nothing to move.
+        pose.orElseEmpty("Root").rotation().premul(new Quaternionf().rotationAxis(-degrees * Mth.DEG_TO_RAD, up.x, up.y, up.z));
     }
 
     /** The last few centimeters of the way are drawn for the old direction of the body. */
