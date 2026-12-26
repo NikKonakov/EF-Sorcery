@@ -8,7 +8,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 /**
  * How many dodges a Sorcerer has left with bare hands, and when the next one comes back. The marks beside his stamina are
- * drawn from this. For Step-in it counts the dodges aside, the only ones he uses up.
+ * drawn from this. For Step-in it counts the dodges aside, the only ones he uses up; for Folding the two moves of a pair, the dash too.
  *
  * @param left     dodges he can do now
  * @param most     how many there are when none is missing
@@ -29,10 +29,10 @@ public record DodgesLeft(int left, int most, float next, boolean together) {
 
     /**
      * Both sides: how far the dash is back, 0 to 1; 1 = he can dash. Empty when it never has to come back, as in every
-     * style but Step-in with the start values, with a weapon in hand and for a Human: then there is nothing to draw.
+     * style but Step-in with the start values and in Folding, where {@link #of} counts it, with a weapon in hand and for a Human: then there is nothing to draw.
      */
     public static OptionalDouble dashOf(PlayerPatch<?> patch, float partialTick) {
-        Optional<FightingStyle> style = StyleDodgeSkill.styleOf(patch);
+        Optional<FightingStyle> style = StyleDodgeSkill.styleOf(patch).filter(StyleDefense::dashRestsAlone);
         float rest = style.map(of -> SorceryConfig.defense(of).dashRestSeconds()).orElse(0.0F);
         return rest <= 0.0F ? OptionalDouble.empty() : OptionalDouble.of(
             StyleDefense.stateOf(patch.getOriginal()).dashNext(patch.getOriginal().level().getGameTime(), partialTick, rest));

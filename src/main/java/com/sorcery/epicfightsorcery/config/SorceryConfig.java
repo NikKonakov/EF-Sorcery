@@ -1737,7 +1737,7 @@ public final class SorceryConfig {
                 .defineInRange("dodgeProtectedSeconds", asWritten(first.dodgeProtectedSeconds()), 0.0, 2.0)),
             track(builder.comment("Seconds until a dodge is back after it has begun. 0 = as soon as he is free. Brawler's dodge back never waits.")
                 .defineInRange("dodgeRestSeconds", asWritten(first.dodgeRestSeconds()), 0.0, 10.0)),
-            track(builder.comment("Seconds until the dash is back after it has begun. 0 = as soon as he is free.")
+            track(builder.comment("Seconds until the dash is back after it has begun. 0 = as soon as he is free. The Trickster can't dodge in that time either, but for the second one right after it.")
                 .defineInRange("dashRestSeconds", asWritten(first.dashRestSeconds()), 0.0, 10.0)),
             track(builder.comment("How many blocks the dash goes. With an enemy in the way it ends in front of him, whatever this says; only Braced goes on through.",
                     "The start value of these three is what the move was drawn with; far from it the feet slide.")

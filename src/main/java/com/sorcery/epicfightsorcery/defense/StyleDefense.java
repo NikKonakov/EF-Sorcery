@@ -536,12 +536,13 @@ public final class StyleDefense {
 
     /**
      * Both sides: may he begin this move, as far as his rest goes? A dodge that is used up comes back after
-     * {@link DefenseNumbers#dodgeRestSeconds}, Step-in's dash after {@link DefenseNumbers#dashRestSeconds}, and after a pair Folding can neither dash nor dodge for longer.
+     * {@link DefenseNumbers#dodgeRestSeconds}, Step-in's dash after {@link DefenseNumbers#dashRestSeconds}. Folding's dash
+     * and his dodges are one stock: after the first move he waits, unless the second of the pair follows at once, and after a pair he waits longer.
      */
     static boolean hasRested(PlayerPatch<?> patch, FightingStyle style, DefenseMove move) {
         DefenseState state = stateOf(patch.getOriginal());
         long now = now(patch.getOriginal());
-        if (move == DefenseMove.DASH && state.dashNext(now, 0.0F, SorceryConfig.defense(style).dashRestSeconds()) < 1.0F) {
+        if (move == DefenseMove.DASH && dashRestsAlone(style) && state.dashNext(now, 0.0F, SorceryConfig.defense(style).dashRestSeconds()) < 1.0F) {
             return false;
         }
         return state.hasRestedFromAPair(now) && state.missing(now, restAfter(style, move)) < dodgesInStock(style);
@@ -552,8 +553,16 @@ public final class StyleDefense {
         return style == FightingStyle.STEP_IN ? SorceryConfig.STYLE_ITADORI_SIDE_DODGES.get() : 1;
     }
 
-    /** Seconds until the dodge that this move uses up comes back; 0 = it uses none up. That is so for every dash, and for Step-in's dodge back. */
+    /** Is the rest after a dash only for the dash? For Folding it is not: his dash uses up what his dodges use up. */
+    static boolean dashRestsAlone(FightingStyle style) {
+        return style != FightingStyle.FOLDING;
+    }
+
+    /** Seconds until the dodge that this move uses up comes back; 0 = it uses none up. That is so for a dash that rests alone, and for Step-in's dodge back. */
     private static float restAfter(FightingStyle style, DefenseMove move) {
+        if (move == DefenseMove.DASH) {
+            return dashRestsAlone(style) ? 0.0F : SorceryConfig.defense(style).dashRestSeconds();
+        }
         boolean usesOneUp = style == FightingStyle.STEP_IN ? move == DefenseMove.LEFT || move == DefenseMove.RIGHT : move.isDodge();
         return usesOneUp ? SorceryConfig.defense(style).dodgeRestSeconds() : 0.0F;
     }
@@ -566,7 +575,7 @@ public final class StyleDefense {
             state.secondBegins(now, SorceryConfig.STYLE_MAHITO_PAIR_REST.get().floatValue());
             return;
         }
-        if (move == DefenseMove.DASH) {
+        if (move == DefenseMove.DASH && dashRestsAlone(style)) {
             state.dashBegins(now, SorceryConfig.defense(style).dashRestSeconds());
         }
         double window = style == FightingStyle.FOLDING ? SorceryConfig.STYLE_MAHITO_SECOND_WINDOW.get() : 0.0;

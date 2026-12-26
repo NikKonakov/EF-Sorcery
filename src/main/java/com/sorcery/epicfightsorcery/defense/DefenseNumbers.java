@@ -15,7 +15,7 @@ import com.sorcery.epicfightsorcery.fist.FightingStyleRules.Finisher;
  * @param dashProtectedSeconds   how long no blow can hurt him from the start of the dash on
  * @param dodgeProtectedSeconds  the same for the dodges
  * @param dodgeRestSeconds       until a dodge that he has used up is back; 0 = as soon as he is free
- * @param dashRestSeconds        the same for the dash, which has a stock of one of its own; 0 = it never waits
+ * @param dashRestSeconds        the same for the dash, which has a stock of one of its own, and shares that of the dodges only in Folding; 0 = it never waits
  * @param dashBlocks             how far the dash goes with nobody in the way
  * @param asideBlocks            how far a dodge to the left or right goes
  * @param backBlocks             how far the dodge back goes
@@ -40,7 +40,7 @@ public record DefenseNumbers(float blockCost, float guardWalk, float dashStamina
             // The rock: he stands, and makes room.
             case BRACED -> new DefenseNumbers(0.8F, 0.0F, 3.0F, 4.0F, 0.0F, 0.41F, 1.5F, 0.0F, 3.0F, 1.6F, 1.6F, 1.0F, 3.5F);
             // Out of reach: the worst block, the longest protection.
-            case FOLDING -> new DefenseNumbers(1.3F, 0.5F, 3.0F, 4.0F, 0.38F, 0.47F, 1.2F, 0.0F, 3.6F, 1.6F, 2.8F, 0.0F, 0.0F);
+            case FOLDING -> new DefenseNumbers(1.3F, 0.5F, 3.0F, 4.0F, 0.38F, 0.47F, 1.2F, 1.2F, 3.6F, 1.6F, 2.8F, 0.0F, 0.0F);
         };
     }
 

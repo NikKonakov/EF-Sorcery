@@ -1074,6 +1074,38 @@ public final class DefenseGameTests {
     }
 
     /**
+     * Whoever presses too late for the second of the pair waits (the author, Dec 26, from the game: "there is no limit on his dash
+     * forward"). After one dash or dodge neither is let through or paid for, and no mark is left.
+     */
+    @GameTest(template = "empty")
+    public static void foldingWaitsAfterEveryFirstMove(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        double before = SorceryConfig.STYLE_MAHITO_SECOND_WINDOW.get();
+        try {
+            // The world's clock stands still in a test. With no such moment every press comes too late.
+            SorceryConfig.STYLE_MAHITO_SECOND_WINDOW.set(0.0);
+            for (DefenseMove first : DefenseMove.values()) {
+                ServerPlayerPatch patch = fighter(helper, "sorcery_defense_too_late", FightingStyle.FOLDING);
+                boolean begins = dodgeKey(patch, first);
+                patch.setStamina(patch.getMaxStamina());
+                patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+                patch.preTick();
+                boolean dash = dodgeKey(patch, DefenseMove.DASH);
+                boolean dodge = dodgeKey(patch, DefenseMove.LEFT);
+                if (!begins || dash || dodge || leftOf(patch) != 0 || patch.getStamina() != patch.getMaxStamina()) {
+                    wrong.add(first + " begins " + begins + ", then a dash " + dash + ", a dodge " + dodge + ", left " + leftOf(patch)
+                        + ", paid " + (patch.getMaxStamina() - patch.getStamina()));
+                }
+                leave(patch);
+            }
+        } finally {
+            SorceryConfig.STYLE_MAHITO_SECOND_WINDOW.set(before);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
      * Step-in has two dodges aside (the author, Dec 26), in either direction, and goes back and forward as often as he likes. The marks
      * of his stamina bar are told how many are left.
      */
@@ -1101,8 +1133,8 @@ public final class DefenseGameTests {
 
     /**
      * Step-in's dash is the strongest one and has to come back (the author, Dec 26): a second one is not let through and costs
-     * nothing, his dodges aside are free of that, and the mark beside his stamina is told. The other styles dash as often as
-     * they like, and have no mark.
+     * nothing, his dodges aside are free of that, and the mark beside his stamina is told. The other styles have no such mark:
+     * two of them dash as often as they like, and Folding's second press here is the second of his pair.
      */
     @GameTest(template = "empty")
     public static void stepInsDashNeedsARest(GameTestHelper helper) {
