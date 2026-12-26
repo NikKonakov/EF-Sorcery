@@ -113,6 +113,8 @@ public final class KillingBlowGameTests {
         helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(RUNWAY, RUNWAY).inflate(24.0)).forEach(ItemEntity::discard);
         // He does not walk, and he has something that he always drops.
         enemy.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+        // Nor does a silverfish slip into the stone under it.
+        enemy.goalSelector.removeAllGoals(goal -> true);
         enemy.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND));
         enemy.setGuaranteedDrop(EquipmentSlot.MAINHAND);
         enemy.setPos(RUNWAY.add(0.0, 0.0, blow.ahead));
@@ -211,8 +213,9 @@ public final class KillingBlowGameTests {
             SpecialCooldowns.clear(player);
             player.setPos(RUNWAY);
             Mob ahead = husk(helper, 0.0, lands ? 1.1 : 9.0);
-            Mob right = husk(helper, -1.3, 0.3);
-            Mob left = husk(helper, 1.3, -0.4);
+            // Far enough back that no fist finds them.
+            Mob right = husk(helper, -1.0, -0.6);
+            Mob left = husk(helper, 1.2, -0.7);
             Mob healthy = husk(helper, 0.2, -1.5);
             Mob hidden = husk(helper, -2.6, -1.6);
             List<BlockPos> wall = List.of(BlockPos.containing(RUNWAY.add(-1.6, 0.0, -1.0)), BlockPos.containing(RUNWAY.add(-1.6, 1.0, -1.0)),
@@ -246,8 +249,8 @@ public final class KillingBlowGameTests {
                     EventHooks.fireEntityTickPost(mob);
                 }
             });
-            double wentRight = RUNWAY.x - 1.3 - right.getX();
-            double wentLeft = left.getX() - RUNWAY.x - 1.3;
+            double wentRight = right.position().subtract(RUNWAY.add(-1.0, 0.0, -0.6)).horizontalDistance();
+            double wentLeft = left.position().subtract(RUNWAY.add(1.2, 0.0, -0.7)).horizontalDistance();
             boolean asMeant = lands ? last[0] >= 0 && died[0] == last[0] && died[1] == last[0] && wentRight > 1.0 && wentLeft > 1.0
                 : died[0] < 0 && died[1] < 0 && right.getHealth() <= 1.0F;
             String seen = "the last blow lands in tick " + last[0] + ", the two at his sides die in " + died[0] + " and " + died[1] + " and fly " + wentRight + " and "

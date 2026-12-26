@@ -34,6 +34,7 @@ import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.FollowUps;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
+import com.sorcery.epicfightsorcery.special.PutAside;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialCharge;
@@ -332,11 +333,15 @@ public final class SpecialMoveGameTests {
 
     /** The clips that lift the player. */
     private static List<AnimationAccessor<SpecialAnimation>> liftingClips() {
-        return List.of(SorcerySpecials.DROPKICK, SorcerySpecials.CHASE_START,
+        List<AnimationAccessor<SpecialAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.DROPKICK, SorcerySpecials.CHASE_START,
             SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_UP, SorcerySpecials.CHASE_DOWN, SorcerySpecials.CHASE_OFF,
             SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP, SorcerySpecials.CHASE_STORM,
             SorcerySpecials.CHASE_STORM_HOP, SorcerySpecials.CHASE_OFF_FAR, SorcerySpecials.RISING_UPPERCUT, SorcerySpecials.AIR_KICK,
-            SorcerySpecials.ELBOW_DROP, SorcerySpecials.ELBOW_DROP_SHORT, SorcerySpecials.ELBOW_DROP_TURNED, SorcerySpecials.ELBOW_STOMP);
+            SorcerySpecials.ELBOW_DROP, SorcerySpecials.ELBOW_DROP_SHORT, SorcerySpecials.ELBOW_DROP_TURNED, SorcerySpecials.ELBOW_STOMP));
+        // Their drawings for somebody near, too.
+        clips.addAll(SorcerySpecials.nearOf(SpecialPhases.DROPKICK));
+        clips.addAll(SorcerySpecials.nearOf(SpecialPhases.CHASE_RUN));
+        return clips;
     }
 
     static List<AnimationAccessor<SpecialAnimation>> everySpecialClip() {
@@ -355,7 +360,7 @@ public final class SpecialMoveGameTests {
             clips.add(SorcerySpecials.cartwheel(toTheLeft).kick());
             clips.add(SorcerySpecials.backKick(toTheLeft).kick());
         }
-        clips.addAll(liftingClips());
+        liftingClips().stream().filter(clip -> !clips.contains(clip)).forEach(clips::add);
         return clips;
     }
 
@@ -1296,7 +1301,8 @@ public final class SpecialMoveGameTests {
                     wrong.add("does not hit him, " + what);
                 }
                 if (way.brakes() != null) {
-                    checkTheBraking(way, true, what, wrong);
+                    // Up to the blow he comes two blocks nearer, and from 4.2 on that leaves less room than the drawing takes.
+                    checkTheBraking(way, distance > 5.0, what, wrong);
                     continue;
                 }
                 double before = 0.28;
@@ -1324,6 +1330,9 @@ public final class SpecialMoveGameTests {
         }
         int opens = (int) Math.ceil(clock.secondsUntil(running.clip.get().phases[0].preDelay) * 20.0 - 0.001) - 1;
         for (double ahead : new double[] {1.5, 2.0, 3.0, 4.0, 5.0, 6.5, 8.0}) {
+            if (PutAside.is(running.move) && ahead < 3.0) {
+                continue; // No key gives it, so nobody has drawn it for somebody so near.
+            }
             Mob zombie = put(helper, EntityType.ZOMBIE, 0.0);
             zombie.setPos(RUNWAY.x, RUNWAY.y, RUNWAY.z + ahead);
             Way way = run(patch, running);

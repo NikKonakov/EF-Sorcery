@@ -147,7 +147,7 @@ public final class UntouchableGameTests {
      * The author, Dec 26, on the Trickster's special out of standing: a slime did not break it off, and he was hurt while he turned. In the wind-up
      * the blow of a zombie ends it. A slime's touch costs him health and never stuns anybody, so it ends nothing. From the first kick that has
      * landed until the last one has, and as long as that picture stands, neither another enemy nor a slime nor an arrow takes any health; also when
-     * whoever was kicked has died of something else meanwhile. A kick that a guard has stopped has not landed: until the last one, which goes through it, he can be hurt.
+     * whoever was kicked has died of something else meanwhile. A kick that a guard has stopped has not landed: whoever meets nothing but guards can be hurt to the end.
      */
     @GameTest(template = "empty")
     public static void theSpinningTopIsOpenUntilItsFirstKickLands(GameTestHelper helper) {
@@ -180,7 +180,6 @@ public final class UntouchableGameTests {
             }
         }
 
-        int[] firstKick = {0};
         for (Kicked kicked : Kicked.values()) {
             Mob enemy = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
             enemy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
@@ -213,11 +212,9 @@ public final class UntouchableGameTests {
                 tick[0]++;
             });
             enemy.discard();
-            // The last kick alone goes through a block, and after it only its picture stands.
-            boolean lateEnough = kicked != Kicked.BLOCKS || landed[0] > firstKick[0] + 8;
-            firstKick[0] = kicked == Kicked.LIVES ? landed[0] : firstKick[0];
-            boolean asMeant = landed[0] >= 0 && lateEnough && !safe.isEmpty() && safe.getFirst() == landed[0] && inARow(safe)
-                && (kicked == Kicked.BLOCKS ? safe.size() <= PICTURE_AT_MOST : safe.size() >= 10);
+            // This one stops the last kick too, which would go through a real guard.
+            boolean asMeant = kicked == Kicked.BLOCKS ? landed[0] < 0 && safe.isEmpty()
+                : landed[0] >= 0 && safe.size() >= 10 && safe.getFirst() == landed[0] && inARow(safe);
             if (!asMeant || open.isEmpty() || open.getFirst() != 0) {
                 wrong.add(kicked + ": the first kick lands in tick " + landed[0] + ", nothing hurts him in " + safe + ", and something does in " + open);
             }
