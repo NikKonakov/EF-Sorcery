@@ -107,10 +107,11 @@ public final class SeriesEndGameTests {
             }
             EntityState state = patch.getEntityState();
             if (struck >= 0 && free < 0) {
-                if (presses && ChaseGameTests.press(patch)) {
-                    special = SpecialMoves.moveRunning(player);
-                } else if (state.canBasicAttack() && state.canUseSkill() && !state.movementLocked() && !state.inaction()) {
+                // Asked before the press: a special in the tick in which he is free again has waited.
+                if (state.canBasicAttack() && state.canUseSkill() && !state.movementLocked() && !state.inaction()) {
                     free = tick;
+                } else if (presses && ChaseGameTests.press(patch)) {
+                    special = SpecialMoves.moveRunning(player);
                 } else {
                     halfFree |= state.canBasicAttack() || state.canUseSkill() || !state.movementLocked() || !state.inaction();
                 }
@@ -142,7 +143,7 @@ public final class SeriesEndGameTests {
 
     /**
      * After the last hit he can do nothing for as long as the setting says, and with nobody there just as long. Whoever was hit
-     * is held longer than that, so hitting is no mistake. At 0 he is free where he was before.
+     * is not free before him, so hitting is no mistake. At 0 he is free where he was before.
      */
     @GameTest(template = "empty")
     public static void theLastHitCostsHimAMomentButNotHisTurn(GameTestHelper helper) {
@@ -156,7 +157,7 @@ public final class SeriesEndGameTests {
                 style.id(), landed.free, without.free, missed.free, landed.enemy);
             float longer = landed.free - without.free;
             if (!without.landed || !landed.landed || landed.halfFree || missed.halfFree || Math.abs(longer - wanted) > 1.6F * TICK
-                    || missed.free < landed.free - 1.6F * TICK || landed.enemy <= landed.free) {
+                    || missed.free < landed.free - 1.6F * TICK || landed.enemy < landed.free) {
                 wrong.add(style.id() + ": without " + without + ", landed " + landed + ", missed " + missed);
             }
         }

@@ -230,11 +230,9 @@ public final class SpecialMoves {
      * that follows it, when it has landed, or the kick from behind, when a shield has stopped it. Whichever movement key is held.
      */
     public static boolean endsTheSeries(PlayerPatch<?> patch) {
-        return Arrays.stream(ChaseRules.Held.values()).anyMatch(held -> endsTheSeries(patch, held));
-    }
-
-    private static boolean endsTheSeries(PlayerPatch<?> patch, ChaseRules.Held held) {
-        return patch.getEntityState().getLevel() == AFTER_THE_BLOW && BlowPause.isInEndlag(patch) && Chasing.next(patch, held).isPresent();
+        // Not while the blow itself is still going on.
+        return patch.getEntityState().getLevel() == AFTER_THE_BLOW && BlowPause.isInEndlag(patch)
+            && Arrays.stream(ChaseRules.Held.values()).anyMatch(held -> Chasing.next(patch, held).isPresent());
     }
 
     /** True when the punch, dodge or other clip the player is in lets a special follow, whichever movement key is held. */
@@ -244,7 +242,7 @@ public final class SpecialMoves {
 
     /** The same with this movement key held: out of a hit that a shield stopped, only the kick from behind comes at once. */
     static boolean mayFollow(PlayerPatch<?> patch, ChaseRules.Held held) {
-        if (BlowPause.isInEndlag(patch) && !endsTheSeries(patch, held)) {
+        if (BlowPause.isInEndlag(patch) && Chasing.next(patch, held).isEmpty()) {
             return false;
         }
         // The pause after a hit is there to decide in: a special may end the series out of it, at every step.
