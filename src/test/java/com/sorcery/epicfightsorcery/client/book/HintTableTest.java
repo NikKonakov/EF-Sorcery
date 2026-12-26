@@ -45,4 +45,14 @@ class HintTableTest {
             }
         }
     }
+
+    /** The row about every attack stands under the texts of the series, beside the one about full hands. */
+    @Test
+    void theRowAboutEveryAttackFitsTheHint() throws IOException {
+        JsonObject lang = StyleChoiceTextTest.lang();
+        String text = "book.epicfight_sorcery.moves.";
+        int label = Math.max(StyleChoiceTextTest.width(lang.get(text + "attacks").getAsString()), StyleChoiceTextTest.width(lang.get(text + "hands_full").getAsString()));
+        int words = StyleChoiceTextTest.width(lang.get(text + "wind_up").getAsString());
+        assertTrue(label + HintBox.COLUMN_GAP + words <= HintBox.TEXT_WIDTH, "the row is too wide");
+    }
 }

@@ -115,7 +115,8 @@ class BookLangTest {
                 keys.add(move.whenKey(false));
             }
         }
-        for (String text : List.of("hit", "special", "hold", "keys", "bare", "battle", "when", "side_or_dodge", "this_style", "hands_full", "empty_slot", "sort")) {
+        for (String text : List.of("hit", "special", "hold", "keys", "bare", "battle", "when", "side_or_dodge", "this_style", "attacks", "wind_up",
+                "hands_full", "empty_slot", "sort")) {
             keys.add("book.epicfight_sorcery.moves." + text); // client/book/MovesView and MoveOrderMenu
         }
         for (MoveOrder order : MoveOrder.values()) {

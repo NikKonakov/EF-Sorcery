@@ -268,9 +268,12 @@ final class MovesView {
 
     private static HintBox hintOf(Font font, UiAccent accent, FightingStyle style, BookMove move, String first) {
         StringBuilder table = new StringBuilder(first).append(Component.translatable(move.descriptionKey(), numbersOf(move)).getString());
-        if (move.when() == When.IN_A_ROW && EmptySlotClient.isReachable()) {
-            table.append(HintTable.ROW_END).append(Component.translatable(TEXT + "hands_full").getString()).append(HintTable.LABEL_END)
-                    .append(Component.translatable(TEXT + "empty_slot", EmptySlotClient.KEY.getTranslatedKeyMessage()).getString());
+        if (move.when() == When.IN_A_ROW) {
+            // True of every attack (special/Protection). It stands once, in the hint of the first one.
+            table.append(HintTable.ROW_END).append(row("attacks", Component.translatable(TEXT + "wind_up")));
+            if (EmptySlotClient.isReachable()) {
+                table.append(row("hands_full", Component.translatable(TEXT + "empty_slot", EmptySlotClient.KEY.getTranslatedKeyMessage())));
+            }
         }
         MovesPage.styleKey(style, move).ifPresent(own -> table.append(HintTable.ROW_END)
                 .append(Component.translatable(TEXT + "this_style").getString()).append(HintTable.LABEL_END).append(Component.translatable(own).getString()));
