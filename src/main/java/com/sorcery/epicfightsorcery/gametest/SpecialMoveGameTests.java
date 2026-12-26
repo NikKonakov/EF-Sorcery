@@ -30,6 +30,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.registry.SpecialClips;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.FollowUps;
@@ -241,7 +242,7 @@ public final class SpecialMoveGameTests {
 
     /** The same for a special as a press begins it. With somebody near, the push and the moves out of a run have a clip of their own. */
     static boolean begins(LivingEntityPatch<?> patch, SpecialMove move) {
-        return plays(patch, SorcerySpecials.of(move)) || SorcerySpecials.nearOf(SpecialPhases.of(move)).stream().anyMatch(near -> plays(patch, near)) || move == SpecialMove.TWO_HAND_PUSH && plays(patch, SorcerySpecials.TWO_HAND_PUSH_NEAR);
+        return plays(patch, SpecialClips.firstOf(move)) || SorcerySpecials.nearOf(move.phases()).stream().anyMatch(near -> plays(patch, near)) || move == SpecialMove.TWO_HAND_PUSH && plays(patch, SorcerySpecials.TWO_HAND_PUSH_NEAR);
     }
 
     /** As if every blow met somebody: a ram of Todo's that hits nobody ends in its own pose and not in a roll. */
@@ -363,7 +364,7 @@ public final class SpecialMoveGameTests {
             }
             SkillContainer slot = patch.getSkill(SkillSlots.WEAPON_INNATE);
             helper.assertTrue(slot.requestCasting(patch, new CompoundTag()), style.id() + ": Epic Fight refused the press");
-            helper.assertTrue(plays(patch, SorcerySpecials.of(expected)), style.id() + " does not play " + expected);
+            helper.assertTrue(plays(patch, SpecialClips.firstOf(expected)), style.id() + " does not play " + expected);
             // In the middle of the move a second press does nothing, at Lag.
             patch.preTick();
             helper.assertTrue(!slot.requestCasting(patch, new CompoundTag()), style.id() + ": a special can be broken off with a special");
@@ -402,9 +403,9 @@ public final class SpecialMoveGameTests {
             clips.addAll(SorcerySpecials.nearOf(phases));
         }
         for (boolean toTheLeft : new boolean[] {false, true}) {
-            clips.add(SorcerySpecials.liverBlow(toTheLeft).kick());
-            clips.add(SorcerySpecials.cartwheel(toTheLeft).kick());
-            clips.add(SorcerySpecials.backKick(toTheLeft).kick());
+            clips.add(SpecialClips.sideOf(SpecialMove.LIVER_BLOW, toTheLeft).kick());
+            clips.add(SpecialClips.sideOf(SpecialMove.CARTWHEEL_KICK, toTheLeft).kick());
+            clips.add(SpecialClips.sideOf(SpecialMove.BACK_KICK, toTheLeft).kick());
         }
         liftingClips().stream().filter(clip -> !clips.contains(clip)).forEach(clips::add);
         return clips;
@@ -1066,7 +1067,7 @@ public final class SpecialMoveGameTests {
 
     private static Way follow(ServerPlayerPatch patch, SpecialMove move, AnimationAccessor<SpecialAnimation> accessor, float yaw,
                               Runnable afterEachTick) {
-        return withItsWays(accessor, move == SpecialMove.CHASE_START ? SpecialPhases.CHASE_RUN : SpecialPhases.of(move),
+        return withItsWays(accessor, move == SpecialMove.CHASE_START ? SpecialPhases.CHASE_RUN : move.phases(),
             () -> walk(patch, move, accessor.get(), yaw, afterEachTick));
     }
 
@@ -1495,7 +1496,7 @@ public final class SpecialMoveGameTests {
             if (way.meets() < way.opens() || way.meets() > way.opens() + 2) {
                 wrong.add("hits before or after the limb arrives, " + what);
             }
-            if ((way.brakes() != null) != SorcerySpecials.nearOf(running == Running.LEAP ? SpecialPhases.CHASE_RUN : SpecialPhases.of(running.move), ahead).isPresent()) {
+            if ((way.brakes() != null) != SorcerySpecials.nearOf(running == Running.LEAP ? SpecialPhases.CHASE_RUN : running.move.phases(), ahead).isPresent()) {
                 wrong.add("it is the wrong drawing for that distance, " + what);
             }
             if (way.brakes() != null) {
@@ -2574,10 +2575,10 @@ public final class SpecialMoveGameTests {
             faults.add("came to " + outcome);
         }
         // He stands on the floor here, so his storm of kicks begins with the hop.
-        SpecialPhases phases = move == SpecialMove.CHASE_STORM ? SpecialPhases.CHASE_STORM_HOP : SpecialPhases.of(move);
+        SpecialPhases phases = move == SpecialMove.CHASE_STORM ? SpecialPhases.CHASE_STORM_HOP : move.phases();
         // The drop begins in its middle, because here he has not fallen far.
         float wanted = move == SpecialMove.ELBOW_DROP ? struck[0].clock(patch).wanted().windUp() : SorceryConfig.specialLengths(phases).windUp()
-            - (SorcerySpecials.of(move).get() instanceof SpecialAnimation first ? SpecialMoves.shorterWindUp(patch, first) : 0.0F);
+            - (SpecialClips.firstOf(move).get() instanceof SpecialAnimation first ? SpecialMoves.shorterWindUp(patch, first) : 0.0F);
         if (Math.abs(windUp[0] * TICK - wanted) > 2.0F * TICK + 0.001F) {
             faults.add("wind-up " + windUp[0] * TICK + " s, not " + wanted);
         }
@@ -2707,9 +2708,9 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.SLIDE, SorcerySpecials.GROUND_BLOW, SorcerySpecials.DROPKICK, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER,
             SorcerySpecials.ELBOW_DROP, SorcerySpecials.AIR_LARIAT, SorcerySpecials.SHOULDER_SHOVE, SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.BRACE_ANSWER_STRIKE,
             SorcerySpecials.CHASE_FORWARD,
-            SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP, SorcerySpecials.CHASE_TOP, SorcerySpecials.cartwheel(false).kick(),
-            SorcerySpecials.liverBlow(false).kick(), SorcerySpecials.KNEE_UP, SorcerySpecials.AIR_KICK,
-            SorcerySpecials.backKick(false).kick());
+            SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP, SorcerySpecials.CHASE_TOP, SpecialClips.sideOf(SpecialMove.CARTWHEEL_KICK, false).kick(),
+            SpecialClips.sideOf(SpecialMove.LIVER_BLOW, false).kick(), SorcerySpecials.KNEE_UP, SorcerySpecials.AIR_KICK,
+            SpecialClips.sideOf(SpecialMove.BACK_KICK, false).kick());
         AnimationAccessor<ComboAttackAnimation> punch = SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(0);
         float punched = punch.get().getEpicFightDamageSource(striker, blocker, punch.get().phases[0]).calculateImpact();
         for (AnimationAccessor<SpecialAnimation> accessor : clips) {

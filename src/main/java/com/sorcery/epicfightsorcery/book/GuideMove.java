@@ -66,7 +66,7 @@ public record GuideMove(List<BookMove> lines, SpecialMove special, MoveTrait mom
 
     /** The last blow of the move decides: the ones before it only lead to it. */
     private static MoveTrait blockOf(SpecialMove special, Predicate<SpecialHit> breaksBlock) {
-        SpecialHit last = StyleStrengths.hitsOf(special).getLast();
+        SpecialHit last = special.hits().getLast();
         if (!breaksBlock.test(last)) {
             return MoveTrait.STOPPED;
         }

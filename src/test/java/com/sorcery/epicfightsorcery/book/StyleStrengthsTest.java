@@ -49,13 +49,13 @@ class StyleStrengthsTest {
     @Test
     void everyBlowBelongsToAMove() {
         Set<SpecialHit> left = EnumSet.of(SpecialHit.CHASE_RUSH, SpecialHit.DROPKICK_CHASE, SpecialHit.ELBOW_STOMP);
-        List<SpecialHit> counted = Arrays.stream(SpecialMove.values()).flatMap(move -> StyleStrengths.hitsOf(move).stream()).toList();
+        List<SpecialHit> counted = Arrays.stream(SpecialMove.values()).flatMap(move -> move.hits().stream()).toList();
         for (SpecialHit hit : SpecialHit.values()) {
             assertEquals(!hit.isSplash() && !left.contains(hit), counted.contains(hit), hit.name());
         }
         for (FightingStyle style : FightingStyle.values()) {
             Stream<SpecialHit> hits = Arrays.stream(SpecialMove.values()).filter(move -> StyleStrengths.movesOf(style).stream()
-                    .anyMatch(listed -> listed.id().equals(move.id()))).flatMap(move -> StyleStrengths.hitsOf(move).stream());
+                    .anyMatch(listed -> listed.id().equals(move.id()))).flatMap(move -> move.hits().stream());
             assertTrue(hits.allMatch(hit -> hit.style() == style), style.name());
         }
     }
@@ -64,7 +64,7 @@ class StyleStrengthsTest {
     @Test
     void onlyTheLastBlowOfASpecialKills() {
         for (SpecialMove move : SpecialMove.values()) {
-            List<SpecialHit> hits = StyleStrengths.hitsOf(move);
+            List<SpecialHit> hits = move.hits();
             for (int place = 0; place < hits.size(); place++) {
                 assertEquals(place < hits.size() - 1, hits.get(place).leavesHimAlive(), move + ", blow " + (place + 1));
             }

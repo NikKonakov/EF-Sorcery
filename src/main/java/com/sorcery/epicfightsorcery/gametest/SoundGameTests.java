@@ -19,6 +19,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.registry.SpecialClips;
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
 import com.sorcery.epicfightsorcery.sound.CrowdSound;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
@@ -497,7 +498,7 @@ public final class SoundGameTests {
         SorceryPlayers.get(player).awaken();
         SorceryPlayers.get(player).setFightingStyle(FightingStyle.STEP_IN);
         for (SpecialMove move : List.of(SpecialMove.LIVER_BLOW, SpecialMove.KNEE_UP)) {
-            assertLandsWith(helper, patch, (SpecialAnimation) SorcerySpecials.of(move).get(), SorcerySounds.HIT_QUICK_SPECIAL);
+            assertLandsWith(helper, patch, (SpecialAnimation) SpecialClips.firstOf(move).get(), SorcerySounds.HIT_QUICK_SPECIAL);
         }
         SorceryPlayers.get(player).reset();
         helper.succeed();
@@ -577,10 +578,10 @@ public final class SoundGameTests {
         ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
         SorceryPlayers.get(player).awaken();
         for (SpecialMove move : List.of(SpecialMove.FLYING_KICK, SpecialMove.BACK_KICK, SpecialMove.DROPKICK)) {
-            assertLandsWith(helper, patch, (SpecialAnimation) SorcerySpecials.of(move).get(), SorcerySounds.HIT_MASSIVE_KICK);
+            assertLandsWith(helper, patch, (SpecialAnimation) SpecialClips.firstOf(move).get(), SorcerySounds.HIT_MASSIVE_KICK);
         }
         for (SpecialMove move : List.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN, SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF)) {
-            assertLandsWith(helper, patch, (SpecialAnimation) SorcerySpecials.of(move).get(), SorcerySounds.HIT_QUICK_KICK);
+            assertLandsWith(helper, patch, (SpecialAnimation) SpecialClips.firstOf(move).get(), SorcerySounds.HIT_QUICK_KICK);
         }
         assertLandsWith(helper, patch, SorcerySpecials.FINAL_BLOW.get(), SorcerySounds.HIT_FINAL);
         SorceryPlayers.get(player).reset();

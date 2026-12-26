@@ -84,7 +84,7 @@ class MoveOrderTest {
     void theBlockIsAskedFromTheLastBlowAndTheSetting() {
         for (FightingStyle style : FightingStyle.values()) {
             for (GuideMove move : moves(style)) {
-                boolean breaks = !move.isHit() && StyleStrengths.hitsOf(move.special()).getLast().breaksBlockByDefault();
+                boolean breaks = !move.isHit() && move.special().hits().getLast().breaksBlockByDefault();
                 assertEquals(!breaks, move.block() == MoveTrait.STOPPED, move.line().id());
             }
             assertTrue(GuideMove.of(style, hit -> false).stream().allMatch(move -> move.block() == MoveTrait.STOPPED), "the setting switches it off");

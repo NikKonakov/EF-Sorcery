@@ -14,7 +14,7 @@ import com.sorcery.epicfightsorcery.defense.DefenseMove;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
-import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.registry.SpecialClips;
 import com.sorcery.epicfightsorcery.special.ChaseRules.Held;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
@@ -200,7 +200,7 @@ public final class AfterDodgeGameTests {
                 double most = 1.0 + (goesRound ? SorceryConfig.SPECIAL_ROUND_REACH : SorceryConfig.SPECIAL_AFTER_DODGE_STEP).get();
                 for (double ahead : AHEAD) {
                     // The Brawler's way is in a track that a dedicated server does not load.
-                    Seen seen = SpecialMoveGameTests.withItsWay(SorcerySpecials.liverBlow(left).kick(),
+                    Seen seen = SpecialMoveGameTests.withItsWay(SpecialClips.sideOf(SpecialMove.LIVER_BLOW, left).kick(),
                         () -> dodgeAndPress(helper, style, left, ahead, 0, Held.NONE, patch -> { }));
                     LOGGER.info("{} dodges to the {}, a zombie {} blocks ahead: {}", style.id(), left ? "left" : "right", ahead, seen);
                     // With the blend into the dodge and the tick in which the state is worked out.

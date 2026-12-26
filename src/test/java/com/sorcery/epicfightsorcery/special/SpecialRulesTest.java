@@ -502,7 +502,7 @@ double share = damage / (punchesPerSecond * seconds);
         }
         // Every move out of a run is a dash.
         for (FightingStyle style : FightingStyle.values()) {
-            assertTrue(SpecialRules.pick(style, Situation.RUNNING).map(move -> move == SpecialMove.CHASE_START ? SpecialPhases.CHASE_RUN : SpecialPhases.of(move))
+            assertTrue(SpecialRules.pick(style, Situation.RUNNING).map(move -> move == SpecialMove.CHASE_START ? SpecialPhases.CHASE_RUN : move.phases())
                 .filter(SpecialPhases::isDash).isPresent(), style.id());
         }
     }

@@ -216,22 +216,22 @@ public final class SorcerySpecials {
     /** Low: the leg pulls his hands away from under him and he lies flat on his belly. */
     public static AnimationAccessor<MissAnimation> CHASE_LOW_MISS;
     /** Itadori to his right and to his left: slips the blow, wheels over one hand, and the leg comes over the enemy's shoulder. */
-    private static ToOneSide cartwheelRight;
-    private static ToOneSide cartwheelLeft;
+    static SpecialClips.Side cartwheelRight;
+    static SpecialClips.Side cartwheelLeft;
     /** Itadori to his right and to his left: the head goes under the blow, and the hook of that side comes back out of the crouch. */
-    private static ToOneSide liverRight;
-    private static ToOneSide liverLeft;
+    static SpecialClips.Side liverRight;
+    static SpecialClips.Side liverLeft;
     /** Whoever that hook has met: hangs over the fist as long as the impact lasts, then he holds his belly and gives half a block. */
     public static AnimationAccessor<WhipAnimation> FOLDED_OVER_THE_HOOK;
     /** Itadori's knee from below, and whoever it has met: the head flies back, then he reels on the spot. */
     public static AnimationAccessor<SpecialAnimation> KNEE_UP;
-    private static AnimationAccessor<MissAnimation> kneeMiss;
+    static AnimationAccessor<MissAnimation> kneeMiss;
     public static AnimationAccessor<WhipAnimation> REELS_FROM_THE_KNEE;
     /** {@link #DIES_THROWN} for a blow that is held as long as a special. */
     public static AnimationAccessor<LongHitAnimation> DIES_FOLDED;
     /** Base to his right and to his left: rolls out of the line, falls on both hands with his back to the enemy, and the heel goes back and up. */
-    private static ToOneSide backKickRight;
-    private static ToOneSide backKickLeft;
+    static SpecialClips.Side backKickRight;
+    static SpecialClips.Side backKickLeft;
     /** Whoever that leg has met, by HIS side: tips over, lies and gets up. */
     public static AnimationAccessor<KnockdownAnimation> KICKED_OVER_RIGHT;
     public static AnimationAccessor<KnockdownAnimation> KICKED_OVER_LEFT;
@@ -277,7 +277,7 @@ public final class SorcerySpecials {
     /** The air is heard while his weight is still going forward, or half of it would be over when he arrives. */
     private static final float RUSH_IS_HEARD = 0.420F;
     private static final float RUSH_ARRIVES = 0.880F;
-    private static final float RUSH_PAST_HIM = 0.960F;
+    static final float RUSH_PAST_HIM = 0.960F;
     /** In {@link #CHASE_RUSH}: he is in the pose he hits with, and the fist can meet somebody. */
     private static final float RUSH_STRIKES = 0.800F;
 
@@ -309,7 +309,7 @@ public final class SorcerySpecials {
     private static final float GIVES_WAY_UNTIL = 0.340F;
     /** In {@link #KNEE_UP}: the knee is highest, and its attack is over. */
     private static final float KNEE_HIGHEST = 0.325F;
-    private static final float KNEED = 0.350F;
+    static final float KNEED = 0.350F;
     /** In {@link #backKick}: from here to there he rolls and no blow finds him; and the kick is over, where the miss goes on. */
     private static final float ROLLS_FROM = 0.050F;
     private static final float ROLLS_UNTIL = 0.396F;
@@ -333,9 +333,9 @@ public final class SorcerySpecials {
     private static final float STORM_HEEL = 1.508F;
     private static final float STORM_FLOOR = 1.597F;
     /** In {@link #CHASE_STORM}: two kicks have met nobody, {@link #CHASE_STORM_MISS} goes on from this picture. */
-    private static final float STORM_MISSED = 0.450F;
+    static final float STORM_MISSED = 0.450F;
     /** In {@link #CHASE_STORM_HOP}: by so much every picture from the first kick on comes later, and until then his foot is down. */
-    private static final float STORM_HOP_TAKES = 0.150F;
+    static final float STORM_HOP_TAKES = 0.150F;
     private static final float STORM_HOP_LEAVES = 0.175F;
     /** Where he is drawn round the enemy, from the first kick to the floor. */
     private static final List<SpecialPaths.Beside> STORM_PLACES = List.of(new SpecialPaths.Beside(0.270F, 0.99F, 0.74F),
@@ -361,14 +361,14 @@ public final class SorcerySpecials {
         new SpecialPaths.Beside(2.000F, 1.00F, 0.0F), new SpecialPaths.Beside(ANSWER_LAST, 0.80F, 0.0F));
 
     /** In {@link #RISING_UPPERCUT}: the attack is over, and with nobody hit {@link #RISING_UPPERCUT_MISS} goes on from this picture. */
-    private static final float UPPERCUT_MISSED = 0.325F;
+    static final float UPPERCUT_MISSED = 0.325F;
     /** In the same clip: the fist arrives; he is down again; and how high the drawing lifts him. */
     private static final float UPPERCUT_ARRIVES = 0.325F;
     private static final float UPPERCUT_LANDS = 1.085F;
     private static final float UPPERCUT_DRAWN_HEIGHT = 2.2F;
     /** In {@link #AIR_KICK}: the foot arrives; with nobody hit {@link #AIR_KICK_MISS} goes on from the second picture. */
     private static final float AIR_KICK_ARRIVES = 0.335F;
-    private static final float AIR_KICKED = 0.433F;
+    static final float AIR_KICKED = 0.433F;
     /** In the same clip: the leg is stretched a little earlier, but here it points straight at the enemy. */
     private static final float AIR_KICK_STRAIGHT = 0.350F;
     /** In the same clip: he hangs until here, then falls; from the second picture on he waits for the floor, and meets it in the third. */
@@ -407,25 +407,25 @@ public final class SorcerySpecials {
     /** Blocks its one step goes further than drawn at most, up to somebody that far away. */
     private static final float ONE_STEP_FURTHER = 1.0F;
     /** In {@link #TWO_HAND_PUSH} and {@link #TWO_HAND_PUSH_NEAR}: the arms are out; with nobody hit {@link #TWO_HAND_PUSH_MISS} goes on from here. */
-    private static final float PUSHED = 0.917F;
-    private static final float PUSHED_NEAR = 0.583F;
+    static final float PUSHED = 0.917F;
+    static final float PUSHED_NEAR = 0.583F;
 
     /** In {@link #FLYING_KICK}: the kick is over, and with nobody hit {@link #FLYING_KICK_MISS} goes on from this picture. */
-    private static final float FLYING_KICKED = 1.133F;
+    static final float FLYING_KICKED = 1.133F;
     /** In {@link #AXE_KICK}: the leg is up beside the head; the heel is on the floor; and with nobody hit {@link #AXE_KICK_MISS} goes on. */
     private static final float AXE_WAITS = 0.465F;
     private static final float AXE_LANDS = 0.600F;
-    private static final float AXE_KICKED = 0.700F;
+    static final float AXE_KICKED = 0.700F;
     /** In {@link #GUARD_CRASH}: with nobody hit by now, {@link #GUARD_CRASH_MISS} goes on from this picture. */
     public static final float CRASH_MISSED = 1.800F;
     /** In {@link #DROPKICK}: the kick is over, and with nobody hit {@link #DROPKICK_MISS} goes on from this picture. */
-    private static final float DROPKICK_MISSED = 1.560F;
+    static final float DROPKICK_MISSED = 1.560F;
     /** In {@link #DROPKICK}: he has rolled onto his feet and is not up yet, and {@link #DROPKICK_CHASE} begins with this picture. */
     public static final float CHASE_FOLLOWS = 2.240F;
     /** In {@link #HAMMER}: both hands are on the floor, and the blow is over. */
-    private static final float HAMMER_STRUCK = 0.630F;
+    static final float HAMMER_STRUCK = 0.630F;
     /** In {@link #DROPKICK_CHASE}: every picture of that blow comes so much later than in {@link #HAMMER}. */
-    private static final float CHASE_TAKES_LONGER = 0.400F;
+    static final float CHASE_TAKES_LONGER = 0.400F;
     /** In the same clip: he is in the air already, in the middle of the long bound. */
     public static final float CHASE_IN_THE_BOUND = 0.460F;
     /** In the same clip: from here on his direction stays. */
@@ -433,19 +433,19 @@ public final class SorcerySpecials {
     /** So far in front of the enemy's middle he stands when both hands come down, as drawn. */
     private static final float HAMMER_STAND_OFF = 1.0F;
     /** In {@link #SLIDE}: he has slid as far as he goes, and with nobody touched {@link #SLIDE_MISS} goes on from this picture. */
-    private static final float SLIDE_MISSED = 1.400F;
+    static final float SLIDE_MISSED = 1.400F;
     /** In {@link #GUARD_CRASH}: the forearms open and whoever they carried flies ahead. */
     public static final float CRASH_THROWS = 1.887F;
     /** In {@link #CHASE_FORWARD} and {@link #CHASE_START}: the kick is over; with nobody hit, {@link #CHASE_MISS} goes on from here. */
-    private static final float FORWARD_KICKED = 0.467F;
-    private static final float START_KICKED = 0.827F;
+    static final float FORWARD_KICKED = 0.467F;
+    static final float START_KICKED = 0.827F;
     /** The same in {@link #CHASE_UP}, {@link #CHASE_DOWN}, {@link #CHASE_ROUND_RIGHT}, {@link #CHASE_ROUND_LEFT} and {@link #CHASE_LOW}. */
-    private static final float UP_KICKED = 0.342F;
-    private static final float DOWN_KICKED = 0.640F;
-    private static final float ROUND_KICKED = 1.020F;
-    private static final float LOW_SWEPT = 0.540F;
+    static final float UP_KICKED = 0.342F;
+    static final float DOWN_KICKED = 0.640F;
+    static final float ROUND_KICKED = 1.020F;
+    static final float LOW_SWEPT = 0.540F;
     /** In {@link #CHASE_HEADBUTT}: the head has swung through; with nobody hit, {@link #CHASE_HEADBUTT_MISS} goes on from here. */
-    private static final float HEADBUTT_SWUNG = 0.620F;
+    static final float HEADBUTT_SWUNG = 0.620F;
     /** In {@link #CHASE_HEADBUTT_KILL}: the dead one hits the floor. */
     private static final float HEADBUTT_HITS_THE_FLOOR = 0.150F;
     /** In {@link #DRIVEN_INTO_THE_FLOOR}: up to here he hangs at the brow. */
@@ -459,7 +459,7 @@ public final class SorcerySpecials {
     private static final int STONE_FOLLOWS_THE_HEAD = 3;
     /** In {@link #CHASE_STOMP}: feet and fists meet the floor; and what he does next begins in the second picture. */
     private static final float STOMP_LANDS = StompPath.LANDS;
-    private static final float STOMP_LANDED = 0.790F;
+    static final float STOMP_LANDED = 0.790F;
     /** The picture of the fall that waits for the floor. */
     private static final float STOMP_WAITS = 0.597F;
     /** Blocks the fall into the spinning top goes further than drawn at most: more would look like flying. */
@@ -470,7 +470,7 @@ public final class SorcerySpecials {
     /** In {@link #CHASE_TOP}: he has drawn his legs in for the last turn. */
     private static final float TOP_GATHERS = 1.700F;
     private static final float TOP_LAST_KICK = 1.900F;
-    private static final float TOP_IS_OVER = 1.950F;
+    static final float TOP_IS_OVER = 1.950F;
     /** In {@link #CHASE_ROUND_RIGHT} and {@link #CHASE_ROUND_LEFT}: the sole is at the enemy's back. */
     public static final float ROUND_KICK_ARRIVES = 0.92F;
     /** The same two: no blow finds him in the very short step aside. After it he can be hit. */
@@ -492,13 +492,13 @@ public final class SorcerySpecials {
     public static final float ELBOW_STOMP_WITHOUT_A_TURN = 1.100F;
     public static final float ELBOW_STOMP_TURNED_OVER = 1.720F;
     /** In {@link #SHOULDER_SHOVE}: the shoulder has gone through; with nobody hit, {@link #SHOULDER_SHOVE_MISS} goes on from here. */
-    private static final float SHOVE_THROUGH = 0.460F;
+    static final float SHOVE_THROUGH = 0.460F;
     /** In {@link #SIDE_SWEEP_RIGHT} and {@link #SIDE_SWEEP_LEFT}: the arm is behind him; with nobody hit, the ending goes on from here. */
-    private static final float SWEPT = 0.740F;
+    static final float SWEPT = 0.740F;
     /** One big step takes him round the enemy by about so much, and he turns to him by as much. */
     public static final float SWEEP_TURNS = 45.0F;
     /** In {@link #BRACE_ANSWER_STRIKE}: the fist is through; with nobody hit, the ending goes on from here. */
-    private static final float ANSWERED = 0.740F;
+    static final float ANSWERED = 0.740F;
 
     /** Seconds the body takes to blend into a special, as into a combo hit and into a sprint attack. */
     private static final float BLEND = 0.08F;
@@ -561,152 +561,6 @@ public final class SorcerySpecials {
      * them (0.3 of it is the author's wish of Dec 25). It is longer and not thicker, so that it stays low.
      */
     private static final Collider SWEEPING_LEG = new MultiOBBCollider(5, 0.35D, 0.75D, 0.35D, 0.0D, 0.5D, 0.0D);
-
-    /** The clip a move begins with. Of two for two sides it is the one for the right side. */
-    public static AnimationAccessor<? extends StaticAnimation> of(SpecialMove move) {
-        return switch (move) {
-            case TWO_HAND_PUSH -> TWO_HAND_PUSH;
-            case FLYING_KICK -> FLYING_KICK;
-            case AXE_KICK -> AXE_KICK;
-            case RETURN_BLOW -> RETURN_BLOW;
-            case GUARD_CRASH -> GUARD_CRASH;
-            case FINAL_BLOW -> FINAL_BLOW;
-            case SLIDE -> SLIDE;
-            case LIVER_BLOW -> liverRight.kick();
-            case KNEE_UP -> KNEE_UP;
-            case CARTWHEEL_KICK -> cartwheelRight.kick();
-            case BACK_KICK -> backKickRight.kick();
-            case COUNTER_BARRAGE -> COUNTER_STANCES.getFirst();
-            case RISING_UPPERCUT -> RISING_UPPERCUT;
-            case AIR_KICK -> AIR_KICK;
-            case GROUND_BLOW -> GROUND_BLOW;
-            case DROPKICK -> DROPKICK;
-            case AIR_LARIAT -> AIR_LARIAT;
-            case ELBOW_DROP -> ELBOW_DROP;
-            case HAMMER -> HAMMER;
-            case SHOULDER_SHOVE -> SHOULDER_SHOVE;
-            case SIDE_SWEEP -> SIDE_SWEEP_RIGHT;
-            case BRACE_ANSWER -> BRACE;
-            case CHASE_START -> CHASE_START;
-            case CHASE_FORWARD -> CHASE_FORWARD;
-            case CHASE_UP -> CHASE_UP;
-            case CHASE_STORM -> CHASE_STORM;
-            case CHASE_DOWN -> CHASE_DOWN;
-            case CHASE_ROUND -> CHASE_ROUND_RIGHT;
-            case CHASE_OFF -> CHASE_OFF;
-            case CHASE_LOW -> CHASE_LOW;
-            case CHASE_HEADBUTT -> CHASE_HEADBUTT;
-            case CHASE_STOMP -> CHASE_STOMP;
-            case CHASE_TOP -> CHASE_TOP;
-        };
-    }
-
-    /** The clip for the left side; empty for a move that has only one. */
-    public static Optional<AnimationAccessor<SpecialAnimation>> leftOf(SpecialMove move) {
-        return Optional.ofNullable(switch (move) {
-            case CHASE_ROUND -> CHASE_ROUND_LEFT;
-            case SIDE_SWEEP -> SIDE_SWEEP_LEFT;
-            case LIVER_BLOW -> liverLeft.kick();
-            case CARTWHEEL_KICK -> cartwheelLeft.kick();
-            case BACK_KICK -> backKickLeft.kick();
-            default -> null;
-        });
-    }
-
-    /**
-     * The ending of a move that met nobody.
-     *
-     * @param from seconds in the move's clip: its attack is over, and with nobody hit this clip goes on from there
-     */
-    public record Miss(AnimationAccessor<MissAnimation> clip, float from) {}
-
-    /**
-     * The clips of a blow to one side. The two sides are drawn apart, because he begins and ends in his own stance.
-     */
-    public record ToOneSide(AnimationAccessor<SpecialAnimation> kick, Miss miss) {}
-
-    public static ToOneSide cartwheel(boolean toTheLeft) {
-        return toTheLeft ? cartwheelLeft : cartwheelRight;
-    }
-
-    public static ToOneSide liverBlow(boolean toTheLeft) {
-        return toTheLeft ? liverLeft : liverRight;
-    }
-
-    /** The knee met nobody: up on his toes, the weight goes on over the foot, and he lunges down onto the leg that comes down. */
-    public static Miss kneeMiss() {
-        return new Miss(kneeMiss, KNEED);
-    }
-
-    public static ToOneSide backKick(boolean toTheLeft) {
-        return toTheLeft ? backKickLeft : backKickRight;
-    }
-
-    /** The end of {@link #CHASE_RUSH} when it met nobody. */
-    public static Miss missOfTheRush() {
-        return new Miss(CHASE_RUSH_MISS, RUSH_PAST_HIM);
-    }
-
-    /** The end of {@link #DROPKICK_CHASE} when its blow met nobody. */
-    public static Miss missOfTheChase() {
-        return new Miss(DROPKICK_CHASE_MISS, HAMMER_STRUCK + CHASE_TAKES_LONGER);
-    }
-
-    /** The end of {@link #CHASE_STORM_HOP} when its first two kicks met nobody. */
-    public static Miss missOfTheHop() {
-        return new Miss(CHASE_STORM_MISS, STORM_MISSED + STORM_HOP_TAKES);
-    }
-
-    /** The end of {@link #TWO_HAND_PUSH_NEAR} when it met nobody. */
-    public static Miss missOfThePushWithOneStep() {
-        return new Miss(TWO_HAND_PUSH_MISS, PUSHED_NEAR);
-    }
-
-    /** The end of {@link #SIDE_SWEEP_LEFT} when it met nobody. */
-    public static Miss missOfTheLeftSweep() {
-        return new Miss(SIDE_SWEEP_LEFT_MISS, SWEPT);
-    }
-
-    /** The end of {@link #CHASE_ROUND_LEFT} when the kick met nobody. */
-    public static Miss missOfTheWayLeft() {
-        return new Miss(CHASE_ROUND_LEFT_MISS, ROUND_KICKED);
-    }
-
-    /**
-     * Empty for a move without a clip of its own for a miss: he stands in the pose of the blow then.
-     *
-     * @param outOfARun Mahito's first leap was {@link #CHASE_RUN}
-     */
-    public static Optional<Miss> missOf(SpecialMove move, boolean outOfARun) {
-        return Optional.ofNullable(switch (move) {
-            case TWO_HAND_PUSH -> new Miss(TWO_HAND_PUSH_MISS, PUSHED);
-            case FLYING_KICK -> new Miss(FLYING_KICK_MISS, FLYING_KICKED);
-            case AXE_KICK -> new Miss(AXE_KICK_MISS, AXE_KICKED);
-            case GUARD_CRASH -> new Miss(GUARD_CRASH_MISS, CRASH_MISSED);
-            case DROPKICK -> new Miss(DROPKICK_MISS, DROPKICK_MISSED);
-            case SLIDE -> new Miss(SLIDE_MISS, SLIDE_MISSED);
-            case RISING_UPPERCUT -> new Miss(RISING_UPPERCUT_MISS, UPPERCUT_MISSED);
-            case AIR_KICK -> new Miss(AIR_KICK_MISS, AIR_KICKED);
-            case GROUND_BLOW -> new Miss(GROUND_BLOW_MISS, GROUND_BLOW_ENDS);
-            case AIR_LARIAT -> new Miss(AIR_LARIAT_MISS, LariatRules.LANDS);
-            case ELBOW_DROP -> new Miss(ELBOW_DROP_MISS, ELBOW_DROP_ENDS);
-            case HAMMER -> new Miss(HAMMER_MISS, HAMMER_STRUCK);
-            case SHOULDER_SHOVE -> new Miss(SHOULDER_SHOVE_MISS, SHOVE_THROUGH);
-            case SIDE_SWEEP -> new Miss(SIDE_SWEEP_RIGHT_MISS, SWEPT);
-            case BRACE_ANSWER -> new Miss(BRACE_ANSWER_MISS, ANSWERED);
-            case CHASE_FORWARD -> new Miss(CHASE_FORWARD_MISS, FORWARD_KICKED);
-            case CHASE_UP -> new Miss(CHASE_UP_MISS, UP_KICKED);
-            case CHASE_DOWN -> new Miss(CHASE_DOWN_MISS, DOWN_KICKED);
-            case CHASE_ROUND -> new Miss(CHASE_ROUND_RIGHT_MISS, ROUND_KICKED);
-            case CHASE_LOW -> new Miss(CHASE_LOW_MISS, LOW_SWEPT);
-            case CHASE_HEADBUTT -> new Miss(CHASE_HEADBUTT_MISS, HEADBUTT_SWUNG);
-            case CHASE_STOMP -> new Miss(CHASE_STOMP_MISS, STOMP_LANDED);
-            case CHASE_TOP -> new Miss(CHASE_TOP_MISS, TOP_IS_OVER);
-            case CHASE_STORM -> new Miss(CHASE_STORM_MISS, STORM_MISSED);
-            case CHASE_START -> new Miss(outOfARun ? CHASE_RUN_MISS : CHASE_MISS, START_KICKED);
-            default -> null;
-        });
-    }
 
     /** Called once, after every other clip of the mod, so that none of their ids moves. */
     static void build(AnimationBuilder builder) {
@@ -1592,7 +1446,7 @@ public final class SorcerySpecials {
      * @param file of the kick; the name of the other one begins with it
      * @param toTheLeft then the right leg kicks, the one away from the side he goes to
      */
-    private static ToOneSide cartwheel(AnimationBuilder builder, String file, boolean toTheLeft) {
+    private static SpecialClips.Side cartwheel(AnimationBuilder builder, String file, boolean toTheLeft) {
         AnimationAccessor<SpecialAnimation> kick = builder.nextAccessor(file, clip -> {
             SpecialTiming timing = SpecialTiming.of(SpecialPhases.CARTWHEEL_KICK, 0.170F, 0.367F, WHEEL_KICKED, 0.900F, 0.940F);
             return stopsAtEdges(new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.CARTWHEEL_KICK), SpecialAims::strikeTheOneInFront,
@@ -1602,7 +1456,7 @@ public final class SorcerySpecials {
         AnimationAccessor<MissAnimation> miss = builder.nextAccessor(file + "_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CARTWHEEL_KICK, 0.990F, 1.050F).movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
-        return new ToOneSide(kick, new Miss(miss, WHEEL_KICKED));
+        return new SpecialClips.Side(kick, new SpecialClips.Miss(miss, WHEEL_KICKED));
     }
 
     /**
@@ -1612,7 +1466,7 @@ public final class SorcerySpecials {
      *
      * @param file of the hook; the name of the other one begins with it
      */
-    private static ToOneSide liverBlow(AnimationBuilder builder, String file, boolean toTheLeft) {
+    private static SpecialClips.Side liverBlow(AnimationBuilder builder, String file, boolean toTheLeft) {
         TurnRound.Turn turn = new TurnRound.Turn(0.700F, toTheLeft ? HOOK_TURNS : -HOOK_TURNS, 0.100F, 0.360F, 30.0F);
         AnimationAccessor<SpecialAnimation> hook = builder.nextAccessor(file, clip -> {
             SpecialTiming timing = SpecialTiming.of(SpecialPhases.LIVER_BLOW, 0.115F, 0.440F, HOOKED, 0.740F, 1.010F);
@@ -1626,7 +1480,7 @@ public final class SorcerySpecials {
         });
         AnimationAccessor<MissAnimation> miss = builder.nextAccessor(file + "_miss", clip ->
             endsTurned(new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.LIVER_BLOW, 0.920F, 0.980F).movingOn()), turn.seenFrom(HOOKED)));
-        return new ToOneSide(hook, new Miss(miss, HOOKED));
+        return new SpecialClips.Side(hook, new SpecialClips.Miss(miss, HOOKED));
     }
 
     /**
@@ -1636,7 +1490,7 @@ public final class SorcerySpecials {
      *
      * @param file of the kick; the name of the other one begins with it
      */
-    private static ToOneSide backKick(AnimationBuilder builder, String file, boolean toTheLeft) {
+    private static SpecialClips.Side backKick(AnimationBuilder builder, String file, boolean toTheLeft) {
         float turns = toTheLeft ? BACK_KICK_TURNS : -BACK_KICK_TURNS;
         AnimationAccessor<SpecialAnimation> kick = builder.nextAccessor(file, clip -> {
             SpecialTiming timing = SpecialTiming.of(SpecialPhases.BACK_KICK, ROLLS_FROM, 0.583F, KICKED_BACK, 1.267F, 1.317F);
@@ -1652,7 +1506,7 @@ public final class SorcerySpecials {
             // He falls first and turns on the floor.
             endsTurned(new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.BACK_KICK, 1.000F, 1.050F).down().movingOn()),
                 new TurnRound.Turn(0.930F, turns, 0.100F - KICKED_BACK, 0.700F - KICKED_BACK)));
-        return new ToOneSide(kick, new Miss(miss, KICKED_BACK));
+        return new SpecialClips.Side(kick, new SpecialClips.Miss(miss, KICKED_BACK));
     }
 
     /** The ending of a miss goes on with the turn of the clip before, and not over an edge. */

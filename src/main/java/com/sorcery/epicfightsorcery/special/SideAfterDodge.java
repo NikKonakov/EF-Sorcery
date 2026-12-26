@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.special;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.fist.RunUp;
-import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.registry.SpecialClips;
 import java.util.Comparator;
 import java.util.Optional;
 import javax.annotation.Nullable;
@@ -67,7 +67,7 @@ public final class SideAfterDodge {
                 && other.isPickable() && SpecialPaths.isWorthAChase(patch, other) && other.distanceTo(player) <= FINDS
                 && other.position().subtract(player.position()).multiply(1.0, 0.0, 1.0).normalize().dot(looks) > BESIDE)
             .stream().min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
-        StaticAnimation begins = (toTheLeft ? SorcerySpecials.leftOf(move).orElseThrow() : SorcerySpecials.of(move)).get();
+        StaticAnimation begins = (toTheLeft ? SpecialClips.leftOf(move).orElseThrow() : SpecialClips.firstOf(move)).get();
         if (enemy == null || !(begins instanceof SpecialAnimation clip) || clip.later() == null) {
             return new Aim(move, toTheLeft, player.getYRot(), enemy);
         }

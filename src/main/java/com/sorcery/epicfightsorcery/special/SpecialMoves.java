@@ -21,9 +21,9 @@ import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.fist.SeriesEnd;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.registry.SpecialClips;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
@@ -456,7 +456,7 @@ public final class SpecialMoves {
         if (!move.isLeap()) {
             Chasing.followUpBegins(player);
         }
-        cast.toTheLeft = toTheLeft && SorcerySpecials.leftOf(move).isPresent();
+        cast.toTheLeft = toTheLeft && SpecialClips.leftOf(move).isPresent();
         if (afterADodge != null) {
             // He steps up to him, so the blow asks from where he is then.
             cast.target = SpecialAims.looksForOne(move) ? afterADodge.enemy() : null;
@@ -738,24 +738,18 @@ public final class SpecialMoves {
             boolean near = SpecialPaths.whoIsAhead(player, patch.getYRot(), SorcerySpecials.PUSH_WITH_ONE_STEP).filter(there -> there.blocks() <= SorcerySpecials.PUSH_WITH_ONE_STEP).isPresent();
             return near || SpecialAims.isOneStepEnough(player, patch.getYRot()) ? Optional.of(SorcerySpecials.TWO_HAND_PUSH_NEAR) : Optional.empty();
         }
-        SpecialPhases phases = cast.outOfARun ? SpecialPhases.CHASE_RUN : SpecialPhases.of(cast.move);
+        SpecialPhases phases = cast.outOfARun ? SpecialPhases.CHASE_RUN : cast.move.phases();
         return SorcerySpecials.nearOf(phases).isEmpty() || !(clipOf(cast).get() instanceof SpecialAnimation clip) ? Optional.empty()
             : SorcerySpecials.nearOf(phases, clip.roomForItsRun(patch));
     }
 
     /** The clip that goes on when this part of the move has met nobody. */
-    private static Optional<SorcerySpecials.Miss> missOf(SpecialCast cast) {
-        return cast.move == SpecialMove.CARTWHEEL_KICK ? Optional.of(SorcerySpecials.cartwheel(cast.toTheLeft).miss())
-            : cast.move == SpecialMove.LIVER_BLOW ? Optional.of(SorcerySpecials.liverBlow(cast.toTheLeft).miss())
-            : cast.move == SpecialMove.KNEE_UP ? Optional.of(SorcerySpecials.kneeMiss())
-            : cast.move == SpecialMove.BACK_KICK ? Optional.of(SorcerySpecials.backKick(cast.toTheLeft).miss())
-            : cast.ran ? Optional.of(SorcerySpecials.missOfTheChase())
-            : cast.flipsFar ? Optional.of(SorcerySpecials.missOfTheRush()).filter(miss -> cast.part != SpecialCast.Part.MOVE)
-            : cast.hopsUp ? Optional.of(SorcerySpecials.missOfTheHop())
-            : cast.near == SorcerySpecials.TWO_HAND_PUSH_NEAR ? Optional.of(SorcerySpecials.missOfThePushWithOneStep())
-            : cast.toTheLeft && cast.move == SpecialMove.SIDE_SWEEP ? Optional.of(SorcerySpecials.missOfTheLeftSweep())
-            : cast.toTheLeft ? Optional.of(SorcerySpecials.missOfTheWayLeft())
-            : SorcerySpecials.missOf(cast.move, cast.outOfARun);
+    private static Optional<SpecialClips.Miss> missOf(SpecialCast cast) {
+        return cast.ran ? Optional.of(SpecialClips.missOfTheChase())
+            : cast.flipsFar ? Optional.of(SpecialClips.missOfTheRush()).filter(miss -> cast.part != SpecialCast.Part.MOVE)
+            : cast.hopsUp ? Optional.of(SpecialClips.missOfTheHop())
+            : cast.near == SorcerySpecials.TWO_HAND_PUSH_NEAR ? Optional.of(SpecialClips.missOfThePushWithOneStep())
+            : SpecialClips.missOf(cast.move, cast.toTheLeft, cast.outOfARun);
     }
 
     static AnimationAccessor<? extends StaticAnimation> clipOf(SpecialCast cast) {
@@ -770,9 +764,9 @@ public final class SpecialMoves {
             case MISSED -> missOf(cast).orElseThrow().clip();
             default -> cast.air != null ? AirDrop.clipOf(cast) : cast.near != null ? cast.near
                 : cast.flipsFar ? SorcerySpecials.CHASE_OFF_FAR : cast.outOfARun ? SorcerySpecials.CHASE_RUN
-                : cast.toTheLeft ? SorcerySpecials.leftOf(cast.move).orElseThrow()
+                : cast.toTheLeft ? SpecialClips.leftOf(cast.move).orElseThrow()
                 : cast.hopsUp ? SorcerySpecials.CHASE_STORM_HOP
-                : cast.move == SpecialMove.COUNTER_BARRAGE ? SorcerySpecials.COUNTER_STANCES.get(cast.stance) : SorcerySpecials.of(cast.move);
+                : cast.move == SpecialMove.COUNTER_BARRAGE ? SorcerySpecials.COUNTER_STANCES.get(cast.stance) : SpecialClips.firstOf(cast.move);
         };
     }
 
@@ -782,7 +776,7 @@ public final class SpecialMoves {
      */
     public static float shorterWindUp(ServerPlayerPatch patch, SpecialAnimation clip) {
         SpecialCast cast = castOf(patch.getOriginal());
-        return cast.move == null || SorcerySpecials.of(cast.move).get() != clip ? 0.0F : clip.comesEarlier(patch, cast.leavesOut);
+        return cast.move == null || SpecialClips.firstOf(cast.move).get() != clip ? 0.0F : clip.comesEarlier(patch, cast.leavesOut);
     }
 
     /** Is this clip the part of his special that is under way? */
@@ -1454,7 +1448,7 @@ public final class SpecialMoves {
     /** Server. True while a special of this player holds the forearms up. */
     private static boolean shortBlockUp(ServerPlayerPatch patch) {
         SpecialCast cast = castOf(patch.getOriginal());
-        return cast.part == SpecialCast.Part.MOVE && cast.move.blocksAt(timeIn(patch, SorcerySpecials.of(cast.move)));
+        return cast.part == SpecialCast.Part.MOVE && cast.move.blocksAt(timeIn(patch, SpecialClips.firstOf(cast.move)));
     }
 
     // =====================================================================

@@ -18,6 +18,7 @@ import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.registry.SpecialClips;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
@@ -234,7 +235,7 @@ public final class ChaseGameTests {
             } else if (SpecialMoves.moveNow(patch).orElse(null) != expected || !SpecialMoves.mayFollow(patch)) {
                 wrong.add(name + " opens " + SpecialMoves.moveNow(patch) + ", may follow: " + SpecialMoves.mayFollow(patch));
             } else if (!pressUntilItLeaps(patch, hit)
-                    || !plays(patch, expected == SpecialMove.CHASE_STORM ? SorcerySpecials.CHASE_STORM_HOP : SorcerySpecials.of(expected))) {
+                    || !plays(patch, expected == SpecialMove.CHASE_STORM ? SorcerySpecials.CHASE_STORM_HOP : SpecialClips.firstOf(expected))) {
                 wrong.add(name + ": the key did not give " + expected);
             }
             zombie.discard();
@@ -307,11 +308,11 @@ public final class ChaseGameTests {
         for (SpecialMove leap : List.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN)) {
             float before = zombie.getHealth();
             zombie.setDeltaMovement(0.0, 0.0, 0.0);
-            if (!landed || !pressUntilItLeaps(patch, clip) || !plays(patch, SorcerySpecials.of(leap))) {
+            if (!landed || !pressUntilItLeaps(patch, clip) || !plays(patch, SpecialClips.firstOf(leap))) {
                 seen.add(leap + " did not follow");
                 break;
             }
-            clip = SorcerySpecials.of(leap);
+            clip = SpecialClips.firstOf(leap);
             for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, clip) && zombie.getHealth() == before; tick++) {
                 tick(patch);
             }
@@ -774,7 +775,7 @@ public final class ChaseGameTests {
         List<AnimationAccessor<? extends StaticAnimation>> clips = new ArrayList<>();
         clips.add(SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(opener));
         for (SpecialMove leap : leaps) {
-            clips.add(SorcerySpecials.of(leap));
+            clips.add(SpecialClips.firstOf(leap));
         }
         ChaseState chase = player.getData(SorceryAttachments.CHASE);
         List<String> story = new ArrayList<>();
@@ -994,7 +995,7 @@ public final class ChaseGameTests {
                 Vec3 stood = zombie.position();
                 patch.preTick();
                 SpecialMoves.start(patch, blow);
-                AnimationAccessor<? extends StaticAnimation> clip = SorcerySpecials.of(blow);
+                AnimationAccessor<? extends StaticAnimation> clip = SpecialClips.firstOf(blow);
                 // The quick kicks of the spinning top come first. They hurt too, but the shield stops them.
                 float last = before;
                 int blows = 0;
@@ -1333,7 +1334,7 @@ public final class ChaseGameTests {
             }
             ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_miss");
             boolean[] past = {false};
-            SpecialMoveGameTests.play(patch, leap, time -> past[0] |= SorcerySpecials.missOf(leap, false).filter(miss -> plays(patch, miss.clip())).isPresent());
+            SpecialMoveGameTests.play(patch, leap, time -> past[0] |= SpecialClips.missOf(leap, false, false).filter(miss -> plays(patch, miss.clip())).isPresent());
             // The leap off the enemy carries him back all the same.
             boolean expected = leap != SpecialMove.CHASE_OFF;
             ChaseState chase = patch.getOriginal().getData(SorceryAttachments.CHASE);
@@ -1427,7 +1428,7 @@ public final class ChaseGameTests {
         String got = !landed ? "the hit did not land" : !pressUntilItLeaps(patch, hit, held) ? "nothing"
             : patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName().getPath();
         boolean leftSide = shown == SpecialMove.CHASE_ROUND && held == ChaseRules.Held.LEFT;
-        if (landed && (shown == null || !(leftSide ? SorcerySpecials.CHASE_ROUND_LEFT : SorcerySpecials.of(shown)).registryName().getPath().equals(got))) {
+        if (landed && (shown == null || !(leftSide ? SorcerySpecials.CHASE_ROUND_LEFT : SpecialClips.firstOf(shown)).registryName().getPath().equals(got))) {
             got += ", but the slot shows " + shown;
         }
         target.discard();

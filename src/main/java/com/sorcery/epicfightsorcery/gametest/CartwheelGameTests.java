@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.registry.SpecialClips;
 import com.sorcery.epicfightsorcery.special.ChaseRules.Held;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
@@ -115,15 +116,9 @@ public final class CartwheelGameTests {
             this.move = move;
         }
 
-        private SorcerySpecials.ToOneSide clips(boolean toTheLeft) {
-            return switch (this) {
-                case LIVER_BLOW -> SorcerySpecials.liverBlow(toTheLeft);
-                case KNEE_UP -> new SorcerySpecials.ToOneSide(SorcerySpecials.KNEE_UP, SorcerySpecials.kneeMiss());
-                case CARTWHEEL -> SorcerySpecials.cartwheel(toTheLeft);
-                case BACK_KICK -> SorcerySpecials.backKick(toTheLeft);
-                case SIDE_SWEEP -> toTheLeft ? new SorcerySpecials.ToOneSide(SorcerySpecials.SIDE_SWEEP_LEFT, SorcerySpecials.missOfTheLeftSweep())
-                    : new SorcerySpecials.ToOneSide(SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.missOf(move, false).orElseThrow());
-            };
+        private SpecialClips.Side clips(boolean toTheLeft) {
+            return this == KNEE_UP ? new SpecialClips.Side(SorcerySpecials.KNEE_UP, SpecialClips.missOf(move, false, false).orElseThrow())
+                : SpecialClips.sideOf(move, toTheLeft);
         }
     }
 
@@ -220,7 +215,7 @@ public final class CartwheelGameTests {
         }
 
         private void oneTick(int tick, Consumer<Integer> eachTick) {
-            SorcerySpecials.ToOneSide clips = kick.clips(toTheLeft);
+            SpecialClips.Side clips = kick.clips(toTheLeft);
             List<AnimationAccessor<? extends ActionAnimation>> his = List.of(clips.kick(), clips.miss().clip());
             float health = enemy == null ? 0.0F : enemy.getHealth();
             patch.preTick();
@@ -536,7 +531,7 @@ public final class CartwheelGameTests {
     public static void theSecondPressInTheSeriesGivesNothing(GameTestHelper helper) {
         floor(helper, Blocks.STONE, WIDE);
         List<String> wrong = new ArrayList<>();
-        SpecialMoveGameTests.withItsWay(SorcerySpecials.liverBlow(false).kick(), () -> {
+        SpecialMoveGameTests.withItsWay(SpecialClips.sideOf(SpecialMove.LIVER_BLOW, false).kick(), () -> {
             Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, false, 1.2).inASeries(0);
             SpecialSlot.settle(wheel.player);
             boolean first = wheel.hits(0);
@@ -574,7 +569,7 @@ public final class CartwheelGameTests {
         floor(helper, Blocks.STONE, WIDE);
         List<String> wrong = new ArrayList<>();
         for (boolean toTheLeft : new boolean[] {false, true}) {
-            SpecialMoveGameTests.withItsWay(SorcerySpecials.liverBlow(toTheLeft).kick(), () -> {
+            SpecialMoveGameTests.withItsWay(SpecialClips.sideOf(SpecialMove.LIVER_BLOW, toTheLeft).kick(), () -> {
                 Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, 1.2).inASeries(0);
                 boolean first = wheel.hits(0);
                 wheel.begin();

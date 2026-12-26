@@ -14,7 +14,6 @@ import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.OptionalDouble;
@@ -151,7 +150,7 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
             return averageOfTheSeries(style) / secondsPerHit(style);
         }
         SpecialMove special = specialOf(move);
-        List<SpecialHit> hits = hitsOf(special);
+        List<SpecialHit> hits = special.hits();
         double seconds = secondsOf(special, move.when() == When.RUNNING);
         for (SpecialHit hit : hits) {
             // The lengths the damage is worked out for, until the author has picked a set: then the damage is balanced anew.
@@ -190,50 +189,7 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
     private static SpecialPhases phasesOf(SpecialMove move, boolean running) {
         // The wait for the enemy's blow is the risk of the counter: it counts from that blow on.
         return move == SpecialMove.CHASE_START && running ? SpecialPhases.CHASE_RUN
-                : move == SpecialMove.COUNTER_BARRAGE ? SpecialPhases.COUNTER_ANSWER : SpecialPhases.of(move);
-    }
-
-    /** What one enemy gets who takes the whole move. */
-    static List<SpecialHit> hitsOf(SpecialMove move) {
-        return switch (move) {
-            case TWO_HAND_PUSH -> List.of(SpecialHit.TWO_HAND_PUSH);
-            case FLYING_KICK -> List.of(SpecialHit.FLYING_KICK);
-            case AXE_KICK -> List.of(SpecialHit.AXE_KICK);
-            case RETURN_BLOW -> List.of(SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_STRAIGHT);
-            case BACK_KICK -> List.of(SpecialHit.BACK_KICK);
-            case GUARD_CRASH -> List.of(SpecialHit.CRASH_RAM);
-            case FINAL_BLOW -> List.of(SpecialHit.FINAL_BLOW);
-            case SLIDE -> List.of(SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
-            case LIVER_BLOW -> List.of(SpecialHit.LIVER_BLOW);
-            case KNEE_UP -> List.of(SpecialHit.KNEE_UP);
-            case CARTWHEEL_KICK -> List.of(SpecialHit.CARTWHEEL_KICK);
-            case COUNTER_BARRAGE -> quickOnesAndALast(List.of(SpecialHit.COUNTER_HOOK), 17, SpecialHit.COUNTER_PUNCH, SpecialHit.COUNTER_LAST);
-            case RISING_UPPERCUT -> List.of(SpecialHit.RISING_UPPERCUT);
-            case AIR_KICK -> List.of(SpecialHit.AIR_KICK);
-            case SHOULDER_SHOVE -> List.of(SpecialHit.SHOULDER_SHOVE);
-            case SIDE_SWEEP -> List.of(SpecialHit.SIDE_SWEEP);
-            case BRACE_ANSWER -> List.of(SpecialHit.BRACE_ANSWER);
-            case GROUND_BLOW -> List.of(SpecialHit.GROUND_BLOW);
-            case DROPKICK -> List.of(SpecialHit.DROPKICK);
-            case AIR_LARIAT -> List.of(SpecialHit.AIR_LARIAT);
-            case ELBOW_DROP -> List.of(SpecialHit.ELBOW_DROP);
-            case HAMMER -> List.of(SpecialHit.HAMMER);
-            case CHASE_START -> List.of(SpecialHit.CHASE_START);
-            case CHASE_FORWARD -> List.of(SpecialHit.CHASE_FORWARD);
-            case CHASE_UP -> List.of(SpecialHit.CHASE_UP);
-            case CHASE_DOWN -> List.of(SpecialHit.CHASE_DOWN);
-            case CHASE_ROUND -> List.of(SpecialHit.CHASE_ROUND);
-            case CHASE_OFF -> List.of(SpecialHit.CHASE_OFF);
-            case CHASE_LOW -> List.of(SpecialHit.CHASE_LOW);
-            case CHASE_HEADBUTT -> List.of(SpecialHit.CHASE_HEADBUTT);
-            case CHASE_STOMP -> List.of(SpecialHit.CHASE_STOMP);
-            case CHASE_STORM -> quickOnesAndALast(List.of(), 7, SpecialHit.CHASE_STORM_KICK, SpecialHit.CHASE_STORM_HEEL);
-            case CHASE_TOP -> quickOnesAndALast(List.of(), 5, SpecialHit.CHASE_TOP_KICK, SpecialHit.CHASE_TOP);
-        };
-    }
-
-    private static List<SpecialHit> quickOnesAndALast(List<SpecialHit> before, int howMany, SpecialHit quick, SpecialHit last) {
-        return Stream.of(before, Collections.nCopies(howMany, quick), List.of(last)).flatMap(List::stream).toList();
+                : move == SpecialMove.COUNTER_BARRAGE ? SpecialPhases.COUNTER_ANSWER : move.phases();
     }
 
     // ------------------------------------------------------------------ Reach and crowds

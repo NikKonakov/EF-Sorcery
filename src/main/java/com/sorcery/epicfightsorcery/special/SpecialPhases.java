@@ -161,42 +161,4 @@ public enum SpecialPhases {
     public float goesOnSeconds() {
         return goesOnSeconds;
     }
-
-    /** The phases of a move; Mahito's first leap has others out of a run ({@link #CHASE_RUN}), his storm of kicks off the floor ({@link #CHASE_STORM_HOP}). */
-    public static SpecialPhases of(SpecialMove move) {
-        return switch (move) {
-            case TWO_HAND_PUSH -> TWO_HAND_PUSH;
-            case FLYING_KICK -> FLYING_KICK;
-            case AXE_KICK -> AXE_KICK;
-            case RETURN_BLOW -> RETURN_BLOW;
-            case BACK_KICK -> BACK_KICK;
-            case GUARD_CRASH -> GUARD_CRASH;
-            case FINAL_BLOW -> FINAL_BLOW;
-            case SLIDE -> SLIDE;
-            case LIVER_BLOW -> LIVER_BLOW;
-            case KNEE_UP -> KNEE_UP;
-            case CARTWHEEL_KICK -> CARTWHEEL_KICK;
-            case COUNTER_BARRAGE -> COUNTER_STANCE;
-            case RISING_UPPERCUT -> RISING_UPPERCUT;
-            case AIR_KICK -> AIR_KICK;
-            case GROUND_BLOW -> GROUND_BLOW;
-            case DROPKICK -> DROPKICK;
-            case AIR_LARIAT -> AIR_LARIAT;
-            case ELBOW_DROP -> ELBOW_DROP;
-            case HAMMER -> HAMMER;
-            case SHOULDER_SHOVE -> SHOULDER_SHOVE;
-            case SIDE_SWEEP -> SIDE_SWEEP;
-            case BRACE_ANSWER -> BRACE_ANSWER;
-            case CHASE_START -> CHASE_START;
-            case CHASE_FORWARD, CHASE_UP -> CHASE_LEAP;
-            case CHASE_DOWN -> CHASE_DOWN;
-            case CHASE_STORM -> CHASE_STORM;
-            case CHASE_ROUND -> CHASE_ROUND;
-            case CHASE_OFF -> CHASE_OFF;
-            case CHASE_LOW -> CHASE_LOW;
-            case CHASE_HEADBUTT -> CHASE_HEADBUTT;
-            case CHASE_STOMP -> CHASE_STOMP;
-            case CHASE_TOP -> CHASE_TOP;
-        };
-    }
 }

@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.registry.SpecialClips;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
@@ -245,8 +246,8 @@ public final class HitStopGameTests {
             clips.addAll(SorcerySpecials.nearOf(phases));
         }
         for (SpecialMove move : SpecialMove.values()) {
-            clips.add(SorcerySpecials.of(move));
-            SorcerySpecials.leftOf(move).ifPresent(clips::add);
+            clips.add(SpecialClips.firstOf(move));
+            SpecialClips.leftOf(move).ifPresent(clips::add);
         }
         for (AssetAccessor<? extends StaticAnimation> clip : clips) {
             // Two moves begin with a stance in which nothing strikes.
