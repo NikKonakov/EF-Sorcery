@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.command;
 
-import static com.sorcery.epicfightsorcery.command.CommandAnswers.tell;
+import static com.sorcery.epicfightsorcery.command.CommandAnswers.say;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -17,7 +17,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * otherwise only changes by play.
  * <p>
  * One word per subject (the author's scheme of 2026-12-22), and what is only for testing apart from the rest
- * (his ask of 2026-12-25, after {@code debug} had grown to ten words).
+ * (his ask of 2026-12-25), and everything on the test menu can be typed (his ask of 2026-12-26).
  * <pre>
  * /sorcery                                          the list below
  * /sorcery path &lt;human|sorcerer&gt; [player]
@@ -37,14 +37,17 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery dummy [player]                           a training dummy in front of the player
  * /sorcery dummy mortal|cursed [player]             a dummy that can die and comes back; kills on it count for the steps
  * /sorcery dummy remove [player]                    removes the training dummies within 64 blocks of the player
- * /sorcery debug                                    debug mode on or off: the test panel and the fight log on the HUD
- * /sorcery debug guard [player]                     can the player block now, and will CE Guard pay
- * /sorcery debug steps [player]                     the book shows the goal of every step of the style ladder; again to hide them
- * /sorcery debug voice [player]                     every Cursed mob the player kills says a line; again to make it rare again
- * /sorcery debug charged [player]                   Todo's blows on the floor count as charged: wider, and with the wave; again to stop
- * /sorcery debug crack                              opens the book's Style page and lets one black lightning after the other strike.
+ * /sorcery test                                     test mode on or off: the test windows on the HUD, and no limits on a real fight
+ * /sorcery test off                                 test mode and every switch below off
+ * /sorcery test focus|energy|stamina|health [player]   that meter never runs out; again to stop, as for every switch
+ * /sorcery test goals [player]                      the book shows the goal of every step of the style ladder
+ * /sorcery test voices [player]                     every Cursed mob the player kills says a line
+ * /sorcery test charged [player]                    Todo's blows on the floor count as charged: wider, and with the wave
+ * /sorcery test enemy [player]                      a window says what the enemy does, and whether he is stunned
+ * /sorcery test guard [player]                      can the player block now, and will CE Guard pay
+ * /sorcery test lightning                           opens the book's Style page and lets one black lightning after the other strike.
  *                                                   A command of the game client, registered in client/book/CrackCommand
- * /sorcery debug blocks                             the left button breaks blocks in battle mode; again to switch it off.
+ * /sorcery test blocks                              the left button breaks blocks in battle mode.
  *                                                   A command of the game client, registered in client/dig/BattleDig
  * </pre>
  * An old name answers with the new one, see {@link OldNames}.
@@ -55,7 +58,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * optional last argument; without it, it works on whoever typed the command.
  * <p>
  * This class holds the root word, who may use it and the list of the words. What a word does is in the class
- * of its subject: {@link PlayerCommands}, {@link StatsCommand}, {@link ConfigCommand}, {@link DebugCommand}
+ * of its subject: {@link PlayerCommands}, {@link StatsCommand}, {@link ConfigCommand}, {@link TestCommand}
  * and {@link DummyCommand}.
  * <p>
  * Commands are built with Brigadier, Minecraft's command library: {@code literal} is a fixed
@@ -84,7 +87,7 @@ public final class SorceryCommand {
         words.add(ConfigCommand.build());
         if (debugIsRegistered()) {
             words.add(DummyCommand.build());
-            words.add(DebugCommand.build());
+            words.add(TestCommand.build());
         }
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("sorcery").requires(OPERATOR).executes(SorceryCommand::help);
         for (LiteralArgumentBuilder<CommandSourceStack> word : words) {
@@ -94,7 +97,7 @@ public final class SorceryCommand {
     }
 
     /**
-     * The words for testing, debug and dummy, exist only in the development run (the author's scheme of 2026-12-22): a
+     * The words for testing, test and dummy, exist only in the development run (the author's scheme of 2026-12-22): a
      * built jar has no way to switch debug mode on, so the test panel and the fight log stay
      * off there. "Production" is NeoForge's word for a built jar in a normal game.
      */
@@ -115,9 +118,10 @@ public final class SorceryCommand {
         lines.add("/sorcery config: every number of the mod; config profile <balanced|canon> switches the balance profile");
         if (debugIsRegistered()) {
             lines.add("Development run only: /sorcery dummy, dummy mortal|cursed|remove: a training dummy");
-            lines.add("/sorcery debug: the test panel and the fight log on or off; debug guard|steps|voice|charged|crack|blocks");
+            lines.add("/sorcery test: test mode on or off; test focus|energy|stamina|health: that meter never runs out");
+            lines.add("/sorcery test goals|voices|charged|enemy|guard|lightning|blocks; test off: everything for testing off");
         }
-        tell(context, String.join("\n", lines));
+        say(context, String.join("\n", lines));
         return 1;
     }
 }

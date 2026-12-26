@@ -967,7 +967,7 @@ public final class SorceryConfig {
             .comment("For so many seconds after that blow a wall counts. 0 = never.")
             .defineInRange("shoveWallWithinSeconds", 0.6, 0.0, 5.0));
         builder.comment("What a charged blow of the Powerhouse on the floor adds. NOT SWITCHED ON YET, and then only from the step special.energyFrom on.",
-            "Until then only /sorcery debug charged (development run) charges one. All of these are first guesses.").push("charged");
+            "Until then only /sorcery test charged (development run) charges one. All of these are first guesses.").push("charged");
         SPECIAL_CHARGED_SPLASH_BLOCKS = track(builder
             .comment("Blocks the splash reaches further (waveRadius) with a full charge.").defineInRange("splashBlocks", 2.0, 0.0, 16.0));
         SPECIAL_CHARGED_WAVE_BLOCKS = track(builder

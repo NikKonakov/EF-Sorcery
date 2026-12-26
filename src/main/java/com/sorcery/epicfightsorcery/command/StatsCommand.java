@@ -4,7 +4,6 @@ import static com.sorcery.epicfightsorcery.command.CommandAnswers.name;
 import static com.sorcery.epicfightsorcery.command.CommandAnswers.percent;
 import static com.sorcery.epicfightsorcery.command.CommandAnswers.say;
 import static com.sorcery.epicfightsorcery.command.CommandAnswers.targeted;
-import static com.sorcery.epicfightsorcery.command.CommandAnswers.tell;
 import static com.sorcery.epicfightsorcery.text.NumberText.inSeconds;
 import static com.sorcery.epicfightsorcery.text.NumberText.oneDecimal;
 
@@ -113,7 +112,7 @@ final class StatsCommand {
             ? "Zone: " + oneDecimal(inSeconds(data.getZoneTicksLeft())) + " s left, chains " + data.getZoneChains()
             : "Zone: not active");
 
-        tell(context, String.join("\n", lines));
+        say(context, String.join("\n", lines));
         return 1;
     }
 

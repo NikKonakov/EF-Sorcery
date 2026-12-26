@@ -9,9 +9,9 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 
 /**
- * {@code /sorcery debug crack}: opens the book on its Style page and lets one black lightning after
+ * {@code /sorcery test lightning}: opens the book on its Style page and lets one black lightning after
  * the other strike, each in another way, until the book is closed. The next time the book is opened
- * they are rare again. Only in the development run, like every word under {@code debug}.
+ * they are rare again. Only in the development run, like every word under {@code test}.
  * <p>
  * A client command, because only the client draws the book. NeoForge tries a typed command here
  * first and sends it to the server when the client does not know it (as in {@code client/dig/BattleDig}).
@@ -27,9 +27,9 @@ final class CrackCommand {
         }
         event.getDispatcher().register(Commands.literal("sorcery")
             .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
-            .then(Commands.literal("debug")
+            .then(Commands.literal("test")
                 .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                .then(Commands.literal("crack").executes(context -> open(context.getSource())))));
+                .then(Commands.literal("lightning").executes(context -> open(context.getSource())))));
     }
 
     static void onClientTick(ClientTickEvent.Post event) {

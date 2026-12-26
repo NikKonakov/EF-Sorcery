@@ -8,7 +8,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * The sentences of {@code /sorcery debug guard}. The author reads them in game to decide what to
+ * The sentences of {@code /sorcery test guard}. The author reads them in game to decide what to
  * fix, so a wrong "you can block" would send him looking in the wrong place.
  */
 class GuardDebugTextTest {

@@ -53,6 +53,8 @@ public final class HudSpots {
     public static final String LOG = "log";
     /** What the enemy the player fights does right now ({@code client/testui/EnemyStatusHud}). */
     public static final String ENEMY = "enemy";
+    /** The red sign that a meter never runs out ({@code client/testui/TestSignHud}). */
+    public static final String TEST_SIGN = "test_sign";
     /** The buttons for testing, which are there on F7 only ({@code client/testui/TestTools}). */
     public static final String TOOLS = "tools";
 

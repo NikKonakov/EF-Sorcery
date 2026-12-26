@@ -25,6 +25,8 @@ import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
+import com.sorcery.epicfightsorcery.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.testui.TestUi;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -1174,24 +1176,33 @@ public final class TechniqueGameTests {
         server.getCommands().performPrefixedCommand(operator, "sorcery stats");
         helper.assertTrue(data.isSorcerer() && data.getStyleStep() == StyleStep.ECHO, "a reading command changed the player");
 
-        // The debug word exists in this run, which is not a built jar.
+        // The words for testing exist in this run, which is not a built jar.
         helper.assertTrue(com.sorcery.epicfightsorcery.command.SorceryCommand.debugIsRegistered(),
-            "the debug word is not registered in a run that is not a built jar");
-        // Plan decisions 4.8 and 4.9: only "debug steps" lets the goals of the later steps travel
+            "the words for testing are not registered in a run that is not a built jar");
+        // Plan decisions 4.8 and 4.9: only "test goals" lets the goals of the later steps travel
         // to the player's own client; typed again, it hides them.
         helper.assertTrue(!SorceryPlayers.view(player).progress().orElseThrow().style().showAll(),
             "the goals of every step are sent to a client that did not ask for them");
-        server.getCommands().performPrefixedCommand(operator, "sorcery debug steps");
+        server.getCommands().performPrefixedCommand(operator, "sorcery test goals");
         helper.assertTrue(SorceryPlayers.view(player).progress().orElseThrow().style().showAll(),
-            "/sorcery debug steps did not open the goals of every step");
-        server.getCommands().performPrefixedCommand(operator, "sorcery debug steps");
+            "/sorcery test goals did not open the goals of every step");
+        server.getCommands().performPrefixedCommand(operator, "sorcery test goals");
         helper.assertTrue(!SorceryPlayers.view(player).progress().orElseThrow().style().showAll(),
-            "/sorcery debug steps typed again did not hide the goals");
-        boolean debugBefore = com.sorcery.epicfightsorcery.testui.TestUi.isOn(player);
-        server.getCommands().performPrefixedCommand(operator, "sorcery debug");
-        helper.assertTrue(com.sorcery.epicfightsorcery.testui.TestUi.isOn(player) != debugBefore, "/sorcery debug did not switch debug mode");
-        server.getCommands().performPrefixedCommand(operator, "sorcery debug");
-        helper.assertTrue(com.sorcery.epicfightsorcery.testui.TestUi.isOn(player) == debugBefore, "/sorcery debug typed again did not switch it back");
+            "/sorcery test goals typed again did not hide the goals");
+        // Every switch has its word, and a switch works in test mode only, so the first one starts it.
+        server.getCommands().performPrefixedCommand(operator, "sorcery test off");
+        helper.assertTrue(!TestUi.isOn(player), "/sorcery test off left test mode on");
+        for (TestSwitch each : TestSwitch.values()) {
+            server.getCommands().performPrefixedCommand(operator, "sorcery test " + each.word());
+            helper.assertTrue(each.isOn(player) && TestUi.isOn(player), "/sorcery test " + each.word() + " did not switch it on");
+        }
+        server.getCommands().performPrefixedCommand(operator, "sorcery test");
+        helper.assertTrue(!TestUi.isOn(player), "/sorcery test did not switch test mode off");
+        for (TestSwitch each : TestSwitch.values()) {
+            helper.assertTrue(!each.isOn(player), "with test mode off " + each + " is still on");
+        }
+        server.getCommands().performPrefixedCommand(operator, "sorcery test");
+        helper.assertTrue(TestUi.isOn(player), "/sorcery test typed again did not switch test mode on");
         player.removeData(SorceryAttachments.DEBUG_MODE);
 
         server.getCommands().performPrefixedCommand(operator, "sorcery stats reset");

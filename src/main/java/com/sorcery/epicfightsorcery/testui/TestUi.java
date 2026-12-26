@@ -14,7 +14,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /**
  * Debug mode and the server side of the test UI (the author's request of 2026-12-21).
  * <p>
- * <b>Debug mode</b> is one switch per player: {@code /sorcery debug}. It starts on in the
+ * <b>Debug mode</b> (the player reads "test mode") is one switch per player: {@code /sorcery test}. It starts on in the
  * development run and off in a built jar ({@link TestUiRules#startsOn}), where the command is not
  * registered and the test UI never shows ({@link TestUiRules#shows}). While it is on, the server
  * sends that player the rows of the test panel a few times a second, and the client draws them
@@ -22,7 +22,8 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * <p>
  * Debug mode also lifts the limits of a real fight, so that a tester's progress counts in
  * creative and with every mob (the author, 2026-12-25). That is the one rule of the mod that
- * asks this package, in one place: {@code combat/CombatTracker.debugLifts}.
+ * asks this package, in one place: {@code combat/CombatTracker.debugLifts}. The meters that never
+ * run out ({@link Endless}) change values and ask nothing of a rule.
  * <p>
  * Apart from that the test UI stands apart from the game a player gets. It only reads: the sources
  * registered in {@link TestPanelSources} ask the mod's own classes for their values. For a player
@@ -41,6 +42,7 @@ public final class TestUi {
     public static void init() {
         NeoForge.EVENT_BUS.addListener(TestUi::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(TestUi::onChangedDimension);
+        Endless.init();
         CoreTestPanelRows.register();
     }
 
@@ -60,8 +62,18 @@ public final class TestUi {
             : TestUiRules.startsOn(FMLEnvironment.production);
     }
 
-    /** Switches debug mode for this player. The choice is saved with the player and survives death. */
+    /**
+     * Switches debug mode for this player. The choice is saved with the player and survives death. Off means
+     * a player like every other: every switch for testing goes off with it.
+     */
     public static void setOn(ServerPlayer player, boolean on) {
+        if (!on) {
+            for (TestSwitch each : TestSwitch.values()) {
+                if (each.isOn(player)) {
+                    each.flip(player);
+                }
+            }
+        }
         player.setData(SorceryAttachments.DEBUG_MODE, on);
     }
 
@@ -98,6 +110,7 @@ public final class TestUi {
             }
             return;
         }
+        Endless.fill(player);
         EnemyWatch.tick(player);
         if (TestUiRules.sendsNow(player.tickCount, clientHasIt)) {
             PacketDistributor.sendToPlayer(player, new TestPanelPayload(TestPanelSources.snapshot(player)));

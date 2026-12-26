@@ -22,18 +22,25 @@ class OldNamesTest {
         becomes("sorcery feats grant ce_guard", "/sorcery trial ce_guard");
         becomes("sorcery debug dummy", "/sorcery dummy");
         becomes("sorcery debug dummy mortal", "/sorcery dummy mortal");
+        becomes("sorcery debug", "/sorcery test");
+        becomes("sorcery debug off", "/sorcery test off");
+        becomes("sorcery debug on", "/sorcery test");
+        becomes("sorcery debug steps Nik", "/sorcery test goals Nik");
+        becomes("sorcery debug voice", "/sorcery test voices");
+        becomes("sorcery debug crack", "/sorcery test lightning");
+        becomes("sorcery debug guard", "/sorcery test guard");
+        becomes("sorcery debug blocks", "/sorcery test blocks");
     }
 
     @Test
     void aNameThatIsGoneSaysWhereTheThingIsNow() {
-        assertTrue(OldNames.answer("sorcery debug on", true).orElseThrow().startsWith("/sorcery debug "));
         assertTrue(OldNames.answer("sorcery feats revoke ce_guard", true).orElseThrow().contains("/sorcery stats reset"));
     }
 
     @Test
     void theNamesInUseAndOtherCommandsPassUntouched() {
-        for (String line : new String[] {"sorcery", "sorcery style todo", "sorcery energy 42", "sorcery focus 50", "sorcery debug",
-            "sorcery debug steps", "sorcery dummy cursed", "sorcery stats reset", "say sorcery melee todo", "sorcery meleeing"}) {
+        for (String line : new String[] {"sorcery", "sorcery style todo", "sorcery energy 42", "sorcery focus 50", "sorcery test",
+            "sorcery test goals", "sorcery dummy cursed", "sorcery stats reset", "say sorcery melee todo", "sorcery meleeing"}) {
             assertEquals(Optional.empty(), OldNames.answer(line, true), line);
         }
     }

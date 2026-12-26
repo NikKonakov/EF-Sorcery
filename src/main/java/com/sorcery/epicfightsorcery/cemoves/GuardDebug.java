@@ -24,7 +24,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Makes the guard visible for testing: {@code /sorcery debug guard} answers whether a player can
+ * Makes the guard visible for testing: {@code /sorcery test guard} answers whether a player can
  * block right now, the test panel has a group about the guard, and every press of the guard key
  * is noted in the fight log's file. Nothing here changes how a block works.
  * <p>

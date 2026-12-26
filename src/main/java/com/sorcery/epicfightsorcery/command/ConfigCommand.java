@@ -2,7 +2,6 @@ package com.sorcery.epicfightsorcery.command;
 
 import static com.sorcery.epicfightsorcery.command.CommandAnswers.fail;
 import static com.sorcery.epicfightsorcery.command.CommandAnswers.say;
-import static com.sorcery.epicfightsorcery.command.CommandAnswers.tell;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -47,7 +46,7 @@ final class ConfigCommand {
      * listed in chat any more; the screen and the file show them.
      */
     private static int help(CommandContext<CommandSourceStack> context) {
-        tell(context, "The mod's numbers are in the file config/" + SorceryConfig.FILE_NAME + " of the game or server folder; "
+        say(context, "The mod's numbers are in the file config/" + SorceryConfig.FILE_NAME + " of the game or server folder; "
             + "the game reads it again when it is saved. In a singleplayer world the same values are on a screen: "
             + "type /sorcery config in the game, or open Mods > Epic Fight: Sorcery > Config.\n"
             + "Balance profile in use: " + BalanceProfile.describe(SorceryConfig.profile(), SorceryConfig.profileNumbers(SorceryConfig.profile()))
@@ -68,8 +67,7 @@ final class ConfigCommand {
         }
         SorceryConfig.useProfile(profile.get());
         SorceryConfig.saveProfile();
-        say(context, "Balance profile of this world set to "
-            + BalanceProfile.describe(profile.get(), SorceryConfig.profileNumbers(profile.get())));
+        say(context, "The balance profile of this world is " + profile.get().id() + ".");
         return 1;
     }
 }

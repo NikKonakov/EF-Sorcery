@@ -116,7 +116,7 @@ public class EpicFightSorcery {
         // A Sorcerer's guard slot and dodge slot hold the mod's own skills. A player who is Human again has
         // the skills from before.
         SorcererSkills.init();
-        // Test help: the guard check of /sorcery debug guard, and what the test panel and the fight log say about blocks.
+        // Test help: the guard check of /sorcery test guard, and what the test panel and the fight log say about blocks.
         GuardDebug.init();
 
         // TODO: register entity patches (EntityPatchRegistryEvent)

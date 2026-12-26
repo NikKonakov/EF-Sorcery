@@ -4,40 +4,78 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.hint.LastWords;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialCharge;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * The switches for testing that the server keeps for a player. Each has a button in the window
- * "Test tools" on F7 ({@code client/testui/TestTools}).
+ * The switches for testing that the server keeps for a player. Each has a word after
+ * {@code /sorcery test} ({@code command/TestCommand}) and a button in the test menu on F7
+ * ({@code client/testui/TestTools}), and both take their words from here.
  * <p>
- * <b>A new switch is one value here and one button there, never a new command</b> (the author's ask of
- * 2026-12-25). The feature keeps the switch itself, starts with it off, and does not ask this class.
- * The values travel as their place in the list, so a new one goes to the end.
+ * <b>A new switch is one value here and one button there</b> (the author, 2026-12-26: everything in the
+ * menu can be typed too). The feature keeps the switch itself, starts with it off, and does not ask this
+ * class. The values travel as their place in the list, so a new one goes to the end.
  */
 public enum TestSwitch {
 
     /** The book shows the goal of every step of the style ladder (plan decision 4.8). A normal client is told the next goal only. */
-    ALL_GOALS(player -> player.getData(SorceryAttachments.SHOW_ALL_STYLE_GOALS), player -> {
-        player.setData(SorceryAttachments.SHOW_ALL_STYLE_GOALS, !player.getData(SorceryAttachments.SHOW_ALL_STYLE_GOALS));
-        // The book reads the flag from the player data's packet, so send that packet again.
-        SorceryPlayers.syncToAll(player);
-    }),
+    ALL_GOALS("goals", "Every goal in the book", "The book shows the goal of every step of the style",
+        player -> player.getData(SorceryAttachments.SHOW_ALL_STYLE_GOALS), player -> {
+            player.setData(SorceryAttachments.SHOW_ALL_STYLE_GOALS, !player.getData(SorceryAttachments.SHOW_ALL_STYLE_GOALS));
+            // The book reads the flag from the player data's packet, so send that packet again.
+            SorceryPlayers.syncToAll(player);
+        }),
     /** Every Cursed mob the player kills says a line. */
-    VOICES(LastWords::isAlways, LastWords::toggleAlways),
+    VOICES("voices", "The voice of every Cursed mob", "Every Cursed mob you kill says a line",
+        LastWords::isAlways, LastWords::toggleAlways),
     /** Todo's blows on the floor count as charged, at no price. */
-    CHARGED(SpecialCharge::isCharged, SpecialCharge::toggleForTest),
+    CHARGED("charged", "The charged blow on the ground", "The Powerhouse's blows on the ground are charged, for free",
+        SpecialCharge::isCharged, SpecialCharge::toggleForTest),
     /** The window "Enemy status" says what the enemy the player fights does right now, and whether he is stunned ({@link EnemyWatch}). */
-    ENEMY_STATUS(player -> player.getData(SorceryAttachments.ENEMY_STATUS),
-        player -> player.setData(SorceryAttachments.ENEMY_STATUS, !player.getData(SorceryAttachments.ENEMY_STATUS)));
+    ENEMY_STATUS("enemy", "The enemy window", "A window says whether the enemy you fight is stunned",
+        player -> player.getData(SorceryAttachments.ENEMY_STATUS),
+        player -> player.setData(SorceryAttachments.ENEMY_STATUS, !player.getData(SorceryAttachments.ENEMY_STATUS))),
+    ENDLESS_FOCUS("focus", Endless.Meter.FOCUS, "The Focus is always full. A blow takes energy only with the energy key, as always"),
+    ENDLESS_ENERGY("energy", Endless.Meter.ENERGY, "Cursed energy is always full"),
+    ENDLESS_STAMINA("stamina", Endless.Meter.STAMINA, "Epic Fight's stamina is always full: dodge and block as often as you like"),
+    ENDLESS_HEALTH("health", Endless.Meter.HEALTH, "No blow kills you, and your health is full again at once");
 
+    /** The meters that never run out, in the order a player reads them. */
+    public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH);
+
+    private final String word;
+    private final String shownName;
+    private final String effect;
     private final Predicate<ServerPlayer> state;
     private final Consumer<ServerPlayer> toggle;
 
-    TestSwitch(Predicate<ServerPlayer> state, Consumer<ServerPlayer> toggle) {
+    TestSwitch(String word, String shownName, String effect, Predicate<ServerPlayer> state, Consumer<ServerPlayer> toggle) {
+        this.word = word;
+        this.shownName = shownName;
+        this.effect = effect;
         this.state = state;
         this.toggle = toggle;
+    }
+
+    TestSwitch(String word, Endless.Meter meter, String effect) {
+        this(word, meter.shownName(), effect, player -> Endless.isOn(player, meter), player -> Endless.toggle(player, meter));
+    }
+
+    /** What is typed after {@code /sorcery test}. */
+    public String word() {
+        return this.word;
+    }
+
+    /** What it is, as the start of the sentence "... is on". */
+    public String shownName() {
+        return this.shownName;
+    }
+
+    /** What it does while it is on, in one sentence without a full stop. */
+    public String effect() {
+        return this.effect;
     }
 
     public boolean isOn(ServerPlayer player) {

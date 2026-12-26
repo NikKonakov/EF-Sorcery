@@ -41,7 +41,7 @@ final class CrackClock {
         return new CrackClock(SHORTEST_GAP, LONGEST_GAP, QUIET_START, random);
     }
 
-    /** One after the other, for {@code /sorcery debug crack}. */
+    /** One after the other, for {@code /sorcery test lightning}. */
     static CrackClock testing(Random random) {
         return new CrackClock(GAP_WHEN_TESTING, GAP_WHEN_TESTING, QUIET_START_WHEN_TESTING, random);
     }

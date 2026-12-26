@@ -60,7 +60,7 @@ public final class SorceryPlayers {
     /**
      * Everything the player's own client may know. The numbers of the style ladder's next goal come
      * from the config: what the next step asks for, the combat minutes that also open it, and
-     * whether {@code /sorcery debug steps} lets the book show every goal. Only the next goal's
+     * whether {@code /sorcery test goals} lets the book show every goal. Only the next goal's
      * numbers are put in (plan decision 4.9).
      */
     private static SorceryView fullView(ServerPlayer player) {

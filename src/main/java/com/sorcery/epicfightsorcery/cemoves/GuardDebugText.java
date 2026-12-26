@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The words of the guard check ({@code /sorcery debug guard}) and of the line of the fight log's files it switches
+ * The words of the guard check ({@code /sorcery test guard}) and of the line of the fight log's files it switches
  * on. Plain Java with no Minecraft or Epic Fight types, so a unit test can read every sentence.
  * {@link GuardDebug} collects the facts in the running game and hands them over.
  */
@@ -20,7 +20,7 @@ public final class GuardDebugText {
     private static final String NO = "[NO] ";
 
     /**
-     * The answer of {@code /sorcery debug guard}: can this player raise a guard right now, and
+     * The answer of {@code /sorcery test guard}: can this player raise a guard right now, and
      * will CE Guard pay for the block. Lines 1 to 3 are what Epic Fight needs for any block,
      * lines 4 to 6 are what CE Guard needs on top.
      *

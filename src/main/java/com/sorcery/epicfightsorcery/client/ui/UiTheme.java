@@ -54,7 +54,7 @@ public final class UiTheme {
     public static final int TEXT_OFF = 0xFF5E5670;
     /** Tunes titles and whatever the mouse is on. */
     public static final int GOLD = 0xFFE8C36A;
-    /** Tunes a warning: an enemy that attacks. */
+    /** Tunes a warning: an enemy that attacks, a test switch that must not be forgotten. */
     public static final int RED = 0xFFE0566A;
 
     /** Tunes cursed energy wherever it is shown. */

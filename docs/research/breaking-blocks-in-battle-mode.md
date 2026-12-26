@@ -13,14 +13,14 @@ Related: [AGENTS.md](../../AGENTS.md), [docs/ci.md](../ci.md).
 
 ## 1. Start here
 
-**`/sorcery debug blocks` makes the left button break the block under the crosshair in battle mode. Type it again to switch it off.**
+**`/sorcery test blocks` makes the left button break the block under the crosshair in battle mode. Type it again to switch it off.**
 
 It is a test switch: it exists only in the development run, starts off, and is off again after the game is restarted.
 
 **Without the switch, a Sorcerer's bare hands never dig in battle mode** (the author, Dec 25): a tap on a block is a punch, a held button the special. To dig, leave battle mode (R) or take anything in the main hand, a tool or a torch.
 
 - [ ] In battle mode (R), sword in hand, look at dirt and hold the left button: nothing breaks
-- [ ] Type `/sorcery debug blocks` and hold the button again: the dirt breaks
+- [ ] Type `/sorcery test blocks` and hold the button again: the dirt breaks
 
 ## 2. Why a block does not break
 

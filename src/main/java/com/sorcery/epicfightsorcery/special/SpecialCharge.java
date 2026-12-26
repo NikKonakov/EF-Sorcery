@@ -18,7 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
  * <p>
  * The first such shape, Todo's blow on the ground that is wider and tears a wave out of the floor ({@link GroundWave}),
  * is prepared but not switched on (roadmap question 148). Until it is, only the test command
- * {@code /sorcery debug charged} gives it, and it costs nothing: {@link #isCharged}, {@link #pay}.
+ * {@code /sorcery test charged} gives it, and it costs nothing: {@link #isCharged}, {@link #pay}.
  * <p>
  * Server only.
  */
@@ -62,7 +62,7 @@ public final class SpecialCharge {
         return 1.0F;
     }
 
-    /** {@code /sorcery debug charged}: every special of this player counts as charged. @return whether it is on now */
+    /** {@code /sorcery test charged}: every special of this player counts as charged. @return whether it is on now */
     public static boolean toggleForTest(ServerPlayer player) {
         boolean on = !isCharged(player);
         player.setData(SorceryAttachments.CHARGED_FOR_TEST, on);

@@ -36,8 +36,8 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
  * <b>A test switch:</b> with it on, the button breaks the block under the crosshair, whatever is in
  * the hand (the author's request of 2026-12-23). It wins over the rule above.
  * <p>
- * {@code /sorcery debug blocks} switches it on, and off when typed again. Like every other word
- * under {@code debug} it exists only in the development run. It starts off with every start of
+ * {@code /sorcery test blocks} switches it on, and off when typed again. Like every other word
+ * under {@code test} it exists only in the development run. It starts off with every start of
  * the game and is not saved: a switch forgotten from yesterday would turn clicks in today's
  * fight test into digging, and nobody would know why.
  * <p>
@@ -176,12 +176,12 @@ public final class BattleDig {
     /**
      * A client command, because the choice is made on the client. NeoForge tries a typed command
      * here first and sends it to the server when the client does not know it, so every other
-     * {@code /sorcery debug} word still reaches the server (as in {@code client/SorceryConfigClient}).
+     * {@code /sorcery test} word still reaches the server (as in {@code client/SorceryConfigClient}).
      */
     private static void registerCommand(RegisterClientCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("sorcery")
             .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
-            .then(Commands.literal("debug")
+            .then(Commands.literal("test")
                 .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("blocks").executes(context -> toggle(context.getSource())))));
     }
@@ -190,7 +190,7 @@ public final class BattleDig {
         return on;
     }
 
-    /** Switches it: a button of the window "Test tools" on F7, or the command. */
+    /** Switches it: a button of the test menu on F7, or the command. */
     public static void flip() {
         on = !on;
         // Nothing of a fight before the switch counts: the very next click may dig.
@@ -200,11 +200,8 @@ public final class BattleDig {
     private static int toggle(CommandSourceStack source) {
         flip();
         source.sendSuccess(() -> Component.literal(on
-            ? "Breaking blocks in battle mode is on: with the crosshair on a block the left button digs, on a mob or in the air it hits. "
-                + "Locked on, during a combo and while guarding Epic Fight decides. "
-                + "A Sorcerer's bare hands dig too, so there is no special while the crosshair is on a block. Type it again to switch it off."
-            : "Breaking blocks in battle mode is off: a Sorcerer's bare hands punch, and give the special when the button is held, "
-                + "also with the crosshair on a block. For everything else Epic Fight decides whether a click hits or digs."), false);
+            ? "Breaking blocks in battle mode is on."
+            : "Breaking blocks in battle mode is off."), false);
         return 1;
     }
 }

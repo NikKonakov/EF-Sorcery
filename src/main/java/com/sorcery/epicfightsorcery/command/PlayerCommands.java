@@ -15,7 +15,6 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
@@ -24,10 +23,7 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.feat.Feat;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
-import com.sorcery.epicfightsorcery.fist.FightingStyleText;
 import com.sorcery.epicfightsorcery.fist.StyleLadder;
-import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
-import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -112,8 +108,7 @@ final class PlayerCommands {
     private static int setStage(CommandContext<CommandSourceStack> context, ServerPlayer target, StyleStep step) {
         // Set without the announcement a step earned in a fight gets: this is a test tool.
         StyleLadder.set(target, step);
-        say(context, "Step of " + name(target) + " on the style ladder set to " + step.id()
-            + "; what counts toward the next step starts from zero. " + whatTheStepDoes(step));
+        say(context, name(target) + " is on the step " + step.id() + ".");
         return 1;
     }
 
@@ -121,30 +116,8 @@ final class PlayerCommands {
         SorceryData data = SorceryPlayers.get(target);
         data.setFightingStyle(style);
         // fist/SorcererFist sees the change in the next player tick and has Epic Fight send the new moves.
-        say(context, "Fighting style of " + name(target) + " set to "
-            + FightingStyleText.describe(style, SorceryConfig.styleModifiers(style), SorceryConfig.styleFinisher(style))
-            + (data.usesDivergentFist() ? "" : " It does nothing until " + name(target) + " is a Sorcerer."));
+        say(context, name(target) + " fights as " + style.shownName() + (data.usesDivergentFist() ? "." : " once a Sorcerer."));
         return 1;
-    }
-
-    /** A few sentences for the tester: what a charged punch does at this step, with the numbers of the config. */
-    private static String whatTheStepDoes(StyleStep step) {
-        // The damage depends on the step and the balance profile: the energy of a full Focus at
-        // this step, times the share of the Focus one punch takes when the Focus is full.
-        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
-        int impacts = StyleLadderRules.impacts(step, tuning.ladder());
-        long neededPercent = Math.round(DivergentFistRules.focusNeeded(step, tuning) * 100.0);
-        float spentFromFull = DivergentFistRules.planHit(step, 1.0F, true, true, false, tuning).focusSpent();
-        long spentPercent = Math.round(spentFromFull * 100.0);
-        return "A fist hit with the Focus at " + neededPercent + "% or more takes "
-            + (spentPercent >= 100 ? "all of it" : spentPercent + "% of it")
-            + ", so a full Focus holds " + impacts + (impacts == 1 ? " second impact" : " second impacts")
-            + "; with less in the Focus the punch takes nothing. The second impact comes "
-            + oneDecimal(SorceryConfig.DIVERGENT_DELAY_SECONDS.get().floatValue())
-            + " s after the punch, deals " + oneDecimal(DivergentFistRules.impactDamage(step, spentFromFull, 1.0F, tuning))
-            + " damage and stuns for " + oneDecimal(SorceryConfig.DIVERGENT_STUN_SECONDS.get().floatValue())
-            + " s. A full Focus is worth " + oneDecimal(DivergentFistRules.energyDamage(step, tuning)) + " damage in all ("
-            + SorceryConfig.profile().id() + " profile, before armor). The punch itself gets nothing from the Focus.";
     }
 
     private static int setCursedEnergy(CommandContext<CommandSourceStack> context, ServerPlayer target) {

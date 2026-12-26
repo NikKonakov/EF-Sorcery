@@ -4,7 +4,6 @@ import static com.sorcery.epicfightsorcery.command.CommandAnswers.fail;
 import static com.sorcery.epicfightsorcery.command.CommandAnswers.name;
 import static com.sorcery.epicfightsorcery.command.CommandAnswers.say;
 import static com.sorcery.epicfightsorcery.command.CommandAnswers.targeted;
-import static com.sorcery.epicfightsorcery.command.CommandAnswers.tell;
 import static com.sorcery.epicfightsorcery.text.NumberText.inSeconds;
 import static com.sorcery.epicfightsorcery.text.NumberText.oneDecimal;
 
@@ -34,44 +33,33 @@ final class DummyCommand {
     /**
      * Puts a training dummy in front of the player (see {@code dummy/TrainingDummy}): a husk
      * that stands still, never fights back and never dies. Hits on it are lines of the fight
-     * log like any other hit, and it adds how long each stun lasted.
+     * log like any other hit, and it adds how long each stun lasted (stuns that overlap count as one).
+     * It never attacks, so without debug mode hits on it do not count for the steps of the style ladder.
      */
     private static int endless(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         if (target.serverLevel().getDifficulty() == Difficulty.PEACEFUL) {
             // The dummy is a husk, and on Peaceful the game removes every monster at once.
-            return fail(context, "A training dummy cannot stand on Peaceful difficulty: Minecraft removes it at once. "
-                + "Use /difficulty easy first.");
+            return fail(context, "No dummy on Peaceful: Minecraft removes it at once. Use /difficulty easy.");
         }
         if (TrainingDummy.spawnInFrontOf(target, TrainingDummy.Kind.ENDLESS) == null) {
-            tell(context, "No training dummy could be placed in front of " + name(target) + ".");
-            return 0;
+            return fail(context, "There is no room for a dummy in front of " + name(target) + ".");
         }
-        say(context, "A training dummy stands in front of " + name(target) + ". It never moves, attacks or dies. "
-            + "The fight log on your screen shows every hit on it, and how long each stun lasted (stuns that overlap are "
-            + "counted as one, so punch once and wait to measure one). With debug mode on, hits on it count for the steps of the style ladder; "
-            + "without it they do not, because it never attacks. For kills use /sorcery dummy mortal, or set a step "
-            + "with /sorcery stage echo. Remove it with /sorcery dummy remove.");
+        say(context, "A dummy that never dies stands in front of " + name(target) + ".");
         return 1;
     }
 
-    /** The dummy that can die (the author's request of 2026-12-22): the steps of the style ladder can be earned on it. */
+    /** The dummy that can die (the author's request of 2026-12-22): the steps of the style ladder can be earned on it, in creative mode only while debug mode is on. */
     private static int thatDies(CommandContext<CommandSourceStack> context, ServerPlayer target, TrainingDummy.Kind kind) {
         if (target.serverLevel().getDifficulty() == Difficulty.PEACEFUL) {
-            return fail(context, "A training dummy cannot stand on Peaceful difficulty: Minecraft removes it at once. "
-                + "Use /difficulty easy first.");
+            return fail(context, "No dummy on Peaceful: Minecraft removes it at once. Use /difficulty easy.");
         }
         Husk dummy = TrainingDummy.spawnInFrontOf(target, kind);
         if (dummy == null) {
-            tell(context, "No training dummy could be placed in front of " + name(target) + ".");
-            return 0;
+            return fail(context, "There is no room for a dummy in front of " + name(target) + ".");
         }
-        String what = kind == TrainingDummy.Kind.CURSED ? "A Cursed dummy that can die" : "A dummy that can die";
-        say(context, what + " stands in front of " + name(target) + ", with " + oneDecimal(dummy.getMaxHealth())
-            + " health. It never moves or attacks. Your hit on it starts a real fight with it, so hits and kills on it count "
-            + "for the steps of the style ladder"
-            + (kind == TrainingDummy.Kind.CURSED ? ", also the clean kill of a Cursed mob that Mastery asks for" : "")
-            + "; in creative mode only while debug mode is on. " + oneDecimal(inSeconds(TrainingDummy.RESPAWN_TICKS)) + " seconds after it dies a new one stands at the same place. "
-            + "Remove it with /sorcery dummy remove.");
+        say(context, (kind == TrainingDummy.Kind.CURSED ? "A Cursed dummy with " : "A dummy with ") + oneDecimal(dummy.getMaxHealth())
+            + " health stands in front of " + name(target) + ". A new one comes " + oneDecimal(inSeconds(TrainingDummy.RESPAWN_TICKS))
+            + " s after its death.");
         return 1;
     }
 

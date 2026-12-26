@@ -362,7 +362,7 @@ The defaults, in seconds. They come from the proposal the author took as a start
 
 ### A charged blow of Todo
 
-**Prepared and not switched on. What charges a special is not decided (roadmap question 148). `/sorcery debug charged` (development run) charges Todo's blows for a test, at no price.**
+**Prepared and not switched on. What charges a special is not decided (roadmap question 148). `/sorcery test charged` (development run) charges Todo's blows for a test, at no price.**
 
 | | Plain | Charged |
 |---|---|---|

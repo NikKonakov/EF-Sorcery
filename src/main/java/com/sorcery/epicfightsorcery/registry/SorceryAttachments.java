@@ -23,10 +23,13 @@ import com.sorcery.epicfightsorcery.special.FollowUpChoice;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialCooldown;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import com.sorcery.epicfightsorcery.testui.Endless;
 import com.sorcery.epicfightsorcery.testui.EnemyWatch;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -91,7 +94,7 @@ public final class SorceryAttachments {
 
     /**
      * {@code epicfight_sorcery:show_all_style_goals}: on the server, whether this player's book
-     * is told to show the goal of every step of the style ladder ({@code /sorcery debug steps},
+     * is told to show the goal of every step of the style ladder ({@code /sorcery test goals},
      * a test tool). Unsaved and not copied on death: it is off again after a relog or a respawn.
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> SHOW_ALL_STYLE_GOALS =
@@ -192,7 +195,7 @@ public final class SorceryAttachments {
 
     /**
      * {@code epicfight_sorcery:charged_for_test}: on the server, whether every special of a player counts as charged
-     * ({@code /sorcery debug charged}, a test tool; {@code special/SpecialCharge}). Unsaved and not copied on death.
+     * ({@code /sorcery test charged}, a test tool; {@code special/SpecialCharge}). Unsaved and not copied on death.
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> CHARGED_FOR_TEST =
         REGISTRY.register("charged_for_test", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
@@ -267,7 +270,7 @@ public final class SorceryAttachments {
 
     /**
      * {@code epicfight_sorcery:debug_mode}: on the server, whether debug mode is on for this
-     * player ({@code /sorcery debug}). Use
+     * player ({@code /sorcery test}). Use
      * {@link com.sorcery.epicfightsorcery.testui.TestUi} to read and set it: a player who never
      * switched it has no value here, and the starting value depends on how the game was started.
      * Saved with the player and kept after death, so a choice is made once.
@@ -288,6 +291,13 @@ public final class SorceryAttachments {
             .serialize(Codec.BOOL)
             .copyOnDeath()
             .build());
+
+    /**
+     * {@code epicfight_sorcery:endless}: on the server, which meters of this player never run out
+     * ({@code testui/Endless}, a test tool). Unsaved, so it is off after a relog; after a death it is carried over there.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Set<Endless.Meter>>> ENDLESS =
+        REGISTRY.register("endless", () -> AttachmentType.<Set<Endless.Meter>>builder(() -> EnumSet.noneOf(Endless.Meter.class)).build());
 
     /** {@code epicfight_sorcery:enemy_watch}: on the server, the enemy that window is about and how long his last stun was. Unsaved. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<EnemyWatch>> ENEMY_WATCH =

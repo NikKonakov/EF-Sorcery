@@ -24,6 +24,7 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * GameTests of the test UI. They run inside the real dedicated server of the "server-start"
@@ -64,7 +65,7 @@ public final class TestUiGameTests {
     }
 
     /**
-     * The switches of the window "Test tools": each starts off, what the server sends says which one is
+     * The switches of the test menu: each starts off, what the server sends says which one is
      * on, and it goes off again. Without debug mode a client's press is refused.
      */
     @GameTest(template = "empty")
@@ -79,9 +80,50 @@ public final class TestUiGameTests {
             }
             helper.assertTrue(!each.flip(player), each + " did not go off");
         }
+        TestSwitch.VOICES.flip(player);
         TestUi.setOn(player, false);
+        helper.assertTrue(!TestSwitch.VOICES.isOn(player), "a switch stays on when debug mode goes off");
         helper.assertTrue(!TestUi.maySwitch(player), "a player with debug mode off may press the switches");
         helper.succeed();
+    }
+
+    /**
+     * The meters that never run out, on a real player: whatever takes from them, they are full again a
+     * tick later, a deadly blow does not kill, and once they are off they stay as they are.
+     */
+    @GameTest(template = "empty", batch = RealEventGameTests.BATCH, timeoutTicks = 200)
+    public static void anEndlessMeterIsFullAgainInTheNextTickUntilItIsSwitchedOff(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.join(helper);
+        SorceryData data = SorceryPlayers.get(player);
+        ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
+        data.awaken();
+        TestUi.setOn(player, true);
+        TestSwitch.ENDLESS.forEach(each -> each.flip(player));
+        empty(player, data, patch);
+        helper.runAfterDelay(RealEventGameTests.SPAWN_PROTECTION_TICKS, () -> {
+            helper.assertTrue(data.getFocus() == 1.0F, "the Focus is " + data.getFocus());
+            helper.assertTrue(data.getCursedEnergy() == SorceryConfig.ceTuning().capacity(), "the cursed energy is " + data.getCursedEnergy());
+            helper.assertTrue(patch.getStamina() == patch.getMaxStamina(), "the stamina is " + patch.getStamina());
+            helper.assertTrue(player.getHealth() == player.getMaxHealth(), "the health is " + player.getHealth());
+
+            player.hurt(player.damageSources().generic(), 1000.0F);
+            helper.assertTrue(player.isAlive() && player.getHealth() == player.getMaxHealth(), "a deadly blow left " + player.getHealth() + " health");
+
+            TestUi.setOn(player, false);
+            empty(player, data, patch);
+            helper.runAfterDelay(3, () -> {
+                helper.assertTrue(data.getFocus() < 0.5F && data.getCursedEnergy() < SorceryConfig.ceTuning().capacity() / 2.0F
+                    && player.getHealth() < player.getMaxHealth(), "with test mode off a meter is still filled");
+                helper.succeed();
+            });
+        });
+    }
+
+    private static void empty(ServerPlayer player, SorceryData data, ServerPlayerPatch patch) {
+        data.setFocus(0.0F);
+        data.setCursedEnergy(0.0F);
+        patch.setStamina(0.0F);
+        player.setHealth(1.0F);
     }
 
     /**

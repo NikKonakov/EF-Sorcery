@@ -35,9 +35,12 @@ public final class OldNames {
         RENAMED.put("energy focus", "focus");
         RENAMED.put("feats grant", "trial");
         RENAMED.put("debug dummy", "dummy");
+        RENAMED.put("debug steps", "test goals");
+        RENAMED.put("debug voice", "test voices");
+        RENAMED.put("debug crack", "test lightning");
+        RENAMED.put("debug on", "test");
+        RENAMED.put("debug", "test");
         GONE.put("feats revoke", "A trial can no longer be taken back alone. /sorcery stats reset starts the player over.");
-        GONE.put("debug on", "/sorcery debug switches debug mode on and off now.");
-        GONE.put("debug off", "/sorcery debug switches debug mode on and off now.");
     }
 
     /** Listener for the game event bus: every line that is typed passes here before it runs, but not the lines inside a function or after "execute ... run". */

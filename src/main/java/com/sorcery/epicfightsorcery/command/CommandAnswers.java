@@ -69,15 +69,12 @@ final class CommandAnswers {
     }
 
     /**
-     * Answers in chat after a change. The {@code true} also writes the line to the server log and
-     * shows it to other operators, as vanilla does for commands that change something.
+     * Answers in chat, and only to whoever typed the command: the {@code false} keeps the line from the
+     * other operators. After a change that is one short line that says what is so now (the author,
+     * 2026-12-26: no more lists of numbers in the chat). The numbers are on the test panel and in
+     * {@code /sorcery stats}.
      */
     static void say(CommandContext<CommandSourceStack> context, String text) {
-        context.getSource().sendSuccess(() -> Component.literal(text), true);
-    }
-
-    /** Answers only to whoever typed the command. For commands that just read, like stats. */
-    static void tell(CommandContext<CommandSourceStack> context, String text) {
         context.getSource().sendSuccess(() -> Component.literal(text), false);
     }
 

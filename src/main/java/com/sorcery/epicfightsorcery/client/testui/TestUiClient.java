@@ -56,6 +56,15 @@ public final class TestUiClient {
                 .place(UiPlace.middle(0.68F))
                 .draw(EnemyStatusHud::draw)
                 .register();
+        // At the top of the left edge, over the fight log: seen without looking for it, and nothing of the game is there.
+        UiBuilder.element(HudSpots.TEST_SIGN)
+                .name("ui.epicfight_sorcery.test_sign")
+                .testPart(TestSignHud::isOn)
+                .size(TestSignHud::size)
+                .place(UiPlace.topLeft(4, 4))
+                .stepsAsideForF3()
+                .draw(TestSignHud::draw)
+                .register();
         // On F7 only: in play the mouse is not free for its buttons, and it would cover the fight.
         UiBuilder.element(HudSpots.TOOLS)
                 .name("ui.epicfight_sorcery.tools")

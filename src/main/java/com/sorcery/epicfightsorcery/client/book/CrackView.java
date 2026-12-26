@@ -30,7 +30,7 @@ final class CrackView {
     /** True while lightnings may be shown. */
     private boolean shown;
 
-    /** @param testing true lets one strike after the other ({@code /sorcery debug crack}) */
+    /** @param testing true lets one strike after the other ({@code /sorcery test lightning}) */
     CrackView(boolean testing) {
         this.clock = testing ? CrackClock.testing(this.random) : USUAL;
     }

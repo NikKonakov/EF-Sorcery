@@ -69,7 +69,7 @@ public final class LastWords {
         return state(player).always();
     }
 
-    /** {@code /sorcery debug voice}: every Cursed mob this player kills speaks. @return whether it is on now */
+    /** {@code /sorcery test voices}: every Cursed mob this player kills speaks. @return whether it is on now */
     public static boolean toggleAlways(ServerPlayer player) {
         LastWordsState state = state(player);
         state.setAlways(!state.always());
@@ -87,7 +87,7 @@ public final class LastWords {
         if (!SorceryConfig.HINTS_ENABLED.get()) {
             next = "never: hints are off in the config";
         } else if (state.always()) {
-            next = "every time (debug voice)";
+            next = "every time (test voices)";
         } else if (state.restLeft() > 0) {
             next = "not for " + (state.restLeft() + 19) / 20 + " s";
         } else {
