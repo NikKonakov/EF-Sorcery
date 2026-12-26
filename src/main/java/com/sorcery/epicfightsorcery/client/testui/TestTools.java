@@ -128,7 +128,7 @@ final class TestTools {
                 ShoulderCamera::above, ShoulderCamera::above))
             .row("Shown", List.of(HIT_BOXES.button(), ZoneArrows.SHOWN.button(), FocusCueSign.SHOWN.button(), BALANCE.button()))
             .tab("effects", "Effects")
-            .row("Blows", List.of(EffectSwitches.HITS.button(), EffectSwitches.FIRE.button()))
+            .row("Blows", List.of(EffectSwitches.HITS.button(), EffectSwitches.FIRE.button(), EffectSwitches.TIMED_HIT.button()))
             .row("Energy", List.of(EffectSwitches.AURA.button()))
             .tab("more", "More")
             .row("Windows", List.of(

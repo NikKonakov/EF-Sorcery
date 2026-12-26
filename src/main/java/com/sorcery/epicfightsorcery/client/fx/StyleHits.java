@@ -14,7 +14,8 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
- * Finds out where a blow of the bare hands has landed and which way it went, and lets {@link HitPicture} draw it there.
+ * Finds out where a blow of the bare hands has landed and which way it went, and lets {@link HitPicture} draw it there, or
+ * {@link TimedHitPicture} when the timing was right.
  * {@code client/hitstop/HitStopClient} calls it in the very frame in which the blow has arrived and the fighters are held.
  */
 public final class StyleHits {
@@ -38,7 +39,8 @@ public final class StyleHits {
      */
     public static void landed(HitStopPayload blow, @Nullable Entity attacker, Entity target, Vec3 feet, float partialTick) {
         FightingStyle style = blow.look().style().orElse(null);
-        if (style == null || attacker == null || !EffectSwitches.HITS.isOn()) {
+        boolean timed = blow.look().kind() == HitKind.TIMED && EffectSwitches.TIMED_HIT.isOn();
+        if (!timed && !EffectSwitches.HITS.isOn() || style == null || attacker == null) {
             return;
         }
         Vec3 middle = feet.add(0.0, target.getBbHeight() * MIDDLE_OF_HIM, 0.0);
@@ -63,7 +65,7 @@ public final class StyleHits {
             // The side of him that looks at the attacker.
             place = middle.subtract(way.scale(target.getBbWidth() / 2.0));
         }
-        DrawnEffects.start(new HitPicture(style, blow.look(), place, way), partialTick);
+        DrawnEffects.start(timed ? new TimedHitPicture(place, way, blow.seconds()) : new HitPicture(style, blow.look(), place, way), partialTick);
     }
 
     /**

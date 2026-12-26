@@ -74,6 +74,10 @@ final class EffectSheet extends RenderType {
     private static final int CRACKS_TOP = 352;
     private static final int CRACKS_APART = 48;
     private static final int CRACKS_SIZE = 43;
+    private static final int GLASS_TOP = 400;
+    private static final int GLASS_APART = 48;
+    private static final int GLASS_SIZE = 44;
+    static final int GLASS_PICTURES = 4;
 
     private EffectSheet(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize, boolean affectsCrumbling, boolean sortOnUpload, Runnable setUp, Runnable clear) {
         super(name, format, mode, bufferSize, affectsCrumbling, sortOnUpload, setUp, clear);
@@ -97,6 +101,11 @@ final class EffectSheet extends RenderType {
     /** The same in the violet of cursed energy. */
     static Cell energyWave(int picture) {
         return Cell.of(VIOLET_WAVES_LEFT, COATS_TOP + picture * WAVE_HEIGHT, WAVE_WIDTH, WAVE_HEIGHT);
+    }
+
+    /** A pane of glass, from whole to broken all over. Between its lines most pixels are empty: one looks through it. */
+    static Cell glass(int picture) {
+        return Cell.of(picture * GLASS_APART, GLASS_TOP, GLASS_SIZE, GLASS_SIZE);
     }
 
     /** Cracks in the floor with energy in them. Its picture is {@link #CRACKS_BLOCKS} wide in the world. */
