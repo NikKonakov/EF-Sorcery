@@ -57,12 +57,27 @@ public final class DebugProgressGameTests {
         });
     }
 
-    /** Ordinary play: in survival a mob that never attacked does not count. */
+    /** Ordinary play: in survival a mob that never attacked and is after nobody does not count. */
     @GameTest(template = "empty", batch = RealEventGameTests.BATCH)
     public static void inSurvivalAKillWithoutAnAttackDoesNotCount(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, GameType.SURVIVAL, false);
-        killWithTheImpact(helper, player, helper.spawnWithNoFreeWill(EntityType.HUSK, MIDDLE), () -> {
-            helper.assertTrue(!progressed(player), "the kill of a mob that never attacked counted without debug mode");
+        Husk husk = helper.spawnWithNoFreeWill(EntityType.HUSK, MIDDLE);
+        // Without its AI it does not turn on whoever strikes it. "No free will" alone leaves it that.
+        husk.setNoAi(true);
+        killWithTheImpact(helper, player, husk, () -> {
+            helper.assertTrue(!progressed(player), "the kill of a mob that is after nobody counted without debug mode");
+            helper.succeed();
+        });
+    }
+
+    /** Ordinary play: a husk that is after the player counts, although no blow of it has reached him. */
+    @GameTest(template = "empty", batch = RealEventGameTests.BATCH)
+    public static void inSurvivalAKillOfAMobThatIsAfterHimCounts(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, GameType.SURVIVAL, false);
+        Husk husk = helper.spawnWithNoFreeWill(EntityType.HUSK, MIDDLE);
+        husk.setTarget(player);
+        killWithTheImpact(helper, player, husk, () -> {
+            helper.assertTrue(progressed(player), "the kill of a mob that was after the player did not count toward Echo");
             helper.succeed();
         });
     }

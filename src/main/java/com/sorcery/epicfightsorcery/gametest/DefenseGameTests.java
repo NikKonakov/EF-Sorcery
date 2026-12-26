@@ -627,28 +627,38 @@ public final class DefenseGameTests {
         float full = SorceryConfig.ceTuning().capacity();
         float price = EnergySkill.THORNS.price() * full;
         float back = 3.0F * SorceryConfig.ENERGY_SKILLS.thornsShare.get().floatValue();
-        // The key on with a full bar, the key on with an empty bar, the key up with a full bar.
-        boolean[][] cases = {{true, true}, {true, false}, {false, true}};
+        // The key up with a full bar, which is the plain block; then the key on with a full bar and with an empty one.
+        boolean[][] cases = {{false, true}, {true, true}, {true, false}};
         for (FightingStyle style : FightingStyle.values()) {
+            // What a plain block does to whoever struck: he is held for a moment. The thorns must add nothing to it.
+            Vec3 plainMotion = null;
+            boolean plainStun = false;
             for (boolean[] which : cases) {
                 boolean thorns = which[0] && which[1];
                 ServerPlayerPatch patch = fighter(helper, "sorcery_thorns", style);
                 ServerPlayer player = patch.getOriginal();
                 Mob zombie = toughZombie(helper, 1.2);
+                // A zombie's own skin is armor, and armor counts against the thorns too.
+                zombie.getAttribute(Attributes.ARMOR).setBaseValue(0.0);
                 SorceryPlayers.get(player).setCursedEnergy(which[1] ? full : 0.0F);
                 raiseGuardForAPlainBlock(helper, patch);
                 SkillKey.setHeld(player, which[0]);
                 float before = SorceryPlayers.get(player).getCursedEnergy();
-                AttackResult.ResultType result = blow(patch, zombie);
+                // Epic Fight says "missed" of every blow that was stopped.
+                boolean blocked = !blow(patch, zombie).dealtDamage() && CeGuardGameTests.lastVerdict(player) != ParryTimer.Verdict.PARRIED;
                 float paid = before - SorceryPlayers.get(player).getCursedEnergy();
                 float lost = TOUGH - zombie.getHealth();
-                boolean stands = zombie.getDeltaMovement().horizontalDistance() < 0.001 && !TrainingDummy.isStunned(zombie);
-                boolean right = result == AttackResult.ResultType.BLOCKED && stands && (thorns
+                if (plainMotion == null) {
+                    plainMotion = zombie.getDeltaMovement();
+                    plainStun = TrainingDummy.isStunned(zombie);
+                }
+                boolean stands = zombie.getDeltaMovement().distanceTo(plainMotion) < 0.001 && TrainingDummy.isStunned(zombie) == plainStun;
+                boolean right = blocked && stands && (thorns
                     ? Math.abs(lost - back) < 0.01F && Math.abs(paid - price) < 0.01F
                     : lost == 0.0F && paid == 0.0F);
                 if (!right) {
-                    wrong.add(style.id() + ", key " + (which[0] ? "on" : "up") + ", bar " + (which[1] ? "full" : "empty") + ": the blow was " + result
-                        + ", the zombie lost " + lost + " (thorns give " + back + "), paid " + paid + " of " + price + ", stands unmoved " + stands);
+                    wrong.add(style.id() + ", key " + (which[0] ? "on" : "up") + ", bar " + (which[1] ? "full" : "empty") + ": blocked " + blocked
+                        + ", the zombie lost " + lost + " (thorns give " + back + "), paid " + paid + " of " + price + ", stands as after a plain block " + stands);
                 }
                 SkillKey.setHeld(player, false);
                 zombie.discard();
@@ -1419,6 +1429,8 @@ public final class DefenseGameTests {
                 ServerPlayerPatch patch = fighter(helper, "sorcery_redirect", style);
                 ServerPlayer player = patch.getOriginal();
                 Mob attacker = toughZombie(helper, 1.2);
+                // A zombie's own skin is armor, and armor counts against the thorns too.
+                attacker.getAttribute(Attributes.ARMOR).setBaseValue(0.0);
                 Mob other = toughMob(helper, EntityType.ZOMBIE, which[2] ? 1.0 : 6.0, 1.2);
                 SorceryPlayers.get(player).setCursedEnergy(which[1] ? full : 0.0F);
                 SorceryPlayers.get(player).setFocus(0.2F);

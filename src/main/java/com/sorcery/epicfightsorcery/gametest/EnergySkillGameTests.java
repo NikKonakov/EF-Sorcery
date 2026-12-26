@@ -32,6 +32,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -111,12 +113,10 @@ public final class EnergySkillGameTests {
             BorrowedTime.creditorDied(player, other);
             boolean othersDoNotCount = BorrowedTime.debtOf(player).hitsLeft() == hits;
             // Through the game's own way of hurting him: the blow of a second enemy, then fire.
-            player.invulnerableTime = 0;
-            player.hurt(player.damageSources().mobAttack(other), 6.0F);
-            boolean aBlowAddsOne = BorrowedTime.debtOf(player).hitsLeft() == hits + 1 && player.getHealth() == 1.0F && player.isAlive();
-            player.invulnerableTime = 0;
-            player.hurt(player.damageSources().onFire(), 6.0F);
-            boolean fireAddsNothing = BorrowedTime.debtOf(player).hitsLeft() == hits + 1 && player.getHealth() == 1.0F;
+            boolean stopped = CommonHooks.onEntityIncomingDamage(player, new DamageContainer(player.damageSources().mobAttack(other), 6.0F));
+            boolean aBlowAddsOne = stopped && BorrowedTime.debtOf(player).hitsLeft() == hits + 1 && player.getHealth() == 1.0F && player.isAlive();
+            stopped = CommonHooks.onEntityIncomingDamage(player, new DamageContainer(player.damageSources().onFire(), 6.0F));
+            boolean fireAddsNothing = stopped && BorrowedTime.debtOf(player).hitsLeft() == hits + 1 && player.getHealth() == 1.0F;
             boolean openUntilTheLast = true;
             if (byHisDeath) {
                 BorrowedTime.creditorDied(player, creditor);
@@ -403,31 +403,34 @@ public final class EnergySkillGameTests {
      * brings no skill and takes nothing from the violet bar; the skill key does, while it is held, and its packet reaches the
      * server. No press waits: with the key up again the next move is plain.
      */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = RealEventGameTests.BATCH)
     public static void theSkillsHaveAKeyOfTheirOwn(GameTestHelper helper) {
-        ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_skill_key", FightingStyle.values()[0]);
-        ServerPlayer player = patch.getOriginal();
-        float full = SorceryConfig.ceTuning().capacity();
-        SorceryPlayers.get(player).setCursedEnergy(full);
-        SkillKey.setHeld(player, false);
-        FocusCharge.setKeyHeld(player, true);
-        boolean energyKeyAlone = SkillKey.isOn(player) || EnergySkill.OUTBURST.takesWithTheKey(player) || EnergySkill.QUICK_LEGS.takesWithTheKey(player);
-        float paidWithTheEnergyKey = full - energy(player);
-        FocusCharge.setKeyHeld(player, false);
-        TestPlayers.letTheEnergyKeyGo(player);
+        // A stand-in's connection swallows packets, so this one is a real player.
+        ServerPlayer player = TestPlayers.join(helper);
+        SorceryPlayers.get(player).awaken();
+        // Epic Fight needs a moment until a player who has just joined has a clip.
+        helper.runAfterDelay(20, () -> {
+            float full = SorceryConfig.ceTuning().capacity();
+            SorceryPlayers.get(player).setCursedEnergy(full);
+            SkillKey.setHeld(player, false);
+            FocusCharge.setKeyHeld(player, true);
+            boolean energyKeyAlone = SkillKey.isOn(player) || EnergySkill.OUTBURST.takesWithTheKey(player) || EnergySkill.QUICK_LEGS.takesWithTheKey(player);
+            float paidWithTheEnergyKey = full - energy(player);
+            FocusCharge.setKeyHeld(player, false);
+            TestPlayers.letTheEnergyKeyGo(player);
 
-        TestPlayers.sendFromClient(player, new SkillKeyPayload(true));
-        boolean down = SkillKey.isOn(player) && !FocusCharge.asksEnergy(player);
-        boolean taken = EnergySkill.QUICK_LEGS.takesWithTheKey(player);
-        float paid = full - energy(player);
-        TestPlayers.sendFromClient(player, new SkillKeyPayload(false));
-        boolean up = !SkillKey.isOn(player) && !EnergySkill.QUICK_LEGS.takesWithTheKey(player);
-        leave(patch);
-        helper.assertTrue(!energyKeyAlone && paidWithTheEnergyKey == 0.0F && down && taken
-                && Math.abs(paid - EnergySkill.QUICK_LEGS.price() * full) < CLOSE && up,
-            "the energy key alone brought a skill: " + energyKeyAlone + ", and cost " + paidWithTheEnergyKey + "; the skill key's packet turned it on, and not the energy key: "
-                + down + "; Quick legs came with it: " + taken + " for " + paid + "; with the key up again nothing comes: " + up);
-        helper.succeed();
+            TestPlayers.sendFromClient(player, new SkillKeyPayload(true));
+            boolean down = SkillKey.isOn(player) && !FocusCharge.asksEnergy(player);
+            boolean taken = EnergySkill.QUICK_LEGS.takesWithTheKey(player);
+            float paid = full - energy(player);
+            TestPlayers.sendFromClient(player, new SkillKeyPayload(false));
+            boolean up = !SkillKey.isOn(player) && !EnergySkill.QUICK_LEGS.takesWithTheKey(player);
+            helper.assertTrue(!energyKeyAlone && paidWithTheEnergyKey == 0.0F && down && taken
+                    && Math.abs(paid - EnergySkill.QUICK_LEGS.price() * full) < CLOSE && up,
+                "the energy key alone brought a skill: " + energyKeyAlone + ", and cost " + paidWithTheEnergyKey + "; the skill key's packet turned it on, and not the energy key: "
+                    + down + "; Quick legs came with it: " + taken + " for " + paid + "; with the key up again nothing comes: " + up);
+            helper.succeed();
+        });
     }
 
     /** Out of a stun forward with the skill key on: the plain dash of the style, and only the price of breaking free. Quick legs is not asked on top. */
