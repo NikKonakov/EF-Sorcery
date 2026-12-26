@@ -18,6 +18,7 @@ import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
@@ -1051,6 +1052,11 @@ public final class SpecialMoves {
         } else if (!Stuns.isKnockedDown(target) && patch.getStunShield() <= 0.0F) {
             if (hit == SpecialHit.ELBOW_STOMP) {
                 AirDrop.pressesDown(cast, target);
+            } else if (hit.stunsLonger()) {
+                // To the player's left it is his own right, because he looks at the player.
+                Stuns.whip(target, SorceryConfig.SPECIAL_POWERHOUSE_STUN_SECONDS.get().floatValue(),
+                    !cast.extendsTheSeries || target != cast.staysInReach ? SorceryStyleHits.SHAKEN
+                        : cast.toTheLeft ? SorceryStyleHits.WHIRLED_TO_HIS_RIGHT : SorceryStyleHits.WHIRLED_TO_HIS_LEFT);
             } else if (cast.extendsTheSeries) {
                 Stuns.staggerNear(target, SpecialHit.STAGGER_SECONDS);
             } else if (hit.throwsToHisSide() && HoldStun.mayBeThrown(target)) {

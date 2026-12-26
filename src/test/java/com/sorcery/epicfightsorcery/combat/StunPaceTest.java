@@ -45,6 +45,15 @@ class StunPaceTest {
     }
 
     @Test
+    void aStretchedOneNeverStandsStill() {
+        for (int ticks = 3; ticks <= 60; ticks++) {
+            StunPace pace = StunPace.stretched(CLIP, StunPace.secondsAfterTheBlend(ticks));
+            assertEquals(ticks - 2, ticksOf(pace, 0.0F), "in " + ticks + " ticks");
+            assertEquals(pace.inOneTick(0.0F, CLIP), pace.inOneTick(CLIP - 0.01F, CLIP), 0.0001F);
+        }
+    }
+
+    @Test
     void aShortStunPlaysAllOfItFaster() {
         StunPace pace = StunPace.filling(CLIP, 0.275F);
         assertEquals(2.0F * TICK, pace.inOneTick(0.1F, CLIP), 0.0001F);

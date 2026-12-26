@@ -670,6 +670,7 @@
   "epicfight_sorcery.configuration.braceWaitSeconds": "Brace: wait for a blow (seconds)",
   "epicfight_sorcery.configuration.sweepReachBlocks": "Side sweep: reach (blocks)",
   "epicfight_sorcery.configuration.followUpCatchUpBlocks": "Powerhouse: special after a hit, blocks after the enemy",
+  "epicfight_sorcery.configuration.powerhouseStunSeconds": "Shove and side sweep: stun (seconds)",
   "epicfight_sorcery.configuration.shoveWallSeconds": "Shove or kick into a wall: stun (seconds)",
   "epicfight_sorcery.configuration.shoveWallWithinSeconds": "Shove or kick into a wall: how long a wall counts (seconds)",
   "epicfight_sorcery.configuration.chaseForward": "Chase, the leap forward",

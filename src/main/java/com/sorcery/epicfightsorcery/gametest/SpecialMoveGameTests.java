@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.combat.WhipAnimation;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
@@ -1617,7 +1618,8 @@ public final class SpecialMoveGameTests {
             List<Float> losses = lossesOf(patch, SpecialMove.SHOULDER_SHOVE, zombie);
             int stunned = HoldStun.stunLeft(zombie);
             double push = zombie.getDeltaMovement().z;
-            if (losses.size() != 1 || Stuns.isKnockedDown(zombie) || wall && stunned < 34 || !wall && (stunned > 25 || !(push > 0.5))) {
+            if (losses.size() != 1 || Stuns.isKnockedDown(zombie) || wall && stunned < 34
+                    || !wall && (Math.abs(stunned - longerStun()) > 2 || !(push > 0.5) || !shakes(zombie))) {
                 wrong.add("wall " + wall + ": took " + losses + ", down " + Stuns.isKnockedDown(zombie) + ", stunned for " + stunned + " ticks, push " + push);
             }
             zombie.discard();
@@ -1628,6 +1630,16 @@ public final class SpecialMoveGameTests {
         SorceryPlayers.get(player).reset();
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /** Ticks for which the shove and the side sweep stun: longer than the other staggers (the author, Dec 26). */
+    private static int longerStun() {
+        return (int) Math.round(SorceryConfig.SPECIAL_POWERHOUSE_STUN_SECONDS.get() * 20.0);
+    }
+
+    /** Is he in the stagger that lasts exactly as long as his stun? */
+    private static boolean shakes(Mob zombie) {
+        return plays(EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class), SorceryStyleHits.SHAKEN);
     }
 
     /** Seven around him: the six on the way of the arm are hit once each and all go to the side it goes to. The one behind him is not hit. */
@@ -1688,7 +1700,8 @@ public final class SpecialMoveGameTests {
 
     /**
      * Four in the way of the arm, one of them right behind another: over the floor each of them goes about three blocks to that side
-     * and looks against his way, and nobody is left ahead of him. A wall there stops them all, and stuns nobody for longer.
+     * and looks against his way, and nobody is left ahead of him. The same with each of them alone. A wall there stops them all, and
+     * stuns nobody for longer.
      */
     @GameTest(template = "empty")
     public static void theSweepThrowsTheCrowdToOneSide(GameTestHelper helper) {
@@ -1696,10 +1709,13 @@ public final class SpecialMoveGameTests {
         ServerPlayerPatch patch = patchOf(helper, player);
         List<String> wrong = new ArrayList<>();
         // Blocks to the side of the blow, and blocks ahead.
-        double[][] places = {{0.0, 1.2}, {0.0, 2.0}, {1.0, 1.0}, {1.4, 0.0}};
+        double[][] all = {{0.0, 1.2}, {0.0, 2.0}, {1.0, 1.0}, {1.4, 0.0}};
         BlockPos floor = BlockPos.containing(FIELD).below();
         for (boolean left : new boolean[] {false, true}) {
-            for (boolean wall : new boolean[] {false, true}) {
+            // First the crowd, without a wall and with one, then one after the other alone.
+            for (int round = 0; round < 2 + all.length; round++) {
+                boolean wall = round == 1;
+                double[][] places = round < 2 ? all : new double[][] {all[round - 2]};
                 double side = left ? 1.0 : -1.0;
                 List<BlockPos> built = new ArrayList<>();
                 BlockPos.betweenClosed(floor.offset(-8, 0, -3), floor.offset(8, 0, 5)).forEach(pos -> built.add(pos.immutable()));
@@ -1731,9 +1747,10 @@ public final class SpecialMoveGameTests {
                     double aside = (zombie.getX() - FIELD.x) * side;
                     double gone = aside - places[index][0];
                     double ahead = zombie.getZ() - FIELD.z - places[index][1];
-                    boolean right = wall ? gone > 0.5 && aside < 2.5 && stunned <= 25 : gone > 2.0 && gone < 4.5;
+                    boolean longer = Math.abs(stunned - longerStun()) <= 2 && shakes(zombie);
+                    boolean right = longer && wall ? gone > 0.5 && aside < 2.5 : longer && gone > 2.0 && gone < 4.5;
                     if (!right || Math.abs(ahead) > 0.3 || !(looks < -0.9)) {
-                        wrong.add((left ? "left" : "right") + (wall ? ", wall" : "") + ", number " + index + ": went " + gone + " aside to " + aside
+                        wrong.add((left ? "left" : "right") + ", round " + round + ", number " + index + ": went " + gone + " aside to " + aside
                             + " and " + ahead + " ahead, looks " + looks + ", stunned for " + stunned);
                     }
                     zombie.discard();
@@ -1786,7 +1803,13 @@ public final class SpecialMoveGameTests {
             SpecialMoves.start(patch, SpecialMove.SIDE_SWEEP, left);
             // The stand-in is moved by no clip: he goes the half block of the drawing here.
             player.setPos(FIELD.x + 0.45 * side, FIELD.y, FIELD.z);
-            String second = missOfTheNextHit(patch, hits.get(1), near, () -> tickWith(patch, crowd));
+            // Shoved to the player's left he whips to his own right.
+            AnimationAccessor<WhipAnimation> whirl = left ? SorceryStyleHits.WHIRLED_TO_HIS_RIGHT : SorceryStyleHits.WHIRLED_TO_HIS_LEFT;
+            boolean[] whirled = {false};
+            String second = missOfTheNextHit(patch, hits.get(1), near, () -> {
+                tickWith(patch, crowd);
+                whirled[0] |= plays(EpicFightCapabilities.getEntityPatch(near, LivingEntityPatch.class), whirl) && HoldStun.stunLeft(near) >= longerStun() - 2;
+            });
             double nearWent = (near.getX() - nearStood) * side;
             double besideWent = (beside.getX() - besideStood) * side;
             boolean stands = !Stuns.isKnockedDown(near) && !Stuns.isKnockedDown(beside);
@@ -1794,9 +1817,10 @@ public final class SpecialMoveGameTests {
             SpecialMoves.start(patch, SpecialMove.SIDE_SWEEP, left);
             player.setPos(FIELD.x + 0.9 * side, FIELD.y, FIELD.z);
             String third = missOfTheNextHit(patch, hits.get(2), near, () -> tickWith(patch, crowd));
-            if (!first.isEmpty() || !second.isEmpty() || !third.isEmpty() || nearWent < 0.2 || nearWent > 1.3 || besideWent < 2.0 || !stands) {
+            if (!first.isEmpty() || !second.isEmpty() || !third.isEmpty() || nearWent < 0.2 || nearWent > 1.3 || besideWent < 2.0 || !stands
+                    || !whirled[0]) {
                 wrong.add((left ? "left" : "right") + ": first hit [" + first + "], second after the sweep [" + second + "], the near one went " + nearWent
-                    + ", the one beside " + besideWent + ", on their feet " + stands + ", third after a second sweep [" + third + "]");
+                    + ", whirled aside " + whirled[0] + ", the one beside " + besideWent + ", on their feet " + stands + ", third after a second sweep [" + third + "]");
             }
             crowd.forEach(Mob::discard);
             floor.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));

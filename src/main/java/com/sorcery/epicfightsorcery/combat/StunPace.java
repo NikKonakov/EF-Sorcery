@@ -26,6 +26,14 @@ public record StunPace(float speed, float stays) {
         return lasts >= clipSeconds ? new StunPace(1.0F, lasts - clipSeconds) : new StunPace(clipSeconds / Math.max(TICK, lasts), 0.0F);
     }
 
+    /**
+     * The other way to fill a long stun: all of the clip, slower. For one that ends on his feet: to stay in that picture would
+     * look like somebody who may walk again.
+     */
+    public static StunPace stretched(float clipSeconds, float lasts) {
+        return new StunPace(clipSeconds / Math.max(TICK, lasts), 0.0F);
+    }
+
     /** Real seconds for a clip after a blend of one tick, so that both together take so many ticks. */
     public static float secondsAfterTheBlend(int ticks) {
         // Half a tick before the last one, so that rounding cannot move the end.

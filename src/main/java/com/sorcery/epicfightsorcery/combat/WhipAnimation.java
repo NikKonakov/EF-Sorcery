@@ -34,6 +34,8 @@ public final class WhipAnimation extends LongHitAnimation {
 
     private static final IndependentVariableKey<StunPace> PACE = AnimationVariables.unsyncIndependent(animator -> new StunPace(1.0F, 0.0F), true);
 
+    private boolean stretches;
+
     /**
      * @param moves seconds in the clip until which the drawing itself moves him; 0 = only a push does. Never both: after a
      *              move of the clip's own the game takes him for somebody in the air, and a push would carry him three times as far
@@ -47,6 +49,12 @@ public final class WhipAnimation extends LongHitAnimation {
         this.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (playing, patch, speed, before, now) ->
             // The blend into it runs in real time. While Epic Fight works that blend out it asks with two different times.
             playing.isLinkAnimation() || before != now ? speed : pace(patch).inOneTick(before, this.getTotalTime()) / TICK);
+    }
+
+    /** This one plays slower in a long stun, in place of staying in its last picture: {@link StunPace#stretched}. */
+    public WhipAnimation slowerInALongStun() {
+        this.stretches = true;
+        return this;
     }
 
     private StunPace pace(LivingEntityPatch<?> patch) {
@@ -66,7 +74,9 @@ public final class WhipAnimation extends LongHitAnimation {
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
         boolean goesOn = seconds < 0.0F && playing.getAnimation().get() == this;
         float enters = goesOn ? Math.min(playing.getElapsedTime(), this.getTotalTime() - TICK) : 0.0F;
-        patch.getAnimator().getVariables().put(PACE, this.getAccessor(), StunPace.filling(this.getTotalTime() - enters, Math.abs(seconds)));
+        float left = this.getTotalTime() - enters;
+        patch.getAnimator().getVariables().put(PACE, this.getAccessor(),
+            this.stretches ? StunPace.stretched(left, Math.abs(seconds)) : StunPace.filling(left, Math.abs(seconds)));
         super.setLinkAnimation(from, startPose, isOnSameLayer, -enters, patch, link);
     }
 

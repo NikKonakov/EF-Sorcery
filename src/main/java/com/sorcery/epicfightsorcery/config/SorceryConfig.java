@@ -312,6 +312,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue SPECIAL_HEADBUTT_BROKEN_CRACK;
     // What follows a hit of Todo's series (special/FollowUps).
     public static final ModConfigSpec.DoubleValue SPECIAL_FOLLOW_UP_CATCH_UP;
+    public static final ModConfigSpec.DoubleValue SPECIAL_POWERHOUSE_STUN_SECONDS;
     public static final ModConfigSpec.DoubleValue SPECIAL_SHOVE_WALL_SECONDS;
     public static final ModConfigSpec.DoubleValue SPECIAL_SWEEP_REACH;
     public static final ModConfigSpec.DoubleValue SPECIAL_BRACE_WAIT_SECONDS;
@@ -967,6 +968,10 @@ public final class SorceryConfig {
         SPECIAL_FOLLOW_UP_CATCH_UP = track(builder
             .comment("Blocks the Powerhouse's special after a hit goes further than drawn, to reach an enemy whom the hit has pushed away.")
             .defineInRange("followUpCatchUpBlocks", 1.0, 0.0, 5.0));
+        SPECIAL_POWERHOUSE_STUN_SECONDS = track(builder
+            .comment("Seconds an enemy is stunned by the two specials of the Powerhouse that leave him on his feet in the middle of a series,",
+                "the shoulder shove and the side sweep. The other specials stagger for 0.83. The limit hold.mostInARowSeconds still counts.")
+            .defineInRange("powerhouseStunSeconds", 1.2, 0.1, 5.0));
         SPECIAL_SHOVE_WALL_SECONDS = track(builder
             .comment("Seconds an enemy is stunned when the Powerhouse's shoulder shove or the Trickster's kick from behind sends him into a wall. Once for each blow.",
                 "The limit hold.mostInARowSeconds still counts, so late in a long series it is shorter.")

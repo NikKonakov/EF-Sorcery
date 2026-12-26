@@ -316,7 +316,15 @@ public enum SpecialHit {
      * after him and too far for a style that walks.
      */
     public boolean stopsWhereThePushEnds() {
-        return this == SHOULDER_SHOVE || this == SIDE_SWEEP || this == TWO_HAND_PUSH;
+        return this == TWO_HAND_PUSH || stunsLonger();
+    }
+
+    /**
+     * In the middle of a series it leaves him on his feet, and it stuns longer than the other staggers (the author, Dec 26:
+     * "should stun the enemy a little longer"): {@code special.powerhouseStunSeconds}.
+     */
+    public boolean stunsLonger() {
+        return this == SHOULDER_SHOVE || this == SIDE_SWEEP;
     }
 
     /** A wall in the way of the push holds the target there for {@code special.shoveWallSeconds} ({@link AgainstTheWall}). */

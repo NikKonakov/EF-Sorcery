@@ -250,6 +250,7 @@ class SorceryConfigTest {
         keys.put("special.waveRadius", null);
         keys.put("special.elbowSafeFall", null);
         keys.put("special.followUpCatchUpBlocks", null);
+        keys.put("special.powerhouseStunSeconds", null);
         keys.put("special.shoveWallSeconds", null);
         keys.put("special.sweepReachBlocks", null);
         keys.put("special.braceWaitSeconds", null);

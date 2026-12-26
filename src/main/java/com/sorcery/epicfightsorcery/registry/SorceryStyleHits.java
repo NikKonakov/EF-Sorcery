@@ -172,10 +172,15 @@ public final class SorceryStyleHits {
      * somebody. It begins in the picture in which the ram's hit window closes and ends in it, so what follows the ram follows this too.
      */
     public static AnimationAccessor<DashAttackAnimation> RAM_DRAG;
-    /** Whoever that late blow meets: Epic Fight's stagger, as long as the stun and no longer. Only the push takes him back. */
+    /** Epic Fight's stagger, exactly as long as the stun: whoever that late blow meets, the shoulder shove or the side sweep. Only the push moves him. */
     public static AnimationAccessor<WhipAnimation> SHAKEN;
-    /** An id without a file of ours: it plays Epic Fight's. */
+    /** Whom the side sweep shoves aside for the next hit: he whips that way as after a hook, and the push takes him there. */
+    public static AnimationAccessor<WhipAnimation> WHIRLED_TO_HIS_LEFT;
+    public static AnimationAccessor<WhipAnimation> WHIRLED_TO_HIS_RIGHT;
+    /** Ids without a file of their own: Epic Fight's stagger, and the pictures of {@link #whips} without their half block. */
     private static final String SHAKEN_ID = "biped/skill/shaken";
+    private static final String WHIRLED_TO_HIS_LEFT_ID = "biped/skill/whirled_left";
+    private static final String WHIRLED_TO_HIS_RIGHT_ID = "biped/skill/whirled_right";
     /** Blocks of that drag, and between him and the enemy's middle when the elbow is at him. */
     private static final float DRAG_BLOCKS = 1.88F;
     private static final float DRAG_STAND_OFF = 1.0F;
@@ -309,8 +314,12 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/skill/whip_up", clip -> new WhipAnimation(clip, WHIP_MOVES)),
             builder.nextAccessor("biped/skill/whip_down", clip -> new WhipAnimation(clip, 0.0F)));
         RAM_DRAG = builder.nextAccessor("biped/combat/planted_b_dash_charge_drag", SorceryStyleHits::drag);
-        SHAKEN = builder.nextAccessor(SHAKEN_ID, clip -> new WhipAnimation(clip, 0.0F)
+        SHAKEN = builder.nextAccessor(SHAKEN_ID, clip -> new WhipAnimation(clip, 0.0F).slowerInALongStun()
             .setResourceLocation(Animations.BIPED_HIT_LONG.registryName().getNamespace(), Animations.BIPED_HIT_LONG.registryName().getPath()));
+        WHIRLED_TO_HIS_LEFT = builder.nextAccessor(WHIRLED_TO_HIS_LEFT_ID, clip -> new WhipAnimation(clip, 0.0F)
+            .setResourceLocation(EpicFightSorcery.MOD_ID, "biped/skill/whip_left"));
+        WHIRLED_TO_HIS_RIGHT = builder.nextAccessor(WHIRLED_TO_HIS_RIGHT_ID, clip -> new WhipAnimation(clip, 0.0F)
+            .setResourceLocation(EpicFightSorcery.MOD_ID, "biped/skill/whip_right"));
     }
 
     /** A hit that begins in the middle of another one: no blend, no wind-up, and the elbow is out from its first picture on. */
