@@ -120,10 +120,5 @@ public class EpicFightSorcery {
         SorcererSkills.init();
         // Test help: the guard check of /sorcery test guard, and what the test panel and the fight log say about blocks.
         GuardDebug.init();
-
-        // TODO: register entity patches (EntityPatchRegistryEvent)
-        // on modEventBus as the addon grows. See
-        // docs/universal_docs/Starting.en.md in the Epic Fight repository for
-        // the exact event hooks.
     }
 }

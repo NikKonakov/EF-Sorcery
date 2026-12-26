@@ -93,10 +93,10 @@ public final class SideAfterDodge {
             boolean blends = self.isLinkAnimation();
             float at = blends ? later.skips() : from;
             float left = blends ? self.getTotalTime() - from + later.planted() - later.skips() : later.planted() - from;
-            float blocks = blends ? 0.0F : drawn(clip, from, to);
+            float blocks = blends ? 0.0F : SpecialPaths.drawn(clip, from, to);
             if (left > 0.0F) {
                 LivingEntity mover = patch.getOriginal();
-                float after = drawn(clip, later.planted(), later.arrives());
+                float after = SpecialPaths.drawn(clip, later.planted(), later.arrives());
                 Vec3 line = SpecialPaths.onHisLine(mover, patch.getYRot(), clip, at);
                 // Whoever goes round him has to come out beside or behind him, from wherever that way is open to him.
                 float most = later.standOff() <= 0.0F ? SorceryConfig.SPECIAL.roundReach.get().floatValue() - later.standOff()
@@ -113,11 +113,6 @@ public final class SideAfterDodge {
             }
             sheet.readFrom(RunUp.oneTick(clip, blends, from, to, blocks));
         };
-    }
-
-    /** Blocks ahead between two moments of the clip, as drawn. In a loaded clip "forward" is minus z. */
-    private static float drawn(SpecialAnimation clip, float from, float to) {
-        return clip.getCoord().getInterpolatedTranslation(from).z - clip.getCoord().getInterpolatedTranslation(to).z;
     }
 
     /** For the server's fight log. */

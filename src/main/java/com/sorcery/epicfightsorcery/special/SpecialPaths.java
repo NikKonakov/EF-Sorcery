@@ -263,6 +263,25 @@ public final class SpecialPaths {
         return new TransformSheet(keys);
     }
 
+    /** How many blocks ahead one tick takes him, from one moment of the clip to the next. */
+    private interface OneTick {
+        float blocks(ActionAnimation clip, LivingEntityPatch<?> patch, float from, float to);
+    }
+
+    /** A way that is worked out anew in every tick: to the side and up as drawn. While he blends into the clip he stays where he is. */
+    private static MoveCoordSetter tickByTick(OneTick way) {
+        return (self, patch, sheet) -> {
+            AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+            if (!(self.getRealAnimation().get() instanceof ActionAnimation clip)) {
+                return;
+            }
+            float from = playing.getPrevElapsedTime();
+            float to = playing.getElapsedTime();
+            float blocks = !self.isLinkAnimation() && to > from ? way.blocks(clip, patch, from, to) : 0.0F;
+            sheet.readFrom(RunUp.oneTick(clip, self.isLinkAnimation(), from, to, blocks));
+        };
+    }
+
     /** However near he is, he never goes back further than this so that the kick fits. */
     private static final float MAKES_ROOM = 0.5F;
     /** After the kick he may come so much nearer to somebody who was not thrown. */
@@ -278,31 +297,19 @@ public final class SpecialPaths {
      * @param most     blocks he goes further than drawn at most
      */
     public static MoveCoordSetter kicksWhomHeTouched(float arrives, float standOff, float most) {
-        return (self, patch, sheet) -> {
-            AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
-            if (!(self.getRealAnimation().get() instanceof ActionAnimation clip)) {
-                return;
+        return tickByTick((clip, patch, from, to) -> {
+            LivingEntity mover = patch.getOriginal();
+            float blocks = drawn(clip, from, to);
+            float left = from < arrives ? drawn(clip, from, arrives) : 0.0F;
+            // Whoever the kick has killed is still in the way: he folds over the soles before he flies.
+            Ahead somebody = first(mover, mover.position(), patch.getYRot(), Math.max(0.0F, left) + standOff + most + 1.0,
+                other -> other.isAlive() || to > arrives);
+            float room = somebody == null ? Float.MAX_VALUE : (float) somebody.blocks() - standOff;
+            if (somebody != null && from < arrives) {
+                blocks += Mth.clamp(room - left, -MAKES_ROOM, most) * (Math.min(to, arrives) - from) / (arrives - from);
             }
-            float from = playing.getPrevElapsedTime();
-            float to = playing.getElapsedTime();
-            float blocks = 0.0F;
-            if (!self.isLinkAnimation() && to > from) {
-                LivingEntity mover = patch.getOriginal();
-                blocks = drawn(clip, from, to);
-                float left = from < arrives ? drawn(clip, from, arrives) : 0.0F;
-                // Whoever the kick has killed is still in the way: he folds over the soles before he flies.
-                Ahead somebody = first(mover, mover.position(), patch.getYRot(), Math.max(0.0F, left) + standOff + most + 1.0,
-                    other -> other.isAlive() || to > arrives);
-                float room = somebody == null ? Float.MAX_VALUE : (float) somebody.blocks() - standOff;
-                if (somebody != null && from < arrives) {
-                    blocks += Mth.clamp(room - left, -MAKES_ROOM, most) * (Math.min(to, arrives) - from) / (arrives - from);
-                }
-                if (to > arrives) {
-                    blocks = Math.min(blocks, Math.max(0.0F, room + LEANS_IN));
-                }
-            }
-            sheet.readFrom(RunUp.oneTick(clip, self.isLinkAnimation(), from, to, blocks));
-        };
+            return to > arrives ? Math.min(blocks, Math.max(0.0F, room + LEANS_IN)) : blocks;
+        });
     }
 
     /** He runs so much faster than drawn at most, to be at somebody who is far away. */
@@ -316,26 +323,16 @@ public final class SpecialPaths {
      * @param standOff blocks between the player and the enemy's middle at that moment, as drawn
      */
     public static MoveCoordSetter runsUpTo(float arrives, float standOff) {
-        return (self, patch, sheet) -> {
-            AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
-            if (!(self.getRealAnimation().get() instanceof ActionAnimation clip)) {
-                return;
+        return tickByTick((clip, patch, from, to) -> {
+            LivingEntity mover = patch.getOriginal();
+            float blocks = drawn(clip, from, to);
+            float left = from < arrives ? drawn(clip, from, arrives) : 0.0F;
+            double room = distanceToFirst(mover, mover.position(), patch.getYRot(), left * RUNS_FASTER + standOff + 1.0, other -> true) - standOff;
+            if (left > 0.0F && !Double.isInfinite(room)) {
+                blocks *= Mth.clamp((float) room / left, 0.0F, RUNS_FASTER);
             }
-            float from = playing.getPrevElapsedTime();
-            float to = playing.getElapsedTime();
-            float blocks = 0.0F;
-            if (!self.isLinkAnimation() && to > from) {
-                LivingEntity mover = patch.getOriginal();
-                blocks = drawn(clip, from, to);
-                float left = from < arrives ? drawn(clip, from, arrives) : 0.0F;
-                double room = distanceToFirst(mover, mover.position(), patch.getYRot(), left * RUNS_FASTER + standOff + 1.0, other -> true) - standOff;
-                if (left > 0.0F && !Double.isInfinite(room)) {
-                    blocks *= Mth.clamp((float) room / left, 0.0F, RUNS_FASTER);
-                }
-                blocks = (float) Math.min(blocks, Math.max(0.0, room));
-            }
-            sheet.readFrom(RunUp.oneTick(clip, self.isLinkAnimation(), from, to, blocks));
-        };
+            return (float) Math.min(blocks, Math.max(0.0, room));
+        });
     }
 
     /** So wide is one look at the floor on the way to somebody. */
@@ -462,8 +459,8 @@ public final class SpecialPaths {
         return places.getLast();
     }
 
-    /** Blocks ahead between two moments of the clip, as drawn. */
-    private static float drawn(ActionAnimation clip, float from, float to) {
+    /** Blocks ahead between two moments of the clip, as drawn. In a loaded clip "forward" is minus z. */
+    static float drawn(ActionAnimation clip, float from, float to) {
         return clip.getCoord().getInterpolatedTranslation(from).z - clip.getCoord().getInterpolatedTranslation(to).z;
     }
 
