@@ -66,6 +66,15 @@ final class GateFrame {
         {0xFFB1A2CF, 0xFF715E99, 0xFF4A3970},
         {0xFFFFF0B0, 0xFFF4C84E, 0xFFB07A1E}};
 
+    /** A plate of that metal: its upper edge, its face, its lower edge. */
+    private static final int[][] PLATE = {
+        {0xFF8574AC, 0xFF5D4C82, 0xFF372759},
+        {0xFFB1A2CF, 0xFF7E6CA5, 0xFF4A3970},
+        {0xFFB1A2CF, 0xFF7E6CA5, 0xFF4A3970},
+        {0xFFFFF0B0, 0xFFF4C84E, 0xFFB07A1E}};
+    /** From this step on the metal is gold. */
+    static final int GOLD_STEP = 3;
+
     /** The metal of a ring for each step of the style, dark to light, and the red thread wound round the last two. */
     static final int[][] RING_METAL = {
         {0xFF372759, 0xFF4A3970, 0xFF715E99},
@@ -118,6 +127,17 @@ final class GateFrame {
             canvas.fill(rightPost - 3, POST_TOP, rightPost - 2, lowerBeam, metal[1]);
             canvas.fill(rightPost - 4, POST_TOP, rightPost - 3, lowerBeam, metal[2]);
         }
+    }
+
+    /**
+     * The metal of a plate that belongs to a frame. One with the damage on it takes {@link MetalNumber#metal}.
+     *
+     * @param row    counted from its upper edge
+     * @param height of the plate
+     */
+    static int plate(Growth.Rung rung, int row, int height, boolean calm) {
+        int[] metal = PLATE[rung.shown(calm)];
+        return PixelGrid.mix(metal[row == 0 ? 0 : row < height - 2 ? 1 : 2], GateArt.WHITE, rung.light(calm));
     }
 
     // =====================================================================

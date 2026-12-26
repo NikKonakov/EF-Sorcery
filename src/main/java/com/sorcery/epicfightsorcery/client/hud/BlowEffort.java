@@ -1,9 +1,9 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
 /**
- * How much energy a blow has just cost, for the flame under the energy bar (the author, Dec 26: "small when little is
- * spent, bright when much is"). Nothing spends cursed energy yet, so the piece of the Focus that a blow took is the
- * measure. Whatever spends the energy itself later calls {@link #spent} with its share, and the flame needs no change.
+ * How fast energy is spent, for the fire of the energy ({@link EnergyFire#burn}). Two things count: the piece of the
+ * Focus that a blow took, and the cursed energy itself where its number falls, at once or in a quick drain. In this
+ * version only blows spend anything.
  */
 final class BlowEffort {
 
@@ -14,22 +14,45 @@ final class BlowEffort {
     static final long STAND_MILLIS = 200L;
     static final long SINK_MILLIS = 900L;
 
+    /** Tunes how long spent energy keeps the fire up, and how much of the pool, spent within that time, makes it the highest. */
+    private static final float BURNS_SECONDS = 0.35F;
+    private static final float HIGHEST_FROM = 0.14F;
+
     private float effort;
     private long at = Long.MIN_VALUE;
     private boolean flash;
+    private float energy;
+    private float burning;
+    private long seenAt = Long.MIN_VALUE;
 
     void forget() {
         this.at = Long.MIN_VALUE;
         this.flash = false;
+        this.burning = 0.0F;
+        this.seenAt = Long.MIN_VALUE;
     }
 
-    /** Tells it what the Focus does in this frame, and gives how high the flame burns, 0 to 1. */
-    float update(EnergyMotion.Now motion, float focus, long millis) {
+    /**
+     * Tells it what this frame shows, and gives how high the fire burns, 0 to 1.
+     *
+     * @param pool how full the cursed energy is, 0 to 1
+     */
+    float update(EnergyMotion.Now motion, float focus, float pool, long millis) {
         if (motion.flash() && !this.flash) {
             this.spent(motion.spentUpTo() - focus, millis);
         }
         this.flash = motion.flash();
-        return this.now(millis);
+        return Math.max(this.now(millis), this.drain(pool, millis));
+    }
+
+    /** A piece at once and a quick drain both count, a refill does not. */
+    private float drain(float pool, long millis) {
+        boolean known = this.seenAt != Long.MIN_VALUE && millis >= this.seenAt && millis - this.seenAt <= EnergyMotion.FORGET_MILLIS;
+        this.burning = !known ? 0.0F
+            : this.burning * (float) Math.exp((this.seenAt - millis) / (1000.0 * BURNS_SECONDS)) + Math.max(0.0F, this.energy - pool);
+        this.energy = pool;
+        this.seenAt = millis;
+        return Math.min(1.0F, this.burning / HIGHEST_FROM);
     }
 
     /** @param share how much was spent at once, 1 = as much as there can be */

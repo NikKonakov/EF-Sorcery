@@ -4,22 +4,25 @@ import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
 import java.util.function.IntUnaryOperator;
 
 /**
- * The living end of the cursed energy (the author, Dec 26: "at its end there is a fire that burns, and this end
- * sways a little; it does not run to and fro, it is as if it were filling"). Every look draws its band with these
- * colors: the end is uneven by a pixel and a small fire stands on it. A piece that came is light and makes the fire
- * flare; a piece that went stands apart for a moment and burns away. The more energy there is, the lighter it is,
- * and a full pool flashes once and then glows.
+ * The cursed energy as a fire (the author, Dec 26: "the bars burn the more, the faster energy is spent; by the flame one
+ * can tell how fast"). Every look draws its band with these colors and lets the same tongues rise from it: up from a
+ * bar, outwards from a ring. At rest nothing burns, and the band ends in a straight light edge, so the amount can
+ * always be read. A piece that came is light; a piece that went stands apart for a moment and burns away. The more
+ * energy there is, the lighter it is, and a full pool flashes once and then glows.
  */
 final class EnergyFire {
     private EnergyFire() {}
 
-    /** Tunes how far the end sways, in pixels to each side, and how fast. */
-    private static final float SWAY = 1.1F;
-    private static final float SWAY_SPEED = 1.3F;
-    /** Tunes how far the tongues reach beyond the end at rest, in pixels, and how much farther in a flare. */
-    private static final float TONGUE = 2.4F;
-    private static final float FLARE = 3.0F;
-    /** The tallest the fire over a bar gets: there is no more room. */
+    /** Below this nothing burns. */
+    private static final float NO_HEAT = 0.02F;
+    /** The last pixels of a burning fill stay calm: its end is the amount. */
+    private static final int CALM_END = 2;
+    /** From the middle of one tongue to the next. */
+    private static final float TONGUE_APART = 4.2F;
+    /** Tunes the smallest tongues, and what the fastest spending adds, in pixels. */
+    private static final float TONGUE = 4.0F;
+    private static final float TALLER_TONGUE = 7.7F;
+    /** The tallest the small fire at the end of a bar gets: there is no more room. */
     static final int TALLEST_FLAME = 6;
     /** Tunes the dark gap between the fill and a piece that broke off. */
     private static final float GAP = 1.5F;
@@ -74,19 +77,16 @@ final class EnergyFire {
      * @param empty   what it shows when it is empty
      * @param length  the length of the whole band in pixels
      */
-    static int at(float past, int across, int normal, int empty, float length, EnergyFlow.Now flow, float seconds, boolean calm) {
+    static int at(float past, int across, int normal, int empty, float length, EnergyFlow.Now flow, boolean calm) {
         float light = calm ? flow.light() * 0.5F : flow.light();
-        float moves = calm ? 0.0F : seconds;
         boolean ended = flow.level() <= 0.0F || flow.level() >= 1.0F;
-        float sway = ended ? 0.0F : SWAY * (2.0F * noise(across * 0.75F, moves * SWAY_SPEED) - 1.0F);
-        float beyond = past - sway;
-        if (beyond < 0.0F) {
+        if (past < 0.0F) {
             int veil = veil(flow, calm);
             int color = PixelGrid.mix(normal, veil, (veil >>> 24) / 255.0F);
             if (light > 0.0F && past >= (flow.lightFrom() - flow.level()) * length) {
                 color = PixelGrid.mix(color, GateArt.ENERGY_BRIGHT, 0.85F * light);
             }
-            return !ended && beyond >= -1.0F ? PixelGrid.mix(GateArt.ENERGY_LIGHT, GateArt.ENERGY_BRIGHT, 0.35F + 0.65F * light) : color;
+            return !ended && past >= -1.0F ? PixelGrid.mix(GateArt.ENERGY_LIGHT, GateArt.ENERGY_BRIGHT, 0.35F + 0.65F * light) : color;
         }
         float piece = (flow.burnsTo() - flow.level()) * length;
         if (flow.burnt() < 1.0F && past >= GAP && past < piece + GAP) {
@@ -97,22 +97,18 @@ final class EnergyFire {
             }
             return eaten < 0.18F ? ASH : empty;
         }
-        if (ended || flow.burnt() < 1.0F && past < GAP) {
-            return empty;
-        }
-        float tongue = (TONGUE + FLARE * light) * noise(across * 0.9F + 11.0F, moves * 3.4F);
-        return beyond < tongue ? PixelGrid.mix(empty, GateArt.ENERGY_BASE, beyond < tongue * 0.5F ? 0.75F : 0.4F) : empty;
+        return empty;
     }
 
     /** The end of a straight band: every column from the first one that is not plain fill. */
-    static void bar(Canvas canvas, int x, int y, int width, int height, IntUnaryOperator fill, int empty, EnergyFlow.Now flow, float seconds, boolean calm) {
+    static void bar(Canvas canvas, int x, int y, int width, int height, IntUnaryOperator fill, int empty, EnergyFlow.Now flow, boolean calm) {
         float level = flow.level() * width;
         int from = Math.max(0, (int) Math.min(level - 2.0F, flow.light() > 0.0F ? flow.lightFrom() * width : level));
-        int to = Math.min(width, (int) (Math.max(level, flow.burnsTo() * width) + TONGUE + FLARE + 2.0F));
+        int to = Math.min(width, (int) (Math.max(level, flow.burnsTo() * width) + GAP + 1.0F));
         for (int row = 0; row < height; row++) {
             for (int column = from; column < to; column++) {
                 canvas.fill(x + column, y + row, x + column + 1, y + row + 1,
-                    at(column + 0.5F - level, row, fill.applyAsInt(row), empty, width, flow, seconds, calm));
+                    at(column + 0.5F - level, row, fill.applyAsInt(row), empty, width, flow, calm));
             }
         }
     }
@@ -141,6 +137,58 @@ final class EnergyFire {
                 canvas.fill(x + column, y - up - 1, x + column + 1, y - up, PixelGrid.mix(color, GateArt.ENERGY_BRIGHT, 0.4F * light));
             }
         }
+    }
+
+    /**
+     * The energy itself burns: tongues rise from the upper edge of the fill, the higher the faster energy is spent
+     * (the author, Dec 26: "by the flame one can tell how fast it is spent"). At rest nothing burns, and the last
+     * pixels of the fill stay calm, so the amount can always be read.
+     *
+     * @param room how many rows are free above the bar
+     * @param heat how fast energy is spent, 0 to 1 ({@link BlowEffort})
+     */
+    static void burn(Canvas canvas, int x, int y, int width, int height, int room, float share, float heat, float seconds, boolean calm) {
+        if (heat <= NO_HEAT) {
+            return;
+        }
+        float moves = calm ? 0.0F : seconds;
+        int burning = Math.round(share * width) - CALM_END;
+        for (int column = 0; column < burning; column++) {
+            for (int row = 0; row < height; row++) {
+                if (isStreak(column, row, moves, heat)) {
+                    canvas.fill(x + column, y + row, x + column + 1, y + row + 1, veil(GateArt.ENERGY_BRIGHT, 0.2F + 0.45F * heat));
+                }
+            }
+            float tall = Math.min(room, tongue(column, moves, heat) * Math.min(1.0F, (burning - column) / 4.0F) * (calm ? 0.5F : 1.0F));
+            for (int up = 0; up < Math.round(tall); up++) {
+                canvas.fill(x + column, y - up - 1, x + column + 1, y - up, tongueColor((up + 0.5F) / tall, heat));
+            }
+        }
+    }
+
+    /** How high the fire stands at a place along the fill, in pixels: pointed tongues of uneven height. */
+    static float tongue(float along, float moves, float heat) {
+        if (heat <= NO_HEAT) {
+            return 0.0F;
+        }
+        float high = 0.0F;
+        int nearest = (int) Math.floor(along / TONGUE_APART);
+        for (int number = nearest - 1; number <= nearest + 1; number++) {
+            float middle = (number + 0.5F) * TONGUE_APART + 1.4F * (float) Math.sin(number * 2.7F + moves * 7.0F);
+            float tall = (TONGUE + TALLER_TONGUE * heat) * (0.45F + 0.75F * RoundPictures.noise(number * 1.7F, moves * 6.0F, 13)) * Math.min(1.0F, heat * 2.8F);
+            high = Math.max(high, tall - Math.abs(along - middle) * (1.5F + 1.3F * heat));
+        }
+        return high;
+    }
+
+    /** @param up 0 at the foot of a tongue, 1 at its tip */
+    static int tongueColor(float up, float heat) {
+        return up < 0.22F && heat > 0.5F ? GateArt.ENERGY_BRIGHT : up < 0.5F ? GateArt.ENERGY_LIGHT : up < 0.8F ? GateArt.ENERGY_BASE : GateArt.ENERGY_DEEP;
+    }
+
+    /** Whether a streak of heat runs through this pixel of the fill. */
+    static boolean isStreak(float along, float across, float moves, float heat) {
+        return heat > NO_HEAT && RoundPictures.noise(along / 1.7F, across / 3.0F + moves * 9.0F, 17) > 0.95F - 0.5F * heat;
     }
 
     /** The same uneven chance that makes the fire of the round looks. */

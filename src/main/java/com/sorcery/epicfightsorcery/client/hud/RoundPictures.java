@@ -144,7 +144,7 @@ final class RoundPictures {
                 } else if (row < top + tongue) {
                     color = PixelGrid.mix(ENERGY_DARK, GateArt.ENERGY_BASE, row - top < tongue / 2.0F ? 0.45F : 0.1F);
                 }
-                int living = EnergyFire.at(row + 0.5F - (burning ? share * FIRE_ROWS : top), x, color, color, FIRE_ROWS, status.flow(), seconds, status.calm());
+                int living = EnergyFire.at(row + 0.5F - (burning ? share * FIRE_ROWS : top), x, color, color, FIRE_ROWS, status.flow(), status.calm());
                 if (living != INSIDE) {
                     grid.set(x, y, living);
                 }
@@ -479,7 +479,7 @@ final class RoundPictures {
     private static int energyColor(EnergyStatus status, float at, Lane lane, int empty, float length) {
         int full = lane == Lane.OUTER ? GateArt.ENERGY_LIGHT : lane == Lane.MIDDLE ? GateArt.ENERGY_BASE
             : PixelGrid.mix(ENERGY_DARK, GateArt.ENERGY_BASE, 0.5F);
-        return EnergyFire.at((at - status.flow().level()) * length, lane.ordinal() * 2, full, empty, length, status.flow(), status.seconds(), status.calm());
+        return EnergyFire.at((at - status.flow().level()) * length, lane.ordinal() * 2, full, empty, length, status.flow(), status.calm());
     }
 
     /** The metal of the frame, lit from above. */

@@ -131,7 +131,7 @@ public final class CeHud {
         graphics.drawManaged(() -> {
             int inner = CeHudLayout.BAR_HEIGHT - 2;
             graphics.fill(x + 1, ceY + 1, x + 1 + ceFilled, ceY + 1 + inner, EnergyFire.veil(status.flow(), status.calm()));
-            EnergyFire.bar(graphics::fill, x + 1, ceY + 1, innerWidth, inner, row -> CE_COLOR, EMPTY_COLOR, status.flow(), status.seconds(), status.calm());
+            EnergyFire.bar(graphics::fill, x + 1, ceY + 1, innerWidth, inner, row -> CE_COLOR, EMPTY_COLOR, status.flow(), status.calm());
             EnergyFire.halo(graphics::fill, x + 1, ceY + 1, innerWidth, inner, status.flow(), status.calm());
         });
 

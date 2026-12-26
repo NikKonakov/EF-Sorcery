@@ -33,7 +33,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  *                 rests outside a fight shows itself now
  * @param growth   how far the player has come: the frames show it
  * @param flow     where the energy ends, and whether a piece of it came, went or filled the pool just now
- * @param effort   how much the last blow cost, 0 to 1, falling back to 0 within a moment: the height of the flame
+ * @param effort   how fast energy is spent, 0 to 1, falling back to 0 within a moment: the height of the fire
  */
 public record EnergyStatus(float energy, float capacity, float reserve, float focus, FocusBlows blows,
                            EnergyMotion.Now motion, FocusPress.Now press, long millis, boolean calm, boolean awake,
@@ -70,7 +70,8 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
         FocusSigns signs = player.getData(SorceryAttachments.FOCUS_SIGNS);
         FocusBlows blows = configReady ? blows(player, view) : FocusBlows.NONE;
         EnergyMotion.Now motion = MOTION.update(view.focus(), millis);
-        float effort = EFFORT.update(motion, view.focus(), millis);
+        float pool = CeHudLayout.fraction(view.cursedEnergy(), configReady ? SorceryConfig.CE_CAPACITY.get().floatValue() : 0.0F);
+        float effort = EFFORT.update(motion, view.focus(), pool, millis);
         if (signs.isDoubledNews(millis)) {
             // A doubled piece flashes longer than a plain one: the display stays bright as while the Focus grows.
             motion = new EnergyMotion.Now(true, motion.flash(), motion.spentUpTo(), motion.fading());
@@ -87,7 +88,7 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
             minecraft.options.hideLightningFlash().get(),
             minecraft.screen instanceof ArrangeScreen || inBattleMode(player),
             new Growth(STYLE.update(view.styleStep().place(), millis), ENERGY.update(energyPlace(view), millis)),
-            FLOW.update(CeHudLayout.fraction(view.cursedEnergy(), configReady ? SorceryConfig.CE_CAPACITY.get().floatValue() : 0.0F), millis),
+            FLOW.update(pool, millis),
             effort);
     }
 

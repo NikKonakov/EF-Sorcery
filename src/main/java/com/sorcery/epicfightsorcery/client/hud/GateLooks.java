@@ -241,7 +241,7 @@ final class GateLooks {
             graphics.fill(x, y, x + filled, y + height, EnergyFire.veil(status.flow(), status.calm()));
             EnergyFire.bar(graphics::fill, x, y, width, height,
                 row -> row == 0 ? GateArt.ENERGY_LIGHT : row >= height * 2 / 3 ? PixelGrid.mix(GateArt.ENERGY_DEEP, GateArt.ENERGY_BASE, 0.4F) : GateArt.ENERGY_BASE,
-                GateArt.TRACK, status.flow(), status.seconds(), status.calm());
+                GateArt.TRACK, status.flow(), status.calm());
             EnergyFire.halo(graphics::fill, x, y, width, height, status.flow(), status.calm());
         });
         if (status.motion().charging()) {
