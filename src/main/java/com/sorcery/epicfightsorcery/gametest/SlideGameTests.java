@@ -22,6 +22,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.level.block.Blocks;
@@ -202,8 +203,15 @@ public final class SlideGameTests {
                     Slide slide = new Slide(helper, EntityType.SLIME, new Vec3(0.0, 0.0, away));
                     ((Slime) slide.enemy).setSize(size, true);
                     slide.enemy.setYRot(hops > 0.0 ? 0.0F : 180.0F);
+                    // Its size gives it a speed. Until the touch it does not hop out of his way by its own will, and from then on it would.
+                    AttributeInstance speed = slide.enemy.getAttribute(Attributes.MOVEMENT_SPEED);
+                    double own = speed.getBaseValue();
+                    speed.setBaseValue(0.0);
                     slide.play(tick -> {
-                        // Its own will chooses another way every second or two; until the touch it is to hop this way.
+                        if (slide.touched != NEVER) {
+                            speed.setBaseValue(own);
+                        }
+                        // Until the touch it is to hop this way.
                         if (slide.touched == NEVER && hops != 0.0 && slide.enemy.onGround() && tick % 3 == 0) {
                             slide.enemy.setDeltaMovement(0.0, 0.42, hops);
                         }

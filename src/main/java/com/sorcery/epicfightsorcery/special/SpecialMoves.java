@@ -836,7 +836,8 @@ public final class SpecialMoves {
             cast.hits++;
         }
         cast.damage += damage;
-        cast.lastBlowDone |= clipOf(cast).get() instanceof SpecialAnimation clip && clip.endsWith(now.hit());
+        // A blow without a move that began has no clip to ask; only a test deals one.
+        cast.lastBlowDone |= cast.move != null && clipOf(cast).get() instanceof SpecialAnimation clip && clip.endsWith(now.hit());
         if (event.getTarget() == cast.pressed) {
             // The elbow has come: whatever it does to him takes the place of the hold.
             cast.pressed = null;
