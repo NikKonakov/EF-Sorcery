@@ -287,9 +287,9 @@ public final class SorcerySpecials {
     /** Seconds before and after that in which a kick can meet somebody. */
     private static final float STORM_KICK_WINDOW = 0.03F;
     /** In {@link #CHASE_STORM}: the somersault has begun, the heel arrives, and he is down on the floor. */
-    private static final float STORM_TURNS_OVER = 1.050F;
-    private static final float STORM_HEEL = 1.340F;
-    private static final float STORM_FLOOR = 1.425F;
+    private static final float STORM_TURNS_OVER = 1.055F;
+    private static final float STORM_HEEL = 1.508F;
+    private static final float STORM_FLOOR = 1.597F;
     /** In {@link #CHASE_STORM}: two kicks have met nobody, {@link #CHASE_STORM_MISS} goes on from this picture. */
     private static final float STORM_MISSED = 0.450F;
     /** In {@link #CHASE_STORM_HOP}: by so much every picture from the first kick on comes later, and until then his foot is down. */
@@ -298,8 +298,8 @@ public final class SorcerySpecials {
     /** Where he is drawn round the enemy, from the first kick to the floor. */
     private static final List<SpecialPaths.Beside> STORM_PLACES = List.of(new SpecialPaths.Beside(0.270F, 0.99F, 0.74F),
         new SpecialPaths.Beside(0.520F, 1.01F, 0.86F), new SpecialPaths.Beside(0.820F, 1.03F, 1.02F), new SpecialPaths.Beside(0.955F, 1.07F, 1.02F),
-        new SpecialPaths.Beside(1.085F, 1.20F, 1.38F), new SpecialPaths.Beside(1.155F, 1.10F, 1.70F), new SpecialPaths.Beside(1.225F, 0.82F, 1.76F),
-        new SpecialPaths.Beside(1.290F, 0.75F, 1.58F), new SpecialPaths.Beside(1.360F, 0.52F, 1.04F), new SpecialPaths.Beside(STORM_FLOOR, 0.39F, 0.0F));
+        new SpecialPaths.Beside(1.106F, 1.20F, 1.38F), new SpecialPaths.Beside(1.218F, 1.10F, 1.70F), new SpecialPaths.Beside(1.329F, 0.82F, 1.76F),
+        new SpecialPaths.Beside(1.429F, 0.75F, 1.58F), new SpecialPaths.Beside(1.531F, 0.52F, 1.04F), new SpecialPaths.Beside(STORM_FLOOR, 0.39F, 0.0F));
 
     /** Seconds from any picture of any stance into the slip. Shorter, and an arm that is stretched out would jump. */
     private static final float ANSWER_BLEND = 0.08F;
@@ -792,7 +792,7 @@ public final class SorcerySpecials {
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_STOMP, 1.130F, 1.150F).down().movingOn()));
         // --- Folding, out of the air ---
         CHASE_STORM = builder.nextAccessor("biped/skill/chase_b_storm", clip ->
-            storm(clip, SpecialTiming.of(SpecialPhases.CHASE_STORM, 0.150F, 0.240F, 1.440F, 1.500F, 1.750F), 0.0F, 0.0F));
+            storm(clip, SpecialTiming.of(SpecialPhases.CHASE_STORM, 0.150F, 0.240F, 1.612F, 1.672F, 1.922F), 0.0F, 0.0F));
         CHASE_STORM_MISS = builder.nextAccessor("biped/skill/chase_b_storm_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_STORM, 0.860F, 0.900F).down().movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 4.0)));
@@ -807,7 +807,7 @@ public final class SorcerySpecials {
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_RUSH, 1.800F, 1.850F).movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
         CHASE_STORM_HOP = builder.nextAccessor("biped/skill/chase_b_storm_hop", clip ->
-            storm(clip, SpecialTiming.of(SpecialPhases.CHASE_STORM_HOP, STORM_HOP_LEAVES, 0.390F, 1.590F, 1.650F, 1.900F), STORM_HOP_TAKES, STORM_HOP_LEAVES));
+            storm(clip, SpecialTiming.of(SpecialPhases.CHASE_STORM_HOP, STORM_HOP_LEAVES, 0.390F, 1.762F, 1.822F, 2.072F), STORM_HOP_TAKES, STORM_HOP_LEAVES));
         // --- Braced, a third time ---
         DROPKICK_CHASE = builder.nextAccessor("biped/skill/planted_b_dropkick_chase", SorcerySpecials::runsAfter);
         DROPKICK_CHASE_MISS = builder.nextAccessor(DROPKICK_CHASE_MISS_ID, clip ->

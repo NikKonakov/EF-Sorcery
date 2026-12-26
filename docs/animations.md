@@ -238,8 +238,8 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
 | `chase_b_forward` | Folding, after a combo hit. A turn in the air, the straight leg comes round from the left into the chest | 1.15 s | 0.367 to 0.467 s, right foot | 0.650 (next leap 0.550) |
 | `chase_b_forward_miss` | Leap Forward and the slow leap with nobody hit: lands on one foot, hops on after his own weight, stamps down deep and looks for the enemy late | 1.00 s | none; follows when the kick is over, and never stands still | 0.880 |
 | `chase_b_up` | Folding, after Leap Forward or the leap out of a run has landed. A somersault backwards, tipped to the side, the foot under the chin | 1.23 s | 0.240 to 0.342 s, right foot | 0.755 (next leap 0.675) |
-| `chase_b_storm` | Folding, after the air hit, still in the air. He hangs in front of the enemy, seven kicks, right and left in turn, a somersault off him, and the heel comes down with him to the floor | 2.12 s | 0.270, 0.400, 0.520, 0.630, 0.730, 0.820 and 0.955 s, one foot each, 0.03 s before and after; the heel 1.340 to 1.440 s, right foot | 1.750 |
-| `chase_b_storm_hop` | The same with his feet on the floor, above all out of the sprint knee: he sinks on the foot he stands on, throws his arms up, jumps, both knees come up, and from the first kick on it is the same drawing 0.15 s later | 2.27 s | 0.420, 0.550, 0.670, 0.780, 0.880, 0.970 and 1.105 s, one foot each, 0.03 s before and after; the heel 1.490 to 1.590 s, right foot; off the floor at 0.175 | 1.900 |
+| `chase_b_storm` | Folding, after the air hit, still in the air. He hangs in front of the enemy, seven kicks, right and left in turn, a somersault off him, and the heel comes down with him to the floor | 2.28 s | 0.270, 0.400, 0.520, 0.630, 0.730, 0.820 and 0.955 s, one foot each, 0.03 s before and after; the heel 1.508 to 1.612 s, right foot | 1.922 |
+| `chase_b_storm_hop` | The same with his feet on the floor, above all out of the sprint knee: he sinks on the foot he stands on, throws his arms up, jumps, both knees come up, and from the first kick on it is the same drawing 0.15 s later | 2.43 s | 0.420, 0.550, 0.670, 0.780, 0.880, 0.970 and 1.105 s, one foot each, 0.03 s before and after; the heel 1.658 to 1.762 s, right foot; off the floor at 0.175 | 2.072 |
 | `chase_b_storm_miss` | The same when the first two kicks met nobody: the last kick pulls his hips on, he slides on his heels with the trunk behind them, rows with his arms, tips over forward and catches himself with one long step. Two blocks | 1.20 s | none; follows at 0.450 s, after the hop at 0.600 s, and never stands still | 0.900 |
 | `bent_over` | The enemy whom Itadori's fourth hit or the last blow of Return Blow met: folds over the fist, holds his belly, one step back, half up again | 0.80 s | none | |
 | `bounced_off_the_floor` | The enemy whom that heel met: onto his back, half a block up again, down and onto his feet | 1.45 s | none | |
@@ -362,8 +362,8 @@ The defaults, in seconds. They come from the proposal the author took as a start
 | The chase, first leap out of a run | `chaseRun` | 0.56 (0.20 to 0.31 with somebody near) | 0.43 | 0.30 | 0.60 | 0.90 | as a punch | 5 |
 | The chase, leaps forward and up | `chaseLeap` | 0.35 | 0.15 | 0.20 | 0.70 | 0.90 | as a punch | |
 | The chase, leap down | `chaseLeapDown` | 0.62 | 0.12 | 0.20 | 0.70 | 0.90 | as a punch | |
-| The chase, storm of kicks | `chaseStorm` | 0.34 | 1.20 | 0.20 | 0.70 | 0.90 | as a punch, each kick | |
-| The same off the floor | `chaseStormHop` | 0.49 | 1.20 | 0.20 | 0.70 | 0.90 | as a punch, each kick | |
+| The chase, storm of kicks | `chaseKickStorm` | 0.34 | 1.37 | 0.20 | 0.70 | 0.90 | as a punch, each kick | |
+| The same off the floor | `chaseKickStormHop` | 0.49 | 1.37 | 0.20 | 0.70 | 0.90 | as a punch, each kick | |
 | The chase, the kick from behind | `chaseSideKick` | 0.80 | 0.12 | 0.20 | 0.45 | 1.10 | goes through, and he staggers on the spot | |
 | The chase, off the enemy | `chaseOff` | 0.30 | 0.08 | 0.46 | 0.60 | 0.70 | as a punch | |
 | The chase, the long rush after it | `chaseLongRush` | 0.80 | 0.16 | 0.76 | 0.90 | 1.85 | 2 times | |

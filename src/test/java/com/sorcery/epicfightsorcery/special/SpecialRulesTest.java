@@ -274,7 +274,7 @@ class SpecialRulesTest {
         Arrays.fill(storm, SpecialHit.CHASE_STORM_KICK);
         storm[7] = SpecialHit.CHASE_STORM_HEEL;
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_STORM), storm);
-        assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_STORM_HOP), storm);
+        assertWorth(LATER, folding, secondsOfAHit(SpecialPhases.CHASE_STORM_HOP), storm);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_ROUND), SpecialHit.CHASE_ROUND);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_OFF), SpecialHit.CHASE_OFF);
         // The rush begins out of the flip, 0.93 seconds after the press.

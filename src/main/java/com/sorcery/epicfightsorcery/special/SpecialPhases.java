@@ -74,9 +74,10 @@ public enum SpecialPhases {
     /** The leap down turns over first, so its blow comes later than those of the other two. */
     CHASE_DOWN("chaseLeapDown", new Lengths(0.62F, 0.12F, 0.20F, 0.70F, 0.90F)),
     /** The storm of kicks out of the air. Its attack is all of it, from the first kick to the heel on the floor. */
-    CHASE_STORM("chaseStorm", new Lengths(0.34F, 1.20F, 0.20F, 0.70F, 0.90F)),
+    /** Not "chaseStorm" and "chaseStormHop": a file with the times of the quicker somersault would play both faster than they are drawn. */
+    CHASE_STORM("chaseKickStorm", new Lengths(0.34F, 1.37F, 0.20F, 0.70F, 0.90F)),
     /** The same off the floor: first he hops up to where the kicks begin. */
-    CHASE_STORM_HOP("chaseStormHop", new Lengths(0.49F, 1.20F, 0.20F, 0.70F, 0.90F)),
+    CHASE_STORM_HOP("chaseKickStormHop", new Lengths(0.49F, 1.37F, 0.20F, 0.70F, 0.90F)),
     /**
      * The three a movement key chooses. Each is a move of its own, and the push off the enemy is the safest of them. Not
      * "chaseRound": that was the way round on both hands, and its miss was shorter.
