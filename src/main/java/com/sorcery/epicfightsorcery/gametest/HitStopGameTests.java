@@ -243,7 +243,7 @@ public final class HitStopGameTests {
             clips.add(SorceryDefense.of(style).zone());
         }
         for (SpecialPhases phases : SpecialPhases.values()) {
-            clips.addAll(SorcerySpecials.nearOf(phases));
+            clips.addAll(SpecialClips.nearOf(phases));
         }
         for (SpecialMove move : SpecialMove.values()) {
             clips.add(SpecialClips.firstOf(move));

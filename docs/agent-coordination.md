@@ -47,7 +47,7 @@ This file authorizes nothing: merging is the author's word alone.
 |---|---|---|
 | Fighting styles, the step ladder, ordinary hits | `fist/`, `registry/SorceryFightingStyles.java`, `registry/SorceryStyleHits.java` | Every hit follows attack speed. The pause after a hit is `BlowPause`, also for counters and specials |
 | Divergent Fist, the second impact | `technique/` | It is no technique, and a step is no stage (`AGENTS.md`) |
-| Special moves | `special/`, `registry/SorcerySpecials.java` | What may begin is asked from `SpecialRules` alone: the slot, the book and the press all ask it. A new special needs its phases, its blows, its clip and its two texts, or nothing compiles or a test turns red |
+| Special moves | `special/`, `registry/SpecialClips.java`, `registry/SorcerySpecials.java` | What may begin is asked from `SpecialRules` alone: the slot, the book and the press all ask it. A new special needs its phases, its blows, its clip and its two texts, or nothing compiles or a test turns red |
 | Block, parry, counters, dash, dodges | `defense/`, `cemoves/` | The one sound and sign of a parry is `ParrySign` |
 | Holding an enemy, stuns, pushes | `combat/HoldStun.java`, `combat/Stuns.java`, `combat/HoldRules.java` | A stun always ends. A new counter or special needs no call of its own |
 | Hit-stop | `hitstop/`, `client/hitstop/` | A heavy move calls `HitStop.play`; another heavy blow is one line in `SpecialHit.isHeavy` |
@@ -81,7 +81,7 @@ Paths: `assets/epicfight_sorcery/animmodels/`, `registry/SorceryAnimations.java`
 
 When a clip changes, these move with it:
 
-1. Its times: `registry/SorceryStyleHits` for a hit, `registry/SorcerySpecials` for a special, `registry/SorceryDefense` for a block or a dodge
+1. Its times: `registry/SorceryStyleHits` for a hit, the class of the style beside `registry/SorcerySpecials` for a special, `registry/SorceryDefense` for a block or a dodge
 2. The clips before and after it: the last picture of one is the first of the next
 3. Its sound, when a step or a landing moved (`sound/FootSounds`)
 4. The clip check of the gate, over every clip in play

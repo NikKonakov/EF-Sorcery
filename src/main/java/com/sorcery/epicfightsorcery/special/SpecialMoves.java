@@ -9,17 +9,20 @@ import com.sorcery.epicfightsorcery.combat.KillingBlow;
 import com.sorcery.epicfightsorcery.combat.Pushes;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.GuardZone;
+import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
-import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.fist.SeriesEnd;
+import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
+import com.sorcery.epicfightsorcery.registry.BracedSpecials;
+import com.sorcery.epicfightsorcery.registry.FoldingSpecials;
+import com.sorcery.epicfightsorcery.registry.PlainSpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
@@ -622,12 +625,12 @@ public final class SpecialMoves {
             patch.playAnimationSynchronized(SorcerySpecials.SLIDE_KICK, 0.0F);
             FightLog.note(player, "The slide touched " + cast.target.getName().getString() + ": the kick follows.");
         } else if (cast.part == SpecialCast.Part.MOVE && !cast.carried.isEmpty()) {
-            if (time < SorcerySpecials.CRASH_THROWS) {
+            if (time < PlainSpecials.CRASH_THROWS) {
                 Ramming.carry(patch, cast);
             } else {
                 Ramming.throwAhead(patch, cast);
             }
-        } else if (cast.part == SpecialCast.Part.MOVE && cast.held != null && time >= SorcerySpecials.GROUND_BLOW_ENDS - 0.001F) {
+        } else if (cast.part == SpecialCast.Part.MOVE && cast.held != null && time >= BracedSpecials.GROUND_BLOW_ENDS - 0.001F) {
             // The wave is his own second movement, and he makes it only when it will meet somebody.
             if (cast.held.wouldMeetSomebody(player)) {
                 cast.part = SpecialCast.Part.WAVE;
@@ -636,7 +639,7 @@ public final class SpecialMoves {
             } else {
                 cast.held = null;
             }
-        } else if (cast.part == SpecialCast.Part.MOVE && cast.flipsFar && cast.touched && !cast.rushAsked && time >= SorcerySpecials.RUSH_BEGINS - 0.001F) {
+        } else if (cast.part == SpecialCast.Part.MOVE && cast.flipsFar && cast.touched && !cast.rushAsked && time >= FoldingSpecials.RUSH_BEGINS - 0.001F) {
             cast.rushAsked = true;
             LivingEntity enemy = whomToRushAt(patch, cast, hit);
             if (enemy != null && Chasing.canPayTheRush(player)) {
@@ -644,7 +647,7 @@ public final class SpecialMoves {
             }
         } else if (jumpsOnSomebody) {
             AirDrop.jumps(patch, cast, time);
-        } else if (cast.part == SpecialCast.Part.MOVE && cast.runsAfter != null && time >= SorcerySpecials.CHASE_FOLLOWS - 0.001F) {
+        } else if (cast.part == SpecialCast.Part.MOVE && cast.runsAfter != null && time >= BracedSpecials.CHASE_FOLLOWS - 0.001F) {
             RunsAfter.begins(patch, cast);
         } else if ((cast.part == SpecialCast.Part.MOVE || cast.part == SpecialCast.Part.RUSH || cast.part == SpecialCast.Part.RUN
                 || cast.part == SpecialCast.Part.ANSWER || cast.part == SpecialCast.Part.DROP) && !cast.touched) {
@@ -661,7 +664,7 @@ public final class SpecialMoves {
             });
         }
         tellOutcome(player, cast.outcome());
-        if (cast.air != null && !jumpsOnSomebody && (cast.part == SpecialCast.Part.MISSED || time >= SorcerySpecials.ELBOW_DROP_ENDS - 0.001F)) {
+        if (cast.air != null && !jumpsOnSomebody && (cast.part == SpecialCast.Part.MISSED || time >= BracedSpecials.ELBOW_DROP_ENDS - 0.001F)) {
             AirDrop.letsGo(cast);
             AirDrop.paysForTheFall(player, cast);
         }
@@ -672,7 +675,7 @@ public final class SpecialMoves {
             HeavyImpact.throwThem(patch, cast);
         }
         cast.lastPlace = player.position();
-        if (cast.part == SpecialCast.Part.RUSH && time <= SorcerySpecials.RUSH_TAKES_OFF) {
+        if (cast.part == SpecialCast.Part.RUSH && time <= FoldingSpecials.RUSH_TAKES_OFF) {
             cast.tookOff = cast.lastPlace;
         }
     }
@@ -735,12 +738,12 @@ public final class SpecialMoves {
     private static Optional<AnimationAccessor<SpecialAnimation>> nearClip(ServerPlayerPatch patch, SpecialCast cast) {
         if (cast.move == SpecialMove.TWO_HAND_PUSH) {
             ServerPlayer player = patch.getOriginal();
-            boolean near = SpecialPaths.whoIsAhead(player, patch.getYRot(), SorcerySpecials.PUSH_WITH_ONE_STEP).filter(there -> there.blocks() <= SorcerySpecials.PUSH_WITH_ONE_STEP).isPresent();
+            boolean near = SpecialPaths.whoIsAhead(player, patch.getYRot(), PlainSpecials.PUSH_WITH_ONE_STEP).filter(there -> there.blocks() <= PlainSpecials.PUSH_WITH_ONE_STEP).isPresent();
             return near || SpecialAims.isOneStepEnough(player, patch.getYRot()) ? Optional.of(SorcerySpecials.TWO_HAND_PUSH_NEAR) : Optional.empty();
         }
         SpecialPhases phases = cast.outOfARun ? SpecialPhases.CHASE_RUN : cast.move.phases();
-        return SorcerySpecials.nearOf(phases).isEmpty() || !(clipOf(cast).get() instanceof SpecialAnimation clip) ? Optional.empty()
-            : SorcerySpecials.nearOf(phases, clip.roomForItsRun(patch));
+        return SpecialClips.nearOf(phases).isEmpty() || !(clipOf(cast).get() instanceof SpecialAnimation clip) ? Optional.empty()
+            : SpecialClips.nearOf(phases, clip.roomForItsRun(patch));
     }
 
     /** The clip that goes on when this part of the move has met nobody. */
@@ -1050,7 +1053,7 @@ public final class SpecialMoves {
         }
         if (cast.flipsFar && cast.part == SpecialCast.Part.MOVE) {
             SpecialAnimation rush = SorcerySpecials.CHASE_RUSH.get();
-            return clip.clock(patch).after(BlowOutcome.HIT).secondsBetween(time, SorcerySpecials.RUSH_BEGINS)
+            return clip.clock(patch).after(BlowOutcome.HIT).secondsBetween(time, FoldingSpecials.RUSH_BEGINS)
                 + rush.clock(patch).after(BlowOutcome.MISSED).secondsUntil(rush.phases[0].contact);
         }
         if (cast.move.isLeap()) {
@@ -1063,7 +1066,7 @@ public final class SpecialMoves {
         if (cast.charged && cast.move == SpecialMove.GROUND_BLOW) {
             // He tears the wave out next, and whoever the blow has met is to wait for it.
             SpecialAnimation wave = SorcerySpecials.GROUND_WAVE.get();
-            return clip.clock(patch).secondsBetween(time, SorcerySpecials.GROUND_BLOW_ENDS) + wave.clock(patch).secondsUntil(wave.phases[0].contact)
+            return clip.clock(patch).secondsBetween(time, BracedSpecials.GROUND_BLOW_ENDS) + wave.clock(patch).secondsUntil(wave.phases[0].contact)
                 + SorceryConfig.SPECIAL_CHARGED_WAVE_SECONDS.get().floatValue();
         }
         return clip.untilNextBlow(patch, time);

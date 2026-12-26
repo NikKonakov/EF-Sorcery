@@ -6,8 +6,8 @@ import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.registry.BracedSpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.Comparator;
 import java.util.List;
@@ -280,7 +280,7 @@ public final class SpecialAims {
      * @param yaw the way he faces before the step that turns him
      */
     static Optional<LivingEntity> whoStaysInReach(ServerPlayer player, float yaw, boolean toTheLeft) {
-        Vec3 ahead = SpecialPaths.ahead(yaw + (toTheLeft ? SorcerySpecials.SWEEP_TURNS : -SorcerySpecials.SWEEP_TURNS));
+        Vec3 ahead = SpecialPaths.ahead(yaw + (toTheLeft ? BracedSpecials.SWEEP_TURNS : -BracedSpecials.SWEEP_TURNS));
         Vec3 aside = asideOf(ahead, toTheLeft);
         List<LivingEntity> there = inFrontOf(player, player.position(), yaw, SorceryConfig.SPECIAL_SWEEP_REACH.get());
         there.removeIf(other -> {

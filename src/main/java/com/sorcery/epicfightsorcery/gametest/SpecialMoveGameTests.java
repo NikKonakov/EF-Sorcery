@@ -11,9 +11,9 @@ import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
+import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.combat.WhipAnimation;
-import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -22,10 +22,12 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
-import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.fist.PhaseClock;
+import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.fist.RunUp;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
+import com.sorcery.epicfightsorcery.registry.BracedSpecials;
+import com.sorcery.epicfightsorcery.registry.PlainSpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
@@ -218,7 +220,7 @@ public final class SpecialMoveGameTests {
 
     /** He faces so that the sweep to this side ends with him looking along +z. */
     private static void facesForTheSweep(ServerPlayerPatch patch, boolean left) {
-        float yaw = left ? -SorcerySpecials.SWEEP_TURNS : SorcerySpecials.SWEEP_TURNS;
+        float yaw = left ? -BracedSpecials.SWEEP_TURNS : BracedSpecials.SWEEP_TURNS;
         patch.getOriginal().setYRot(yaw);
         patch.setModelYRot(yaw, false);
         patch.preTick();
@@ -237,12 +239,12 @@ public final class SpecialMoveGameTests {
 
     /** The same for a move out of a run: this drawing, or the one for somebody near. */
     static boolean runsWith(LivingEntityPatch<?> patch, AnimationAccessor<SpecialAnimation> clip, SpecialPhases phases) {
-        return plays(patch, clip) || SorcerySpecials.nearOf(phases).stream().anyMatch(near -> plays(patch, near));
+        return plays(patch, clip) || SpecialClips.nearOf(phases).stream().anyMatch(near -> plays(patch, near));
     }
 
     /** The same for a special as a press begins it. With somebody near, the push and the moves out of a run have a clip of their own. */
     static boolean begins(LivingEntityPatch<?> patch, SpecialMove move) {
-        return plays(patch, SpecialClips.firstOf(move)) || SorcerySpecials.nearOf(move.phases()).stream().anyMatch(near -> plays(patch, near)) || move == SpecialMove.TWO_HAND_PUSH && plays(patch, SorcerySpecials.TWO_HAND_PUSH_NEAR);
+        return plays(patch, SpecialClips.firstOf(move)) || SpecialClips.nearOf(move.phases()).stream().anyMatch(near -> plays(patch, near)) || move == SpecialMove.TWO_HAND_PUSH && plays(patch, SorcerySpecials.TWO_HAND_PUSH_NEAR);
     }
 
     /** As if every blow met somebody: a ram of Todo's that hits nobody ends in its own pose and not in a roll. */
@@ -386,8 +388,8 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.ELBOW_DROP, SorcerySpecials.ELBOW_DROP_SHORT, SorcerySpecials.ELBOW_DROP_TURNED, SorcerySpecials.ELBOW_STOMP,
             SorcerySpecials.AIR_LARIAT));
         // Their drawings for somebody near, too.
-        clips.addAll(SorcerySpecials.nearOf(SpecialPhases.DROPKICK));
-        clips.addAll(SorcerySpecials.nearOf(SpecialPhases.CHASE_RUN));
+        clips.addAll(SpecialClips.nearOf(SpecialPhases.DROPKICK));
+        clips.addAll(SpecialClips.nearOf(SpecialPhases.CHASE_RUN));
         return clips;
     }
 
@@ -400,7 +402,7 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_RUSH, SorcerySpecials.CHASE_TOP,
             SorcerySpecials.COUNTER_ANSWER, SorcerySpecials.KNEE_UP));
         for (SpecialPhases phases : SpecialPhases.values()) {
-            clips.addAll(SorcerySpecials.nearOf(phases));
+            clips.addAll(SpecialClips.nearOf(phases));
         }
         for (boolean toTheLeft : new boolean[] {false, true}) {
             clips.add(SpecialClips.sideOf(SpecialMove.LIVER_BLOW, toTheLeft).kick());
@@ -800,7 +802,7 @@ public final class SpecialMoveGameTests {
         float[] health = {zombie.getHealth()};
         play(patch, SpecialMove.GUARD_CRASH, time -> {
             stumbled[0] |= plays(patch, SorcerySpecials.GUARD_CRASH_MISS);
-            if (time < SorcerySpecials.CRASH_THROWS && losses.size() == 1) {
+            if (time < PlainSpecials.CRASH_THROWS && losses.size() == 1) {
                 carriedTo[0] = Math.max(carriedTo[0], zombie.getZ() - player.getZ());
             }
             push[0] = Math.max(push[0], zombie.getDeltaMovement().z);
@@ -1074,7 +1076,7 @@ public final class SpecialMoveGameTests {
     /** As {@link #withItsWayIfLifted}, for a clip and its drawings for somebody near: each of them may lift him. */
     static <T> T withItsWays(AnimationAccessor<SpecialAnimation> clip, SpecialPhases phases, Supplier<T> what) {
         Supplier<T> does = what;
-        for (AnimationAccessor<SpecialAnimation> near : SorcerySpecials.nearOf(phases)) {
+        for (AnimationAccessor<SpecialAnimation> near : SpecialClips.nearOf(phases)) {
             Supplier<T> before = does;
             does = () -> withItsWayIfLifted(near, before);
         }
@@ -1496,7 +1498,7 @@ public final class SpecialMoveGameTests {
             if (way.meets() < way.opens() || way.meets() > way.opens() + 2) {
                 wrong.add("hits before or after the limb arrives, " + what);
             }
-            if ((way.brakes() != null) != SorcerySpecials.nearOf(running == Running.LEAP ? SpecialPhases.CHASE_RUN : running.move.phases(), ahead).isPresent()) {
+            if ((way.brakes() != null) != SpecialClips.nearOf(running == Running.LEAP ? SpecialPhases.CHASE_RUN : running.move.phases(), ahead).isPresent()) {
                 wrong.add("it is the wrong drawing for that distance, " + what);
             }
             if (way.brakes() != null) {
@@ -2151,7 +2153,7 @@ public final class SpecialMoveGameTests {
             near.setPos(player.position().add(0.0, 0.0, 1.2));
             SpecialMoves.start(patch, SpecialMove.SIDE_SWEEP, left);
             // And once more round him.
-            player.setPos(stepped.add(seenFrom(left ? SorcerySpecials.SWEEP_TURNS : -SorcerySpecials.SWEEP_TURNS, left, 1.2, -0.25)));
+            player.setPos(stepped.add(seenFrom(left ? BracedSpecials.SWEEP_TURNS : -BracedSpecials.SWEEP_TURNS, left, 1.2, -0.25)));
             String third = missOfTheNextHit(patch, hits.get(2), near, () -> tickWith(patch, crowd));
             if (!first.isEmpty() || !second.isEmpty() || !third.isEmpty() || nearWent < 0.2 || nearWent > 1.3 || besideWent < 2.0 || !stands
                     || !whirled[0]) {

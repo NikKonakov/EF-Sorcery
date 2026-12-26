@@ -15,6 +15,7 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
+import com.sorcery.epicfightsorcery.registry.FoldingSpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
@@ -26,8 +27,8 @@ import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
-import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
@@ -1588,7 +1589,7 @@ public final class ChaseGameTests {
         double looksPast = 180.0;
         SpecialMoves.start(patch, SpecialMove.CHASE_ROUND, left);
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, clip); tick++) {
-            boolean goes = playing.getAnimation().get() == clip.get() && playing.getElapsedTime() > SorcerySpecials.ROUND_KICK_ARRIVES + 0.05F;
+            boolean goes = playing.getAnimation().get() == clip.get() && playing.getElapsedTime() > FoldingSpecials.ROUND_KICK_ARRIVES + 0.05F;
             husk.setPos(goes ? place.add(moves, 0.0, 0.0) : place);
             husk.setDeltaMovement(Vec3.ZERO);
             if (goes && gone && !husk.isRemoved()) {
@@ -1665,10 +1666,10 @@ public final class ChaseGameTests {
                     faces = chestFaces(patch);
                 }
             }
-            Vec3 ends = Vec3.directionFromRotation(0.0F, view + (left ? SorcerySpecials.ROUND_TURNS : -SorcerySpecials.ROUND_TURNS));
+            Vec3 ends = Vec3.directionFromRotation(0.0F, view + (left ? FoldingSpecials.ROUND_TURNS : -FoldingSpecials.ROUND_TURNS));
             double drawnAway = Math.toDegrees(Math.acos(Mth.clamp(faces.dot(ends), -1.0, 1.0)));
             // Half a circle from where he looked at the start.
-            if (turns != 1 || Math.abs(turned - SorcerySpecials.ROUND_TURNS) > 2.0F || drawnAway > 60.0) {
+            if (turns != 1 || Math.abs(turned - FoldingSpecials.ROUND_TURNS) > 2.0F || drawnAway > 60.0) {
                 wrong.add(miss.registryName().getPath() + ": turned " + turns + " times, stands " + turned + " degrees from his view "
                     + viewed + ", and the chest looks along " + faces);
             }

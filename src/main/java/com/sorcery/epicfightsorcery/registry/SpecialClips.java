@@ -4,6 +4,9 @@ import com.sorcery.epicfightsorcery.special.LariatRules;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.special.SpecialPhases;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -50,41 +53,41 @@ public final class SpecialClips {
 
     private static Clips of(SpecialMove move) {
         return switch (move) {
-            case TWO_HAND_PUSH -> new Clips(SorcerySpecials.TWO_HAND_PUSH, SorcerySpecials.TWO_HAND_PUSH_MISS, SorcerySpecials.PUSHED);
-            case FLYING_KICK -> new Clips(SorcerySpecials.FLYING_KICK, SorcerySpecials.FLYING_KICK_MISS, SorcerySpecials.FLYING_KICKED);
-            case AXE_KICK -> new Clips(SorcerySpecials.AXE_KICK, SorcerySpecials.AXE_KICK_MISS, SorcerySpecials.AXE_KICKED);
+            case TWO_HAND_PUSH -> new Clips(SorcerySpecials.TWO_HAND_PUSH, SorcerySpecials.TWO_HAND_PUSH_MISS, PlainSpecials.PUSHED);
+            case FLYING_KICK -> new Clips(SorcerySpecials.FLYING_KICK, SorcerySpecials.FLYING_KICK_MISS, PlainSpecials.FLYING_KICKED);
+            case AXE_KICK -> new Clips(SorcerySpecials.AXE_KICK, SorcerySpecials.AXE_KICK_MISS, PlainSpecials.AXE_KICKED);
             case RETURN_BLOW -> new Clips(SorcerySpecials.RETURN_BLOW);
             case BACK_KICK -> new Clips(SorcerySpecials.backKickRight, SorcerySpecials.backKickLeft);
-            case GUARD_CRASH -> new Clips(SorcerySpecials.GUARD_CRASH, SorcerySpecials.GUARD_CRASH_MISS, SorcerySpecials.CRASH_MISSED);
+            case GUARD_CRASH -> new Clips(SorcerySpecials.GUARD_CRASH, SorcerySpecials.GUARD_CRASH_MISS, PlainSpecials.CRASH_MISSED);
             case FINAL_BLOW -> new Clips(SorcerySpecials.FINAL_BLOW);
-            case SLIDE -> new Clips(SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_MISS, SorcerySpecials.SLIDE_MISSED);
+            case SLIDE -> new Clips(SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_MISS, StepInSpecials.SLIDE_MISSED);
             case LIVER_BLOW -> new Clips(SorcerySpecials.liverRight, SorcerySpecials.liverLeft);
-            case KNEE_UP -> new Clips(SorcerySpecials.KNEE_UP, SorcerySpecials.kneeMiss, SorcerySpecials.KNEED);
+            case KNEE_UP -> new Clips(SorcerySpecials.KNEE_UP, SorcerySpecials.kneeMiss, StepInSpecials.KNEED);
             case CARTWHEEL_KICK -> new Clips(SorcerySpecials.cartwheelRight, SorcerySpecials.cartwheelLeft);
             case COUNTER_BARRAGE -> new Clips(SorcerySpecials.COUNTER_STANCES.getFirst());
-            case RISING_UPPERCUT -> new Clips(SorcerySpecials.RISING_UPPERCUT, SorcerySpecials.RISING_UPPERCUT_MISS, SorcerySpecials.UPPERCUT_MISSED);
-            case AIR_KICK -> new Clips(SorcerySpecials.AIR_KICK, SorcerySpecials.AIR_KICK_MISS, SorcerySpecials.AIR_KICKED);
-            case GROUND_BLOW -> new Clips(SorcerySpecials.GROUND_BLOW, SorcerySpecials.GROUND_BLOW_MISS, SorcerySpecials.GROUND_BLOW_ENDS);
-            case DROPKICK -> new Clips(SorcerySpecials.DROPKICK, SorcerySpecials.DROPKICK_MISS, SorcerySpecials.DROPKICK_MISSED);
+            case RISING_UPPERCUT -> new Clips(SorcerySpecials.RISING_UPPERCUT, SorcerySpecials.RISING_UPPERCUT_MISS, StepInSpecials.UPPERCUT_MISSED);
+            case AIR_KICK -> new Clips(SorcerySpecials.AIR_KICK, SorcerySpecials.AIR_KICK_MISS, StepInSpecials.AIR_KICKED);
+            case GROUND_BLOW -> new Clips(SorcerySpecials.GROUND_BLOW, SorcerySpecials.GROUND_BLOW_MISS, BracedSpecials.GROUND_BLOW_ENDS);
+            case DROPKICK -> new Clips(SorcerySpecials.DROPKICK, SorcerySpecials.DROPKICK_MISS, BracedSpecials.DROPKICK_MISSED);
             case AIR_LARIAT -> new Clips(SorcerySpecials.AIR_LARIAT, SorcerySpecials.AIR_LARIAT_MISS, LariatRules.LANDS);
-            case ELBOW_DROP -> new Clips(SorcerySpecials.ELBOW_DROP, SorcerySpecials.ELBOW_DROP_MISS, SorcerySpecials.ELBOW_DROP_ENDS);
-            case HAMMER -> new Clips(SorcerySpecials.HAMMER, SorcerySpecials.HAMMER_MISS, SorcerySpecials.HAMMER_STRUCK);
-            case SHOULDER_SHOVE -> new Clips(SorcerySpecials.SHOULDER_SHOVE, SorcerySpecials.SHOULDER_SHOVE_MISS, SorcerySpecials.SHOVE_THROUGH);
-            case SIDE_SWEEP -> new Clips(new Side(SorcerySpecials.SIDE_SWEEP_RIGHT, new Miss(SorcerySpecials.SIDE_SWEEP_RIGHT_MISS, SorcerySpecials.SWEPT)),
-                new Side(SorcerySpecials.SIDE_SWEEP_LEFT, new Miss(SorcerySpecials.SIDE_SWEEP_LEFT_MISS, SorcerySpecials.SWEPT)));
-            case BRACE_ANSWER -> new Clips(SorcerySpecials.BRACE, SorcerySpecials.BRACE_ANSWER_MISS, SorcerySpecials.ANSWERED);
-            case CHASE_START -> new Clips(SorcerySpecials.CHASE_START, SorcerySpecials.CHASE_MISS, SorcerySpecials.START_KICKED);
-            case CHASE_FORWARD -> new Clips(SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_FORWARD_MISS, SorcerySpecials.FORWARD_KICKED);
-            case CHASE_UP -> new Clips(SorcerySpecials.CHASE_UP, SorcerySpecials.CHASE_UP_MISS, SorcerySpecials.UP_KICKED);
-            case CHASE_STORM -> new Clips(SorcerySpecials.CHASE_STORM, SorcerySpecials.CHASE_STORM_MISS, SorcerySpecials.STORM_MISSED);
-            case CHASE_DOWN -> new Clips(SorcerySpecials.CHASE_DOWN, SorcerySpecials.CHASE_DOWN_MISS, SorcerySpecials.DOWN_KICKED);
-            case CHASE_ROUND -> new Clips(new Side(SorcerySpecials.CHASE_ROUND_RIGHT, new Miss(SorcerySpecials.CHASE_ROUND_RIGHT_MISS, SorcerySpecials.ROUND_KICKED)),
-                new Side(SorcerySpecials.CHASE_ROUND_LEFT, new Miss(SorcerySpecials.CHASE_ROUND_LEFT_MISS, SorcerySpecials.ROUND_KICKED)));
+            case ELBOW_DROP -> new Clips(SorcerySpecials.ELBOW_DROP, SorcerySpecials.ELBOW_DROP_MISS, BracedSpecials.ELBOW_DROP_ENDS);
+            case HAMMER -> new Clips(SorcerySpecials.HAMMER, SorcerySpecials.HAMMER_MISS, BracedSpecials.HAMMER_STRUCK);
+            case SHOULDER_SHOVE -> new Clips(SorcerySpecials.SHOULDER_SHOVE, SorcerySpecials.SHOULDER_SHOVE_MISS, BracedSpecials.SHOVE_THROUGH);
+            case SIDE_SWEEP -> new Clips(new Side(SorcerySpecials.SIDE_SWEEP_RIGHT, new Miss(SorcerySpecials.SIDE_SWEEP_RIGHT_MISS, BracedSpecials.SWEPT)),
+                new Side(SorcerySpecials.SIDE_SWEEP_LEFT, new Miss(SorcerySpecials.SIDE_SWEEP_LEFT_MISS, BracedSpecials.SWEPT)));
+            case BRACE_ANSWER -> new Clips(SorcerySpecials.BRACE, SorcerySpecials.BRACE_ANSWER_MISS, BracedSpecials.ANSWERED);
+            case CHASE_START -> new Clips(SorcerySpecials.CHASE_START, SorcerySpecials.CHASE_MISS, FoldingSpecials.START_KICKED);
+            case CHASE_FORWARD -> new Clips(SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_FORWARD_MISS, FoldingSpecials.FORWARD_KICKED);
+            case CHASE_UP -> new Clips(SorcerySpecials.CHASE_UP, SorcerySpecials.CHASE_UP_MISS, FoldingSpecials.UP_KICKED);
+            case CHASE_STORM -> new Clips(SorcerySpecials.CHASE_STORM, SorcerySpecials.CHASE_STORM_MISS, FoldingSpecials.STORM_MISSED);
+            case CHASE_DOWN -> new Clips(SorcerySpecials.CHASE_DOWN, SorcerySpecials.CHASE_DOWN_MISS, FoldingSpecials.DOWN_KICKED);
+            case CHASE_ROUND -> new Clips(new Side(SorcerySpecials.CHASE_ROUND_RIGHT, new Miss(SorcerySpecials.CHASE_ROUND_RIGHT_MISS, FoldingSpecials.ROUND_KICKED)),
+                new Side(SorcerySpecials.CHASE_ROUND_LEFT, new Miss(SorcerySpecials.CHASE_ROUND_LEFT_MISS, FoldingSpecials.ROUND_KICKED)));
             case CHASE_OFF -> new Clips(SorcerySpecials.CHASE_OFF);
-            case CHASE_LOW -> new Clips(SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_LOW_MISS, SorcerySpecials.LOW_SWEPT);
-            case CHASE_HEADBUTT -> new Clips(SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_HEADBUTT_MISS, SorcerySpecials.HEADBUTT_SWUNG);
-            case CHASE_STOMP -> new Clips(SorcerySpecials.CHASE_STOMP, SorcerySpecials.CHASE_STOMP_MISS, SorcerySpecials.STOMP_LANDED);
-            case CHASE_TOP -> new Clips(SorcerySpecials.CHASE_TOP, SorcerySpecials.CHASE_TOP_MISS, SorcerySpecials.TOP_IS_OVER);
+            case CHASE_LOW -> new Clips(SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_LOW_MISS, FoldingSpecials.LOW_SWEPT);
+            case CHASE_HEADBUTT -> new Clips(SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_HEADBUTT_MISS, FoldingSpecials.HEADBUTT_SWUNG);
+            case CHASE_STOMP -> new Clips(SorcerySpecials.CHASE_STOMP, SorcerySpecials.CHASE_STOMP_MISS, FoldingSpecials.STOMP_LANDED);
+            case CHASE_TOP -> new Clips(SorcerySpecials.CHASE_TOP, SorcerySpecials.CHASE_TOP_MISS, FoldingSpecials.TOP_IS_OVER);
         };
     }
 
@@ -111,7 +114,7 @@ public final class SpecialClips {
      */
     public static Optional<Miss> missOf(SpecialMove move, boolean toTheLeft, boolean outOfARun) {
         if (move == SpecialMove.CHASE_START && outOfARun) {
-            return Optional.of(new Miss(SorcerySpecials.CHASE_RUN_MISS, SorcerySpecials.START_KICKED));
+            return Optional.of(new Miss(SorcerySpecials.CHASE_RUN_MISS, FoldingSpecials.START_KICKED));
         }
         return toTheLeft ? Optional.of(sideOf(move, true).miss()) : Optional.ofNullable(of(move).miss());
     }
@@ -120,21 +123,53 @@ public final class SpecialClips {
 
     /** The end of {@link SorcerySpecials#CHASE_RUSH} when it met nobody. */
     public static Miss missOfTheRush() {
-        return new Miss(SorcerySpecials.CHASE_RUSH_MISS, SorcerySpecials.RUSH_PAST_HIM);
+        return new Miss(SorcerySpecials.CHASE_RUSH_MISS, FoldingSpecials.RUSH_PAST_HIM);
     }
 
     /** The end of {@link SorcerySpecials#DROPKICK_CHASE} when its blow met nobody. */
     public static Miss missOfTheChase() {
-        return new Miss(SorcerySpecials.DROPKICK_CHASE_MISS, SorcerySpecials.HAMMER_STRUCK + SorcerySpecials.CHASE_TAKES_LONGER);
+        return new Miss(SorcerySpecials.DROPKICK_CHASE_MISS, BracedSpecials.HAMMER_STRUCK + BracedSpecials.CHASE_TAKES_LONGER);
     }
 
     /** The end of {@link SorcerySpecials#CHASE_STORM_HOP} when its first two kicks met nobody. */
     public static Miss missOfTheHop() {
-        return new Miss(SorcerySpecials.CHASE_STORM_MISS, SorcerySpecials.STORM_MISSED + SorcerySpecials.STORM_HOP_TAKES);
+        return new Miss(SorcerySpecials.CHASE_STORM_MISS, FoldingSpecials.STORM_MISSED + FoldingSpecials.STORM_HOP_TAKES);
     }
 
     /** The end of {@link SorcerySpecials#TWO_HAND_PUSH_NEAR} when it met nobody. */
     public static Miss missOfThePushWithOneStep() {
-        return new Miss(SorcerySpecials.TWO_HAND_PUSH_MISS, SorcerySpecials.PUSHED_NEAR);
+        return new Miss(SorcerySpecials.TWO_HAND_PUSH_MISS, PlainSpecials.PUSHED_NEAR);
+    }
+
+    // Another drawing of a run-up for an enemy who is near.
+
+    /**
+     * Another drawing of a run-up for an enemy who is near: he gathers over one long braking step in place of running on the spot. Its moments are those of the
+     * first drawing, and from the picture in which he leaves the floor on the two are the same.
+     *
+     * @param upTo blocks to the enemy when the blow arrives, at most
+     */
+    private record Near(SpecialPhases phases, float upTo, AnimationAccessor<SpecialAnimation> clip) {}
+
+    /** Blocks to the enemy up to which there is no room for a bound before the braking step. */
+    private static final float ONE_FOOT_STANDS = 3.2F;
+
+    /** The nearest first. */
+    static final List<Near> NEAR = new ArrayList<>();
+
+    /** The drawing for that much room, if this move out of a run has one. */
+    public static Optional<AnimationAccessor<SpecialAnimation>> nearOf(SpecialPhases phases, double room) {
+        return NEAR.stream().filter(near -> near.phases == phases && room <= near.upTo).findFirst().map(Near::clip);
+    }
+
+    /** All of them, for the GameTests. */
+    public static List<AnimationAccessor<SpecialAnimation>> nearOf(SpecialPhases phases) {
+        return NEAR.stream().filter(near -> near.phases == phases).map(Near::clip).toList();
+    }
+
+    /** The two drawings of a run-up for somebody near. */
+    static void near(SpecialPhases phases, float upTo, AnimationAccessor<SpecialAnimation> onOneFoot, AnimationAccessor<SpecialAnimation> outOfABound) {
+        NEAR.add(new Near(phases, ONE_FOOT_STANDS, onOneFoot));
+        NEAR.add(new Near(phases, upTo, outOfABound));
     }
 }

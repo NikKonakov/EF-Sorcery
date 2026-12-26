@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.special;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
+import com.sorcery.epicfightsorcery.registry.BracedSpecials;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -15,7 +16,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * with): the enemy staggers far back, and out of his roll Todo runs after him by himself and strikes from above with both
  * hands. No key. When the block holds, or there was none, nothing of this happens: the enemy flies away.
  * <p>
- * {@link SpecialMoves} notes whose block broke and asks here when the roll has come to {@link SorcerySpecials#CHASE_FOLLOWS},
+ * {@link SpecialMoves} notes whose block broke and asks here when the roll has come to {@link BracedSpecials#CHASE_FOLLOWS},
  * and then in every tick of the run. The way itself is {@link SpecialPaths#runsUpTo}. Whoever hits him in the run stops him as
  * in every special: another clip plays then, and the run is over. Server thread only.
  */
@@ -51,7 +52,7 @@ final class RunsAfter {
         cast.target = enemy;
         cast.ranTowards = SpecialPaths.yawTo(player, enemy);
         if (blocks < NO_ROOM_FOR_THE_BOUND) {
-            patch.playAnimationSynchronized(SorcerySpecials.DROPKICK_CHASE, -SorcerySpecials.CHASE_IN_THE_BOUND);
+            patch.playAnimationSynchronized(SorcerySpecials.DROPKICK_CHASE, -BracedSpecials.CHASE_IN_THE_BOUND);
         } else {
             // Its first picture is the one of the roll he is in, so nothing is blended.
             patch.playAnimationInstantly(SorcerySpecials.DROPKICK_CHASE);
@@ -69,7 +70,7 @@ final class RunsAfter {
     static void turnsAfterHim(ServerPlayerPatch patch, SpecialCast cast, float time) {
         ServerPlayer player = patch.getOriginal();
         LivingEntity enemy = cast.target;
-        if (time >= SorcerySpecials.CHASE_RAISES_HIS_FISTS || enemy == null || !isThere(player, enemy)) {
+        if (time >= BracedSpecials.CHASE_RAISES_HIS_FISTS || enemy == null || !isThere(player, enemy)) {
             return;
         }
         float aside = Mth.wrapDegrees(SpecialPaths.yawTo(player, enemy) - cast.ranTowards);
@@ -86,7 +87,7 @@ final class RunsAfter {
         SpecialAnimation kick = kicks.get();
         SpecialAnimation run = SorcerySpecials.DROPKICK_CHASE.get();
         float time = Math.max(0.0F, SpecialMoves.timeIn(patch, kicks));
-        return kick.clock(patch).after(BlowOutcome.HIT).secondsBetween(time, SorcerySpecials.CHASE_FOLLOWS)
+        return kick.clock(patch).after(BlowOutcome.HIT).secondsBetween(time, BracedSpecials.CHASE_FOLLOWS)
             + run.clock(patch).after(BlowOutcome.MISSED).secondsUntil(run.phases[0].contact);
     }
 

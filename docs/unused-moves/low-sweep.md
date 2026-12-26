@@ -22,7 +22,7 @@ Down on his hands, the straight right leg goes once round and hits everybody clo
 - On December 25 it got 0.3 blocks more reach (`b715c68`): "a slightly bigger zone". The hit box is bigger than the drawn foot, because hits push the enemies apart.
 - Last commit with it in the game: `33da0bc`.
 - Clips: [chase_b_low_circle](../../src/main/resources/assets/epicfight_sorcery/animmodels/animations/biped/skill/chase_b_low_circle.json), [chase_b_low_circle_miss](../../src/main/resources/assets/epicfight_sorcery/animmodels/animations/biped/skill/chase_b_low_circle_miss.json).
-- Code: `SpecialMove.CHASE_LOW`, `SpecialHit.CHASE_LOW`, `SpecialPhases.CHASE_LOW`, `SorcerySpecials.sweep`. Roadmap questions 138, 139, 166 and 204.
+- Code: `SpecialMove.CHASE_LOW`, `SpecialHit.CHASE_LOW`, `SpecialPhases.CHASE_LOW`, `FoldingSpecials.sweep`. Roadmap questions 138, 139, 166 and 204.
 
 ## Why it was made
 

@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.registry.BracedSpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import java.util.Comparator;
@@ -102,7 +103,7 @@ public final class AirDrop {
     /** A tick of that clip: when he is up there, or when nobody is under him any more, the drop follows. */
     static void jumps(ServerPlayerPatch patch, SpecialCast cast, float time) {
         ServerPlayer player = patch.getOriginal();
-        if (!cast.committed && time >= SorcerySpecials.ELBOW_STOMP_COMES_DOWN - 0.001F) {
+        if (!cast.committed && time >= BracedSpecials.ELBOW_STOMP_COMES_DOWN - 0.001F) {
             cast.committed = true;
             if (!isUnderHim(player, cast.target)) {
                 drops(patch, cast, false);
@@ -111,7 +112,7 @@ public final class AirDrop {
             }
         }
         boolean turnsOver = AirDropRules.turnsOver(cast.rise);
-        if (time >= (turnsOver ? SorcerySpecials.ELBOW_STOMP_TURNED_OVER : SorcerySpecials.ELBOW_STOMP_WITHOUT_A_TURN) - 0.001F) {
+        if (time >= (turnsOver ? BracedSpecials.ELBOW_STOMP_TURNED_OVER : BracedSpecials.ELBOW_STOMP_WITHOUT_A_TURN) - 0.001F) {
             drops(patch, cast, turnsOver);
         }
     }

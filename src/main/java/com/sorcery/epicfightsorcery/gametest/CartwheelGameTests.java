@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
+import com.sorcery.epicfightsorcery.registry.BracedSpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
@@ -986,7 +987,7 @@ public final class CartwheelGameTests {
         for (boolean toTheLeft : new boolean[] {false, true}) {
             for (Double away : new Double[] {0.9, 1.5, 2.0, null}) {
                 Wheel wheel = new Wheel(helper, Kick.SIDE_SWEEP, toTheLeft, away).play();
-                boolean turned = wheel.turnedTo != null && Math.abs(wheel.turnedTo - (toTheLeft ? SorcerySpecials.SWEEP_TURNS : -SorcerySpecials.SWEEP_TURNS)) < 1.0F;
+                boolean turned = wheel.turnedTo != null && Math.abs(wheel.turnedTo - (toTheLeft ? BracedSpecials.SWEEP_TURNS : -BracedSpecials.SWEEP_TURNS)) < 1.0F;
                 check(turned && wheel.widest > 0.8 && (away == null ? wheel.missed
                     : wheel.blows == 1 && !wheel.missed && wheel.round() > 25.0 && wheel.round() < 75.0), wheel, wrong);
             }
