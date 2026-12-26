@@ -592,7 +592,7 @@ public final class SpecialMoves {
             .filter(player::hasLineOfSight).orElse(null);
     }
 
-    /** The far flip has landed: he gathers on all fours, the floor breaks, and he is back at the enemy. A leap of its own, with its own price. */
+    /** The far flip has landed: he draws his fist back, the floor breaks, and he is back at the enemy. A leap of its own, with its own price. */
     private static void beginRush(ServerPlayerPatch patch, SpecialCast cast, LivingEntity enemy) {
         ServerPlayer player = patch.getOriginal();
         cast.next(SpecialCast.Part.RUSH);

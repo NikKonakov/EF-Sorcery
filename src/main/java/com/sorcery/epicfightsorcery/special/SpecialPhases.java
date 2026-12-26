@@ -81,8 +81,11 @@ public enum SpecialPhases {
      */
     CHASE_ROUND("chaseSideKick", new Lengths(0.80F, 0.12F, 0.20F, 0.45F, 1.10F)),
     CHASE_OFF("chaseOff", new Lengths(0.30F, 0.08F, 0.46F, 0.60F, 0.70F)),
-    /** The rush after it, for more of the Focus. Its attack is the part of the way in which the fist can meet somebody. */
-    CHASE_RUSH("chaseRush", new Lengths(0.60F, 0.16F, 0.76F, 0.90F, 1.80F)),
+    /**
+     * The rush after it, for more of the Focus. Its attack is the part of the way in which the fist can meet somebody. Not
+     * "chaseRush": a file with the times of the first rush would play the longer wind-up of this one quicker.
+     */
+    CHASE_RUSH("chaseLongRush", new Lengths(0.80F, 0.16F, 0.76F, 0.90F, 1.85F)),
     CHASE_LOW("chaseLow", new Lengths(0.25F, 0.39F, 0.15F, 0.70F, 1.00F)),
     CHASE_HEADBUTT("chaseHeadbutt", new Lengths(0.60F, 0.10F, 0.40F, 0.60F, 1.00F)),
     /** Not "chaseStompLeap": a file with the times of the leap off the floor would play this one half as fast. The fall from high up comes on top. */

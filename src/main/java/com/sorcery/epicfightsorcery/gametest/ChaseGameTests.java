@@ -612,7 +612,7 @@ public final class ChaseGameTests {
         List<String> wrong = new ArrayList<>();
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 18, null);
         Rushed full = pushOff(helper, StyleStep.MASTERY, 1.0F, true, Meanwhile.STAYS);
-        if (!full.far() || !full.rushed() || full.missed() || full.flippedTo() > -4.3 || full.flippedTo() < -5.7 || full.end() < 2.5 || full.end() > 7.0
+        if (!full.far() || !full.rushed() || full.missed() || full.flippedTo() > -4.3 || full.flippedTo() < -5.7 || full.end() < 4.5 || full.end() > 9.5
                 || full.toHisRight() < 1.0 || !full.thrown() || full.freeBefore() || full.blows() != 2 || Math.abs(full.focusLeft() - 1.0F / 3.0F) > 0.002F) {
             wrong.add("a full Focus: " + full);
         }
@@ -633,7 +633,7 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
-    /** With nobody left there he flies on and rolls; an edge or a wall on his way stops him. */
+    /** With nobody left there he flies on, falls and slides; an edge or a wall on his way stops him. */
     @GameTest(template = "empty")
     public static void aLongRushAtNobodyRollsOnAndStopsAtEdgesAndWalls(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();

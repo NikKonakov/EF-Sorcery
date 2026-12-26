@@ -244,9 +244,11 @@ public final class SorcerySpecials {
     /** In {@link #CHASE_OFF_FAR}: {@link #CHASE_RUSH} begins with this picture. */
     public static final float RUSH_BEGINS = 0.830F;
     /** In {@link #CHASE_RUSH}: off the floor; the fist is at the enemy; and past him, where {@link #CHASE_RUSH_MISS} goes on. */
-    public static final float RUSH_TAKES_OFF = 0.420F;
-    private static final float RUSH_ARRIVES = 0.680F;
-    private static final float RUSH_PAST_HIM = 0.760F;
+    public static final float RUSH_TAKES_OFF = 0.620F;
+    private static final float RUSH_ARRIVES = 0.880F;
+    private static final float RUSH_PAST_HIM = 0.960F;
+    /** In {@link #CHASE_RUSH}: he is in the pose he hits with, and the fist can meet somebody. */
+    private static final float RUSH_STRIKES = 0.800F;
 
     /**
      * In the clip of the cartwheel: his head is out of the way of every blow from the first of these times to the second; and the
@@ -802,7 +804,7 @@ public final class SorcerySpecials {
                 SpecialPaths.fittedTo(0.200F, 0.69F, SorceryConfig::chaseCatchUp), foot(body().legR), foot(body().legL)));
         CHASE_RUSH = builder.nextAccessor("biped/skill/chase_b_rush", SorcerySpecials::rush);
         CHASE_RUSH_MISS = builder.nextAccessor("biped/skill/chase_b_rush_miss", clip ->
-            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_RUSH, 1.700F, 1.800F).movingOn())
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_RUSH, 1.800F, 1.850F).movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
         CHASE_STORM_HOP = builder.nextAccessor("biped/skill/chase_b_storm_hop", clip ->
             storm(clip, SpecialTiming.of(SpecialPhases.CHASE_STORM_HOP, STORM_HOP_LEAVES, 0.390F, 1.590F, 1.650F, 1.900F), STORM_HOP_TAKES, STORM_HOP_LEAVES));
@@ -1277,13 +1279,14 @@ public final class SorcerySpecials {
     }
 
     /**
-     * The rush back at whom he has just pushed off. He stands until the floor breaks under him, and only the way from there to
+     * The rush back at whom he has just pushed off. He draws the fist back and stands until the floor breaks under him; from
+     * there he flies in the pose he hits with. Only the way from there to
      * the enemy is made longer or shorter. He flies past him on the left and stops behind him. Nothing is blended into it.
      */
     private static SpecialAnimation rush(AnimationAccessor<SpecialAnimation> clip) {
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_RUSH, RUSH_TAKES_OFF, 0.600F, RUSH_PAST_HIM, 1.020F, 1.450F);
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_RUSH, RUSH_TAKES_OFF, RUSH_STRIKES, RUSH_PAST_HIM, 1.280F, 1.710F);
         SpecialAnimation rush = new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.CHASE_RUSH), SpecialAims::strikeInTheRush,
-            strike(timing, 0.0F, RUSH_TAKES_OFF, 0.600F, fist(body().toolR))).untouchable(Untouchable.ALL_OF_IT);
+            strike(timing, 0.0F, RUSH_TAKES_OFF, RUSH_STRIKES, fist(body().toolR))).untouchable(Untouchable.ALL_OF_IT);
         rush.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.jumpsAfter(
                 new SpecialPaths.OffTheFloor(RUSH_TAKES_OFF, RUSH_ARRIVES), RUSH_ARRIVES, 0.93F, SorceryConfig::chaseCatchUp))
