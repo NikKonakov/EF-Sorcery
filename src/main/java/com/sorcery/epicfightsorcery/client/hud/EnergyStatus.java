@@ -34,13 +34,15 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  *                 rests outside a fight shows itself now
  * @param step     the step of the style ladder the player is on, also with a weapon in hand, which does not use it
  * @param stepNews 1 when the step changed just now, falling to 0 within a moment
+ * @param flow     where the energy ends, and whether a piece of it came, went or filled the pool just now
  */
 public record EnergyStatus(float energy, float capacity, float reserve, float focus, FocusBlows blows,
                            EnergyMotion.Now motion, FocusPress.Now press, long millis, boolean calm, boolean awake,
-                           StyleStep step, float stepNews) {
+                           StyleStep step, float stepNews, EnergyFlow.Now flow) {
 
     private static final EnergyMotion MOTION = new EnergyMotion();
     private static final FocusPress PRESS = new FocusPress();
+    private static final EnergyFlow FLOW = new EnergyFlow();
     /** Whose Focus {@link #MOTION} has seen. After a respawn or in another world it is a new object. */
     private static WeakReference<LocalPlayer> seen = new WeakReference<>(null);
 
@@ -57,6 +59,7 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
             // The dead player's full Focus and the new one's empty one are not a blow.
             MOTION.forget();
             PRESS.forget();
+            FLOW.forget();
         }
         // What only the server knows: is the energy key on, was the last gain a doubled one.
         FocusSigns signs = player.getData(SorceryAttachments.FOCUS_SIGNS);
@@ -78,7 +81,8 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
             minecraft.options.hideLightningFlash().get(),
             minecraft.screen instanceof ArrangeScreen || inBattleMode(player),
             view.styleStep(),
-            MOTION.stepNews(view.styleStep(), millis));
+            MOTION.stepNews(view.styleStep(), millis),
+            FLOW.update(CeHudLayout.fraction(view.cursedEnergy(), configReady ? SorceryConfig.CE_CAPACITY.get().floatValue() : 0.0F), millis));
     }
 
     private static boolean inBattleMode(LocalPlayer player) {

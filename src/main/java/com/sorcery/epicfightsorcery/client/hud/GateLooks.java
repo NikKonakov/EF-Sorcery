@@ -241,22 +241,22 @@ final class GateLooks {
 
     /** The fill of the cursed energy. It streams upwards; its upper row and its end are lighter. */
     private static void energyBar(GuiGraphics graphics, int x, int y, int width, int height, EnergyStatus status) {
-        int filled = CeHudLayout.filledPixels(status.energyShare(), width);
-        if (filled == 0) {
-            return;
-        }
+        int filled = Math.round(status.flow().level() * width);
         GateArt art = GateArt.ENERGY;
         int start = (int) (status.seconds() * 7.0F) % art.height();
         int first = Math.min(height, art.height() - start);
-        art.piece(graphics, x, y, 0, start, filled, first);
-        art.piece(graphics, x, y + first, 0, 0, filled, height - first);
+        if (filled > 0) {
+            art.piece(graphics, x, y, 0, start, filled, first);
+            art.piece(graphics, x, y + first, 0, 0, filled, height - first);
+        }
         graphics.drawManaged(() -> {
             graphics.fill(x, y, x + filled, y + 1, GateArt.ENERGY_LIGHT);
             graphics.fill(x, y + height * 2 / 3, x + filled, y + height, 0x302A1060);
-            if (filled < width) {
-                graphics.fill(x + filled - 1, y, x + filled, y + height,
-                    status.motion().charging() ? GateArt.ENERGY_BRIGHT : GateArt.ENERGY_LIGHT);
-            }
+            graphics.fill(x, y, x + filled, y + height, EnergyFire.veil(status.flow(), status.calm()));
+            EnergyFire.bar(graphics::fill, x, y, width, height,
+                row -> row == 0 ? GateArt.ENERGY_LIGHT : row >= height * 2 / 3 ? PixelGrid.mix(GateArt.ENERGY_DEEP, GateArt.ENERGY_BASE, 0.4F) : GateArt.ENERGY_BASE,
+                GateArt.TRACK, status.flow(), status.seconds(), status.calm());
+            EnergyFire.halo(graphics::fill, x, y, width, height, status.flow(), status.calm());
         });
         if (status.motion().charging()) {
             graphics.drawManaged(() -> GateBars.drops(graphics::fill, x, y + 2, filled, height - 1, status.seconds()));
@@ -280,8 +280,7 @@ final class GateLooks {
     }
 
     private static void flames(GuiGraphics graphics, int x, int width, EnergyStatus status) {
-        int filled = CeHudLayout.filledPixels(status.energyShare(), width);
-        graphics.drawManaged(() -> GateBars.flames(graphics::fill, x, ROOF + 1, filled, status.seconds(), status.motion().charging()));
+        graphics.drawManaged(() -> EnergyFire.flame(graphics::fill, x, ROOF + 1, width, status.flow(), status.seconds(), status.calm()));
     }
 
     /** The paper charm on the beam at the level cursed energy creeps back to, and its thread down to the bar. */

@@ -126,8 +126,14 @@ public final class CeHud {
 
         // ---- The cursed energy bar ----
         int ceY = PLAIN_SEALS;
-        int ceFilled = CeHudLayout.filledPixels(status.energyShare(), innerWidth);
+        int ceFilled = Math.round(status.flow().level() * innerWidth);
         drawBar(graphics, x, ceY, width, ceFilled, CE_COLOR);
+        graphics.drawManaged(() -> {
+            int inner = CeHudLayout.BAR_HEIGHT - 2;
+            graphics.fill(x + 1, ceY + 1, x + 1 + ceFilled, ceY + 1 + inner, EnergyFire.veil(status.flow(), status.calm()));
+            EnergyFire.bar(graphics::fill, x + 1, ceY + 1, innerWidth, inner, row -> CE_COLOR, EMPTY_COLOR, status.flow(), status.seconds(), status.calm());
+            EnergyFire.halo(graphics::fill, x + 1, ceY + 1, innerWidth, inner, status.flow(), status.calm());
+        });
 
         // The reserve mark: one light pixel in the top and one in the bottom of the frame, so
         // neither the fill nor the label hides it.

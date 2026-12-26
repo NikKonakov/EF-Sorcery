@@ -126,7 +126,7 @@ final class RoundPictures {
      * are darker than the fill, or they would make the energy look higher than it is.
      */
     private static void burn(PixelGrid grid, EnergyStatus status) {
-        float share = status.energyShare();
+        float share = status.flow().level();
         int top = fireTop(share);
         boolean burning = top > 0 && top < FIRE_ROWS;
         float seconds = status.seconds();
@@ -139,16 +139,16 @@ final class RoundPictures {
                 }
                 float glimmer = noise(x / 2.4F, (y + seconds * 15.0F) / 3.6F, 2);
                 float tongue = burning ? tongue(spot.dx(), row - top, seconds, share) : 0.0F;
-                int color = 0;
+                int color = INSIDE;
                 if (row < top) {
-                    color = burning && row == top - 1 ? PixelGrid.mix(GateArt.ENERGY_LIGHT, GateArt.ENERGY_BRIGHT, 0.45F)
-                        : glimmer > 0.68F ? GateArt.ENERGY_LIGHT : glimmer > 0.26F ? GateArt.ENERGY_BASE
+                    color = glimmer > 0.68F ? GateArt.ENERGY_LIGHT : glimmer > 0.26F ? GateArt.ENERGY_BASE
                         : PixelGrid.mix(ENERGY_DARK, GateArt.ENERGY_BASE, 0.6F);
                 } else if (row < top + tongue) {
                     color = PixelGrid.mix(ENERGY_DARK, GateArt.ENERGY_BASE, row - top < tongue / 2.0F ? 0.45F : 0.1F);
                 }
-                if (color != 0) {
-                    grid.set(x, y, color);
+                int living = EnergyFire.at(row + 0.5F - (burning ? share * FIRE_ROWS : top), x, color, color, FIRE_ROWS, status.flow(), seconds, status.calm());
+                if (living != INSIDE) {
+                    grid.set(x, y, living);
                 }
             }
         }
@@ -221,7 +221,6 @@ final class RoundPictures {
 
     static PixelGrid fist(EnergyStatus status) {
         PixelGrid grid = new PixelGrid(RING_SIZE, RING_SIZE);
-        float energyUpTo = status.energyShare();
         float[] notches = notches(status.blows());
         boolean ready = status.isReady();
         for (int y = 0; y < RING_SIZE; y++) {
@@ -237,8 +236,7 @@ final class RoundPictures {
                 } else if (distance > 14.1F) {
                     Lane lane = distance > 16.5F ? Lane.OUTER : distance < 14.9F ? Lane.INNER : Lane.MIDDLE;
                     color = spot.beside(0.0F) < 0.95F ? GateArt.DARK
-                        : energyUpTo > 0.0F && !status.isPoolFull() && spot.beside(energyUpTo) < 0.6F && clear(energyUpTo, START, 15.85F) ? GateArt.ENERGY_LIGHT
-                        : energyColor(status, spot.turn(), lane);
+                        : energyColor(status, spot.turn(), lane, ENERGY_EMPTY, 15.85F * FULL_TURN);
                 } else if (distance > 13.2F) {
                     color = covers(status.golden(), spot.turn()) ? GateArt.GOLD : IRON_OUTLINE;
                 } else if (distance > 8.2F) {
@@ -293,10 +291,8 @@ final class RoundPictures {
 
     static PixelGrid arcs(EnergyStatus status) {
         PixelGrid grid = new PixelGrid(ARCS_WIDTH, ARCS_HEIGHT);
-        float energyUpTo = status.energyShare();
         arc(grid, true, null, START, (share, lane) ->
-            energyUpTo > 0.0F && isLevel(share, energyUpTo, status.isPoolFull(), START) ? GateArt.ENERGY_LIGHT
-                : lane == Lane.OUTER && share >= energyUpTo ? ENERGY_EMPTY_RIM : energyColor(status, share, lane));
+            energyColor(status, share, lane, lane == Lane.OUTER ? ENERGY_EMPTY_RIM : ENERGY_EMPTY, ARC_LENGTH));
         float[] notches = notches(status.blows());
         float focus = Math.min(1.0F, status.focus());
         arc(grid, false, status.golden(), notches, (share, lane) ->
@@ -449,12 +445,10 @@ final class RoundPictures {
     }
 
     /** The cursed energy at one place of its band. */
-    private static int energyColor(EnergyStatus status, float at, Lane lane) {
-        if (at >= status.energyShare() && !status.isPoolFull()) {
-            return ENERGY_EMPTY;
-        }
-        return lane == Lane.OUTER ? GateArt.ENERGY_LIGHT : lane == Lane.MIDDLE ? GateArt.ENERGY_BASE
+    private static int energyColor(EnergyStatus status, float at, Lane lane, int empty, float length) {
+        int full = lane == Lane.OUTER ? GateArt.ENERGY_LIGHT : lane == Lane.MIDDLE ? GateArt.ENERGY_BASE
             : PixelGrid.mix(ENERGY_DARK, GateArt.ENERGY_BASE, 0.5F);
+        return EnergyFire.at((at - status.flow().level()) * length, lane.ordinal() * 2, full, empty, length, status.flow(), status.seconds(), status.calm());
     }
 
     /** The iron frame, lit from above. */
@@ -581,7 +575,7 @@ final class RoundPictures {
     }
 
     /** Smooth chance between 0 and 1 over a plane, the same every time: what makes the fire uneven. */
-    private static float noise(float x, float y, int kind) {
+    static float noise(float x, float y, int kind) {
         int column = (int) Math.floor(x);
         int row = (int) Math.floor(y);
         float right = x - column;

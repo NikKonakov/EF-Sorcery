@@ -32,16 +32,16 @@ class RoundPicturesTest {
 
     private static EnergyStatus status(float energy, float focus, FocusBlows blows) {
         return new EnergyStatus(energy, 100.0F, 30.0F, focus, blows, new EnergyMotion.Now(false, false, focus, 1.0F),
-            FocusPress.Now.NOTHING, 1234L, false, true, StyleStep.ECHO, 0.0F);
+            FocusPress.Now.NOTHING, 1234L, false, true, StyleStep.ECHO, 0.0F, EnergyFlow.Now.still(energy / 100.0F));
     }
 
     private static EnergyStatus armed(float focus, FocusBlows blows) {
         return new EnergyStatus(57.0F, 100.0F, 30.0F, focus, blows, new EnergyMotion.Now(false, false, focus, 1.0F),
-            new FocusPress.Now(1.0F, -1.0F, 0.0F), 1234L, false, true, StyleStep.ECHO, 0.0F);
+            new FocusPress.Now(1.0F, -1.0F, 0.0F), 1234L, false, true, StyleStep.ECHO, 0.0F, EnergyFlow.Now.still(0.57F));
     }
 
     private static EnergyStatus moving(float focus, EnergyMotion.Now motion, boolean calm) {
-        return new EnergyStatus(57.0F, 100.0F, 30.0F, focus, fists(StyleStep.ECHO, focus), motion, FocusPress.Now.NOTHING, 1234L, calm, true, StyleStep.ECHO, 0.0F);
+        return new EnergyStatus(57.0F, 100.0F, 30.0F, focus, fists(StyleStep.ECHO, focus), motion, FocusPress.Now.NOTHING, 1234L, calm, true, StyleStep.ECHO, 0.0F, EnergyFlow.Now.still(0.57F));
     }
 
     private static int count(PixelGrid grid, int color) {
@@ -73,20 +73,41 @@ class RoundPicturesTest {
         }
     }
 
-    /** After charging fell away the whole pool counted as one part that is still filling, so it was dim until it was full. */
+    /** The author, Dec 26: "if there is much of it, it gets lighter". A half full pool is not dim, as it was for a while. */
     @Test
-    void theEnergyInThePoolIsAsBrightAsInAFullOne() {
+    void theMoreEnergyTheLighterItIs() {
+        int[] amounts = {10, 50, 90, 100};
         for (Function<EnergyStatus, PixelGrid> look : ALL) {
-            int half = count(look.apply(status(50.0F, 0.0F, FocusBlows.NONE)), GateArt.ENERGY_BASE);
-            int full = count(look.apply(status(100.0F, 0.0F, FocusBlows.NONE)), GateArt.ENERGY_BASE);
-            assertTrue(half > full / 4 && half < full, half + " of " + full);
+            PixelGrid empty = look.apply(status(0.0F, 0.0F, FocusBlows.NONE));
+            float before = 0.0F;
+            for (int amount : amounts) {
+                float light = lightOfWhatDiffers(look.apply(status(amount, 0.0F, FocusBlows.NONE)), empty);
+                assertTrue(light > before, amount + " is not lighter: " + light + " after " + before);
+                before = light;
+            }
         }
+    }
+
+    /** The mean brightness of the pixels that are not the same in the two pictures. */
+    private static float lightOfWhatDiffers(PixelGrid grid, PixelGrid empty) {
+        float sum = 0.0F;
+        int pixels = 0;
+        for (int y = 0; y < grid.height(); y++) {
+            for (int x = 0; x < grid.width(); x++) {
+                int color = grid.at(x, y);
+                if (color != empty.at(x, y)) {
+                    sum += (color >> 16 & 0xFF) + (color >> 8 & 0xFF) + (color & 0xFF);
+                    pixels++;
+                }
+            }
+        }
+        return sum / pixels;
     }
 
     @Test
     void whileAWorldIsJoinedThereIsNoPoolAndNothingBreaks() {
         EnergyStatus joining = new EnergyStatus(57.0F, 0.0F, 0.0F, 0.0F, FocusBlows.NONE,
-            new EnergyMotion.Now(false, false, 0.0F, 1.0F), FocusPress.Now.NOTHING, 0L, false, true, StyleStep.LAG, 0.0F);
+            new EnergyMotion.Now(false, false, 0.0F, 1.0F), FocusPress.Now.NOTHING, 0L, false, true, StyleStep.LAG, 0.0F, EnergyFlow.Now.still(0.0F));
         ALL.forEach(look -> assertEquals(0, count(look.apply(joining), GateArt.ENERGY_BASE)));
     }
 
@@ -164,7 +185,7 @@ class RoundPicturesTest {
                     EnergyMotion.Now still = new EnergyMotion.Now(false, false, focus, 1.0F);
                     PixelGrid ready = look.apply(moving(focus, still, calm));
                     PixelGrid armed = look.apply(new EnergyStatus(57.0F, 100.0F, 30.0F, focus, fists(StyleStep.ECHO, focus), still,
-                        new FocusPress.Now(1.0F, -1.0F, 0.0F), 1234L, calm, true, StyleStep.ECHO, 0.0F));
+                        new FocusPress.Now(1.0F, -1.0F, 0.0F), 1234L, calm, true, StyleStep.ECHO, 0.0F, EnergyFlow.Now.still(0.57F)));
                     int changed = 0;
                     for (int y = 0; y < ready.height(); y++) {
                         for (int x = 0; x < ready.width(); x++) {
@@ -181,7 +202,7 @@ class RoundPicturesTest {
     void nothingStandsAtTheCrosshair() {
         // Vanilla's crosshair is 15 wide; the bar of the attack strength lies under it.
         EnergyStatus charging = new EnergyStatus(57.0F, 100.0F, 30.0F, 1.0F, fists(StyleStep.ECHO, 1.0F),
-            new EnergyMotion.Now(true, false, 1.0F, 1.0F), new FocusPress.Now(1.0F, -1.0F, 0.0F), 1234L, false, true, StyleStep.ECHO, 0.0F);
+            new EnergyMotion.Now(true, false, 1.0F, 1.0F), new FocusPress.Now(1.0F, -1.0F, 0.0F), 1234L, false, true, StyleStep.ECHO, 0.0F, EnergyFlow.Now.still(0.57F));
         PixelGrid arcs = RoundPictures.arcs(charging);
         for (int y = 0; y < arcs.height(); y++) {
             for (int x = arcs.width() / 2 - 20; x < arcs.width() / 2 + 20; x++) {

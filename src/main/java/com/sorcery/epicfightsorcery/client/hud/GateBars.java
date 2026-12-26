@@ -4,16 +4,12 @@ import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
 
 /**
  * The moving parts of the gates that are painted with rectangles: what lies over the fill of a
- * bar, the flames and the drops of charging. {@link GateLooks} puts them together with the
+ * bar and the drops of charging; the fire of the energy is in {@link EnergyFire}. {@link GateLooks} puts them together with the
  * pictures. Nothing here needs the game, so a unit test can paint into an array.
  */
 final class GateBars {
     private GateBars() {}
 
-    /** The tallest a flame gets above the energy bar. */
-    static final int TALLEST_FLAME = 6;
-    /** A flame stands every four pixels. */
-    private static final int FLAME_STEP = 4;
     private static final int DROPS = 4;
     /** Pixels per second of the glint on a full bar, and half its width. */
     private static final float GLINT_SPEED = 46.0F;
@@ -123,69 +119,8 @@ final class GateBars {
     }
 
     // =====================================================================
-    // Flames and drops
+    // Drops
     // =====================================================================
-
-    /** The flames on an energy bar, standing on the row above {@code y}, only as far as it is filled. */
-    static void flames(Canvas canvas, int x, int y, int filled, float seconds, boolean charging) {
-        int[] heights = flameHeights(filled, seconds, charging);
-        for (int column = 0; column < filled; column++) {
-            int height = heights[column];
-            int inner = Math.round(height * 0.35F);
-            int middle = Math.round(height * 0.75F);
-            row(canvas, x + column, y - middle, y - height, 0xD2000000 | GateArt.ENERGY_DEEP & 0xFFFFFF);
-            row(canvas, x + column, y - inner, y - middle, GateArt.ENERGY_BASE);
-            row(canvas, x + column, y, y - inner, GateArt.ENERGY_LIGHT);
-        }
-    }
-
-    private static void row(Canvas canvas, int x, int bottom, int top, int color) {
-        if (top < bottom) {
-            canvas.fill(x, top, x + 1, bottom, color);
-        }
-    }
-
-    /**
-     * How high the fire stands over each filled column. It is highest at the end of the fill, so
-     * the eye finds the level there.
-     */
-    static int[] flameHeights(int filled, float seconds, boolean charging) {
-        int[] heights = new int[Math.max(0, filled)];
-        for (int flame = -1; flame <= filled / FLAME_STEP + 1; flame++) {
-            float middle = flame * FLAME_STEP + 1 + 1.2F * (float) Math.sin(flame * 2.1F + seconds * 3.0F);
-            float toEnd = (filled - 3 - middle) / 6.0F;
-            float room = 1.2F + (float) Math.exp(-toEnd * toEnd) * (TALLEST_FLAME - 1.2F);
-            // Never above the tallest, or a high flame would be cut flat.
-            float top = Math.min(TALLEST_FLAME, (noise(flame * 1.7F, seconds * 2.6F) * 1.3F + 0.15F) * (charging ? 1.3F : 1.0F) * room);
-            for (int column = Math.max(0, (int) middle - 5); column < Math.min(filled, (int) middle + 6); column++) {
-                float height = Math.min(top - Math.abs(column - middle) * 1.7F,
-                    Math.min((column + 1) * 1.5F, (filled - column) * 1.5F));
-                heights[column] = Math.max(heights[column], Math.round(height));
-            }
-        }
-        return heights;
-    }
-
-    /** Smooth random numbers from 0 to 1 over a plane: neighbours are alike. */
-    private static float noise(float x, float y) {
-        int column = (int) Math.floor(x);
-        int row = (int) Math.floor(y);
-        float alongX = smooth(x - column);
-        float alongY = smooth(y - row);
-        float upper = grain(column, row) + (grain(column + 1, row) - grain(column, row)) * alongX;
-        float lower = grain(column, row + 1) + (grain(column + 1, row + 1) - grain(column, row + 1)) * alongX;
-        return upper + (lower - upper) * alongY;
-    }
-
-    private static float smooth(float t) {
-        return t * t * (3.0F - 2.0F * t);
-    }
-
-    private static float grain(int column, int row) {
-        int mixed = column * 374761393 + row * 668265263;
-        mixed = (mixed ^ mixed >>> 13) * 1274126177;
-        return ((mixed ^ mixed >>> 16) & 0xFFFF) / 65535.0F;
-    }
 
     /** While charging, cursed energy drips from the end of the energy bar down to the Focus. */
     static void drops(Canvas canvas, int x, int y, int filled, int height, float seconds) {
