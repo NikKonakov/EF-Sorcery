@@ -1501,10 +1501,10 @@ public final class ChaseGameTests {
     private static final double ROUND_FROM = 1.25;
 
     /**
-     * What came of the way round one who stands fast: how many degrees his body looks past him right after its turn, and whether the
-     * punch that follows meets him.
+     * What came of the way round one who stands fast: how many degrees his body looks past him right after its turn and at the end, how
+     * many blocks he stands away from him then, and whether the punch that follows meets him.
      */
-    private record WentRound(boolean kicked, boolean turned, double looksPast, boolean punched) {}
+    private record WentRound(boolean kicked, boolean turned, double looksPast, double looksPastAtTheEnd, double away, boolean punched) {}
 
     /**
      * After the way round his body looks at the enemy where he really is, also when that one has moved since the kick, and his next punch
@@ -1557,7 +1557,11 @@ public final class ChaseGameTests {
             patch.preTick();
             if (Math.abs(Mth.wrapDegrees(patch.getYRot() - yaw)) > 45.0F && !turned) {
                 turned = true;
-                looksPast = Math.abs(Mth.wrapDegrees(TurnRound.yawTo(player.position(), husk.position()) - patch.getYRot()));
+                looksPast = looksPast(patch, husk);
+            }
+            if (turned) {
+                // The view of a player who keeps his eyes on him. Once he is free his body turns to where he looks.
+                looksAt(player, husk);
             }
             if (plays(patch, clip)) {
                 traveller.go(patch, clip.get());
@@ -1565,8 +1569,8 @@ public final class ChaseGameTests {
             SpecialMoves.tick(patch);
             kicked |= husk.getHealth() < health;
         }
-        // The view of a player who has kept his eyes on him.
-        player.setYRot(patch.getYRot());
+        double atTheEnd = looksPast(patch, husk);
+        double away = player.position().subtract(husk.position()).horizontalDistance();
         health = husk.getHealth();
         AnimationAccessor<? extends AttackAnimation> punch = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
         husk.invulnerableTime = 0;
@@ -1578,7 +1582,17 @@ public final class ChaseGameTests {
         boolean punched = husk.getHealth() < health;
         husk.discard();
         leave(patch);
-        return new WentRound(kicked, turned, looksPast, punched);
+        return new WentRound(kicked, turned, looksPast, atTheEnd, away, punched);
+    }
+
+    private static double looksPast(ServerPlayerPatch patch, Mob enemy) {
+        return Math.abs(Mth.wrapDegrees(TurnRound.yawTo(patch.getOriginal().position(), enemy.position()) - patch.getYRot()));
+    }
+
+    private static void looksAt(ServerPlayer player, Mob enemy) {
+        float yaw = TurnRound.yawTo(player.position(), enemy.position());
+        player.setYRot(yaw);
+        player.setYHeadRot(yaw);
     }
 
     /** With nobody there his leg pulls him on. His body turns in the clip of the miss then, once, and he ends as turned round as after a hit. */
