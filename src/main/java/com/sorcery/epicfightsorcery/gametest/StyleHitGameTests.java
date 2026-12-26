@@ -379,12 +379,12 @@ public final class StyleHitGameTests {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_charge", FightingStyle.BRACED);
         ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
         List<String> wrong = new ArrayList<>();
-        double[] standing = {2.4, 3.0, 3.38, 3.8, 4.18, 4.6, 5.2};
+        double[] standing = {2.4, 3.0, 3.28, 3.6, 3.88, 4.2, 4.58, 5.2};
         for (Charge charge : List.of(
-                new Charge(FightingStyle.DIVERGENT, 0.59, 0.64, 1.20, 3.8, standing, new double[] {3.8, 4.6, 5.4}),
-                new Charge(FightingStyle.STEP_IN, 0.59, 0.64, 1.20, 3.8, standing, new double[] {3.8, 4.6, 5.4}),
+                new Charge(FightingStyle.DIVERGENT, 0.59, 0.64, 1.20, 4.0, standing, new double[] {3.8, 4.6, 5.4}),
+                new Charge(FightingStyle.STEP_IN, 0.59, 0.64, 1.20, 4.0, standing, new double[] {3.8, 4.6, 5.4}),
                 new Charge(FightingStyle.BRACED, 0.39, 0.44, 1.10, 3.0, new double[] {1.6, 2.0, 2.4, 3.0, 3.6}, new double[] {2.6, 3.5, 4.5}),
-                new Charge(FightingStyle.FOLDING, 0.59, 0.64, 0.72, 3.8, new double[] {2.0, 2.5, 2.93, 3.4, 3.73, 4.2, 4.8}, new double[] {3.2, 4.2, 5.2}))) {
+                new Charge(FightingStyle.FOLDING, 0.59, 0.64, 0.72, 4.0, new double[] {2.0, 2.5, 2.78, 3.1, 3.38, 3.8, 4.08, 4.8}, new double[] {3.2, 4.2, 5.2}))) {
             SorceryPlayers.get(player).setFightingStyle(charge.style());
             List<String> faults = new ArrayList<>();
             SpecialMoveGameTests.runway(helper, Blocks.STONE, 8, null);

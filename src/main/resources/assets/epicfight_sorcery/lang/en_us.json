@@ -573,7 +573,7 @@
   "epicfight_sorcery.configuration.sprint": "Hit out of a sprint",
   "epicfight_sorcery.configuration.windUpSeconds": "Wind-up (seconds)",
   "epicfight_sorcery.configuration.nextHitSeconds": "After the contact: next hit or step (seconds)",
-  "epicfight_sorcery.configuration.sprintBlocks": "Distance (blocks)",
+  "epicfight_sorcery.configuration.chargeBlocks": "Distance (blocks)",
   "epicfight_sorcery.configuration.sprintStunSeconds": "Stun of the enemy (seconds)",
   "epicfight_sorcery.configuration.splashRadius": "Last hit and air attack: cracks in the floor (blocks)",
   "epicfight_sorcery.configuration.lastHitSeconds": "Last combo hit (seconds)",

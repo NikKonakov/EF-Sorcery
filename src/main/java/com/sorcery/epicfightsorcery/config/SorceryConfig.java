@@ -736,7 +736,7 @@ public final class SorceryConfig {
         builder.comment("Base, the default style: holds its ground. A middling stun, and a side kick that pushes the enemy out of reach.").push("divergent");
         STYLE_DIVERGENT_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.6, 0.0, 5.0));
         STYLE_DIVERGENT_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 2.5, 0.0, 10.0));
-        sprint(builder, FightingStyle.DIVERGENT, 0.65, 3.8);
+        sprint(builder, FightingStyle.DIVERGENT, 0.65, 4.05);
         defense(builder, FightingStyle.DIVERGENT);
         builder.pop();
         builder.comment("Brawler: close-range pressure. Faster hits, each a little weaker. The last hit barely moves the target, so the next combo can start at once.").push("itadori");
@@ -747,7 +747,7 @@ public final class SorceryConfig {
         STYLE_ITADORI_DASH_CRACK_BLOCKS = track(builder.comment("The dash cracks the floor under the foot that pushes him off: how many blocks. They close again. 0 = none.",
                 "It hurts nobody. The cracks of the Powerhouse begin at four or five blocks.")
             .defineInRange("dashCrackBlocks", 2, 0, 4));
-        sprint(builder, FightingStyle.STEP_IN, 0.65, 3.8);
+        sprint(builder, FightingStyle.STEP_IN, 0.65, 4.05);
         defense(builder, FightingStyle.STEP_IN);
         builder.pop();
         builder.comment("Powerhouse: heavy hits. Slower, each one stronger. The last hit stuns longest and sends the target flying.").push("todo");
@@ -778,7 +778,7 @@ public final class SorceryConfig {
         STYLE_MAHITO_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 1.0, 0.0, 5.0));
         STYLE_MAHITO_GIVE_WAY_BLOCKS = track(builder.comment("How many blocks a blocked blow takes him back. 0 = he stands.")
             .defineInRange("giveWayBlocks", 0.9, 0.0, 10.0));
-        sprint(builder, FightingStyle.FOLDING, 0.65, 3.8);
+        sprint(builder, FightingStyle.FOLDING, 0.65, 4.05);
         defense(builder, FightingStyle.FOLDING);
         builder.pop();
         builder.pop();
@@ -1490,11 +1490,12 @@ public final class SorceryConfig {
     private static void sprint(ModConfigSpec.Builder builder, FightingStyle style, double windUp, double blocks) {
         builder.comment("The hit out of a sprint of this style. With the start values it plays as it was drawn.").push("sprint");
         STYLE_SPRINT.put(style, new SprintKeys(
-            track(builder.comment("Seconds from the click until the hit can land. With somebody near it is shorter by up to a third, for the Powerhouse by up to 60%.")
+            track(builder.comment("Seconds from the click until the hit can land. With somebody near it is shorter by up to two fifths, for the Powerhouse by up to 60%.")
                 .defineInRange("windUpSeconds", windUp, 0.05, BlowPauseRules.LONGEST)),
             track(builder.comment("Blocks he covers by the end of the blow when nobody is in the way; he brakes a little further. He stops at the first one who is.",
                 "The specials out of a sprint have a distance of their own (special.phases, attackBlocks and runUpSpeed).")
-                .defineInRange("sprintBlocks", blocks, 0.5, 10.0)),
+                // Not "sprintBlocks": a file with the way of the older clips would shorten the new strides.
+                .defineInRange("chargeBlocks", blocks, 0.5, 10.0)),
             track(builder.comment("Seconds the enemy it lands on is stunned: he stays on his feet where he stands, so the series can go on (the author, Dec 26;",
                 "it threw him on his back before, where no ordinary hit lands). Long enough for the next hit after style.sprint.nextHitSeconds.",
                 "It is a hold like that of every punch: the next attack keeps him until it lands, hold.mostInARowSeconds ends it and then it is",

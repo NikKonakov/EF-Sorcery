@@ -9,7 +9,7 @@ package com.sorcery.epicfightsorcery.special;
  * Plain Java without a Minecraft import, so the rules can be tested without the game.
  */
 public enum SpecialMove {
-    /** Plain style, standing: sinks onto the rear foot, runs in three steps, one when somebody is near, and both palms send everybody in front of him away. */
+    /** Plain style, standing: sinks onto the rear foot, goes in with two long steps, one when somebody is near, and both palms send everybody in front of him away. */
     TWO_HAND_PUSH("two_hand_push", 0.0F, 0.0F),
     /** Plain style, out of a sprint: a jump, a turn to the right in the air, and the left leg goes straight through the enemy, the body one line with it. */
     FLYING_KICK("flying_kick", 0.0F, 0.0F),

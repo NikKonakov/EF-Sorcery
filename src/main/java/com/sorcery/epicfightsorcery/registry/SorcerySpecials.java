@@ -65,7 +65,7 @@ public final class SorcerySpecials {
     private SorcerySpecials() {}
 
     public static AnimationAccessor<SpecialAnimation> RETURN_BLOW;
-    /** Base, standing: three steps, and both palms send everybody in front of him away. */
+    /** Base, standing: two long steps, and both palms send everybody in front of him away. */
     public static AnimationAccessor<SpecialAnimation> TWO_HAND_PUSH;
     /** The same with somebody right there: he gathers and steps in once. From the stamp on it is the same drawing. */
     public static AnimationAccessor<SpecialAnimation> TWO_HAND_PUSH_NEAR;
@@ -106,7 +106,7 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> GROUND_WAVE;
     public static AnimationAccessor<SpecialAnimation> DROPKICK;
     public static AnimationAccessor<MissAnimation> DROPKICK_MISS;
-    /** Out of the roll of a dropkick that has broken a block: four steps, and both hands from above. */
+    /** Out of the roll of a dropkick that has broken a block: one long bound, one step, and both hands from above. */
     public static AnimationAccessor<SpecialAnimation> DROPKICK_CHASE;
     /** The same drawing as {@link #HAMMER_MISS}, with the endlag of this move. */
     public static AnimationAccessor<MissAnimation> DROPKICK_CHASE_MISS;
@@ -301,7 +301,7 @@ public final class SorcerySpecials {
     /** Blocks these two go further than drawn at most to get to the enemy. */
     private static final float LEAPS_FURTHER = 1.0F;
 
-    /** With somebody up to so many blocks away {@link #TWO_HAND_PUSH_NEAR} plays: three steps for less would shuffle on the spot. */
+    /** With somebody up to so many blocks away {@link #TWO_HAND_PUSH_NEAR} plays: two steps for less would shuffle on the spot. */
     public static final float PUSH_WITH_ONE_STEP = 2.6F;
     /** Blocks its one step goes further than drawn at most, up to somebody that far away. */
     private static final float ONE_STEP_FURTHER = 1.0F;
@@ -325,8 +325,8 @@ public final class SorcerySpecials {
     private static final float HAMMER_STRUCK = 0.630F;
     /** In {@link #DROPKICK_CHASE}: every picture of that blow comes so much later than in {@link #HAMMER}. */
     private static final float CHASE_TAKES_LONGER = 0.400F;
-    /** In the same clip: the same foot lands as at its beginning, two steps later. */
-    public static final float CHASE_TWO_STEPS_ON = 0.460F;
+    /** In the same clip: he is in the air already, in the middle of the long bound. */
+    public static final float CHASE_IN_THE_BOUND = 0.460F;
     /** In the same clip: from here on his direction stays. */
     public static final float CHASE_RAISES_HIS_FISTS = 0.700F;
     /** So far in front of the enemy's middle he stands when both hands come down, as drawn. */
@@ -862,7 +862,7 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 4.0)));
         BENT_OVER = builder.nextAccessor("biped/skill/bent_over", clip -> bounced(clip));
         // --- Plain style, once more ---
-        // Three steps from 0.27 on, the last one a stamp at 0.80. With one step he is down at 0.47.
+        // Two long steps from 0.34 on, the second one a stamp at 0.80. With one step he is down at 0.47.
         TWO_HAND_PUSH = builder.nextAccessor("biped/skill/divergent_fist_b_push", clip ->
             push(clip, SpecialTiming.of(SpecialPhases.TWO_HAND_PUSH, 0.260F, 0.833F, PUSHED, 0.950F, 1.350F), 0.600F, SpecialPaths.endsInFront(0.900F, 1.10F)));
         TWO_HAND_PUSH_NEAR = builder.nextAccessor("biped/skill/divergent_fist_b_push_near", clip ->
@@ -984,7 +984,7 @@ public final class SorcerySpecials {
      * when both hands come down. He turns with the enemy and not with the player ({@code special/RunsAfter}).
      */
     private static SpecialAnimation runsAfter(AnimationAccessor<SpecialAnimation> clip) {
-        // The blend only counts when he leaves out the first two steps.
+        // The blend only counts when he leaves out the push for the long bound.
         SpecialAnimation run = hammer(clip, RUNNING_BLEND, SpecialPhases.DROPKICK_CHASE, SpecialHit.DROPKICK_CHASE, 0.530F + CHASE_TAKES_LONGER, 0.0F,
             CHASE_TAKES_LONGER, SpecialPaths.runsUpTo(0.960F, HAMMER_STAND_OFF));
         run.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD);
@@ -1122,7 +1122,7 @@ public final class SorcerySpecials {
         kick.addProperty(ActionAnimationProperty.MOVE_VERTICAL, true);
         // The nearer the enemy, the fewer steps before the jump. The jump itself is never cut.
         kick.outOfASprint(charge(SpecialPhases.DROPKICK, 1.05F, 0.955F, opens, new RunUp.Later(3.6F, 0.860F, 0.140F),
-            new RunUp.Later(5.4F, 0.800F, 0.200F), new RunUp.Later(6.2F, 0.700F, 0.300F), new RunUp.Later(8.3F, 0.440F, 0.570F)).keeping(0.85F));
+            new RunUp.Later(5.4F, 0.800F, 0.200F), new RunUp.Later(6.2F, 0.700F, 0.300F), new RunUp.Later(8.3F, 0.360F, 0.650F)).keeping(0.85F));
         kick.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         // The right foot stamps, and he throws himself off it.
         return HitSplash.cracksTheFloor(kick, 0.800F, 0.4, () -> 1.0);

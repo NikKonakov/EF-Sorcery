@@ -208,9 +208,10 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/divergent_fist_b_series_2", clip -> series(clip, 0.150F, 0.260F, RIGHT_FIST)),
             builder.nextAccessor("biped/combat/divergent_fist_b_series_3", clip -> through(series(clip, 0.140F, 0.290F, LEFT_FOREARM), SWING_EXTRA_TARGETS)),
             builder.nextAccessor("biped/combat/divergent_fist_b_series_4", clip -> last(clip, 0.235F, 0.345F, 0.450F, 0.450F, SIDE_KICK))),
-            // Ducks behind his fists over one long step, then a low lunge carries the lead straight.
+            // Ducks behind his fists over one long bound, then a low lunge carries the lead straight.
             builder.nextAccessor("biped/combat/divergent_fist_b_dash_charge", clip -> sprintCharge(clip, FightingStyle.DIVERGENT,
-                0.590F, 0.640F, 0.710F, 0.860F, 1.000F, LEFT_FIST, 1.20F, 0.60F, new RunUp.Later(3.4F, 0.220F, 0.66F), new RunUp.Later(4.2F, 0.120F, 0.82F))),
+                0.590F, 0.640F, 0.710F, 0.860F, 1.000F, LEFT_FIST, 1.20F, 0.60F, new RunUp.Later(3.3F, 0.270F, 0.58F), new RunUp.Later(3.9F, 0.190F, 0.70F),
+                new RunUp.Later(4.6F, 0.120F, 0.82F))),
             // Arches back, then a straight downward.
             builder.nextAccessor("biped/combat/divergent_fist_b_air", clip -> air(clip, 0.275F, 0.370F, 0.400F, 0.600F, RIGHT_FIST))));
 
@@ -221,9 +222,11 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/compact_b_auto_2", clip -> series(clip, 0.107F, 0.203F, RIGHT_FIST)),
             builder.nextAccessor("biped/combat/compact_b_auto_3", clip -> series(clip, 0.127F, 0.223F, LEFT_FIST)),
             builder.nextAccessor("biped/combat/compact_b_auto_4", clip -> last(clip, 0.158F, 0.272F, 0.395F, 0.350F, RIGHT_FIST))),
-            // Gathers low, then a flying bound with the straight in the air. He lands on the front foot, the fist still in.
+            // One long bound, down on the left foot, and off it at once into a second one with the straight in the air.
+            // He lands on the front foot, the fist still in.
             builder.nextAccessor("biped/combat/compact_b_dash_charge", clip -> sprintCharge(clip, FightingStyle.STEP_IN,
-                0.590F, 0.640F, 0.710F, 0.860F, 1.020F, RIGHT_FIST, 1.20F, 0.60F, new RunUp.Later(3.4F, 0.220F, 0.66F), new RunUp.Later(4.2F, 0.120F, 0.82F))),
+                0.590F, 0.640F, 0.710F, 0.860F, 1.020F, RIGHT_FIST, 1.20F, 0.60F, new RunUp.Later(3.3F, 0.270F, 0.58F), new RunUp.Later(3.9F, 0.190F, 0.70F),
+                new RunUp.Later(4.6F, 0.120F, 0.82F))),
             // Knees up, a cross aimed at the ground in front.
             builder.nextAccessor("biped/combat/compact_b_air", clip -> air(clip, 0.275F, 0.370F, 0.440F, 0.600F, RIGHT_FIST))));
 
@@ -254,9 +257,10 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/chase_b_auto_2", clip -> series(clip, 0.283F, 0.367F, 0.540F, RIGHT_FOOT)),
             builder.nextAccessor("biped/combat/chase_b_auto_3", clip -> series(clip, 0.180F, 0.260F, RIGHT_FIST)),
             builder.nextAccessor("biped/combat/chase_b_auto_4", clip -> last(clip, 0.267F, 0.367F, 0.583F, 0.583F, BOTH_FEET))),
-            // Drops to the floor over one step, leaps, and pulls both arms down as the knee comes up.
+            // Drops low at the end of one long bound, leaps, and pulls both arms down as the knee comes up.
             builder.nextAccessor("biped/combat/chase_b_dash_charge", clip -> staggers(sprintCharge(clip, FightingStyle.FOLDING,
-                0.590F, 0.640F, 0.710F, 0.860F, 1.060F, RIGHT_KNEE, 0.72F, 0.60F, new RunUp.Later(2.95F, 0.220F, 0.66F), new RunUp.Later(3.75F, 0.120F, 0.82F)))),
+                0.590F, 0.640F, 0.710F, 0.860F, 1.060F, RIGHT_KNEE, 0.72F, 0.60F, new RunUp.Later(2.8F, 0.270F, 0.58F), new RunUp.Later(3.4F, 0.190F, 0.70F),
+                new RunUp.Later(4.1F, 0.120F, 0.82F)))),
             // Tips over to the left, the right leg comes round from the right. Seen from behind it stands out
             // of the body, which the two soles of the first drawing did not (the author's test of 2026-12-24).
             builder.nextAccessor("biped/combat/chase_b_air", clip -> staggers(air(clip, 0.233F, 0.367F, 0.700F, 0.420F, RIGHT_FOOT)))));
@@ -390,7 +394,9 @@ public final class SorceryStyleHits {
                                           float stands, float next, Limb limb, float standOff, float drawnBlocks, RunUp.Later... later) {
         SorceryConfig.SprintKeys wanted = SorceryConfig.sprintOf(style);
         SprintHit hit = sprintAsDrawn(clip, () -> wanted.windUp().get().floatValue(), opens, closes, stands, next, limb);
-        hit.goes(new RunUp(() -> RunUp.SPRINT * wanted.longer(), () -> drawnBlocks * wanted.longer(), drawnBlocks, standOff, arrives, arrives, List.of(later)));
+        RunUp run = new RunUp(() -> RunUp.SPRINT * wanted.longer(), () -> drawnBlocks * wanted.longer(), drawnBlocks, standOff, arrives, arrives, List.of(later));
+        // The ram is still drawn with even steps, the others with one long stride.
+        hit.goes(style == FightingStyle.BRACED ? run : run.quickening());
         hit.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         return hit;
     }

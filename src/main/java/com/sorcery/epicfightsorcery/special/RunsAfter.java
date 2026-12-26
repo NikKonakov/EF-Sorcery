@@ -21,8 +21,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 final class RunsAfter {
     private RunsAfter() {}
 
-    /** Nearer than this there is no room for all four steps, and he leaves out the first two. */
-    private static final double NO_ROOM_FOR_ALL_STEPS = 3.8;
+    /** Nearer than this there is no room for the whole bound after the roll, and he begins in the middle of it. */
+    private static final double NO_ROOM_FOR_THE_BOUND = 3.8;
     /** Ticks until the blow arrives: for so long the enemy still staggers on. */
     private static final int UNTIL_THE_BLOW = 19;
     /** An edge on the way may be so deep: he runs down a step, and nobody runs off a wall. */
@@ -51,8 +51,8 @@ final class RunsAfter {
         cast.ran = true;
         cast.target = enemy;
         cast.ranTowards = SpecialPaths.yawTo(player, enemy);
-        if (blocks < NO_ROOM_FOR_ALL_STEPS) {
-            patch.playAnimationSynchronized(SorcerySpecials.DROPKICK_CHASE, -SorcerySpecials.CHASE_TWO_STEPS_ON);
+        if (blocks < NO_ROOM_FOR_THE_BOUND) {
+            patch.playAnimationSynchronized(SorcerySpecials.DROPKICK_CHASE, -SorcerySpecials.CHASE_IN_THE_BOUND);
         } else {
             // Its first picture is the one of the roll he is in, so nothing is blended.
             patch.playAnimationInstantly(SorcerySpecials.DROPKICK_CHASE);
