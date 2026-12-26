@@ -297,5 +297,14 @@
       "epicfight_sorcery:energy/on_1",
       "epicfight_sorcery:energy/on_2"
     ]
+  },
+  "music.zone.start": {
+    "sounds": []
+  },
+  "music.zone.loop": {
+    "sounds": []
+  },
+  "music.zone.end": {
+    "sounds": []
   }
 }

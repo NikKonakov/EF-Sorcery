@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.client.testui;
 
 import com.sorcery.epicfightsorcery.client.ShoulderCamera;
 import com.sorcery.epicfightsorcery.client.ShoulderView;
+import com.sorcery.epicfightsorcery.client.ZoneMusic;
 import com.sorcery.epicfightsorcery.client.book.SorceryBookScreen;
 import com.sorcery.epicfightsorcery.client.dig.BattleDig;
 import com.sorcery.epicfightsorcery.client.fx.EffectSwitches;
@@ -167,7 +168,8 @@ final class TestTools {
             .row("Black Flash", List.of(
                 forSorcerers(serverSwitch("Black Flash", TestSwitch.BLACK_FLASH)),
                 forSorcerers(serverSwitch("Full gauge", TestSwitch.ENDLESS_FLASH)),
-                forSorcerers(serverSwitch("Zone", TestSwitch.ZONE))))
+                forSorcerers(serverSwitch("Zone", TestSwitch.ZONE)),
+                ZoneMusic.SWITCH.button()))
             .row("Book", List.of(
                 serverSwitch("All goals", TestSwitch.ALL_GOALS),
                 button("Lightning", withCommand("Opens the book: one black lightning after the other", "test lightning"),

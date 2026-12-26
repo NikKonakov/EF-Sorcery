@@ -1,0 +1,20 @@
+{
+  "music.zone.start": {
+    "replace": true,
+    "sounds": [
+      { "name": "epicfight_sorcery:music/zone/start", "stream": true }
+    ]
+  },
+  "music.zone.loop": {
+    "replace": true,
+    "sounds": [
+      { "name": "epicfight_sorcery:music/zone/loop", "stream": true }
+    ]
+  },
+  "music.zone.end": {
+    "replace": true,
+    "sounds": [
+      { "name": "epicfight_sorcery:music/zone/end", "stream": true }
+    ]
+  }
+}

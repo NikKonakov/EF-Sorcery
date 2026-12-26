@@ -94,7 +94,7 @@ Before packing, Codex runs `python3 tools/clean_animations.py` on its clips. The
 | Clip format | Matrix format only, for now. The attributes format would be better for shipping, but `tools/clean_animations.py` and the CI step that runs it stop on it. It becomes allowed once the cleaner reads it | no `"format"` key |
 | Clip density and size | At most 60 keys per second and 250 KB per clip, lab clips included. Epic Fight blends between keys, so more keys add size and nothing else | 0.5 s clip: 31 keys |
 | Root | `Root` moves only for real travel, such as a step or a dash. Hip sway goes on `Torso` and the thighs. Epic Fight moves the whole player by Root's horizontal travel in attack clips | section 8 |
-| Sound file | `sounds/<feature>/<event>.ogg`, OGG Vorbis, mono, 44.1 kHz. Variants end in `_1`, `_2` | `sounds/black_flash/impact_1.ogg` |
+| Sound file | `sounds/<feature>/<event>.ogg`, OGG Vorbis, mono, 44.1 kHz. Variants end in `_1`, `_2` | `sounds/black_flash/impact_1.ogg`. Music for the Zone may be stereo and stands under `sounds/music/zone/` |
 | Sound event id | `<feature>.<event>`, listed in `sounds.json` with a subtitle key | `black_flash.impact` |
 | Particle | `particles/<name>.json` plus `textures/particle/<name>.png`. The name starts with the feature | `black_flash_bolt`, `ce_ember` |
 | Java prototype | Package `com.sorcery.epicfightsorcery`. Delivered under `java/`; the gameplay side ports it | `java/.../client/HitStop.java` |

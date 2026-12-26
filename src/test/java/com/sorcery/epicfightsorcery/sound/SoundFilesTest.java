@@ -26,6 +26,9 @@ class SoundFilesTest {
 
     private static final Path ASSETS = Path.of("src", "main", "resources", "assets", "epicfight_sorcery");
 
+    /** Music has no subtitle, as the game's own has none, and a slot may wait for a resource pack to fill it. */
+    private static final String MUSIC = "music.";
+
     private static JsonObject json(String file) throws IOException {
         try (Reader reader = Files.newBufferedReader(ASSETS.resolve(file), StandardCharsets.UTF_8)) {
             return JsonParser.parseReader(reader).getAsJsonObject();
@@ -38,6 +41,15 @@ class SoundFilesTest {
         Set<String> played = new TreeSet<>();
         for (var event : json("sounds.json").entrySet()) {
             JsonObject entry = event.getValue().getAsJsonObject();
+            if (event.getKey().startsWith(MUSIC)) {
+                assertFalse(entry.has("subtitle"), event.getKey() + " is music and has a subtitle");
+                for (JsonElement sound : entry.getAsJsonArray("sounds")) {
+                    // Without "stream" a long file is unpacked whole into the memory.
+                    assertTrue(sound.getAsJsonObject().get("stream").getAsBoolean(), event.getKey() + " is not streamed");
+                    played.add(sound.getAsJsonObject().get("name").getAsString());
+                }
+                continue;
+            }
             assertTrue(lang.has(entry.get("subtitle").getAsString()), event.getKey() + " has a subtitle with no text");
             assertFalse(entry.getAsJsonArray("sounds").isEmpty(), event.getKey() + " plays nothing");
             for (JsonElement sound : entry.getAsJsonArray("sounds")) {
@@ -59,7 +71,8 @@ class SoundFilesTest {
     @Test
     void everyFileIsMonoVorbis() throws IOException {
         try (Stream<Path> files = Files.walk(ASSETS.resolve("sounds"))) {
-            for (Path file : files.filter(Files::isRegularFile).toList()) {
+            // Music comes from no place, so it may be stereo.
+            for (Path file : files.filter(Files::isRegularFile).filter(file -> !file.startsWith(ASSETS.resolve("sounds").resolve("music"))).toList()) {
                 byte[] bytes = Files.readAllBytes(file);
                 String head = new String(bytes, 0, 64, StandardCharsets.ISO_8859_1);
                 int vorbis = head.indexOf("\u0001vorbis");

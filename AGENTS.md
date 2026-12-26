@@ -163,6 +163,7 @@ From the first version of this mod (2025), as checks for any player-data code:
 | `docs/research/breaking-blocks-in-battle-mode.md` | Changing what the left mouse button does in battle mode |
 | `docs/research/epic-fight-animator-traps.md` | Making or registering a pose or a clip, or changing what a player shows while standing, guarding or being hit: the fixes of Dec 20 and how Epic Fight's animator layers clips |
 | `docs/research/hit-stop.md` | Changing how a hit stands still on the screen, or adding a move that should feel heavy |
+| `docs/zone-music.md` | The music of the Zone: its three slots and the template of a resource pack |
 | `docs/research/vfx-guide.md` and `docs/research/vfx/` | Effects work: Black Flash, Zone aura, hit-stop, Lodestone |
 | `docs/codex-intake.md` | Bringing in files made outside the repo (Codex) |
 | `docs/pr-gate.md` | Checking a build before the author plays it, or getting your work ready for that check |

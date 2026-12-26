@@ -1,0 +1,52 @@
+# Your own music for the Zone
+
+As of Dec 26, 2026.
+
+1. [Start here](#start-here): the shortest way to your own track
+2. [The three slots](#the-three-slots): what plays when
+3. [Details](#details): several tracks, loudness, what the mod does with the game's music
+4. [Sources](#sources)
+
+## Start here
+
+**Put your `.ogg` files into the template pack and switch the pack on. No code, and no change to the mod.**
+
+- [ ] Copy the folder [`zone-music/template-pack`](zone-music/template-pack) and give it a name of your own
+- [ ] Put your track into `assets/epicfight_sorcery/sounds/music/zone/` as `loop.ogg`. This one file is enough
+- [ ] In `assets/epicfight_sorcery/sounds.json`, write `"sounds": []` for every slot you have no file for
+- [ ] Move the folder into `resourcepacks` in your game folder, then choose it in Options, Resource Packs
+
+To hear it at once, start the game with `./gradlew runClient`, press F7 and switch "Full gauge" on in the row "Black Flash": the next special that delivers one opens the Zone.
+
+## The three slots
+
+**The music lasts exactly as long as the Zone, so the track has to begin with its strongest bar: a short Zone is five seconds.**
+
+| Slot | File in the template | Plays |
+|---|---|---|
+| `music.zone.start` | `start.ogg` | Once, in the moment the Zone begins. It lies over the first bar of the loop |
+| `music.zone.loop` | `loop.ogg` | From the same moment on, again and again until the Zone is over, then it fades in half a second |
+| `music.zone.end` | `end.ogg` | Once, when the Zone is over |
+
+The mod itself has no music in these slots yet. An empty slot is silent.
+
+## Details
+
+**Everything here is the game's own resource pack system; only the three names are the mod's.**
+
+| Question | Answer |
+|---|---|
+| Which format | Ogg Vorbis. Stereo is fine |
+| Why `"replace": true` | Without it your files are added to those of the mod, and one of them is picked at random |
+| Why `"stream": true` | A long file is then read bit by bit and not loaded whole |
+| Several tracks | Name several files in one slot: one is picked for each Zone |
+| A clean loop | The last sample has to lead into the first. A fade at either end is heard as a hole |
+| How loud | The Music slider in Options, Music & Sounds |
+| Who hears it | Only the player in the Zone |
+| The game's own music | Stops for the Zone and comes back later by itself, as after any piece. With all three slots empty it plays on |
+| Sharing your pack | Share only music you made or may pass on |
+
+## Sources
+
+- [NeoForge docs, 1.21.1: Sounds](https://docs.neoforged.net/docs/1.21.1/resources/client/sounds/): `sounds.json`, `replace`, `stream`
+- `client/ZoneMusic.java` in this repository: when each slot plays

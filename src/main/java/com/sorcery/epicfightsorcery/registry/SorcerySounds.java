@@ -108,6 +108,14 @@ public final class SorcerySounds {
     /** The energy key goes on and the next blow really carries energy. Heard very often, so it is short and soft. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_ON = sound("energy.on");
 
+    // The music of the Zone after a Black Flash: client/ZoneMusic. A resource pack puts its own files here (docs/zone-music.md).
+    /** Once, when the Zone begins. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZONE_MUSIC_START = sound("music.zone.start");
+    /** From the same moment on, again and again while it lasts. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZONE_MUSIC_LOOP = sound("music.zone.loop");
+    /** Once, when it is over. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZONE_MUSIC_END = sound("music.zone.end");
+
     private SorcerySounds() {
     }
 
