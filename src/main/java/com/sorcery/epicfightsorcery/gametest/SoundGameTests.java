@@ -23,6 +23,7 @@ import com.sorcery.epicfightsorcery.sound.BlowSounds;
 import com.sorcery.epicfightsorcery.sound.CrowdSound;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
 import java.util.List;
@@ -58,6 +59,7 @@ import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.registry.entries.EpicFightSounds;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.damagesource.StunType;
 
 /**
  * GameTests of the mod's own sounds: that the right one is sent at the right moment. They listen to NeoForge's
@@ -407,6 +409,73 @@ public final class SoundGameTests {
             assertLandsWith(helper, patch, (SpecialAnimation) SorcerySpecials.of(move).get(), SorcerySounds.HIT_QUICK_SPECIAL);
         }
         SorceryPlayers.get(player).reset();
+        helper.succeed();
+    }
+
+    /** A special of every style, and the only two sounds of its wind-up and blow. @param armored nothing breaks it off from the press on */
+    private record Heard(FightingStyle style, SpecialMove move, Supplier<SoundEvent> windsUp, Supplier<SoundEvent> strikes, boolean armored) {}
+
+    private static final List<Heard> WIND_UPS = List.of(
+        new Heard(FightingStyle.DIVERGENT, SpecialMove.BACK_KICK, SorcerySounds.WINDUP_LONG, SorcerySounds.SWING_BLOW_HEAVY, false),
+        new Heard(FightingStyle.STEP_IN, SpecialMove.LIVER_BLOW, SorcerySounds.WINDUP_SHORT, SorcerySounds.SWING_BLOW_LIGHT, false),
+        new Heard(FightingStyle.STEP_IN, SpecialMove.FINAL_BLOW, SorcerySounds.WINDUP_FINAL, SorcerySounds.SWING_BLOW_HEAVY, true),
+        new Heard(FightingStyle.BRACED, SpecialMove.SIDE_SWEEP, SorcerySounds.WINDUP_SHORT, SorcerySounds.SWING_MASSIVE_SWEEP, false),
+        new Heard(FightingStyle.FOLDING, SpecialMove.CHASE_HEADBUTT, SorcerySounds.WINDUP_LONG, SorcerySounds.SWING_BLOW_HEAVY, false));
+
+    /**
+     * What one hears is true: the wind-up only while he can be broken off, the blow in the very tick in which he can't any more, each once,
+     * and no other swing with the hit. A blow that breaks him off in the wind-up leaves the second one out.
+     */
+    @GameTest(template = "empty")
+    public static void aSpecialIsHeardToWindUpAndThenToStrike(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (Heard now : WIND_UPS) {
+            for (boolean brokenOff : new boolean[] {false, true}) {
+                if (brokenOff && now.armored()) {
+                    continue;
+                }
+                ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_sound_wind_up", now.style());
+                ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
+                List<SoundEvent> swings = new ArrayList<>();
+                List<String> seen = new ArrayList<>();
+                // They go along with him, so the server sends them for the entity and not for a place.
+                Consumer<PlayLevelSoundEvent.AtEntity> ear = event -> {
+                    if (event.getSound() != null && event.getEntity() == player) {
+                        swings.add(event.getSound().value());
+                    }
+                };
+                boolean[] before = {false};
+                int[] known = {0};
+                NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, PlayLevelSoundEvent.AtEntity.class, ear);
+                List<SoundEvent> others;
+                try {
+                    others = heard(() -> SpecialMoveGameTests.play(patch, now.move(), time -> {
+                        boolean firm = SpecialMoves.cannotBeBrokenOff(player);
+                        for (; known[0] < swings.size(); known[0]++) {
+                            boolean blow = known[0] > 0;
+                            if (blow ? !firm || before[0] != now.armored() : firm != now.armored()) {
+                                seen.add(swings.get(known[0]).getLocation() + ": cannot be broken off " + firm + ", a tick before " + before[0]);
+                            }
+                            if (brokenOff) {
+                                patch.applyStun(StunType.SHORT, 0.5F);
+                            }
+                        }
+                        before[0] = firm;
+                    }));
+                } finally {
+                    NeoForge.EVENT_BUS.unregister(ear);
+                }
+                List<SoundEvent> wanted = brokenOff ? List.of(now.windsUp().get()) : List.of(now.windsUp().get(), now.strikes().get());
+                boolean swingsAgain = others.stream().anyMatch(sound -> sound.getLocation().getPath().startsWith("swing."));
+                if (!swings.equals(wanted) || !seen.isEmpty() || swingsAgain) {
+                    wrong.add(now.move().id() + (brokenOff ? ", broken off" : "") + ": " + swings.stream().map(SoundEvent::getLocation).toList()
+                        + ", another swing " + swingsAgain + " " + seen);
+                }
+                patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+                SorceryPlayers.get(player).reset();
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 

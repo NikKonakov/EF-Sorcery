@@ -1,9 +1,9 @@
 package com.sorcery.epicfightsorcery.ce;
 
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
+import com.sorcery.epicfightsorcery.sound.SoundStop;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -65,14 +65,9 @@ public final class ChargeEffects {
         }
     }
 
-    /**
-     * The stance was broken off, by a blow or by leaving battle mode: the drum stops. The packet names the sound and
-     * not the player, so another Sorcerer's drum near by stops too; that is rare and costs nothing but the sound.
-     */
+    /** The stance was broken off, by a blow or by leaving battle mode: the drum stops. */
     public static void stanceBroken(ServerPlayer player) {
-        // "And send" = to the player too, not only to those who see him.
-        player.serverLevel().getChunkSource().broadcastAndSend(player,
-            new ClientboundStopSoundPacket(SorcerySounds.BATTLE_MODE_ENTER.getId(), player.getSoundSource()));
+        SoundStop.stop(player, SorcerySounds.BATTLE_MODE_ENTER.get());
     }
 
     private static void sound(ServerPlayer player, SoundEvent sound) {

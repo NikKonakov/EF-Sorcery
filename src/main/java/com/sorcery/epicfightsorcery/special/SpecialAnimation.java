@@ -14,11 +14,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import javax.annotation.Nullable;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
@@ -401,12 +404,48 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         };
     }
 
-    /** The same for the swing, where the clip does not name one of its own. */
+    /**
+     * The same for the swing, where the clip does not name one of its own. The first swing of a clip that tells its blow is heard earlier,
+     * when the blow begins ({@link WindUpSound}), so there is none here.
+     */
     @Override
     protected SoundEvent getSwingSound(LivingEntityPatch<?> patch, Phase phase) {
+        if (phase == phases[0] && tellsItsBlow() && patch.getOriginal() instanceof ServerPlayer player && SpecialMoves.isUnderWayWith(player, this)) {
+            return SoundEvents.EMPTY;
+        }
         return phase.getProperty(AttackPhaseProperty.SWING_SOUND).or(() ->
                 styleOf(patch).map(style -> BlowSounds.swing(style, kindOf(hitOf(phase)))))
             .orElseGet(() -> super.getSwingSound(patch, phase));
+    }
+
+    /** Has it a wind-up of its own, and a blow after it? Not a clip that goes on in the middle of a move, nor one that cannot fail. */
+    boolean tellsItsBlow() {
+        return timing.strikes() > 0.0F && timing.phases().canFail();
+    }
+
+    /** What is heard when its blow begins: the swing the clip names, else one by the weight of its first blow. */
+    SoundEvent soundOfTheBlow() {
+        SpecialHit first = hits.getFirst();
+        return phases[0].getProperty(AttackPhaseProperty.SWING_SOUND)
+            .orElseGet(() -> BlowSounds.begins(first.isHeavy() && !first.leavesHimStanding()));
+    }
+
+    /** Seconds in the clip at which the attack begins. */
+    float strikesAt() {
+        return timing.strikes();
+    }
+
+    /**
+     * Real seconds until then.
+     *
+     * @param leavesOut seconds left out at the beginning this time
+     * @param time      seconds in the clip, 0 while the body still blends into it
+     */
+    float secondsUntilItStrikes(LivingEntityPatch<?> patch, float leavesOut, float time) {
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        return playing.getAnimation().get().isLinkAnimation()
+            ? clock(patch).secondsUntil(timing.strikes()) - comesEarlier(patch, leavesOut) - playing.getElapsedTime()
+            : clock(patch).secondsBetween(time, timing.strikes());
     }
 
     /** Empty for whoever plays the clip by command and is no Sorcerer. */

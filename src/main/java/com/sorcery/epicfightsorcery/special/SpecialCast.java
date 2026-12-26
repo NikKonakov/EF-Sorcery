@@ -62,6 +62,8 @@ public final class SpecialCast {
     private final List<Entity> crowd = new ArrayList<>();
     /** Whom only the rule of the last blow has kept alive: that blow kills them ({@link LastBlowKills}). */
     final Set<LivingEntity> spared = new HashSet<>();
+    /** What is heard of the wind-up and the beginning of the blow in the clip that plays; null before its first tick. */
+    @Nullable WindUpSound sound;
     /** The sound of that impact has been played. */
     boolean weightHeard;
     /** The blow against the floor has happened. */

@@ -39,6 +39,18 @@ public final class SorcerySounds {
     /** He runs up for an attack out of a run, whatever the style: low air and cloth, over when the blow lands. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SWING_RUSH = sound("swing.rush");
 
+    // A special can be broken off in its wind-up and not in its blow, and one hears which it is: special/WindUpSound.
+    /** Breath and cloth rise for 0.3 seconds and stop dead. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINDUP_SHORT = sound("windup.short");
+    /** The same for 0.75 seconds, with more weight in it. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINDUP_LONG = sound("windup.long");
+    /** Two seconds for the one blow that nothing breaks off from the press on: a dense hum with a heartbeat in it. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINDUP_FINAL = sound("windup.final");
+    /** The blow begins: air that is loudest at once. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWING_BLOW_LIGHT = sound("swing.blow_light");
+    /** The same for a blow with weight: lower and longer. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWING_BLOW_HEAVY = sound("swing.blow_heavy");
+
     /** The second impact of a whole Focus: one drum with a long tail. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SECOND_IMPACT_WHOLE = sound("second_impact.whole");
     /** The second impact of about half a Focus: a burst from inside. */

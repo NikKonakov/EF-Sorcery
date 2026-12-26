@@ -363,6 +363,7 @@ public final class SpecialMoves {
         float seconds = SorceryConfig.SPECIAL_FINAL_BLOW_FEINT_SECONDS.get().floatValue();
         ServerPlayer player = patch.getOriginal();
         castOf(player).part = SpecialCast.Part.OVER;
+        WindUpSound.stop(player, castOf(player));
         patch.playAnimationSynchronized(seconds > 0.0F ? SorcerySpecials.FINAL_BLOW_FEINT : Animations.BIPED_IDLE, 0.0F);
         // Else a wind-up and a block would hold an enemy for two seconds.
         HoldStun.attackBrokenOff(player, seconds > 0.0F ? Math.min(seconds, BROKEN_OFF_LETS_GO) : BROKEN_OFF_LETS_GO);
@@ -439,6 +440,7 @@ public final class SpecialMoves {
         if (move == SpecialMove.COUNTER_BARRAGE) {
             Counter.begins(player, cast);
         }
+        WindUpSound.stop(player, castOf(player));
         player.setData(SorceryAttachments.SPECIAL_CAST, cast);
         // Before the clip: the clock of both sides begins with "nobody hit yet". Whoever waits for a blow right after his own hit has hit already:
         // when nobody strikes back he is free sooner than from neutral (BraceAnimation).
@@ -535,8 +537,10 @@ public final class SpecialMoves {
                 AirDrop.paysForTheFall(player, cast);
             }
             cast.part = SpecialCast.Part.OVER;
+            WindUpSound.stop(player, cast);
             return;
         }
+        WindUpSound.tick(patch, cast, clipOf(cast).get(), time);
         // Epic Fight empties this list when the next strike of the clip begins, so it is read every tick.
         List<LivingEntity> hit = patch.getCurrentlyActuallyHitEntities();
         boolean blockedOnlyNow = !cast.touched && !cast.blockers.isEmpty();
@@ -726,6 +730,12 @@ public final class SpecialMoves {
     public static float shorterWindUp(ServerPlayerPatch patch, SpecialAnimation clip) {
         SpecialCast cast = castOf(patch.getOriginal());
         return cast.move == null || SorcerySpecials.of(cast.move).get() != clip ? 0.0F : clip.comesEarlier(patch, cast.leavesOut);
+    }
+
+    /** Is this clip the part of his special that is under way? */
+    static boolean isUnderWayWith(ServerPlayer player, SpecialAnimation clip) {
+        SpecialCast cast = castOf(player);
+        return cast.part != SpecialCast.Part.OVER && clipOf(cast).get() == clip;
     }
 
     /** Seconds this clip has played for the entity; 0 while Epic Fight still blends into it, -1 when another clip plays. */
@@ -1046,7 +1056,7 @@ public final class SpecialMoves {
     }
 
     /** Server. What the special he is in gives him at this moment. Nothing in the ending of a miss, and nothing when no special plays. */
-    private static Protection protectionOf(ServerPlayer player) {
+    static Protection protectionOf(ServerPlayer player) {
         SpecialCast cast = castOf(player);
         ServerPlayerPatch patch = cast.part == SpecialCast.Part.OVER || cast.part == SpecialCast.Part.MISSED ? null
             : EpicFightCapabilities.getServerPlayerPatch(player);

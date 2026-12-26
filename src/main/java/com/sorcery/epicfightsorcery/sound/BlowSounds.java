@@ -68,6 +68,21 @@ public final class BlowSounds {
             : quick ? SorcerySounds.SWING_QUICK_HEAVY : SorcerySounds.SWING_MASSIVE_HEAVY).get();
     }
 
+    /** A special winds up and can still be broken off. */
+    public static SoundEvent windsUp(boolean slowly) {
+        return (slowly ? SorcerySounds.WINDUP_LONG : SorcerySounds.WINDUP_SHORT).get();
+    }
+
+    /** The wind-up of the one special that nothing breaks off. */
+    public static SoundEvent gathersAllHisPower() {
+        return SorcerySounds.WINDUP_FINAL.get();
+    }
+
+    /** The blow of a special begins, and from now on nothing breaks it off. */
+    public static SoundEvent begins(boolean heavy) {
+        return (heavy ? SorcerySounds.SWING_BLOW_HEAVY : SorcerySounds.SWING_BLOW_LIGHT).get();
+    }
+
     /** From here on a second impact sounds like that of a whole Focus. Lag never sends less than this. */
     private static final float WHOLE = 0.75F;
     /** Between this and {@link #WHOLE} it is about half a Focus, as at the step Echo. */

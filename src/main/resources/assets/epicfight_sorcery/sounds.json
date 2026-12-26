@@ -120,6 +120,40 @@
       "epicfight_sorcery:zone/floor"
     ]
   },
+  "windup.short": {
+    "subtitle": "subtitles.epicfight_sorcery.windup",
+    "sounds": [
+      "epicfight_sorcery:windup/short_1",
+      "epicfight_sorcery:windup/short_2"
+    ]
+  },
+  "windup.long": {
+    "subtitle": "subtitles.epicfight_sorcery.windup",
+    "sounds": [
+      "epicfight_sorcery:windup/long_1",
+      "epicfight_sorcery:windup/long_2"
+    ]
+  },
+  "windup.final": {
+    "subtitle": "subtitles.epicfight_sorcery.windup.final",
+    "sounds": [
+      "epicfight_sorcery:windup/final"
+    ]
+  },
+  "swing.blow_light": {
+    "subtitle": "subtitles.epicfight_sorcery.swing.blow",
+    "sounds": [
+      "epicfight_sorcery:swing/blow_light_1",
+      "epicfight_sorcery:swing/blow_light_2"
+    ]
+  },
+  "swing.blow_heavy": {
+    "subtitle": "subtitles.epicfight_sorcery.swing.blow",
+    "sounds": [
+      "epicfight_sorcery:swing/blow_heavy_1",
+      "epicfight_sorcery:swing/blow_heavy_2"
+    ]
+  },
   "second_impact.half": {
     "subtitle": "subtitles.epicfight_sorcery.second_impact",
     "sounds": [
