@@ -421,8 +421,9 @@ public final class SoundGameTests {
             playHit(helper, fist, 1.0F);
         };
         both.run();
-        helper.runAfterDelay(3, both);
-        helper.runAfterDelay(20, both);
+        // Two objects: the game keeps one time for each Runnable, so the same one given twice only runs at the later time.
+        helper.runAfterDelay(3, () -> both.run());
+        helper.runAfterDelay(20, () -> both.run());
         helper.runAfterDelay(21, () -> {
             // The second enemy is met when his tone is already due, so it is heard at once.
             List<String> wanted = List.of(heard(0, 1.0F, 1.0F), heard(3, CrowdSound.OTHERS, CrowdSound.pitchOf(1)), heard(20, 1.0F, 1.0F));
