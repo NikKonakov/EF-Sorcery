@@ -325,8 +325,9 @@ The mod's own sounds have `gametest/SoundGameTests.java`, which listens to NeoFo
 - `aSorcerersDashIsHeard`: Epic Fight's Step, by a Sorcerer and by a Human.
 - `anAttackOutOfARunIsHeardFromItsBeginning`: the rush of all four styles, when he sets off.
 - `twoOfBracedsSpecialsHaveTheirOwnSound`: Braced's answer after a blow he took and his arm to the side, and beside them a special with the shared sound.
-- `aBlowIntoACrowdIsHeardOnceInFull`: five enemies in one tick are one full hit and four quiet ones; another fight far away and the weight of a heavy special stay full.
-- `anArmThatSweepsAlongIsHeardOnceInFull`: Braced's arm meets one enemy after the other, and only the first is full; any other hit two ticks later is a new blow.
+- `theBrawlersShortSpecialsSoundLikeSpecials`: Liver Blow and Rising Knee, which leave the enemy standing, land like a special and not like a punch.
+- `aBlowIntoACrowdGoesDownInTones`: seven enemies in one tick are one full hit and four quieter, lower ones, two ticks apart; the next blow cuts off what is left; another fight far away and the weight of a heavy special stay full.
+- `anArmThatSweepsAlongIsOneBlow`: Braced's arm meets one enemy after the other, and the second is already the lower tone; any other hit three ticks later is a new blow.
 - `theFloorCracksWithItsOwnSound`: a narrow and a wide crack, and nothing without a floor.
 - `theEnergyKeyIsHeardWhenItGoesOn`: once for a press and once for a held key; not for a press that is taken back, a second press in the middle of a blow, too little Focus or a Human.
 

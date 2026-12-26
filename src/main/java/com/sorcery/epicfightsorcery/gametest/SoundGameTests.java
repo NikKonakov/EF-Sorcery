@@ -21,9 +21,11 @@ import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
 import com.sorcery.epicfightsorcery.sound.CrowdSound;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -324,49 +326,81 @@ public final class SoundGameTests {
         helper.succeed();
     }
 
+    /** The Brawler's two specials inside a series leave the enemy standing, but they sound like specials and not like one more punch. */
+    @GameTest(template = "empty")
+    public static void theBrawlersShortSpecialsSoundLikeSpecials(GameTestHelper helper) {
+        ServerPlayer player = CeGuardGameTests.testPlayer(helper, "sorcery_sound_brawler");
+        ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
+        SorceryPlayers.get(player).awaken();
+        SorceryPlayers.get(player).setFightingStyle(FightingStyle.STEP_IN);
+        for (SpecialMove move : List.of(SpecialMove.LIVER_BLOW, SpecialMove.KNEE_UP)) {
+            assertLandsWith(helper, patch, (SpecialAnimation) SorcerySpecials.of(move).get(), SorcerySounds.HIT_QUICK_SPECIAL);
+        }
+        SorceryPlayers.get(player).reset();
+        helper.succeed();
+    }
+
     private static void assertLandsWith(GameTestHelper helper, ServerPlayerPatch patch, SpecialAnimation special, Supplier<SoundEvent> wanted) {
         SoundEvent sound = special.getHitSound(patch, special.phases[0]);
         helper.assertTrue(sound == wanted.get(), special.getAccessor().registryName() + " lands with " + sound.getLocation());
     }
 
-    /** Five enemies and one blow: one full hit and the others under it. Another fight and the weight of a heavy special stay full. */
+    /** Seven enemies and one blow: a full hit, and four tones after it, each lower. The next blow cuts off what is left. */
     @GameTest(template = "empty")
-    public static void aBlowIntoACrowdIsHeardOnceInFull(GameTestHelper helper) {
-        // Far from every test, so that no blow of another one falls into the same tick here.
+    public static void aBlowIntoACrowdGoesDownInTones(GameTestHelper helper) {
+        // Far from every test, so that no blow of another one is heard here.
         Vec3 here = new Vec3(20000.5, 100.0, 20000.5);
-        List<Float> crowd = volumes(() -> {
-            for (int enemy = 0; enemy < 5; enemy++) {
-                playHit(helper, here.add(enemy, 0.0, 0.0), 1.0F);
-            }
-        });
-        helper.assertTrue(crowd.equals(List.of(1.0F, CrowdSound.OTHERS, CrowdSound.OTHERS, CrowdSound.OTHERS, CrowdSound.OTHERS)),
-            "five enemies are heard as " + crowd);
-        List<Float> others = volumes(() -> {
-            playHit(helper, here.add(100.0, 0.0, 0.0), 1.0F);
-            playHit(helper, here, BlowSounds.WEIGHT_PITCH);
-        });
-        helper.assertTrue(others.equals(List.of(1.0F, 1.0F)), "another fight and the weight are heard as " + others);
-        helper.succeed();
-    }
-
-    /** The arm to the side meets one enemy after the other: still one full hit. Other hits two ticks apart are two blows. */
-    @GameTest(template = "empty")
-    public static void anArmThatSweepsAlongIsHeardOnceInFull(GameTestHelper helper) {
-        // Far from every test, as above, and from that one.
-        Vec3 here = new Vec3(20000.5, 100.0, 20200.5);
-        Supplier<List<Float>> both = () -> volumes(() -> {
-            play(helper, SorcerySounds.HIT_MASSIVE_SWEEP, here, 1.0F);
+        Vec3 elsewhere = here.add(100.0, 0.0, 0.0);
+        List<String> crowd = listen(helper, here, 50.0);
+        List<String> other = listen(helper, elsewhere, 1.0);
+        for (int enemy = 0; enemy < 7; enemy++) {
+            playHit(helper, here.add(enemy, 0.0, 0.0), 1.0F);
+        }
+        playHit(helper, elsewhere, 1.0F);
+        playHit(helper, elsewhere, BlowSounds.WEIGHT_PITCH);
+        helper.assertTrue(other.equals(List.of(heard(0, 1.0F, 1.0F), heard(0, 1.0F, BlowSounds.WEIGHT_PITCH))),
+            "another fight and the weight are heard as " + other);
+        List<String> whole = new ArrayList<>();
+        for (int enemy = 0; enemy < CrowdSound.heardAtMost(); enemy++) {
+            whole.add(tone(enemy, 0));
+        }
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(crowd.equals(whole), "seven enemies are heard as " + crowd + ", expected " + whole);
+            crowd.clear();
+            playHit(helper, here, 1.0F);
+            playHit(helper, here, 1.0F);
             playHit(helper, here, 1.0F);
         });
-        List<Float> first = both.get();
-        helper.assertTrue(first.equals(List.of(1.0F, 1.0F)), "the first enemy is heard as " + first);
-        helper.runAfterDelay(2, () -> {
-            List<Float> second = both.get();
-            helper.assertTrue(second.equals(List.of(CrowdSound.OTHERS, 1.0F)), "two ticks later: " + second);
+        // The second tone of that blow would be heard one tick later.
+        helper.runAfterDelay(18, () -> playHit(helper, here, 1.0F));
+        helper.runAfterDelay(30, () -> {
+            List<String> wanted = List.of(tone(0, 15), tone(1, 15), tone(0, 18));
+            helper.assertTrue(crowd.equals(wanted), "a blow and the next one are heard as " + crowd + ", expected " + wanted);
+            helper.succeed();
         });
-        helper.runAfterDelay(20, () -> {
-            List<Float> next = both.get();
-            helper.assertTrue(next.equals(List.of(1.0F, 1.0F)), "the next blow is heard as " + next);
+    }
+
+    /** The arm to the side meets one enemy after the other: still one blow. Other hits three ticks apart are two blows. */
+    @GameTest(template = "empty")
+    public static void anArmThatSweepsAlongIsOneBlow(GameTestHelper helper) {
+        // Far from every test, as above, and from that one.
+        Vec3 arm = new Vec3(20000.5, 100.0, 20200.5);
+        Vec3 fist = arm.add(0.0, 0.0, 100.0);
+        List<String> swept = listen(helper, arm, 5.0);
+        List<String> struck = listen(helper, fist, 5.0);
+        Runnable both = () -> {
+            play(helper, SorcerySounds.HIT_MASSIVE_SWEEP, arm, 1.0F);
+            playHit(helper, fist, 1.0F);
+        };
+        both.run();
+        helper.runAfterDelay(3, both);
+        helper.runAfterDelay(20, both);
+        helper.runAfterDelay(21, () -> {
+            // The second enemy is met when his tone is already due, so it is heard at once.
+            List<String> wanted = List.of(heard(0, 1.0F, 1.0F), heard(3, CrowdSound.OTHERS, CrowdSound.pitchOf(1)), heard(20, 1.0F, 1.0F));
+            helper.assertTrue(swept.equals(wanted), "the arm is heard as " + swept + ", expected " + wanted);
+            List<String> blows = List.of(tone(0, 0), tone(0, 3), tone(0, 20));
+            helper.assertTrue(struck.equals(blows), "the fist is heard as " + struck + ", expected " + blows);
             helper.succeed();
         });
     }
@@ -402,16 +436,25 @@ public final class SoundGameTests {
         helper.getLevel().playSound(null, at.x, at.y, at.z, sound.get(), SoundSource.HOSTILE, 1.0F, pitch);
     }
 
-    /** How loud each sound is sent while {@code moment} runs. */
-    private static List<Float> volumes(Runnable moment) {
-        List<Float> volumes = new ArrayList<>();
-        Consumer<PlayLevelSoundEvent.AtPosition> ear = event -> volumes.add(event.getNewVolume());
+    /** How the enemy with this number is heard, when the blow landed so many ticks after the test began. */
+    private static String tone(int enemy, int landed) {
+        return heard(landed + enemy * CrowdSound.APART, enemy == 0 ? 1.0F : CrowdSound.OTHERS, CrowdSound.pitchOf(enemy));
+    }
+
+    private static String heard(long tick, float volume, float pitch) {
+        return String.format(Locale.ROOT, "%d: %.2f at %.2f", tick, volume, pitch);
+    }
+
+    /** Every sound sent near this place from now on, with its tick. Stays for the rest of the run: the place belongs to one test. */
+    private static List<String> listen(GameTestHelper helper, Vec3 place, double blocks) {
+        long begin = helper.getLevel().getGameTime();
+        List<String> sounds = new ArrayList<>();
+        Consumer<PlayLevelSoundEvent.AtPosition> ear = event -> {
+            if (event.getPosition().closerThan(place, blocks)) {
+                sounds.add(heard(event.getLevel().getGameTime() - begin, event.getNewVolume(), event.getNewPitch()));
+            }
+        };
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, PlayLevelSoundEvent.AtPosition.class, ear);
-        try {
-            moment.run();
-        } finally {
-            NeoForge.EVENT_BUS.unregister(ear);
-        }
-        return volumes;
+        return sounds;
     }
 }

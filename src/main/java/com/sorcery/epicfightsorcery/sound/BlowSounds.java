@@ -47,7 +47,7 @@ public final class BlowSounds {
         return SorcerySounds.HIT_MASSIVE_BODY.get();
     }
 
-    /** Another one: Braced's arm to the side (Dec 26: it had only his ordinary heavy hit, once for each enemy). {@link CrowdSound} softens the later ones. */
+    /** Another one: Braced's arm to the side (Dec 26: it had only his ordinary heavy hit, once for each enemy). {@link CrowdSound} makes the later ones quieter and lower. */
     public static SoundEvent acrossTheChest() {
         return SorcerySounds.HIT_MASSIVE_SWEEP.get();
     }
