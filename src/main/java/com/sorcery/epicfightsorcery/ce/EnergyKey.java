@@ -46,6 +46,15 @@ public final class EnergyKey {
     private boolean takingBack;
     /** When the key last went down. */
     private long downAt;
+    /** The key has gone down at least once since this object was made, so {@link #downAt} is a real time. */
+    private boolean wasDown;
+    /** The press that last went down was a timed hit and is used up: it times no second blow. */
+    private boolean timedABlow;
+    /** Only with the switch: what it was before the key last went down, for a press that turns out to be a timed hit. */
+    private boolean latchedBeforeDown;
+    /** The press before the last one timed nothing, and {@link #pressBeforeAt} is when it went down. */
+    private boolean pressBeforeTimedNothing;
+    private long pressBeforeAt;
 
     /**
      * Tunes how long a press may last and still be a tap: a third of a second. The press that takes the
@@ -62,9 +71,13 @@ public final class EnergyKey {
      */
     public Press down(long now, int lastsTicks, boolean busy, boolean toggle) {
         boolean waited = isWaiting(now, lastsTicks);
+        rememberThePressBefore();
         held = true;
         takingBack = false;
         downAt = now;
+        wasDown = true;
+        timedABlow = false;
+        latchedBeforeDown = latched;
         if (toggle) {
             waits = false;
             if (latched && !busy) {
@@ -85,6 +98,61 @@ public final class EnergyKey {
         waits = true;
         pressedAt = now;
         return Press.ON;
+    }
+
+    /**
+     * The key went down at the touch of a blow and its energy landed with the fist (the timed hit,
+     * {@code technique/TimedHitRules}). As a press it is used up: once the key comes up it waits for nothing, and it
+     * takes nothing back and leaves the switch as it is.
+     * <p>
+     * A finger that stays on the key is holding it from that moment (the author, Dec 26: "press and hold"): a
+     * leap or special that begins while it is down gets energy at once, and so does a blow that lands. So a short
+     * tap times the punch, and a tap that is held also pays for what follows.
+     */
+    public void downForATimedHit(long now) {
+        rememberThePressBefore();
+        held = true;
+        waits = false;
+        takingBack = false;
+        downAt = now;
+        wasDown = true;
+        timedABlow = true;
+        latchedBeforeDown = latched;
+    }
+
+    /**
+     * The press that went down a moment before the touch turned out to be a timed hit ({@link #down} had taken it
+     * for a press like any other). From here on it is the same as {@link #downForATimedHit}: used up, and the switch
+     * is put back to what it was before that press.
+     */
+    public void turnedOutATimedHit() {
+        waits = false;
+        takingBack = false;
+        timedABlow = true;
+        latched = latchedBeforeDown;
+    }
+
+    private void rememberThePressBefore() {
+        pressBeforeTimedNothing = wasDown && !timedABlow;
+        pressBeforeAt = downAt;
+    }
+
+    /**
+     * Ticks between the last press and the one before it, when that one timed no blow; -1 when there was none, when
+     * it was a timed hit, and for a clock that was set back. The timed hit asks it for a tap that came a moment
+     * before the touch: a press that timed nothing holds the next taps off for a while (mashing the key).
+     */
+    public long ticksFromThePressBefore() {
+        return pressBeforeTimedNothing && downAt >= pressBeforeAt ? downAt - pressBeforeAt : -1L;
+    }
+
+    /**
+     * Ticks since the key last went down for a press that has not timed a blow yet, whether it is still down or
+     * not; -1 for a key nobody has pressed yet, for a press that was a timed hit already (one tap, one blow) and for
+     * a clock that was set back. The timed hit asks it for a tap that came a moment before the touch.
+     */
+    public long ticksSinceDown(long now) {
+        return wasDown && !timedABlow && now >= downAt ? now - downAt : -1L;
     }
 
     /** The key came up. A press that has not been used goes on waiting until its time is over. */

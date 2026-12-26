@@ -47,6 +47,12 @@ public final class DivergentFistText {
             + oneDecimal(planned) + " before the target's armor). " + end;
     }
 
+    /** The timed hit of Mastery: the energy landed with the fist. It never stuns; that is what its damage is paid with. */
+    public static String timedHit(String targetName, float dealt, float planned, boolean killed) {
+        return PREFIX + " timed hit on " + targetName + ": the energy landed with the fist, " + oneDecimal(dealt) + " damage dealt ("
+            + oneDecimal(planned) + " before the target's armor). " + (killed ? "It killed the target." : "No stun: a timed hit gives it up.");
+    }
+
     /** The second impact reached the target and took nothing from it. {@code planned} is the damage that was sent. */
     public static String stopped(String targetName, float planned) {
         return PREFIX + " second impact on " + targetName + " was stopped: " + oneDecimal(planned)

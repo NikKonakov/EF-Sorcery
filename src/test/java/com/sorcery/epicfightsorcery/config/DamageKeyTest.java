@@ -142,16 +142,19 @@ class DamageKeyTest {
         file.set("zone.maxChains", 7);
         file.set("ladder.mastery.cursedMobKill", false);
         file.set("ladder.maximum.advancements", List.of("minecraft:story/root"));
-        file.set("hitStop.timedSeconds", 0.3);
+        file.set("hitStop.blackFlashSeconds", 0.3);
         file.set("hitStop.comboSeconds", 0.07);
+        // The timed hit is built since Dec 26: its length is used and stays in its section.
+        file.set("hitStop.timedSeconds", 0.2);
         assertEquals(4, OldConfigKeys.bringOver(file));
         SorceryConfig.SPEC.correct(file);
         assertEquals(7, file.<Integer>get("notUsedYet.zone.maxChains"));
         assertEquals(false, file.<Boolean>get("notUsedYet.ladder.mastery.cursedMobKill"));
         assertEquals(List.of("minecraft:story/root"), file.<List<String>>get("notUsedYet.ladder.maximum.advancements"));
-        assertEquals(0.3, file.<Double>get("notUsedYet.hitStop.timedSeconds"), CLOSE);
+        assertEquals(0.3, file.<Double>get("notUsedYet.hitStop.blackFlashSeconds"), CLOSE);
         assertEquals(0.07, file.<Double>get("hitStop.comboSeconds"), CLOSE);
-        assertTrue(!file.contains("zone") && !file.contains("ladder") && !file.contains("hitStop.timedSeconds"), "the old places stayed in the file");
+        assertEquals(0.2, file.<Double>get("hitStop.timedSeconds"), CLOSE);
+        assertTrue(!file.contains("zone") && !file.contains("ladder") && !file.contains("hitStop.blackFlashSeconds"), "the old places stayed in the file");
     }
 
     /** Every number that had a place before has one now. */

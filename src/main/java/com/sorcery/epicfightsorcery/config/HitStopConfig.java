@@ -44,6 +44,7 @@ public final class HitStopConfig {
             .comment("Seconds added to a hit that spends Focus: a punch that sends a second impact, or a charged weapon hit.")
             .defineInRange("chargedExtraSeconds", 0.04, 0.0, 1.0));
         define(file, HitKind.SECOND_IMPACT, "secondImpactSeconds", 0.15, "The second impact of Divergent Fist. Only the target is held.");
+        define(file, HitKind.TIMED, "timedSeconds", 0.18, "The timed hit of the step Mastery: the energy lands with the fist. Both fighters are held.");
         define(file, HitKind.SPECIAL, "specialFreezeSeconds", HitStopSet.START.seconds(HitKind.SPECIAL), "The last blow of a special move. The style's hitStopStrength does not count for any special.",
             "The Trickster's leaps and Side Sweep, which meet one enemy after the other, count as an attack out of a sprint.");
         define(file, HitKind.HEAVY, "heavyFreezeSeconds", HitStopSet.START.seconds(HitKind.HEAVY), "A special that puts all its weight into one blow: the kick of the slide, the Air Kick, the last blow of Counter Barrage and many more.",

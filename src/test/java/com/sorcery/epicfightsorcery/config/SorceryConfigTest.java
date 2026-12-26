@@ -107,6 +107,13 @@ class SorceryConfigTest {
         // controlFocusCost are gone too: the price of a punch is one full Focus divided by
         // the impacts of the style ladder's step, which are the keys of "steps" below.
         keys.put("divergent.impactStunSeconds", null);
+        // The timed hit of Mastery. Not in the design doc; first values, the balance comes later.
+        keys.put("timedHit.enabled", true);
+        keys.put("timedHit.tapSeconds", 0.15);
+        keys.put("timedHit.earlySeconds", 0.05);
+        keys.put("timedHit.lagSeconds", 0.15);
+        keys.put("timedHit.missSeconds", 0.5);
+        keys.put("timedHit.damageTimes", 1.5);
         // The style ladder (build plan docs/plans/divergent-fist-v0.1.md, sections 5 and 8, which the author approved).
         // Not in the design doc. The defaults are the plan's
         // numbers, pinned here so that a change is a decision.
@@ -139,10 +146,9 @@ class SorceryConfigTest {
         keys.put("style.mahito.finisherKnockbackBlocks", 2.0);
         // Hit-stop. Not in the design doc; first guesses for the playtest.
         for (String key : List.of("enabled", "strength", "takenSeconds", "comboSeconds", "sprintFreezeSeconds", "airFreezeSeconds",
-            "lastHitFreezeSeconds", "chargedExtraSeconds", "secondImpactSeconds", "specialFreezeSeconds", "heavyFreezeSeconds", "heaviestFreezeSeconds")) {
+            "lastHitFreezeSeconds", "chargedExtraSeconds", "secondImpactSeconds", "timedSeconds", "specialFreezeSeconds", "heavyFreezeSeconds", "heaviestFreezeSeconds")) {
             keys.put("hitStop." + key, null);
         }
-        keys.put("notUsedYet.hitStop.timedSeconds", null);
         keys.put("notUsedYet.hitStop.blackFlashSeconds", null);
         keys.put("style.itadori.hitStopStrength", null);
         // The author: "one or a few blocks" break under him in the dash.

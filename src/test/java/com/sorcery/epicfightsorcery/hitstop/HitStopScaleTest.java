@@ -14,11 +14,11 @@ import org.junit.jupiter.api.Test;
 /** The author's rule, checked on the config's own defaults: the stronger the attack, the stronger its impact. */
 class HitStopScaleTest {
 
-    /** The timed hit and Black Flash are not built, so their lengths stand in the section "Not used yet". */
+    /** Black Flash is not built, so its length stands in the section "Not used yet". The timed hit left it on Dec 26. */
     private static final Map<HitKind, String> KEYS = Map.of(
         HitKind.TAKEN, "hitStop.takenSeconds", HitKind.COMBO, "hitStop.comboSeconds", HitKind.SPRINT, "hitStop.sprintFreezeSeconds",
         HitKind.AIR, "hitStop.airFreezeSeconds", HitKind.LAST, "hitStop.lastHitFreezeSeconds", HitKind.SECOND_IMPACT, "hitStop.secondImpactSeconds",
-        HitKind.TIMED, "notUsedYet.hitStop.timedSeconds", HitKind.SPECIAL, "hitStop.specialFreezeSeconds", HitKind.HEAVY, "hitStop.heavyFreezeSeconds",
+        HitKind.TIMED, "hitStop.timedSeconds", HitKind.SPECIAL, "hitStop.specialFreezeSeconds", HitKind.HEAVY, "hitStop.heavyFreezeSeconds",
         HitKind.BLACK_FLASH, "notUsedYet.hitStop.blackFlashSeconds");
     private static final String HEAVIEST = "hitStop.heaviestFreezeSeconds";
 

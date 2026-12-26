@@ -16,6 +16,7 @@ import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialPress;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
+import com.sorcery.epicfightsorcery.technique.TimedHit;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
@@ -128,6 +129,13 @@ public final class FocusCharge {
             key.up();
             return;
         }
+        if (TimedHit.tapped(player)) {
+            // The timed hit of Mastery: the key went down as the fist touched, and the energy has landed with it.
+            // As a press it is used up: it neither waits for the next blow nor takes a waiting press back. A finger
+            // that stays down is holding the key, and what begins while it is down gets energy.
+            key.downForATimedHit(player.level().getGameTime());
+            return;
+        }
         EnergyKey.Press press = key.down(player.level().getGameTime(), SorceryConfig.ENERGY.energyKeyPressTicks(),
             OncePerSwing.isSwinging(player), SorceryConfig.ENERGY.keyToggle.get());
         FightLog.note(player, press == EnergyKey.Press.ON
@@ -147,6 +155,35 @@ public final class FocusCharge {
     public static boolean asksEnergy(ServerPlayer player) {
         return player.isAlive() && !player.isSpectator() && key(player).isOn(player.level().getGameTime(),
             SorceryConfig.ENERGY.energyKeyPressTicks(), SorceryConfig.ENERGY.keyToggle.get());
+    }
+
+    /**
+     * Game ticks since the player's energy key last went down, whether it is still down or not; -1 for a key
+     * nobody has pressed yet. For the timed hit, which asks whether a tap came a moment before the fist touched.
+     */
+    public static long ticksSinceKeyDown(ServerPlayer player) {
+        return ticksSinceKeyDown(player, player.level().getGameTime());
+    }
+
+    /** The same at a game time the caller names, for a tap that is judged at its own time. */
+    public static long ticksSinceKeyDown(ServerPlayer player, long now) {
+        return key(player).ticksSinceDown(now);
+    }
+
+    /**
+     * Game ticks between the player's last press of the energy key and the one before it, when that one timed no
+     * blow; -1 otherwise ({@link EnergyKey#ticksFromThePressBefore}).
+     */
+    public static long ticksFromThePressBefore(ServerPlayer player) {
+        return key(player).ticksFromThePressBefore();
+    }
+
+    /**
+     * The press that went down a moment before the fist touched was a timed hit ({@code technique/TimedHit}): it is
+     * used up, times no second blow, and leaves the switch as it was before it.
+     */
+    public static void pressTurnedOutATimedHit(ServerPlayer player) {
+        key(player).turnedOutATimedHit();
     }
 
     /** For the test panel: "held", "a press waits", "switch on" or "up". */

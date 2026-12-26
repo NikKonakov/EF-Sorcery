@@ -46,6 +46,7 @@ public final class SorceryConfig {
     public static final EnergyConfig ENERGY = new EnergyConfig(FILE);
     public static final GuardConfig GUARD = new GuardConfig(FILE);
     public static final DivergentConfig DIVERGENT = new DivergentConfig(FILE);
+    public static final TimedHitConfig TIMED_HIT = new TimedHitConfig(FILE);
     public static final StyleConfig STYLE = new StyleConfig(FILE);
     public static final HitStopConfig HIT_STOP = new HitStopConfig(FILE);
     public static final SpecialConfig SPECIAL = new SpecialConfig(FILE);

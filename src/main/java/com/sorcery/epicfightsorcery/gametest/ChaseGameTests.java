@@ -36,6 +36,7 @@ import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
 import com.sorcery.epicfightsorcery.special.TurnRound;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import com.sorcery.epicfightsorcery.technique.TimedHit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -105,7 +106,7 @@ public final class ChaseGameTests {
     private static final double NEAR = 0.8;
 
     /** Somebody in the Trickster's style, with no chase behind him, no Focus, at the first step of the ladder. */
-    private static ServerPlayerPatch mahito(GameTestHelper helper, String name) {
+    static ServerPlayerPatch mahito(GameTestHelper helper, String name) {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, name, FightingStyle.FOLDING);
         SorceryData data = SorceryPlayers.get(player);
         data.setStyleStep(StyleStep.LAG);
@@ -118,13 +119,13 @@ public final class ChaseGameTests {
     }
 
     /** A full Focus, at the step from which cursed energy goes into the specials. */
-    private static void readyToPay(ServerPlayer player) {
+    static void readyToPay(ServerPlayer player) {
         SorceryData data = SorceryPlayers.get(player);
         data.setStyleStep(StyleStep.MASTERY);
         data.setFocus(1.0F);
     }
 
-    private static void leave(ServerPlayerPatch patch) {
+    static void leave(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
         DivergentFist.forgetAfterDeath(player);
         player.setData(SorceryAttachments.CHASE, new ChaseState());
@@ -171,6 +172,10 @@ public final class ChaseGameTests {
         ServerPlayer player = patch.getOriginal();
         TestPlayers.letTheEnergyKeyGo(player);
         boolean landed = hitLands(patch, hit, target);
+        // The key goes down a moment after the punch. In the tick of the touch it would be the timed hit of Mastery,
+        // which takes a share for the punch first, and three leaps would no longer come out of one Focus
+        // (aTapThatIsHeldTimesThePunchAndPaysForTheLeap). A test's clock stands still, so the window is let pass.
+        TimedHit.letTheWindowPass(player);
         FocusCharge.setKeyHeld(player, true);
         return landed;
     }
@@ -190,7 +195,7 @@ public final class ChaseGameTests {
      * Presses the key in every tick, as Epic Fight repeats a press that came early, until a move
      * begins. Returns false when none did before the clip was over.
      */
-    private static boolean pressUntilItLeaps(ServerPlayerPatch patch, AnimationAccessor<? extends StaticAnimation> during) {
+    static boolean pressUntilItLeaps(ServerPlayerPatch patch, AnimationAccessor<? extends StaticAnimation> during) {
         return pressUntilItLeaps(patch, during, ChaseRules.Held.NONE);
     }
 
@@ -835,6 +840,8 @@ public final class ChaseGameTests {
                 if (mayLand && (chase.next() != null || chase.isOver() || Stuns.isKnockedDown(husk))) {
                     if (landed[0] == 0) {
                         // From the punch that landed on he holds the energy key: each leap asks for itself.
+                        // A moment after the punch, not at its touch: that would be the timed hit (TimedHitGameTests).
+                        TimedHit.letTheWindowPass(player);
                         FocusCharge.setKeyHeld(player, true);
                     }
                     landed[0]++;
@@ -1878,7 +1885,9 @@ public final class ChaseGameTests {
         Mob zombie = toughZombie(helper);
         AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
         boolean landed = hitLands(patch, hit, zombie);
-        // The short press, after the plain punch has landed.
+        // The short press, a moment after the plain punch has landed. At its touch a short press is the timed hit
+        // and gives the leap nothing; only a key that stays down pays for both.
+        TimedHit.letTheWindowPass(player);
         FocusCharge.setKeyHeld(player, true);
         FocusCharge.setKeyHeld(player, false);
         boolean leapt = landed && pressUntilItLeaps(patch, hit) && plays(patch, SorcerySpecials.CHASE_FORWARD);
@@ -1906,6 +1915,62 @@ public final class ChaseGameTests {
         helper.assertTrue(withoutAPress == null, "one short press opened a second leap: " + withoutAPress);
         helper.assertTrue(stillInTheLeap && afterAPress == SpecialMove.CHASE_UP,
             "still in the leap: " + stillInTheLeap + ", after a new press the key gives: " + afterAPress);
+        helper.succeed();
+    }
+
+    /**
+     * The author, Dec 26 ("press and hold"): right after a plain punch the key means two things. A tap in the
+     * tick of the touch is the timed hit of Mastery and pays for the punch; if the finger stays down, the leap that
+     * follows gets energy too and pays for itself. A short tap gives the leap nothing.
+     */
+    @GameTest(template = "empty")
+    public static void aTapThatIsHeldTimesThePunchAndPaysForTheLeap(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (boolean held : new boolean[] {true, false}) {
+            String who = held ? "held" : "short";
+            ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_tap_" + who);
+            ServerPlayer player = patch.getOriginal();
+            SorceryData data = SorceryPlayers.get(player);
+            TestPlayers.letTheEnergyKeyGo(player);
+            readyToPay(player);
+            Mob zombie = toughZombie(helper);
+            AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
+            boolean landed = hitLands(patch, hit, zombie);
+            float full = data.getFocus();
+            float healthAtTheTouch = zombie.getHealth();
+            // The key goes down in the tick of the touch.
+            FocusCharge.setKeyHeld(player, true);
+            if (!held) {
+                FocusCharge.setKeyHeld(player, false);
+            }
+            float timedTook = healthAtTheTouch - zombie.getHealth();
+            float afterTheTap = data.getFocus();
+            boolean leapt = landed && pressUntilItLeaps(patch, hit) && plays(patch, SorcerySpecials.CHASE_FORWARD);
+            float before = zombie.getHealth();
+            for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, SorcerySpecials.CHASE_FORWARD) && zombie.getHealth() == before; tick++) {
+                tick(patch);
+            }
+            boolean leapLanded = zombie.getHealth() < before;
+            float left = data.getFocus();
+            int impacts = DivergentFist.waiting(player);
+            FocusCharge.setKeyHeld(player, false);
+            zombie.discard();
+            leave(patch);
+            if (!leapt || !leapLanded) {
+                wrong.add(who + ": landed " + landed + ", leapt " + leapt + ", the leap landed " + leapLanded);
+                continue;
+            }
+            if (!(timedTook > 0.0F) || !(afterTheTap < full)) {
+                wrong.add(who + ": the tap at the touch was no timed hit: it took " + timedTook + " health and left the Focus at " + afterTheTap);
+            }
+            if (held && (!(left < afterTheTap - 0.1F) || impacts != 1)) {
+                wrong.add("held: the leap got no energy: Focus " + afterTheTap + " -> " + left + ", impacts on their way " + impacts);
+            }
+            if (!held && (left != afterTheTap || impacts != 0)) {
+                wrong.add("short: the leap got energy from a tap that was let go: Focus " + afterTheTap + " -> " + left + ", impacts on their way " + impacts);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 

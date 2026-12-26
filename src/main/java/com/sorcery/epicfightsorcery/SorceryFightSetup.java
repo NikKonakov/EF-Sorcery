@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.fist.MountedLanding;
 import com.sorcery.epicfightsorcery.fist.StyleLadder;
 import com.sorcery.epicfightsorcery.hotbar.EmptySlot;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import com.sorcery.epicfightsorcery.technique.TimedHit;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
@@ -33,6 +34,9 @@ final class SorceryFightSetup {
         // Steps 3.2 and 3.3: Divergent Fist's second impact. It is switched on here, with the
         // fight rules, because the charged hit above asks it how much of the Focus a hit takes.
         DivergentFist.register(NeoForge.EVENT_BUS);
+        // The timed hit of Mastery (the author, Dec 26): a tap of the energy key as the fist touches lands that
+        // impact at once. After Divergent Fist, whose waiting impact it takes.
+        TimedHit.register(NeoForge.EVENT_BUS);
         // Build plan block 2: the style ladder. It counts what a Sorcerer does in a fight toward
         // the next step (Lag, Echo, Rhythm, Mastery) and opens it.
         StyleLadder.register(NeoForge.EVENT_BUS);

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /** The waiting list behind the delayed second impact (roadmap step 3.2). Plain Java, no Minecraft. */
@@ -69,5 +70,17 @@ class DelayedQueueTest {
         assertEquals(1, queue.size());
         assertEquals(List.of("there"), queue.takeDue(1000L));
         assertEquals(0, queue.removeIf(item -> true));
+    }
+
+    @Test
+    void oneEntryCanBeTakenBeforeItsTime() {
+        DelayedQueue<String> queue = new DelayedQueue<>();
+        queue.add("first impact", 120L);
+        queue.add("second impact", 130L);
+        queue.add("second impact", 140L);
+        assertEquals(Optional.of("second impact"), queue.takeFirst("second impact"::equals));
+        assertEquals(2, queue.size(), "only the oldest one that fits is taken");
+        assertEquals(Optional.empty(), queue.takeFirst("no such impact"::equals));
+        assertEquals(List.of("first impact", "second impact"), queue.takeDue(1000L), "the others still come at their time");
     }
 }

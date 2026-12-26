@@ -166,6 +166,18 @@ public final class HitStop {
     }
 
     /**
+     * Called by {@code technique/DivergentFist} when the energy of a timed hit has landed with the fist. Both
+     * stand for a moment, so that the hand feels it was in time. With lag the tap can arrive when he is in his
+     * next blow already: then only the target is held, as for a second impact, or that blow's wind-up would hitch.
+     *
+     * @param stillInTheBlow he is still in the clip of the blow that was timed
+     */
+    public static void timedHitLanded(ServerPlayer player, LivingEntity target, boolean stillInTheBlow) {
+        play(player, player, target, HitKind.TIMED, false, stillInTheBlow,
+            styleStrength(SorceryPlayers.fightingStyleInUse(player)), From.AT_ONCE);
+    }
+
+    /**
      * Holds both fighters for a hit of this kind. For features that know what their hit is: a
      * timed hit, a special move, later Black Flash.
      */

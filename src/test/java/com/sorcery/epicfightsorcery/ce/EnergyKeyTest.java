@@ -200,4 +200,122 @@ class EnergyKeyTest {
         key.up();
         assertFalse(key.isOn(120L + EnergyKey.TAP_TICKS, LASTS, HOLD), "the key is up: the time of a hold means nothing");
     }
+
+    @Test
+    void aKeyKnowsHowLongAgoItWentDown() {
+        EnergyKey key = new EnergyKey();
+        assertEquals(-1L, key.ticksSinceDown(500L), "nobody has pressed it yet");
+        key.down(100L, LASTS, IDLE, HOLD);
+        assertEquals(0L, key.ticksSinceDown(100L));
+        key.up();
+        assertEquals(3L, key.ticksSinceDown(103L), "also after it came up");
+        assertEquals(-1L, key.ticksSinceDown(50L), "a clock that was set back");
+    }
+
+    @Test
+    void aShortTapThatTimedABlowGivesNothingToWhatFollows() {
+        EnergyKey key = new EnergyKey();
+        key.downForATimedHit(100L);
+        assertTrue(key.isHeld());
+        assertFalse(key.isWaiting(100L, LASTS), "it waits for no further blow");
+        key.up();
+        assertFalse(key.isOn(102L, LASTS, HOLD), "the key is up again: the leap or blow that follows is plain");
+        assertEquals(EnergyKey.Press.ON, key.down(110L, LASTS, IDLE, HOLD), "the next press is a new one and takes nothing back");
+    }
+
+    @Test
+    void aFingerThatStaysOnTheKeyAfterATimedHitIsHoldingItAtOnce() {
+        // The author, Dec 26: a tap times the punch, and a key that stays down gives energy to what follows.
+        EnergyKey key = new EnergyKey();
+        key.downForATimedHit(100L);
+        assertTrue(key.isOn(100L, LASTS, HOLD), "a leap that begins in the same tick gets energy");
+        assertTrue(key.isOn(101L, LASTS, HOLD));
+        assertTrue(key.isOn(140L, LASTS, HOLD), "and for as long as it stays down");
+        key.up();
+        assertFalse(key.isOn(141L, LASTS, HOLD), "let go, it gives nothing more");
+    }
+
+    @Test
+    void aTimedHitTakesAWaitingPressWithIt() {
+        EnergyKey key = new EnergyKey();
+        key.down(100L, LASTS, IDLE, HOLD);
+        key.up();
+        assertTrue(key.isWaiting(103L, LASTS));
+        key.downForATimedHit(104L);
+        key.up();
+        assertFalse(key.isWaiting(105L, LASTS), "one tap, one blow: nothing is left for the next one");
+    }
+
+    @Test
+    void aTimedHitLeavesTheSwitchAsItIs() {
+        EnergyKey key = new EnergyKey();
+        key.down(100L, LASTS, IDLE, SWITCH);
+        key.up();
+        key.downForATimedHit(140L);
+        key.up();
+        assertTrue(key.isOn(141L, LASTS, SWITCH), "the switch was on and stays on");
+
+        EnergyKey off = new EnergyKey();
+        off.downForATimedHit(140L);
+        off.up();
+        assertFalse(off.isOn(141L, LASTS, SWITCH), "the switch was off and stays off");
+    }
+
+    @Test
+    void oneTapTimesOneBlow() {
+        EnergyKey key = new EnergyKey();
+        key.downForATimedHit(100L);
+        // A next blow that touches a tick later asks whether a tap came just before it: not this one.
+        assertEquals(-1L, key.ticksSinceDown(100L));
+        assertEquals(-1L, key.ticksSinceDown(101L));
+        key.up();
+        key.down(110L, LASTS, IDLE, HOLD);
+        assertEquals(1L, key.ticksSinceDown(111L), "a new press counts again");
+    }
+
+    @Test
+    void aPressJustBeforeTheTouchThatTurnsOutATimedHitIsUsedUpToo() {
+        EnergyKey key = new EnergyKey();
+        key.down(100L, LASTS, IDLE, HOLD);
+        key.used();
+        key.turnedOutATimedHit();
+        assertEquals(-1L, key.ticksSinceDown(101L), "it times no second blow");
+        assertFalse(key.isWaiting(101L, LASTS), "as a press it is used up");
+        assertTrue(key.isOn(101L, LASTS, HOLD), "a finger that stays is holding the key, at once");
+        key.up();
+        assertFalse(key.isOn(102L, LASTS, HOLD), "let go, the next blow is plain");
+    }
+
+    @Test
+    void aTimedHitJustBeforeTheTouchPutsTheSwitchBack() {
+        EnergyKey off = new EnergyKey();
+        off.down(100L, LASTS, IDLE, SWITCH);
+        assertTrue(off.isOn(100L, LASTS, SWITCH), "the press turned the switch on, as any press does");
+        off.turnedOutATimedHit();
+        assertFalse(off.isOn(101L, LASTS, SWITCH), "it was off before the tap and is off after it");
+
+        EnergyKey on = new EnergyKey();
+        on.down(100L, LASTS, IDLE, SWITCH);
+        on.up();
+        on.down(140L, LASTS, BUSY, SWITCH);
+        on.turnedOutATimedHit();
+        assertTrue(on.isOn(141L, LASTS, SWITCH), "it was on before the tap and stays on");
+    }
+
+    @Test
+    void theKeyKnowsWhetherThePressBeforeTimedNothing() {
+        EnergyKey key = new EnergyKey();
+        assertEquals(-1L, key.ticksFromThePressBefore(), "nobody has pressed it yet");
+        key.down(100L, LASTS, IDLE, HOLD);
+        assertEquals(-1L, key.ticksFromThePressBefore(), "the first press has none before it");
+        key.up();
+        key.down(104L, LASTS, BUSY, HOLD);
+        assertEquals(4L, key.ticksFromThePressBefore(), "the press before timed nothing");
+        key.up();
+        key.downForATimedHit(120L);
+        assertEquals(16L, key.ticksFromThePressBefore());
+        key.up();
+        key.down(124L, LASTS, BUSY, HOLD);
+        assertEquals(-1L, key.ticksFromThePressBefore(), "the press before was a timed hit: it holds nothing off");
+    }
 }

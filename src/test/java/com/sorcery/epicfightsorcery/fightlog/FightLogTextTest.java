@@ -79,6 +79,16 @@ class FightLogTextTest {
     }
 
     @Test
+    void theTimedHitSaysDamageAndHowFarTheTapWasFromTheTouch() {
+        assertEquals("Timed hit: 4.5 to Zombie, tap at the touch", FightLogText.timedHit("Zombie", 4.5F, false, 0L));
+        assertEquals("Timed hit: 4.5 to Zombie, tap 0.10 s after the touch", FightLogText.timedHit("Zombie", 4.5F, false, 2L));
+        assertEquals("Timed hit: 4.5 to Zombie, killed, tap 0.05 s after the touch", FightLogText.timedHit("Zombie", 4.5F, true, 1L));
+        assertEquals("Timed hit missed: tap 0.10 s too early", FightLogText.timedHitMissed(true, 2L));
+        assertEquals("Timed hit missed: tap 0.05 s too late", FightLogText.timedHitMissed(false, 1L));
+        assertEquals("Timed hit held off: key pressed 0.25 s before, wait 0.50 s", FightLogText.timedHitHeldOff(5L, 10L));
+    }
+
+    @Test
     void aKillSaysWhetherItCountedAndWhyNot() {
         assertEquals("Kill counts for Echo, 2 of 5", FightLogText.killCounts(StyleStep.ECHO, 2, 5, ""));
         assertEquals("Kill counts for Echo, 2 of 5, only by debug mode (creative)",
@@ -124,6 +134,8 @@ class FightLogTextTest {
     void theLinesForTheScreenAreShort() {
         // The screen part is about 60 letters wide at the usual names.
         assertTrue(FightLogText.secondImpact("Zombie", 6.0F, true, 0.8F, false, 20L).length() <= 60);
+        assertTrue(FightLogText.timedHit("Zombie", 4.5F, true, 2L).length() <= 60);
+        assertTrue(FightLogText.timedHitHeldOff(99L, 100L).length() <= 60);
         assertTrue(FightLogText.finisher("Last hit", "Zombie", true, true, 0.6F, true, true, 1.0F).length() <= 60);
         assertTrue(FightLogText.hit("Punch 1", 9.75F, "Zombie", true, 6.0F, 1.0F).length() <= 60);
     }

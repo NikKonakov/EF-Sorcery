@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.fightlog;
 import static com.sorcery.epicfightsorcery.text.NumberText.inSeconds;
 import static com.sorcery.epicfightsorcery.text.NumberText.oneDecimal;
 import static com.sorcery.epicfightsorcery.text.NumberText.percent;
+import static com.sorcery.epicfightsorcery.text.NumberText.twoDecimals;
 
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import java.util.Locale;
@@ -179,6 +180,38 @@ public final class FightLogText {
             + (ticksSincePunch < 0L ? "" : ", " + seconds(ticksSincePunch) + " s after punch");
     }
 
+    /**
+     * The timed hit of Mastery: the key went down as the fist touched, and the energy landed with it.
+     *
+     * @param ticksFromTouch game ticks from the touch to the tap; 0 for a tap in the tick of the touch or just before it
+     */
+    public static String timedHit(String target, float dealt, boolean killed, long ticksFromTouch) {
+        return "Timed hit: " + oneDecimal(dealt) + " to " + target + (killed ? ", killed" : "")
+            + (ticksFromTouch <= 0L ? ", tap at the touch" : ", tap " + hundredths(ticksFromTouch) + " s after the touch");
+    }
+
+    /**
+     * A tap of the energy key that missed the window of the timed hit. It is how a tester learns the rhythm of a
+     * blow without a bar on the screen.
+     *
+     * @param early    the key went down before the window; false for after it
+     * @param ticksOff by how many game ticks
+     */
+    public static String timedHitMissed(boolean early, long ticksOff) {
+        return "Timed hit missed: tap " + hundredths(ticksOff) + " s too " + (early ? "early" : "late");
+    }
+
+    /**
+     * A tap that was inside the window and still no timed hit: the key had gone down a moment before and timed
+     * nothing (the pause after a miss, {@code timedHit.missSeconds}).
+     *
+     * @param ticksSince game ticks from that press to this tap
+     * @param waitTicks  the length of the pause in game ticks
+     */
+    public static String timedHitHeldOff(long ticksSince, long waitTicks) {
+        return "Timed hit held off: key pressed " + hundredths(ticksSince) + " s before, wait " + hundredths(waitTicks) + " s";
+    }
+
     /** The second impact reached the target and took nothing from it. */
     public static String secondImpactStopped(String target, float planned) {
         return "Second impact stopped: " + target + " took none of " + oneDecimal(planned);
@@ -289,5 +322,10 @@ public final class FightLogText {
     private static String seconds(long ticks) {
         // A game tick is 1/20 of a second.
         return oneDecimal(inSeconds(ticks));
+    }
+
+    /** The same to the hundredth, for a time a tester corrects his hand by: one tick is 0.05. */
+    private static String hundredths(long ticks) {
+        return twoDecimals(inSeconds(ticks));
     }
 }

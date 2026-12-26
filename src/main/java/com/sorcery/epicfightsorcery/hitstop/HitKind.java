@@ -21,7 +21,7 @@ public enum HitKind {
     LAST("last combo hit"),
     /** The second impact of Divergent Fist. Only the target is held: the player may be in the middle of another punch. */
     SECOND_IMPACT("second impact"),
-    /** A hit with the right timing. Nothing in the mod uses it yet; it waits for the timed hits of the step Rhythm. */
+    /** The timed hit of the step Mastery: the energy lands with the fist ({@code technique/TimedHit}). Both fighters are held. */
     TIMED("timed hit"),
     /** A special move of the mod: its last blow, the ones before it count as combo hits. */
     SPECIAL("special move"),

@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.technique;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
@@ -67,6 +68,21 @@ public final class DelayedQueue<T> {
         int before = entries.size();
         entries.removeIf(entry -> test.test(entry.item()));
         return before - entries.size();
+    }
+
+    /**
+     * Takes the oldest entry the test says yes to off the list, whatever its time, and hands it out: for something
+     * that is to happen now and not when it was due, such as the energy of a timed hit.
+     */
+    public Optional<T> takeFirst(Predicate<T> test) {
+        for (Iterator<Entry<T>> iterator = entries.iterator(); iterator.hasNext(); ) {
+            Entry<T> entry = iterator.next();
+            if (test.test(entry.item())) {
+                iterator.remove();
+                return Optional.of(entry.item());
+            }
+        }
+        return Optional.empty();
     }
 
     public boolean isEmpty() {

@@ -32,6 +32,8 @@ public enum TestDial {
         Unit.TIMES, SorceryConfig::throwDistances, 0.0, 2.0, 0.1),
     BLOCK_ANSWER("window", "Punish, Zone time", "How long after a blocked blow a press gives the Punish or the Zone",
         Unit.SECONDS, () -> List.of(SorceryConfig.STYLE.blockAnswerSeconds), 0.0, 1.0, 0.05),
+    TIMED_HIT("timed", "Timed hit time", "How long after the fist touches a tap of the energy key still makes a timed hit. Step Mastery only",
+        Unit.SECONDS, () -> List.of(SorceryConfig.TIMED_HIT.tapSeconds), 0.0, 0.5, 0.05),
     ZONE_SIZE("zone", "Zone size", "How far round you the Zone reaches",
         Unit.BLOCKS, () -> List.of(SorceryConfig.STYLE.zoneReach), 1.0, 6.0, 0.5);
 

@@ -68,6 +68,15 @@ class DivergentFistTextTest {
     }
 
     @Test
+    void theTimedHitLineSaysThatTheEnergyCameWithTheFistAndWhyThereIsNoStun() {
+        assertEquals(
+            "Divergent Fist timed hit on Zombie: the energy landed with the fist, 4.4 damage dealt (4.5 before the target's armor). "
+                + "No stun: a timed hit gives it up.",
+            DivergentFistText.timedHit("Zombie", 4.42F, 4.5F, false));
+        assertTrue(DivergentFistText.timedHit("Zombie", 4.5F, 4.5F, true).endsWith("It killed the target."));
+    }
+
+    @Test
     void theStoppedLineSaysThatNothingGotThrough() {
         assertEquals(
             "Divergent Fist second impact on Zombie was stopped: 4.0 damage was sent and none got through "

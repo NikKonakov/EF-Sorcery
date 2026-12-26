@@ -63,6 +63,9 @@ public final class FocusGain {
     /** The same outside battle mode and for two hits of one tick: the game time of each player's last blow that filled. */
     private static final Map<ServerPlayer, Long> FILLED_AT = new WeakHashMap<>();
 
+    /** How much that blow filled. Read within the same moments by the timed hit, which pays for the blow afterwards. */
+    private static final Map<ServerPlayer, Float> FILLED_BY = new WeakHashMap<>();
+
     /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
     public static void register(IEventBus gameBus) {
         // Epic Fight posts this on the server after an attack of its battle mode has dealt its damage.
@@ -86,7 +89,19 @@ public final class FocusGain {
     /** The next hit is a new blow. For a GameTest that deals several blows within one tick of the world, and with no clip. */
     public static void blowIsOver(ServerPlayer player) {
         FILLED_AT.remove(player);
+        FILLED_BY.remove(player);
         FILLED_IN_SWING.undo(player);
+    }
+
+    /**
+     * How much the Focus grew by the blow of this player that landed at {@code gameTime}; 0 when no blow filled it
+     * then. A blow with energy fills nothing, because it was paid from the same bar. The timed hit
+     * ({@code technique/TimedHit}) turns a plain punch into a blow with energy a moment after it has filled the
+     * Focus, and asks here what to take back with its share.
+     */
+    public static float gainOfBlowAt(ServerPlayer player, long gameTime) {
+        Long filledAt = FILLED_AT.get(player);
+        return filledAt != null && filledAt == gameTime ? FILLED_BY.getOrDefault(player, 0.0F) : 0.0F;
     }
 
     /** Has this player attacked and defended within the time of the mix? For the test panel, and for whatever shows it later. */
@@ -151,7 +166,9 @@ public final class FocusGain {
         FILLED_AT.put(player, now);
         FILLED_IN_SWING.done(player);
         boolean weapon = FocusCharge.carrierOf(usedItem) != CeModel.Carrier.FIST;
-        return give(player, FocusGainRules.Action.BLOW, weapon);
+        float gained = give(player, FocusGainRules.Action.BLOW, weapon);
+        FILLED_BY.put(player, gained);
+        return gained;
     }
 
     // =====================================================================

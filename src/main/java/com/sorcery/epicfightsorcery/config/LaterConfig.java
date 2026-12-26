@@ -127,7 +127,6 @@ public final class LaterConfig {
             .defineInRange("pointBudget", 21, 7, 42));
         builder.pop();
         builder.comment("Hit-stop for hits that do not exist yet.").push("hitStop");
-        hitStop.define(file, HitKind.TIMED, "timedSeconds", 0.18, "A hit with the right timing.");
         hitStop.define(file, HitKind.BLACK_FLASH, "blackFlashSeconds", 0.5, "Black Flash.");
         builder.pop();
         builder.pop();

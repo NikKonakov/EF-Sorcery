@@ -7,6 +7,7 @@ import static com.sorcery.epicfightsorcery.text.NumberText.percent;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.ce.FocusGain;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.FightVerdict;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
@@ -396,6 +397,7 @@ public final class DivergentFist {
      * died during the wait, nothing comes back). Public for a GameTest.
      */
     public static void forgetAfterDeath(ServerPlayer player) {
+        TimedHit.forgetAfterDeath(player);
         WAITING.remove(player);
         ARMED.remove(player);
         FIRED_AT.remove(player);
@@ -421,7 +423,7 @@ public final class DivergentFist {
             LivingEntity target = pending.target();
             boolean targetInReach = target.isAlive() && target.level() == player.level();
             switch (DivergentFistRules.whenDue(player.isAlive(), targetInReach)) {
-                case STRIKE -> strike(player, target, pending.step(), pending.focusSpent(), gameTime - pending.punchedAt(), true);
+                case STRIKE -> strike(player, target, pending.step(), pending.focusSpent(), gameTime - pending.punchedAt(), true, false, false);
                 case FOCUS_BACK -> {
                     // Another punch of the combo, or anything else, finished the target during
                     // the wait. The Focus was not used, so it goes back (roadmap question 85).
@@ -451,7 +453,7 @@ public final class DivergentFist {
      * @param focusSpent the share of the Focus the fist hit took, for the same line
      */
     public static Impact strike(ServerPlayer player, LivingEntity target, StyleStep step, float focusSpent) {
-        return strike(player, target, step, focusSpent, -1L, true);
+        return strike(player, target, step, focusSpent, -1L, true, false, false);
     }
 
     /**
@@ -461,7 +463,51 @@ public final class DivergentFist {
      * @param countsAsAKill false when this wave has killed somebody already: it is one kill for the style ladder
      */
     public static Impact strikeInAWave(ServerPlayer player, LivingEntity target, StyleStep step, float energy, boolean countsAsAKill) {
-        return strike(player, target, step, energy, -1L, countsAsAKill);
+        return strike(player, target, step, energy, -1L, countsAsAKill, false, false);
+    }
+
+    // =====================================================================
+    // 4. The timed hit: the energy lands with the fist
+    // =====================================================================
+
+    /**
+     * The timed hit of Mastery ({@link TimedHit}): the energy of the punch that touched {@code target} at
+     * {@code punchedAt} lands now. If that punch carried energy, its second impact is taken off the waiting list
+     * and comes at once. If it was a plain punch, it takes its share of the Focus now.
+     * <p>
+     * Whoever calls this has checked that both are alive: an impact that finds nobody is lost with its Focus.
+     *
+     * @param now            the game time of the tap, for the line a tester reads
+     * @param stillInTheBlow he is still in the clip of that punch: then he is held with the enemy for a moment
+     * @return the impact; empty when the Focus holds less than a share, and then nothing was taken
+     */
+    static Optional<Impact> strikeWithTheFist(ServerPlayer player, LivingEntity target, long punchedAt, long now,
+                                              boolean stillInTheBlow) {
+        DelayedQueue<Pending> queue = WAITING.get(player);
+        Optional<Pending> waiting = queue == null ? Optional.empty()
+            : queue.takeFirst(pending -> pending.target() == target && pending.punchedAt() == punchedAt);
+        if (queue != null && queue.isEmpty()) {
+            WAITING.remove(player);
+        }
+        if (waiting.isPresent()) {
+            return Optional.of(strike(player, target, waiting.get().step(), waiting.get().focusSpent(), now - punchedAt,
+                true, true, stillInTheBlow));
+        }
+        SorceryData data = SorceryPlayers.get(player);
+        StyleStep step = data.getStyleStep();
+        // A plain punch has just filled the Focus, and a blow with energy fills nothing (ce/FocusGain). The tap makes
+        // this punch a blow with energy after the fact, so its share is taken from the Focus as it stood before the
+        // punch. Otherwise "never press first, always tap" would be the cheapest way to send energy.
+        float focusBeforeThePunch = Math.max(0.0F, data.getFocus() - FocusGain.gainOfBlowAt(player, punchedAt));
+        DivergentFistRules.Plan plan = DivergentFistRules.planHit(step, focusBeforeThePunch, true, true, false,
+            SorceryConfig.divergentTuning());
+        if (!plan.fires()) {
+            return Optional.empty();
+        }
+        data.setFocus(plan.focusLeft());
+        // He has found the key: the line that shows it is not needed any more.
+        data.setKnowsEnergyKey(true);
+        return Optional.of(strike(player, target, step, plan.focusSpent(), now - punchedAt, true, true, stillInTheBlow));
     }
 
     /**
@@ -469,9 +515,12 @@ public final class DivergentFist {
      *
      * @param ticksSincePunch ticks since that punch landed, for whoever watches the impact; -1 when not known
      * @param countsAsAKill   does a kill by it count on the way to Echo?
+     * @param timed           the timed hit of Mastery ({@link TimedHitRules}): the energy lands with the fist. It is
+     *                        worth more, does not stun, pushes nobody away, and holds the enemy for a moment
+     * @param stillInTheBlow  only for a timed hit: he is still in the clip of the punch, and is held with the enemy
      */
     private static Impact strike(ServerPlayer player, LivingEntity target, StyleStep step, float focusSpent,
-                                 long ticksSincePunch, boolean countsAsAKill) {
+                                 long ticksSincePunch, boolean countsAsAKill, boolean timed, boolean stillInTheBlow) {
         if (!player.isAlive() || !target.isAlive() || target.level() != player.level()) {
             FightLog.add(player, FightLogText.secondImpactLost(false), "The target is gone, or the player died.");
             return Impact.MISSED;
@@ -481,6 +530,9 @@ public final class DivergentFist {
         // The fighting style of the bare hands scales the impact (config section "style"); the default style does not.
         float damage = FightingStyleEffects.impactDamage(player,
             DivergentFistRules.impactDamage(step, focusSpent, strength, tuning));
+        if (timed) {
+            damage = TimedHitRules.damage(damage, SorceryConfig.TIMED_HIT.tuning());
+        }
         // Asked before the damage: a mob that is dead a moment later is no longer "being fought".
         FightVerdict fight = CombatTracker.verdict(player, target);
         // Absorption hearts (the yellow ones) are counted with the health: damage they soak up is damage dealt.
@@ -516,7 +568,7 @@ public final class DivergentFist {
                 strikingTarget = null;
                 target.invulnerableTime = invulnerableBefore;
             }
-            if ((targetDown || HoldStun.mustGetHisTurn(target)) && target.isAlive()) {
+            if ((timed || targetDown || HoldStun.mustGetHisTurn(target)) && target.isAlive()) {
                 // Vanilla pushes whoever a fighter hurts; a stun stops that push, and here there is no stun.
                 target.setDeltaMovement(motionBefore);
             }
@@ -533,13 +585,19 @@ public final class DivergentFist {
         // hurt() also answers "yes" when the target took the hit and lost nothing: full resistance,
         // or another mod that sets the damage to 0. Such an impact did not land and must not stun.
         boolean landed = DivergentFistRules.impactLanded(damage, hurtAccepted, dealt, killed);
-        boolean stunned = DivergentFistRules.impactStuns(landed, killed, targetDown) && stun(target, tuning.stunSeconds());
+        // The timed hit gives the stun up for its damage: he hurts the enemy more and lets him strike back.
+        boolean stunned = !timed && DivergentFistRules.impactStuns(landed, killed, targetDown) && stun(target, tuning.stunSeconds());
         if (landed) {
             standInEffects(player, target);
             // Through the level and not target.playSound: that one leaves out a player who is the target himself.
             target.level().playSound(null, target.getX(), target.getY(), target.getZ(), BlowSounds.secondImpact(focusSpent),
                 target.getSoundSource(), 1.0F, 1.0F);
-            HitStop.secondImpactLanded(player, target);
+            if (timed) {
+                // Both stand once more, and longer than for the punch alone: that is how the hand feels it was in time.
+                HitStop.timedHitLanded(player, target, stillInTheBlow);
+            } else {
+                HitStop.secondImpactLanded(player, target);
+            }
         }
 
         if (FightLog.reaches(player)) {
@@ -549,7 +607,10 @@ public final class DivergentFist {
             if (targetDown) {
                 numbers += " targetKnockedDown=true (no stun: it already lies on the ground)";
             }
-            if (landed) {
+            if (landed && timed) {
+                FightLog.add(player, FightLogText.timedHit(targetName, dealt, killed, ticksSincePunch),
+                    DivergentFistText.timedHit(targetName, dealt, damage, killed) + numbers);
+            } else if (landed) {
                 FightLog.add(player,
                     FightLogText.secondImpact(targetName, dealt, stunned, tuning.stunSeconds(), killed, ticksSincePunch),
                     DivergentFistText.impact(targetName, dealt, damage, stunned, killed) + numbers);
