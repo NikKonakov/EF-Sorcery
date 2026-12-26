@@ -73,7 +73,7 @@ public final class SpecialCooldowns {
     }
 
     /** Server. This special begins now. Nothing happens for one that has no cooldown, and for a tester who does without. */
-    static void begins(ServerPlayer player, SpecialMove move) {
+    public static void begins(ServerPlayer player, SpecialMove move) {
         int ticks = ticksOf(move);
         if (ticks > 0 && !isOffForTest(player)) {
             keep(player, Stream.concat(of(player).stream().filter(one -> one.move() != move), Stream.of(new SpecialCooldown(move, now(player), ticks))).toList());
