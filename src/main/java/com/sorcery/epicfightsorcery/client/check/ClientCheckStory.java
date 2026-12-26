@@ -31,7 +31,6 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import org.lwjgl.glfw.GLFW;
 import yesman.epicfight.api.client.input.action.EpicFightInputAction;
 import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
@@ -49,8 +48,11 @@ final class ClientCheckStory {
     /** A flat world has its grass here. */
     private static final String FEET = "0.5 -60 0.5";
     /** In reach of every first hit. He does not walk and lives through everything. */
-    private static final String ENEMY = "summon epicfight_sorcery:cursed_husk 0.5 -60 2.1 {NoAI:1b,Rotation:[180f,0f],PersistenceRequired:1b,"
+    private static final String ENEMY = "summon epicfight_sorcery:cursed_husk 0.5 -60 %s {NoAI:1b,Rotation:[180f,0f],PersistenceRequired:1b,"
         + "attributes:[{id:\"minecraft:generic.max_health\",base:500}],Health:500f}";
+    private static final double NEAR = 2.1;
+    /** He walks while he holds the key for the special, and would stand in the enemy otherwise. */
+    private static final double A_WALK_AWAY = 4.9;
     /** The attack key held for so long is the special. */
     private static final int LONG_PRESS = 14;
     private static final int BOOK_TABS = 4;
@@ -60,8 +62,6 @@ final class ClientCheckStory {
 
     private static final KeyMapping ATTACK = EpicFightInputAction.ATTACK.keyMapping();
     private static final Minecraft GAME = Minecraft.getInstance();
-    /** In the corner, where it is over nothing that would tell something about itself. */
-    private static final double MOUSE_AWAY = 2.0;
 
     private final ClientCheck check;
     /** The health of the enemy when a blow began. */
@@ -107,7 +107,7 @@ final class ClientCheckStory {
                 GAME.screen);
         });
         check.until("the world", 120 * SECOND, () -> GAME.player != null && GAME.level != null && GAME.screen == null);
-        for (String rule : List.of("sendCommandFeedback", "doMobSpawning", "doDaylightCycle", "doWeatherCycle")) {
+        for (String rule : List.of("sendCommandFeedback", "naturalRegeneration", "doMobLoot", "doMobSpawning", "doDaylightCycle", "doWeatherCycle")) {
             check.command("gamerule " + rule + " false");
         }
         check.command("time set noon");
@@ -152,7 +152,7 @@ final class ClientCheckStory {
         meets();
         blow(name + "-blow");
         for (KeyMapping way : List.of(GAME.options.keyUp, GAME.options.keyLeft, GAME.options.keyShift)) {
-            meets();
+            meets(way == GAME.options.keyUp ? A_WALK_AWAY : NEAR);
             check.hold(ChargeKey.CHARGE);
             specialOnAWay(name + "-special-" + way.getName().replace("key.", ""), way);
             check.letGo(ChargeKey.CHARGE);
@@ -229,12 +229,16 @@ final class ClientCheckStory {
         check.pictures(name + "-later");
     }
 
-    /** Both on their places, the enemy unhurt. */
     private void meets() {
+        meets(NEAR);
+    }
+
+    /** Both on their places, the enemy unhurt. @param where he stands in front of him */
+    private void meets(double where) {
         check.command("kill @e[type=epicfight_sorcery:cursed_husk]");
         check.pause(2 * SECOND);
         check.command("tp @s " + FEET + " 0 5");
-        check.command(ENEMY);
+        check.command(ENEMY.formatted(where));
         check.until("the enemy", 3 * SECOND, () -> enemy() != null);
         check.pause(SECOND);
     }
@@ -298,6 +302,8 @@ final class ClientCheckStory {
         check.pictures("new-step");
         check.pause(2 * SECOND);
         meets();
+        check.command("tp @s " + FEET + " 90 5"); // Now the enemy is at his left side.
+        check.pause(5);
         check.command("damage @s 2 minecraft:mob_attack by @e[type=epicfight_sorcery:cursed_husk,limit=1]");
         check.pause(3);
         check.picture("side-of-a-blow");
@@ -310,12 +316,31 @@ final class ClientCheckStory {
         check.command("time set noon");
         check.command("kill @e[type=epicfight_sorcery:cursed_husk]");
         check.pause(2 * SECOND);
-        check.command("damage @s 17 minecraft:generic");
-        check.until("low health", SECOND, () -> GAME.player.getHealth() < GAME.player.getMaxHealth() / 2.0F);
+        check.command("sorcery test energy");
+        check.command("sorcery energy 0");
+        check.pause(8);
+        check.picture("energy-is-gone");
+        check.command("sorcery test energy");
+        check.pause(2 * SECOND);
+        check.command("effect give @s minecraft:instant_health 1 5");
         check.pause(SECOND);
-        check.picture("near-death");
+        check.command("damage @s 15 minecraft:generic");
+        check.pause(SECOND);
+        heartBeats("low-health");
+        check.command("damage @s 3 minecraft:generic");
+        check.until("nearly no health", SECOND, () -> GAME.player.getHealth() < GAME.player.getMaxHealth() * 0.15F);
+        check.pause(SECOND);
+        heartBeats("near-death");
         check.command("effect give @s minecraft:instant_health 1 5");
         check.pause(2 * SECOND);
+    }
+
+    /** Between two beats there is little to be seen, so one of these meets a beat. */
+    private void heartBeats(String name) {
+        for (int i = 0; i < 3; i++) {
+            check.picture(name + "-" + i);
+            check.pause(3);
+        }
     }
 
     private void testMenu() {
@@ -346,8 +371,6 @@ final class ClientCheckStory {
 
     private void opens(Class<? extends Screen> screen) {
         check.until("the screen " + screen.getSimpleName(), 2 * SECOND, () -> screen.isInstance(GAME.screen));
-        check.run("puts the mouse away", () -> GLFW.glfwSetCursorPos(GAME.getWindow().getWindow(), MOUSE_AWAY, MOUSE_AWAY));
-        check.pause(SECOND / 2);
     }
 
     private void closes() {
