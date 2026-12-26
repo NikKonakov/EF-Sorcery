@@ -154,7 +154,7 @@ final class TestTools {
 
     private static ButtonGrid.Button freeze(String words, HitStopSet set) {
         return command(words, "How long the picture stands still at a hit. Works from the next hit on", "test freeze " + set.word(),
-            () -> SorceryConfig.hitStopSet().filter(set::equals).isPresent());
+            () -> SorceryConfig.HIT_STOP.hitStopSet().filter(set::equals).isPresent());
     }
 
     private static ButtonGrid.Button style(FightingStyle style) {
@@ -208,7 +208,7 @@ final class TestTools {
     }
 
     private static String noVoices() {
-        return SorceryConfig.HINTS_ENABLED.get() ? noCommands() : "Hints are off in the config (hints.enabled), so nobody says a line";
+        return SorceryConfig.WORLD.hintsEnabled.get() ? noCommands() : "Hints are off in the config (hints.enabled), so nobody says a line";
     }
 
     private static void run(String line) {

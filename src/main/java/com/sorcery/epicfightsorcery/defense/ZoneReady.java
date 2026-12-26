@@ -44,8 +44,8 @@ public record ZoneReady(double since, double left, double restSince, double rest
         }
         // As the server asks in StyleDefense.onTheSpecialKey.
         int ticks = guards && player.onGround() && !player.isPassenger() ? state.zoneTicksLeft(now) : 0;
-        return Optional.of(of(ticks, SorceryConfig.STYLE_BLOCK_ANSWER_SECONDS.get().floatValue(), state.zoneRestLeft(now),
-            SorceryConfig.STYLE_ZONE_REST_SECONDS.get().floatValue(), partialTick));
+        return Optional.of(of(ticks, SorceryConfig.STYLE.blockAnswerSeconds.get().floatValue(), state.zoneRestLeft(now),
+            SorceryConfig.STYLE.zoneRestSeconds.get().floatValue(), partialTick));
     }
 
     static ZoneReady of(int ticksLeft, float seconds, int restTicksLeft, float restSeconds, float partialTick) {

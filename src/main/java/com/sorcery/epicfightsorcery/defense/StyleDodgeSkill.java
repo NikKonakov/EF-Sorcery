@@ -92,8 +92,8 @@ public final class StyleDodgeSkill extends DodgeSkill {
 
     /** As Epic Fight does it for its own price: heavy armor makes a dodge dearer. The second of a pair costs more. */
     private static float priceOf(PlayerPatch<?> patch, FightingStyle style, DefenseMove move, boolean second) {
-        float times = second ? SorceryConfig.STYLE_MAHITO_SECOND_STAMINA.get().floatValue() : 1.0F;
-        return patch.getModifiedStaminaConsume(SorceryConfig.defense(style).stamina(move) * times);
+        float times = second ? SorceryConfig.STYLE.foldingSecondStamina.get().floatValue() : 1.0F;
+        return patch.getModifiedStaminaConsume(SorceryConfig.STYLE.defense(style).stamina(move) * times);
     }
 
     /**

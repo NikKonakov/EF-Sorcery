@@ -117,7 +117,7 @@ public final class BreakOffGameTests {
                 }
             });
             float lost = 200.0F - zombie.getHealth();
-            int open = Math.round(SorceryConfig.SPECIAL_FINAL_BLOW_FEINT_SECONDS.get().floatValue() * 20.0F);
+            int open = Math.round(SorceryConfig.SPECIAL.finalBlowFeintSeconds.get().floatValue() * 20.0F);
             LOGGER.info("Final Blow broken off after {} ticks: guard up {} ticks later, the zombie lost {}", now.tick(), up[0], lost);
             if (now.breaks() ? lost > 0.0F || up[0] < open - 1 || up[0] > open + 2 : lost < FINAL_BLOW_TAKES || up[0] >= 0) {
                 seen.add("the zombie lost " + lost + ", guard up after " + up[0] + " ticks");

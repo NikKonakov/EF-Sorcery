@@ -153,7 +153,7 @@ public final class BareHandGameTests {
         helper.assertTrue(SorceryConfig.styleModifiers(FightingStyle.DIVERGENT).attackSpeed() == 1.0F
             && SorceryConfig.styleModifiers(FightingStyle.DIVERGENT).impactDamage() == 1.0F, "the default style changes the speed or the second impact");
         helper.assertTrue(SorceryConfig.styleModifiers(FightingStyle.STEP_IN).attackSpeed()
-                == SorceryConfig.STYLE_ITADORI_ATTACK_SPEED.get().floatValue(),
+                == SorceryConfig.STYLE.stepInAttackSpeed.get().floatValue(),
             "style.itadori.attackSpeed did not reach the style's numbers");
 
         // A Human has no style in use, whatever is saved.
@@ -295,9 +295,9 @@ public final class BareHandGameTests {
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
         data.awaken();
         data.setFightingStyle(FightingStyle.BRACED);
-        FightingStyleRules.Finisher configured = SorceryConfig.styleFinisher(FightingStyle.BRACED);
-        helper.assertTrue(Math.abs(configured.stunSeconds() - SorceryConfig.STYLE_TODO_FINISHER_STUN.get().floatValue()) < 0.0001F
-                && Math.abs(configured.knockbackBlocks() - SorceryConfig.STYLE_TODO_FINISHER_KNOCKBACK.get().floatValue()) < 0.0001F,
+        FightingStyleRules.Finisher configured = SorceryConfig.STYLE.finisher(FightingStyle.BRACED);
+        helper.assertTrue(Math.abs(configured.stunSeconds() - SorceryConfig.STYLE.bracedFinisherStun.get().floatValue()) < 0.0001F
+                && Math.abs(configured.knockbackBlocks() - SorceryConfig.STYLE.bracedFinisherKnockback.get().floatValue()) < 0.0001F,
             "style.todo.finisherStunSeconds and finisherKnockbackBlocks did not reach the style's finisher");
 
         List<AnimationAccessor<? extends AttackAnimation>> combo =

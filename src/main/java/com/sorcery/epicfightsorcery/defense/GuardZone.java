@@ -60,8 +60,8 @@ public final class GuardZone extends ComboAttackAnimation {
     /** Everybody the Zone of this player meets now: enemies, or the nearest other one when there is none. */
     private static List<LivingEntity> met(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
-        double toEachSide = Math.toRadians(SorceryConfig.STYLE_ZONE_DEGREES.get() / 2.0);
-        List<LivingEntity> there = FloorWave.inFrontOf(player, player.position(), patch.getYRot(), SorceryConfig.STYLE_ZONE_REACH.get(),
+        double toEachSide = Math.toRadians(SorceryConfig.STYLE.zoneDegrees.get() / 2.0);
+        List<LivingEntity> there = FloorWave.inFrontOf(player, player.position(), patch.getYRot(), SorceryConfig.STYLE.zoneReach.get(),
             Math.cos(toEachSide) - ON_THE_EDGE);
         List<LivingEntity> enemies = there.stream().filter(other -> FloorWave.isEnemyOf(player, other)).toList();
         return enemies.isEmpty() ? there.stream().limit(1).toList() : enemies;

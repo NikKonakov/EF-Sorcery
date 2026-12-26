@@ -43,7 +43,7 @@ final class RunsAfter {
         }
         double step = Math.hypot(enemy.getX() - enemy.xo, enemy.getZ() - enemy.zo);
         double blocks = enemy.position().subtract(player.position()).horizontalDistance() + SpecialRules.staggersOn(step, UNTIL_THE_BLOW);
-        if (blocks > SorceryConfig.SPECIAL_DROPKICK_CHASE_BLOCKS.get() || !SpecialPaths.canRunTo(player, enemy.position(), DEEPEST_EDGE)) {
+        if (blocks > SorceryConfig.SPECIAL.dropkickChaseBlocks.get() || !SpecialPaths.canRunTo(player, enemy.position(), DEEPEST_EDGE)) {
             FightLog.note(player, "No run after " + enemy.getName().getString() + ": too far away, or something is in between.");
             return;
         }

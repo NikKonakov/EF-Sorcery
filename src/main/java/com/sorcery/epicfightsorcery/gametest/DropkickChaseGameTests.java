@@ -261,7 +261,7 @@ public final class DropkickChaseGameTests {
         LOGGER.info("The dropkick through a block: {}", seen);
         helper.assertTrue(seen.ran && !seen.missed && seen.blows == 2 && seen.fell, "no second blow: " + seen);
         // A mob is held until the blow comes. A player only staggers for the time in the config, and he must not be free before it either.
-        float staggers = SorceryConfig.brokenBlockSeconds(SpecialHit.DROPKICK) * 20.0F;
+        float staggers = SorceryConfig.SPECIAL.brokenBlockSeconds(SpecialHit.DROPKICK) * 20.0F;
         helper.assertTrue(seen.between >= 34 && seen.between < staggers, "the second blow comes too early or too late: " + seen);
         helper.assertTrue(seen.went > 6.5 && seen.went < 10.5, "he staggers too far or not far enough: " + seen);
         helper.assertTrue(seen.gap > 0.6 && seen.gap < 1.9, "Todo is not in front of him: " + seen);

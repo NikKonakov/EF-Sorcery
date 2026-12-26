@@ -44,7 +44,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -304,7 +303,7 @@ public final class DefenseGameTests {
                 boolean oldPress = plays(patch, answer);
                 // The world's clock stands still in a test, so the blow is made older instead.
                 long now = player.level().getGameTime();
-                int open = DefenseState.ticksToAnswerABlock(SorceryConfig.STYLE_BLOCK_ANSWER_SECONDS.get().floatValue(), 0);
+                int open = DefenseState.ticksToAnswerABlock(SorceryConfig.STYLE.blockAnswerSeconds.get().floatValue(), 0);
                 blockedEarlier(player, now - open - 1, open);
                 press(patch, special, 0);
                 boolean late = plays(patch, answer);
@@ -356,8 +355,8 @@ public final class DefenseGameTests {
     @GameTest(template = "empty")
     public static void hisScreenOffersTheZoneOnlyWhenTheKeyGivesIt(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        int whole = Math.round(SorceryConfig.STYLE_BLOCK_ANSWER_SECONDS.get().floatValue() * 20.0F);
-        int rest = Math.round(SorceryConfig.STYLE_ZONE_REST_SECONDS.get().floatValue() * 20.0F);
+        int whole = Math.round(SorceryConfig.STYLE.blockAnswerSeconds.get().floatValue() * 20.0F);
+        int rest = Math.round(SorceryConfig.STYLE.zoneRestSeconds.get().floatValue() * 20.0F);
         for (FightingStyle style : FightingStyle.values()) {
             ServerPlayerPatch patch = fighter(helper, "sorcery_defense_sign", style);
             ServerPlayer player = patch.getOriginal();
@@ -454,7 +453,7 @@ public final class DefenseGameTests {
                     push = zombie.getDeltaMovement().horizontalDistance();
                 }
             }
-            Finisher own = SorceryConfig.defense(style).answer();
+            Finisher own = SorceryConfig.STYLE.defense(style).answer();
             float asked = patch.getOriginal().getData(SorceryAttachments.LAST_FINISHER)
                 .filter(FightingStyleEffects.LastFinisher::stunned).map(FightingStyleEffects.LastFinisher::stunSeconds).orElse(0.0F);
             if (hits != 1 || own.pushes() && push < 0.05 || own.stuns() != asked > 0.0F || asked < own.stunSeconds() - 0.01F || !TrainingDummy.isStunned(zombie)) {
@@ -626,14 +625,14 @@ public final class DefenseGameTests {
         List<String> wrong = new ArrayList<>();
         for (FightingStyle style : FightingStyle.values()) {
             for (AfterAParry what : AfterAParry.values()) {
-                SorceryConfig.STYLE_PUNISH_AFTER_PARRY.set(what != AfterAParry.SWITCHED_OFF);
+                SorceryConfig.STYLE.punishAfterParry.set(what != AfterAParry.SWITCHED_OFF);
                 // Whether he may dodge out of a shot depends on the floor beside him, and another test may be using that field.
-                SorceryConfig.GUARD_SHOTS_PARRY_DODGES.set(what != AfterAParry.IT_WAS_AN_ARROW);
+                SorceryConfig.GUARD.shotsParryDodges.set(what != AfterAParry.IT_WAS_AN_ARROW);
                 try {
                     afterAParry(helper, style, what, wrong);
                 } finally {
-                    SorceryConfig.STYLE_PUNISH_AFTER_PARRY.set(true);
-                    SorceryConfig.GUARD_SHOTS_PARRY_DODGES.set(true);
+                    SorceryConfig.STYLE.punishAfterParry.set(true);
+                    SorceryConfig.GUARD.shotsParryDodges.set(true);
                 }
             }
         }
@@ -733,7 +732,7 @@ public final class DefenseGameTests {
                     CeGuardGameTests.raiseGuard(helper, player);
                     boolean parried = !blow(patch, slime).dealtDamage() && isOpen(player);
                     Answered seen = answered(patch, slime, SorceryDefense.of(style).punish(), clicks);
-                    int stun = Math.round(SorceryConfig.STYLE_PUNISH_PARRY_STUN_SECONDS.get().floatValue() * 20.0F);
+                    int stun = Math.round(SorceryConfig.STYLE.punishParryStunSeconds.get().floatValue() * 20.0F);
                     boolean right = parried && seen.pricked && seen.furthest < 0.1
                         && (clicks ? seen.seriesLands : Math.abs(seen.stoodAfterwards - stun) <= 1);
                     if (!right) {
@@ -964,11 +963,11 @@ public final class DefenseGameTests {
             };
             Projectile shot = shot(helper, type, archer, player, what.equals("behind") ? -1.0 : 1.0);
             boolean stopped;
-            SorceryConfig.GUARD_SHOTS_WAVED_ASIDE.set(!what.equals("off"));
+            SorceryConfig.GUARD.shotsWavedAside.set(!what.equals("off"));
             try {
                 stopped = impact(shot, player);
             } finally {
-                SorceryConfig.GUARD_SHOTS_WAVED_ASIDE.set(true);
+                SorceryConfig.GUARD.shotsWavedAside.set(true);
             }
             if (stopped != List.of("arrow", "large fireball", "trident").contains(what)) {
                 wrong.add(what + ": stopped " + stopped);
@@ -1020,7 +1019,7 @@ public final class DefenseGameTests {
     private static void raiseGuardForAPlainBlock(GameTestHelper helper, ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
         CeGuardGameTests.raiseGuard(helper, player);
-        int window = (int) Math.round(SorceryConfig.GUARD_PARRY_WINDOW_SECONDS.get() * 20.0);
+        int window = (int) Math.round(SorceryConfig.GUARD.parryWindowSeconds.get() * 20.0);
         player.getData(SorceryAttachments.PARRY_TIMER).raised(player.level().getGameTime() - window, 0, true);
     }
 
@@ -1051,7 +1050,7 @@ public final class DefenseGameTests {
             raiseGuardForAPlainBlock(helper, patch);
             float before = patch.getStamina();
             patch.tryHurt(player.damageSources().mobAttack(zombie), 3.0F);
-            paid[style.ordinal()] = (before - patch.getStamina()) / SorceryConfig.defense(style).blockCost();
+            paid[style.ordinal()] = (before - patch.getStamina()) / SorceryConfig.STYLE.defense(style).blockCost();
             if (style == FightingStyle.FOLDING) {
                 slides = player.getDeltaMovement().z;
             }
@@ -1090,7 +1089,7 @@ public final class DefenseGameTests {
     public static void theDodgeKeyFollowsStyleAndDirection(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         for (FightingStyle style : FightingStyle.values()) {
-            DefenseNumbers numbers = SorceryConfig.defense(style);
+            DefenseNumbers numbers = SorceryConfig.STYLE.defense(style);
             for (DefenseMove move : DefenseMove.values()) {
                 ServerPlayerPatch patch = fighter(helper, "sorcery_defense_key", style);
                 // Without one there is no way for a slant.
@@ -1145,9 +1144,9 @@ public final class DefenseGameTests {
     @GameTest(template = "empty")
     public static void afterADodgeOfThePlainStyleOnlyTheLegsWait(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        double before = SorceryConfig.STYLE_DIVERGENT_DODGE_WALKS_FROM.get();
+        double before = SorceryConfig.STYLE.divergentDodgeWalksFrom.get();
         for (double walksFrom : new double[] {before, 0.0}) {
-            SorceryConfig.STYLE_DIVERGENT_DODGE_WALKS_FROM.set(walksFrom);
+            SorceryConfig.STYLE.divergentDodgeWalksFrom.set(walksFrom);
             try {
                 for (FightingStyle style : FightingStyle.values()) {
                     for (DefenseMove move : DefenseMove.values()) {
@@ -1174,7 +1173,7 @@ public final class DefenseGameTests {
                     }
                 }
             } finally {
-                SorceryConfig.STYLE_DIVERGENT_DODGE_WALKS_FROM.set(before);
+                SorceryConfig.STYLE.divergentDodgeWalksFrom.set(before);
             }
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
@@ -1197,7 +1196,7 @@ public final class DefenseGameTests {
                 ServerPlayer player = patch.getOriginal();
                 smallFloor(player, true);
                 Vec3 begin = player.position();
-                double blocks = SorceryConfig.defense(style).blocks(move);
+                double blocks = SorceryConfig.STYLE.defense(style).blocks(move);
                 Vec3 way = SpecialPaths.ahead(patch.getYRot()).scale(blocks).add(StyleDefense.toTheRight(patch.getYRot()).scale(blocks * move.side()));
                 Mob zombie = toughZombie(helper, 1.75);
                 float yaw = patch.getYRot();
@@ -1307,7 +1306,7 @@ public final class DefenseGameTests {
         for (FightingStyle style : FightingStyle.values()) {
             ServerPlayerPatch patch = fighter(helper, "sorcery_defense_far", style);
             for (DefenseMove move : DefenseMove.values()) {
-                goesAsFarAs(patch, SorceryDefense.of(style).step(move).get(), SorceryConfig.defenseBlocks(style, move), wrong);
+                goesAsFarAs(patch, SorceryDefense.of(style).step(move).get(), SorceryConfig.STYLE.defenseBlocks(style, move), wrong);
                 if (move.isSlant()) {
                     // The turn is only in the picture: the way is the same.
                     DefenseStep alone = SorceryDefense.of(style).step(move).get();
@@ -1318,7 +1317,7 @@ public final class DefenseGameTests {
                     }
                 }
                 if (style == FightingStyle.FOLDING) {
-                    goesAsFarAs(patch, SorceryDefense.second(move).get(), SorceryConfig.secondDodgeBlocks(move), wrong);
+                    goesAsFarAs(patch, SorceryDefense.second(move).get(), SorceryConfig.STYLE.secondDodgeBlocks(move), wrong);
                 }
             }
             leave(patch);
@@ -1377,7 +1376,7 @@ public final class DefenseGameTests {
                     leave(patch);
                     continue;
                 }
-                float price = patch.getModifiedStaminaConsume(1.5F * SorceryConfig.defense(FightingStyle.FOLDING).stamina(second));
+                float price = patch.getModifiedStaminaConsume(1.5F * SorceryConfig.STYLE.defense(FightingStyle.FOLDING).stamina(second));
                 if (Math.abs(before - patch.getStamina() - price) > 0.01F) {
                     wrong.add(what + " cost " + (before - patch.getStamina()) + " and not " + price);
                 }
@@ -1413,10 +1412,10 @@ public final class DefenseGameTests {
     @GameTest(template = "empty")
     public static void foldingWaitsAfterEveryFirstMove(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        double before = SorceryConfig.STYLE_MAHITO_SECOND_WINDOW.get();
+        double before = SorceryConfig.STYLE.foldingSecondWindow.get();
         try {
             // The world's clock stands still in a test. With no such moment every press comes too late.
-            SorceryConfig.STYLE_MAHITO_SECOND_WINDOW.set(0.0);
+            SorceryConfig.STYLE.foldingSecondWindow.set(0.0);
             for (DefenseMove first : DefenseMove.values()) {
                 ServerPlayerPatch patch = fighter(helper, "sorcery_defense_too_late", FightingStyle.FOLDING);
                 boolean begins = dodgeKey(patch, first);
@@ -1432,7 +1431,7 @@ public final class DefenseGameTests {
                 leave(patch);
             }
         } finally {
-            SorceryConfig.STYLE_MAHITO_SECOND_WINDOW.set(before);
+            SorceryConfig.STYLE.foldingSecondWindow.set(before);
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
@@ -1486,7 +1485,7 @@ public final class DefenseGameTests {
                 wrong.add(style.id() + ": first dash " + first + ", at once again " + again + ", paid " + (before - patch.getStamina()));
             }
             // The rest and what is left of the dash itself: it counts from the end.
-            float seconds = SorceryConfig.restSeconds(style, DefenseMove.DASH) + SorceryDefense.of(style).step(DefenseMove.DASH).get().free();
+            float seconds = SorceryConfig.STYLE.restSeconds(style, DefenseMove.DASH) + SorceryDefense.of(style).step(DefenseMove.DASH).get().free();
             if (!fresh.equals(rests ? Optional.of(DodgesLeft.Coming.BACK) : Optional.empty())
                     || used.isPresent() != rests || rests && (used.get().done() != 0.0F || Math.abs(used.get().seconds() - seconds) > 0.1F)) {
                 wrong.add(style.id() + ": the mark is told " + fresh + " and then " + used);
@@ -1575,7 +1574,7 @@ public final class DefenseGameTests {
             int overAHole = cracksOf(patch, dashOfStepIn, true).size();
 
             helper.assertTrue(dash.size() == 1, "in the dash the floor cracks " + dash.size() + " times");
-            helper.assertTrue(Math.round(dash.getFirst().reach()) == SorceryConfig.STYLE_ITADORI_DASH_CRACK_BLOCKS.get(),
+            helper.assertTrue(Math.round(dash.getFirst().reach()) == SorceryConfig.STYLE.stepInDashCrackBlocks.get(),
                 "the clients are told of " + dash.getFirst().reach() + " blocks");
             BlockPos under = BlockPos.containing(dash.getFirst().x(), dash.getFirst().y(), dash.getFirst().z());
             helper.assertTrue(floor.stream().map(helper::absolutePos).anyMatch(under::equals), "the crack is at " + under + ", not in the floor");
@@ -1841,8 +1840,8 @@ public final class DefenseGameTests {
         float before = patch.getStamina();
         boolean round = dodgeKey(patch, DefenseMove.DASH) && plays(patch, SorceryDefense.dashRound());
         float paid = before - patch.getStamina();
-        float price = patch.getModifiedStaminaConsume(SorceryConfig.STYLE_MAHITO_SECOND_STAMINA.get().floatValue()
-            * SorceryConfig.defense(FightingStyle.FOLDING).stamina(DefenseMove.DASH));
+        float price = patch.getModifiedStaminaConsume(SorceryConfig.STYLE.foldingSecondStamina.get().floatValue()
+            * SorceryConfig.STYLE.defense(FightingStyle.FOLDING).stamina(DefenseMove.DASH));
         boolean openAtFirst = !SorceryDefense.dashRound().get().protectsAt(patch, 0.05F) && SorceryDefense.dashRound().get().protectsAt(patch, 0.2F);
         int leftAfterIt = leftOf(patch);
         String played = playing(patch);

@@ -27,23 +27,23 @@ public final class SpecialCharge {
 
     /** Would this special of the player carry energy, if it began now? If not, it is plain, and the Focus and a press of the key stay. */
     static boolean carriesEnergy(ServerPlayer player, SpecialMove move) {
-        return carriesEnergy(player, move.isLeap() ? SorceryConfig.chaseLimits().focusShare()
+        return carriesEnergy(player, move.isLeap() ? SorceryConfig.SPECIAL.chaseLimits().focusShare()
             : DivergentFistRules.focusNeeded(SorceryPlayers.get(player).getStyleStep(), SorceryConfig.divergentTuning()));
     }
 
     /** The same for any leap of Mahito's chase: they all have one price. */
     static boolean aLeapCarriesEnergy(ServerPlayer player) {
-        return carriesEnergy(player, SorceryConfig.chaseLimits().focusShare());
+        return carriesEnergy(player, SorceryConfig.SPECIAL.chaseLimits().focusShare());
     }
 
     private static boolean carriesEnergy(ServerPlayer player, float needed) {
         SorceryData data = SorceryPlayers.get(player);
-        return SpecialRules.carriesEnergy(FocusCharge.asksEnergy(player), data.getStyleStep(), SorceryConfig.specialEnergyFrom(), data.getFocus(), needed);
+        return SpecialRules.carriesEnergy(FocusCharge.asksEnergy(player), data.getStyleStep(), SorceryConfig.SPECIAL.energyFrom(), data.getFocus(), needed);
     }
 
     /** For the fight log: why a special that began with the energy key on is plain. */
     static String whyPlain(ServerPlayer player) {
-        StyleStep from = SorceryConfig.specialEnergyFrom();
+        StyleStep from = SorceryConfig.SPECIAL.energyFrom();
         return SorceryPlayers.get(player).getStyleStep().isAtLeast(from) ? "The special is plain: the Focus holds too little for it."
             : "The special is plain: specials carry energy from " + from.id() + " on. The Focus stays for the next blow.";
     }

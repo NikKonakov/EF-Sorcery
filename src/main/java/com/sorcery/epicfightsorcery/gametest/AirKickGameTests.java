@@ -116,7 +116,7 @@ public final class AirKickGameTests {
                 fliesAfter[0] = since[0];
             }
         });
-        int impact = Math.round(SorceryConfig.impactSeconds(SpecialHit.RISING_UPPERCUT) * 20.0F);
+        int impact = Math.round(SorceryConfig.HIT_STOP.impactSeconds(SpecialHit.RISING_UPPERCUT) * 20.0F);
         zombie.discard();
         SorceryPlayers.get(player).reset();
         helper.assertTrue(headBack[0], "his head is not thrown back");

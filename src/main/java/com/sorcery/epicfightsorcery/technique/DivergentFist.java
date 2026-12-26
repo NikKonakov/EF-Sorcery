@@ -196,7 +196,7 @@ public final class DivergentFist {
             // What the second impacts of one full Focus deal together at this step, before armor
             // and the fighting style; it changes with the balance profile.
             .row("Energy of a full Focus", oneDecimal(DivergentFistRules.energyDamage(step, tuning))
-                + " damage (" + SorceryConfig.profile().id() + ")")
+                + " damage (" + SorceryConfig.BALANCE.profile().id() + ")")
             .row("Price of a punch", percent(StyleLadderRules.share(step, tuning.ladder())) + "% of the Focus")
             .fightRow("Impacts on their way", onTheirWay)
             .fightRow("Last impact", last);

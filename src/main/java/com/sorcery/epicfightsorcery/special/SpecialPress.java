@@ -109,7 +109,7 @@ public final class SpecialPress {
 
     /** What this move costs him in stamina; 0 for nearly all of them. As for a dodge, heavy armor makes it dearer. */
     static float staminaFor(PlayerPatch<?> patch, SpecialMove move) {
-        return move == SpecialMove.BACK_KICK ? patch.getModifiedStaminaConsume(SorceryConfig.SPECIAL_BACK_KICK_STAMINA.get().floatValue()) : 0.0F;
+        return move == SpecialMove.BACK_KICK ? patch.getModifiedStaminaConsume(SorceryConfig.SPECIAL.backKickStamina.get().floatValue()) : 0.0F;
     }
 
     /** The special whose icon the slot shows ({@link SpecialRules#shown}), also while it waits for its cooldown; empty for a Human and with a weapon in hand. */

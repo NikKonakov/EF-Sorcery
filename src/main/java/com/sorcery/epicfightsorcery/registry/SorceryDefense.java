@@ -233,7 +233,7 @@ public final class SorceryDefense {
 
     private static void second(AnimationBuilder builder, DefenseMove move, String file, float free, float lands) {
         SECOND.put(move, builder.nextAccessor(file, clip -> step(clip, FightingStyle.FOLDING, move, free, lands,
-            STOPS_BEFORE_THE_ENEMY, () -> SorceryConfig.secondDodgeBlocks(move).get().floatValue())));
+            STOPS_BEFORE_THE_ENEMY, () -> SorceryConfig.STYLE.secondDodgeBlocks(move).get().floatValue())));
     }
 
     /** A moment in the dash, in a dodge on the slant, in one aside and in the dodge back. */
@@ -263,12 +263,12 @@ public final class SorceryDefense {
         Map<DefenseMove, AnimationAccessor<DefenseStep>> steps = new EnumMap<>(DefenseMove.class);
         for (DefenseMove move : DefenseMove.values()) {
             steps.put(move, builder.nextAccessor(name + fileOf(move), clip ->
-                step(clip, style, move, free.of(move), lands.of(move), standOff, () -> SorceryConfig.defense(style).blocks(move))));
+                step(clip, style, move, free.of(move), lands.of(move), standOff, () -> SorceryConfig.STYLE.defense(style).blocks(move))));
         }
         Map<DefenseMove, AnimationAccessor<DefenseStep>> slants = new EnumMap<>(DefenseMove.class);
         for (DefenseMove move : List.of(DefenseMove.SLANT_LEFT, DefenseMove.SLANT_RIGHT)) {
             slants.put(move, builder.nextAccessor(name + (move.side() < 0 ? "slant_l" : "slant_r"), clip -> {
-                DefenseStep step = step(clip, style, move, free.of(move), lands.of(move), standOff, () -> SorceryConfig.defense(style).blocks(move));
+                DefenseStep step = step(clip, style, move, free.of(move), lands.of(move), standOff, () -> SorceryConfig.STYLE.defense(style).blocks(move));
                 // He goes to one side and so turns to the other.
                 TurnRound.addTo(step, new TurnRound.Turn(free.of(move) - SLANT_TURNS_BEFORE_FREE, -move.side() * slantTurns, SLANT_VIEW_FROM,
                     free.of(move) - SLANT_VIEW_BEFORE_FREE));
@@ -378,7 +378,7 @@ public final class SorceryDefense {
 
     private static GuardAnimation parry(AnimationAccessor<GuardAnimation> clip) {
         GuardAnimation parry = BlowPause.hold(stoppedBlow(clip),
-            DashRules.GUARD_RECOIL_LOCK_SECONDS, PARRY_STANDS, PARRY_STANDS, SorceryConfig.STYLE_HIT_PAUSE_SECONDS::get);
+            DashRules.GUARD_RECOIL_LOCK_SECONDS, PARRY_STANDS, PARRY_STANDS, SorceryConfig.STYLE.hitPauseSeconds::get);
         parry.addEvents(InTimeEvent.create(PARRY_GOES_OVER, (AnimationEvent.E0) (patch, self, params) -> {
             if (patch instanceof ServerPlayerPatch player) {
                 StyleDefense.afterTheParry(player);

@@ -209,7 +209,7 @@ public final class HoldStunGameTests {
         HoldStun.afterBlock(player, zombie);
         Watch watch = new Watch(helper, zombie);
         helper.runAfterDelay(40, () -> {
-            about(helper, "after a block the zombie was held", watch.first(), ticks(SorceryConfig.HOLD_AFTER_BLOCK_SECONDS));
+            about(helper, "after a block the zombie was held", watch.first(), ticks(SorceryConfig.DIVERGENT.holdAfterBlockSeconds));
             helper.assertTrue(watch.longest(false) > 20, "the zombie was held again although nobody attacked");
             done(helper, player, zombie);
         });
@@ -224,7 +224,7 @@ public final class HoldStunGameTests {
         ServerPlayer player = sorcerer(helper, "sorcery_hold_answer");
         ServerPlayerPatch patch = patchOf(player);
         Mob zombie = still(helper, EntityType.ZOMBIE);
-        int block = ticks(SorceryConfig.HOLD_AFTER_BLOCK_SECONDS);
+        int block = ticks(SorceryConfig.DIVERGENT.holdAfterBlockSeconds);
         int begins = Math.max(1, block - 4);
         int contact = HoldStun.ticksToContact(patch, hit(0).get());
         HoldStun.afterBlock(player, zombie);
@@ -259,8 +259,8 @@ public final class HoldStunGameTests {
     public static void punchesWithoutEndLetHimHaveHisTurn(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_hold_endless");
         Mob zombie = still(helper, EntityType.ZOMBIE);
-        int limit = ticks(SorceryConfig.HOLD_MOST_IN_A_ROW_SECONDS);
-        int turn = ticks(SorceryConfig.HOLD_TURN_SECONDS);
+        int limit = ticks(SorceryConfig.DIVERGENT.holdMostInARowSeconds);
+        int turn = ticks(SorceryConfig.DIVERGENT.holdTurnSeconds);
         int whole = 2 * (limit + turn);
         punch(player, zombie, 0);
         Watch watch = new Watch(helper, zombie);
@@ -287,8 +287,8 @@ public final class HoldStunGameTests {
         Mob withPauses = still(helper, EntityType.ZOMBIE);
         Mob ofTwo = still(helper, EntityType.ZOMBIE);
         Watch[] watches = {new Watch(helper, withoutBreak), new Watch(helper, withPauses), new Watch(helper, ofTwo)};
-        int limit = ticks(SorceryConfig.HOLD_MOST_IN_A_ROW_SECONDS);
-        int turn = ticks(SorceryConfig.HOLD_TURN_SECONDS);
+        int limit = ticks(SorceryConfig.DIVERGENT.holdMostInARowSeconds);
+        int turn = ticks(SorceryConfig.DIVERGENT.holdTurnSeconds);
         int whole = limit + turn + 60;
         series(helper, player, withoutBreak, 1, 8, whole);
         series(helper, player, withPauses, 1, 16, whole);
@@ -326,7 +326,7 @@ public final class HoldStunGameTests {
     public static void afterTheLastHitItIsHisTurnUntilHisBlowComes(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_hold_last_hit");
         Mob zombie = still(helper, EntityType.ZOMBIE);
-        int stun = Math.round(SorceryConfig.styleFinisher(FightingStyle.BRACED).stunSeconds() * 20.0F);
+        int stun = Math.round(SorceryConfig.STYLE.finisher(FightingStyle.BRACED).stunSeconds() * 20.0F);
         punch(player, zombie, 3);
         Watch watch = new Watch(helper, zombie);
         helper.runAfterDelay(stun + 6, () -> {
@@ -354,7 +354,7 @@ public final class HoldStunGameTests {
         punch(player, second, SorceryStyleHits.of(FightingStyle.FOLDING).air().get());
         Watch ofLastHit = new Watch(helper, first);
         Watch ofAirHit = new Watch(helper, second);
-        int pause = ticks(SorceryConfig.HOLD_AFTER_HIT_SECONDS);
+        int pause = ticks(SorceryConfig.DIVERGENT.holdAfterHitSeconds);
         helper.runAfterDelay(40, () -> {
             about(helper, "Step-in's last hit held the zombie", ofLastHit.first(), pause);
             about(helper, "Folding's hit in the air held the zombie", ofAirHit.first(), pause + 4);
@@ -371,7 +371,7 @@ public final class HoldStunGameTests {
         Mob zombie = still(helper, EntityType.ZOMBIE);
         punch(player, zombie, SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(3).get());
         Watch watch = new Watch(helper, zombie);
-        int begins = ticks(SorceryConfig.HOLD_AFTER_HIT_SECONDS) - 4;
+        int begins = ticks(SorceryConfig.DIVERGENT.holdAfterHitSeconds) - 4;
         int contact = HoldStun.ticksToContact(patch, SorcerySpecials.FINAL_BLOW.get());
         helper.runAfterDelay(begins, () -> patch.playAnimationSynchronized(SorcerySpecials.FINAL_BLOW, 0.0F));
         helper.runAfterDelay(begins + contact + 30, () -> {
@@ -392,7 +392,7 @@ public final class HoldStunGameTests {
         Mob zombie = still(helper, EntityType.ZOMBIE);
         punch(player, zombie, SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(3).get());
         Watch watch = new Watch(helper, zombie);
-        int begins = ticks(SorceryConfig.HOLD_AFTER_HIT_SECONDS) - 4;
+        int begins = ticks(SorceryConfig.DIVERGENT.holdAfterHitSeconds) - 4;
         boolean[] up = {false};
         helper.runAfterDelay(begins, () -> patch.playAnimationSynchronized(SorcerySpecials.FINAL_BLOW, 0.0F));
         helper.runAfterDelay(begins + 15, () -> {
@@ -421,7 +421,7 @@ public final class HoldStunGameTests {
         List<String> wrong = new ArrayList<>();
         List<Mob> zombies = new ArrayList<>();
         List<FightingStyle> styles = List.of(FightingStyle.values());
-        int free = ticks(SorceryConfig.STYLE_SPRINT_NEXT_HIT_SECONDS);
+        int free = ticks(SorceryConfig.STYLE.sprintNextHitSeconds);
         // Every step is asked for here, before the test runs. A step that asks for another one while it runs changes the
         // game's list of steps under its feet, and the test server falls over.
         for (int index = 0; index < styles.size(); index++) {
@@ -432,7 +432,7 @@ public final class HoldStunGameTests {
             AttackAnimation sprint = SorceryStyleHits.of(style).sprint().get();
             AnimationAccessor<ComboAttackAnimation> first = SorceryStyleHits.of(style).combo().getFirst();
             int lands = free + HoldStun.ticksToContact(patchOf(player), first.get());
-            int stun = ticks(SorceryConfig.sprintOf(style).stun());
+            int stun = ticks(SorceryConfig.STYLE.sprintOf(style).stun());
             Mob followed = still(helper, EntityType.ZOMBIE);
             Mob leftAlone = still(helper, EntityType.ZOMBIE);
             Watch watch = new Watch(helper, leftAlone);
@@ -495,7 +495,7 @@ public final class HoldStunGameTests {
         ServerPlayerPatch patch = patchOf(player);
         List<String> wrong = new ArrayList<>();
         List<Mob> zombies = new ArrayList<>();
-        int stun = ticks(SorceryConfig.STYLE_PUNISH_PARRY_STUN_SECONDS);
+        int stun = ticks(SorceryConfig.STYLE.punishParryStunSeconds);
         long at = 1;
         for (FightingStyle style : FightingStyle.values()) {
             var defence = SorceryDefense.of(style);
@@ -508,7 +508,7 @@ public final class HoldStunGameTests {
                 int[] looksBefore = {0};
                 helper.runAfterDelay(at, () -> {
                     SorceryPlayers.get(player).setFightingStyle(style);
-                    HoldStun.afterParry(player, zombie, SorceryConfig.GUARD_PARRY_STUN_SECONDS.get().floatValue());
+                    HoldStun.afterParry(player, zombie, SorceryConfig.GUARD.parryStunSeconds.get().floatValue());
                     // The Punish that follows by itself comes a moment later in the game, and here it is its blow alone.
                     DefenseState state = player.getData(SorceryAttachments.DEFENSE_STATE);
                     state.parried(OptionalInt.of(zombie.getId()));

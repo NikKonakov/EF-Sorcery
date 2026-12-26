@@ -74,18 +74,18 @@ public final class KillingBlowGameTests {
     private record Blow(String name, FightingStyle style, double ahead, double normal, KillingBlowRules.Throw way, Consumer<ServerPlayerPatch> begins) {
 
         private static Blow of(SpecialMove move, SpecialHit hit, double ahead) {
-            double normal = KillingBlowRules.flies(SorceryConfig.specialPush(hit), FightingStyleRules.liftSpeed(SorceryConfig.specialLift(hit), 0.08), 0.08);
+            double normal = KillingBlowRules.flies(SorceryConfig.SPECIAL.push(hit), FightingStyleRules.liftSpeed(SorceryConfig.SPECIAL.lift(hit), 0.08), 0.08);
             return new Blow(move.id(), hit.style(), ahead, normal, hit.whenItKills(), patch -> SpecialMoves.start(patch, move));
         }
 
         private static Blow lastHitOf(FightingStyle style) {
-            return new Blow(style.id() + ", last hit", style, 1.2, SorceryConfig.styleFinisher(style).knockbackBlocks(),
+            return new Blow(style.id() + ", last hit", style, 1.2, SorceryConfig.STYLE.finisher(style).knockbackBlocks(),
                 FightingStyleRules.lastHitBends(style) ? KillingBlowRules.Throw.INTO_THE_BODY : KillingBlowRules.Throw.AHEAD,
                 patch -> patch.playAnimationSynchronized(SorceryStyleHits.of(style).combo().getLast(), 0.0F));
         }
 
         private double wanted() {
-            return KillingBlowRules.blocks(normal, SorceryConfig.STYLE_KILLING_BLOW_TIMES.get().floatValue(), way);
+            return KillingBlowRules.blocks(normal, SorceryConfig.STYLE.killingBlowTimes.get().floatValue(), way);
         }
     }
 

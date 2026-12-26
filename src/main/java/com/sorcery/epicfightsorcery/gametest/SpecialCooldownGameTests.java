@@ -221,7 +221,7 @@ public final class SpecialCooldownGameTests {
         ServerPlayer player = sorcerer(helper, "sorcery_test_cooldown_ends", FightingStyle.FOLDING);
         ServerPlayerPatch patch = patchOf(helper, player);
         SorceryData data = SorceryPlayers.get(player);
-        ModConfigSpec.DoubleValue setting = SorceryConfig.SPECIAL_COOLDOWNS.get(SpecialMove.CHASE_FORWARD);
+        ModConfigSpec.DoubleValue setting = SorceryConfig.SPECIAL.cooldowns.get(SpecialMove.CHASE_FORWARD);
         double before = setting.get();
         List<String> wrong = new ArrayList<>();
         try {

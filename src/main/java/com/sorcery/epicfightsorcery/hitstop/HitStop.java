@@ -198,7 +198,7 @@ public final class HitStop {
     /** @param reportTo the player whose test panel and fight log show this hit */
     private static void play(ServerPlayer reportTo, LivingEntity attacker, LivingEntity target, HitKind kind, boolean charged,
                              boolean holdAttacker, float styleStrength, From from) {
-        float seconds = HitStopRules.seconds(kind, charged, styleStrength, SorceryConfig.hitStopTuning());
+        float seconds = HitStopRules.seconds(kind, charged, styleStrength, SorceryConfig.HIT_STOP.hitStopTuning());
         // The impact of a blow with weight is as long as the picture of its kind is held.
         boolean heavy = SpecialBlows.hitOfBlow().map(SpecialHit::impact).filter(kind::equals).isPresent();
         reportTo.setData(SorceryAttachments.LAST_HIT_STOP, Optional.of(
@@ -242,7 +242,7 @@ public final class HitStop {
 
     /** The style's multiplier on every hold; 1 when no style swings (a weapon, a Human). */
     private static float styleStrength(Optional<FightingStyle> style) {
-        return style.map(SorceryConfig::styleHitStopStrength).orElse(1.0F);
+        return style.map(SorceryConfig.STYLE::hitStopStrength).orElse(1.0F);
     }
 
     // =====================================================================
@@ -250,7 +250,7 @@ public final class HitStop {
     // =====================================================================
 
     private static void panelRows(ServerPlayer player, TestPanel.Builder panel) {
-        HitStopRules.Tuning tuning = SorceryConfig.hitStopTuning();
+        HitStopRules.Tuning tuning = SorceryConfig.HIT_STOP.hitStopTuning();
         String last = "none yet";
         LastHitStop done = player.getData(SorceryAttachments.LAST_HIT_STOP).orElse(null);
         if (done != null) {

@@ -19,7 +19,7 @@ import javax.annotation.Nullable;
  * <p>
  * Each key here becomes one config value in every {@link BalanceProfile}: {@code profile.<profile>.damage.common.<name>}
  * for what all fighting styles share, and {@code profile.<profile>.damage.<style>.<name>} for the rest. Code asks
- * {@code SorceryConfig.damage(key)}, which reads the profile in use at that moment, so a change counts from the next hit.
+ * {@code SorceryConfig.BALANCE.damage(key)}, which reads the profile in use at that moment, so a change counts from the next hit.
  * <p>
  * How the numbers work together, before armor:
  * <pre>

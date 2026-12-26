@@ -46,7 +46,7 @@ public final class DrivenDown {
         Vec3 middle = cast.drivenAt;
         cast.drivenAt = null;
         SpecialAnimation headbutt = SorcerySpecials.CHASE_HEADBUTT.get();
-        HitSplash.splash(patch, headbutt, headbutt.phases[0], middle, SorceryConfig.SPECIAL_HEADBUTT_BROKEN_CRACK.get(), FightingStyle.FOLDING, other -> true, DrivenDown::staggers);
+        HitSplash.splash(patch, headbutt, headbutt.phases[0], middle, SorceryConfig.SPECIAL.headbuttBrokenCrack.get(), FightingStyle.FOLDING, other -> true, DrivenDown::staggers);
     }
 
     private static void staggers(LivingEntity other) {

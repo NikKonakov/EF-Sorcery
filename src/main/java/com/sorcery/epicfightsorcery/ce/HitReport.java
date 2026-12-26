@@ -142,8 +142,8 @@ public final class HitReport {
         }
         if (Reinforcement.appliesTo(player)) {
             // The two numbers that make a Sorcerer's plain punch stronger than a Human's.
-            line.append("Bare fist: +").append(oneDecimal(SorceryConfig.damage(DamageKey.FIST_BONUS)))
-                .append(", then x").append(twoDecimals(SorceryConfig.damage(DamageKey.FIST_MULTIPLIER)))
+            line.append("Bare fist: +").append(oneDecimal(SorceryConfig.BALANCE.damage(DamageKey.FIST_BONUS)))
+                .append(", then x").append(twoDecimals(SorceryConfig.BALANCE.damage(DamageKey.FIST_MULTIPLIER)))
                 .append(" (Reinforcement). ");
         }
         if (charged != null && charged.carrier() == CeModel.Carrier.FIST) {

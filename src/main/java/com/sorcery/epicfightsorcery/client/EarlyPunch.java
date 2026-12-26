@@ -70,7 +70,7 @@ public final class EarlyPunch {
             return epicFightsTicks;
         }
         // The last hit of a series costs him time, and a click in it must not begin a new series by itself when that is over.
-        if (SorceryStyleHits.endsASeries(playing.getRealAnimation()) && SorceryConfig.STYLE_SERIES_ENDLAG_SECONDS.get() > 0.0) {
+        if (SorceryStyleHits.endsASeries(playing.getRealAnimation()) && SorceryConfig.STYLE.seriesEndlagSeconds.get() > 0.0) {
             return 0;
         }
         DynamicAnimation running = playing.getAnimation().get();

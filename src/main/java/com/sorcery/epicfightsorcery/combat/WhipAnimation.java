@@ -70,7 +70,7 @@ public final class WhipAnimation extends LongHitAnimation {
 
     /** Real seconds of that wait after the blend. */
     private float waits() {
-        return this.waitsFor == null ? 0.0F : Math.max(TICK, SorceryConfig.impactSeconds(this.waitsFor) - StunPace.BLEND_TICKS * TICK);
+        return this.waitsFor == null ? 0.0F : Math.max(TICK, SorceryConfig.HIT_STOP.impactSeconds(this.waitsFor) - StunPace.BLEND_TICKS * TICK);
     }
 
     private float secondsLeftAt(StunPace pace, float time) {

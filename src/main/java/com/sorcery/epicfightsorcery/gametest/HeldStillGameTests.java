@@ -197,7 +197,7 @@ public final class HeldStillGameTests {
     public static void nobodyLightFliesOutOfSight(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         // A zombie weighs a little more than the weight that counts, and up to a twentieth of a push may not move it.
-        double most = SorceryConfig.STYLE_LIGHT_FLY_TIMES.get() * 1.2;
+        double most = SorceryConfig.STYLE.lightFlyTimes.get() * 1.2;
         for (FightingStyle style : FightingStyle.values()) {
             ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_light_throw", style);
             ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
@@ -362,8 +362,8 @@ public final class HeldStillGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void seriesWithoutEndLetThemHaveTheirTurn(GameTestHelper helper) {
-        int limit = (int) Math.round(SorceryConfig.HOLD_MOST_IN_A_ROW_SECONDS.get() * 20.0);
-        int turn = (int) Math.round(SorceryConfig.HOLD_TURN_SECONDS.get() * 20.0);
+        int limit = (int) Math.round(SorceryConfig.DIVERGENT.holdMostInARowSeconds.get() * 20.0);
+        int turn = (int) Math.round(SorceryConfig.DIVERGENT.holdTurnSeconds.get() * 20.0);
         int between = 8;
         int whole = 2 * (limit + turn);
         Map<String, Watch> watches = new LinkedHashMap<>();
@@ -462,7 +462,7 @@ public final class HeldStillGameTests {
         }
         little.forEach(Slime::discard);
         for (FightingStyle style : FightingStyle.values()) {
-            if (!SorceryConfig.styleFinisher(style).pushes()) {
+            if (!SorceryConfig.STYLE.finisher(style).pushes()) {
                 continue;
             }
             ServerPlayer other = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_slime_last_hit", style);

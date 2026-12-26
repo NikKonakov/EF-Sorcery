@@ -1009,7 +1009,7 @@ public final class ChaseGameTests {
                     last = zombie.getHealth();
                 }
                 // Until the impact is over: only then does he fly.
-                for (int tick = 0; tick < Math.round(SorceryConfig.impactSeconds(SpecialHit.CHASE_HEADBUTT) * 20.0F) + 5; tick++) {
+                for (int tick = 0; tick < Math.round(SorceryConfig.HIT_STOP.impactSeconds(SpecialHit.CHASE_HEADBUTT) * 20.0F) + 5; tick++) {
                     tick(patch);
                 }
                 boolean staggers = plays(hurt, SorcerySpecials.STAGGERED);
@@ -1101,7 +1101,7 @@ public final class ChaseGameTests {
             boolean nearest = index == 0;
             float lost = (200.0F - health[index]) / (200.0F - health[0]);
             boolean right = nearest ? falls && speed.dot(ways.get(index)) > 0.3 && speed.y > 0.1
-                : !falls && speed.dot(ways.get(index)) > 0.05 && Math.abs(lost - SorceryConfig.crowdShare()) < 0.1F;
+                : !falls && speed.dot(ways.get(index)) > 0.05 && Math.abs(lost - SorceryConfig.SPECIAL.crowdShare()) < 0.1F;
             if (kicks[index] != 6 || !right) {
                 wrong.add(ways.get(index) + ": " + kicks[index] + " kicks, " + lost + " of the health the nearest lost, down " + falls + ", speed " + speed);
             }
@@ -1131,7 +1131,7 @@ public final class ChaseGameTests {
             Stomped one = alone.get(index);
             Stomped amongOthers = together.get(index);
             // The armor of a husk takes a little more of a weak hit than of a strong one.
-            right &= Math.abs(amongOthers.lost() / one.lost() - SorceryConfig.crowdShare()) < 0.1F && !amongOthers.down()
+            right &= Math.abs(amongOthers.lost() / one.lost() - SorceryConfig.SPECIAL.crowdShare()) < 0.1F && !amongOthers.down()
                 && amongOthers.stunTicks() > 0 && amongOthers.stunTicks() < one.stunTicks();
         }
         helper.assertTrue(right, "alone: " + alone + "; together: " + together);

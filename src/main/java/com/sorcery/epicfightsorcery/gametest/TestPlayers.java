@@ -92,7 +92,7 @@ final class TestPlayers {
     static void ordinaryPlay(ServerPlayer player) {
         TestUi.setOn(player, false);
         EnergyKey key = new EnergyKey();
-        key.down(player.level().getGameTime(), SorceryConfig.energyKeyPressTicks(), false, false);
+        key.down(player.level().getGameTime(), SorceryConfig.ENERGY.energyKeyPressTicks(), false, false);
         player.setData(SorceryAttachments.ENERGY_KEY, key);
         // The clock of the world stands still within a test, so what the test before has used would wait for ever.
         SpecialCooldowns.clear(player);

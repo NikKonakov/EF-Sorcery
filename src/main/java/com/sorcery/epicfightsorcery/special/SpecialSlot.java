@@ -96,7 +96,7 @@ public final class SpecialSlot {
 
     /** True when this player may not use the skill of a weapon. Works on the server and on clients. */
     public static boolean closesWeaponSkills(Player player) {
-        return SorceryPlayers.isSorcerer(player) && !SorceryConfig.SKILLS_WEAPON_SKILLS.get();
+        return SorceryPlayers.isSorcerer(player) && !SorceryConfig.GUARD.skillsWeaponSkills.get();
     }
 
     /**

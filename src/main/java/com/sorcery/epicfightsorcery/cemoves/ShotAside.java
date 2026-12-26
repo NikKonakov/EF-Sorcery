@@ -156,7 +156,7 @@ final class ShotAside {
     /** Is his guard up against this shot? The same questions as in Epic Fight's guard, before anything is set in motion. */
     private static boolean isGuardedFrom(ServerPlayerPatch patch, Projectile shot) {
         ServerPlayer player = patch.getOriginal();
-        if (!SorceryConfig.GUARD_SHOTS_WAVED_ASIDE.get() || !(patch.getHoldingSkill() instanceof CeGuardSkill) || player.getAbilities().invulnerable
+        if (!SorceryConfig.GUARD.shotsWavedAside.get() || !(patch.getHoldingSkill() instanceof CeGuardSkill) || player.getAbilities().invulnerable
                 || shot.getOwner() == player || shot.getType().is(SorceryTags.NOT_WAVED_ASIDE) || StyleDodgeSkill.styleOf(patch).isEmpty()) {
             return false;
         }

@@ -174,8 +174,8 @@ public final class SlideGameTests {
 
         // Somebody else has held him up to the limit, and now it is his turn.
         Slide hisTurn = new Slide(helper, EntityType.HUSK, new Vec3(0.0, 0.0, 5.0));
-        int most = (int) Math.round(SorceryConfig.HOLD_MOST_IN_A_ROW_SECONDS.get() * 20.0);
-        int turn = (int) Math.round(SorceryConfig.HOLD_TURN_SECONDS.get() * 20.0);
+        int most = (int) Math.round(SorceryConfig.DIVERGENT.holdMostInARowSeconds.get() * 20.0);
+        int turn = (int) Math.round(SorceryConfig.DIVERGENT.holdTurnSeconds.get() * 20.0);
         long now = helper.getLevel().getGameTime();
         hisTurn.enemy.getData(SorceryAttachments.HOLD_RULES).contact(now - most, new UUID(0L, 1L), most, new HoldRules.Limits(most, turn));
         checkTheKick("in his turn", hisTurn.play(), wrong);
@@ -187,7 +187,7 @@ public final class SlideGameTests {
 
     private static void checkTheKick(String what, Slide slide, List<String> wrong) {
         // Whoever it kills flies further (combat/KillingBlow).
-        float times = slide.enemy.isDeadOrDying() ? SorceryConfig.STYLE_KILLING_BLOW_TIMES.get().floatValue() : 1.0F;
+        float times = slide.enemy.isDeadOrDying() ? SorceryConfig.STYLE.killingBlowTimes.get().floatValue() : 1.0F;
         boolean flies = slide.back > 4.2 * times && slide.back < Math.min(7.0 * times, KillingBlowRules.MOST + 0.5) && slide.up > 0.2 && slide.up < 0.6;
         // The player flies on behind him and never through him.
         if (!slide.isKickedInTime() || slide.free > 0 || slide.slippedAway > 0.1 || !flies || slide.nearest < 0.45 || slide.rolled) {

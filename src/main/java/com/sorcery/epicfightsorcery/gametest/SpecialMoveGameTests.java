@@ -250,12 +250,12 @@ public final class SpecialMoveGameTests {
 
     /** As if every blow met somebody: a ram of Todo's that hits nobody ends in its own pose and not in a roll. */
     static <T> T withoutTheRoll(Supplier<T> what) {
-        double before = SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.get();
-        SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.set(0.0);
+        double before = SorceryConfig.STYLE.bracedRamMissSeconds.get();
+        SorceryConfig.STYLE.bracedRamMissSeconds.set(0.0);
         try {
             return what.get();
         } finally {
-            SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.set(before);
+            SorceryConfig.STYLE.bracedRamMissSeconds.set(before);
         }
     }
 
@@ -1389,7 +1389,7 @@ public final class SpecialMoveGameTests {
                 }
             });
             SpecialPhases phases = leap ? SpecialPhases.CHASE_RUN : SpecialPhases.SLIDE;
-            double early = impact[0] + SorceryConfig.specialGoesOnSeconds(phases);
+            double early = impact[0] + SorceryConfig.SPECIAL.goesOnSeconds(phases);
             double[] meant = leap ? new double[] {early, later[0], later[0], later[0]} : new double[] {later[0], early, early, later[0]};
             for (int what = 0; what < meant.length; what++) {
                 if (first[what] == 0 || Math.abs(first[what] - meant[what] / TICK) > 2.0) {
@@ -1977,7 +1977,7 @@ public final class SpecialMoveGameTests {
 
     /** Ticks for which the shove and the side sweep stun: longer than the other staggers (the author, Dec 26). */
     private static int longerStun() {
-        return (int) Math.round(SorceryConfig.SPECIAL_POWERHOUSE_STUN_SECONDS.get() * 20.0);
+        return (int) Math.round(SorceryConfig.SPECIAL.powerhouseStunSeconds.get() * 20.0);
     }
 
     /** Is he in the stagger that lasts exactly as long as his stun? */
@@ -2580,7 +2580,7 @@ public final class SpecialMoveGameTests {
         // He stands on the floor here, so his storm of kicks begins with the hop.
         SpecialPhases phases = move == SpecialMove.CHASE_STORM ? SpecialPhases.CHASE_STORM_HOP : move.phases();
         // The drop begins in its middle, because here he has not fallen far.
-        float wanted = move == SpecialMove.ELBOW_DROP ? struck[0].clock(patch).wanted().windUp() : SorceryConfig.specialLengths(phases).windUp()
+        float wanted = move == SpecialMove.ELBOW_DROP ? struck[0].clock(patch).wanted().windUp() : SorceryConfig.SPECIAL.lengths(phases).windUp()
             - (SpecialClips.firstOf(move).get() instanceof SpecialAnimation first ? SpecialMoves.shorterWindUp(patch, first) : 0.0F);
         if (Math.abs(windUp[0] * TICK - wanted) > 2.0F * TICK + 0.001F) {
             faults.add("wind-up " + windUp[0] * TICK + " s, not " + wanted);
@@ -2601,13 +2601,13 @@ public final class SpecialMoveGameTests {
         }
         // The kick of the slide lets the next hit in before he has landed.
         float early = move == SpecialMove.SLIDE && expected == BlowOutcome.HIT
-            ? struck[0].clock(patch).withImpact(0.0F).endlag() - SorceryConfig.specialGoesOnSeconds(phases) : 0.0F;
+            ? struck[0].clock(patch).withImpact(0.0F).endlag() - SorceryConfig.SPECIAL.goesOnSeconds(phases) : 0.0F;
         named[0] -= early;
         if (Math.abs(endlag[0] * TICK - named[0]) > 2.0F * TICK + 0.001F) {
             faults.add("endlag " + endlag[0] * TICK + " s, not " + named[0]);
         }
         // The clip must not shorten the punishment. It may lengthen it: he has to come to his feet and stand for half a second.
-        float punishment = SorceryConfig.specialLengths(phases).endlag(expected) - early;
+        float punishment = SorceryConfig.SPECIAL.lengths(phases).endlag(expected) - early;
         if (endlag[0] * TICK < punishment - 2.0F * TICK - 0.001F) {
             faults.add("endlag " + endlag[0] * TICK + " s, the config says " + punishment);
         }

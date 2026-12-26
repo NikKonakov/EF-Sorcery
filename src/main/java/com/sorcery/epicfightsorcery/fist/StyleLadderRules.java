@@ -34,7 +34,7 @@ public final class StyleLadderRules {
 
     /**
      * The ladder's numbers, copied out of the config into plain values. The game builds one from
-     * the config ({@code SorceryConfig.styleLadderTuning()}), a unit test builds one by hand.
+     * the config ({@code SorceryConfig.DIVERGENT.styleLadderTuning()}), a unit test builds one by hand.
      *
      * @param impactsLag         {@code steps.impactsLag}: second impacts one full Focus holds at Lag
      * @param impactsEcho        {@code steps.impactsEcho}: the same at Echo

@@ -208,14 +208,14 @@ public final class TestUiGameTests {
             // For the whole server, so the one the settings begin with comes last, before another test sees it.
             for (HitStopSet set : List.of(HitStopSet.SHORT, HitStopSet.LONG, HitStopSet.START)) {
                 TestPlayers.sendFromClient(player, new MenuCommandPayload("test freeze " + set.word()));
-                helper.assertTrue(SorceryConfig.hitStopSet().filter(set::equals).isPresent()
-                    && Math.abs(SorceryConfig.impactSeconds(SpecialHit.SLIDE_KICK) - set.seconds(HitKind.HEAVY)) < 0.001, "the freeze is not " + set);
+                helper.assertTrue(SorceryConfig.HIT_STOP.hitStopSet().filter(set::equals).isPresent()
+                    && Math.abs(SorceryConfig.HIT_STOP.impactSeconds(SpecialHit.SLIDE_KICK) - set.seconds(HitKind.HEAVY)) < 0.001, "the freeze is not " + set);
             }
             // For the whole server too, and back again.
             for (double times : new double[] {2.0, 0.5, TestDial.DODGE_REST.usual()}) {
                 TestPlayers.sendFromClient(player, new MenuCommandPayload("test set " + TestDial.DODGE_REST.word() + " " + times));
-                float usual = SorceryConfig.defense(FightingStyle.BRACED).dodgeRestSeconds();
-                helper.assertTrue(Math.abs(SorceryConfig.restSeconds(FightingStyle.BRACED, DefenseMove.LEFT) - usual * times) < 0.001, "the rest is not " + times + " times as long");
+                float usual = SorceryConfig.STYLE.defense(FightingStyle.BRACED).dodgeRestSeconds();
+                helper.assertTrue(Math.abs(SorceryConfig.STYLE.restSeconds(FightingStyle.BRACED, DefenseMove.LEFT) - usual * times) < 0.001, "the rest is not " + times + " times as long");
             }
             SorceryData data = SorceryPlayers.get(player);
             helper.assertTrue(data.isSorcerer() && data.getStyleStep() == StyleStep.ECHO, "a button did not do what its command does");

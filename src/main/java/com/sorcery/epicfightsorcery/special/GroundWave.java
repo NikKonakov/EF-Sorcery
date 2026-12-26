@@ -93,7 +93,7 @@ final class GroundWave {
         if (age == 0) {
             leave(player);
         }
-        int lasts = Math.max(1, (int) Math.round(SorceryConfig.SPECIAL_CHARGED_WAVE_SECONDS.get() * TICKS_PER_SECOND));
+        int lasts = Math.max(1, (int) Math.round(SorceryConfig.SPECIAL.chargedWaveSeconds.get() * TICKS_PER_SECOND));
         double front = SpecialRules.frontOfWave(reach, age, lasts);
         for (LivingEntity other : enemiesWithin(player, middle, front)) {
             if (met.add(other)) {
@@ -108,7 +108,7 @@ final class GroundWave {
     /** The parts are fixed now: whoever walks into the wave later gets only what is left. */
     private void leave(ServerPlayer player) {
         int others = (int) enemiesWithin(player, middle, reach).stream().filter(other -> other != main).count();
-        shareOfEach = SpecialRules.shareOfOthers(Math.max(1, others), SorceryConfig.damage(DamageKey.WAVE_OTHERS_SHARE));
+        shareOfEach = SpecialRules.shareOfOthers(Math.max(1, others), SorceryConfig.BALANCE.damage(DamageKey.WAVE_OTHERS_SHARE));
         FloorWave.crack(player, middle, reach);
     }
 
@@ -128,7 +128,7 @@ final class GroundWave {
         DivergentFist.Impact impact = DivergentFist.strikeInAWave(player, other, step, energy * share, !killed);
         killed |= impact.killed() && counts;
         if (impact.landed() && other.isAlive() && !lies) {
-            SpecialEffects.push(other, SorceryConfig.SPECIAL_CHARGED_PUSH_BLOCKS.get().floatValue(), middle);
+            SpecialEffects.push(other, SorceryConfig.SPECIAL.chargedPushBlocks.get().floatValue(), middle);
         }
         HoldStun.seriesOver(other);
     }

@@ -311,15 +311,15 @@ public final class SorcerySpecials {
                 SpecialPaths.leapsUpTo(0.760F, 1.05F), foot(body().legR)));
         CHASE_FORWARD = builder.nextAccessor("biped/skill/chase_b_forward", clip ->
             FoldingSpecials.leap(clip, SpecialHit.CHASE_FORWARD, SpecialTiming.of(SpecialPhases.CHASE_LEAP, 0.100F, 0.317F, FoldingSpecials.FORWARD_KICKED, 0.600F, 0.650F), 0.10F, 0.367F,
-                SpecialPaths.fittedTo(0.400F, 1.05F, SorceryConfig::chaseCatchUp), foot(body().legR)));
+                SpecialPaths.fittedTo(0.400F, 1.05F, SorceryConfig.SPECIAL::chaseCatchUp), foot(body().legR)));
         // These two are drawn for an enemy who stands right there. After another leap he has been pushed
         // away, so they travel up to him. The one forward does it too: it follows the leap off the enemy.
         CHASE_UP = builder.nextAccessor("biped/skill/chase_b_up", clip ->
             struck(StruckPicture.UP, FoldingSpecials.leap(clip, SpecialHit.CHASE_UP, SpecialTiming.of(SpecialPhases.CHASE_LEAP, 0.100F, 0.190F, FoldingSpecials.UP_KICKED, 0.675F, 0.755F), 0.10F, 0.240F,
-                SpecialPaths.fittedTo(0.280F, 0.80F, SorceryConfig::chaseCatchUp), foot(body().legR))));
+                SpecialPaths.fittedTo(0.280F, 0.80F, SorceryConfig.SPECIAL::chaseCatchUp), foot(body().legR))));
         CHASE_DOWN = builder.nextAccessor("biped/skill/chase_b_down", clip ->
             struck(StruckPicture.DOWN, FoldingSpecials.leap(clip, SpecialHit.CHASE_DOWN, SpecialTiming.of(SpecialPhases.CHASE_DOWN, 0.111F, 0.520F, FoldingSpecials.DOWN_KICKED, 0.684F, 0.784F), 0.10F, 0.520F,
-                SpecialPaths.fittedTo(0.520F, 0.82F, SorceryConfig::chaseCatchUp), foot(body().legR))));
+                SpecialPaths.fittedTo(0.520F, 0.82F, SorceryConfig.SPECIAL::chaseCatchUp), foot(body().legR))));
         // The three with a movement key begin in the first picture of the leap forward.
         CHASE_ROUND_RIGHT = builder.nextAccessor("biped/skill/chase_b_side_kick_right", clip -> FoldingSpecials.round(clip, body().legR, true));
         CHASE_ROUND_LEFT = builder.nextAccessor("biped/skill/chase_b_side_kick_left", clip -> FoldingSpecials.round(clip, body().legL, false));
@@ -328,7 +328,7 @@ public final class SorcerySpecials {
         // back a miss would cost more than one of the sweep.
         CHASE_OFF = builder.nextAccessor("biped/skill/chase_b_off", clip ->
             FoldingSpecials.leap(clip, SpecialHit.CHASE_OFF, SpecialTiming.of(SpecialPhases.CHASE_OFF, 0.100F, 0.200F, 0.280F, 0.810F, 0.890F), 0.10F, 0.200F,
-                SpecialPaths.fittedTo(0.200F, 0.69F, SorceryConfig::chaseCatchUp), foot(body().legR), foot(body().legL)));
+                SpecialPaths.fittedTo(0.200F, 0.69F, SorceryConfig.SPECIAL::chaseCatchUp), foot(body().legR), foot(body().legL)));
         CHASE_LOW = builder.nextAccessor("biped/skill/chase_b_low_circle", FoldingSpecials::sweep);
         // Begins in the picture the kick ends with, a third of a block up; the game's gravity brings him down.
         CHASE_MISS = builder.nextAccessor("biped/skill/chase_b_forward_miss", clip -> FoldingSpecials.fliesPast(clip, SpecialPhases.CHASE_START));
@@ -388,7 +388,7 @@ public final class SorcerySpecials {
         STAGGERED_NEAR = builder.nextAccessor(STAGGERED_NEAR_ID, clip -> SpecialFalls.staysAtTheFist(SpecialFalls.staggered(clip)));
         CHASE_OFF_FAR = builder.nextAccessor("biped/skill/chase_b_off_far", clip ->
             FoldingSpecials.leap(clip, SpecialHit.CHASE_OFF, SpecialTiming.of(SpecialPhases.CHASE_OFF, 0.100F, 0.200F, 0.280F, 0.860F, 0.940F), 0.10F, 0.200F,
-                SpecialPaths.fittedTo(0.200F, 0.69F, SorceryConfig::chaseCatchUp), foot(body().legR), foot(body().legL)));
+                SpecialPaths.fittedTo(0.200F, 0.69F, SorceryConfig.SPECIAL::chaseCatchUp), foot(body().legR), foot(body().legL)));
         CHASE_RUSH = builder.nextAccessor("biped/skill/chase_b_rush", FoldingSpecials::rush);
         CHASE_RUSH_MISS = builder.nextAccessor("biped/skill/chase_b_rush_miss", clip ->
             staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_RUSH, 1.800F, 1.850F)));

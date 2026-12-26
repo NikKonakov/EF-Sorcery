@@ -23,7 +23,7 @@ import java.util.Optional;
  * <p>
  * This class has no Minecraft import: {@link #defaults()} holds the numbers a new config file
  * starts with, and {@code BalanceProfileTest} proves the relations between them without a game.
- * The numbers the game uses come from the config ({@code SorceryConfig.profileNumbers}), which
+ * The numbers the game uses come from the config ({@code SorceryConfig.BALANCE.profileNumbers}), which
  * takes its defaults from here, so each number is written down once.
  */
 public enum BalanceProfile {
@@ -81,7 +81,7 @@ public enum BalanceProfile {
         return defaults;
     }
 
-    /** The damage number a new config file starts with for this profile. The one in use comes from {@code SorceryConfig.damage}. */
+    /** The damage number a new config file starts with for this profile. The one in use comes from {@code SorceryConfig.BALANCE.damage}. */
     public double damage(DamageKey key) {
         return damage.getOrDefault(key, key.usual());
     }

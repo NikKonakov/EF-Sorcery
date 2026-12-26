@@ -453,34 +453,34 @@ class SorceryConfigTest {
     void theReserveFitsIntoThePool() {
         // Design doc section 3: a relic gives "a small permanent CE reserve". Until Dec 25 it also had to pay for one
         // full charge of the Focus; the Focus has no price any more.
-        assertTrue(SorceryConfig.CE_RESERVE.getDefault() > 0.0);
-        assertTrue(SorceryConfig.CE_RESERVE.getDefault() <= SorceryConfig.CE_CAPACITY.getDefault());
+        assertTrue(SorceryConfig.ENERGY.reserve.getDefault() > 0.0);
+        assertTrue(SorceryConfig.ENERGY.reserve.getDefault() <= SorceryConfig.ENERGY.capacity.getDefault());
     }
 
     @Test
     void cursedEnergyComesBackMuchFasterBelowTheReserveThanAboveIt() {
         // The author's decision of Dec 20: fast up to the reserve, much slower up to the capacity.
-        assertTrue(SorceryConfig.CE_REGEN_TO_RESERVE.getDefault() >= 5.0 * SorceryConfig.CE_REGEN_OUT_OF_COMBAT.getDefault());
+        assertTrue(SorceryConfig.ENERGY.regenToReserve.getDefault() >= 5.0 * SorceryConfig.ENERGY.regenOutOfCombat.getDefault());
     }
 
     @Test
     void eachStepOfTheStyleLadderHoldsOneMoreImpactThanTheStepBefore() {
         // Plan decision 2.2: 1, 2, 3, 4 second impacts per full Focus.
-        assertEquals(1, SorceryConfig.STEPS_IMPACTS_LAG.getDefault().intValue());
-        assertEquals(2, SorceryConfig.STEPS_IMPACTS_ECHO.getDefault().intValue());
-        assertEquals(3, SorceryConfig.STEPS_IMPACTS_RHYTHM.getDefault().intValue());
-        assertEquals(4, SorceryConfig.STEPS_IMPACTS_MASTERY.getDefault().intValue());
+        assertEquals(1, SorceryConfig.DIVERGENT.impactsLag.getDefault().intValue());
+        assertEquals(2, SorceryConfig.DIVERGENT.impactsEcho.getDefault().intValue());
+        assertEquals(3, SorceryConfig.DIVERGENT.impactsRhythm.getDefault().intValue());
+        assertEquals(4, SorceryConfig.DIVERGENT.impactsMastery.getDefault().intValue());
         // Lag fires from a Focus that leaked a little, and never from a half-full one.
-        assertTrue(SorceryConfig.STEPS_LAG_MIN_FOCUS.getDefault() > 0.5 && SorceryConfig.STEPS_LAG_MIN_FOCUS.getDefault() < 1.0);
+        assertTrue(SorceryConfig.DIVERGENT.lagMinFocus.getDefault() > 0.5 && SorceryConfig.DIVERGENT.lagMinFocus.getDefault() < 1.0);
     }
 
     @Test
     void theSecondImpactComesClearlyAfterThePunchAndStuns() {
         // The author, Dec 21: the impact must come "a second or some short time" after the hit, and
         // its point is that it stuns. Half a second is longer than a punch's own flinch.
-        assertTrue(SorceryConfig.DIVERGENT_DELAY_SECONDS.getDefault() >= 0.5);
-        assertTrue(SorceryConfig.DIVERGENT_DELAY_SECONDS.getDefault() <= 1.5);
-        assertTrue(SorceryConfig.DIVERGENT_STUN_SECONDS.getDefault() > 0.0);
+        assertTrue(SorceryConfig.DIVERGENT.delaySeconds.getDefault() >= 0.5);
+        assertTrue(SorceryConfig.DIVERGENT.delaySeconds.getDefault() <= 1.5);
+        assertTrue(SorceryConfig.DIVERGENT.stunSeconds.getDefault() > 0.0);
     }
 
     @Test
@@ -498,7 +498,7 @@ class SorceryConfigTest {
 
     @Test
     void theArmorPenaltyStartsBeforeItIsFull() {
-        assertTrue(SorceryConfig.ARMOR_FREE_POINTS.getDefault() < SorceryConfig.ARMOR_FULL_PENALTY_POINTS.getDefault());
+        assertTrue(SorceryConfig.ENERGY.armorFreePoints.getDefault() < SorceryConfig.ENERGY.armorFullPenaltyPoints.getDefault());
     }
 
     /**
@@ -555,18 +555,30 @@ class SorceryConfigTest {
             }
         }
         List<String> wrong = new java.util.ArrayList<>();
-        for (java.lang.reflect.Field field : SorceryConfig.class.getDeclaredFields()) {
-            if (!ModConfigSpec.ConfigValue.class.isAssignableFrom(field.getType())) {
+        int values = 0;
+        for (java.lang.reflect.Field section : SorceryConfig.class.getFields()) {
+            if (!section.getType().getSimpleName().endsWith("Config")) {
                 continue;
             }
-            field.setAccessible(true);
-            String key = SorceryConfig.keyOf((ModConfigSpec.ConfigValue<?>) field.get(null));
-            // Once where it is declared, once where it is defined; every other place asks for it.
-            long asked = java.util.regex.Pattern.compile("\\b" + field.getName() + "\\b(?!\\s*(=|;))").matcher(code).results().count();
-            if (asked > 0 == key.startsWith(SorceryConfig.NOT_USED_YET + ".")) {
-                wrong.add(key + (asked > 0 ? " is used: move it out of the section" : " is used nowhere: it belongs into the section"));
+            // In its own class a value goes by its bare name; comments and texts there say it too and do not count.
+            String own = java.nio.file.Files.readString(root.resolve("config/" + section.getType().getSimpleName() + ".java"))
+                .replaceAll("(?s)/\\*.*?\\*/", "").replaceAll("\"(\\\\.|[^\"\\\\\n])*\"", "").replaceAll("//.*", "");
+            for (java.lang.reflect.Field field : section.getType().getDeclaredFields()) {
+                if (!ModConfigSpec.ConfigValue.class.isAssignableFrom(field.getType())) {
+                    continue;
+                }
+                values++;
+                field.setAccessible(true);
+                String key = SorceryConfig.keyOf((ModConfigSpec.ConfigValue<?>) field.get(section.get(null)));
+                // In its own class it stands once where it is declared and once where it is defined; every other place asks for it.
+                long asked = java.util.regex.Pattern.compile("\\b" + field.getName() + "\\b(?!\\s*(=|;))").matcher(own).results().count()
+                    + java.util.regex.Pattern.compile("\\b" + section.getName() + "\\." + field.getName() + "\\b").matcher(code).results().count();
+                if (asked > 0 == key.startsWith(SorceryConfig.NOT_USED_YET + ".")) {
+                    wrong.add(key + (asked > 0 ? " is used: move it out of the section" : " is used nowhere: it belongs into the section"));
+                }
             }
         }
+        assertTrue(values > 100, "only " + values + " values were looked at");
         assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         assertTrue(SorceryConfig.keyOf(SorceryConfig.all().get(SorceryConfig.all().size() - 1)).startsWith(SorceryConfig.NOT_USED_YET + "."), "the section is not the last one");
     }

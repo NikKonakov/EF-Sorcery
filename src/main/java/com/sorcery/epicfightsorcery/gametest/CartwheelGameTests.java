@@ -465,7 +465,7 @@ public final class CartwheelGameTests {
             boolean landed = husk.getHealth() < before;
             CompoundTag arguments = new CompoundTag();
             arguments.putInt(StyleSpecialSkill.HELD, held.ordinal());
-            float price = kick == Kick.BACK_KICK ? patch.getModifiedStaminaConsume(SorceryConfig.SPECIAL_BACK_KICK_STAMINA.get().floatValue()) : 0.0F;
+            float price = kick == Kick.BACK_KICK ? patch.getModifiedStaminaConsume(SorceryConfig.SPECIAL.backKickStamina.get().floatValue()) : 0.0F;
             patch.setStamina(price / 2.0F);
             boolean withTooLittle = SpecialPress.moveNow(patch, held).isPresent();
             patch.setStamina(patch.getMaxStamina());
@@ -641,7 +641,7 @@ public final class CartwheelGameTests {
     public static void theStaggerAfterThatEndsByItself(GameTestHelper helper) {
         floor(helper, Blocks.STONE, WIDE);
         List<String> wrong = new ArrayList<>();
-        int impact = Math.round(SorceryConfig.impactSeconds(SpecialHit.LIVER_BLOW) * 20.0F);
+        int impact = Math.round(SorceryConfig.HIT_STOP.impactSeconds(SpecialHit.LIVER_BLOW) * 20.0F);
         for (boolean toTheLeft : new boolean[] {false, true}) {
             Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, 1.2).inASeries(0);
             boolean first = wheel.hits(0);

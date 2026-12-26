@@ -237,7 +237,7 @@ public final class AirDrop {
             return;
         }
         cast.fallPaid = true;
-        float blocks = AirDropRules.paysFor(cast.touched, fallen(player, cast), SorceryConfig.SPECIAL_ELBOW_SAFE_FALL.get().floatValue());
+        float blocks = AirDropRules.paysFor(cast.touched, fallen(player, cast), SorceryConfig.SPECIAL.elbowSafeFall.get().floatValue());
         if (blocks > 0.0F && !player.isInWater() && !player.onClimbable() && !player.hasEffect(MobEffects.SLOW_FALLING)) {
             player.causeFallDamage(blocks, 1.0F, player.damageSources().fall());
         }

@@ -65,9 +65,9 @@ public final class SpecialEffects {
             if (hit.fellsWhoeverBlocks()) {
                 fallsOver(target, hit);
             } else if (hit.meetsTheBack() && hasHisBackTo(target, from)) {
-                Stuns.archTheBack(target, SorceryConfig.brokenBlockSeconds(hit) * share);
+                Stuns.archTheBack(target, SorceryConfig.SPECIAL.brokenBlockSeconds(hit) * share);
             } else {
-                staggersFor(target, SorceryConfig.brokenBlockSeconds(hit) * share);
+                staggersFor(target, SorceryConfig.SPECIAL.brokenBlockSeconds(hit) * share);
             }
         }
     }
@@ -103,10 +103,10 @@ public final class SpecialEffects {
             if (hit == SpecialHit.ELBOW_STOMP) {
                 AirDrop.pressesDown(cast, target);
             } else if (hit.leavesHimStanding()) {
-                Stuns.whip(target, SorceryConfig.impactSeconds(hit) + hit.stunSeconds(), HeavyImpact.standsAfter(hit));
+                Stuns.whip(target, SorceryConfig.HIT_STOP.impactSeconds(hit) + hit.stunSeconds(), HeavyImpact.standsAfter(hit));
             } else if (hit.stunsLonger()) {
                 // To the player's left it is his own right, because he looks at the player.
-                Stuns.whip(target, SorceryConfig.SPECIAL_POWERHOUSE_STUN_SECONDS.get().floatValue(),
+                Stuns.whip(target, SorceryConfig.SPECIAL.powerhouseStunSeconds.get().floatValue(),
                     !cast.extendsTheSeries || target != cast.staysInReach ? SorceryStyleHits.SHAKEN
                         : cast.toTheLeft ? SorceryStyleHits.WHIRLED_TO_HIS_RIGHT : SorceryStyleHits.WHIRLED_TO_HIS_LEFT);
             } else if (cast.extendsTheSeries) {
@@ -155,7 +155,7 @@ public final class SpecialEffects {
             target.lookAt(EntityAnchorArgument.Anchor.FEET, from);
         }
         if (hit.stunsAtAWall()) {
-            cast.sentAway.add(new AgainstTheWall(target, from, Math.round(SorceryConfig.SPECIAL_SHOVE_WALL_WITHIN_SECONDS.get().floatValue() * 20.0F)));
+            cast.sentAway.add(new AgainstTheWall(target, from, Math.round(SorceryConfig.SPECIAL.shoveWallWithinSeconds.get().floatValue() * 20.0F)));
         }
     }
 
@@ -165,7 +165,7 @@ public final class SpecialEffects {
         if (patch != null && !Stuns.isKnockedDown(target) && patch.getStunShield() <= 0.0F) {
             staggersFor(target, share * (hit.knocksDown() ? SpecialHit.STAGGER_SECONDS : hit.stunSeconds()));
         }
-        push(target, share * SorceryConfig.specialPush(hit), from);
+        push(target, share * SorceryConfig.SPECIAL.push(hit), from);
     }
 
     /** The clip of the stagger cannot be shorter than it is drawn; a shorter one is Epic Fight's flinch. */
@@ -180,7 +180,7 @@ public final class SpecialEffects {
     /** Blocks this blow sends him away. The sweep that leaves one near him sends all the others further, so that one sees at a glance who is still his. */
     static float pushOf(SpecialCast cast, LivingEntity target, SpecialHit hit) {
         return hit.sweepsAside() && cast.staysInReach != null && target != cast.staysInReach
-            ? SorceryConfig.SPECIAL_SWEEP_OTHERS_PUSH.get().floatValue() : SorceryConfig.specialPush(hit);
+            ? SorceryConfig.SPECIAL.sweepOthersPush.get().floatValue() : SorceryConfig.SPECIAL.push(hit);
     }
 
     /**
@@ -193,7 +193,7 @@ public final class SpecialEffects {
         // A push is measured over the floor, which takes most of it at once. In the air nothing does.
         push(target, blocks * (hit.throwsOutOfTheAir() && HeavyImpact.isInTheAir(target) ? PUSH_IN_THE_AIR : 1.0F), from, staysNear);
         // Weight and resistance count for the way up as Epic Fight counts them for the way back.
-        double lift = FightingStyleRules.liftSpeed(SorceryConfig.specialLift(hit), target.getGravity())
+        double lift = FightingStyleRules.liftSpeed(SorceryConfig.SPECIAL.lift(hit), target.getGravity())
             * Math.min(1.0, FightingStyleRules.REFERENCE_WEIGHT / patch.getWeight())
             * (1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
         if (lift > 0.0) {

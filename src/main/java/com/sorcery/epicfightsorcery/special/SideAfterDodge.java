@@ -99,8 +99,8 @@ public final class SideAfterDodge {
                 float after = drawn(clip, later.planted(), later.arrives());
                 Vec3 line = SpecialPaths.onHisLine(mover, patch.getYRot(), clip, at);
                 // Whoever goes round him has to come out beside or behind him, from wherever that way is open to him.
-                float most = later.standOff() <= 0.0F ? SorceryConfig.SPECIAL_ROUND_REACH.get().floatValue() - later.standOff()
-                    : SorceryConfig.SPECIAL_AFTER_DODGE_STEP.get().floatValue();
+                float most = later.standOff() <= 0.0F ? SorceryConfig.SPECIAL.roundReach.get().floatValue() - later.standOff()
+                    : SorceryConfig.SPECIAL.afterDodgeStep.get().floatValue();
                 // Whoever is being gone round is beside him soon, or behind him, where nobody is looked for any more.
                 double toHim = (later.standOff() <= 0.0F && !blends ? TurnRound.whereHeIs(mover, 1.0F) : Optional.<Vec3>empty())
                     .map(place -> place.subtract(line).dot(SpecialPaths.ahead(patch.getYRot())))

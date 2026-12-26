@@ -161,7 +161,7 @@ public final class SpecialMoves {
         if (!givesWayToTheGuard(patch) || !patch.isEpicFightMode()) {
             return;
         }
-        float seconds = SorceryConfig.SPECIAL_FINAL_BLOW_FEINT_SECONDS.get().floatValue();
+        float seconds = SorceryConfig.SPECIAL.finalBlowFeintSeconds.get().floatValue();
         ServerPlayer player = patch.getOriginal();
         castOf(player).part = SpecialCast.Part.OVER;
         WindUpSound.stop(player, castOf(player));
@@ -354,7 +354,7 @@ public final class SpecialMoves {
             Ramming.pushBack(patch, cast.blockers);
         } else if (cast.outcome() == BlowOutcome.BLOCKED && blockedOnlyNow && cast.move == SpecialMove.CARTWHEEL_KICK) {
             for (LivingEntity blocker : cast.blockers) {
-                SpecialEffects.push(blocker, SorceryConfig.specialPush(SpecialHit.CARTWHEEL_KICK) * SHOVES_A_GUARD,
+                SpecialEffects.push(blocker, SorceryConfig.SPECIAL.push(SpecialHit.CARTWHEEL_KICK) * SHOVES_A_GUARD,
                     blocker.position().subtract(HeavyImpact.wayOf(patch, cast, blocker, SpecialHit.CARTWHEEL_KICK)));
             }
         }
@@ -485,7 +485,7 @@ public final class SpecialMoves {
      * would break the ending off and could be blocked by armor. It never kills him.
      */
     private static void hurtsHisFoot(ServerPlayer player) {
-        float left = SpecialRules.healthAfterAMiss(player.getHealth(), SorceryConfig.SPECIAL_AXE_MISS_HURTS.get().floatValue());
+        float left = SpecialRules.healthAfterAMiss(player.getHealth(), SorceryConfig.SPECIAL.axeMissHurts.get().floatValue());
         if (player.getAbilities().invulnerable || left >= player.getHealth()) {
             return;
         }
@@ -569,8 +569,8 @@ public final class SpecialMoves {
     private static void onFall(LivingFallEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && castOf(player).part != SpecialCast.Part.OVER) {
             double safe = AirDrop.waitsWithTheFall(player, castOf(player)) ? event.getDistance() : switch (castOf(player).move) {
-                case CHASE_STOMP -> SorceryConfig.SPECIAL_STOMP_HOP.get();
-                case RISING_UPPERCUT -> SorceryConfig.SPECIAL_UPPERCUT_HEIGHT.get();
+                case CHASE_STOMP -> SorceryConfig.SPECIAL.stompHop.get();
+                case RISING_UPPERCUT -> SorceryConfig.SPECIAL.uppercutHeight.get();
                 case null, default -> 0.0;
             };
             event.setDistance((float) Math.max(0.0, event.getDistance() - safe));

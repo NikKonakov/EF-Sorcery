@@ -197,7 +197,7 @@ public final class AfterDodgeGameTests {
                 float free = SorceryDefense.of(style).step(left ? DefenseMove.LEFT : DefenseMove.RIGHT).get().free();
                 // Up to the enemy and not through him. The Trickster and the Brawler go round him.
                 boolean goesRound = expected.equals(Optional.of(SpecialMove.CHASE_ROUND)) || expected.equals(Optional.of(SpecialMove.LIVER_BLOW));
-                double most = 1.0 + (goesRound ? SorceryConfig.SPECIAL_ROUND_REACH : SorceryConfig.SPECIAL_AFTER_DODGE_STEP).get();
+                double most = 1.0 + (goesRound ? SorceryConfig.SPECIAL.roundReach : SorceryConfig.SPECIAL.afterDodgeStep).get();
                 for (double ahead : AHEAD) {
                     // The Brawler's way is in a track that a dedicated server does not load.
                     Seen seen = SpecialMoveGameTests.withItsWay(SpecialClips.sideOf(SpecialMove.LIVER_BLOW, left).kick(),
@@ -227,7 +227,7 @@ public final class AfterDodgeGameTests {
             SpecialMove side = SpecialRules.toTheSide(style).orElseThrow();
             Optional<SpecialMove> plain = SpecialRules.pick(style, Situation.STANDING);
             float free = SorceryDefense.of(style).step(DefenseMove.LEFT).get().free();
-            int tooLate = Math.round((free + SorceryConfig.SPECIAL_AFTER_DODGE_SECONDS.get().floatValue()) * 20.0F) + 3;
+            int tooLate = Math.round((free + SorceryConfig.SPECIAL.afterDodgeSeconds.get().floatValue()) * 20.0F) + 3;
             Seen late = dodgeAndPress(helper, style, true, 1.6, tooLate, Held.NONE, patch -> { });
             Seen back = dodgeAndPress(helper, style, true, 1.6, 0, Held.BACK, patch -> { });
             Seen waits = dodgeAndPress(helper, style, true, 1.6, 0, Held.NONE, patch -> {

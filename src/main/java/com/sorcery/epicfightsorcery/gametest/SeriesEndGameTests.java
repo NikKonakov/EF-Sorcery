@@ -132,12 +132,12 @@ public final class SeriesEndGameTests {
     }
 
     private static <T> T with(double endlag, Supplier<T> what) {
-        double before = SorceryConfig.STYLE_SERIES_ENDLAG_SECONDS.get();
-        SorceryConfig.STYLE_SERIES_ENDLAG_SECONDS.set(endlag);
+        double before = SorceryConfig.STYLE.seriesEndlagSeconds.get();
+        SorceryConfig.STYLE.seriesEndlagSeconds.set(endlag);
         try {
             return what.get();
         } finally {
-            SorceryConfig.STYLE_SERIES_ENDLAG_SECONDS.set(before);
+            SorceryConfig.STYLE.seriesEndlagSeconds.set(before);
         }
     }
 
@@ -147,7 +147,7 @@ public final class SeriesEndGameTests {
      */
     @GameTest(template = "empty")
     public static void theLastHitCostsHimAMomentButNotHisTurn(GameTestHelper helper) {
-        double wanted = SorceryConfig.STYLE_SERIES_ENDLAG_SECONDS.get();
+        double wanted = SorceryConfig.STYLE.seriesEndlagSeconds.get();
         List<String> wrong = new ArrayList<>();
         for (FightingStyle style : FightingStyle.values()) {
             Seen without = with(0.0, () -> lastHit(helper, style, true, false));

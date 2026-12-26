@@ -309,9 +309,9 @@ public final class SorcererSkills {
             .row("Come back as a Human", human == null ? "nothing waits" : describe(human.equipped()))
             .row("Lent by the mod", human == null || human.lent().isEmpty() ? "none"
                 : human.lent().stream().map(ResourceLocation::getPath).sorted().collect(Collectors.joining(", ")))
-            .row("Forbidden to a Sorcerer", SorceryConfig.SKILLS_FORBIDDEN.get().isEmpty() ? "none"
-                : String.join(", ", SorceryConfig.SKILLS_FORBIDDEN.get()).replace("epicfight:", ""))
-            .row("Weapon skills for a Sorcerer", SorceryConfig.SKILLS_WEAPON_SKILLS.get() ? "allowed" : "closed");
+            .row("Forbidden to a Sorcerer", SorceryConfig.GUARD.skillsForbidden.get().isEmpty() ? "none"
+                : String.join(", ", SorceryConfig.GUARD.skillsForbidden.get()).replace("epicfight:", ""))
+            .row("Weapon skills for a Sorcerer", SorceryConfig.GUARD.skillsWeaponSkills.get() ? "allowed" : "closed");
     }
 
     private static String describe(Map<String, ResourceLocation> slots) {

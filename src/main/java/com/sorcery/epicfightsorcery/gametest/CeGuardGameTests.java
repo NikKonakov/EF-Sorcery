@@ -131,15 +131,15 @@ public final class CeGuardGameTests {
         AttackResult parried = patch.tryHurt(player.damageSources().mobAttack(zombie), 3.0F);
         helper.assertTrue(!parried.resultType.dealtDamage(), "a parried hit got through");
         helper.assertTrue(lastVerdict(player) == Verdict.PARRIED, "a hit on the tick the guard went up was judged " + lastVerdict(player));
-        FocusGainRules.Tuning gains = SorceryConfig.focusGainTuning();
+        FocusGainRules.Tuning gains = SorceryConfig.ENERGY.focusGainTuning();
         helper.assertTrue(Math.abs(data.getFocus() - (0.5F + gains.parry() * gains.defenceOnly())) < 0.0001F && patch.getStamina() == stamina,
             "a parry cost stamina, or did not fill the Focus by its piece: Focus " + data.getFocus());
-        if (SorceryConfig.GUARD_PARRY_STUN_SECONDS.get() > 0.0) {
+        if (SorceryConfig.GUARD.parryStunSeconds.get() > 0.0) {
             helper.assertTrue(TrainingDummy.isStunned(zombie), "a parried zombie does not stagger");
         }
         // With the Punish to come, the push waits for it (DefenseGameTests).
         boolean punishes = player.getData(SorceryAttachments.DEFENSE_STATE).parried().isPresent();
-        if (SorceryConfig.GUARD_PARRY_PUSH_BLOCKS.get() > 0.0 && !punishes) {
+        if (SorceryConfig.GUARD.parryPushBlocks.get() > 0.0 && !punishes) {
             helper.assertTrue(zombie.getDeltaMovement().z > 0.0, "a parried zombie is not pushed away: " + zombie.getDeltaMovement());
         }
         zombie.discard();
@@ -147,7 +147,7 @@ public final class CeGuardGameTests {
         // The same block again, one tick after its window.
         Zombie second = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
         second.setDeltaMovement(Vec3.ZERO);
-        int window = (int) Math.round(SorceryConfig.GUARD_PARRY_WINDOW_SECONDS.get() * 20.0);
+        int window = (int) Math.round(SorceryConfig.GUARD.parryWindowSeconds.get() * 20.0);
         data.setFocus(0.5F);
         raiseGuard(helper, player);
         player.getData(SorceryAttachments.PARRY_TIMER).hit(player.level().getGameTime(), window); // uses this window up
@@ -159,7 +159,7 @@ public final class CeGuardGameTests {
         helper.assertTrue(Math.abs(data.getFocus() - (0.5F + gains.block() * gains.defenceOnly())) < 0.0001F,
             "after a plain block the Focus is " + data.getFocus());
         helper.assertTrue(patch.getStamina() < stamina, "a plain block cost no stamina");
-        helper.assertTrue(TrainingDummy.isStunned(second) == SorceryConfig.HOLD_AFTER_BLOCK_SECONDS.get() > 0.0,
+        helper.assertTrue(TrainingDummy.isStunned(second) == SorceryConfig.DIVERGENT.holdAfterBlockSeconds.get() > 0.0,
             "after a plain block the attacker is " + (TrainingDummy.isStunned(second) ? "" : "not ") + "held");
         helper.assertTrue(second.getDeltaMovement().horizontalDistance() == 0.0, "a plain block pushed the attacker");
 

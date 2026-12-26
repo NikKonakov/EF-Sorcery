@@ -149,9 +149,9 @@ public final class FoldingSpecials {
     static SpecialAnimation chaseHeadbutt(AnimationAccessor<SpecialAnimation> clip) {
         return HitSplash.cracksTheFloor(
             leap(clip, SpecialHit.CHASE_HEADBUTT, SpecialTiming.of(SpecialPhases.CHASE_HEADBUTT, 0.240F, 0.530F, HEADBUTT_SWUNG, 0.950F, 1.030F), 0.24F, 0.530F,
-                SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.285F, 0.455F), 0.560F, 0.87F, SorceryConfig::chaseCatchUp),
+                SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.285F, 0.455F), 0.560F, 0.87F, SorceryConfig.SPECIAL::chaseCatchUp),
                 JointColliderPair.of(body().head, HEAD)),
-            0.460F, 0.2, SorceryConfig.SPECIAL_HEADBUTT_CRACK::get, STONE_FOLLOWS_THE_HEAD);
+            0.460F, 0.2, SorceryConfig.SPECIAL.headbuttCrack::get, STONE_FOLLOWS_THE_HEAD);
     }
 
     /**
@@ -172,8 +172,8 @@ public final class FoldingSpecials {
         float open = 0.460F;
         PhaseClock.Moments drawn = new PhaseClock.Moments(PhaseClock.Start.AT_ONCE, 0.0F, 0.0F, 0.0F, open, 1.000F);
         MissAnimation down = new MissAnimation(clip, open, false, patch -> {
-            float endlag = SorceryConfig.specialLengths(SpecialPhases.CHASE_HEADBUTT).endlagHit();
-            return new PhaseClock(drawn, new PhaseClock.Lengths(0.0F, 0.0F, endlag, endlag, endlag), BlowOutcome.HIT, SorceryConfig.STYLE_HIT_PAUSE_SECONDS.get().floatValue());
+            float endlag = SorceryConfig.SPECIAL.lengths(SpecialPhases.CHASE_HEADBUTT).endlagHit();
+            return new PhaseClock(drawn, new PhaseClock.Lengths(0.0F, 0.0F, endlag, endlag, endlag), BlowOutcome.HIT, SorceryConfig.STYLE.hitPauseSeconds.get().floatValue());
         });
         down.addEvents(AnimationEvent.InTimeEvent.create(HEADBUTT_HITS_THE_FLOOR, (AnimationEvent.E0) (patch, self, params) -> {
             if (patch instanceof ServerPlayerPatch player) {
@@ -249,7 +249,7 @@ public final class FoldingSpecials {
         storm.addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, later + STORM_FLOOR));
         List<SpecialPaths.Beside> places = STORM_PLACES.stream()
             .map(place -> new SpecialPaths.Beside(later + place.time(), place.gap(), place.above())).toList();
-        return offTheFloor(storm, SpecialPaths.goesAlongWith(places, leaves, SorceryConfig::chaseCatchUp, Float.MAX_VALUE), 4.0);
+        return offTheFloor(storm, SpecialPaths.goesAlongWith(places, leaves, SorceryConfig.SPECIAL::chaseCatchUp, Float.MAX_VALUE), 4.0);
     }
 
     /**
@@ -263,7 +263,7 @@ public final class FoldingSpecials {
             strike(timing, 0.0F, RUSH_TAKES_OFF, RUSH_STRIKES, fist(body().toolR))).untouchable(Untouchable.ALL_OF_IT);
         rush.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.jumpsAfter(
-                new SpecialPaths.OffTheFloor(RUSH_TAKES_OFF, RUSH_ARRIVES), RUSH_ARRIVES, 0.93F, SorceryConfig::chaseCatchUp))
+                new SpecialPaths.OffTheFloor(RUSH_TAKES_OFF, RUSH_ARRIVES), RUSH_ARRIVES, 0.93F, SorceryConfig.SPECIAL::chaseCatchUp))
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         rush.addEvents(AnimationEvent.InTimeEvent.create(RUSH_IS_HEARD, Animations.ReusableSources.PLAY_SOUND, AnimationEvent.Side.SERVER)
             .params(SorcerySounds.SWING_RUSH.get()));
@@ -286,7 +286,7 @@ public final class FoldingSpecials {
         SpecialAnimation round = struck(StruckPicture.BEHIND, new SpecialAnimation(LEAP_BLEND, clip, timing, List.of(SpecialHit.CHASE_ROUND), null,
             strike(timing, 0.0F, 0.10F, timing.strikes(), foot(leg)))).slipsBlows(ROUND_SLIPS_FROM, ROUND_SLIPS_UNTIL);
         MoveCoordFunctions.MoveCoordSetter way =
-            SpecialPaths.jumpsAfter(ROUND_STEP, ROUND_KICK_ARRIVES, -SpecialPaths.BEHIND_THE_ENEMY, SorceryConfig::chaseCatchUp);
+            SpecialPaths.jumpsAfter(ROUND_STEP, ROUND_KICK_ARRIVES, -SpecialPaths.BEHIND_THE_ENEMY, SorceryConfig.SPECIAL::chaseCatchUp);
         round.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
         round.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
         round.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
@@ -351,7 +351,7 @@ public final class FoldingSpecials {
         SpecialAnimation top = new SpecialAnimation(LEAP_BLEND, clip, timing, List.copyOf(hits), SpecialAims::kickEverybodyRound, strikes.toArray(Phase[]::new))
             .untouchable(Untouchable.AFTER_ITS_FIRST_BLOW);
         MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(timing.loads(), 0.790F), 0.800F, 1.10F,
-            () -> Math.min(HEAVY_CATCHES_UP, SorceryConfig.chaseCatchUp()));
+            () -> Math.min(HEAVY_CATCHES_UP, SorceryConfig.SPECIAL.chaseCatchUp()));
         top.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
         top.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
         top.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));

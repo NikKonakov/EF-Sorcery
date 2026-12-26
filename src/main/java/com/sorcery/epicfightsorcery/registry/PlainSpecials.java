@@ -88,7 +88,7 @@ public final class PlainSpecials {
     static SpecialAnimation returnBlow(AnimationAccessor<SpecialAnimation> clip) {
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.RETURN_BLOW, 0.500F, 0.600F, 1.600F, 1.700F, 1.950F);
         MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.catchesUpAndEndsInFront(new SpecialPaths.OffTheFloor(0.440F, 0.650F),
-            0.700F, 1.20F, timing.stands(), 0.95F, SorceryConfig::returnCatchUp);
+            0.700F, 1.20F, timing.stands(), 0.95F, SorceryConfig.SPECIAL::returnCatchUp);
         return new SpecialAnimation(BLEND, clip, timing,
             List.of(SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_STRAIGHT), null,
             new Phase(0.0F, 0.60F, 0.667F, 0.780F, 0.800F, 0.800F, InteractionHand.MAIN_HAND, fist(body().toolR)),

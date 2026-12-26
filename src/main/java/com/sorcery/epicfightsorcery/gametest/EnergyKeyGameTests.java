@@ -90,7 +90,7 @@ public final class EnergyKeyGameTests {
         // Nothing is taken. The special stays plain, and a plain special may fill the Focus like one blow.
         float little = 0.2F;
         special(helper, patch, wrong, "the key and too little Focus", little, true, false, little,
-            little + SorceryConfig.focusGainTuning().blow(), 0);
+            little + SorceryConfig.ENERGY.focusGainTuning().blow(), 0);
 
         special(helper, patch, wrong, "the key and nobody in reach", 1.0F, false, false, 1.0F, 1.0F, 0);
 

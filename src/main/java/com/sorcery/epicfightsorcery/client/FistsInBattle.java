@@ -74,7 +74,7 @@ public final class FistsInBattle {
 
     /** Would battle mode take the item out of his main hand? The book asks it too. */
     public static boolean leavesTheItem(LocalPlayer player, LocalPlayerPatch patch) {
-        return SorceryConfig.HOTBAR_FISTS_IN_BATTLE.get() && !isSwitchedByAnItem(player) && !fightsWithTheOffHand(patch)
+        return SorceryConfig.GUARD.hotbarFistsInBattle.get() && !isSwitchedByAnItem(player) && !fightsWithTheOffHand(patch)
             && FistsInBattleRules.leavesTheItem(SorceryPlayers.view(player).styleStep(), isWeapon(player.getMainHandItem()));
     }
 

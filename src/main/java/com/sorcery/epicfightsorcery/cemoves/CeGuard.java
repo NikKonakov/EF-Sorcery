@@ -117,7 +117,7 @@ public final class CeGuard {
         if (FightLog.reaches(player)) {
             Entity attacker = event.getDamageSource().getEntity();
             String attackerName = attacker == null ? "something" : attacker.getName().getString();
-            float featThreshold = player.getMaxHealth() * SorceryConfig.GUARD_FEAT_HP_FRACTION.get().floatValue();
+            float featThreshold = player.getMaxHealth() * SorceryConfig.GUARD.featHpFraction.get().floatValue();
             Optional<ParryTimer.Result> parryCheck = GuardDebug.parryCheckOfThisHit(player);
             String shown = event.isParried()
                 ? FightLogText.parried(attackerName, event.getDamage(), parryCheck.map(ParryTimer.Result::ticksHeld).orElse(-1))
@@ -142,7 +142,7 @@ public final class CeGuard {
         if (attacker == null || !CombatTracker.canBeOpponent(player, attacker)) {
             return false;
         }
-        float hpFraction = SorceryConfig.GUARD_FEAT_HP_FRACTION.get().floatValue();
+        float hpFraction = SorceryConfig.GUARD.featHpFraction.get().floatValue();
         return CeGuardRules.isFeatHit(event.getDamage(), player.getMaxHealth(), hpFraction);
     }
 }

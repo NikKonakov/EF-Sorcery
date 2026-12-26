@@ -111,7 +111,7 @@ public final class KillingBlow {
     /** Epic Fight's death takes every push away; this one is the same fall without that. He looks to where the blow came from, and falls over backwards. */
     private static void fallsAt(LivingEntity target, Vec3 from) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
-        if (patch != null && diesLikeAHuman(patch) && SorceryConfig.STYLE_KILLING_BLOW_TIMES.get() > 0.0) {
+        if (patch != null && diesLikeAHuman(patch) && SorceryConfig.STYLE.killingBlowTimes.get() > 0.0) {
             patch.playAnimationSynchronized(SorcerySpecials.DIES_THROWN_AT_ONCE, 0.0F);
             if (!(target instanceof Player)) {
                 target.lookAt(EntityAnchorArgument.Anchor.FEET, from);
@@ -134,7 +134,7 @@ public final class KillingBlow {
      */
     public static void throwDead(ServerPlayer player, LivingEntity target, Vec3 from, float push, float lift, Throw way) {
         HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
-        float times = SorceryConfig.STYLE_KILLING_BLOW_TIMES.get().floatValue();
+        float times = SorceryConfig.STYLE.killingBlowTimes.get().floatValue();
         if (patch == null || !(times > 0.0F) || target.getType().is(Tags.EntityTypes.BOSSES)) {
             return;
         }

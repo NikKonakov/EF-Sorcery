@@ -29,7 +29,7 @@ public final class StyleChoice {
     /** Makes the choice if the rules allow it, and says what came of it. */
     public static Answer choose(ServerPlayer player, FightingStyle wanted) {
         SorceryData data = SorceryPlayers.get(player);
-        int price = SorceryConfig.STYLE_CHANGE_RELICS.get();
+        int price = SorceryConfig.STYLE.changeRelics.get();
         Answer answer = StyleChoiceRules.answer(new StyleChoiceRules.Situation(data.isSorcerer(), data.getStyleStep(),
             data.isStyleChosen(), data.getFightingStyle(), relics(player), price, isBusy(player)), wanted);
         if (answer == Answer.IN_A_FIGHT || answer == Answer.NO_RELIC) {

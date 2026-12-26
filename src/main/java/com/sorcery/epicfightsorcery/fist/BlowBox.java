@@ -37,7 +37,7 @@ public final class BlowBox extends JointColliderPair {
 
     @Override
     public Collider getSecond() {
-        double times = SorceryConfig.STYLE_HIT_BOX_TIMES.get();
+        double times = SorceryConfig.STYLE.hitBoxTimes.get();
         Sized now = this.last;
         if (now.times() != times) {
             now = new Sized(times, this.shape.sized(times));

@@ -63,7 +63,7 @@ final class SpecialParts {
      * @param takesOff he leaves the floor; the same as {@code arrives} for a move that stays on it
      */
     static RunUp charge(SpecialPhases phases, float standOff, float takesOff, float arrives) {
-        return new RunUp(SorceryConfig::specialRunUpSpeed, () -> SorceryConfig.specialAttackBlocks(phases), phases.defaultAttackBlocks(),
+        return new RunUp(SorceryConfig.SPECIAL::runUpSpeed, () -> SorceryConfig.SPECIAL.attackBlocks(phases), phases.defaultAttackBlocks(),
             standOff, takesOff, arrives, List.of());
     }
 

@@ -57,7 +57,7 @@ final class LastBlowKills {
     static void takesTheOthers(ServerPlayerPatch patch, SpecialCast cast) {
         SpecialHit last = cast.lastBlow;
         cast.lastBlow = null;
-        double reach = SorceryConfig.SPECIAL_LAST_BLOW_REACH.get();
+        double reach = SorceryConfig.SPECIAL.lastBlowReach.get();
         if (last == null || !(reach > 0.0) || !(SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip)) {
             return;
         }
@@ -71,7 +71,7 @@ final class LastBlowKills {
             if (other.isAlive() && other.level() == player.level() && other.getHealth() + other.getAbsorptionAmount() <= SpecialRules.HALF_A_HEART
                     && other.distanceTo(player) <= reach && player.hasLineOfSight(other) && !SpecialBlows.isGuardingAgainst(other, player)) {
                 cast.takenAlong.add(other);
-                SpecialBlows.during(patch, last, SorceryConfig.specialDamage(last), from, false, () -> SpecialAims.hit(patch, clip, phase, other));
+                SpecialBlows.during(patch, last, SorceryConfig.BALANCE.damage(last), from, false, () -> SpecialAims.hit(patch, clip, phase, other));
             }
         }
         cast.lastBlow = null;

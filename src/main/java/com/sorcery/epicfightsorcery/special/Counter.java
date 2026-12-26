@@ -28,7 +28,7 @@ final class Counter {
 
     /** He goes into the stance. The server picks the picture, so that everybody who sees him sees the same one. */
     static void begins(ServerPlayer player, SpecialCast cast) {
-        cast.stance = CounterRules.stance(player.getRandom().nextFloat(), SorceryConfig.SPECIAL_RARE_STANCE_CHANCE.get().floatValue(),
+        cast.stance = CounterRules.stance(player.getRandom().nextFloat(), SorceryConfig.SPECIAL.rareStanceChance.get().floatValue(),
             SorcerySpecials.COUNTER_STANCES.size() - 1);
     }
 

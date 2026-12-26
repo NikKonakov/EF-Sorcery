@@ -56,7 +56,7 @@ public final class SorcererSlots {
         if (!SorceryConfig.SPEC.isLoaded()) {
             return RULES;
         }
-        List<? extends String> forbidden = SorceryConfig.SKILLS_FORBIDDEN.get();
+        List<? extends String> forbidden = SorceryConfig.GUARD.skillsForbidden.get();
         Made last = made;
         if (!last.forbidden().equals(forbidden)) {
             last = new Made(List.copyOf(forbidden), RULES.withForbidden(forbidden.stream().map(ResourceLocation::parse).collect(Collectors.toSet())));

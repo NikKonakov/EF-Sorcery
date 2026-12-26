@@ -91,12 +91,12 @@ public final class FocusGain {
 
     /** Has this player attacked and defended within the time of the mix? For the test panel, and for whatever shows it later. */
     public static boolean isMixing(ServerPlayer player) {
-        return memoryOf(player).isMixing(player.level().getGameTime(), SorceryConfig.focusGainTuning());
+        return memoryOf(player).isMixing(player.level().getGameTime(), SorceryConfig.ENERGY.focusGainTuning());
     }
 
     /** How many ticks this player's mix still runs; 0 when it does not. For the display ({@link FocusSignals}). */
     public static int mixTicksLeft(ServerPlayer player) {
-        return memoryOf(player).mixTicksLeft(player.level().getGameTime(), SorceryConfig.focusGainTuning());
+        return memoryOf(player).mixTicksLeft(player.level().getGameTime(), SorceryConfig.ENERGY.focusGainTuning());
     }
 
     // =====================================================================
@@ -217,14 +217,14 @@ public final class FocusGain {
      * {@code focus.gain.spawnerMobs} is on: the Focus holds one bar at most and drains, so there is no farm to close.
      */
     private static boolean isOpponent(ServerPlayer player, Entity entity) {
-        return SorceryConfig.FOCUS_GAIN_SPAWNER_MOBS.get()
+        return SorceryConfig.ENERGY.focusGainSpawnerMobs.get()
             ? CombatTracker.canBeOpponentAlsoFromASpawner(player, entity)
             : CombatTracker.canBeOpponent(player, entity);
     }
 
     private static float give(ServerPlayer player, FocusGainRules.Action action, boolean weapon) {
         FocusGainRules.Gain gain = FocusGainRules.gain(action, weapon, memoryOf(player), player.level().getGameTime(),
-            SorceryConfig.focusGainTuning());
+            SorceryConfig.ENERGY.focusGainTuning());
         if (!(gain.amount() > 0.0F)) {
             return 0.0F;
         }
@@ -235,7 +235,7 @@ public final class FocusGain {
         // The time before the Focus drains is counted from the last gain, also when the bar was full already.
         FocusCharge.heldFromNow(player);
         FightLog.note(player, "Focus +" + oneDecimal(gain.amount() * 100.0F) + "% for a " + action.words()
-            + (gain.isDoubled() ? ", doubled: attack and defence within " + SorceryConfig.FOCUS_GAIN_MIX_SECONDS.get() + " s" : "")
+            + (gain.isDoubled() ? ", doubled: attack and defence within " + SorceryConfig.ENERGY.focusGainMixSeconds.get() + " s" : "")
             + (gain.mix() == FocusGainRules.Mix.DEFENCE_ONLY ? ", a part only: no blow of his own landed before it" : "")
             + ": " + percent(before) + "% -> " + percent(after) + "%.");
         // His own game is told also when the bar was full already: the good action is seen all the same.

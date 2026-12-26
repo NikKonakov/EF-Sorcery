@@ -191,7 +191,7 @@ public final class HeavyImpact {
             }
             if (target.isDeadOrDying()) {
                 LandingSound.tearsOff(cast, target, 0.0F);
-                KillingBlow.throwDead(patch.getOriginal(), target, struck.pushedFrom(), SorceryConfig.specialPush(struck.hit()), SorceryConfig.specialLift(struck.hit()),
+                KillingBlow.throwDead(patch.getOriginal(), target, struck.pushedFrom(), SorceryConfig.SPECIAL.push(struck.hit()), SorceryConfig.SPECIAL.lift(struck.hit()),
                     struck.hit().whenItKills());
                 continue;
             }
@@ -202,7 +202,7 @@ public final class HeavyImpact {
                 pushesInFrontOfHim(patch, cast, target);
             } else {
                 LandingSound.tearsOff(cast, target, 0.0F);
-                SpecialEffects.throwAway(target, thrown, struck.hit(), SorceryConfig.specialPush(struck.hit()), struck.pushedFrom(), false);
+                SpecialEffects.throwAway(target, thrown, struck.hit(), SorceryConfig.SPECIAL.push(struck.hit()), struck.pushedFrom(), false);
             }
         }
         cast.struck.clear();
@@ -274,7 +274,7 @@ public final class HeavyImpact {
     public static <A extends LongHitAnimation> A foldsFirst(A fall, float folded, SpecialHit hit) {
         fall.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (playing, patch, speed, before, now) ->
             playing.isLinkAnimation() || before != now || before >= folded ? speed
-                : (folded - enters(fall)) / Math.max(TICK, SorceryConfig.impactSeconds(hit) - blend(fall)));
+                : (folded - enters(fall)) / Math.max(TICK, SorceryConfig.HIT_STOP.impactSeconds(hit) - blend(fall)));
         return fall;
     }
 
@@ -290,7 +290,7 @@ public final class HeavyImpact {
 
     /** Real seconds he is folded over after the blend. */
     private static float waits(StaticAnimation fall) {
-        return Math.max(0.0F, SorceryConfig.impactSeconds(WAIT_FOR.get(fall)) - blend(fall));
+        return Math.max(0.0F, SorceryConfig.HIT_STOP.impactSeconds(WAIT_FOR.get(fall)) - blend(fall));
     }
 
     /** Seconds by which the wait makes this fall longer than its file; 0 for every other clip. */

@@ -177,7 +177,7 @@ public final class RealEventGameTests {
         data.awaken();
         FocusGain.forget(player);
         Husk husk = helper.spawnWithNoFreeWill(EntityType.HUSK, MIDDLE);
-        float piece = SorceryConfig.focusGainTuning().blow();
+        float piece = SorceryConfig.ENERGY.focusGainTuning().blow();
         // Half a Focus is below what Lag needs, also with the piece on top: the punch sends no energy and stays a plain blow.
         float half = 0.5F;
         helper.assertTrue(DivergentFistRules.focusNeeded(StyleStep.LAG, SorceryConfig.divergentTuning()) > half + piece,
@@ -288,7 +288,7 @@ public final class RealEventGameTests {
             helper.assertTrue(DivergentFist.waiting(player) == 4,
                 "five punches at Mastery sent " + DivergentFist.waiting(player) + " impacts, expected four");
             // The fifth was plain and filled the Focus like any blow that lands.
-            float piece = SorceryConfig.focusGainTuning().blow();
+            float piece = SorceryConfig.ENERGY.focusGainTuning().blow();
             helper.assertTrue(Math.abs(data.getFocus() - piece) < SMALL, "after four impacts and a plain punch the Focus is " + data.getFocus());
             DivergentFist.forgetAfterDeath(player);
             husk.discard();

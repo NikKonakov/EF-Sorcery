@@ -97,7 +97,7 @@ public final class HitStopGameTests {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
         data.awaken();
-        HitStopRules.Tuning tuning = SorceryConfig.hitStopTuning();
+        HitStopRules.Tuning tuning = SorceryConfig.HIT_STOP.hitStopTuning();
 
         for (FightingStyle style : List.of(FightingStyle.DIVERGENT, FightingStyle.BRACED)) {
             data.setFightingStyle(style);
@@ -145,9 +145,9 @@ public final class HitStopGameTests {
         AnimationAccessor<? extends AttackAnimation> punch =
             patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).getAutoAttackMotion(patch).get(0);
 
-        boolean configured = SorceryConfig.HIT_STOP_ENABLED.get();
+        boolean configured = SorceryConfig.HIT_STOP.enabled.get();
         try {
-            SorceryConfig.HIT_STOP_ENABLED.set(true);
+            SorceryConfig.HIT_STOP.enabled.set(true);
             // Epic Fight moves a clip by one tick when it is put on; the hit after it must not move it again.
             patch.playAnimationInstantly(punch);
             float clockBefore = patch.getServerAnimator().animationPlayer.getElapsedTime();
@@ -157,12 +157,12 @@ public final class HitStopGameTests {
                 "the hit-stop paused Epic Fight's own clip");
             helper.assertTrue(patch.getServerAnimator().animationPlayer.getElapsedTime() == clockBefore,
                 "the hit-stop moved the clock of Epic Fight's clip");
-            SorceryConfig.HIT_STOP_ENABLED.set(false);
+            SorceryConfig.HIT_STOP.enabled.set(false);
             float without = hit(helper, patch, punch);
             helper.assertTrue(last(player).seconds() == 0.0F, "a punch with hit-stop off is held");
             helper.assertTrue(near(with, without), "the punch took " + with + " with hit-stop and " + without + " without");
         } finally {
-            SorceryConfig.HIT_STOP_ENABLED.set(configured);
+            SorceryConfig.HIT_STOP.enabled.set(configured);
         }
 
         // Outside battle mode there is no Epic Fight pose to hold.

@@ -190,12 +190,12 @@ public final class BlowPauseGameTests {
             faults.add("never ended");
         }
         // Out of a sprint he first has to wait: such a hit opens no series at once.
-        float rest = hit.get() instanceof SprintHit ? SorceryConfig.STYLE_SPRINT_NEXT_HIT_SECONDS.get().floatValue() : 0.0F;
+        float rest = hit.get() instanceof SprintHit ? SorceryConfig.STYLE.sprintNextHitSeconds.get().floatValue() : 0.0F;
         if (seconds < SHORTEST_PAUSE || seconds > LONGEST_PAUSE + rest) {
             faults.add("stood for " + seconds + " s");
         }
         // The last hit of a series costs him the first part of the pose (SeriesEndGameTests).
-        int costs = hit.get() instanceof SeriesEnd ? Math.round(SorceryConfig.STYLE_SERIES_ENDLAG_SECONDS.get().floatValue() * TICKS_PER_SECOND) : 0;
+        int costs = hit.get() instanceof SeriesEnd ? Math.round(SorceryConfig.STYLE.seriesEndlagSeconds.get().floatValue() * TICKS_PER_SECOND) : 0;
         if (!free || stoodFree < (stood - costs) / 2) {
             faults.add("of " + stood + " ticks he was free in " + stoodFree + ", all the time: " + free);
         }

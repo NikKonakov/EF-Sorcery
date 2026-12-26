@@ -333,13 +333,13 @@ public final class SkillSlotGameTests {
         helper.assertTrue(slot.getSkill() == ofTheSword && !slot.isDisabled(), "Human again, the sword has " + slot.getSkill());
 
         // Set for this test only. Tests share the server's one thread, so no other test sees it.
-        SorceryConfig.SKILLS_WEAPON_SKILLS.set(true);
+        SorceryConfig.GUARD.skillsWeaponSkills.set(true);
         try {
             becomeSorcerer(player);
             helper.assertFalse(SpecialSlot.settle(player), "the skill was taken although the config allows it");
             helper.assertTrue(slot.getSkill() == ofTheSword, "the sword lost its skill although the config allows it");
         } finally {
-            SorceryConfig.SKILLS_WEAPON_SKILLS.set(false);
+            SorceryConfig.GUARD.skillsWeaponSkills.set(false);
         }
         becomeHuman(player);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);

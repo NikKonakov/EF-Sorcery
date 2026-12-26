@@ -159,7 +159,7 @@ public final class StyleLadder {
         int count = data.getStyleCount() + 1;
         data.setStyleCount(count);
         tellKill(player, FightLogText.killCounts(step.next().orElseThrow(), count,
-            StyleLadderRules.goal(step, SorceryConfig.styleLadderTuning(), 0), fight.onlyByDebugMode() ? fight.limit().words() : ""));
+            StyleLadderRules.goal(step, SorceryConfig.DIVERGENT.styleLadderTuning(), 0), fight.onlyByDebugMode() ? fight.limit().words() : ""));
         checkGate(player);
     }
 
@@ -206,7 +206,7 @@ public final class StyleLadder {
         if (data.getStyleStep() != StyleStep.ECHO || !data.usesDivergentFist()) {
             return;
         }
-        StyleLadderRules.Tuning tuning = SorceryConfig.styleLadderTuning();
+        StyleLadderRules.Tuning tuning = SorceryConfig.DIVERGENT.styleLadderTuning();
         List<SpecialKills.Row> rows = specialRows(data, tuning);
         // The fight is asked first, as for every other goal: a kill outside a real fight is nobody's.
         FightVerdict fight = CombatTracker.verdict(player, dead);
@@ -232,7 +232,7 @@ public final class StyleLadder {
 
     /** The specials Rhythm asks kills with, for this player's style, each with its count. The book's rows come from the same list. */
     public static List<SpecialKills.Row> specialRows(ServerPlayer player) {
-        return specialRows(SorceryPlayers.get(player), SorceryConfig.styleLadderTuning());
+        return specialRows(SorceryPlayers.get(player), SorceryConfig.DIVERGENT.styleLadderTuning());
     }
 
     private static List<SpecialKills.Row> specialRows(SorceryData data, StyleLadderRules.Tuning tuning) {
@@ -328,7 +328,7 @@ public final class StyleLadder {
         if (!data.isSorcerer() || step.next().isEmpty()) {
             return false;
         }
-        StyleLadderRules.Tuning tuning = SorceryConfig.styleLadderTuning();
+        StyleLadderRules.Tuning tuning = SorceryConfig.DIVERGENT.styleLadderTuning();
         List<SpecialKills.Row> specials = specialRows(data, tuning);
         if (step == StyleStep.ECHO) {
             // The one number is the sum of the specials' kills. Worked out here, so that it is true after a save
@@ -356,14 +356,14 @@ public final class StyleLadder {
         PacketDistributor.sendToPlayer(player, new FeatEarnedPayload(toastId(step)));
         // There is room for one short line, so of two gains the greater one stands there; the book has both.
         ProgressNotice.show(player, Component.translatable(NOTICE, Component.translatable(nameKey(step))),
-            SorceryConfig.specialEnergyFrom() == step ? Component.translatable(NOTICE + ".specials") : punchesOf(step));
+            SorceryConfig.SPECIAL.energyFrom() == step ? Component.translatable(NOTICE + ".specials") : punchesOf(step));
         // The line after the kill that did it (the author, Dec 26): the fight log says that the step is open.
         tellKill(player, FightLogText.stepOpened(step));
     }
 
     /** "Full Focus: 3 punches", with the number of the config. */
     private static Component punchesOf(StyleStep step) {
-        int punches = StyleLadderRules.impacts(step, SorceryConfig.styleLadderTuning());
+        int punches = StyleLadderRules.impacts(step, SorceryConfig.DIVERGENT.styleLadderTuning());
         return punches == 1 ? Component.translatable(NOTICE + ".punch") : Component.translatable(NOTICE + ".punches", punches);
     }
 
@@ -407,7 +407,7 @@ public final class StyleLadder {
         if (!data.isSorcerer()) {
             return;
         }
-        StyleLadderRules.Tuning tuning = SorceryConfig.styleLadderTuning();
+        StyleLadderRules.Tuning tuning = SorceryConfig.DIVERGENT.styleLadderTuning();
         StyleStep step = data.getStyleStep();
         String next = "none: this is the last step";
         String clock = "not counted at the last step";

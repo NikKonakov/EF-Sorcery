@@ -1,6 +1,5 @@
 package com.sorcery.epicfightsorcery.special;
 
-import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
@@ -13,7 +12,6 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -531,7 +529,7 @@ public final class SpecialPaths {
 
     /** The same for somebody who takes no notice of whoever does not count. */
     public static boolean mayGoRound(LivingEntity mover, float yaw, boolean left, Predicate<LivingEntity> counts) {
-        return isFree(ALL_ROUND, first(mover, mover.position(), yaw, SorceryConfig.SPECIAL_ROUND_REACH.get(), counts.and(LivingEntity::isAlive)), mover, yaw, left);
+        return isFree(ALL_ROUND, first(mover, mover.position(), yaw, SorceryConfig.SPECIAL.roundReach.get(), counts.and(LivingEntity::isAlive)), mover, yaw, left);
     }
 
     /**
@@ -547,10 +545,10 @@ public final class SpecialPaths {
         if (move != SpecialMove.LIVER_BLOW) {
             return true;
         }
-        double reach = comesUp ? SorceryConfig.SPECIAL_ROUND_REACH.get() : SorceryConfig.SPECIAL_CLOSE_REACH.get() + TO_HIS_SIDE.widest() / 2.0;
+        double reach = comesUp ? SorceryConfig.SPECIAL.roundReach.get() : SorceryConfig.SPECIAL.closeReach.get() + TO_HIS_SIDE.widest() / 2.0;
         Ahead enemy = first(mover, mover.position(), yaw, reach, LivingEntity::isAlive);
         return isFree(TO_HIS_SIDE, enemy, mover, yaw, left)
-            && (comesUp || enemy.blocks() - enemy.who().getBbWidth() / 2.0 <= SorceryConfig.SPECIAL_CLOSE_REACH.get());
+            && (comesUp || enemy.blocks() - enemy.who().getBbWidth() / 2.0 <= SorceryConfig.SPECIAL.closeReach.get());
     }
 
     private static boolean isFree(WayRound way, @Nullable Ahead enemy, LivingEntity mover, float yaw, boolean left) {
@@ -569,7 +567,7 @@ public final class SpecialPaths {
 
     /** Whoever stands in front of this place, near enough to be gone round. */
     static Optional<LivingEntity> whomHeGoesRound(LivingEntity mover, Vec3 start, float yaw, Predicate<LivingEntity> counts) {
-        return Optional.ofNullable(first(mover, start, yaw, SorceryConfig.SPECIAL_ROUND_REACH.get(), counts.and(LivingEntity::isAlive))).map(Ahead::who);
+        return Optional.ofNullable(first(mover, start, yaw, SorceryConfig.SPECIAL.roundReach.get(), counts.and(LivingEntity::isAlive))).map(Ahead::who);
     }
 
     /** The place on the line he looked along at the beginning of a clip that has taken him aside from it since, as drawn up to this moment. */

@@ -128,8 +128,8 @@ public final class FocusCharge {
             key.up();
             return;
         }
-        EnergyKey.Press press = key.down(player.level().getGameTime(), SorceryConfig.energyKeyPressTicks(),
-            OncePerSwing.isSwinging(player), SorceryConfig.ENERGY_KEY_TOGGLE.get());
+        EnergyKey.Press press = key.down(player.level().getGameTime(), SorceryConfig.ENERGY.energyKeyPressTicks(),
+            OncePerSwing.isSwinging(player), SorceryConfig.ENERGY.keyToggle.get());
         FightLog.note(player, press == EnergyKey.Press.ON
             ? "Energy key: on. The next blow gets energy."
             : "Energy key: taken back. The next blow is plain.");
@@ -146,7 +146,7 @@ public final class FocusCharge {
      */
     public static boolean asksEnergy(ServerPlayer player) {
         return player.isAlive() && !player.isSpectator() && key(player).isOn(player.level().getGameTime(),
-            SorceryConfig.energyKeyPressTicks(), SorceryConfig.ENERGY_KEY_TOGGLE.get());
+            SorceryConfig.ENERGY.energyKeyPressTicks(), SorceryConfig.ENERGY.keyToggle.get());
     }
 
     /** For the test panel: "held", "a press waits", "switch on" or "up". */
@@ -158,7 +158,7 @@ public final class FocusCharge {
         if (key.isHeld()) {
             return "held";
         }
-        return key.isWaiting(player.level().getGameTime(), SorceryConfig.energyKeyPressTicks()) ? "a press waits" : "up";
+        return key.isWaiting(player.level().getGameTime(), SorceryConfig.ENERGY.energyKeyPressTicks()) ? "a press waits" : "up";
     }
 
     private static EnergyKey key(ServerPlayer player) {
@@ -225,7 +225,7 @@ public final class FocusCharge {
         if (!data.isSorcerer() || !player.isAlive() || player.isSpectator()) {
             return false;
         }
-        float level = SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get().floatValue();
+        float level = SorceryConfig.ENERGY.focusBattleModeCharge.get().floatValue();
         boolean inCombat = CombatTracker.isInCombat(player);
         boolean gives = CeModel.raiseTo(data.getFocus(), level) > data.getFocus();
         if (!(level > 0.0F) || !gives && inCombat) {
@@ -297,7 +297,7 @@ public final class FocusCharge {
         setSlowed(player, false);
         if (step == StanceWindup.Step.DONE) {
             float before = data.getFocus();
-            float after = CeModel.raiseTo(before, SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get().floatValue());
+            float after = CeModel.raiseTo(before, SorceryConfig.ENERGY.focusBattleModeCharge.get().floatValue());
             if (stance.gives() && after > before) {
                 data.setFocus(after);
                 hold(player).charged(after, player.level().getGameTime());
@@ -333,7 +333,7 @@ public final class FocusCharge {
         }
         // Taken off first in every case: adding a modifier that is already there is an error.
         speed.removeModifier(STANCE_SLOW_ID);
-        double slow = SorceryConfig.FOCUS_BATTLE_MODE_SLOW.get() * stance(player).share();
+        double slow = SorceryConfig.ENERGY.focusBattleModeSlow.get() * stance(player).share();
         if (slowed && slow > 0.0) {
             // ADD_MULTIPLIED_TOTAL with -0.8 leaves 20% of the final speed, whatever else changed it.
             speed.addTransientModifier(
@@ -342,7 +342,7 @@ public final class FocusCharge {
     }
 
     private static int stanceWindupTicks(StanceWindup stance) {
-        return stance.lasts((int) Math.round(SorceryConfig.FOCUS_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND));
+        return stance.lasts((int) Math.round(SorceryConfig.ENERGY.focusBattleModeWindupSeconds.get() * CeTuning.TICKS_PER_SECOND));
     }
 
     /** The style of his bare hands; empty with a weapon. */
@@ -367,7 +367,7 @@ public final class FocusCharge {
     }
 
     private static int holdTicks() {
-        return (int) Math.round(SorceryConfig.FOCUS_HOLD_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
+        return (int) Math.round(SorceryConfig.ENERGY.focusHoldSeconds.get() * CeTuning.TICKS_PER_SECOND);
     }
 
     /**

@@ -32,9 +32,9 @@ public class BraceAnimation extends ActionAnimation {
         this.stateSpectrumBlueprint.newTimePair(from, free).addState(EntityState.TURNING_LOCKED, true);
         addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (playing, patch, speed, before, now) ->
             playing.isLinkAnimation() ? 1.0F
-                : now < until ? SpecialRules.speedOfTheWait(now, from, until, SorceryConfig.SPECIAL_BRACE_WAIT_SECONDS.get().floatValue())
+                : now < until ? SpecialRules.speedOfTheWait(now, from, until, SorceryConfig.SPECIAL.braceWaitSeconds.get().floatValue())
                 : SpecialTiming.outcomeOf(patch) == BlowOutcome.MISSED
-                    ? SpecialRules.speedOfTheWait(now, until, free, SorceryConfig.SPECIAL_BRACE_OPEN_SECONDS.get().floatValue()) : 1.0F);
+                    ? SpecialRules.speedOfTheWait(now, until, free, SorceryConfig.SPECIAL.braceOpenSeconds.get().floatValue()) : 1.0F);
     }
 
     /** Would a blow be answered at this moment of the clip? */

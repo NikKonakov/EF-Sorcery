@@ -126,7 +126,7 @@ public final class DamageConfigGameTests {
         Map<String, ModConfigSpec.DoubleValue> numbers = damageNumbers();
         Map<String, Double> before = new LinkedHashMap<>();
         numbers.forEach((key, value) -> before.put(key, value.get()));
-        BalanceProfile profileBefore = SorceryConfig.profile();
+        BalanceProfile profileBefore = SorceryConfig.BALANCE.profile();
         List<String> wrong = new ArrayList<>();
         try {
             // First as the config is: the start values deal what the formula says, with no factor of Epic Fight's on top.
@@ -139,7 +139,7 @@ public final class DamageConfigGameTests {
                 next += 0.69 / numbers.size();
             }
             for (BalanceProfile profile : BalanceProfile.values()) {
-                SorceryConfig.useProfile(profile);
+                SorceryConfig.BALANCE.useProfile(profile);
                 Book book = new Book(profile.id() + ", ", profile, numbers, new HashSet<>());
                 strikeAll(helper, patch, book, wrong);
                 Set<String> untouched = new TreeSet<>();
@@ -152,7 +152,7 @@ public final class DamageConfigGameTests {
             }
         } finally {
             numbers.forEach((key, value) -> value.set(before.get(key)));
-            SorceryConfig.useProfile(profileBefore);
+            SorceryConfig.BALANCE.useProfile(profileBefore);
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             SorceryPlayers.get(player).reset();
         }
@@ -279,8 +279,8 @@ public final class DamageConfigGameTests {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_floor_damage", FightingStyle.BRACED);
         ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
         SorceryPlayers.get(player).setFocus(0.0F);
-        float punch = (1.0F + SorceryConfig.damage(DamageKey.FIST_BONUS)) * SorceryConfig.damage(DamageKey.FIST_MULTIPLIER)
-            * SorceryConfig.damage(DamageKey.everyBlow(FightingStyle.BRACED));
+        float punch = (1.0F + SorceryConfig.BALANCE.damage(DamageKey.FIST_BONUS)) * SorceryConfig.BALANCE.damage(DamageKey.FIST_MULTIPLIER)
+            * SorceryConfig.BALANCE.damage(DamageKey.everyBlow(FightingStyle.BRACED));
         List<String> wrong = new ArrayList<>();
 
         with(Map.of(DamageKey.of(SpecialHit.GROUND_BLOW), 2.0, DamageKey.of(SpecialHit.GROUND_SPLASH), 0.5), () -> {
@@ -307,7 +307,7 @@ public final class DamageConfigGameTests {
         }
 
         SpecialCharge.toggleForTest(player);
-        float wave = SorceryConfig.profileNumbers(SorceryConfig.profile()).energyOfStep(1) * SorceryConfig.damage(DamageKey.secondImpact(FightingStyle.BRACED));
+        float wave = SorceryConfig.BALANCE.profileNumbers(SorceryConfig.BALANCE.profile()).energyOfStep(1) * SorceryConfig.BALANCE.damage(DamageKey.secondImpact(FightingStyle.BRACED));
         for (double share : new double[] {0.5, 0.2}) {
             with(Map.of(DamageKey.WAVE_OTHERS_SHARE, share), () -> {
                 Mob near = bare(helper, EntityType.ZOMBIE, 1.4);
@@ -355,7 +355,7 @@ public final class DamageConfigGameTests {
     /** Runs something while the profile in use has these damage numbers, and puts the old ones back. */
     static void with(Map<DamageKey, Double> numbers, Runnable run) {
         Map<String, ModConfigSpec.DoubleValue> all = damageNumbers();
-        String profile = "profile." + SorceryConfig.profile().id() + ".";
+        String profile = "profile." + SorceryConfig.BALANCE.profile().id() + ".";
         Map<ModConfigSpec.DoubleValue, Double> before = new LinkedHashMap<>();
         try {
             numbers.forEach((key, number) -> {

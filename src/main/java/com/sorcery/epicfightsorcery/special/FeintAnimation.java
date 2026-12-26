@@ -19,6 +19,6 @@ public final class FeintAnimation extends ActionAnimation {
         super(blend, free, accessor, Armatures.BIPED);
         this.stateSpectrumBlueprint.removeState(EntityState.TURNING_LOCKED);
         addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (playing, patch, speed, before, now) ->
-            playing.isLinkAnimation() ? 1.0F : free / Math.max(0.05F, SorceryConfig.SPECIAL_FINAL_BLOW_FEINT_SECONDS.get().floatValue() - blend));
+            playing.isLinkAnimation() ? 1.0F : free / Math.max(0.05F, SorceryConfig.SPECIAL.finalBlowFeintSeconds.get().floatValue() - blend));
     }
 }

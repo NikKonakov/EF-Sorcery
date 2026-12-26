@@ -75,7 +75,7 @@ public final class EmptySlot {
     /** May this player have the empty slot right now? */
     public static boolean isAllowed(Player player) {
         // A server config has no values until a world is there.
-        return SorceryConfig.SPEC.isLoaded() && SorceryConfig.HOTBAR_EMPTY_SLOT.get()
+        return SorceryConfig.SPEC.isLoaded() && SorceryConfig.GUARD.hotbarEmptySlot.get()
             && !player.isSpectator() && SorceryPlayers.isSorcerer(player);
     }
 

@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.registry;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.WhipAnimation;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.config.StyleConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.defense.GuardZone;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
@@ -288,7 +289,7 @@ public final class SorceryStyleHits {
             // One stride of the run and no small steps before the blow (the author, Dec 26).
             builder.nextAccessor("biped/combat/planted_b_dash_charge", clip -> sprintCharge(clip, FightingStyle.BRACED,
                 0.390F, 0.440F, 0.510F, 0.640F, 0.740F, LEFT_ELBOW, 1.10F, 0.67F, new RunUp.Later(2.45F, 0.270F, 0.400F), new RunUp.Later(3.1F, 0.150F, 0.667F))
-                .costsABlock(SorceryConfig.STYLE_TODO_RAM_BLOCK_DAMAGE).missesInto(SorceryStyleHits::afterTheRam)),
+                .costsABlock(SorceryConfig.STYLE.bracedRamBlockDamage).missesInto(SorceryStyleHits::afterTheRam)),
             // A hammer with both fists side by side. The floor cracks where they come down.
             builder.nextAccessor("biped/combat/planted_b_air", clip ->
                 HitSplash.cracksTheFloor(wide(air(clip, 0.360F, 0.450F, 0.550F, 0.650F, BRACED_BOTH)), 0.450F, 0.85))));
@@ -320,9 +321,9 @@ public final class SorceryStyleHits {
             float caught = 1.000F;
             PhaseClock.Moments drawn = new PhaseClock.Moments(PhaseClock.Start.AT_ONCE, 0.0F, 0.0F, 0.0F, caught, 1.020F, true);
             return new MissAnimation(clip, caught, true, patch -> {
-                float endlag = SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.get().floatValue();
+                float endlag = SorceryConfig.STYLE.bracedRamMissSeconds.get().floatValue();
                 return new PhaseClock(drawn, new PhaseClock.Lengths(0.0F, 0.0F, endlag, endlag, endlag), BlowOutcome.MISSED,
-                    SorceryConfig.STYLE_HIT_PAUSE_SECONDS.get().floatValue());
+                    SorceryConfig.STYLE.hitPauseSeconds.get().floatValue());
             }).addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         });
         // Over the fist and half a block to his left, head first to his right, head back, onto his knees. After the last one the
@@ -347,7 +348,7 @@ public final class SorceryStyleHits {
         float stands = 0.630F;
         SprintHit hit = new SprintHit(0.0F, clip, stands, 0.730F, () -> 0.0F, strike(0.0F, 0.0F, closes, stands, stands + PhasedClip.A_MOMENT, LEFT_ELBOW));
         hit.goes(new RunUp(() -> RunUp.SPRINT, () -> DRAG_BLOCKS, DRAG_BLOCKS, DRAG_STAND_OFF, 0.0F, 0.0F, List.of()).stayingAtHim())
-            .costsABlock(SorceryConfig.STYLE_TODO_RAM_LATE_BLOCK_DAMAGE).missesInto(patch -> Optional.of(RAM_MISS));
+            .costsABlock(SorceryConfig.STYLE.bracedRamLateBlockDamage).missesInto(patch -> Optional.of(RAM_MISS));
         hit.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         // As the ram before it, or the chest would jump up between the two.
         hit.addProperty(StaticAnimationProperty.POSE_MODIFIER, LOOKS_DOWN);
@@ -361,7 +362,7 @@ public final class SorceryStyleHits {
 
     /** Braced's ram met nobody. With room ahead he drags himself on; a wall or an edge ends it at once. Off with the roll. */
     private static Optional<? extends AnimationAccessor<? extends StaticAnimation>> afterTheRam(ServerPlayerPatch patch) {
-        if (!(SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.get() > 0.0)) {
+        if (!(SorceryConfig.STYLE.bracedRamMissSeconds.get() > 0.0)) {
             return Optional.empty();
         }
         AnimationAccessor<? extends StaticAnimation> next =
@@ -418,9 +419,9 @@ public final class SorceryStyleHits {
      * @param next what the next punch would have to wait for without that: a moment of its own, a short rest
      */
     private static ComboAttackAnimation last(AnimationAccessor<ComboAttackAnimation> clip, float opens, float closes, float stands, float next, Limb limb) {
-        SeriesEnd hit = new SeriesEnd(COMBO_BLEND, clip, stands, SorceryConfig.STYLE_SERIES_ENDLAG_SECONDS::get, strike(opens, opens, closes, stands, next, limb));
+        SeriesEnd hit = new SeriesEnd(COMBO_BLEND, clip, stands, SorceryConfig.STYLE.seriesEndlagSeconds::get, strike(opens, opens, closes, stands, next, limb));
         struck(hit);
-        return sounding(clip, hit.pauses(next, SorceryConfig.STYLE_HIT_PAUSE_SECONDS::get));
+        return sounding(clip, hit.pauses(next, SorceryConfig.STYLE.hitPauseSeconds::get));
     }
 
     /**
@@ -495,7 +496,7 @@ public final class SorceryStyleHits {
 
     /** The pause after the blow. The same length for every hit of every style. */
     private static <A extends AttackAnimation> A pause(A hit, float turnsUntil, float stands, float next) {
-        return BlowPause.hold(hit, turnsUntil, stands, next, SorceryConfig.STYLE_HIT_PAUSE_SECONDS::get);
+        return BlowPause.hold(hit, turnsUntil, stands, next, SorceryConfig.STYLE.hitPauseSeconds::get);
     }
 
     /**
@@ -533,7 +534,7 @@ public final class SorceryStyleHits {
      */
     private static SprintHit sprintCharge(AnimationAccessor<DashAttackAnimation> clip, FightingStyle style, float opens, float arrives, float closes,
                                           float stands, float next, Limb limb, float standOff, float drawnBlocks, RunUp.Later... later) {
-        SorceryConfig.SprintKeys wanted = SorceryConfig.sprintOf(style);
+        StyleConfig.SprintKeys wanted = SorceryConfig.STYLE.sprintOf(style);
         SprintHit hit = sprintAsDrawn(clip, () -> wanted.windUp().get().floatValue(), opens, closes, stands, next, limb);
         RunUp run = new RunUp(() -> RunUp.SPRINT * wanted.longer(), () -> drawnBlocks * wanted.longer(), drawnBlocks, standOff, arrives, arrives, List.of(later));
         // The ram is still drawn with even steps, the others with one long stride.

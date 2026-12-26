@@ -57,7 +57,7 @@ public final class SpecialBlows {
 
     /** Runs {@code strike} as this blow, with the damage of the config. Public for the server test of the damage numbers. */
     public static void during(ServerPlayerPatch patch, SpecialHit hit, Runnable strike) {
-        during(patch, hit, SorceryConfig.specialDamage(hit), null, true, strike);
+        during(patch, hit, SorceryConfig.BALANCE.damage(hit), null, true, strike);
     }
 
     /**
@@ -84,7 +84,7 @@ public final class SpecialBlows {
 
     /** How much of this blow he gets: all of it, or less when it weakens in a crowd and somebody was there before him. */
     private static float shareOf(SpecialCast cast, SpecialHit hit, Entity target) {
-        return hit.weakensInACrowd() && cast.isOneMore(target) ? SorceryConfig.crowdShare() : 1.0F;
+        return hit.weakensInACrowd() && cast.isOneMore(target) ? SorceryConfig.SPECIAL.crowdShare() : 1.0F;
     }
 
     /** Which blow is landing. */
@@ -121,7 +121,7 @@ public final class SpecialBlows {
      */
     public static float focusPart(ServerPlayer player) {
         SpecialMove move = SpecialMoves.castOf(player).move;
-        return isStriking(player) && move != null && move.isLeap() ? SorceryConfig.chaseLimits().focusShare() : 0.0F;
+        return isStriking(player) && move != null && move.isLeap() ? SorceryConfig.SPECIAL.chaseLimits().focusShare() : 0.0F;
     }
 
     /** True while the blow that is landing is the last leap of a chase. {@code HitStop} asks: it weighs more. */
@@ -207,7 +207,7 @@ public final class SpecialBlows {
         }
         if (!event.getTarget().isAlive() && !now.hit().leavesHimAlive() && !(now.hit().isHeavy() && share == 1.0F)) {
             KillingBlow.notes(now.player(), event.getTarget(), now.from() != null ? now.from() : SpecialEffects.pushesFrom(patch, cast, event.getTarget(), now.hit()),
-                share * SpecialEffects.pushOf(cast, event.getTarget(), now.hit()), SorceryConfig.specialLift(now.hit()), now.hit().whenItKills());
+                share * SpecialEffects.pushOf(cast, event.getTarget(), now.hit()), SorceryConfig.SPECIAL.lift(now.hit()), now.hit().whenItKills());
         }
         boolean goesOnWithHim = cast.extendsTheSeries && (cast.staysInReach == null || cast.staysInReach == event.getTarget());
         if (cast.move != null && now.hit().throwsLoudly() && !staggers && !falls && !goesOnWithHim && share == 1.0F
@@ -233,10 +233,10 @@ public final class SpecialBlows {
             if (staggers || falls) {
                 SpecialEffects.staysOnTheSpot(event.getTarget(), now.hit(), share, now.player().position());
                 if (now.hit().drivesBackWhoeverBlocks()) {
-                    SpecialEffects.push(event.getTarget(), SorceryConfig.SPECIAL_DROPKICK_BROKEN_PUSH.get().floatValue() / STAGGER_GLIDES, now.player().position());
+                    SpecialEffects.push(event.getTarget(), SorceryConfig.SPECIAL.dropkickBrokenPush.get().floatValue() / STAGGER_GLIDES, now.player().position());
                 }
-                if (falls && SorceryConfig.SPECIAL_HEADBUTT_BROKEN_CRACK.get() > 0.0) {
-                    FloorWave.crack(now.player(), event.getTarget().position(), SorceryConfig.SPECIAL_HEADBUTT_BROKEN_CRACK.get());
+                if (falls && SorceryConfig.SPECIAL.headbuttBrokenCrack.get() > 0.0) {
+                    FloorWave.crack(now.player(), event.getTarget().position(), SorceryConfig.SPECIAL.headbuttBrokenCrack.get());
                 }
             } else {
                 Vec3 from = now.from() != null ? now.from() : SpecialEffects.pushesFrom(patch, cast, event.getTarget(), now.hit());
@@ -253,7 +253,7 @@ public final class SpecialBlows {
                 HoldStun.seriesOver(event.getTarget());
             }
             if (now.hit().isHeavy()) {
-                HoldStun.waitsForTheThrow(event.getTarget(), SorceryConfig.impactSeconds(now.hit()));
+                HoldStun.waitsForTheThrow(event.getTarget(), SorceryConfig.HIT_STOP.impactSeconds(now.hit()));
             }
         }
     }
@@ -301,7 +301,7 @@ public final class SpecialBlows {
             // He tears the wave out next, and whoever the blow has met is to wait for it.
             SpecialAnimation wave = SorcerySpecials.GROUND_WAVE.get();
             return clip.clock(patch).secondsBetween(time, BracedSpecials.GROUND_BLOW_ENDS) + wave.clock(patch).secondsUntil(wave.phases[0].contact)
-                + SorceryConfig.SPECIAL_CHARGED_WAVE_SECONDS.get().floatValue();
+                + SorceryConfig.SPECIAL.chargedWaveSeconds.get().floatValue();
         }
         return clip.untilNextBlow(patch, time);
     }
@@ -346,7 +346,7 @@ public final class SpecialBlows {
 
     /** Does this blow pass a raised guard of this one? By its setting; and nobody who has been thrown up and is off his feet holds off the blow that is drawn for him there. */
     static boolean goesThroughAGuard(SpecialHit hit, Entity target) {
-        return SorceryConfig.specialBreaksBlock(hit)
+        return SorceryConfig.SPECIAL.breaksBlock(hit)
             || hit.throwsOutOfTheAir() && target instanceof LivingEntity struck && !struck.onGround() && Stuns.isKnockedDown(struck);
     }
 

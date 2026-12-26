@@ -50,7 +50,7 @@ public final class FocusGainRules {
     }
 
     /**
-     * The numbers, copied out of the config ({@code SorceryConfig.focusGainTuning()}); a unit test builds one by hand.
+     * The numbers, copied out of the config ({@code SorceryConfig.ENERGY.focusGainTuning()}); a unit test builds one by hand.
      *
      * @param blow        {@code focus.gain.blow}: the piece for a blow that lands
      * @param parry       {@code focus.gain.parry}

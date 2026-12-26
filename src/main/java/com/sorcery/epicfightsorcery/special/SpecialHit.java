@@ -282,7 +282,7 @@ public enum SpecialHit {
 
     /**
      * Whoever has his guard up when this blow breaks it is not thrown: he staggers on his feet, open for the next hit.
-     * For how long is {@code SorceryConfig.brokenBlockSeconds}.
+     * For how long is {@code SorceryConfig.SPECIAL.brokenBlockSeconds}.
      */
     public boolean staggersWhoeverBlocks() {
         return this == CHASE_STOMP || this == CHASE_TOP || this == CHASE_ROUND || this == DROPKICK || this == COUNTER_LAST

@@ -97,13 +97,13 @@ final class CoreTestPanelRows {
             inCombat = "yes, " + oneDecimal(inSeconds(CombatTracker.lingerTicksLeft(player))) + " s left";
         }
         panel.section("Cursed energy")
-            .fightRow("CE", oneDecimal(data.getCursedEnergy()) + " / " + oneDecimal(SorceryConfig.CE_CAPACITY.get().floatValue()))
+            .fightRow("CE", oneDecimal(data.getCursedEnergy()) + " / " + oneDecimal(SorceryConfig.ENERGY.capacity.get().floatValue()))
             .row("Reserve", oneDecimal(CeModel.reserveOf(true, data.hasEatenRelic(), tuning)))
             .row("Armor", player.getArmorValue() + ", CE works x"
                 + twoDecimals(CeModel.armorStrength(player.getArmorValue(), tuning)))
             .fightRow("In combat", inCombat)
             // One profile for the whole world; these two numbers come from it.
-            .row("Balance profile", SorceryConfig.profile().id() + ": CE x" + twoDecimals(tuning.gainPerDamageDealt())
+            .row("Balance profile", SorceryConfig.BALANCE.profile().id() + ": CE x" + twoDecimals(tuning.gainPerDamageDealt())
                 + " of damage dealt, x" + twoDecimals(tuning.gainPerDamageTaken()) + " of damage taken");
     }
 

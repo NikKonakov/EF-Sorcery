@@ -17,7 +17,7 @@ public final class Pushes {
 
     /** The strength for {@code HurtableEntityPatch.knockBackEntity}. @param blocks how far a zombie slides */
     public static float strength(HurtableEntityPatch<?> target, float blocks) {
-        return FightingStyleRules.pushStrength(blocks, FightingStyleRules.weightForAPush(target.getWeight(), SorceryConfig.STYLE_LIGHT_FLY_TIMES.get().floatValue()));
+        return FightingStyleRules.pushStrength(blocks, FightingStyleRules.weightForAPush(target.getWeight(), SorceryConfig.STYLE.lightFlyTimes.get().floatValue()));
     }
 
     /** The same for a push after which the attack goes on, or a punch follows: whoever is lighter than a zombie goes as far as one and no further. */
@@ -30,6 +30,6 @@ public final class Pushes {
         boolean isOurs = source instanceof EpicFightDamageSource blow && source.getEntity() instanceof ServerPlayer player && MeleeHits.isBlowOf(blow, player)
             && blow.getAnimation() != null && blow.getAnimation().registryName() != null
             && EpicFightSorcery.MOD_ID.equals(blow.getAnimation().registryName().getNamespace());
-        return isOurs ? FightingStyleRules.weightForAPush(weight, SorceryConfig.STYLE_LIGHT_FLY_TIMES.get().floatValue()) : weight;
+        return isOurs ? FightingStyleRules.weightForAPush(weight, SorceryConfig.STYLE.lightFlyTimes.get().floatValue()) : weight;
     }
 }

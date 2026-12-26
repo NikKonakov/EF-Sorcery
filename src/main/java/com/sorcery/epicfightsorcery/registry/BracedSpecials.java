@@ -94,7 +94,7 @@ public final class BracedSpecials {
     static SpecialAnimation hammerAfterTheSeries(AnimationAccessor<SpecialAnimation> clip) {
         float topOfTheSwing = 0.455F;
         return hammer(clip, BLEND, SpecialPhases.HAMMER, SpecialHit.HAMMER, topOfTheSwing, topOfTheSwing, 0.0F,
-            SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.200F, 0.500F), 0.600F, HAMMER_STAND_OFF, SorceryConfig::hammerCatchUp));
+            SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.200F, 0.500F), 0.600F, HAMMER_STAND_OFF, SorceryConfig.SPECIAL::hammerCatchUp));
     }
 
     /**
@@ -104,7 +104,7 @@ public final class BracedSpecials {
     static SpecialAnimation shoulderShove(AnimationAccessor<SpecialAnimation> clip) {
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.SHOULDER_SHOVE, 0.150F, 0.335F, SHOVE_THROUGH, 0.620F, 1.050F);
         MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.150F, 0.355F), 0.370F, 0.95F,
-            SorceryConfig::followUpCatchUp);
+            SorceryConfig.SPECIAL::followUpCatchUp);
         return new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.SHOULDER_SHOVE), null,
             strike(timing, 0.0F, timing.loads(), 0.355F, JointColliderPair.of(body().armR, SHOULDER)))
             .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
@@ -116,7 +116,7 @@ public final class BracedSpecials {
     static SpecialAnimation braceAnswerStrike(AnimationAccessor<SpecialAnimation> clip) {
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.BRACE_ANSWER, 0.430F, 0.690F, ANSWERED, 0.850F, 1.150F);
         MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.slidesBackAndStepsIn(new SpecialPaths.OffTheFloor(0.430F, 0.690F), 0.700F, 1.10F,
-            SorceryConfig::followUpCatchUp);
+            SorceryConfig.SPECIAL::followUpCatchUp);
         return new SpecialAnimation(STRUCK_BLEND, clip, timing, List.of(SpecialHit.BRACE_ANSWER), null,
             strike(timing, 0.0F, 0.0F, timing.strikes(), fist(body().toolR))).untouchable(Untouchable.ALL_OF_IT)
             .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)

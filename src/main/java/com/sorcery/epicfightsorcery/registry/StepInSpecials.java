@@ -182,7 +182,7 @@ public final class StepInSpecials {
         leap.addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, UPPERCUT_LANDS));
         leap.givesNoPunchUntil(UPPERCUT_LANDS);
         return offTheFloor(leap, SpecialPaths.asHighAs(SpecialPaths.fittedTo(UPPERCUT_ARRIVES, 0.78F, () -> LEAPS_FURTHER),
-            UPPERCUT_DRAWN_HEIGHT, SorceryConfig.SPECIAL_UPPERCUT_HEIGHT::get), 4.0);
+            UPPERCUT_DRAWN_HEIGHT, SorceryConfig.SPECIAL.uppercutHeight::get), 4.0);
     }
 
     /**

@@ -67,7 +67,7 @@ public final class HitSplash {
      * As {@link #cracksTheFloor(AttackAnimation, float, double, DoubleSupplier)}, as wide as in the splash.
      */
     public static <A extends AttackAnimation> A cracksTheFloor(A hit, float fistsAreDown, double ahead) {
-        return cracksTheFloor(hit, fistsAreDown, ahead, SorceryConfig.STYLE_TODO_SPLASH_RADIUS::get);
+        return cracksTheFloor(hit, fistsAreDown, ahead, SorceryConfig.STYLE.bracedSplashRadius::get);
     }
 
     /**
@@ -118,7 +118,7 @@ public final class HitSplash {
         Vec3 place = patch.getOriginal().position();
         Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
         // The circle ends a little behind him; whoever stands at his back is left alone.
-        splash(patch, clip, phase, aheadOf(patch, AHEAD), SorceryConfig.STYLE_TODO_SPLASH_RADIUS.get(), FightingStyle.BRACED,
+        splash(patch, clip, phase, aheadOf(patch, AHEAD), SorceryConfig.STYLE.bracedSplashRadius.get(), FightingStyle.BRACED,
             other -> other.position().subtract(place).dot(ahead) > 0.0, other -> { });
     }
 
@@ -132,7 +132,7 @@ public final class HitSplash {
      */
     public static void splash(ServerPlayerPatch patch, AttackAnimation clip, Phase phase, Vec3 middle, double radius, FightingStyle sounds,
                               Predicate<LivingEntity> whom, Consumer<LivingEntity> then) {
-        float damage = SorceryConfig.damage(DamageKey.LAST_HIT_SPLASH);
+        float damage = SorceryConfig.BALANCE.damage(DamageKey.LAST_HIT_SPLASH);
         ServerPlayer player = patch.getOriginal();
         // Over a hole or at an edge there is no floor to strike.
         if (!(radius > 0.0) || !FloorWave.crack(player, middle, radius) || !(damage > 0.0F)) {

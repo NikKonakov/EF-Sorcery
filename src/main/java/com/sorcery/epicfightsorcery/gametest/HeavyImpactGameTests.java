@@ -116,7 +116,7 @@ public final class HeavyImpactGameTests {
     }
 
     private static void measure(GameTestHelper helper, Blow blow, Enemy enemy, List<String> wrong) {
-        int impact = Math.round(SorceryConfig.impactSeconds(blow.hit) * 20.0F);
+        int impact = Math.round(SorceryConfig.HIT_STOP.impactSeconds(blow.hit) * 20.0F);
         for (double away : blow.distances) {
             Seen seen = SpecialMoveGameTests.withItsWayIfLifted(blow.clip, () -> blowAt(helper, blow, enemy, away));
             // Broken off he flies at once. Else in the tick after the wait; the attack itself needs up to two before it.
@@ -128,8 +128,8 @@ public final class HeavyImpactGameTests {
             double sways = enemy == Enemy.IS_KILLED ? 0.1 : 0.0;
             boolean stays = seen.inTheImpact() < 0.1 + sways && seen.between() > 0.5 - sways;
             // Whoever it kills flies further (combat/KillingBlow).
-            double normal = KillingBlowRules.flies(SorceryConfig.specialPush(blow.hit), FightingStyleRules.liftSpeed(SorceryConfig.specialLift(blow.hit), 0.08), 0.08);
-            double dead = KillingBlowRules.blocks(normal, SorceryConfig.STYLE_KILLING_BLOW_TIMES.get().floatValue(), blow.hit.whenItKills());
+            double normal = KillingBlowRules.flies(SorceryConfig.SPECIAL.push(blow.hit), FightingStyleRules.liftSpeed(SorceryConfig.SPECIAL.lift(blow.hit), 0.08), 0.08);
+            double dead = KillingBlowRules.blocks(normal, SorceryConfig.STYLE.killingBlowTimes.get().floatValue(), blow.hit.whenItKills());
             double least = enemy == Enemy.IS_KILLED ? dead * 0.8 - 0.3 : blow.least;
             double most = enemy == Enemy.IS_KILLED ? dead * 1.2 + 0.3 : blow.most;
             if (!seen.hit() || !stays || !atTheRightTime || !waits || seen.back() < least || seen.back() > most
@@ -314,7 +314,7 @@ public final class HeavyImpactGameTests {
         HitStop.LastHitStop held = player.getData(SorceryAttachments.LAST_HIT_STOP).orElse(null);
         SorceryPlayers.get(player).reset();
         helper.assertTrue(held != null && held.kind() == HitKind.HEAVIEST && held.attackerHeld()
-            && Math.abs(held.seconds() - SorceryConfig.impactSeconds(SpecialHit.FINAL_BLOW)) < 0.001F, "Final Blow is " + held);
+            && Math.abs(held.seconds() - SorceryConfig.HIT_STOP.impactSeconds(SpecialHit.FINAL_BLOW)) < 0.001F, "Final Blow is " + held);
         helper.succeed();
     }
 }

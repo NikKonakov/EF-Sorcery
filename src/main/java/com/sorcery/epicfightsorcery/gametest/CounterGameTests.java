@@ -173,7 +173,7 @@ public final class CounterGameTests {
         boolean spared = behind.getHealth() == 200.0F && cow.getHealth() == cowsHealth;
         List.of(first, healthy, weak, behind, cow).forEach(Mob::discard);
         leave(patch);
-        helper.assertTrue(ofTheHook > 0.0F && blows == BLOWS - 1 && Math.abs(share - SorceryConfig.crowdShare()) < 0.06F && fell,
+        helper.assertTrue(ofTheHook > 0.0F && blows == BLOWS - 1 && Math.abs(share - SorceryConfig.SPECIAL.crowdShare()) < 0.06F && fell,
             "the one beside got " + blows + " blows, " + share + " of what the first one got, after a hook of " + ofTheHook + "; both fell: " + fell);
         helper.assertTrue(weakDiedAfter == BLOWS - 1 && way > 0.0, "the weak one died after blow " + weakDiedAfter + " and flew " + way + " to his side");
         helper.assertTrue(spared, "the one behind or the cow was hit");
