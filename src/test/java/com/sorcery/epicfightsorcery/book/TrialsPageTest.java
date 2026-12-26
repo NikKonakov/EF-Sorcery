@@ -129,7 +129,7 @@ class TrialsPageTest {
 
     private static TreeNode counted(int count, int goal) {
         return new TreeNode(new StepNode(-1, State.NEXT, "name", null, StepNode.GoalView.COUNTED, "goal", count, goal, 0, 0),
-            null, null, null, false);
+            null, null, false);
     }
 
     private static String nearest(BookState player) {
