@@ -15,7 +15,7 @@ public enum CeStep {
     CE_GUARD("ce_guard"),
     /** The dash attack with a charged Focus: longer, faster, cursed energy damage. */
     CE_RUSH("ce_rush"),
-    /** The peak of the track: a full Flow meter turns the next hit into a Black Flash. */
+    /** The peak of the track: while the gauge is full, a delivering move that lands is a Black Flash. */
     BLACK_FLASH("black_flash");
 
     private final String id;

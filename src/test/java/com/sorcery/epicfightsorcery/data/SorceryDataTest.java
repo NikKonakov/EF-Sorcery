@@ -765,12 +765,11 @@ class SorceryDataTest {
         SorceryData data = new SorceryData();
         SorceryView before = data.toView();
 
-        data.setFlow(0.9F);
         data.setSpark(0.9F);
         data.addCombatTicks(TechniqueStage.NONE, 100);
 
         assertFalse(data.needsProgressSync());
-        assertEquals(before, data.toView(), "Flow, Spark and combat time are hidden from clients");
+        assertEquals(before, data.toView(), "Spark and combat time are hidden from clients");
     }
 
     @Test

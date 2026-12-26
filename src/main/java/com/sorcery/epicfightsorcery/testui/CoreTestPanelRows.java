@@ -192,7 +192,6 @@ final class CoreTestPanelRows {
             }
         }
         panel.section("Hidden meters")
-            .row("Flow", percent(data.getFlow()))
             .row("Spark", percent(data.getSpark()))
             .row("Zone", data.isInZone()
                 ? oneDecimal(inSeconds(data.getZoneTicksLeft())) + " s left, chains " + data.getZoneChains()

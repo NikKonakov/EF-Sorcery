@@ -100,14 +100,14 @@ final class StatsCommand {
         lines.add("Combat minutes by step: " + String.join(", ", minutes));
 
         lines.add("-- Focus and hidden meters --");
-        // Two lines on purpose: Focus (the bar the player sees) and Flow (hidden) have similar names.
         float holdLeft = FocusCharge.holdSecondsLeft(target);
         lines.add("Focus (charge for the next hit): " + percent(data.getFocus())
             + (data.getFocus() > 0.0F
                 ? (holdLeft > 0.0F ? ", keeps its level for " + oneDecimal(holdLeft) + " more s" : ", leaking")
                 : "")
             + " (focus.holdSeconds = " + oneDecimal(SorceryConfig.ENERGY.focusHoldSeconds.get().floatValue()) + ")");
-        lines.add("Hidden meters: Flow " + percent(data.getFlow()) + ", Spark " + percent(data.getSpark()));
+        lines.add("Black Flash gauge: " + percent(data.getFlow()));
+        lines.add("Hidden meter: Spark " + percent(data.getSpark()));
         lines.add(data.isInZone()
             ? "Zone: " + oneDecimal(inSeconds(data.getZoneTicksLeft())) + " s left, chains " + data.getZoneChains()
             : "Zone: not active");

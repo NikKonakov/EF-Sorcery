@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.data;
 
+import com.sorcery.epicfightsorcery.flash.FlashView;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
@@ -21,7 +22,7 @@ import net.minecraft.resources.ResourceLocation;
  *   <li>{@link Progress}: also only the player's own client, and only when it changed, because
  *       it holds two lists. The book reads it.</li>
  * </ul>
- * Hidden values (Flow, Spark, the exact combat time) are in none of them on purpose, so a modified
+ * Hidden values (Spark, the exact combat time) are in none of them on purpose, so a modified
  * client cannot read them.
  * <p>
  * The server builds the view in {@code SorceryPlayers} and the player tick sends it whenever it
@@ -52,8 +53,18 @@ public record SorceryView(SorceryPath path, TechniqueStage techniqueStage, boole
      * @param cursedEnergy the cursed energy the player holds
      * @param focus        the Focus charge, 0 to 1
      * @param inCombat     true while the server counts the player as in a real fight (the combat icon)
+     * @param flash        the gauge of Black Flash and its lock (the bolts in the corners of the screen)
      */
-    public record Own(float cursedEnergy, float focus, boolean inCombat) {}
+    public record Own(float cursedEnergy, float focus, boolean inCombat, FlashView flash) {
+        /** The numbers of a player whose gauge of Black Flash is empty. */
+        public Own(float cursedEnergy, float focus, boolean inCombat) {
+            this(cursedEnergy, focus, inCombat, FlashView.NONE);
+        }
+
+        public Own {
+            flash = flash == null ? FlashView.NONE : flash;
+        }
+    }
 
     /**
      * The numbers of the style ladder that the player's own client gets. They are the numbers
@@ -151,10 +162,24 @@ public record SorceryView(SorceryPath path, TechniqueStage techniqueStage, boole
         return own.map(Own::inCombat).orElse(false);
     }
 
+    /** The player's gauge of Black Flash. Nothing for another player: nobody is told how near somebody else is. */
+    public FlashView flash() {
+        return own.map(Own::flash).orElse(FlashView.NONE);
+    }
+
     /** This view with the two values that are worked out on the server and not stored in {@link SorceryData}. */
     public SorceryView withUnsaved(int nowEntry, boolean nowInCombat) {
         return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, nowEntry,
-            own.map(numbers -> new Own(numbers.cursedEnergy(), numbers.focus(), nowInCombat)), progress);
+            own.map(numbers -> new Own(numbers.cursedEnergy(), numbers.focus(), nowInCombat, numbers.flash())), progress);
+    }
+
+    /**
+     * This view with the gauge of Black Flash as it is now. The gauge itself is stored, but its lock is not, and the two
+     * make one picture, so the game hands both over together ({@code flash/FlashGauge.view}).
+     */
+    public SorceryView withFlash(FlashView nowFlash) {
+        return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, entry,
+            own.map(numbers -> new Own(numbers.cursedEnergy(), numbers.focus(), numbers.inCombat(), nowFlash)), progress);
     }
 
     /** The same view with this progress. */

@@ -130,10 +130,21 @@ class SorceryConfigTest {
         keys.put("guard.feat.hpFraction", 0.5);
         keys.put("notUsedYet.rush.feat.windowSeconds", 1.0);
         keys.put("notUsedYet.rush.feat.minEnemies", 3);
-        keys.put("notUsedYet.flow.lossPerHpFraction", 1.8);
-        keys.put("notUsedYet.flow.dodgeGain", 0.05);
-        keys.put("notUsedYet.flow.graceSeconds", 3.0);
-        keys.put("notUsedYet.flow.decayPerSecond", 0.05);
+        // The gauge of Black Flash: start values, for the balance stage to replace.
+        keys.put("blackFlash.gauge.piecesToFull", 12.0);
+        keys.put("blackFlash.gauge.pieceHit", 1.0);
+        keys.put("blackFlash.gauge.pieceSpecial", 2.0);
+        keys.put("blackFlash.gauge.pieceDefence", 2.0);
+        keys.put("blackFlash.gauge.pieceChain", 1.0);
+        keys.put("blackFlash.gauge.chainWindowSeconds", 1.5);
+        keys.put("blackFlash.gauge.repeatShare", 0.33);
+        keys.put("blackFlash.gauge.memory", 6);
+        keys.put("blackFlash.gauge.lossPerHealthShare", 1.8);
+        keys.put("blackFlash.gauge.graceSeconds", 3.0);
+        keys.put("blackFlash.gauge.drainSeconds", 20.0);
+        keys.put("blackFlash.gauge.lockSeconds", 8.0);
+        keys.put("blackFlash.gauge.afterLock", 0.5);
+        keys.put("blackFlash.gauge.lockedAgainstDamage", true);
         keys.put("notUsedYet.zone.baseSeconds", 7.2);
         keys.put("notUsedYet.zone.chainSeconds", 2.4);
         keys.put("notUsedYet.zone.maxChains", 4);
@@ -586,7 +597,7 @@ class SorceryConfigTest {
     }
 
     /**
-     * What nothing asks for stands in the last section, and nothing else does: whoever builds Flow moves its lines out
+     * What nothing asks for stands in the last section, and nothing else does: whoever builds the Zone moves its lines out
      * of there. It looks for the constant's name in the code; the tests in the running server do not count as use.
      */
     @Test

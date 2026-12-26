@@ -143,15 +143,19 @@ public final class FlashModel {
     }
 
     /**
-     * The gauge one tick later, with nothing done.
+     * The gauge one tick later, with nothing done. It drains in steps of one second and not a little every tick: each change
+     * is sent to his game, and once a second is enough for a picture (the Focus leaks the same way).
      *
      * @param idleTicks ticks since the last action that fed the gauge
      */
     public static float drainTick(float gauge, int idleTicks, boolean locked, FlashTuning tuning) {
-        if (locked || idleTicks < Math.round(tuning.graceSeconds() * TICKS) || tuning.drainSeconds() <= 0.0F) {
+        int draining = idleTicks - Math.round(Math.max(0.0F, tuning.graceSeconds()) * TICKS);
+        if (locked || draining <= 0 || draining % TICKS != 0 || tuning.drainSeconds() <= 0.0F) {
             return gauge;
         }
-        return clamp01(gauge - 1.0F / (tuning.drainSeconds() * TICKS));
+        float after = clamp01(gauge - 1.0F / tuning.drainSeconds());
+        // Twenty twentieths leave a hair in floating point, which would be one more step of nothing.
+        return after <= ALMOST ? 0.0F : after;
     }
 
     // =====================================================================

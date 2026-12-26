@@ -745,7 +745,7 @@ public final class RealEventGameTests {
      * builds its own kind of damage and delivers it. In game an attack animation makes these
      * two calls when the fist reaches the target.
      */
-    private static void battleModePunch(GameTestHelper helper, ServerPlayer player, Entity target) {
+    static void battleModePunch(GameTestHelper helper, ServerPlayer player, Entity target) {
         ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
         helper.assertTrue(patch != null, "Epic Fight has no player patch for the test player");
         EpicFightDamageSource damage = patch.getDamageSource(Animations.FIST_AUTO1, InteractionHand.MAIN_HAND);

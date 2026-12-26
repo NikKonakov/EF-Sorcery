@@ -43,7 +43,7 @@ import net.minecraft.server.level.ServerPlayer;
  * <p>
  * They only change the stored value. They do not play effects or run the rules that normally lead to
  * it, which is what makes them useful for testing one feature alone. There is no command for the
- * hidden meters (Flow, Spark, Zone); a test sets them on the player's data directly.
+ * gauge of Black Flash, for Spark and for the Zone; a test sets them on the player's data directly.
  */
 final class PlayerCommands {
     private PlayerCommands() {}

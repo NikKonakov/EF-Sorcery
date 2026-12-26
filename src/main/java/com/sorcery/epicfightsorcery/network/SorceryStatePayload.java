@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.flash.FlashView;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -51,6 +52,11 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             buffer.writeFloat(own.cursedEnergy());
             buffer.writeFloat(own.focus());
             buffer.writeBoolean(own.inCombat());
+            FlashView flash = own.flash();
+            buffer.writeFloat(flash.gauge());
+            buffer.writeVarLong(flash.lockedUntil());
+            buffer.writeVarInt(flash.lockTicks());
+            buffer.writeBoolean(flash.asleep());
         }
         buffer.writeBoolean(view.progress().isPresent());
         if (view.progress().isPresent()) {
@@ -86,7 +92,8 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
         int entry = buffer.readVarInt();
         Optional<SorceryView.Own> own = buffer.readBoolean()
             // Java works arguments out from left to right, so they are read in the order they were written.
-            ? Optional.of(new SorceryView.Own(buffer.readFloat(), buffer.readFloat(), buffer.readBoolean()))
+            ? Optional.of(new SorceryView.Own(buffer.readFloat(), buffer.readFloat(), buffer.readBoolean(),
+                new FlashView(buffer.readFloat(), buffer.readVarLong(), buffer.readVarInt(), buffer.readBoolean())))
             : Optional.empty();
         Optional<SorceryView.Progress> progress = Optional.empty();
         if (buffer.readBoolean()) {

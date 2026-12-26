@@ -15,12 +15,6 @@ public final class LaterConfig {
     public final ModConfigSpec.DoubleValue rushFeatWindowSeconds;
     public final ModConfigSpec.IntValue rushFeatMinEnemies;
 
-    // ---- flow ----
-    public final ModConfigSpec.DoubleValue flowLossPerHpFraction;
-    public final ModConfigSpec.DoubleValue flowDodgeGain;
-    public final ModConfigSpec.DoubleValue flowGraceSeconds;
-    public final ModConfigSpec.DoubleValue flowDecayPerSecond;
-
     // ---- zone ----
     public final ModConfigSpec.DoubleValue zoneBaseSeconds;
     public final ModConfigSpec.DoubleValue zoneChainSeconds;
@@ -59,21 +53,6 @@ public final class LaterConfig {
             .comment("CE Rush feat: how many enemies must be near.")
             .defineInRange("minEnemies", 3, 1, 100));
         builder.pop();
-        builder.pop();
-
-        builder.comment("The hidden Flow meter, from 0 to 1. A full meter allows a Black Flash.").push("flow");
-        flowLossPerHpFraction = file.track(builder
-            .comment("Flow lost per share of max health taken in one hit. 1.8 means a hit worth a third of your health costs 60%.")
-            .defineInRange("lossPerHpFraction", 1.8, 0.0, 100.0));
-        flowDodgeGain = file.track(builder
-            .comment("Flow gained by an Epic Fight dodge.")
-            .defineInRange("dodgeGain", 0.05, 0.0, 1.0));
-        flowGraceSeconds = file.track(builder
-            .comment("Seconds without a hit before Flow starts to drain.")
-            .defineInRange("graceSeconds", 3.0, 0.0, 600.0));
-        flowDecayPerSecond = file.track(builder
-            .comment("Flow drained per second after the grace time.")
-            .defineInRange("decayPerSecond", 0.05, 0.0, 1.0));
         builder.pop();
 
         builder.comment("The Zone after a Black Flash. 7.2 s is 3 bars at 100 BPM, 2.4 s is 1 bar.").push("zone");

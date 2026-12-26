@@ -27,7 +27,7 @@ v0.1 is a player-versus-environment (PvE) release with two paths, Sorcerer and H
 |---|---|
 | **Cursed energy (CE)** | Earned in real fights, not by standing still. Good fighting fills the Focus: blows that land, parries, dodges. A key puts the Focus into the next blow, and at the last step of a style into its specials too. A guard raised at the right moment parries |
 | **Divergent Fist** | A Sorcerer's bare hands get their own moveset. A hit with energy lands twice: the punch, then a delayed cursed-energy impact. It grows through the four steps of the style ladder: Lag, Echo, Rhythm and Mastery, one more impact per charge at each |
-| **Black Flash and the Zone** | Not built yet. Keep a clean rhythm of hits to fill Flow, and the next Divergent Fist hit becomes a Black Flash. It opens the Zone, where hits on a timing ring chain more Black Flashes |
+| **Black Flash and the Zone** | Only the gauge is built. From Mastery on, varied blows that land, parries and dodged blows fill it. While it is full, certain specials of the style land as a Black Flash, which opens the Zone |
 | **Cursed mobs and relics** | Rare cursed variants of hostile mobs, each dropping one Cursed Relic |
 | **Awakening** | A Human who eats a relic and wins a close fight awakens as a Sorcerer |
 | **Sorcery book** | One screen for your path, CE, fighting style and trials |
@@ -42,7 +42,7 @@ Progress comes from feats in real fights, so AFK farms earn nothing. Every numbe
 | M1 Foundation | Player data, sync, debug commands, config, first Black Flash effect |
 | M2 Fight rules and CE | Combat tracker, feats, CE gain, Focus and charged hit |
 | M3 Divergent Fist | Bare-hand moveset, delayed second impact, the four steps of the style ladder |
-| M4 Black Flash and Zone | Flow meter, Black Flash, Zone and timing ring |
+| M4 Black Flash and Zone | Gauge, Black Flash and Zone |
 | M5 World and awakening | Cursed mobs, relics, the awakening |
 | M6 CE moves and ladder | CE Guard, CE Rush; the stages Control, Mastery and Maximum of the technique ladder wait for a later release (roadmap question 95) |
 | M7 Book and path choice | The Sorcery book screen |

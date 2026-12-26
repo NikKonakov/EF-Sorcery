@@ -25,6 +25,7 @@ import com.sorcery.epicfightsorcery.energy.Redirect;
 import com.sorcery.epicfightsorcery.energy.SkillKeyState;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
+import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.hint.LastWordsState;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.special.ChaseState;
@@ -225,6 +226,13 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<SpecialCast>> SPECIAL_CAST =
         REGISTRY.register("special_cast", () -> AttachmentType.builder(() -> SpecialCast.none()).build());
+
+    /**
+     * {@code epicfight_sorcery:flash_memory}: on the server, what the gauge of Black Flash remembers from one moment to the
+     * next beside its saved value: the lock of a full one, his last blows ({@code flash/FlashGauge}). Unsaved and not copied on death.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<FlashGauge.Memory>> FLASH_MEMORY =
+        REGISTRY.register("flash_memory", () -> AttachmentType.builder(() -> new FlashGauge.Memory()).build());
 
     /**
      * {@code epicfight_sorcery:charged_for_test}: on the server, whether every special of a player counts as charged

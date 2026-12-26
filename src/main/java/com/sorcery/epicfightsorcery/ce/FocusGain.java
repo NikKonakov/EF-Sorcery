@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
+import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -244,6 +245,10 @@ public final class FocusGain {
             SorceryConfig.ENERGY.focusGainTuning());
         if (!(gain.amount() > 0.0F)) {
             return 0.0F;
+        }
+        if (action == FocusGainRules.Action.PARRY || action == FocusGainRules.Action.DODGE) {
+            // A defence that counts here counts for the gauge of Black Flash too. His blows it hears itself: it also takes those with energy.
+            FlashGauge.defended(player);
         }
         SorceryData data = SorceryPlayers.get(player);
         float before = data.getFocus();

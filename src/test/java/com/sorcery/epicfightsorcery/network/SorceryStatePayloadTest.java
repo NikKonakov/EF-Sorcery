@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.flash.FlashView;
 import io.netty.buffer.Unpooled;
 import java.util.List;
 import net.minecraft.network.FriendlyByteBuf;
@@ -113,6 +114,20 @@ class SorceryStatePayloadTest {
         assertTrue(inCombat.inCombat());
         assertEquals(42.0F, inCombat.cursedEnergy());
         assertEquals(0.75F, inCombat.focus());
+    }
+
+    @Test
+    void theGaugeOfBlackFlashArrivesWithItsLockAndOnlyAtHisOwnClient() {
+        // Locked until tick 1160 of the level, by a lock of 160 ticks: the values differ so that a swap of two would show.
+        FlashView flash = new FlashView(1.0F, 1160L, 160, true);
+        SorceryView view = mixedData().toUpdate().withFlash(flash);
+
+        assertEquals(flash, throughTheWire(new SorceryStatePayload(7, view)).view().flash());
+        assertEquals(flash, throughTheWire(new SorceryStatePayload(7, view.withUnsaved(2, true))).view().flash(),
+            "the stance and the fight leave the gauge as it is");
+        assertEquals(FlashView.NONE, throughTheWire(new SorceryStatePayload(7, view.forWatchers())).view().flash(),
+            "how near somebody is to a Black Flash is not for other players");
+        assertEquals(FlashView.NONE, throughTheWire(new SorceryStatePayload(7, mixedData().toUpdate())).view().flash());
     }
 
     @Test

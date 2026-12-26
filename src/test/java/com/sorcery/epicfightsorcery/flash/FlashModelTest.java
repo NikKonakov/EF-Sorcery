@@ -66,9 +66,9 @@ class FlashModelTest {
 
     @Test
     void aSettingBelowNothingTakesNothingAway() {
-        FlashTuning odd = new FlashTuning(12.0F, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, -5.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, true, 2.0F);
+        FlashTuning odd = new FlashTuning(12.0F, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, -5.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, true, 2.0F, 1.5F);
         assertEquals(FlashModel.gain(Feed.SPECIAL, false, false, false, T), FlashModel.gain(Feed.SPECIAL, false, true, false, odd), CLOSE);
-        FlashTuning noNumber = new FlashTuning(Float.NaN, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, 1.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, true, 2.0F);
+        FlashTuning noNumber = new FlashTuning(Float.NaN, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, 1.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, true, 2.0F, 1.5F);
         assertEquals(0.0F, FlashModel.gain(Feed.HIT, false, false, false, noNumber), 0.0F);
     }
 
@@ -186,25 +186,38 @@ class FlashModelTest {
 
     @Test
     void theOtherReadingLetsDamageLowerALockedGauge() {
-        FlashTuning open = new FlashTuning(12.0F, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, 1.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, false, 2.0F);
+        FlashTuning open = new FlashTuning(12.0F, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, 1.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, false, 2.0F, 1.5F);
         assertEquals(0.1F, FlashModel.afterDamage(1.0F, 0.5F, true, open), CLOSE);
     }
 
     @Test
     void threeIdleSecondsThenItDrainsInTwenty() {
-        assertEquals(0.5F, FlashModel.drainTick(0.5F, 59, false, T), CLOSE);
         float gauge = 1.0F;
-        int ticks = 0;
-        while (gauge > 0.0F && ticks < 1000) {
-            gauge = FlashModel.drainTick(gauge, 60 + ticks, false, T);
-            ticks++;
+        int idle = 0;
+        while (gauge > 0.0F && idle < 1000) {
+            idle++;
+            gauge = FlashModel.drainTick(gauge, idle, false, T);
+            assertTrue(idle >= 80 || gauge == 1.0F, "it drained after " + idle + " ticks");
         }
-        assertEquals(400, ticks, 1);
+        assertEquals(60 + 400, idle);
+    }
+
+    @Test
+    void aDrainingGaugeChangesOnceASecond() {
+        float gauge = 1.0F;
+        int changes = 0;
+        for (int idle = 61; idle <= 160; idle++) {
+            float after = FlashModel.drainTick(gauge, idle, false, T);
+            changes += after == gauge ? 0 : 1;
+            gauge = after;
+        }
+        assertEquals(5, changes, "five seconds are five packets to his game");
+        assertEquals(0.75F, gauge, CLOSE);
     }
 
     @Test
     void timeDoesNotLowerALockedGauge() {
-        assertEquals(1.0F, FlashModel.drainTick(1.0F, 500, true, T), CLOSE);
+        assertEquals(1.0F, FlashModel.drainTick(1.0F, 80, true, T), CLOSE);
     }
 
     // =====================================================================

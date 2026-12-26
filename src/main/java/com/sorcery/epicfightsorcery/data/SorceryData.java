@@ -30,7 +30,7 @@ import net.minecraft.resources.ResourceLocation;
  *   <li><b>Progress</b> (path, path choice, cursed energy, relic, CE steps, the step on the style
  *       ladder with its counter and combat time, the old technique stage, feats, the book's
  *       "unseen progress" and "awakening unseen" flags) is permanent: it survives death.</li>
- *   <li><b>Meters</b> (Focus, Flow, Spark, Zone) are lost on death, see {@link #clearOnDeath}.</li>
+ *   <li><b>Meters</b> (Focus, the gauge of Black Flash, Spark, Zone) are lost on death, see {@link #clearOnDeath}.</li>
  * </ul>
  * Both groups are saved with the player, so logging out and back in changes nothing.
  * <p>
@@ -732,7 +732,10 @@ public final class SorceryData {
         knowsEnergyKey = knows;
     }
 
-    /** The hidden Flow meter, from 0 to 1. A full meter allows a Black Flash. Clients are not told its value. */
+    /**
+     * The gauge of Black Flash, from 0 to 1, saved under its first name, Flow. The rules are in {@code flash/FlashGauge}, which
+     * also tells the player's own client the value, with the lock of a full gauge.
+     */
     public float getFlow() {
         return flow;
     }
@@ -774,7 +777,7 @@ public final class SorceryData {
     }
 
     /**
-     * What death costs: the Focus, the Flow and Spark meters and an active Zone. All progress
+     * What death costs: the Focus, the gauge of Black Flash, the Spark meter and an active Zone. All progress
      * stays. Called for the new player entity after a respawn.
      */
     public void clearOnDeath() {
