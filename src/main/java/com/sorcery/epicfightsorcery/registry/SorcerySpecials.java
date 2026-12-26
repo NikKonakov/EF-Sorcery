@@ -254,8 +254,11 @@ public final class SorcerySpecials {
     private static final float WHEEL_SLIPS_FROM = 0.030F;
     private static final float WHEEL_SLIPS_UNTIL = 0.240F;
     private static final float WHEEL_KICKED = 0.450F;
-    /** In {@link #liverBlow}: his head is out of the line; the fist is in, deepest; and its attack is over. No longer than that: the hook itself can be stopped. */
-    private static final float SLIPS_FROM = 0.050F;
+    /**
+     * In {@link #liverBlow}: from the press on he slips, the blend into the clip included, and that is a fifth of a second; the fist is in, deepest; and
+     * its attack is over. No longer than that: the hook itself can be stopped.
+     */
+    private static final float SLIPS_FROM = 0.0F;
     private static final float SLIPS_UNTIL = 0.250F;
     private static final float HOOK_DEEPEST = 0.345F;
     private static final float HOOKED = 0.350F;
