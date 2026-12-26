@@ -439,6 +439,16 @@ public final class HoldStun {
         }
     }
 
+    /**
+     * He bends over a blow that was to throw him, and is not thrown after all. What follows gives him a stun of its own, and he may be thrown again.
+     * Only for somebody this blow has thrown: whoever lay already keeps what the throw before gave him.
+     */
+    public static void throwTakenBack(LivingEntity target) {
+        if (!(target instanceof Player) && Stuns.isKnockedDown(target)) {
+            rulesOf(target).throwTakenBack(now(target), limits());
+        }
+    }
+
     /** False for a mob that has only just got up from a throw: a second one in a row may only make him stagger. */
     public static boolean mayBeThrown(LivingEntity target) {
         return !target.hasData(SorceryAttachments.HOLD_RULES) || rulesOf(target).mayBeThrown(now(target), limits());
@@ -521,6 +531,11 @@ public final class HoldStun {
     private static LivingEntityPatch<?> holdable(LivingEntity enemy) {
         return enemy instanceof Player || !enemy.isAlive() || !Stuns.canBeStunned(enemy) || Stuns.isKnockedDown(enemy)
             ? null : EpicFightCapabilities.getEntityPatch(enemy, LivingEntityPatch.class);
+    }
+
+    /** Would a stun of the mod hold this one now? Not a golem or a boss, nobody who lies on the floor, and nobody whose turn it is. */
+    public static boolean canBeHeld(LivingEntity enemy) {
+        return (holdable(enemy) != null || HeldStill.fits(enemy)) && !mustGetHisTurn(enemy);
     }
 
     private static HoldRules rulesOf(LivingEntity enemy) {

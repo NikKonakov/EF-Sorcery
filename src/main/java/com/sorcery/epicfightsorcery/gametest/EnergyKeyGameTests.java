@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.ce.FocusGain;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -51,6 +52,8 @@ public final class EnergyKeyGameTests {
                                 boolean somebodyThere, boolean letGoAfterTheBeginning, float least, float most, int impactsAfter) {
         ServerPlayer player = patch.getOriginal();
         SorceryData data = SorceryPlayers.get(player);
+        // The clock of the world stands still, and two blows of one tick fill the Focus once.
+        FocusGain.blowIsOver(player);
         data.setFocus(focus);
         Mob zombie = somebodyThere ? SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2) : null;
         SpecialMoveGameTests.play(patch, SpecialMove.RETURN_BLOW, time -> {
@@ -84,7 +87,7 @@ public final class EnergyKeyGameTests {
         special(helper, patch, wrong, "a full Focus and no key", 1.0F, true, false, 1.0F, 1.0F, 0);
 
         FocusCharge.setKeyHeld(player, true);
-        special(helper, patch, wrong, "the key at the beginning, let go at once", 1.0F, true, true, 0.0F, 0.0F, 1);
+        special(helper, patch, wrong, "the key at the beginning, let go at once: each blow lands again", 1.0F, true, true, 0.0F, 0.0F, 3);
 
         FocusCharge.setKeyHeld(player, true);
         // Nothing is taken. The special stays plain, and a plain special may fill the Focus like one blow.

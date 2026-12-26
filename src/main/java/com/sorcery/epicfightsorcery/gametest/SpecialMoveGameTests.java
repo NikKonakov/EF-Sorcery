@@ -72,6 +72,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -109,6 +110,7 @@ import yesman.epicfight.api.event.IdentifierProvider;
 import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.registry.entries.EpicFightMobEffects;
 import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
 import yesman.epicfight.registry.entries.EpicFightSkills;
 import yesman.epicfight.skill.SkillContainer;
@@ -2748,7 +2750,10 @@ public final class SpecialMoveGameTests {
     // The Focus
     // =====================================================================
 
-    /** One blow meets two, and the nearer one dies of it, so no impact can follow for him: the Focus goes back, and the other one gets it. */
+    /**
+     * One blow meets two, and the nearer one dies of it, so no impact can follow for him: the Focus goes back, and the other one gets it. Nothing holds
+     * these two, so the push does not become its strengthened form.
+     */
     @GameTest(template = "empty")
     public static void whoeverDiesOfTheBlowLeavesTheFocusToTheNextOne(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_special_focus_back", FightingStyle.DIVERGENT);
@@ -2760,6 +2765,9 @@ public final class SpecialMoveGameTests {
         Mob weak = put(helper, EntityType.ZOMBIE, 1.0);
         weak.setHealth(1.0F);
         Mob other = put(helper, EntityType.HUSK, 1.4);
+        for (Mob mob : List.of(weak, other)) {
+            mob.addEffect(new MobEffectInstance(EpicFightMobEffects.STUN_IMMUNITY, 200));
+        }
         float before = other.getHealth();
         play(patch, SpecialMove.TWO_HAND_PUSH, time -> { });
         int waiting = DivergentFist.waiting(player);
@@ -2776,7 +2784,8 @@ public final class SpecialMoveGameTests {
     /**
      * The author's rule: every special with cursed energy belongs to Mastery, without exception. Before it a full
      * Focus and the energy key change nothing about the special of any style, and a press waits for the next blow. At Mastery
-     * the special sends one impact, however many blows it has, with all of the Focus; the Trickster's with his third.
+     * the special takes all of the Focus and sends one impact, however many blows it has; the Trickster's takes his third. Base's has its energy in its
+     * strengthened form and sends none.
      */
     @GameTest(template = "empty")
     public static void onlyAtMasteryASpecialCarriesEnergy(GameTestHelper helper) {
@@ -2808,7 +2817,7 @@ public final class SpecialMoveGameTests {
                 zombie.discard();
                 boolean energy = step == StyleStep.MASTERY;
                 float expected = !energy ? 1.0F : move.isLeap() ? 2.0F / 3.0F : 0.0F;
-                if (!hit || impacts != (energy ? 1 : 0) || Math.abs(left - expected) > 0.002F || waits == energy) {
+                if (!hit || impacts != (energy && style != FightingStyle.DIVERGENT ? 1 : 0) || Math.abs(left - expected) > 0.002F || waits == energy) {
                     wrong.add(move.id() + " at " + step.id() + ": hit " + hit + ", impacts " + impacts + ", Focus left " + left + ", the press waits " + waits);
                 }
             }

@@ -369,22 +369,26 @@ public final class Chasing {
     }
 
     /**
-     * Server. Is the energy key on, and does it open the leap that follows the one he is in? Then a press during that leap is used by
-     * the special itself, and the display may show it at once ({@code ce/FocusSignals}).
+     * Server. Is the energy key on, and does it open the leap that follows the one he is in, or has it just strengthened the special he is in? Then
+     * a press during it is used by the special itself, and the display may show it at once ({@code ce/FocusSignals}).
      */
-    public static boolean keyOpensTheNextLeap(ServerPlayer player) {
+    public static boolean keyCountsInTheSpecial(ServerPlayer player) {
         return cue(player, of(player)) == FocusCue.TAKEN;
     }
 
     /**
      * Server. What the ring at his crosshair says: a leap waits for the energy key alone, it need not wait for its cooldown, his
      * fists are still in his hand, and the key pays the leap or would. The energy is asked anew and not taken from the chase,
-     * which hears of it once a tick: so the ring and the Focus display turn in the same tick.
+     * which hears of it once a tick: so the ring and the Focus display turn in the same tick. Where no leap waits, the special he is in may
+     * still become a strengthened one ({@link Strengthened#cue}).
      */
     private static FocusCue cue(ServerPlayer player, ChaseState chase) {
         ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
         boolean waits = patch != null && SpecialPress.styleInHand(patch).filter(ChaseRules::chases).isPresent()
             && chase.leapWaitingForEnergy().filter(leap -> SpecialCooldowns.isReady(player, leap)).isPresent();
+        if (!waits && patch != null) {
+            return Strengthened.cue(patch);
+        }
         return waits ? FocusCue.of(true, SpecialCharge.aLeapCarriesEnergy(player), SpecialCharge.aLeapCouldCarryEnergy(player)) : FocusCue.NONE;
     }
 

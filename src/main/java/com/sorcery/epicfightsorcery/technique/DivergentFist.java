@@ -24,6 +24,7 @@ import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.StyleLadder;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
+import com.sorcery.epicfightsorcery.flash.FlashHold;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
@@ -241,9 +242,9 @@ public final class DivergentFist {
         float part = special ? SpecialBlows.focusPart(player) : 0.0F;
         DivergentFistRules.Plan plan;
         if (part > 0.0F) {
-            plan = DivergentFistRules.planPart(part, focus, hasTarget, SpecialBlows.mayCarryFocus(player));
+            plan = DivergentFistRules.planPart(part, focus, hasTarget, SpecialBlows.mayCarryFocus(player, target));
         } else if (special) {
-            plan = DivergentFistRules.planSpecial(step, focus, hasTarget, SpecialBlows.mayCarryFocus(player), tuning);
+            plan = DivergentFistRules.planSpecial(step, focus, hasTarget, SpecialBlows.mayCarryFocus(player, target), tuning);
         } else if (fist) {
             plan = DivergentFistRules.planHit(step, focus, true, hasTarget, firedThisSwing, tuning);
         } else {
@@ -342,6 +343,20 @@ public final class DivergentFist {
             .add(new Pending(target, armed.step(), armed.focusSpent(), now), now + delay);
         FightLog.add(player, FightLogText.techniqueFires(armed.focusSpent(), delay),
             DivergentFistText.armed(armed.step(), armed.focusSpent(), armed.focusLeft(), delay));
+    }
+
+    /**
+     * A second impact without a hit of its own before it: a strengthened special repeats a blow, or sends its energy after a press that came late. The
+     * Focus is taken already, and comes back like that of a punch when he dies before it.
+     *
+     * @param energy the part of a full Focus in it, 0 to 1
+     * @param ticks  until it lands
+     */
+    public static void follows(ServerPlayer player, LivingEntity target, float energy, int ticks) {
+        long now = player.level().getGameTime();
+        WAITING.computeIfAbsent(player, key -> new DelayedQueue<>())
+            .add(new Pending(target, SorceryPlayers.get(player).getStyleStep(), energy, now), now + ticks);
+        FightLog.add(player, FightLogText.techniqueFires(energy, ticks), "A strengthened special sends it at " + target.getName().getString() + ".");
     }
 
     // =====================================================================
@@ -585,12 +600,14 @@ public final class DivergentFist {
         // still deals its damage to a target that lies on the ground (the mixin lets it through),
         // but it neither stuns nor pushes it: either would get the target up early.
         boolean targetDown = Stuns.isKnockedDown(target);
+        // The picture of a Black Flash stands: what becomes of him then is its own, so the impact only hurts him.
+        boolean targetHeld = FlashHold.isHeld(target);
         Vec3 motionBefore = target.getDeltaMovement();
 
         boolean hurtAccepted = true;
         if (damage > 0.0F) {
             hurtAccepted = hurtWithEnergy(player, target, damage);
-            if ((timed || targetDown || HoldStun.mustGetHisTurn(target)) && target.isAlive()) {
+            if ((timed || targetDown || targetHeld || HoldStun.mustGetHisTurn(target)) && target.isAlive()) {
                 // Vanilla pushes whoever a fighter hurts; a stun stops that push, and here there is no stun.
                 target.setDeltaMovement(motionBefore);
             }
@@ -608,7 +625,7 @@ public final class DivergentFist {
         // or another mod that sets the damage to 0. Such an impact did not land and must not stun.
         boolean landed = DivergentFistRules.impactLanded(damage, hurtAccepted, dealt, killed);
         // The timed hit gives the stun up for its damage: he hurts the enemy more and lets him strike back.
-        boolean stunned = !timed && DivergentFistRules.impactStuns(landed, killed, targetDown) && stun(target, tuning.stunSeconds());
+        boolean stunned = !timed && !targetHeld && DivergentFistRules.impactStuns(landed, killed, targetDown) && stun(target, tuning.stunSeconds());
         if (landed) {
             standInEffects(player, target);
             // Through the level and not target.playSound: that one leaves out a player who is the target himself.
@@ -660,7 +677,7 @@ public final class DivergentFist {
      * @return the share that really came back: less than {@code share} when the player charged
      *         again in the meantime and the Focus is full before all of it fits
      */
-    private static float giveFocusBack(ServerPlayer player, float share) {
+    public static float giveFocusBack(ServerPlayer player, float share) {
         if (!(share > 0.0F)) {
             return 0.0F;
         }

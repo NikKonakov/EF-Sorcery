@@ -58,6 +58,8 @@ public final class DamageKey {
     public static final DamageKey ELBOW_PER_BLOCK;
     public static final DamageKey ELBOW_MOST;
     public static final DamageKey WAVE_OTHERS_SHARE;
+    /** The second heel of Base's Axe Kick with Focus, for whom the first one did not meet. */
+    public static final DamageKey HEEL_OTHERS_SHARE;
 
     static {
         for (FightingStyle style : FightingStyle.values()) {
@@ -88,6 +90,9 @@ public final class DamageKey {
         WAVE_OTHERS_SHARE = new DamageKey(FightingStyle.BRACED, "othersShare", 0.5, 0.0, 1.0,
             "The wave after a charged blow on the floor: the part of the energy damage each enemy gets who did not stand under the blow.",
             "All of them together get one whole at most. Not switched on yet: only the test tools charge a special.");
+        HEEL_OTHERS_SHARE = new DamageKey(FightingStyle.DIVERGENT, "heelOthersShare", 0.5, 0.0, 1.0,
+            "The Axe Kick with Focus: the part of the energy damage of the second heel each enemy gets who did not stand under the first one.",
+            "All of them together get one whole at most. With nobody left there the nearest one gets the whole, and the others this part.");
     }
 
     @Nullable

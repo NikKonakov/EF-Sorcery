@@ -63,6 +63,7 @@ class DamageKeyTest {
             assertEquals(0.25, profile.damage(DamageKey.ELBOW_PER_BLOCK), CLOSE);
             assertEquals(4.0, profile.damage(DamageKey.ELBOW_MOST), CLOSE);
             assertEquals(0.5, profile.damage(DamageKey.WAVE_OTHERS_SHARE), CLOSE);
+            assertEquals(0.5, profile.damage(DamageKey.HEEL_OTHERS_SHARE), CLOSE);
         }
     }
 

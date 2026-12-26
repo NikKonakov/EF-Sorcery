@@ -310,6 +310,17 @@ class HoldRulesTest {
     }
 
     @Test
+    void aThrowThatIsTakenBackCountsForNothing() {
+        fall(1000);
+        enemy.seriesOver(1000, 48, LIMITS);
+        enemy.throwTakenBack(1005, LIMITS);
+        assertEquals(0, enemy.ticksLeft(1005), "the length of the fall does not hold him");
+        assertTrue(enemy.mayBeThrown(1006 + LIMITS.turn(), LIMITS));
+        enemy.stunnedByOther(1005, 16, LIMITS);
+        assertEquals(16, enemy.ticksLeft(1005), "the stagger that takes its place does");
+    }
+
+    @Test
     void aPunchInBetweenIsNoStanding() {
         fall(1000);
         // Up at 1048, a punch at 1055 holds him for 16 ticks.

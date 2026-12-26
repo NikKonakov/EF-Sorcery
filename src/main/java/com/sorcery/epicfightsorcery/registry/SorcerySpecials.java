@@ -209,6 +209,9 @@ public final class SorcerySpecials {
     /** Base to his right and to his left: rolls out of the line, falls on both hands with his back to the enemy, and the heel goes back and up. */
     static SpecialClips.Side backKickRight;
     static SpecialClips.Side backKickLeft;
+    /** The same with Focus, from the sole in his chest on: he pushes himself off, turns in the air and lands three blocks away, facing him. */
+    static AnimationAccessor<MissAnimation> backKickAwayRight;
+    static AnimationAccessor<MissAnimation> backKickAwayLeft;
     /** Whoever that leg has met, by HIS side: tips over, lies and gets up. */
     public static AnimationAccessor<KnockdownAnimation> KICKED_OVER_RIGHT;
     public static AnimationAccessor<KnockdownAnimation> KICKED_OVER_LEFT;
@@ -522,5 +525,9 @@ public final class SorcerySpecials {
         // The game takes the dead one away before the clip has him sit up again.
         DIES_FLIPPED = builder.nextAccessor(DIES_FLIPPED_ID, clip ->
             SpecialFalls.turnsOverTheArm(SpecialFalls.dies(new LongHitAnimation(BLEND, clip, Armatures.BIPED).setResourceLocation(EpicFightSorcery.MOD_ID, FLIPPED_FILE))));
+
+        // --- What the specials become with Focus ---
+        backKickAwayRight = builder.nextAccessor("biped/skill/divergent_fist_b_back_kick_away_r", clip -> PlainSpecials.backKickAway(clip, false));
+        backKickAwayLeft = builder.nextAccessor("biped/skill/divergent_fist_b_back_kick_away_l", clip -> PlainSpecials.backKickAway(clip, true));
     }
 }

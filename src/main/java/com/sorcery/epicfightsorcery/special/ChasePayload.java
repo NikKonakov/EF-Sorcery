@@ -24,7 +24,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param zoneTicks  the same for the Zone, after a block; 0 = it is not
  * @param zoneRestTicks for how many ticks from now on the Zone rests; 0 = it does not. Only for the sign on his screen
  * @param seriesClip the name of the special that has gone on with the running series, or empty for none; in this clip it is still running
- * @param energyCue  can the energy key open the next leap of the chase now? Only for the ring at his crosshair ({@link FocusCue})
+ * @param energyCue  can the energy key open the next leap of the chase now, or strengthen the special he is in? Only for the ring at his crosshair ({@link FocusCue})
  */
 public record ChasePayload(Optional<FollowUpChoice> next, int counterTicks, int zoneTicks, int zoneRestTicks, Optional<String> seriesClip,
         FocusCue energyCue) implements CustomPacketPayload {

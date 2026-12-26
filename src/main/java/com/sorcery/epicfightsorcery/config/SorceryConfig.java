@@ -52,6 +52,7 @@ public final class SorceryConfig {
     public static final HitStopConfig HIT_STOP = new HitStopConfig(FILE);
     public static final SpecialConfig SPECIAL = new SpecialConfig(FILE);
     public static final FlashConfig FLASH = new FlashConfig(FILE);
+    public static final StrengthenedConfig STRENGTHENED = new StrengthenedConfig(FILE);
     public static final WorldConfig WORLD = new WorldConfig(FILE);
     public static final LaterConfig LATER = new LaterConfig(FILE);
 

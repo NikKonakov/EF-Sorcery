@@ -530,6 +530,26 @@ public final class FocusCharge {
     }
 
     /**
+     * A strengthened special takes its price by itself, at the moment its new part comes ({@code special/Strengthened}), and not with a blow.
+     *
+     * @param share of a full Focus
+     * @return what was really taken: less when less is there
+     */
+    public static float takes(ServerPlayer player, float share) {
+        SorceryData data = SorceryPlayers.get(player);
+        float taken = Math.min(data.getFocus(), share);
+        if (!(taken > 0.0F)) {
+            return 0.0F;
+        }
+        data.setFocus(data.getFocus() - taken);
+        SPENT_AT.put(player, player.level().getGameTime());
+        SPENT_IN_SWING.done(player);
+        key(player).used();
+        data.setKnowsEnergyKey(true);
+        return taken;
+    }
+
+    /**
      * Would a blow of this player take from the Focus, if it landed now on a mob and asked for energy? The
      * key is not looked at. A fist goes by the player's step of the style ladder, a weapon needs an almost
      * full bar. For what shows it: the sparks on the fists and the line about the key ({@link FocusSignals}).

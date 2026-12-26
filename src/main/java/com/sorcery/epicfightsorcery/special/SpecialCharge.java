@@ -12,8 +12,9 @@ import net.minecraft.server.level.ServerPlayer;
 /**
  * "Does this special carry energy?": the one place that answers it, for the special of every style. The key, the step
  * of the style ladder and the Focus decide ({@link SpecialRules#carriesEnergy}); the step is a setting of the config,
- * {@code special.energyFrom}, and is Mastery by the author's rule. A special asks once, when it begins, and
- * the answer goes with it ({@link SpecialBlows#beganWithEnergy}). Whoever builds another shape for a special with
+ * {@code special.energyFrom}, and is Mastery by the author's rule. A special asks when it begins, one with a
+ * strengthened form again for each press that is still in time ({@link Strengthened}), and the answer goes with it
+ * ({@link SpecialBlows#beganWithEnergy}). Whoever builds another shape for a special with
  * energy asks that answer and not the key.
  * <p>
  * The first such shape, the Powerhouse's blow on the ground that is wider and tears a wave out of the floor ({@link GroundWave}),
@@ -27,25 +28,36 @@ public final class SpecialCharge {
 
     /** Would this special of the player carry energy, if it began now? If not, it is plain, and the Focus and a press of the key stay. */
     static boolean carriesEnergy(ServerPlayer player, SpecialMove move) {
-        return carriesEnergy(player, move.isLeap() ? SorceryConfig.SPECIAL.chaseLimits().focusShare()
-            : DivergentFistRules.focusNeeded(SorceryPlayers.get(player).getStyleStep(), SorceryConfig.divergentTuning()));
+        return carriesEnergy(player, FocusCharge.asksEnergy(player), needed(player, move));
+    }
+
+    /**
+     * Would it with the energy key on? He has the step for it, and the Focus holds the price.
+     *
+     * @param gained what the Focus holds only because of this special's own blow: that does not count
+     */
+    static boolean couldCarryEnergy(ServerPlayer player, SpecialMove move, float gained) {
+        return carriesEnergy(player, true, needed(player, move) + gained);
+    }
+
+    private static float needed(ServerPlayer player, SpecialMove move) {
+        return move.isLeap() ? SorceryConfig.SPECIAL.chaseLimits().focusShare()
+            : DivergentFistRules.focusNeeded(SorceryPlayers.get(player).getStyleStep(), SorceryConfig.divergentTuning());
     }
 
     /** The same for any leap of the Trickster's chase: they all have one price. */
     static boolean aLeapCarriesEnergy(ServerPlayer player) {
-        return carriesEnergy(player, SorceryConfig.SPECIAL.chaseLimits().focusShare());
+        return carriesEnergy(player, FocusCharge.asksEnergy(player), SorceryConfig.SPECIAL.chaseLimits().focusShare());
     }
 
     /** Would a leap carry energy with the energy key on? He has the step for it, and the Focus holds a leap's share. */
     static boolean aLeapCouldCarryEnergy(ServerPlayer player) {
-        SorceryData data = SorceryPlayers.get(player);
-        return SpecialRules.carriesEnergy(true, data.getStyleStep(), SorceryConfig.SPECIAL.energyFrom(), data.getFocus(),
-            SorceryConfig.SPECIAL.chaseLimits().focusShare());
+        return carriesEnergy(player, true, SorceryConfig.SPECIAL.chaseLimits().focusShare());
     }
 
-    private static boolean carriesEnergy(ServerPlayer player, float needed) {
+    private static boolean carriesEnergy(ServerPlayer player, boolean keyOn, float needed) {
         SorceryData data = SorceryPlayers.get(player);
-        return SpecialRules.carriesEnergy(FocusCharge.asksEnergy(player), data.getStyleStep(), SorceryConfig.SPECIAL.energyFrom(), data.getFocus(), needed);
+        return SpecialRules.carriesEnergy(keyOn, data.getStyleStep(), SorceryConfig.SPECIAL.energyFrom(), data.getFocus(), needed);
     }
 
     /** For the fight log: why a special that began with the energy key on is plain. */

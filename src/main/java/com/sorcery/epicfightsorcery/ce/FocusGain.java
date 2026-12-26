@@ -169,6 +169,9 @@ public final class FocusGain {
         boolean weapon = FocusCharge.carrierOf(usedItem) != CeModel.Carrier.FIST;
         float gained = give(player, FocusGainRules.Action.BLOW, weapon);
         FILLED_BY.put(player, gained);
+        if (SpecialBlows.isStriking(player)) {
+            SpecialBlows.focusGained(player, gained);
+        }
         return gained;
     }
 

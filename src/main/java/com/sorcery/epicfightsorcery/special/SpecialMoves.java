@@ -54,7 +54,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  *   <li>{@link #start}: the first clip begins.</li>
  *   <li>{@link #tick}: some moves have a second clip that depends on what happened: the slide's
  *       kick, the elbow after the jump onto an enemy, the run after a dropkick that has broken a block, the wave after a charged
- *       blow on the ground, the ending of a move that met nobody.</li>
+ *       blow on the ground, the new part of a special with Focus, the ending of a move that met nobody.</li>
  *   <li>{@link SpecialBlows#during} and {@link SpecialBlows#afterHitDealt}: a blow lands and does to the enemy what its
  *       {@link SpecialHit} says ({@link SpecialEffects}).</li>
  *   <li>{@link #tellOutcome}: hit, blocked or missed. How long the player stands open after the move depends
@@ -63,7 +63,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  *       and answers it.</li>
  * </ol>
  * The energy of the Focus is not dealt here: {@code technique/DivergentFist} asks
- * {@link SpecialBlows#isStriking} and gives a special one impact, about a second after the blow.
+ * {@link SpecialBlows#isStriking} and gives a special one impact, about a second after the blow, unless its
+ * strengthened form carries the energy ({@link Strengthened}).
  */
 public final class SpecialMoves {
     private SpecialMoves() {}
@@ -98,6 +99,7 @@ public final class SpecialMoves {
         SpecialCooldowns.init();
         LastBlowKills.init();
         BlackFlash.init();
+        Strengthened.init();
         TestPanelSources.register(SpecialMoves::panelRows);
     }
 
@@ -211,6 +213,7 @@ public final class SpecialMoves {
         cast.near = nearClip(patch, cast).orElse(null);
         // A special asks for energy when it begins: its picture has to be true from the start.
         cast.withEnergy = SpecialCharge.carriesEnergy(player, move);
+        Strengthened.begins(patch, cast);
         Optional<Entity> striker = move.isLeap() ? Chasing.strikerOf(player) : Optional.empty();
         if (move.isLeap()) {
             joinsTheChase(player, cast);
@@ -428,6 +431,7 @@ public final class SpecialMoves {
             });
         }
         tellOutcome(player, cast.outcome());
+        Strengthened.tick(patch, cast, time);
         if (cast.air != null && !jumpsOnSomebody && (cast.part == SpecialCast.Part.MISSED || time >= BracedSpecials.ELBOW_DROP_ENDS - 0.001F)) {
             AirDrop.letsGo(cast);
             AirDrop.paysForTheFall(player, cast);
@@ -532,6 +536,7 @@ public final class SpecialMoves {
             case ANSWER -> cast.move == SpecialMove.COUNTER_BARRAGE ? SorcerySpecials.COUNTER_ANSWER : SorcerySpecials.BRACE_ANSWER_STRIKE;
             case DROP -> AirDrop.clipOf(cast);
             case DRIVES_DOWN -> SorcerySpecials.CHASE_HEADBUTT_KILL;
+            case NEW -> cast.form.clip;
             case MISSED -> missOf(cast).orElseThrow().clip();
             default -> cast.air != null ? AirDrop.clipOf(cast) : cast.near != null ? cast.near
                 : cast.flipsFar ? SorcerySpecials.CHASE_OFF_FAR : cast.outOfARun ? SorcerySpecials.CHASE_RUN

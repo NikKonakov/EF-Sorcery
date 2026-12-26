@@ -377,6 +377,10 @@ class SorceryConfigTest {
         keys.put("special.chase.pauseSeconds", 2.0);
         keys.put("special.chase.catchUpBlocks", null);
         keys.put("special.chase.movementKeys", true);
+        // What the specials become with Focus: first guesses.
+        keys.put("strengthened.lateSeconds", 0.5);
+        keys.put("strengthened.pushStaysSeconds", null);
+        keys.put("strengthened.returnJabShare", 0.25);
         keys.put("notUsedYet.ladder.control.sparkKills", 5);
         keys.put("notUsedYet.ladder.control.combatMinutes", 60);
         keys.put("notUsedYet.ladder.mastery.advancements", List.of("minecraft:nether/obtain_blaze_rod"));

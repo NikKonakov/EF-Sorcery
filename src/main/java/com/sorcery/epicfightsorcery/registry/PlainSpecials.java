@@ -51,6 +51,8 @@ public final class PlainSpecials {
     private static final float ROLLS_FROM = 0.050F;
     private static final float ROLLS_UNTIL = 0.396F;
     private static final float KICKED_BACK = 0.667F;
+    /** With Focus the file of the way off the enemy goes on from here: the kick, and what the clip creeps on in its impact. */
+    private static final float PUSHES_OFF = 0.700F;
     /** The sole is in his chest, and so many blocks he is away from him then. */
     private static final float BACK_KICK_ARRIVES = 0.600F;
     private static final float BACK_KICKS_FROM = 0.76F;
@@ -173,5 +175,16 @@ public final class PlainSpecials {
             endsTurned(new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.BACK_KICK, 1.000F, 1.050F).down().movingOn()),
                 new TurnRound.Turn(0.930F, turns, 0.100F - KICKED_BACK, 0.700F - KICKED_BACK)));
         return new SpecialClips.Side(kick, new SpecialClips.Miss(miss, KICKED_BACK));
+    }
+
+    /**
+     * What follows the back kick with Focus. His weight comes onto the bent knee, both legs push at once and trail behind him, he turns half round in the air and comes down on both feet one after the
+     * other, slides and stands. The endlag is the one of the kick and is over when he stands. A wall stops him, and he goes over no edge. It is an ending of a move like that of a miss,
+     * so it is the same kind of clip.
+     */
+    static MissAnimation backKickAway(AnimationAccessor<MissAnimation> clip, boolean toTheLeft) {
+        // The knee takes his weight until 0.08, both legs push until 0.12, and both feet are down at 0.50.
+        return endsTurned(new MissAnimation(clip, SpecialTiming.goesOn(SpecialPhases.BACK_KICK, 0.100F, 0.750F, 0.850F)),
+            new TurnRound.Turn(1.300F, toTheLeft ? BACK_KICK_TURNS : -BACK_KICK_TURNS, 0.100F, 0.700F).seenFrom(PUSHES_OFF));
     }
 }

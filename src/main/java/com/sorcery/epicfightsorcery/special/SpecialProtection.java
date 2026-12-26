@@ -72,10 +72,13 @@ public final class SpecialProtection {
         SpecialCast cast = SpecialMoves.castOf(player);
         ServerPlayerPatch patch = cast.part == SpecialCast.Part.OVER || cast.part == SpecialCast.Part.MISSED ? null
             : EpicFightCapabilities.getServerPlayerPatch(player);
-        if (patch == null || !(SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip)) {
+        if (patch == null) {
             return Protection.NONE;
         }
         float time = SpecialMoves.timeIn(patch, SpecialMoves.clipOf(cast));
+        if (!(SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip)) {
+            return cast.part == SpecialCast.Part.NEW && time >= 0.0F ? cast.form.protection(patch, time) : Protection.NONE;
+        }
         return Protection.at(time, clip.forProtection(patch), cast.outcome(), cast.lastBlowDone, clip.isFreeAt(patch, time),
             clip.isUntouchableAt(time, cast.forUntouchable()));
     }

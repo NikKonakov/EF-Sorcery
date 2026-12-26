@@ -105,9 +105,15 @@ public final class SpecialBlows {
         return blow != null && blow.player() == player;
     }
 
-    /** False once this special has spent its Focus, for a splash, and when the energy goes into a wave. Asked only while {@link #isStriking}. */
-    public static boolean mayCarryFocus(ServerPlayer player) {
-        return blow != null && blow.hit().carriesFocus() && !SpecialMoves.castOf(player).focusSpent && !SpecialMoves.castOf(player).charged;
+    /**
+     * False once this special has spent its Focus, for a splash, and when the energy goes into a wave or into the new part of a strengthened special. Asked
+     * only while {@link #isStriking}.
+     *
+     * @param target whom the blow is about to hurt
+     */
+    public static boolean mayCarryFocus(ServerPlayer player, @Nullable LivingEntity target) {
+        return blow != null && blow.hit().carriesFocus() && !SpecialMoves.castOf(player).focusSpent && !SpecialMoves.castOf(player).charged
+            && !Strengthened.keepsTheEnergyBack(player, SpecialMoves.castOf(player), target);
     }
 
     /** False while a hit lands that fills no cursed energy: a splash, and all but one under a blow on the floor. {@code CursedEnergy} asks. */
@@ -134,8 +140,14 @@ public final class SpecialBlows {
         SpecialMoves.castOf(player).focusSpent = true;
     }
 
+    /** The blow of this special that is landing has filled the Focus by so much. */
+    public static void focusGained(ServerPlayer player, float gained) {
+        SpecialMoves.castOf(player).focusGained = gained;
+    }
+
     /**
-     * Did this player's last special begin with energy ({@link SpecialCharge#carriesEnergy})? {@code FocusCharge} asks while
+     * Does this player's last special have energy: from the beginning ({@link SpecialCharge#carriesEnergy}), or since a press that still counted
+     * ({@link Strengthened})? {@code FocusCharge} asks while
      * {@link #isStriking}, {@code FocusSignals} while it is {@link SpecialMoves#moveRunning running}.
      */
     public static boolean beganWithEnergy(ServerPlayer player) {
@@ -149,7 +161,7 @@ public final class SpecialBlows {
      */
     public static boolean fillsFocusNow(ServerPlayer player) {
         SpecialCast cast = SpecialMoves.castOf(player);
-        if (cast.focusSpent || cast.charged || cast.filledFocus) {
+        if (cast.focusSpent || cast.charged || cast.filledFocus || Strengthened.carriesTheEnergy(player, cast)) {
             return false;
         }
         cast.filledFocus = true;
@@ -224,7 +236,7 @@ public final class SpecialBlows {
         if (blockBroken && now.hit() == SpecialHit.DROPKICK && cast.runsAfter == null && event.getTarget().isAlive()) {
             cast.runsAfter = event.getTarget();
         }
-        if (event.getTarget().isAlive()) {
+        if (event.getTarget().isAlive() && !Strengthened.lands(patch, cast, event.getTarget(), now.hit(), blockBroken)) {
             boolean heRunsAfterHim = event.getTarget() == cast.runsAfter;
             float next = heRunsAfterHim ? RunsAfter.untilTheBlow(patch)
                 : cast.extendsTheSeries && !goesOnWithHim ? 0.0F : untilNextBlow(patch, cast, now.hit());

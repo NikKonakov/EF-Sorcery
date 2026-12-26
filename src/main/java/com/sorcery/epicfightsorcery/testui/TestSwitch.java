@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.hint.LastWords;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialCharge;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
+import com.sorcery.epicfightsorcery.special.Strengthened;
 import com.sorcery.epicfightsorcery.technique.TimedHit;
 import java.util.List;
 import java.util.function.Consumer;
@@ -66,7 +67,9 @@ public enum TestSwitch {
         player -> !TimedHit.isOffForTest(player), TimedHit::toggleForTest, TimedHit::isOffForTest),
     BLACK_FLASH("flash", "Black Flash", "On the step Mastery good fighting fills the gauge, and with a full one certain specials are a Black Flash",
         player -> !FlashGauge.isOffForTest(player), FlashGauge::toggleForTest, FlashGauge::isOffForTest),
-    ENDLESS_FLASH("gauge", Endless.Meter.BLACK_FLASH, "The gauge of Black Flash is always full, so every special that can be one is one. From the step Mastery on, in battle mode");
+    ENDLESS_FLASH("gauge", Endless.Meter.BLACK_FLASH, "The gauge of Black Flash is always full, so every special that can be one is one. From the step Mastery on, in battle mode"),
+    STRENGTHENED("strengthened", "Strengthened specials", "From Mastery on a special with the energy key gets a new part. Off: the late second impact, as before",
+        player -> !Strengthened.isOffForTest(player), Strengthened::toggleForTest, Strengthened::isOffForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);

@@ -187,7 +187,9 @@ public final class SpecialAims {
     public static void pushEverybodyAhead(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         SpecialCast cast = castOf(patch);
         ServerPlayer player = patch.getOriginal();
-        for (LivingEntity other : pushedFrom(player, patch.getYRot(), 0.0)) {
+        List<LivingEntity> there = pushedFrom(player, patch.getYRot(), 0.0);
+        Strengthened.meets(player, cast, there, player.position(), SorceryConfig.SPECIAL.pushReach.get());
+        for (LivingEntity other : there) {
             // Only the first one gives cursed energy, or a crowd would pay for the next blow.
             boolean first = cast.target == null || cast.target == other;
             cast.target = first ? other : cast.target;
@@ -395,6 +397,7 @@ public final class SpecialAims {
         // Enemies before everybody else and the nearest first: he is the one the move was meant for.
         List<LivingEntity> near = FloorWave.touched(player, middle, Math.max(radius, SpecialRules.FULL_BLOW_BLOCKS));
         near.sort(Comparator.comparing(other -> !FloorWave.isEnemyOf(player, other)));
+        Strengthened.meets(player, cast, near, middle, radius);
         for (LivingEntity other : near) {
             double distance = FloorWave.distance(middle, other);
             if (distance <= SpecialRules.FULL_BLOW_BLOCKS) {

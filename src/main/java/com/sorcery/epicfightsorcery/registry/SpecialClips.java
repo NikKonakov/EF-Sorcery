@@ -141,6 +141,11 @@ public final class SpecialClips {
         return new Miss(SorcerySpecials.TWO_HAND_PUSH_MISS, PlainSpecials.PUSHED_NEAR);
     }
 
+    /** With Focus, once Base's Back Kick has met somebody: he pushes himself off and lands away from him. */
+    public static AnimationAccessor<MissAnimation> awayAfterTheBackKick(boolean toTheLeft) {
+        return toTheLeft ? SorcerySpecials.backKickAwayLeft : SorcerySpecials.backKickAwayRight;
+    }
+
     // Another drawing of a run-up for an enemy who is near.
 
     /**

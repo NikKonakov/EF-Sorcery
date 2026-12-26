@@ -202,6 +202,13 @@ public final class HoldRules {
         this.upAgainAt = now + lies;
     }
 
+    /** The throw that has just begun does not come: he keeps his feet, and nothing of it counts. */
+    public void throwTakenBack(long now, Limits limits) {
+        letGo(now, 0, limits);
+        this.stunnedUntil = Math.min(this.stunnedUntil, now);
+        this.upAgainAt = NEVER;
+    }
+
     /** False while he lies, and until he has stood free for as long as a turn. */
     public boolean mayBeThrown(long now, Limits limits) {
         return this.upAgainAt == NEVER || now >= Math.max(this.upAgainAt, freeSince()) + limits.turn();

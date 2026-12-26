@@ -6,7 +6,7 @@ import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.StyleStep;
-import com.sorcery.epicfightsorcery.feat.FeatGrants;
+import com.sorcery.epicfightsorcery.flash.FlashHold;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.HashSet;
 import java.util.List;
@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
  * <p>
  * It belongs to a place and not to an enemy, and once it has left it runs on without the player. Server only.
  */
-final class GroundWave {
+final class GroundWave implements LeftBehind {
 
     private static final int TICKS_PER_SECOND = 20;
     /** Dots of the stand-in ring for each block of its radius. */
@@ -35,19 +35,12 @@ final class GroundWave {
     private final ServerLevel level;
     private final Vec3 middle;
     private final double reach;
-    private final StyleStep step;
-    private final float energy;
-    /** Who stood under the blow: he gets the whole energy, everybody else a part. */
-    @Nullable
-    private final LivingEntity main;
+    /** Who stood under the blow gets the whole energy, everybody else a part. */
+    private final SharedEnergy energy;
 
     private final Set<LivingEntity> met = new HashSet<>();
     /** Ticks since it left; below 0 it still waits. */
     private int age;
-    private float shareOfEach;
-    /** What the others together may still get, as a part of the energy. */
-    private float leftForOthers = 1.0F;
-    private boolean killed;
 
     /**
      * @param energy 0 to 1, before the armor weakens it
@@ -57,9 +50,7 @@ final class GroundWave {
         this.level = player.serverLevel();
         this.middle = middle;
         this.reach = reach;
-        this.step = step;
-        this.energy = energy;
-        this.main = main;
+        this.energy = new SharedEnergy(step, energy, main, DamageKey.WAVE_OTHERS_SHARE);
     }
 
     /** Is an enemy within this reach, so that a wave makes sense? */
@@ -81,8 +72,9 @@ final class GroundWave {
         return this;
     }
 
-    /** One tick. @return false once it has reached its edge, or when the player died or went to another world */
-    boolean runsOn(ServerPlayer player) {
+    /** Over once it has reached its edge. */
+    @Override
+    public boolean runsOn(ServerPlayer player) {
         if (!player.isAlive() || player.level() != level) {
             return false;
         }
@@ -100,41 +92,33 @@ final class GroundWave {
                 hit(player, other);
             }
         }
-        standInRing(front);
+        standInRing(level, middle, front);
         age++;
         return age < lasts;
     }
 
     /** The parts are fixed now: whoever walks into the wave later gets only what is left. */
     private void leave(ServerPlayer player) {
-        int others = (int) enemiesWithin(player, middle, reach).stream().filter(other -> other != main).count();
-        shareOfEach = SpecialRules.shareOfOthers(Math.max(1, others), SorceryConfig.BALANCE.damage(DamageKey.WAVE_OTHERS_SHARE));
+        energy.isSharedBy((int) enemiesWithin(player, middle, reach).stream().filter(other -> !energy.isMeantFor(other)).count());
         FloorWave.crack(player, middle, reach);
     }
 
     private void hit(ServerPlayer player, LivingEntity other) {
-        float share = 1.0F;
-        if (other != main) {
-            share = Math.min(shareOfEach, leftForOthers);
-            leftForOthers -= share;
-        }
-        if (!(share > 0.0F)) {
-            return;
-        }
         // Whoever lies already takes the damage and stays down.
         boolean lies = Stuns.isKnockedDown(other);
-        // However many it kills, one wave is one kill for the style ladder. One that counts for nothing does not use it up.
-        boolean counts = FeatGrants.mayEarn(player) && FeatGrants.counts(player, other);
-        DivergentFist.Impact impact = DivergentFist.strikeInAWave(player, other, step, energy * share, !killed);
-        killed |= impact.killed() && counts;
+        DivergentFist.Impact impact = energy.strikes(player, other).orElse(null);
+        // While the picture of a Black Flash stands, what becomes of him is its own.
+        if (impact == null || FlashHold.isHeld(other)) {
+            return;
+        }
         if (impact.landed() && other.isAlive() && !lies) {
             SpecialEffects.push(other, SorceryConfig.SPECIAL.chargedPushBlocks.get().floatValue(), middle);
         }
         HoldStun.seriesOver(other);
     }
 
-    /** STAND-IN, to be replaced by the mod's own effect: vanilla's violet sparks along the front. */
-    private void standInRing(double front) {
+    /** STAND-IN, to be replaced by the mod's own effect: vanilla's violet sparks on a ring over the floor. */
+    static void standInRing(ServerLevel level, Vec3 middle, double front) {
         int dots = (int) Math.ceil(front * DOTS_PER_BLOCK);
         for (int dot = 0; dot < dots; dot++) {
             double angle = 2.0 * Math.PI * dot / dots;

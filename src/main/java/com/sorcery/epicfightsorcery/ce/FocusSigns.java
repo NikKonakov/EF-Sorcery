@@ -70,7 +70,8 @@ public final class FocusSigns {
     /**
      * Is the energy key shown as on? A special asks for energy once, when it begins. A press during an ordinary special goes into
      * the blow after it, so it is shown only when that special is over: a display that lights up at once says that the special
-     * took the press, and then nothing of it follows. The Trickster's chase is the exception: there the key opens the next leap.
+     * took the press, and then nothing of it follows. The exceptions are the Trickster's chase, where the key opens the next leap, and a
+     * special that takes a press while it runs.
      * A key that was on before the special began stays shown as on: it is held, or the switch is on, and nothing new was pressed.
      *
      * @param keyOn           a blow that lands now would ask for energy: the key is held, or a short press waits

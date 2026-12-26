@@ -1,0 +1,176 @@
+package com.sorcery.epicfightsorcery.special;
+
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.ce.FocusCue;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.flash.FlashMove;
+import com.sorcery.epicfightsorcery.testui.TestPanel;
+import com.sorcery.epicfightsorcery.testui.TestPanelSources;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * Specials with Focus, from Mastery on: the door to the forms of all styles. {@link SpecialMoves}, {@link SpecialBlows} and {@link SpecialAims} call here
+ * at the few moments a form may change something, and know no form by name. A move without a form ({@link SpecialCast#form} is null) keeps the late second
+ * impact of {@code technique/DivergentFist}. Whether there is enough Focus is asked in {@link SpecialCharge}. Server only.
+ */
+public final class Strengthened {
+    private Strengthened() {}
+
+    /** Testers whose specials with Focus are as before, with the late second impact. By their ids, so that a death does not bring the forms back. */
+    private static final Set<UUID> OFF_FOR_TEST = new HashSet<>();
+
+    /** Called once from {@link SpecialMoves#init}. */
+    static void init() {
+        TestPanelSources.register(Strengthened::panelRows);
+    }
+
+    /** The special begins, and whether it has energy is known. */
+    static void begins(ServerPlayerPatch patch, SpecialCast cast) {
+        ServerPlayer player = patch.getOriginal();
+        cast.form = cast.move == null || isOffForTest(player) ? null : BaseForms.of(cast.move).orElse(null);
+        if (cast.form != null) {
+            cast.form.on = cast.withEnergy;
+            cast.form.keyWasOn = FocusCharge.asksEnergy(player);
+            cast.form.beganAt = StrengthenedForm.now(player);
+            cast.form.takesOver(patch, cast);
+        }
+    }
+
+    /** For {@code testui/TestSwitch}: the specials of this tester get no new part with Focus. */
+    public static boolean isOffForTest(ServerPlayer player) {
+        return OFF_FOR_TEST.contains(player.getUUID());
+    }
+
+    public static void toggleForTest(ServerPlayer player) {
+        if (!OFF_FOR_TEST.remove(player.getUUID())) {
+            OFF_FOR_TEST.add(player.getUUID());
+        }
+    }
+
+    /** Is the energy of this special in its new part? Then its blows carry none, and fill no Focus either. */
+    static boolean carriesTheEnergy(ServerPlayer player, SpecialCast cast) {
+        return cast.form != null && cast.form.carriesTheEnergy() && !leavesItToTheBlackFlash(player, cast);
+    }
+
+    /**
+     * The gauge is full, and this is a move that delivers the Black Flash, or it has delivered it already: the Black Flash comes, and the Focus stays for the
+     * next special. So nothing of the energy goes into this one, neither a new part nor a late impact. A leap of the chase is left out: there the energy
+     * opens the leap itself.
+     */
+    static boolean leavesItToTheBlackFlash(ServerPlayer player, SpecialCast cast) {
+        if (cast.move == null || cast.move.isLeap() || isOffForTest(player)) {
+            return false;
+        }
+        return cast.flash != null || FlashGauge.isLockedBeforeThisBlow(player)
+            && SorceryPlayers.fightingStyleInUse(player).filter(style -> FlashMove.canDeliver(cast.move, style)).isPresent();
+    }
+
+    /** The same just before a blow takes this one's health: is the new part of any use against him? If not, the form steps back here. */
+    static boolean keepsTheEnergyBack(ServerPlayer player, SpecialCast cast, @Nullable LivingEntity target) {
+        if (leavesItToTheBlackFlash(player, cast)) {
+            return true;
+        }
+        ServerPlayerPatch patch = target != null && carriesTheEnergy(player, cast) && !cast.focusSpent ? EpicFightCapabilities.getServerPlayerPatch(player) : null;
+        if (patch != null && cast.form.isUselessOn(patch, cast, target)) {
+            cast.form.stepsBack = true;
+        }
+        return carriesTheEnergy(player, cast);
+    }
+
+    /** The blow is about to land on these. See {@link StrengthenedForm#meets}. */
+    static void meets(ServerPlayer player, SpecialCast cast, List<LivingEntity> there, Vec3 middle, double radius) {
+        if (cast.form != null) {
+            stopsWithoutFocus(player, cast);
+            cast.form.meets(player, cast, there, middle, radius);
+        }
+    }
+
+    /** The blow has landed on somebody who lives. @return true when the form has done to him what the blow does */
+    static boolean lands(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target, SpecialHit hit, boolean blockBroken) {
+        if (cast.form == null || leavesItToTheBlackFlash(patch.getOriginal(), cast)) {
+            return false;
+        }
+        stopsWithoutFocus(patch.getOriginal(), cast);
+        return cast.form.lands(patch, cast, target, hit, blockBroken);
+    }
+
+    /** The Focus has run out since the key was pressed, before anything was taken: then the special is an ordinary one again. */
+    private static void stopsWithoutFocus(ServerPlayer player, SpecialCast cast) {
+        if (cast.form.on && !cast.focusSpent && !(StrengthenedForm.price(player, cast) > 0.0F)) {
+            cast.form.on = false;
+            cast.withEnergy = false;
+            FightLog.note(player, "The Focus has run out: the special stays ordinary.");
+        }
+    }
+
+    /** Every tick of the special, once it is known what its blows of this tick have come to: a late press, then the part that comes by itself. */
+    static void tick(ServerPlayerPatch patch, SpecialCast cast, float time) {
+        if (cast.form == null) {
+            return;
+        }
+        ServerPlayer player = patch.getOriginal();
+        boolean keyOn = FocusCharge.asksEnergy(player);
+        long downFor = FocusCharge.ticksSinceKeyDown(player);
+        boolean pressed = keyOn && (!cast.form.keyWasOn || downFor >= 0L && StrengthenedForm.now(player) - downFor > cast.form.beganAt);
+        cast.form.keyWasOn = keyOn;
+        if (pressed && takesAPressNow(patch, cast, time) && SpecialCharge.couldCarryEnergy(player, cast.move, cast.focusGained)) {
+            cast.form.on = true;
+            cast.form.pressedLate = true;
+            cast.withEnergy = true;
+            FightLog.note(player, "Focus was pressed in the middle of the special, and it still counts.");
+            cast.form.isPressedLate(patch, cast);
+        }
+        cast.form.tick(patch, cast, time);
+    }
+
+    /** Would Focus, pressed now, still make the special that runs a strengthened one? */
+    static boolean takesAPressNow(ServerPlayerPatch patch, SpecialCast cast, float time) {
+        return cast.form != null && !cast.form.on && isInTime(patch, cast, time);
+    }
+
+    private static boolean isInTime(ServerPlayerPatch patch, SpecialCast cast, float time) {
+        return cast.part != SpecialCast.Part.OVER && !leavesItToTheBlackFlash(patch.getOriginal(), cast)
+            && cast.form.isInTime(patch.getOriginal(), cast, isBeforeTheLastBlow(cast, time));
+    }
+
+    /**
+     * What the ring at his crosshair says of the special he is in: open while a press would still make it a strengthened one and the Focus holds the
+     * price, taken when such a press has come, until the time for it is over. {@link Chasing} tells his own game.
+     */
+    static FocusCue cue(ServerPlayerPatch patch) {
+        ServerPlayer player = patch.getOriginal();
+        SpecialCast cast = SpecialMoves.castOf(player);
+        if (cast.form == null || cast.form.on && !cast.form.pressedLate || SpecialMoves.moveRunning(player).isEmpty()
+                || !isInTime(patch, cast, SpecialMoves.timeIn(patch, SpecialMoves.clipOf(cast)))) {
+            return FocusCue.NONE;
+        }
+        return FocusCue.of(true, cast.form.on, SpecialCharge.couldCarryEnergy(player, cast.move, cast.focusGained));
+    }
+
+    private static boolean isBeforeTheLastBlow(SpecialCast cast, float time) {
+        return cast.part == SpecialCast.Part.MOVE && !cast.lastBlowDone && SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip
+            && time < clip.phases[clip.phases.length - 1].contact;
+    }
+
+    private static void panelRows(ServerPlayer player, TestPanel.Builder panel) {
+        SpecialCast cast = SpecialMoves.castOf(player);
+        if (cast.move == null) {
+            return;
+        }
+        StrengthenedForm form = cast.form;
+        panel.section("Special with Focus").row("The last one", form == null ? cast.move.words() + ": the late second impact"
+            : !form.on ? cast.move.words() + ": ordinary" : form.stepsBack ? cast.move.words() + ": would do nothing here, so the late second impact"
+            : cast.move.words() + (cast.focusSpent ? ": its new part came" : ": nothing paid yet"));
+    }
+}

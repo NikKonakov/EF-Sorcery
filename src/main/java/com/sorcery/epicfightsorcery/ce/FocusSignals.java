@@ -83,7 +83,7 @@ public final class FocusSignals {
 
     /** What his own game is told about the key ({@link FocusSigns#showsKeyOn}). */
     private static boolean showsKeyOn(ServerPlayer player) {
-        return FocusSigns.showsKeyOn(FocusCharge.asksEnergy(player), isInOrdinarySpecial(player), Chasing.keyOpensTheNextLeap(player),
+        return FocusSigns.showsKeyOn(FocusCharge.asksEnergy(player), isInOrdinarySpecial(player), Chasing.keyCountsInTheSpecial(player),
             player.getData(SorceryAttachments.ENERGY_KEY).wasToldOn());
     }
 

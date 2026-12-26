@@ -39,6 +39,8 @@ public final class SpecialCast {
         DROP,
         /** The Trickster's headbutt has killed: he drives the body into the floor ({@link DrivenDown}). */
         DRIVES_DOWN,
+        /** The special has Focus, and this is the part its form has added or put in place of it ({@link StrengthenedForm#clip}). */
+        NEW,
         /** It met nobody and has an ending of its own for that. */
         MISSED,
         /** Over, or never begun. */
@@ -86,15 +88,22 @@ public final class SpecialCast {
     boolean charged;
     /** The wave of a charged blow that has not left yet. */
     @Nullable GroundWave held;
-    /** The waves that have left or will leave by themselves. They run on through the next special. */
-    final List<GroundWave> waves = new ArrayList<>();
+    /** What this move has left at a place: waves that have left or will leave by themselves, a second blow on its way. They run on through the next special. */
+    final List<LeftBehind> waves = new ArrayList<>();
     /** Whom the shoulder has sent away and who may still meet a wall. Like a wave this runs on through the next special. */
     final List<AgainstTheWall> sentAway = new ArrayList<>();
-    /** The move began with energy ({@link SpecialCharge#carriesEnergy}): its blow may take from the Focus. Letting the key go later changes nothing. */
+    /**
+     * The move began with energy ({@link SpecialCharge#carriesEnergy}), or Focus was pressed while that still counted ({@link Strengthened#tick}).
+     * Letting the key go later changes nothing.
+     */
     boolean withEnergy;
+    /** What this move becomes with Focus ({@link Strengthened}); null for one that has no such form. */
+    @Nullable StrengthenedForm form;
     boolean focusSpent;
     /** A blow of this special has filled the Focus: a plain special fills like one blow, however many it has. */
     boolean filledFocus;
+    /** By how much. Focus pressed late is counted without it, or the blow would pay for its own new part. */
+    float focusGained;
     /** The last leap of the Trickster's chase: whoever it hits falls. */
     boolean laysDown;
     /** The move is a leap and counts in the chase. */
@@ -187,10 +196,11 @@ public final class SpecialCast {
     }
 
     /**
-     * What the part that is playing has come to. The wave counts as a hit: he tears it out only when somebody is there.
+     * What the part that is playing has come to. The wave counts as a hit, because he tears it out only when somebody is there, and so does a new part that
+     * is no attack.
      */
     BlowOutcome outcome() {
-        if (part == Part.WAVE) {
+        if (part == Part.WAVE || part == Part.NEW && !(form.clip.get() instanceof SpecialAnimation)) {
             return BlowOutcome.HIT;
         }
         return hits > hitsBefore ? BlowOutcome.HIT : blockers.isEmpty() ? BlowOutcome.MISSED : BlowOutcome.BLOCKED;
