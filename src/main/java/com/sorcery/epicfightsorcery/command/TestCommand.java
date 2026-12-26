@@ -4,20 +4,17 @@ import static com.sorcery.epicfightsorcery.command.CommandAnswers.name;
 import static com.sorcery.epicfightsorcery.command.CommandAnswers.say;
 import static com.sorcery.epicfightsorcery.command.CommandAnswers.targeted;
 
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.defense.DefenseMove;
-import com.sorcery.epicfightsorcery.defense.DodgeRestStretch;
 import com.sorcery.epicfightsorcery.hitstop.HitStopSet;
+import com.sorcery.epicfightsorcery.testui.TestDial;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.testui.TestUi;
-import java.util.Arrays;
-import java.util.Locale;
-import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,7 +36,7 @@ final class TestCommand {
             .then(Commands.literal("off").executes(context -> testMode(context, context.getSource().getPlayerOrException(), false)))
             .then(targeted(Commands.literal("guard"), TestCommand::guard))
             .then(freeze())
-            .then(dodgeRest());
+            .then(set());
         for (TestSwitch each : TestSwitch.values()) {
             test.then(targeted(Commands.literal(each.word()), (context, target) -> flip(context, target, each)));
         }
@@ -62,26 +59,34 @@ final class TestCommand {
         return freeze;
     }
 
-    /** {@code /sorcery test dodgerest half|shorter|usual|longer|double}: how long every dash and dodge rests. For the world, like every setting. */
-    private static LiteralArgumentBuilder<CommandSourceStack> dodgeRest() {
-        LiteralArgumentBuilder<CommandSourceStack> rest = Commands.literal("dodgerest").executes(context -> {
-            say(context, "The rest of a dash and a dodge: " + SorceryConfig.dodgeRestStretch().map(DodgeRestStretch::word).orElse("a number of your own") + ". "
-                + restSeconds());
+    /**
+     * {@code /sorcery test set <word> <number>}: a number the tester tunes ({@link TestDial}); {@code usual} in place of the number gives
+     * the mod's own back, and {@code set usual} all of them. For the world, like every setting.
+     */
+    private static LiteralArgumentBuilder<CommandSourceStack> set() {
+        LiteralArgumentBuilder<CommandSourceStack> set = Commands.literal("set").then(Commands.literal(TestDial.USUAL).executes(context -> {
+            TestDial.setAllUsual();
+            say(context, "Every number of the test menu is as usual.");
             return 1;
-        });
-        for (DodgeRestStretch stretch : DodgeRestStretch.values()) {
-            rest.then(Commands.literal(stretch.word()).executes(context -> {
-                SorceryConfig.useDodgeRestStretch(stretch);
-                say(context, "The rest of a dash and a dodge is " + stretch.word() + " now. " + restSeconds());
-                return 1;
-            }));
+        }));
+        for (TestDial each : TestDial.values()) {
+            set.then(Commands.literal(each.word())
+                .then(Commands.literal(TestDial.USUAL).executes(context -> {
+                    each.setUsual();
+                    say(context, each.shownName() + " is as usual.");
+                    return 1;
+                }))
+                .then(Commands.argument("number", DoubleArgumentType.doubleArg(each.min(), each.max())).executes(context -> {
+                    each.set(DoubleArgumentType.getDouble(context, "number"));
+                    say(context, each.shownName() + ": " + each.words(each.number(), styleOf(context.getSource())) + ".");
+                    return 1;
+                })));
         }
-        return rest;
+        return set;
     }
 
-    private static String restSeconds() {
-        return Arrays.stream(FightingStyle.values()).map(style -> String.format(Locale.ROOT, "%s %.1f s", style.shownName(),
-            SorceryConfig.restSeconds(style, DefenseMove.BACK))).collect(Collectors.joining(", ", "", "."));
+    private static FightingStyle styleOf(CommandSourceStack source) {
+        return source.getPlayer() == null ? FightingStyle.DIVERGENT : SorceryPlayers.get(source.getPlayer()).getFightingStyle();
     }
 
     /** The test windows on the HUD, and no limits on a real fight ({@code testui/TestUi}). Off switches everything for testing off. */

@@ -7,7 +7,6 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.defense.DefenseMove;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.defense.DefenseNumbers;
-import com.sorcery.epicfightsorcery.defense.DodgeRestStretch;
 import com.sorcery.epicfightsorcery.fist.BlowPauseRules;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
@@ -794,7 +793,7 @@ public final class SorceryConfig {
             "0 = a change costs nothing and is always open.")
             .defineInRange("changeRelics", 1, 0, 64));
         STYLE_DODGE_REST_TIMES = track(builder.comment("Multiplier on the rest of every dash and every dodge of every style, 'dashBackAfterSeconds' and 'dodgeBackAfterSeconds' there. 1.0 = as written there.",
-            "The next dash or dodge has it. The test menu on F7 has buttons for it, row 'Dodge rest'.")
+            "The next dash or dodge has it. The test menu on F7 sets it, 'Dodge rest' on the tab Config.")
             .defineInRange("dodgeRestTimes", 1.0, 0.0, 10.0));
         STYLE_ANSWER_SECONDS = track(builder.comment("How long the style's counter is open, in seconds: after a parry on the special key, after a blow that was dodged on the attack key. 0 = no counter.",
             "Every style has a section 'defense': its block, its dash and its dodge on Epic Fight's dodge key, and what the counter does.")
@@ -1448,6 +1447,14 @@ public final class SorceryConfig {
         return STYLE_SPRINT.get(style);
     }
 
+    /** How far every blow of the bare hands and every special throws or pushes. */
+    public static List<ModConfigSpec.DoubleValue> throwDistances() {
+        List<ModConfigSpec.DoubleValue> blocks = new ArrayList<>(SPECIAL_PUSH.values());
+        blocks.addAll(List.of(STYLE_DIVERGENT_FINISHER_KNOCKBACK, STYLE_ITADORI_FINISHER_KNOCKBACK, STYLE_TODO_FINISHER_KNOCKBACK,
+            STYLE_MAHITO_FINISHER_KNOCKBACK, STYLE_ZONE_PUSH_BLOCKS, SPECIAL_SWEEP_OTHERS_PUSH));
+        return blocks;
+    }
+
     /** How a style blocks, dashes, dodges and answers. */
     public static DefenseNumbers defense(FightingStyle style) {
         DefenseKeys keys = STYLE_DEFENSE.get(style);
@@ -1459,21 +1466,10 @@ public final class SorceryConfig {
             keys.answerStun.get().floatValue(), keys.answerPush.get().floatValue());
     }
 
-    /** How long this dash or dodge needs to come back, with the multiplier for all of them ({@link DodgeRestStretch}). */
+    /** How long this dash or dodge needs to come back, with the multiplier for all of them. */
     public static float restSeconds(FightingStyle style, DefenseMove move) {
         DefenseKeys keys = STYLE_DEFENSE.get(style);
         return (float) ((move.isDodge() ? keys.dodgeRest : keys.dashRest).get() * STYLE_DODGE_REST_TIMES.get());
-    }
-
-    /** Which button for that multiplier the setting is at; empty when it was changed by hand. */
-    public static Optional<DodgeRestStretch> dodgeRestStretch() {
-        return Arrays.stream(DodgeRestStretch.values()).filter(each -> STYLE_DODGE_REST_TIMES.get() == each.times()).findFirst();
-    }
-
-    /** Writes it into the settings and into their file. The next dash or dodge has it. */
-    public static void useDodgeRestStretch(DodgeRestStretch stretch) {
-        STYLE_DODGE_REST_TIMES.set(stretch.times());
-        SPEC.save();
     }
 
     /** How many blocks this dash or dodge goes; {@link DefenseNumbers#blocks} has it with the rest. */

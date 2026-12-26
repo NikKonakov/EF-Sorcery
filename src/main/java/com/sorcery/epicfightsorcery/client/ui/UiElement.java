@@ -229,6 +229,20 @@ public final class UiElement {
         return this.made.grid.at((pointX - frame.box().x()) / size, (pointY - frame.box().y() - frame.bar().height()) / size);
     }
 
+    /** The number whose bar this button of its content is, or null. */
+    UiDial dialOf(ButtonGrid.Button button) {
+        UiDial dial = this.made.grid == null ? null : this.made.grid.dialWith(button);
+        return dial != null && dial.bar == button ? dial : null;
+    }
+
+    /** The mouse holds the bar of a number at this place of the screen, or beside it: it follows as far as the bar goes. */
+    void holdDial(UiDial dial, double pointX, UiSize screen) {
+        WindowFrame frame = this.window(screen);
+        if (frame != null) {
+            dial.hold((pointX - frame.box().x()) / this.fit(screen, null).size() - this.made.grid.leftOf(dial.bar));
+        }
+    }
+
     /** Lights the button of its content the mouse is on, or none for null. */
     void hoverContent(ButtonGrid.Button button) {
         if (this.made.grid != null) {

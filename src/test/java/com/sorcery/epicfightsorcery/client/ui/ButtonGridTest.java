@@ -108,4 +108,57 @@ class ButtonGridTest {
         assertEquals("Endless health\nOnly for a Sorcerer", grid.placed(WIDTH).getFirst().button().explanation());
         assertEquals("Only for a Sorcerer", grid.placed(WIDTH).getLast().button().explanation());
     }
+
+    @Test
+    void aTabShowsItsOwnRowsAndNothingAboveThemMoves() {
+        String[] open = {null};
+        ButtonGrid.Button mode = button("On");
+        ButtonGrid.Button style = button("Base");
+        ButtonGrid.Button wide = button("A button wider than all the others");
+        ButtonGrid grid = new ButtonGrid().tabs(() -> open[0], id -> open[0] = id)
+            .row("Test mode", List.of(mode))
+            .tab("set", "Set").row("Style", List.of(style))
+            .tab("config", "Config").row("A very long name", List.of(wide)).row("Two", List.of(button("Two")));
+        List<ButtonGrid.Placed> first = grid.placed(WIDTH);
+        UiSize small = grid.size(WIDTH);
+        assertSame(style, first.getLast().button(), "nobody has opened a tab yet, so the first one is");
+        ButtonGrid.Placed config = first.stream().filter(one -> one.button().words().equals("Config")).findFirst().orElseThrow();
+        config.button().press();
+        List<ButtonGrid.Placed> second = grid.placed(WIDTH);
+        assertEquals("config", open[0]);
+        assertEquals(first.subList(0, 3), second.subList(0, 3), "test mode and the tabs stand where they stood");
+        assertFalse(second.stream().anyMatch(one -> one.button() == style));
+        assertEquals(small.width(), grid.size(WIDTH).width(), "every tab is as wide as the widest");
+        open[0] = "a tab of an older build";
+        assertEquals(first, grid.placed(WIDTH));
+    }
+
+    @Test
+    void aNumberIsPressedAndDraggedInStepsAndIsSetWhenTheMouseLetsGo() {
+        List<Double> asked = new ArrayList<>();
+        UiDial dial = new UiDial("Rest", "How long", () -> this.problem, new UiDial.Range(0.0, 2.0, 0.1, 1.0), () -> 1.0, () -> true,
+            number -> number + " s", asked::add, () -> asked.add(-1.0));
+        ButtonGrid grid = new ButtonGrid().row(dial);
+        assertEquals(4, grid.placed(WIDTH).size());
+        assertSame(dial, grid.dialWith(dial.bar));
+        dial.more.press();
+        dial.more.press();
+        dial.more.press();
+        assertEquals(List.of(1.1, 1.2, 1.3), asked, "quick presses add up, also before the server has answered");
+        dial.hold(-50.0);
+        assertEquals(0.0, dial.shown(), "beside the bar it goes to the end");
+        dial.hold(500.0);
+        assertEquals(2.0, dial.shown());
+        assertEquals(3, asked.size(), "nothing is sent on the way");
+        dial.letGo();
+        dial.letGo();
+        assertEquals(List.of(1.1, 1.2, 1.3, 2.0), asked);
+        dial.more.press();
+        assertEquals(4, asked.size(), "there is nothing after the end");
+        this.problem = "Needs a world with cheats on";
+        dial.hold(0.0);
+        dial.letGo();
+        dial.less.press();
+        assertEquals(4, asked.size());
+    }
 }

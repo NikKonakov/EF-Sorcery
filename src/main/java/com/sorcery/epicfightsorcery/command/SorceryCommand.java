@@ -4,9 +4,12 @@ import static com.sorcery.epicfightsorcery.command.CommandAnswers.say;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.sorcery.epicfightsorcery.testui.TestDial;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.neoforged.fml.loading.FMLEnvironment;
@@ -45,6 +48,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery test voices [player]                     every Cursed mob the player kills says a line
  * /sorcery test charged [player]                    Todo's blows on the floor count as charged: wider, and with the wave
  * /sorcery test enemy [player]                      a window says what the enemy does, and whether he is stunned
+ * /sorcery test set <word> <number>|usual           a number to tune while playing, the same as on the tab "Config" of the test menu (testui/TestDial);
+ *                                                   set usual: all of them as the mod has them
  * /sorcery test guard [player]                      can the player block now, and will CE Guard pay
  * /sorcery test lightning                           opens the book's Style page and lets one black lightning after the other strike.
  *                                                   A command of the game client, registered in client/book/CrackCommand
@@ -120,6 +125,7 @@ public final class SorceryCommand {
         if (debugIsRegistered()) {
             lines.add("Development run only: /sorcery dummy, dummy mortal|cursed|remove: a training dummy");
             lines.add("/sorcery test: test mode on or off; test focus|energy|stamina|health|food: that meter never runs out; test cooldowns: no special has to wait");
+            lines.add("/sorcery test set <" + Arrays.stream(TestDial.values()).map(TestDial::word).collect(Collectors.joining("|")) + "> <number|usual>: a number to tune while playing; set usual: all of them");
             lines.add("/sorcery test goals|voices|charged|enemy|guard|lightning|blocks; test off: everything for testing off");
         }
         say(context, String.join("\n", lines));

@@ -3,8 +3,10 @@ package com.sorcery.epicfightsorcery.client.ui;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -15,6 +17,9 @@ import net.minecraft.client.gui.GuiGraphics;
  * <p>
  * The feature says what each button does and whether it is lit. Where the buttons stand is worked
  * out here from the lengths of the words, as plain arithmetic, so {@code ButtonGridTest} checks it.
+ * <p>
+ * The rows after the first {@link #tab} stand on tabs, one of which is open; what comes before it is there on every tab. All tabs
+ * are as wide as the widest one, so nothing moves under the mouse that changes between them. A row can also be a number, {@link UiDial}.
  */
 public final class ButtonGrid {
 
@@ -80,14 +85,22 @@ public final class ButtonGrid {
     }
 
     /** @param sign stands in place of the name, or null */
-    private record Row(String name, UiIcon sign, List<Button> buttons, BooleanSupplier there) {
+    private record Row(String name, UiIcon sign, UiDial dial, List<Button> buttons, BooleanSupplier there) {
 
         private int nameWidth(ToIntFunction<String> width) {
             return this.sign == null ? width.applyAsInt(this.name) : UiIcon.SIZE;
         }
     }
 
+    /** @param id what it is remembered by */
+    private record Tab(String id, Button button, List<Row> rows) {
+    }
+
+    /** What is there on every tab. */
     private final List<Row> rows = new ArrayList<>();
+    private final List<Tab> tabs = new ArrayList<>();
+    private Supplier<String> openTab = () -> null;
+    private Consumer<String> opens = id -> { };
     /** The button the mouse is on, or null. {@link ArrangeScreen} says it with every frame. */
     private Button hovered;
 
@@ -101,13 +114,47 @@ public final class ButtonGrid {
 
     /** The same with a sign in place of the row's name. */
     public ButtonGrid row(UiIcon sign, List<Button> buttons) {
-        this.rows.add(new Row("", sign, List.copyOf(buttons), () -> true));
+        this.building().add(new Row("", sign, null, List.copyOf(buttons), () -> true));
         return this;
+    }
+
+    /** A row with a number to set. */
+    public ButtonGrid row(UiDial dial) {
+        this.building().add(new Row(dial.name(), null, dial, dial.buttons(), () -> true));
+        return this;
+    }
+
+    /**
+     * Which tab is open is kept by the feature, so that it can last longer than the window.
+     *
+     * @param open  the id of the open one; an unknown one, or null, is the first
+     * @param opens keeps the id of a tab the player has pressed
+     */
+    public ButtonGrid tabs(Supplier<String> open, Consumer<String> opens) {
+        this.openTab = open;
+        this.opens = opens;
+        return this;
+    }
+
+    /** The rows after this call stand on a tab of this name. It has no hint: that would hide what the tab has just shown. */
+    public ButtonGrid tab(String id, String name) {
+        this.tabs.add(new Tab(id, new Button(name, "", () -> null, () -> this.open() != null && this.open().id().equals(id), () -> this.opens.accept(id)), new ArrayList<>()));
+        return this;
+    }
+
+    /** The tab that is open, or null for a grid without tabs. */
+    private Tab open() {
+        String id = this.openTab.get();
+        return this.tabs.stream().filter(tab -> tab.id().equals(id)).findFirst().orElse(this.tabs.isEmpty() ? null : this.tabs.getFirst());
+    }
+
+    private List<Row> building() {
+        return this.tabs.isEmpty() ? this.rows : this.tabs.getLast().rows();
     }
 
     /** A row that is there only while this is true, and takes no room otherwise. */
     public ButtonGrid rowWhile(BooleanSupplier there, String name, List<Button> buttons) {
-        this.rows.add(new Row(name, null, List.copyOf(buttons), there));
+        this.building().add(new Row(name, null, null, List.copyOf(buttons), there));
         return this;
     }
 
@@ -117,8 +164,13 @@ public final class ButtonGrid {
         return this;
     }
 
-    private List<Row> shownRows() {
-        return this.rows.stream().filter(row -> row.there().getAsBoolean()).toList();
+    private static List<Row> there(List<Row> rows) {
+        return rows.stream().filter(row -> row.there().getAsBoolean()).toList();
+    }
+
+    /** How many rows this tab has with everything above it. */
+    private int height(Tab tab) {
+        return there(this.rows).size() + (tab == null ? 0 : 1 + there(tab.rows()).size());
     }
 
     void hover(Button button) {
@@ -131,29 +183,74 @@ public final class ButtonGrid {
 
     /** @param width how wide a text is, in pixels */
     List<Placed> placed(ToIntFunction<String> width) {
+        return this.placed(this.open(), width);
+    }
+
+    private List<Placed> placed(Tab tab, ToIntFunction<String> width) {
         List<Placed> placed = new ArrayList<>();
-        // The names of all rows, also of those that are not there now: the buttons do not move aside for them.
-        int left = PAD + this.rows.stream().mapToInt(row -> row.nameWidth(width)).max().orElse(0) + 2 * PAD;
-        List<Row> shown = this.shownRows();
-        for (int i = 0; i < shown.size(); i++) {
-            int x = left;
-            for (Button button : shown.get(i).buttons()) {
-                int wide = button.width(width);
-                placed.add(new Placed(button, new HudBox(x, rowTop(i), wide, BUTTON_HEIGHT)));
-                x += wide + GAP;
-            }
+        place(placed, this.rows, 0, width);
+        if (tab != null) {
+            int row = there(this.rows).size();
+            placeInARow(placed, this.tabs.stream().map(Tab::button).toList(), PAD, row, width);
+            place(placed, tab.rows(), row + 1, width);
         }
         return placed;
     }
 
-    UiSize size(ToIntFunction<String> width) {
-        // One line has its room also while there is no problem: a window that grows can push its buttons up under the mouse.
-        int lines = this.problem == null ? 0 : Math.max(1, this.problemLines(width).size());
-        return new UiSize(this.right(width) + PAD, rowTop(this.shownRows().size()) - GAP + PAD + (lines == 0 ? 0 : lines * LINE + GAP));
+    /** @param first the place of the first of these rows in the window */
+    private static void place(List<Placed> placed, List<Row> rows, int first, ToIntFunction<String> width) {
+        // The names of all rows, also of those that are not there now: the buttons do not move aside for them.
+        int left = PAD + rows.stream().mapToInt(row -> row.nameWidth(width)).max().orElse(0) + 2 * PAD;
+        List<Row> shown = there(rows);
+        for (int i = 0; i < shown.size(); i++) {
+            UiDial dial = shown.get(i).dial();
+            if (dial == null) {
+                placeInARow(placed, shown.get(i).buttons(), left, first + i, width);
+                continue;
+            }
+            int x = left;
+            for (Button button : dial.buttons()) {
+                x += button == dial.back ? dialNumbers(rows, width) : 0;
+                int wide = button == dial.bar ? UiDial.BAR : SIGN_WIDTH;
+                placed.add(new Placed(button, new HudBox(x, rowTop(first + i), wide, BUTTON_HEIGHT)));
+                x += wide + GAP;
+            }
+        }
     }
 
+    /** How much room the numbers of these rows need: the same for all, so that their last buttons stand under each other. */
+    private static int dialNumbers(List<Row> rows, ToIntFunction<String> width) {
+        return rows.stream().filter(row -> row.dial() != null).mapToInt(row -> row.dial().numberWidth(width)).max().orElse(0) + 2 * GAP;
+    }
+
+    private static void placeInARow(List<Placed> placed, List<Button> buttons, int left, int row, ToIntFunction<String> width) {
+        int x = left;
+        for (Button button : buttons) {
+            int wide = button.width(width);
+            placed.add(new Placed(button, new HudBox(x, rowTop(row), wide, BUTTON_HEIGHT)));
+            x += wide + GAP;
+        }
+    }
+
+    UiSize size(ToIntFunction<String> width) {
+        return this.size(this.open(), width);
+    }
+
+    private UiSize size(Tab tab, ToIntFunction<String> width) {
+        // One line has its room also while there is no problem: a window that grows can push its buttons up under the mouse.
+        int lines = this.problem == null ? 0 : Math.max(1, this.problemLines(width).size());
+        return new UiSize(this.right(width) + PAD, rowTop(this.height(tab)) - GAP + PAD + (lines == 0 ? 0 : lines * LINE + GAP));
+    }
+
+    /** The highest tab: the window is as large on the screen as if that one were open, or another tab could shrink it under the mouse. */
+    private int highest(ToIntFunction<String> width) {
+        return this.tabs.stream().mapToInt(tab -> this.size(tab, width).height()).max().orElse(this.size(width).height());
+    }
+
+    /** The same for all tabs. */
     private int right(ToIntFunction<String> width) {
-        return this.placed(width).stream().mapToInt(placed -> placed.box().x() + placed.box().width()).max().orElse(0);
+        return (this.tabs.isEmpty() ? Stream.of((Tab) null) : this.tabs.stream()).flatMap(tab -> this.placed(tab, width).stream())
+            .mapToInt(placed -> placed.box().x() + placed.box().width()).max().orElse(0);
     }
 
     /** The problem, broken between its words so that it makes the window no wider. */
@@ -184,6 +281,17 @@ public final class ButtonGrid {
         return null;
     }
 
+    /** The number this button belongs to, or null. */
+    UiDial dialWith(Button button) {
+        return Stream.concat(this.rows.stream(), this.tabs.stream().flatMap(tab -> tab.rows().stream()))
+            .filter(row -> row.dial() != null && row.buttons().stream().anyMatch(each -> each == button)).map(Row::dial).findFirst().orElse(null);
+    }
+
+    /** The left end of a button that is there now. */
+    int leftOf(Button button) {
+        return this.placed(font()::width).stream().filter(placed -> placed.button() == button).mapToInt(placed -> placed.box().x()).findFirst().orElse(0);
+    }
+
     private static int rowTop(int row) {
         return PAD + row * (BUTTON_HEIGHT + GAP);
     }
@@ -196,7 +304,7 @@ public final class ButtonGrid {
     UiFit fit(UiSize room, Float chosen) {
         UiSize size = this.size(font()::width);
         float wanted = chosen != null ? chosen : WindowFrame.scaleFor((int) Math.round(Minecraft.getInstance().getWindow().getGuiScale()));
-        return new UiFit(size, HudSpots.fitSize(wanted, size.width(), size.height(), room.width(), room.height()));
+        return new UiFit(size, HudSpots.fitSize(wanted, size.width(), this.highest(font()::width), room.width(), room.height()));
     }
 
     Button at(double x, double y) {
@@ -205,14 +313,13 @@ public final class ButtonGrid {
 
     void draw(GuiGraphics graphics, UiSize size) {
         Font font = font();
-        List<Row> shown = this.shownRows();
-        for (int i = 0; i < shown.size(); i++) {
-            Row row = shown.get(i);
-            if (row.sign() != null) {
-                row.sign().draw(graphics, PAD, rowTop(i) + (BUTTON_HEIGHT - UiIcon.SIZE) / 2, UiTheme.TEXT_DIM);
-            } else {
-                graphics.drawString(font, row.name(), PAD, rowTop(i) + (BUTTON_HEIGHT - 8) / 2 + 1, UiTheme.TEXT_DIM, false);
-            }
+        drawNames(graphics, font, this.rows, 0);
+        Tab tab = this.open();
+        if (tab != null) {
+            int bar = there(this.rows).size();
+            // The line the tabs stand on.
+            graphics.fill(1, rowTop(bar) + BUTTON_HEIGHT - 1, size.width() - 1, rowTop(bar) + BUTTON_HEIGHT, UiTheme.BUTTON_EDGE);
+            drawNames(graphics, font, tab.rows(), bar + 1);
         }
         for (Placed placed : this.placed(font::width)) {
             HudBox box = placed.box();
@@ -220,6 +327,14 @@ public final class ButtonGrid {
             boolean pointed = placed.button() == this.hovered;
             boolean lit = placed.button().lit().getAsBoolean();
             UiTheme.button(graphics, box.x(), box.y(), box.width(), box.height(), enabled, pointed);
+            UiDial dial = this.dialWith(placed.button());
+            if (dial != null) {
+                dial.drawOn(graphics, placed.button(), box, pointed);
+                if (placed.button() == dial.more) {
+                    dial.drawNumber(graphics, font, box.x() + box.width() + GAP, box.y() + (BUTTON_HEIGHT - 8) / 2 + 1);
+                }
+                continue;
+            }
             if (placed.button().sign() != null) {
                 drawSign(graphics, placed.button().sign(), box, enabled, pointed, lit);
                 continue;
@@ -232,7 +347,19 @@ public final class ButtonGrid {
         }
         List<String> problemLines = this.problemLines(font::width);
         for (int i = 0; i < problemLines.size(); i++) {
-            graphics.drawString(font, problemLines.get(i), PAD, rowTop(shown.size()) + PAD + i * LINE, UiTheme.RED, false);
+            graphics.drawString(font, problemLines.get(i), PAD, rowTop(this.height(tab)) + PAD + i * LINE, UiTheme.RED, false);
+        }
+    }
+
+    private static void drawNames(GuiGraphics graphics, Font font, List<Row> rows, int first) {
+        List<Row> shown = there(rows);
+        for (int i = 0; i < shown.size(); i++) {
+            Row row = shown.get(i);
+            if (row.sign() != null) {
+                row.sign().draw(graphics, PAD, rowTop(first + i) + (BUTTON_HEIGHT - UiIcon.SIZE) / 2, UiTheme.TEXT_DIM);
+            } else {
+                graphics.drawString(font, row.name(), PAD, rowTop(first + i) + (BUTTON_HEIGHT - 8) / 2 + 1, UiTheme.TEXT_DIM, false);
+            }
         }
     }
 

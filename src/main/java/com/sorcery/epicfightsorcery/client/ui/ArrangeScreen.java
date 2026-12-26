@@ -69,6 +69,8 @@ public final class ArrangeScreen extends Screen {
     /** What the mouse holds. Without a grip it holds nothing. */
     private MouseGrip grip;
     private UiElement held;
+    /** The number whose bar the mouse holds, in the window {@link #held}, or null. */
+    private UiDial heldDial;
     private final WindowStack windows = new WindowStack();
     /** What the wheel is turned over is an element's id. */
     private final WheelSteps wheel = new WheelSteps();
@@ -220,14 +222,15 @@ public final class ArrangeScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        if (this.grip == null) {
+        boolean free = this.held == null;
+        if (free) {
             this.point(mouseX, mouseY);
         }
-        PartButton hovered = this.grip == null ? this.buttonAt(mouseX, mouseY) : null;
-        ButtonGrid.Button inside = this.grip == null && hovered == null ? this.contentButtonAt(mouseX, mouseY) : null;
+        PartButton hovered = free ? this.buttonAt(mouseX, mouseY) : null;
+        ButtonGrid.Button inside = free && hovered == null ? this.contentButtonAt(mouseX, mouseY) : null;
         if (hovered != null) {
             this.setTooltipForNextRenderPass(hovered.hint(this.active, this.screen()));
-        } else if (inside != null) {
+        } else if (inside != null && !inside.explanation().isEmpty()) {
             // Under the mouse, not beside it: the other buttons of the row stay in sight.
             this.setTooltipForNextRenderPass(Tooltip.splitTooltip(this.minecraft, Component.literal(inside.explanation())), ArrangeScreen::under, true);
         }
@@ -322,7 +325,13 @@ public final class ArrangeScreen extends Screen {
         this.windows.raise(this.active);
         ButtonGrid.Button inside = this.contentButtonAt(mouseX, mouseY);
         if (inside != null) {
-            this.active.pressContent(inside, this.screen());
+            this.heldDial = this.active.dialOf(inside);
+            if (this.heldDial != null) {
+                this.held = this.active;
+                this.held.holdDial(this.heldDial, mouseX, this.screen());
+            } else {
+                this.active.pressContent(inside, this.screen());
+            }
             return true;
         }
         HudBox box = this.active.box(this.screen());
@@ -359,6 +368,10 @@ public final class ArrangeScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (button == 0 && this.heldDial != null) {
+            this.held.holdDial(this.heldDial, mouseX, this.screen());
+            return true;
+        }
         if (button != 0 || this.grip == null) {
             return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
         }
@@ -370,7 +383,7 @@ public final class ArrangeScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (button == 0 && this.grip != null) {
+        if (button == 0 && this.held != null) {
             this.letGo();
         }
         return super.mouseReleased(mouseX, mouseY, button);
@@ -381,6 +394,10 @@ public final class ArrangeScreen extends Screen {
      * open must not lose the place of what was dragged.
      */
     private void letGo() {
+        if (this.heldDial != null) {
+            this.heldDial.letGo();
+            this.heldDial = null;
+        }
         this.grip = null;
         this.held = null;
         HudPositions.save();
@@ -390,7 +407,7 @@ public final class ArrangeScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         // While something is being dragged nothing changes under it: the hold was taken at this size.
-        if (this.grip != null) {
+        if (this.held != null) {
             return false;
         }
         this.point(mouseX, mouseY);

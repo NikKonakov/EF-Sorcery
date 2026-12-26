@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.client.dig.BattleDig;
 import com.sorcery.epicfightsorcery.client.ui.ButtonGrid;
 import com.sorcery.epicfightsorcery.client.ui.HudPositions;
 import com.sorcery.epicfightsorcery.client.ui.HudSpots;
+import com.sorcery.epicfightsorcery.client.ui.UiDial;
 import com.sorcery.epicfightsorcery.client.ui.UiIcon;
 import com.sorcery.epicfightsorcery.command.MenuCommandPayload;
 import com.sorcery.epicfightsorcery.command.MenuCommands;
@@ -15,13 +16,13 @@ import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.data.StyleStep;
-import com.sorcery.epicfightsorcery.defense.DodgeRestStretch;
 import com.sorcery.epicfightsorcery.hitstop.HitStopSet;
+import com.sorcery.epicfightsorcery.testui.TestDial;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
-import java.util.Arrays;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.commands.Commands;
@@ -38,13 +39,26 @@ import net.neoforged.neoforge.network.PacketDistributor;
 final class TestTools {
     private TestTools() {}
 
-    /** Whether the rows a tester needs now and then are open. Closed again with every start of the game. */
-    private static boolean more;
+    /** Under this name {@link HudPositions} keeps the tab that was open last, as it keeps the look of a part. */
+    private static final String TAB = HudSpots.TOOLS + "_tab";
 
+    /** Until then the button "Copy" says that it has copied. */
+    private static final long COPIED_MILLIS = 2000L;
+    private static long copiedAt = -COPIED_MILLIS;
+
+    /**
+     * What is pressed again and again stands on one tab, the first: what the tester fights with and whom. So none of it is further
+     * away than before there were tabs.
+     */
     static ButtonGrid grid() {
-        return new ButtonGrid()
+        ButtonGrid grid = new ButtonGrid()
+            .tabs(() -> HudPositions.look(TAB), id -> {
+                HudPositions.setLook(TAB, id);
+                HudPositions.save();
+            })
             .row("Test mode", List.of(
                 command("On", "The test windows, and every fight counts: in creative and with any mob too", "test", TestPanelHud::isOn)))
+            .tab("set", "Set")
             .row(UiIcon.ENDLESS, List.of(
                 named(TestSwitch.ENDLESS_HEALTH).showing(TestSigns.HEALTH),
                 named(TestSwitch.ENDLESS_FOOD).showing(TestSigns.FOOD),
@@ -52,37 +66,57 @@ final class TestTools {
                 forSorcerers(named(TestSwitch.ENDLESS_FOCUS)).showing(TestSigns.FOCUS),
                 forSorcerers(named(TestSwitch.ENDLESS_ENERGY)).showing(TestSigns.ENERGY),
                 forSorcerers(named(TestSwitch.NO_COOLDOWNS)).showing(TestSigns.COOLDOWNS)))
-            .row("Step", List.of(step("Lag", StyleStep.LAG), step("Echo", StyleStep.ECHO), step("Rhythm", StyleStep.RHYTHM), step("Mastery", StyleStep.MASTERY)))
             .row("Style", List.of(
                 style(FightingStyle.DIVERGENT), style(FightingStyle.STEP_IN), style(FightingStyle.BRACED), style(FightingStyle.FOLDING)))
-            .row("Freeze", List.of(freeze("Short", HitStopSet.SHORT), freeze("Medium", HitStopSet.MEDIUM), freeze("Long", HitStopSet.LONG)))
-            .row("Dodge rest", Arrays.stream(DodgeRestStretch.values()).map(TestTools::dodgeRest).toList())
+            .row("Step", List.of(step("Lag", StyleStep.LAG), step("Echo", StyleStep.ECHO), step("Rhythm", StyleStep.RHYTHM), step("Mastery", StyleStep.MASTERY)))
             .row("Dummy", List.of(
                 command("Stands", "A dummy that never dies", "dummy", () -> false),
                 command("Can die", "A dummy that dies and comes back: kills on it count", "dummy mortal", () -> false),
                 command("Cursed", "The same as a Cursed mob", "dummy cursed", () -> false),
                 command("Remove", "Takes the dummies near you away", "dummy remove", () -> false)))
+            .tab("config", "Config")
+            .row("Freeze", List.of(freeze("Short", HitStopSet.SHORT), freeze("Medium", HitStopSet.MEDIUM), freeze("Long", HitStopSet.LONG)));
+        for (TestDial each : TestDial.values()) {
+            grid.row(dial(each));
+        }
+        return grid
+            .row("All", List.of(
+                button("Copy my numbers", "Copies every number you have changed as text: paste it into a message", () -> null,
+                    () -> Util.getMillis() - copiedAt < COPIED_MILLIS, TestTools::copy),
+                button("Reset all", withCommand("Gives back the usual number of every row here", "test set " + TestDial.USUAL),
+                    () -> TestDial.areAllUsual() ? "Everything here is as usual" : noCommands(), () -> false, () -> run("test set " + TestDial.USUAL))))
+            .tab("more", "More")
             .row("Windows", List.of(
                 window("Values", "Every value the mod keeps about you", HudSpots.PANEL),
                 window("Fight log", "The last hits, blocks and stuns", HudSpots.LOG),
                 button("Enemy", withCommand(TestSwitch.ENEMY_STATUS.effect(), "test " + TestSwitch.ENEMY_STATUS.word()), TestTools::noCommands,
                     TestTools::seesEnemy, TestTools::enemyWindow)))
-            .row("Rare", List.of(
-                button("More", "What is needed now and then", () -> null, () -> more, () -> more = !more)))
-            .rowWhile(() -> more, "Book", List.of(
-                serverSwitch("All goals", TestSwitch.ALL_GOALS),
-                button("Lightning", withCommand("Opens the book: one black lightning after the other", "test lightning"),
-                    SorceryBookScreen::whyNoCracks, () -> false, SorceryBookScreen::openToSeeCracks)))
-            .rowWhile(() -> more, "Fight", List.of(
+            .row("Path", List.of(
+                command("Human", "A player without cursed energy", "path human", () -> view().path() == SorceryPath.HUMAN),
+                command("Sorcerer", "Cursed energy and its styles", "path sorcerer", () -> view().path() == SorceryPath.SORCERER)))
+            .row("Fight", List.of(
                 serverSwitch("Charged", TestSwitch.CHARGED),
                 button("Voices", withCommand(TestSwitch.VOICES.effect(), "test " + TestSwitch.VOICES.word()), TestTools::noVoices,
                     () -> isOn(TestSwitch.VOICES), () -> run("test " + TestSwitch.VOICES.word())),
                 button("Dig blocks", withCommand("The left button breaks blocks in battle mode", "test blocks"),
                     TestTools::noCommands, BattleDig::isOn, BattleDig::flip)))
-            .rowWhile(() -> more, "Path", List.of(
-                command("Human", "A player without cursed energy", "path human", () -> view().path() == SorceryPath.HUMAN),
-                command("Sorcerer", "Cursed energy and its styles", "path sorcerer", () -> view().path() == SorceryPath.SORCERER)))
+            .row("Book", List.of(
+                serverSwitch("All goals", TestSwitch.ALL_GOALS),
+                button("Lightning", withCommand("Opens the book: one black lightning after the other", "test lightning"),
+                    SorceryBookScreen::whyNoCracks, () -> false, SorceryBookScreen::openToSeeCracks)))
             .problem(MenuCommands::problem);
+    }
+
+    private static UiDial dial(TestDial which) {
+        String line = "test set " + which.word() + " ";
+        return new UiDial(which.shownName(), withCommand(which.effect(), line + "<number>"), TestTools::noCommands,
+            new UiDial.Range(which.min(), which.max(), which.step(), which.usual()), which::number, which::isUsual,
+            number -> which.words(number, view().fightingStyle()), number -> run(line + number), () -> run(line + TestDial.USUAL));
+    }
+
+    private static void copy() {
+        Minecraft.getInstance().keyboardHandler.setClipboard(TestDial.changed(view().fightingStyle()));
+        copiedAt = Util.getMillis();
     }
 
     /**
@@ -121,11 +155,6 @@ final class TestTools {
     private static ButtonGrid.Button freeze(String words, HitStopSet set) {
         return command(words, "How long the picture stands still at a hit. Works from the next hit on", "test freeze " + set.word(),
             () -> SorceryConfig.hitStopSet().filter(set::equals).isPresent());
-    }
-
-    private static ButtonGrid.Button dodgeRest(DodgeRestStretch stretch) {
-        return command(stretch.shownName(), "How long a dash and a dodge need to come back, in every style. Works from the next one on", "test dodgerest " + stretch.word(),
-            () -> SorceryConfig.dodgeRestStretch().filter(stretch::equals).isPresent());
     }
 
     private static ButtonGrid.Button style(FightingStyle style) {

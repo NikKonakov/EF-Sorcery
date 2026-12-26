@@ -11,18 +11,21 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.defense.DefenseMove;
-import com.sorcery.epicfightsorcery.defense.DodgeRestStretch;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStopSet;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
+import com.sorcery.epicfightsorcery.testui.TestDial;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.testui.TestUi;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -36,6 +39,7 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.food.FoodConstants;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -136,6 +140,52 @@ public final class TestUiGameTests {
     }
 
     /**
+     * The numbers of the tab "Config": each can be set to both ends, the settings behind it take that, and it comes back; what is
+     * changed stands in the text to hand on, and "usual" gives everything back.
+     */
+    @GameTest(template = "empty", batch = RealEventGameTests.BATCH)
+    public static void everyNumberOfTheTestMenuIsSetAndGivenBack(GameTestHelper helper) {
+        // The settings are the whole server's, so they are as they were before another test sees them.
+        Map<ModConfigSpec.ConfigValue<?>, Object> before = new LinkedHashMap<>();
+        SorceryConfig.all().forEach(each -> before.put(each, each.get()));
+        CommandSourceStack source = helper.getLevel().getServer().createCommandSourceStack().withSuppressedOutput();
+        Commands commands = helper.getLevel().getServer().getCommands();
+        try {
+            TestDial.setAllUsual();
+            helper.assertTrue(TestDial.areAllUsual(), "after a reset something is not as usual");
+            for (TestDial each : TestDial.values()) {
+                helper.assertTrue(each.isUsual() && Math.abs(each.number() - each.usual()) < 1.0E-4, each + " is " + each.number() + ", usual " + each.usual());
+                for (double end : new double[] {each.min(), each.max()}) {
+                    // Without the file: the game reads it again a moment after each time it was written.
+                    each.put(end);
+                    helper.assertTrue(Math.abs(each.number() - end) < 1.0E-3 && !each.isUsual(), each + " was set to " + end + " and is " + each.number());
+                    for (ModConfigSpec.DoubleValue setting : each.settings()) {
+                        helper.assertTrue(setting.getSpec().test(setting.get()),
+                            SorceryConfig.keyOf(setting) + " does not take " + setting.get() + ", for " + each + " at " + end);
+                    }
+                }
+                String changed = TestDial.changed(FightingStyle.DIVERGENT);
+                helper.assertTrue(changed.contains(each.shownName()) && changed.contains(SorceryConfig.keyOf(each.settings().getFirst())), "the text to hand on is: " + changed);
+                each.put(each.usual());
+                helper.assertTrue(TestDial.areAllUsual(), each + " was put back and something is not as usual");
+            }
+            commands.performPrefixedCommand(source, "sorcery test set rest 1.5");
+            helper.assertTrue(Math.abs(TestDial.DODGE_REST.number() - 1.5) < 1.0E-3, "typed as 1.5 the rest is " + TestDial.DODGE_REST.number());
+            commands.performPrefixedCommand(source, "sorcery test set rest " + TestDial.USUAL);
+            helper.assertTrue(TestDial.areAllUsual(), "the typed word gave nothing back");
+        } finally {
+            before.forEach(TestUiGameTests::putBack);
+            SorceryConfig.SPEC.save();
+        }
+        helper.succeed();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> void putBack(ModConfigSpec.ConfigValue<T> setting, Object value) {
+        setting.set((T) value);
+    }
+
+    /**
      * The buttons of the test menu, as a client sends them: each does what its command does and writes
      * nothing into the chat, a line that fails tells the menu why, and without operator rights nothing happens.
      */
@@ -161,11 +211,11 @@ public final class TestUiGameTests {
                 helper.assertTrue(SorceryConfig.hitStopSet().filter(set::equals).isPresent()
                     && Math.abs(SorceryConfig.impactSeconds(SpecialHit.SLIDE_KICK) - set.seconds(HitKind.HEAVY)) < 0.001, "the freeze is not " + set);
             }
-            for (DodgeRestStretch stretch : List.of(DodgeRestStretch.DOUBLE, DodgeRestStretch.HALF, DodgeRestStretch.USUAL)) {
-                TestPlayers.sendFromClient(player, new MenuCommandPayload("test dodgerest " + stretch.word()));
+            // For the whole server too, and back again.
+            for (double times : new double[] {2.0, 0.5, TestDial.DODGE_REST.usual()}) {
+                TestPlayers.sendFromClient(player, new MenuCommandPayload("test set " + TestDial.DODGE_REST.word() + " " + times));
                 float usual = SorceryConfig.defense(FightingStyle.BRACED).dodgeRestSeconds();
-                helper.assertTrue(SorceryConfig.dodgeRestStretch().filter(stretch::equals).isPresent()
-                    && Math.abs(SorceryConfig.restSeconds(FightingStyle.BRACED, DefenseMove.LEFT) - usual * stretch.times()) < 0.001, "the rest is not " + stretch);
+                helper.assertTrue(Math.abs(SorceryConfig.restSeconds(FightingStyle.BRACED, DefenseMove.LEFT) - usual * times) < 0.001, "the rest is not " + times + " times as long");
             }
             SorceryData data = SorceryPlayers.get(player);
             helper.assertTrue(data.isSorcerer() && data.getStyleStep() == StyleStep.ECHO, "a button did not do what its command does");
