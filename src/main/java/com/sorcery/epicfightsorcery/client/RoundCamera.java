@@ -80,6 +80,8 @@ public final class RoundCamera {
     }
 
     private static void follows(LocalPlayerPatch patch, TurnRound.Turn turn, LivingEntity enemy, float seconds, float partialTick) {
+        // Should the enemy be gone in the middle, a creeper that blows up, then only the rest is left to turn as drawn.
+        done = Math.max(done, turn.viewTurned(seconds));
         float untilEnd = turn.viewUntil() - seconds;
         if (untilEnd <= 0.0F) {
             return; // He is nearly free, and the view is the player's own again.
