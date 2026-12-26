@@ -81,7 +81,7 @@ public final class SpecialCast {
     boolean inTheChase;
     /** The jump key began this move, and he is still on the floor: when it is let go he stops. */
     boolean byTheJumpKey;
-    /** Mahito goes round the enemy on the left side, or Todo strikes or Itadori wheels to the left: a clip of its own, and no mirrored one. */
+    /** Mahito goes round the enemy on the left side, or Todo strikes, Itadori wheels or Base rolls to the left: a clip of its own, and no mirrored one. */
     boolean toTheLeft;
     /** Mahito pushes off with energy, and the Focus holds a second share: the flip goes further, a clip of its own, and the rush follows. */
     boolean flipsFar;

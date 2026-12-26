@@ -28,6 +28,7 @@ import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimation
 import yesman.epicfight.api.animation.property.MoveCoordFunctions;
 import yesman.epicfight.api.animation.property.MoveCoordFunctions.MoveCoordGetter;
 import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.api.animation.types.DodgeAnimation;
 import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.api.animation.types.EntityState.StateFactor;
@@ -212,6 +213,14 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     /** Is he past stopping at this moment of the clip, as long as the blow has not landed? */
     boolean hasHyperArmorAt(float time) {
         return hyperArmor && time >= 0.0F && time < phases[phases.length - 1].contact;
+    }
+
+    /** Between these two moments of the clip no blow and no shot finds him, as in Epic Fight's own dodge. */
+    public SpecialAnimation slipsBlows(float from, float until) {
+        this.stateSpectrumBlueprint.newTimePair(from, until)
+            .addState(EntityState.ATTACK_RESULT, DodgeAnimation.DODGEABLE_SOURCE_VALIDATOR)
+            .addState(EntityState.PROJECTILE_IMPACT_RESULT, DodgeAnimation.IGNORE_ALL_PROJECTILES);
+        return this;
     }
 
     /** No ordinary hit before this moment of the clip, also when he is free for everything else. */

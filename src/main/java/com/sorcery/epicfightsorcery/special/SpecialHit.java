@@ -34,6 +34,8 @@ public enum SpecialHit {
      * block himself, so the push is small. Not "returnHook": a file with the three blocks of that throw would send him too far.
      */
     RETURN_STRAIGHT("returnStraight", 2.4, 0.5, 0.8F, 1.5),
+    /** The heel into the chest, out of both hands and the other leg: he is thrown about four blocks, a little up. A block stops it and costs somewhat more. */
+    BACK_KICK("backKick", 4.0, 2.4, SpecialHit.KNOCKDOWN, 1.25),
     /**
      * Guard Crash, the crossed forearms: one collision. The target is carried in front of them for a
      * few steps; the push is how far he then flies ({@link Ramming}). Not "crashRam": that was the shorter ram of before.
@@ -165,7 +167,7 @@ public enum SpecialHit {
     /** Whose special it belongs to. */
     public FightingStyle style() {
         return switch (this) {
-            case TWO_HAND_PUSH, FLYING_KICK, AXE_KICK, AXE_SPLASH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_STRAIGHT, CRASH_RAM -> FightingStyle.DIVERGENT;
+            case TWO_HAND_PUSH, FLYING_KICK, AXE_KICK, AXE_SPLASH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_STRAIGHT, BACK_KICK, CRASH_RAM -> FightingStyle.DIVERGENT;
             case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_HOOK, COUNTER_PUNCH, COUNTER_LAST,
                  RISING_UPPERCUT, AIR_KICK -> FightingStyle.STEP_IN;
             case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_STOMP, ELBOW_DROP, ELBOW_SPLASH, SHOULDER_SHOVE,
@@ -218,7 +220,7 @@ public enum SpecialHit {
             case RISING_UPPERCUT -> 3.3;
             case AIR_KICK -> 0.5;
             case FINAL_BLOW, COUNTER_LAST -> 0.3;
-            case FLYING_KICK, SLIDE_KICK, CARTWHEEL_KICK, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP, CHASE_RUSH -> 0.4;
+            case FLYING_KICK, BACK_KICK, SLIDE_KICK, CARTWHEEL_KICK, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP, CHASE_RUSH -> 0.4;
             default -> 0.0;
         };
     }
@@ -237,7 +239,7 @@ public enum SpecialHit {
     public float impactShare() {
         return switch (this) {
             case FINAL_BLOW, AIR_KICK -> 1.0F;
-            case FLYING_KICK, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_LAST, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP -> 0.75F;
+            case FLYING_KICK, BACK_KICK, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_LAST, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP -> 0.75F;
             default -> 0.0F;
         };
     }

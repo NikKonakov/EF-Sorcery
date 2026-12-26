@@ -17,7 +17,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * Sorcerer's bare hands get this skill there, so the specials need no new key (build plan,
  * decision 2.4). {@link SpecialSlot} puts it into the slot.
  * <p>
- * It costs no stamina and has no cooldown. What limits it is the time a special takes and, for its
+ * It has no cooldown, and only one of the moves costs stamina ({@link SpecialMoves#start}). What limits it is the time a special takes and, for its
  * energy, the Focus. Which move comes is decided on the server ({@link SpecialMoves#start}).
  */
 public class StyleSpecialSkill extends WeaponInnateSkill {

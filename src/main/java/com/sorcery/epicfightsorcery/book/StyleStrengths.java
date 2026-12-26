@@ -63,6 +63,8 @@ public record StyleStrengths(double damage, double reach, double enemies) {
     static final double FOLLOWS_UP = 1.0;
     /** The same for Base's Return Blow: {@code special.returnCatchUpBlocks}. */
     static final double RETURN_CATCHES_UP = 2.0;
+    /** What the roll of Base's back kick makes up for. */
+    private static final double BACK_KICK_ROLLS_FURTHER = 1.1;
     /** Mahito's stomp and his spinning top go no further than this, and Itadori's uppercut not than that. */
     private static final double HEAVY_CATCHES_UP = 1.5;
     private static final double UPPERCUT_CATCHES_UP = 1.0;
@@ -183,6 +185,7 @@ public record StyleStrengths(double damage, double reach, double enemies) {
             case FLYING_KICK -> List.of(SpecialHit.FLYING_KICK);
             case AXE_KICK -> List.of(SpecialHit.AXE_KICK);
             case RETURN_BLOW -> List.of(SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_STRAIGHT);
+            case BACK_KICK -> List.of(SpecialHit.BACK_KICK);
             case GUARD_CRASH -> List.of(SpecialHit.CRASH_RAM);
             case FINAL_BLOW -> List.of(SpecialHit.FINAL_BLOW);
             case SLIDE -> List.of(SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
@@ -234,6 +237,8 @@ public record StyleStrengths(double damage, double reach, double enemies) {
             // Three steps.
             case TWO_HAND_PUSH -> 2.86 + PUSH_REACH + HALF_A_BODY;
             case RETURN_BLOW -> 2.2 + RETURN_CATCHES_UP;
+            // The roll, and the leg behind him.
+            case BACK_KICK -> 0.51 + BACK_KICK_ROLLS_FURTHER + 0.70;
             case FINAL_BLOW -> 1.6 + ARMS_LENGTH;
             case CARTWHEEL_KICK -> CARTWHEEL_REACH + HALF_A_BODY;
             case COUNTER_BARRAGE -> CounterRules.REACH;
@@ -274,7 +279,7 @@ public record StyleStrengths(double damage, double reach, double enemies) {
             // Everybody but the one behind him.
             case TWO_HAND_PUSH -> CROWD - 1;
             case GUARD_CRASH -> 3.0;
-            case FLYING_KICK, RETURN_BLOW, FINAL_BLOW, SLIDE, CARTWHEEL_KICK, COUNTER_BARRAGE, RISING_UPPERCUT, AIR_KICK, DROPKICK, SHOULDER_SHOVE,
+            case FLYING_KICK, RETURN_BLOW, BACK_KICK, FINAL_BLOW, SLIDE, CARTWHEEL_KICK, COUNTER_BARRAGE, RISING_UPPERCUT, AIR_KICK, DROPKICK, SHOULDER_SHOVE,
                  BRACE_ANSWER, CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_STORM, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_HEADBUTT -> 1.0;
         };
     }

@@ -17,6 +17,11 @@ public enum SpecialMove {
     AXE_KICK("axe_kick", 0.0F, 0.0F),
     /** Plain style, after a hit of its series: a short block, then the answer: right jab, left jab, and a right hook that throws the enemy to his left. */
     RETURN_BLOW("return_blow", 0.15F, 0.50F),
+    /**
+     * Plain style, after a hit of its series with "left" or "right" held: a roll to that side, both hands on the floor with the back up and to
+     * the enemy, and hands and one leg push the other heel into his chest. It costs stamina.
+     */
+    BACK_KICK("back_kick", 0.0F, 0.0F),
     /** Plain style, running: covered by both forearms he runs the enemy over: one collision, no punch. */
     GUARD_CRASH("guard_crash", 0.40F, 1.85F),
     /** Step-in, standing: long wind-up, one lunge, one straight. */

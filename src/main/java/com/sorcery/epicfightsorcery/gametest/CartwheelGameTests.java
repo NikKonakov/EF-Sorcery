@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -49,8 +50,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of Itadori's special to the side (the author, Dec 25): he slips aside, wheels over one hand and kicks the enemy over
- * the way he went. The player's way and the ticks of the enemy are played
+ * GameTests of the two specials to a side (the author, Dec 25): Itadori slips aside, wheels over one hand and kicks the enemy over
+ * the way he went; Base rolls aside and kicks backwards out of both hands. The player's way and the ticks of the enemy are played
  * here one after the other, as in the game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -86,10 +87,29 @@ public final class CartwheelGameTests {
         }
     }
 
-    /** One cartwheel, tick by tick. */
+    /** Which of the two, with its style. */
+    private enum Kick {
+        CARTWHEEL(FightingStyle.STEP_IN, SpecialMove.CARTWHEEL_KICK),
+        BACK_KICK(FightingStyle.DIVERGENT, SpecialMove.BACK_KICK);
+
+        private final FightingStyle style;
+        private final SpecialMove move;
+
+        Kick(FightingStyle style, SpecialMove move) {
+            this.style = style;
+            this.move = move;
+        }
+
+        private SorcerySpecials.ToOneSide clips(boolean toTheLeft) {
+            return this == CARTWHEEL ? SorcerySpecials.cartwheel(toTheLeft) : SorcerySpecials.backKick(toTheLeft);
+        }
+    }
+
+    /** One such kick, tick by tick. */
     private static final class Wheel {
         private final ServerPlayer player;
         private final ServerPlayerPatch patch;
+        private final Kick kick;
         private final boolean toTheLeft;
         private final SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
         /** Nobody when it meets the air. */
@@ -102,11 +122,17 @@ public final class CartwheelGameTests {
         private boolean tippedOver;
         private boolean knockedDown;
         private double lowest = PLACE.y;
+        private double widest;
 
         /** @param away blocks in front of him; nobody when it is null */
         private Wheel(GameTestHelper helper, boolean toTheLeft, Double away) {
+            this(helper, Kick.CARTWHEEL, toTheLeft, away);
+        }
+
+        private Wheel(GameTestHelper helper, Kick kick, boolean toTheLeft, Double away) {
+            this.kick = kick;
             this.toTheLeft = toTheLeft;
-            this.player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_cartwheel", FightingStyle.STEP_IN);
+            this.player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_" + kick.move.id(), kick.style);
             this.patch = SpecialMoveGameTests.patchOf(helper, player);
             DivergentFist.forgetAfterDeath(player);
             player.setPos(PLACE);
@@ -142,13 +168,13 @@ public final class CartwheelGameTests {
         /** @param eachTick hears the number of the tick after the player's part of it */
         private Wheel play(Consumer<Integer> eachTick) {
             // The way of the kick is in a track that a dedicated server does not load.
-            return SpecialMoveGameTests.withItsWay(SorcerySpecials.cartwheel(toTheLeft).kick(), () -> goThrough(eachTick));
+            return SpecialMoveGameTests.withItsWay(kick.clips(toTheLeft).kick(), () -> goThrough(eachTick));
         }
 
         private Wheel goThrough(Consumer<Integer> eachTick) {
-            SorcerySpecials.Cartwheel clips = SorcerySpecials.cartwheel(toTheLeft);
+            SorcerySpecials.ToOneSide clips = kick.clips(toTheLeft);
             List<AnimationAccessor<? extends ActionAnimation>> his = List.of(clips.kick(), clips.miss().clip());
-            SpecialMoves.start(patch, SpecialMove.CARTWHEEL_KICK, toTheLeft);
+            SpecialMoves.start(patch, kick.move, toTheLeft);
             for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE; tick++) {
                 float health = enemy == null ? 0.0F : enemy.getHealth();
                 patch.preTick();
@@ -161,6 +187,7 @@ public final class CartwheelGameTests {
                 SpecialMoves.tick(patch);
                 missed |= SpecialMoveGameTests.plays(patch, clips.miss().clip());
                 lowest = Math.min(lowest, player.getY());
+                widest = Math.max(widest, went());
                 eachTick.accept(tick);
                 if (enemy != null && !enemy.isRemoved()) {
                     look(tick, health);
@@ -212,9 +239,9 @@ public final class CartwheelGameTests {
 
         @Override
         public String toString() {
-            return String.format(Locale.ROOT, "%s: went %.2f to the side and %.2f ahead, %d blows, kicked in tick %d, came to %s, miss clip %s, "
+            return String.format(Locale.ROOT, "%s to the %s: went %.2f to the side, at most %.2f, and %.2f ahead, %d blows, kicked in tick %d, came to %s, miss clip %s, "
                     + "enemy went %.2f to that side and %.2f ahead, tipped over %s, down %s, Focus %.2f",
-                toTheLeft ? "left" : "right", went(), player.getZ() - PLACE.z, blows, kicked, outcome(), missed,
+                kick, toTheLeft ? "left" : "right", went(), widest, player.getZ() - PLACE.z, blows, kicked, outcome(), missed,
                 enemy == null ? 0.0 : toHisSide(flew()), enemy == null ? 0.0 : flew().z, tippedOver, knockedDown, focus());
         }
     }
@@ -279,14 +306,24 @@ public final class CartwheelGameTests {
     /** After a hit of the ground combo, from the pause on, the press goes the way of a real one, and he wheels to the side of the key. */
     @GameTest(template = "empty")
     public static void itFollowsAHitThatLandedToTheSideOfTheKey(GameTestHelper helper) {
+        followsAHit(helper, Kick.CARTWHEEL);
+    }
+
+    /** Base's roll too. It takes its stamina, and without any the key does nothing. */
+    @GameTest(template = "empty")
+    public static void theBackKickFollowsAHitAndCostsStamina(GameTestHelper helper) {
+        followsAHit(helper, Kick.BACK_KICK);
+    }
+
+    private static void followsAHit(GameTestHelper helper, Kick kick) {
         List<String> wrong = new ArrayList<>();
         for (Held held : List.of(Held.LEFT, Held.RIGHT)) {
-            ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_cartwheel_follows", FightingStyle.STEP_IN);
+            ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_follows_" + kick.move.id(), kick.style);
             ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
             SpecialSlot.settle(player);
             Mob husk = SpecialMoveGameTests.put(helper, EntityType.HUSK, 1.2);
             float before = husk.getHealth();
-            AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(0);
+            AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(kick.style).combo().get(0);
             patch.preTick();
             patch.playAnimationInstantly(hit);
             for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && !BlowPause.hasBegun(patch); tick++) {
@@ -296,12 +333,19 @@ public final class CartwheelGameTests {
             boolean landed = husk.getHealth() < before;
             CompoundTag arguments = new CompoundTag();
             arguments.putInt(StyleSpecialSkill.HELD, held.ordinal());
+            float price = kick == Kick.BACK_KICK ? patch.getModifiedStaminaConsume(SorceryConfig.SPECIAL_BACK_KICK_STAMINA.get().floatValue()) : 0.0F;
+            patch.setStamina(price / 2.0F);
+            boolean withTooLittle = SpecialMoves.moveNow(patch, held).isPresent();
+            patch.setStamina(patch.getMaxStamina());
+            float full = patch.getStamina();
             boolean begins = patch.getSkill(SkillSlots.WEAPON_INNATE).requestCasting(patch, arguments);
-            boolean thatSide = SpecialMoveGameTests.plays(patch, SorcerySpecials.cartwheel(held == Held.LEFT).kick());
+            boolean thatSide = SpecialMoveGameTests.plays(patch, kick.clips(held == Held.LEFT).kick());
+            float paid = full - patch.getStamina();
             husk.discard();
             leave(player);
-            if (!landed || !begins || !thatSide) {
-                wrong.add(held + " held: the hit landed " + landed + ", the press was taken " + begins + ", wheels to that side " + thatSide);
+            if (!landed || !begins || !thatSide || withTooLittle != (price <= 0.0F) || Math.abs(paid - price) > 0.001F) {
+                wrong.add(held + " held: the hit landed " + landed + ", the press was taken " + begins + ", goes to that side " + thatSide
+                    + ", with too little stamina " + withTooLittle + ", paid " + paid + " of " + price);
             }
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
@@ -395,6 +439,64 @@ public final class CartwheelGameTests {
             }
         });
         boolean right = safe.size() >= 3 && safe.size() <= 6 && safe.getLast() < wheel.kicked;
+        List<String> wrong = new ArrayList<>();
+        check(right, wheel, wrong);
+        if (!right) {
+            wrong.add("safe in the ticks " + safe);
+        }
+        succeed(helper, wrong);
+    }
+
+    // =====================================================================
+    // The back kick
+    // =====================================================================
+
+    /** Both sides: he rolls out of the line and ends in it again, and the enemy flies straight away, also one a step further off. */
+    @GameTest(template = "empty")
+    public static void theBackKickThrowsHimStraightAway(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (boolean toTheLeft : new boolean[] {false, true}) {
+            for (double away : new double[] {0.9, 1.3, 2.2}) {
+                Wheel wheel = new Wheel(helper, Kick.BACK_KICK, toTheLeft, away).play();
+                Vec3 flew = wheel.flew();
+                check(wheel.blows == 1 && wheel.outcome() == BlowOutcome.HIT && wheel.knockedDown && !wheel.missed && wheel.widest > 0.6
+                    && Math.abs(wheel.went()) < 0.3 && flew.z > 2.5 && flew.z < 6.0 && Math.abs(flew.x) < 0.5, wheel, wrong);
+            }
+        }
+        succeed(helper, wrong);
+    }
+
+    /** A block stops it, and whoever is out of reach or behind him is not met. */
+    @GameTest(template = "empty")
+    public static void aBlockStopsTheBackKickAndNobodyThereIsAMiss(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (boolean toTheLeft : new boolean[] {false, true}) {
+            Wheel blocked = new Wheel(helper, Kick.BACK_KICK, toTheLeft, 1.2);
+            SpecialMoveGameTests.blocksEverything(blocked.enemy);
+            blocked.play();
+            check(blocked.blows == 0 && blocked.outcome() == BlowOutcome.BLOCKED && !blocked.knockedDown && !blocked.missed, blocked, wrong);
+            for (Double away : new Double[] {null, 3.6, -1.2}) {
+                Wheel wheel = new Wheel(helper, Kick.BACK_KICK, toTheLeft, away).play();
+                check(wheel.blows == 0 && wheel.outcome() == BlowOutcome.MISSED && wheel.missed, wheel, wrong);
+            }
+        }
+        succeed(helper, wrong);
+    }
+
+    /** No blow finds him while he rolls, and any does once his hands are on the floor. */
+    @GameTest(template = "empty")
+    public static void onlyTheRollOfTheBackKickSlipsABlow(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<Integer> safe = new ArrayList<>();
+        Wheel wheel = new Wheel(helper, Kick.BACK_KICK, false, 1.2);
+        wheel.play(tick -> {
+            if (wheel.patch.getEntityState().attackResult(wheel.player.damageSources().mobAttack(wheel.enemy)) != AttackResult.ResultType.SUCCESS) {
+                safe.add(tick);
+            }
+        });
+        boolean right = safe.size() >= 5 && safe.size() <= 9 && safe.getLast() < wheel.kicked - 1;
         List<String> wrong = new ArrayList<>();
         check(right, wheel, wrong);
         if (!right) {

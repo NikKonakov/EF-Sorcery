@@ -68,11 +68,15 @@ class FollowUpsTest {
         }
     }
 
-    /** Base answers behind his forearms after every hit on the ground, whichever key is held. */
+    /** Base answers behind his forearms after every hit on the ground; a side key inside the series is the roll with the back kick. */
     @Test
     void afterAHitTheBaseGivesReturnBlow() {
         for (Opening hit : List.of(Opening.COMBO, Opening.LAST)) {
             assertEquals(Optional.of(SpecialMove.RETURN_BLOW), FollowUps.of(FightingStyle.DIVERGENT, hit, Held.NONE), hit.name());
+        }
+        for (Held side : List.of(Held.LEFT, Held.RIGHT)) {
+            assertEquals(Optional.of(SpecialMove.BACK_KICK), FollowUps.of(FightingStyle.DIVERGENT, Opening.COMBO, side), side.name());
+            assertEquals(Optional.empty(), FollowUps.of(FightingStyle.DIVERGENT, Opening.LAST, side), side.name());
         }
         for (Opening hit : List.of(Opening.SPRINT, Opening.AIR)) {
             assertFalse(FollowUps.any(FightingStyle.DIVERGENT, hit), hit.name());

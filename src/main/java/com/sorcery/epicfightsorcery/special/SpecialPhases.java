@@ -20,6 +20,8 @@ public enum SpecialPhases {
     AXE_KICK("axeKick", new Lengths(0.55F, 0.12F, 0.40F, 0.60F, 0.95F)),
     /** Not named "returnBlow" or "returnSeries" in the config: a file with the times of before would play its last wind-up too fast. */
     RETURN_BLOW("returnHeavy", new Lengths(0.60F, 1.00F, 0.30F, 0.50F, 0.80F)),
+    /** Roll, hands on the floor and kick in one. On his feet again after a hit; after a miss he lies on his belly. */
+    BACK_KICK("backKick", new Lengths(0.60F, 0.08F, 0.55F, 0.60F, 1.00F)),
     /** Not "guardCrash": a file with the times of the shorter one of before would play this too fast. */
     GUARD_CRASH("guardCharge", new Lengths(1.05F, 0.80F, 0.30F, 0.60F, 0.90F), 7.2F),
     /** Not "finalBlow" and "finalBlowLong": a file with the times of the shorter ones of before would play this too fast. */
@@ -128,6 +130,7 @@ public enum SpecialPhases {
             case FLYING_KICK -> FLYING_KICK;
             case AXE_KICK -> AXE_KICK;
             case RETURN_BLOW -> RETURN_BLOW;
+            case BACK_KICK -> BACK_KICK;
             case GUARD_CRASH -> GUARD_CRASH;
             case FINAL_BLOW -> FINAL_BLOW;
             case SLIDE -> SLIDE;

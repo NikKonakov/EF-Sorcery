@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 /** The bars of the window where a style is chosen say what the numbers of the code say, and not what a style should be. */
@@ -80,7 +79,6 @@ class StyleStrengthsTest {
     }
 
     /** The author, Dec 25: every value of the Base is exactly in the middle of the other three. A tenth of a part cannot be seen. */
-    @Disabled("Only the damage is there today. Take this line away when the new specials of the Base bring its reach and its enemies there")
     @Test
     void theBaseIsInTheMiddle() {
         for (ToDoubleFunction<StyleStrengths> number : NUMBERS) {

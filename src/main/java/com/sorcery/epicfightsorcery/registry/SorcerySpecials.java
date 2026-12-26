@@ -34,7 +34,6 @@ import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimation
 import yesman.epicfight.api.animation.property.MoveCoordFunctions;
 import yesman.epicfight.api.animation.types.AttackAnimation.JointColliderPair;
 import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
-import yesman.epicfight.api.animation.types.DodgeAnimation;
 import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.api.animation.types.KnockdownAnimation;
 import yesman.epicfight.api.animation.types.LongHitAnimation;
@@ -191,8 +190,11 @@ public final class SorcerySpecials {
     /** Low: the leg pulls his hands away from under him and he lies flat on his belly. */
     public static AnimationAccessor<MissAnimation> CHASE_LOW_MISS;
     /** Itadori to his right and to his left: slips the blow, wheels over one hand, and the leg comes over the enemy's shoulder. */
-    private static Cartwheel cartwheelRight;
-    private static Cartwheel cartwheelLeft;
+    private static ToOneSide cartwheelRight;
+    private static ToOneSide cartwheelLeft;
+    /** Base to his right and to his left: rolls out of the line, falls on both hands with his back to the enemy, and the heel goes back and up. */
+    private static ToOneSide backKickRight;
+    private static ToOneSide backKickLeft;
     /** Whoever that leg has met, by HIS side: tips over, lies and gets up. */
     public static AnimationAccessor<KnockdownAnimation> KICKED_OVER_RIGHT;
     public static AnimationAccessor<KnockdownAnimation> KICKED_OVER_LEFT;
@@ -231,6 +233,12 @@ public final class SorcerySpecials {
     private static final float WHEEL_SLIPS_FROM = 0.030F;
     private static final float WHEEL_SLIPS_UNTIL = 0.240F;
     private static final float WHEEL_KICKED = 0.450F;
+    /** In {@link #backKick}: from here to there he rolls and no blow finds him; and the kick is over, where the miss goes on. */
+    private static final float ROLLS_FROM = 0.050F;
+    private static final float ROLLS_UNTIL = 0.360F;
+    private static final float KICKED_BACK = 0.600F;
+    /** So many blocks further than drawn the roll takes him, towards an enemy whom the hit before has pushed away. */
+    private static final float ROLLS_FURTHER = 1.10F;
     /** In the clips of whoever that kick meets: up to here he is folded over the leg. */
     private static final float FOLDED_OVER_THE_LEG = 0.240F;
 
@@ -417,6 +425,7 @@ public final class SorcerySpecials {
             case FINAL_BLOW -> FINAL_BLOW;
             case SLIDE -> SLIDE;
             case CARTWHEEL_KICK -> cartwheelRight.kick();
+            case BACK_KICK -> backKickRight.kick();
             case COUNTER_BARRAGE -> COUNTER_STANCES.getFirst();
             case RISING_UPPERCUT -> RISING_UPPERCUT;
             case AIR_KICK -> AIR_KICK;
@@ -447,6 +456,7 @@ public final class SorcerySpecials {
             case CHASE_ROUND -> CHASE_ROUND_LEFT;
             case SIDE_SWEEP -> SIDE_SWEEP_LEFT;
             case CARTWHEEL_KICK -> cartwheelLeft.kick();
+            case BACK_KICK -> backKickLeft.kick();
             default -> null;
         });
     }
@@ -459,12 +469,16 @@ public final class SorcerySpecials {
     public record Miss(AnimationAccessor<MissAnimation> clip, float from) {}
 
     /**
-     * The clips of the cartwheel to one side. The two sides are drawn apart, because he begins and ends in his own stance.
+     * The clips of a kick to one side. The two sides are drawn apart, because he begins and ends in his own stance.
      */
-    public record Cartwheel(AnimationAccessor<SpecialAnimation> kick, Miss miss) {}
+    public record ToOneSide(AnimationAccessor<SpecialAnimation> kick, Miss miss) {}
 
-    public static Cartwheel cartwheel(boolean toTheLeft) {
+    public static ToOneSide cartwheel(boolean toTheLeft) {
         return toTheLeft ? cartwheelLeft : cartwheelRight;
+    }
+
+    public static ToOneSide backKick(boolean toTheLeft) {
+        return toTheLeft ? backKickLeft : backKickRight;
     }
 
     /** The end of {@link #CHASE_RUSH} when it met nobody. */
@@ -848,6 +862,8 @@ public final class SorcerySpecials {
         AXE_KICK = builder.nextAccessor("biped/skill/divergent_fist_b_axe_kick", SorcerySpecials::axeKick);
         AXE_KICK_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_axe_kick_miss", clip ->
             staggers(clip, SpecialTiming.missed(SpecialPhases.AXE_KICK, 0.830F, 0.900F)));
+        backKickRight = backKick(builder, "biped/skill/divergent_fist_b_back_kick_r", false);
+        backKickLeft = backKick(builder, "biped/skill/divergent_fist_b_back_kick_l", true);
     }
 
     /**
@@ -1285,23 +1301,37 @@ public final class SorcerySpecials {
      * @param file of the kick; the name of the other one begins with it
      * @param toTheLeft then the right leg kicks, the one away from the side he goes to
      */
-    private static Cartwheel cartwheel(AnimationBuilder builder, String file, boolean toTheLeft) {
+    private static ToOneSide cartwheel(AnimationBuilder builder, String file, boolean toTheLeft) {
         AnimationAccessor<SpecialAnimation> kick = builder.nextAccessor(file, clip -> {
             SpecialTiming timing = SpecialTiming.of(SpecialPhases.CARTWHEEL_KICK, 0.170F, 0.367F, WHEEL_KICKED, 0.900F, 0.940F);
             return stopsAtEdges(new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.CARTWHEEL_KICK), SpecialAims::kickOver,
-                strike(timing, 0.0F, 0.0F, timing.strikes(), foot(toTheLeft ? body().legR : body().legL))) {
-                {
-                    // As in Epic Fight's own dodge.
-                    this.stateSpectrumBlueprint.newTimePair(WHEEL_SLIPS_FROM, WHEEL_SLIPS_UNTIL)
-                        .addState(EntityState.ATTACK_RESULT, DodgeAnimation.DODGEABLE_SOURCE_VALIDATOR)
-                        .addState(EntityState.PROJECTILE_IMPACT_RESULT, DodgeAnimation.IGNORE_ALL_PROJECTILES);
-                }
-            }, MoveCoordFunctions.RAW_COORD);
+                strike(timing, 0.0F, 0.0F, timing.strikes(), foot(toTheLeft ? body().legR : body().legL))).slipsBlows(WHEEL_SLIPS_FROM, WHEEL_SLIPS_UNTIL),
+                MoveCoordFunctions.RAW_COORD);
         });
         AnimationAccessor<MissAnimation> miss = builder.nextAccessor(file + "_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CARTWHEEL_KICK, 0.990F, 1.050F).movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
-        return new Cartwheel(kick, new Miss(miss, WHEEL_KICKED));
+        return new ToOneSide(kick, new Miss(miss, WHEEL_KICKED));
+    }
+
+    /**
+     * The two clips of the back kick to one side. The roll ends beside the enemy's line, with the back to him, and the leg of that side
+     * comes back into the line. His player's own client moves him, and the server sees it a little late: so the box at the
+     * foot is wide. After a miss the leg pulls him off his hands and he falls on his belly.
+     *
+     * @param file of the kick; the name of the other one begins with it
+     */
+    private static ToOneSide backKick(AnimationBuilder builder, String file, boolean toTheLeft) {
+        AnimationAccessor<SpecialAnimation> kick = builder.nextAccessor(file, clip -> {
+            SpecialTiming timing = SpecialTiming.of(SpecialPhases.BACK_KICK, ROLLS_FROM, 0.517F, KICKED_BACK, 1.200F, 1.250F);
+            return stopsAtEdges(new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.BACK_KICK), null,
+                strike(timing, 0.0F, 0.0F, timing.strikes(), JointColliderPair.of(toTheLeft ? body().legL : body().legR, WIDE_FOOT))).slipsBlows(ROLLS_FROM, ROLLS_UNTIL),
+                SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.100F, ROLLS_UNTIL), 0.533F, 0.70F, () -> ROLLS_FURTHER));
+        });
+        AnimationAccessor<MissAnimation> miss = builder.nextAccessor(file + "_miss", clip ->
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.BACK_KICK, 1.000F, 1.050F).down().movingOn())
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
+        return new ToOneSide(kick, new Miss(miss, KICKED_BACK));
     }
 
     /** He goes this way, and not over an edge. */

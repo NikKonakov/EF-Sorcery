@@ -57,6 +57,8 @@ import yesman.epicfight.network.EpicFightNetworkManager;
 import yesman.epicfight.network.server.SPSkillFeedback;
 import yesman.epicfight.registry.entries.EpicFightParticles;
 import yesman.epicfight.registry.entries.EpicFightSounds;
+import yesman.epicfight.skill.Skill;
+import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.skill.guard.GuardSkill;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
@@ -194,7 +196,13 @@ public final class SpecialMoves {
         // A hit has just landed: what follows it in this style. In the air only the leaps of the chase do.
         Optional<SpecialMove> followUp = situation == SpecialRules.Situation.NONE ? Optional.empty()
             : Chasing.next(patch, held).filter(move -> move.isLeap() || situation != SpecialRules.Situation.AIR);
-        return followUp.isPresent() ? followUp : styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation, held));
+        return (followUp.isPresent() ? followUp : styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation, held)))
+            .filter(move -> staminaFor(patch, move) <= 0.0F || patch.hasStamina(staminaFor(patch, move)));
+    }
+
+    /** What this move costs him in stamina; 0 for nearly all of them. As for a dodge, heavy armor makes it dearer. */
+    private static float staminaFor(PlayerPatch<?> patch, SpecialMove move) {
+        return move == SpecialMove.BACK_KICK ? patch.getModifiedStaminaConsume(SorceryConfig.SPECIAL_BACK_KICK_STAMINA.get().floatValue()) : 0.0F;
     }
 
     /** The special whose icon the slot shows ({@link SpecialRules#shown}); empty for a Human and with a weapon in hand. */
@@ -298,15 +306,21 @@ public final class SpecialMoves {
 
     /** Server. Begins the move that fits. Nothing happens when there is none. */
     static void start(ServerPlayerPatch patch, ChaseRules.Held held) {
-        moveNow(patch, held).ifPresent(move -> start(patch, move, held == ChaseRules.Held.LEFT));
+        moveNow(patch, held).filter(move -> paysFor(patch, move)).ifPresent(move -> start(patch, move, held == ChaseRules.Held.LEFT));
     }
 
-    /** Server. Begins this move, whatever the player is doing. Public for the GameTests. */
+    /** Server. Takes the stamina through Epic Fight, so that what others say about the price of a skill counts here too. */
+    private static boolean paysFor(ServerPlayerPatch patch, SpecialMove move) {
+        float price = staminaFor(patch, move);
+        return price <= 0.0F || patch.consumeForSkill(patch.getSkill(SkillSlots.WEAPON_INNATE).getSkill(), Skill.Resource.STAMINA, price);
+    }
+
+    /** Server. Begins this move, whatever the player is doing, and takes no stamina for it. Public for the GameTests. */
     public static void start(ServerPlayerPatch patch, SpecialMove move) {
         start(patch, move, false);
     }
 
-    /** @param toTheLeft only for a move with a clip for each side: the way round an enemy, the sweep, and the cartwheel */
+    /** @param toTheLeft only for a move with a clip for each side: the way round an enemy, the sweep, the cartwheel, and the back kick */
     public static void start(ServerPlayerPatch patch, SpecialMove move, boolean toTheLeft) {
         ServerPlayer player = patch.getOriginal();
         SpecialCast cast = new SpecialCast(move, SpecialCast.Part.MOVE);
@@ -571,6 +585,7 @@ public final class SpecialMoves {
     /** The clip that goes on when this part of the move has met nobody. */
     private static Optional<SorcerySpecials.Miss> missOf(SpecialCast cast) {
         return cast.move == SpecialMove.CARTWHEEL_KICK ? Optional.of(SorcerySpecials.cartwheel(cast.toTheLeft).miss())
+            : cast.move == SpecialMove.BACK_KICK ? Optional.of(SorcerySpecials.backKick(cast.toTheLeft).miss())
             : cast.ran ? Optional.of(SorcerySpecials.missOfTheChase())
             : cast.flipsFar ? Optional.of(SorcerySpecials.missOfTheRush()).filter(miss -> cast.part != SpecialCast.Part.MOVE)
             : cast.hopsUp ? Optional.of(SorcerySpecials.missOfTheHop())

@@ -34,6 +34,9 @@ public final class FollowUps {
         // Base answers behind his forearms. The last hit has kicked the enemy away, and the first step goes after him.
         new Row(FightingStyle.DIVERGENT, Opening.COMBO, Held.NONE, SpecialMove.RETURN_BLOW),
         new Row(FightingStyle.DIVERGENT, Opening.LAST, Held.NONE, SpecialMove.RETURN_BLOW),
+        // Rolls to that side and kicks backwards. Not after the last hit: whoever that one has kicked away is out of reach.
+        new Row(FightingStyle.DIVERGENT, Opening.COMBO, Held.LEFT, SpecialMove.BACK_KICK),
+        new Row(FightingStyle.DIVERGENT, Opening.COMBO, Held.RIGHT, SpecialMove.BACK_KICK),
         // Both hands from above, on whom the last hit has driven back.
         new Row(FightingStyle.BRACED, Opening.LAST, Held.NONE, SpecialMove.HAMMER),
         // Between two hits of the series: the shoulder, which sends one enemy away, the arm for everybody at one side, and
