@@ -64,6 +64,7 @@ public final class SpecialCooldownGameTests {
     private static List<Case> cases() {
         return List.of(
             new Case(FightingStyle.DIVERGENT, SorceryStyleHits.of(FightingStyle.DIVERGENT).combo().getFirst(), Held.NONE, SpecialMove.RETURN_BLOW),
+            new Case(FightingStyle.STEP_IN, SorceryStyleHits.of(FightingStyle.STEP_IN).combo().getFirst(), Held.NONE, SpecialMove.KNEE_UP),
             new Case(FightingStyle.STEP_IN, SorceryStyleHits.of(FightingStyle.STEP_IN).combo().getFirst(), Held.RIGHT, SpecialMove.LIVER_BLOW),
             new Case(FightingStyle.BRACED, SorceryStyleHits.of(FightingStyle.BRACED).combo().getFirst(), Held.LEFT, SpecialMove.SIDE_SWEEP),
             new Case(FightingStyle.FOLDING, SorceryStyleHits.of(FightingStyle.FOLDING).combo().getFirst(), Held.NONE, SpecialMove.CHASE_FORWARD),

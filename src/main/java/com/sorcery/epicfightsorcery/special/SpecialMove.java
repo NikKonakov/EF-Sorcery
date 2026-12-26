@@ -34,6 +34,11 @@ public enum SpecialMove {
      */
     LIVER_BLOW("liver_blow", 0.0F, 0.0F),
     /**
+     * Step-in, after a hit of the series before the last one, no key held: steps in, and the knee goes up under the chin. It goes through a raised
+     * guard, so it follows a hit that was blocked too, with any key.
+     */
+    KNEE_UP("knee_up", 0.0F, 0.0F),
+    /**
      * Put aside ({@link PutAside}). Step-in, standing or after a combo hit, with "left" or "right" held: slips aside, and a cartwheel kicks
      * the enemy over that way.
      */

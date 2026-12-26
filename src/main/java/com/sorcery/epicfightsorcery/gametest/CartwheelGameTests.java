@@ -33,9 +33,12 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -57,7 +60,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * GameTests of the specials to a side (the author, Dec 25 and 26): Itadori slips the blow, and his hook goes under the ribs; Base rolls aside
- * and kicks backwards out of both hands. Itadori's cartwheel, which had the key before, is put aside: here it is begun without one. The player's way and the ticks of the enemy are played
+ * and kicks backwards out of both hands. Itadori's knee, which goes on with a series as the hook does, is played by the same stand-in. Itadori's cartwheel, which had the key before, is put aside: here it is begun without one. The player's way and the ticks of the enemy are played
  * here one after the other, as in the game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -96,6 +99,8 @@ public final class CartwheelGameTests {
     /** Which of the two, with its style. */
     private enum Kick {
         LIVER_BLOW(FightingStyle.STEP_IN, SpecialMove.LIVER_BLOW),
+        /** Straight ahead; the side means nothing. */
+        KNEE_UP(FightingStyle.STEP_IN, SpecialMove.KNEE_UP),
         CARTWHEEL(FightingStyle.STEP_IN, SpecialMove.CARTWHEEL_KICK),
         BACK_KICK(FightingStyle.DIVERGENT, SpecialMove.BACK_KICK);
 
@@ -110,6 +115,7 @@ public final class CartwheelGameTests {
         private SorcerySpecials.ToOneSide clips(boolean toTheLeft) {
             return switch (this) {
                 case LIVER_BLOW -> SorcerySpecials.liverBlow(toTheLeft);
+                case KNEE_UP -> new SorcerySpecials.ToOneSide(SorcerySpecials.KNEE_UP, SorcerySpecials.kneeMiss());
                 case CARTWHEEL -> SorcerySpecials.cartwheel(toTheLeft);
                 case BACK_KICK -> SorcerySpecials.backKick(toTheLeft);
             };
@@ -184,7 +190,7 @@ public final class CartwheelGameTests {
 
         /** @param eachTick hears the number of the tick after the player's part of it */
         private Wheel play(Consumer<Integer> eachTick) {
-            // The way of Itadori's two is in a track that a dedicated server does not load; that of the back kick is in the body's own.
+            // The way of Itadori's moves is in a track that a dedicated server does not load; that of the back kick is in the body's own.
             return kick != Kick.BACK_KICK ? SpecialMoveGameTests.withItsWay(kick.clips(toTheLeft).kick(), () -> goThrough(eachTick))
                 : goThrough(eachTick);
         }
@@ -285,7 +291,7 @@ public final class CartwheelGameTests {
             }
             // To the player's left it is his own right, because he looks at the player.
             tippedOver |= SpecialMoveGameTests.plays(hurt, toTheLeft ? SorcerySpecials.KICKED_OVER_RIGHT : SorcerySpecials.KICKED_OVER_LEFT);
-            folded |= SpecialMoveGameTests.plays(hurt, SorcerySpecials.FOLDED_OVER_THE_HOOK);
+            folded |= SpecialMoveGameTests.plays(hurt, kick == Kick.KNEE_UP ? SorcerySpecials.REELS_FROM_THE_KNEE : SorcerySpecials.FOLDED_OVER_THE_HOOK);
             knockedDown |= Stuns.isKnockedDown(enemy);
             EventHooks.fireEntityTickPre(enemy);
             enemy.tick();
@@ -311,6 +317,22 @@ public final class CartwheelGameTests {
 
         private float focus() {
             return SorceryPlayers.get(player).getFocus();
+        }
+
+        /** He holds a shield up in front of him and looks at the player. */
+        private Wheel behindAShield() {
+            Vec3 place = enemy.position();
+            enemy.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+            enemy.startUsingItem(InteractionHand.OFF_HAND);
+            // A shield protects from the sixth tick on.
+            for (int tick = 0; tick < 6; tick++) {
+                enemy.tick();
+            }
+            enemy.setPos(place);
+            enemy.setDeltaMovement(Vec3.ZERO);
+            enemy.setYRot(180.0F);
+            enemy.setYHeadRot(180.0F);
+            return this;
         }
 
         private void leave() {
@@ -625,6 +647,96 @@ public final class CartwheelGameTests {
     }
 
     // =====================================================================
+    // The knee
+    // =====================================================================
+
+    /**
+     * Out of a hit before the last that landed, without a key to the side or back. Out of one that a shield has stopped with every key. The last
+     * hit of the series opens nothing when it is stopped.
+     */
+    @GameTest(template = "empty")
+    public static void theKneeFollowsAHitThatLandedAndOneThatWasStopped(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (int hit : new int[] {0, 2, 3}) {
+            for (boolean blocks : new boolean[] {false, true}) {
+                for (Held held : Held.values()) {
+                    if (hit == 3 && !blocks) {
+                        continue;
+                    }
+                    Wheel wheel = new Wheel(helper, Kick.KNEE_UP, false, 1.0).inASeries(hit);
+                    SpecialSlot.settle(wheel.player);
+                    if (blocks) {
+                        wheel.behindAShield();
+                    }
+                    boolean hurt = wheel.hits(hit);
+                    boolean knee = SpecialMoves.moveNow(wheel.patch, held).equals(Optional.of(SpecialMove.KNEE_UP));
+                    boolean wanted = hit < 3 && (blocks || held == Held.NONE || held == Held.SNEAK);
+                    if (hurt == blocks || knee != wanted) {
+                        wrong.add("hit " + (hit + 1) + (blocks ? " stopped, " : ", ") + held + ": hurt him " + hurt + ", the knee " + knee + " (" + wheel.lastHit + ")");
+                    }
+                    wheel.leave();
+                }
+            }
+        }
+        succeed(helper, wrong);
+    }
+
+    /** His shield goes down or his head flies back, he keeps his feet, and the next ordinary hit is the second of the series and finds him. */
+    @GameTest(template = "empty")
+    public static void theKneeOpensAGuardAndTheSeriesGoesOn(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (boolean blocks : new boolean[] {false, true}) {
+            SpecialMoveGameTests.withItsWay(SorcerySpecials.KNEE_UP, () -> {
+                Wheel wheel = new Wheel(helper, Kick.KNEE_UP, false, 1.0).inASeries(0);
+                if (blocks) {
+                    wheel.behindAShield();
+                }
+                boolean first = wheel.hits(0);
+                float before = wheel.enemy.getHealth();
+                wheel.begin();
+                boolean second = wheel.hits(1);
+                boolean right = first != blocks && second && before > wheel.enemy.getHealth() && wheel.outcome() == BlowOutcome.HIT && !wheel.enemy.isBlocking()
+                    && wheel.folded != blocks && !wheel.knockedDown && wheel.standsInFrontOfHim();
+                check(right, wheel, wrong);
+                if (!right) {
+                    wrong.add((blocks ? "behind a shield" : "without a shield") + ": the first hit hurt him " + first + ", the second " + second + ", " + wheel.lastHit);
+                }
+                return null;
+            });
+        }
+        succeed(helper, wrong);
+    }
+
+    /** Near, a step away, and somebody who is not as high as the knee. Nobody there, out of reach or behind him: the lunge of the miss, and the Focus stays. */
+    @GameTest(template = "empty")
+    public static void whomTheKneeMeets(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (double away : new double[] {0.9, 1.3, 1.7}) {
+            Wheel wheel = new Wheel(helper, Kick.KNEE_UP, false, away).play();
+            check(wheel.blows == 1 && wheel.outcome() == BlowOutcome.HIT && wheel.folded && !wheel.knockedDown && !wheel.missed
+                && wheel.flew().horizontalDistance() < 1.0, wheel, wrong);
+        }
+        for (Double away : new Double[] {null, 3.5, -1.2}) {
+            Wheel wheel = new Wheel(helper, Kick.KNEE_UP, false, away).withEnergy(StyleStep.MASTERY).play();
+            check(wheel.blows == 0 && wheel.outcome() == BlowOutcome.MISSED && wheel.missed && wheel.focus() > 0.999F, wheel, wrong);
+        }
+        Wheel low = new Wheel(helper, Kick.KNEE_UP, false, null);
+        Mob silverfish = SpecialMoveGameTests.put(helper, EntityType.SILVERFISH, 0.0);
+        silverfish.setPos(PLACE.add(0.0, 0.0, 1.0));
+        float before = silverfish.getHealth();
+        low.play();
+        if (silverfish.getHealth() >= before) {
+            wrong.add("a silverfish was not met: " + low);
+        }
+        silverfish.discard();
+        low.leave();
+        succeed(helper, wrong);
+    }
+
+    // =====================================================================
     // The cartwheel, put aside
     // =====================================================================
 
@@ -792,17 +904,19 @@ public final class CartwheelGameTests {
 
     /** The same blow at every step. From Mastery on, with the key held, it carries the Focus, and one impact follows. */
     @GameTest(template = "empty")
-    public static void fromMasteryOnTheLiverBlowCarriesTheFocus(GameTestHelper helper) {
+    public static void fromMasteryOnTheLiverBlowAndTheKneeCarryTheFocus(GameTestHelper helper) {
         floor(helper, Blocks.STONE, WIDE);
         List<String> wrong = new ArrayList<>();
-        for (StyleStep step : StyleStep.values()) {
-            Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, false, 1.2).withEnergy(step).play();
-            int impacts = DivergentFist.waiting(wheel.player);
-            boolean spent = step == StyleStep.MASTERY;
-            boolean right = wheel.blows == 1 && wheel.folded && (spent ? wheel.focus() < 0.002F : wheel.focus() > 0.999F) && impacts == (spent ? 1 : 0);
-            check(right, wheel, wrong);
-            if (!right) {
-                wrong.add("at " + step + ", impacts on their way: " + impacts);
+        for (Kick kick : List.of(Kick.LIVER_BLOW, Kick.KNEE_UP)) {
+            for (StyleStep step : StyleStep.values()) {
+                Wheel wheel = new Wheel(helper, kick, false, 1.2).withEnergy(step).play();
+                int impacts = DivergentFist.waiting(wheel.player);
+                boolean spent = step == StyleStep.MASTERY;
+                boolean right = wheel.blows == 1 && wheel.folded && (spent ? wheel.focus() < 0.002F : wheel.focus() > 0.999F) && impacts == (spent ? 1 : 0);
+                check(right, wheel, wrong);
+                if (!right) {
+                    wrong.add("at " + step + ", impacts on their way: " + impacts);
+                }
             }
         }
         succeed(helper, wrong);

@@ -24,7 +24,7 @@ public record SpecialCooldown(SpecialMove move, long begunAt, int ticks) {
     public static final double DEFAULT_SECONDS = 12.0;
 
     /** The specials that prolong a combo. All others come as often as the player finds the moment for them. */
-    public static final List<SpecialMove> MOVES = List.of(SpecialMove.RETURN_BLOW, SpecialMove.LIVER_BLOW, SpecialMove.SIDE_SWEEP,
+    public static final List<SpecialMove> MOVES = List.of(SpecialMove.RETURN_BLOW, SpecialMove.LIVER_BLOW, SpecialMove.KNEE_UP, SpecialMove.SIDE_SWEEP,
         SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_ROUND, SpecialMove.CHASE_STORM);
 
     static int ticksOf(double seconds) {

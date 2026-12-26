@@ -68,6 +68,9 @@ public final class FollowUps {
         // Out of a run and out of the air it is the same storm of kicks (the author, Dec 25).
         new Row(FightingStyle.FOLDING, Opening.SPRINT, Held.NONE, SpecialMove.CHASE_STORM),
         new Row(FightingStyle.FOLDING, Opening.AIR, Held.NONE, SpecialMove.CHASE_STORM),
+        // The knee opens a guard, so it comes out of a hit that was stopped too: then with every key (the author, Dec 26).
+        new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.NONE, SpecialMove.KNEE_UP),
+        new Row(FightingStyle.STEP_IN, Opening.BLOCKED, Held.NONE, SpecialMove.KNEE_UP),
         // Itadori slips to that side, and the hook comes back. The enemy stays in reach, and before the last hit the series goes on
         // (extendsTheSeries).
         new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.LEFT, SpecialMove.LIVER_BLOW),
@@ -91,7 +94,8 @@ public final class FollowUps {
      * left to go on with. How often: the cooldown of the move ({@link SpecialCooldown}).
      */
     static boolean extendsTheSeries(SpecialMove move, Opening hit) {
-        return (move == SpecialMove.LIVER_BLOW || move == SpecialMove.SIDE_SWEEP) && hit == Opening.COMBO;
+        return move == SpecialMove.KNEE_UP ? hit == Opening.COMBO || hit == Opening.BLOCKED
+            : (move == SpecialMove.LIVER_BLOW || move == SpecialMove.SIDE_SWEEP) && hit == Opening.COMBO;
     }
 
     /** Does the special key give anything new to this style after this hit, with whichever key? */

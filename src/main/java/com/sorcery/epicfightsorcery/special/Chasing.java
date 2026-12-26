@@ -199,11 +199,11 @@ public final class Chasing {
         tellClient(player, chase);
     }
 
-    /** Server. A guard or a shield has stopped a blow of this player: was it a hit of the ground combo? Then the kick from behind may follow. */
+    /** Server. A guard or a shield has stopped a blow of this player: was it a hit of the ground combo? Then the kick from behind or Itadori's knee may follow. */
     static void afterBlockedHit(ServerPlayer player, DamageSource source) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         if (patch == null || !(source instanceof EpicFightDamageSource blow) || source.getDirectEntity() != player || !source.is(DamageTypes.PLAYER_ATTACK)
-                || SpecialMoves.styleInHand(patch).filter(ChaseRules::chases).isEmpty()) {
+                || SpecialMoves.styleInHand(patch).filter(style -> ChaseRules.chases(style) || FollowUps.any(style, ChaseRules.Opening.BLOCKED)).isEmpty()) {
             return;
         }
         ResourceLocation clip = blow.getAnimation().registryName();
@@ -211,9 +211,15 @@ public final class Chasing {
         if (hit != ChaseRules.Opening.COMBO && hit != ChaseRules.Opening.LAST) {
             return;
         }
+        FightingStyle style = SpecialMoves.styleInHand(patch).orElseThrow();
         ChaseState chase = of(player);
         boolean wasOpen = chase.isWayOpen();
-        chase.hitBlocked(canPay(player), now(player), SorceryConfig.chaseLimits());
+        if (ChaseRules.chases(style)) {
+            chase.hitBlocked(canPay(player), now(player), SorceryConfig.chaseLimits());
+        } else if (!wasOpen && hit == ChaseRules.Opening.COMBO) {
+            // The same blow may have landed on somebody else, and that opens more. After the last hit the enemy is the next to strike.
+            chase.hitOpens(style, ChaseRules.Opening.BLOCKED);
+        }
         if (!wasOpen && chase.isWayOpen()) {
             chase.strikerId = OptionalInt.empty();
             chase.openInClip = clip.toString();

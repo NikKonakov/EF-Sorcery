@@ -138,7 +138,7 @@ public final class SpecialAims {
 
     /** Is it one of the moves that look for their enemy at the press ({@link #strikeTheOneInFront})? */
     static boolean looksForOne(SpecialMove move) {
-        return move == SpecialMove.CARTWHEEL_KICK || move == SpecialMove.LIVER_BLOW;
+        return move == SpecialMove.CARTWHEEL_KICK || move == SpecialMove.LIVER_BLOW || move == SpecialMove.KNEE_UP;
     }
 
     /** Everybody such a move can reach from this place. */

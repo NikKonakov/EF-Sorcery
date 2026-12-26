@@ -34,11 +34,11 @@ class SpecialCooldownTest {
         assertTrue(storm.lasting(0).isOver(1000L));
     }
 
-    /** One for each style but the Trickster, who has three to change between. Each belongs to one style, and none of them needs neutral. */
+    /** One for Base and one for the Powerhouse, two for the Brawler, three for the Trickster. Each belongs to one style, and none of them needs neutral. */
     @Test
     void whoHasOne() {
         for (FightingStyle style : FightingStyle.values()) {
-            assertEquals(style == FightingStyle.FOLDING ? 3 : 1, SpecialCooldown.MOVES.stream().filter(move -> SpecialCooldown.belongsTo(move, style)).count(), style.id());
+            assertEquals(style == FightingStyle.FOLDING ? 3 : style == FightingStyle.STEP_IN ? 2 : 1, SpecialCooldown.MOVES.stream().filter(move -> SpecialCooldown.belongsTo(move, style)).count(), style.id());
         }
         for (SpecialMove move : SpecialCooldown.MOVES) {
             assertEquals(1, Arrays.stream(FightingStyle.values()).filter(style -> SpecialCooldown.belongsTo(move, style)).count(), move.id());

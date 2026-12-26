@@ -58,6 +58,11 @@ public enum SpecialHit {
     /** A short hook under the ribs: he folds over the fist and stays in reach ({@link #leavesHimStanding}). A block stops it. The push counts for whoever it kills. */
     LIVER_BLOW("liverBlow", 2.8, 0.5, 0.8F),
     /**
+     * The knee under the chin: his head flies back, he reels and stays in reach ({@link #leavesHimStanding}). It goes through a raised guard from below
+     * ({@link #staggersWhoeverBlocks}).
+     */
+    KNEE_UP("kneeUp", 2.7, 0.3, SpecialHit.STAGGER_SECONDS, SpecialHit.BREAKS),
+    /**
      * The leg of the cartwheel at the side of the head: he tips over sideways and flies about three blocks the way Itadori went
      * ({@link #throwsToHisSide}). A block stops it, because he comes at it out of a dodge.
      */
@@ -176,7 +181,7 @@ public enum SpecialHit {
     public FightingStyle style() {
         return switch (this) {
             case TWO_HAND_PUSH, FLYING_KICK, AXE_KICK, AXE_SPLASH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_STRAIGHT, BACK_KICK, CRASH_RAM -> FightingStyle.DIVERGENT;
-            case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK, LIVER_BLOW, CARTWHEEL_KICK, COUNTER_HOOK, COUNTER_PUNCH, COUNTER_LAST,
+            case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK, LIVER_BLOW, KNEE_UP, CARTWHEEL_KICK, COUNTER_HOOK, COUNTER_PUNCH, COUNTER_LAST,
                  RISING_UPPERCUT, AIR_KICK -> FightingStyle.STEP_IN;
             case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_STOMP, ELBOW_DROP, ELBOW_SPLASH, SHOULDER_SHOVE,
                  SIDE_SWEEP, BRACE_ANSWER -> FightingStyle.BRACED;
@@ -249,8 +254,8 @@ public enum SpecialHit {
         return switch (this) {
             case FINAL_BLOW -> HitKind.HEAVIEST;
             case FLYING_KICK, BACK_KICK, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_LAST, AIR_KICK, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP -> HitKind.HEAVY;
-            // As long as a special without weight: after the uppercut he has to follow the enemy up, and after the other the series goes on.
-            case RISING_UPPERCUT, LIVER_BLOW -> HitKind.SPECIAL;
+            // As long as a special without weight: after the uppercut he has to follow the enemy up, and after the others the series goes on.
+            case RISING_UPPERCUT, LIVER_BLOW, KNEE_UP -> HitKind.SPECIAL;
             default -> null;
         };
     }
@@ -261,7 +266,7 @@ public enum SpecialHit {
      */
     public boolean staggersWhoeverBlocks() {
         return this == CHASE_STOMP || this == CHASE_TOP || this == CHASE_ROUND || this == DROPKICK || this == COUNTER_LAST
-            || this == RISING_UPPERCUT || this == AIR_KICK || this == AXE_KICK;
+            || this == RISING_UPPERCUT || this == AIR_KICK || this == AXE_KICK || this == KNEE_UP;
     }
 
     /** The same, and he does not keep his place: he staggers far back ({@code special.dropkickBrokenPushBlocks}). */
@@ -316,7 +321,7 @@ public enum SpecialHit {
      * for the next hit, so the blow makes a series longer and does not end it.
      */
     public boolean leavesHimStanding() {
-        return this == LIVER_BLOW;
+        return this == LIVER_BLOW || this == KNEE_UP;
     }
 
     /** The push goes ahead and to the side Itadori wheels to; the target tips over that way, in a fall drawn for it. */

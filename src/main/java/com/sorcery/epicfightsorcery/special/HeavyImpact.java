@@ -65,7 +65,7 @@ public final class HeavyImpact {
     private record Fall(AnimationAccessor<KnockdownAnimation> thrown, AnimationAccessor<LongHitAnimation> dies) {
 
         private static Fall of(SpecialHit hit) {
-            return hit == SpecialHit.RISING_UPPERCUT ? new Fall(SorcerySpecials.THROWN_UP, SorcerySpecials.DIES_THROWN_UP)
+            return hit == SpecialHit.RISING_UPPERCUT || hit == SpecialHit.KNEE_UP ? new Fall(SorcerySpecials.THROWN_UP, SorcerySpecials.DIES_THROWN_UP)
                 : hit.leavesHimStanding() ? new Fall(SorcerySpecials.THROWN_AFTER, SorcerySpecials.DIES_FOLDED)
                 : hit.impact() == HitKind.HEAVIEST ? new Fall(SorcerySpecials.THROWN_LAST, SorcerySpecials.DIES_THROWN_LAST)
                 : new Fall(SorcerySpecials.THROWN_AFTER, SorcerySpecials.DIES_THROWN);
@@ -223,7 +223,7 @@ public final class HeavyImpact {
 
     /** The picture of whoever this blow leaves standing ({@link SpecialHit#leavesHimStanding}): it waits out the impact by itself. */
     static AnimationAccessor<WhipAnimation> standsAfter(SpecialHit hit) {
-        return SorcerySpecials.FOLDED_OVER_THE_HOOK;
+        return hit == SpecialHit.KNEE_UP ? SorcerySpecials.REELS_FROM_THE_KNEE : SorcerySpecials.FOLDED_OVER_THE_HOOK;
     }
 
     /** How whoever this blow throws falls: after a heavy one only when its impact is over. */

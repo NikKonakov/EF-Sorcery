@@ -356,7 +356,7 @@ public final class SpecialMoves {
             cast.flipsFar = Chasing.rushFollows(player, move, cast.withEnergy, cast.laysDown);
         }
         // With energy the others throw him: that is the blow that ends a series.
-        cast.extendsTheSeries = (!cast.withEnergy || move == SpecialMove.LIVER_BLOW) && Chasing.of(player).mayExtend(move);
+        cast.extendsTheSeries = (!cast.withEnergy || move == SpecialMove.LIVER_BLOW || move == SpecialMove.KNEE_UP) && Chasing.of(player).mayExtend(move);
         cast.nextOfTheSeries = Chasing.nextOfTheSeries(patch);
         if (!move.isLeap()) {
             Chasing.followUpBegins(player);
@@ -615,6 +615,7 @@ public final class SpecialMoves {
     private static Optional<SorcerySpecials.Miss> missOf(SpecialCast cast) {
         return cast.move == SpecialMove.CARTWHEEL_KICK ? Optional.of(SorcerySpecials.cartwheel(cast.toTheLeft).miss())
             : cast.move == SpecialMove.LIVER_BLOW ? Optional.of(SorcerySpecials.liverBlow(cast.toTheLeft).miss())
+            : cast.move == SpecialMove.KNEE_UP ? Optional.of(SorcerySpecials.kneeMiss())
             : cast.move == SpecialMove.BACK_KICK ? Optional.of(SorcerySpecials.backKick(cast.toTheLeft).miss())
             : cast.ran ? Optional.of(SorcerySpecials.missOfTheChase())
             : cast.flipsFar ? Optional.of(SorcerySpecials.missOfTheRush()).filter(miss -> cast.part != SpecialCast.Part.MOVE)

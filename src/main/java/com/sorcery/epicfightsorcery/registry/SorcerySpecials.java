@@ -201,6 +201,10 @@ public final class SorcerySpecials {
     private static ToOneSide liverLeft;
     /** Whoever that hook has met: hangs over the fist as long as the impact lasts, then he holds his belly and gives half a block. */
     public static AnimationAccessor<WhipAnimation> FOLDED_OVER_THE_HOOK;
+    /** Itadori's knee from below, and whoever it has met: the head flies back, then he reels on the spot. */
+    public static AnimationAccessor<SpecialAnimation> KNEE_UP;
+    private static AnimationAccessor<MissAnimation> kneeMiss;
+    public static AnimationAccessor<WhipAnimation> REELS_FROM_THE_KNEE;
     /** {@link #DIES_THROWN} for a blow that is held as long as a special. */
     public static AnimationAccessor<LongHitAnimation> DIES_FOLDED;
     /** Base to his right and to his left: rolls out of the line, falls on both hands with his back to the enemy, and the heel goes back and up. */
@@ -260,6 +264,9 @@ public final class SorcerySpecials {
     /** In the clip of whoever it meets: the pictures over the fist, and he steps back until then. */
     private static final float OVER_THE_FIST = 0.050F;
     private static final float GIVES_WAY_UNTIL = 0.340F;
+    /** In {@link #KNEE_UP}: the knee is highest, and its attack is over. */
+    private static final float KNEE_HIGHEST = 0.325F;
+    private static final float KNEED = 0.350F;
     /** In {@link #backKick}: from here to there he rolls and no blow finds him; and the kick is over, where the miss goes on. */
     private static final float ROLLS_FROM = 0.050F;
     private static final float ROLLS_UNTIL = 0.360F;
@@ -422,6 +429,7 @@ public final class SorcerySpecials {
     private static final String THROWN_AFTER_ID = "biped/skill/thrown_after_an_impact";
     private static final String FOLDED_ID = "biped/skill/folded_over_the_hook";
     private static final String BENT_OVER_FILE = "biped/skill/bent_over";
+    private static final String REELS_ID = "biped/skill/reels_from_the_knee";
     private static final String DIES_FOLDED_ID = "biped/skill/dies_folded";
     private static final String DIES_THROWN_ID = "biped/skill/dies_thrown";
     private static final String THROWN_UP_ID = "biped/skill/thrown_up_after_an_impact";
@@ -466,6 +474,7 @@ public final class SorcerySpecials {
             case FINAL_BLOW -> FINAL_BLOW;
             case SLIDE -> SLIDE;
             case LIVER_BLOW -> liverRight.kick();
+            case KNEE_UP -> KNEE_UP;
             case CARTWHEEL_KICK -> cartwheelRight.kick();
             case BACK_KICK -> backKickRight.kick();
             case COUNTER_BARRAGE -> COUNTER_STANCES.getFirst();
@@ -522,6 +531,11 @@ public final class SorcerySpecials {
 
     public static ToOneSide liverBlow(boolean toTheLeft) {
         return toTheLeft ? liverLeft : liverRight;
+    }
+
+    /** The knee met nobody: up on his toes, the weight goes on over the foot, and he lunges down onto the leg that comes down. */
+    public static Miss kneeMiss() {
+        return new Miss(kneeMiss, KNEED);
     }
 
     public static ToOneSide backKick(boolean toTheLeft) {
@@ -924,6 +938,19 @@ public final class SorcerySpecials {
         FOLDED_OVER_THE_HOOK = builder.nextAccessor(FOLDED_ID, clip -> new WhipAnimation(clip, GIVES_WAY_UNTIL).slowerInALongStun()
             .waitsFolded(OVER_THE_FIST, HitKind.SPECIAL).setResourceLocation(EpicFightSorcery.MOD_ID, BENT_OVER_FILE));
         DIES_FOLDED = builder.nextAccessor(DIES_FOLDED_ID, clip -> HeavyImpact.foldsAndWaits(staysAtTheFist(diesThrown(clip)), HitKind.SPECIAL));
+        // --- Step-in, between two hits ---
+        KNEE_UP = builder.nextAccessor("biped/skill/compact_b_knee_up", clip -> {
+            SpecialTiming timing = SpecialTiming.of(SpecialPhases.KNEE_UP, 0.115F, 0.275F, KNEED, 0.570F, 0.860F);
+            return stopsAtEdges(struck(StruckPicture.at(KNEE_HIGHEST), new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.KNEE_UP), SpecialAims::strikeTheOneInFront,
+                strike(timing, 0.0F, 0.0F, timing.strikes(), foot(body().legR)))),
+                SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.020F, 0.170F), KNEE_HIGHEST, 0.85F, () -> HOOK_FURTHER));
+        });
+        kneeMiss = builder.nextAccessor("biped/skill/compact_b_knee_up_miss", clip ->
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.KNEE_UP, 0.780F, 0.860F).movingOn())
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
+        REELS_FROM_THE_KNEE = builder.nextAccessor(REELS_ID, clip -> HeavyImpact.throwsTheHeadBack(new WhipAnimation(clip, 0.0F).slowerInALongStun()
+            .waitsFolded(OVER_THE_FIST, HitKind.SPECIAL)
+            .setResourceLocation(Animations.BIPED_HIT_LONG.registryName().getNamespace(), Animations.BIPED_HIT_LONG.registryName().getPath())));
     }
 
     /**

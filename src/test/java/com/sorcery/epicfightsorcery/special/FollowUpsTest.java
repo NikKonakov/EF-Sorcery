@@ -42,15 +42,27 @@ class FollowUpsTest {
         assertEquals(Optional.of(SpecialMove.CHASE_ROUND), FollowUps.of(FightingStyle.FOLDING, Opening.LAST, Held.LEFT));
     }
 
-    /** The author, Dec 25: the kick from behind is the answer to a shield, so a hit that was stopped opens it, and nothing else, in no other style. */
+    /** The author, Dec 25: the kick from behind is the answer to a shield, so a hit that was stopped opens it. Dec 26: and Itadori's knee. Nothing else, in no other style. */
     @Test
-    void aBlockedHitOpensOnlyTheKickFromBehind() {
+    void aBlockedHitOpensOnlyTheKickFromBehindAndTheKnee() {
         for (FightingStyle style : FightingStyle.values()) {
             for (Held held : Held.values()) {
                 boolean kicks = style == FightingStyle.FOLDING && (held == Held.LEFT || held == Held.RIGHT);
-                assertEquals(kicks ? Optional.of(SpecialMove.CHASE_ROUND) : Optional.empty(), FollowUps.of(style, Opening.BLOCKED, held), style + " " + held);
+                boolean knees = style == FightingStyle.STEP_IN && held == Held.NONE;
+                assertEquals(kicks ? Optional.of(SpecialMove.CHASE_ROUND) : knees ? Optional.of(SpecialMove.KNEE_UP) : Optional.empty(), FollowUps.of(style, Opening.BLOCKED, held), style + " " + held);
             }
         }
+    }
+
+    /** With every key: whoever is stopped wants the guard open, whichever way he walks. */
+    @Test
+    void behindAGuardEveryKeyGivesTheKnee() {
+        ChaseState state = new ChaseState();
+        state.hitOpens(FightingStyle.STEP_IN, Opening.BLOCKED);
+        for (Held held : Held.values()) {
+            assertEquals(SpecialMove.KNEE_UP, state.choice().with(held), held.name());
+        }
+        assertTrue(state.mayExtend(SpecialMove.KNEE_UP));
     }
 
     /** The author's pick of Dec 25: Todo ends his series with both hands from above, whichever movement key is held. */
@@ -149,13 +161,13 @@ class FollowUpsTest {
         }
     }
 
-    /** The liver blow and the side sweep after a hit before the last go on with the series; nothing else does (the author, Dec 26). How often is asked of their cooldowns. */
+    /** The liver blow, the knee and the side sweep after a hit before the last go on with the series; nothing else does (the author, Dec 26). How often is asked of their cooldowns. */
     @Test
-    void onlyTheLiverBlowAndTheSweepGoOnWithASeries() {
+    void onlyTheLiverBlowTheKneeAndTheSweepGoOnWithASeries() {
         for (FollowUps.Row row : FollowUps.TABLE) {
             boolean toASide = row.held() == Held.LEFT || row.held() == Held.RIGHT;
             boolean extended = row.hit() == Opening.COMBO
-                && (row.style() == FightingStyle.STEP_IN || row.style() == FightingStyle.BRACED) && toASide;
+                && (row.style() == FightingStyle.STEP_IN || row.style() == FightingStyle.BRACED) && toASide || row.move() == SpecialMove.KNEE_UP;
             assertEquals(extended, FollowUps.extendsTheSeries(row.move(), row.hit()), row.toString());
         }
         ChaseState state = new ChaseState();
