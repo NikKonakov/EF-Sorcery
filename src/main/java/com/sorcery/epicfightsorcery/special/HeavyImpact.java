@@ -52,6 +52,9 @@ public final class HeavyImpact {
     private static final float TICK = 0.05F;
     /** Degrees from straight ahead in which the cartwheel throws: the way its leg goes, as the fall is drawn. */
     private static final float TO_THE_SIDE = 49.0F;
+    /** Blocks ahead of him at which an enemy stands whom he wants to go on hitting, and the furthest the leg takes somebody there. */
+    private static final double STANDS_IN_FRONT = 1.2;
+    private static final double FURTHEST_IN_FRONT = 3.0;
 
     /**
      * Server. The blow has taken health. The sound of the weight comes once, however many it meets.
@@ -86,7 +89,12 @@ public final class HeavyImpact {
      * hit from behind would fall over backwards towards the fist, and fly the other way. The falls to the side are drawn for
      * somebody who looks against the way the player faces, wherever the wheel has taken him meanwhile.
      */
-    static void turns(ServerPlayerPatch player, LivingEntity target, SpecialHit hit) {
+    static void turns(ServerPlayerPatch player, SpecialCast cast, LivingEntity target, SpecialHit hit) {
+        if (cast.extendsTheSeries && !(target instanceof Player)) {
+            // He will stand in front of him, who has not turned.
+            target.lookAt(EntityAnchorArgument.Anchor.FEET, target.position().subtract(SpecialPaths.ahead(player.getYRot())));
+            return;
+        }
         turnsTo(target, hit.throwsToHisSide() ? target.position().subtract(SpecialPaths.ahead(player.getYRot())) : player.getOriginal().position());
     }
 
@@ -149,11 +157,27 @@ public final class HeavyImpact {
         for (Struck struck : cast.struck) {
             LivingEntity target = struck.target();
             HurtableEntityPatch<?> thrown = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
-            if (thrown != null && !target.isRemoved() && target.level() == patch.getOriginal().level()) {
+            if (thrown == null || target.isRemoved() || target.level() != patch.getOriginal().level()) {
+                continue;
+            }
+            if (cast.extendsTheSeries && target.isAlive()) {
+                pushesInFrontOfHim(patch, cast, target);
+            } else {
                 SpecialMoves.throwAway(target, thrown, struck.hit(), struck.pushedFrom());
             }
         }
         cast.struck.clear();
+    }
+
+    /** The leg takes him along to that side, no further than right in front of the place where the wheel ends: there the next hit finds him. */
+    private static void pushesInFrontOfHim(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target) {
+        ServerPlayer player = patch.getOriginal();
+        Vec3 way = SpecialPaths.whereTheWheelEnds(player, cast, patch.getYRot()).add(SpecialPaths.ahead(patch.getYRot()).scale(STANDS_IN_FRONT))
+            .subtract(target.position()).multiply(1.0, 0.0, 1.0);
+        double blocks = Math.min(way.length(), FURTHEST_IN_FRONT);
+        if (blocks > 0.1) {
+            SpecialMoves.push(target, (float) blocks, target.position().subtract(way));
+        }
     }
 
     /** Makes a fall wait in its first picture, folded over, as long as the attacker's clip waits. */

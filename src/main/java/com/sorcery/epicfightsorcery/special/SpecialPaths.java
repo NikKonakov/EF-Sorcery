@@ -41,6 +41,10 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 public final class SpecialPaths {
     private SpecialPaths() {}
 
+    /** Blocks to the side and ahead at which the drawing of the cartwheel ends. */
+    private static final double WHEEL_ENDS_BESIDE = 1.84;
+    private static final double WHEEL_ENDS_AHEAD = 0.12;
+
     /** Seconds of one game tick. */
     private static final float TICK = 0.05F;
 
@@ -545,6 +549,18 @@ public final class SpecialPaths {
     public static Vec3 ahead(float yaw) {
         float radians = yaw * Mth.DEG_TO_RAD;
         return new Vec3(-Mth.sin(radians), 0.0, Mth.cos(radians));
+    }
+
+    /** Where Itadori stands after his cartwheel: as drawn, counted from where it began. With something in that place he is held up, and stays about where he is. */
+    static Vec3 whereTheWheelEnds(Player player, SpecialCast cast, float yaw) {
+        if (cast.tookOff == null) {
+            return player.position();
+        }
+        Vec3 ahead = ahead(yaw);
+        Vec3 aside = new Vec3(ahead.z, 0.0, -ahead.x).scale(cast.toTheLeft ? WHEEL_ENDS_BESIDE : -WHEEL_ENDS_BESIDE);
+        Vec3 there = cast.tookOff.add(aside).add(ahead.scale(WHEEL_ENDS_AHEAD));
+        Vec3 rest = there.subtract(player.position()).multiply(1.0, 0.0, 1.0);
+        return player.level().noCollision(player, player.getBoundingBox().move(rest)) ? player.position().add(rest) : player.position();
     }
 
     /**

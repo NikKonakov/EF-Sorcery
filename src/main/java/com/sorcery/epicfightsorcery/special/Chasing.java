@@ -28,6 +28,10 @@ import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
+import yesman.epicfight.api.event.types.player.ComboAttackEvent;
+import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
+import yesman.epicfight.skill.SkillDataManager;
+import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -48,6 +52,7 @@ public final class Chasing {
     /** Called by {@link SpecialMoves#init}. */
     static void init() {
         EpicFightEventHooks.Entity.TAKE_DAMAGE_POST.registerEvent(Chasing::afterDamageTaken);
+        EpicFightEventHooks.Player.COMBO_ATTACK.registerEvent(Chasing::beforeOrdinaryHit);
     }
 
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
@@ -250,6 +255,28 @@ public final class Chasing {
         FightLog.note(player, number == 0 ? "This leap belongs to no chase: the last one ended a moment ago, or it would have to be paid."
             : "Chase: leap " + number + " of " + limits.leaps() + (paid ? ", with energy." : ", plain."));
         return ChaseRules.laysDown(number, limits);
+    }
+
+    /** Server. Epic Fight is about to choose the next ordinary hit: is it the first of a series? */
+    private static void beforeOrdinaryHit(ComboAttackEvent event) {
+        if (nextOfTheSeries(event.getPlayerPatch()) == 0) {
+            of(event.getPlayerPatch().getOriginal()).seriesBegins();
+        }
+    }
+
+    /** Server. Which ordinary hit comes next, counted from 0. Every special sets it back to the first. */
+    static int nextOfTheSeries(ServerPlayerPatch patch) {
+        return patch.getSkill(SkillSlots.COMBO_ATTACKS).getDataManager().getDataValueOptional(EpicFightSkillDataKeys.COMBO_COUNTER).orElse(0);
+    }
+
+    /** Server. The special that has just hit goes on with the series: next comes this ordinary hit, and no second special does the same. */
+    static void seriesGoesOn(ServerPlayerPatch patch, int next) {
+        SkillDataManager data = patch.getSkill(SkillSlots.COMBO_ATTACKS).getDataManager();
+        if (data.hasData(EpicFightSkillDataKeys.COMBO_COUNTER)) {
+            data.setData(EpicFightSkillDataKeys.COMBO_COUNTER, next);
+        }
+        of(patch.getOriginal()).extended();
+        FightLog.note(patch.getOriginal(), "The series goes on with hit " + (next + 1) + ".");
     }
 
     /** Server. A special that is no leap of the chase has begun: what the last hit opened is used up. */

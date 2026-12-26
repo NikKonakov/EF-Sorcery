@@ -40,6 +40,9 @@ public final class ChaseState {
     /** The same after a hit of a style that has no chase: {@link FollowUps} and nothing else decides. Null = nothing follows. */
     @Nullable private FollowUpChoice afterHit;
 
+    /** A special has gone on with the running series ({@link FollowUps#extendsTheSeries}): in the same one no second does. */
+    private boolean extended;
+
     // For Chasing only: whose blow has just been dodged, the clip in which the hit landed, the recoil clip of a parry that has just
     // been made (in any style; it belongs to no chase), and what the player's client knows of both.
     OptionalInt strikerId = OptionalInt.empty();
@@ -96,6 +99,21 @@ public final class ChaseState {
         next = null;
         afterHit = FollowUps.any(style, hit)
             ? new FollowUpChoice(style, FollowUps.of(style, hit, ChaseRules.Held.NONE), Optional.of(hit), Optional.empty()) : null;
+    }
+
+    /** Would this special, begun now, go on with the series? Asked before {@link #followUpBegins}. */
+    boolean mayExtend(SpecialMove move) {
+        return !extended && afterHit != null && afterHit.keys().filter(hit -> FollowUps.extendsTheSeries(move, hit)).isPresent();
+    }
+
+    /** That special has hit somebody. */
+    void extended() {
+        extended = true;
+    }
+
+    /** The first ordinary hit of a series begins. */
+    void seriesBegins() {
+        extended = false;
     }
 
     /** A special that is no leap has begun: one hit opens one follow-up. */

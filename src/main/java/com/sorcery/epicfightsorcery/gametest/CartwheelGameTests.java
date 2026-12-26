@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -44,6 +45,10 @@ import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.utils.AttackResult;
+import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
+import yesman.epicfight.registry.entries.EpicFightSkills;
+import yesman.epicfight.skill.SkillContainer;
 import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
@@ -143,6 +148,9 @@ public final class CartwheelGameTests {
                 enemy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
                 enemy.setHealth(400.0F);
                 enemy.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+                // Once he is up again he would now and then step at the player with a blow of his own, and the way he flew would be wrong.
+                enemy.goalSelector.removeAllGoals(goal -> true);
+                enemy.targetSelector.removeAllGoals(goal -> true);
                 enemy.setPos(PLACE.add(0.0, 0.0, away));
                 enemy.setYRot(180.0F);
                 enemy.setYBodyRot(180.0F);
@@ -173,28 +181,80 @@ public final class CartwheelGameTests {
         }
 
         private Wheel goThrough(Consumer<Integer> eachTick) {
-            SorcerySpecials.ToOneSide clips = kick.clips(toTheLeft);
-            List<AnimationAccessor<? extends ActionAnimation>> his = List.of(clips.kick(), clips.miss().clip());
-            SpecialMoves.start(patch, kick.move, toTheLeft);
+            begin();
             for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE; tick++) {
-                float health = enemy == null ? 0.0F : enemy.getHealth();
-                patch.preTick();
-                for (AnimationAccessor<? extends ActionAnimation> clip : his) {
-                    if (SpecialMoveGameTests.plays(patch, clip)) {
-                        traveller.go(patch, clip.get());
-                        break;
-                    }
-                }
-                SpecialMoves.tick(patch);
-                missed |= SpecialMoveGameTests.plays(patch, clips.miss().clip());
-                lowest = Math.min(lowest, player.getY());
-                widest = Math.max(widest, went());
-                eachTick.accept(tick);
-                if (enemy != null && !enemy.isRemoved()) {
-                    look(tick, health);
-                }
+                oneTick(tick, eachTick);
             }
             return this;
+        }
+
+        private void begin() {
+            blows = 0;
+            kicked = NEVER;
+            SpecialMoves.start(patch, kick.move, toTheLeft);
+        }
+
+        private void oneTick(int tick, Consumer<Integer> eachTick) {
+            SorcerySpecials.ToOneSide clips = kick.clips(toTheLeft);
+            List<AnimationAccessor<? extends ActionAnimation>> his = List.of(clips.kick(), clips.miss().clip());
+            float health = enemy == null ? 0.0F : enemy.getHealth();
+            patch.preTick();
+            for (AnimationAccessor<? extends ActionAnimation> clip : his) {
+                if (SpecialMoveGameTests.plays(patch, clip)) {
+                    traveller.go(patch, clip.get());
+                    break;
+                }
+            }
+            SpecialMoves.tick(patch);
+            missed |= SpecialMoveGameTests.plays(patch, clips.miss().clip());
+            lowest = Math.min(lowest, player.getY());
+            widest = Math.max(widest, went());
+            eachTick.accept(tick);
+            if (enemy != null && !enemy.isRemoved()) {
+                look(tick, health);
+            }
+        }
+
+        /** He can punch, and this ordinary hit is the next, counted from 0. */
+        private Wheel inASeries(int next) {
+            SorcererSkills.settle(player);
+            SkillContainer punches = patch.getSkill(SkillSlots.COMBO_ATTACKS);
+            if (punches.getSkill() == null) {
+                punches.setSkill(EpicFightSkills.COMBO_ATTACKS.get());
+            }
+            punches.getDataManager().setData(EpicFightSkillDataKeys.COMBO_COUNTER, next);
+            player.setData(SorceryAttachments.CHASE, new ChaseState());
+            patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+            patch.preTick();
+            return this;
+        }
+
+        /** Asks for an ordinary hit in every tick until it may begin. True when it was this one of the series and has hurt the enemy; his pause has begun then. */
+        private boolean hits(int index) {
+            AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(index);
+            boolean begins = false;
+            for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && !begins; tick++) {
+                begins = patch.getSkill(SkillSlots.COMBO_ATTACKS).requestCasting(patch, new CompoundTag());
+                if (!begins) {
+                    oneTick(tick, none -> { });
+                }
+            }
+            if (!begins || !SpecialMoveGameTests.plays(patch, hit)) {
+                return false;
+            }
+            float before = enemy.getHealth();
+            for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && SpecialMoveGameTests.plays(patch, hit) && !BlowPause.hasBegun(patch); tick++) {
+                oneTick(tick, none -> { });
+            }
+            return enemy.getHealth() < before;
+        }
+
+        /** Right in front of him, as near as an ordinary hit reaches. */
+        private boolean standsInFrontOfHim() {
+            Vec3 there = enemy.position().subtract(player.position());
+            Vec3 ahead = Vec3.directionFromRotation(0.0F, patch.getYRot());
+            double far = there.dot(ahead);
+            return far > 0.5 && far < 2.0 && there.subtract(ahead.scale(far)).horizontalDistance() < 0.7;
         }
 
         private void look(int tick, float health) {
@@ -369,6 +429,77 @@ public final class CartwheelGameTests {
                 check(wheel.blows == 1 && wheel.outcome() == BlowOutcome.HIT && wheel.tippedOver && wheel.knockedDown && !wheel.missed
                     && wheel.went() > 1.3 && wheel.went() < 2.2 && wheel.toHisSide(flew) > flew.z && flew.z > 0.8
                     && Math.abs(flew.horizontalDistance() - 3.0) < 0.6, wheel, wrong);
+            }
+        }
+        succeed(helper, wrong);
+    }
+
+    /**
+     * After an ordinary hit before the last (the author, Dec 26): the enemy staggers right in front of him, and the next ordinary
+     * hit is the second of the series and finds him. A second cartwheel in the same series kicks him over as always, and
+     * after the first hit of a new one the enemy staggers again.
+     */
+    @GameTest(template = "empty")
+    public static void afterAHitTheSeriesGoesOnOnce(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (boolean toTheLeft : new boolean[] {false, true}) {
+            SpecialMoveGameTests.withItsWay(SorcerySpecials.cartwheel(toTheLeft).kick(), () -> {
+                Wheel wheel = new Wheel(helper, toTheLeft, 1.2).inASeries(0);
+                boolean first = wheel.hits(0);
+                wheel.begin();
+                boolean second = wheel.hits(1);
+                boolean inFront = wheel.standsInFrontOfHim();
+                boolean onHisFeet = !wheel.tippedOver && !wheel.knockedDown;
+                String after = wheel.toString();
+                wheel.goThrough(tick -> { });
+                if (!first || !second || !inFront || !onHisFeet || !wheel.tippedOver) {
+                    wrong.add("the first hit landed " + first + ", the second after the wheel " + second + ", the enemy in front " + inFront
+                        + ", on his feet " + onHisFeet + " (" + after + "), the second wheel: " + wheel);
+                }
+                wheel.leave();
+                return null;
+            });
+        }
+        succeed(helper, wrong);
+    }
+
+    /** Nobody hits him after that: he is stunned about as long as the player needs for the next hit, and then free by himself. */
+    @GameTest(template = "empty")
+    public static void theStaggerAfterThatEndsByItself(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (boolean toTheLeft : new boolean[] {false, true}) {
+            Wheel wheel = new Wheel(helper, toTheLeft, 1.2).inASeries(0);
+            boolean first = wheel.hits(0);
+            int[] stunned = new int[1];
+            wheel.play(tick -> stunned[0] += wheel.kicked != NEVER && wheel.hurt.isStunned() ? 1 : 0);
+            boolean right = first && wheel.blows == 1 && !wheel.tippedOver && stunned[0] >= 16 && stunned[0] <= 36 && !wheel.hurt.isStunned()
+                && wheel.standsInFrontOfHim();
+            check(right, wheel, wrong);
+            if (!right) {
+                wrong.add("first hit " + first + ", stunned for " + stunned[0] + " ticks after the kick");
+            }
+        }
+        succeed(helper, wrong);
+    }
+
+    /** After the last hit of the series, and with energy from Mastery on, the kick throws as out of standing. */
+    @GameTest(template = "empty")
+    public static void afterTheLastHitAndWithEnergyItStillThrows(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (boolean last : new boolean[] {false, true}) {
+            int hit = last ? 3 : 0;
+            Wheel wheel = new Wheel(helper, false, last ? 0.9 : 1.2).inASeries(hit);
+            boolean landed = wheel.hits(hit);
+            if (!last) {
+                wheel.withEnergy(StyleStep.MASTERY);
+            }
+            wheel.play();
+            check(landed && wheel.blows == 1 && wheel.tippedOver && wheel.knockedDown, wheel, wrong);
+            if (!landed) {
+                wrong.add("hit " + (hit + 1) + " has not landed");
             }
         }
         succeed(helper, wrong);

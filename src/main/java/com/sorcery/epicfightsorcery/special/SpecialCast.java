@@ -116,6 +116,9 @@ public final class SpecialCast {
     boolean hopsUp;
     /** Somebody stands right in front of Base when he pushes: a clip of its own with one step in place of three. */
     boolean near;
+    /** The cartwheel in the middle of a series: the enemy staggers beside him, and this ordinary hit comes next ({@link FollowUps#extendsTheSeries}). */
+    boolean extendsTheSeries;
+    int nextOfTheSeries;
     /** Which stance Itadori waits in: 0 is the usual one, the others come rarely ({@link CounterRules#stance}). */
     int stance;
     /** Seconds at the beginning of the clip that were not played, because an enemy is near or he is in the air. */

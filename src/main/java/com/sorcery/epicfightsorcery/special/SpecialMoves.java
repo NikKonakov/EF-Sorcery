@@ -304,6 +304,9 @@ public final class SpecialMoves {
             joinsTheChase(player, cast);
             cast.flipsFar = Chasing.rushFollows(player, move, cast.withEnergy, cast.laysDown);
         }
+        // With energy it throws him: that is the blow that ends a series.
+        cast.extendsTheSeries = !cast.withEnergy && Chasing.of(player).mayExtend(move);
+        cast.nextOfTheSeries = Chasing.nextOfTheSeries(patch);
         if (!move.isLeap()) {
             Chasing.followUpBegins(player);
         }
@@ -758,6 +761,9 @@ public final class SpecialMoves {
         if (now.hit().isHeavy()) {
             HeavyImpact.lands(patch, cast, event.getTarget(), now.hit(), !staggers && !falls && share == 1.0F);
         }
+        if (cast.extendsTheSeries) {
+            Chasing.seriesGoesOn(patch, cast.nextOfTheSeries);
+        }
         if (blockBroken && now.hit() == SpecialHit.DROPKICK && cast.runsAfter == null && event.getTarget().isAlive()) {
             cast.runsAfter = event.getTarget();
         }
@@ -787,7 +793,7 @@ public final class SpecialMoves {
                 }
             }
             if (now.hit().isHeavy()) {
-                HeavyImpact.turns(patch, event.getTarget(), now.hit());
+                HeavyImpact.turns(patch, cast, event.getTarget(), now.hit());
             }
             if (!(next > 0.0F)) {
                 HoldStun.seriesOver(event.getTarget());
@@ -817,6 +823,10 @@ public final class SpecialMoves {
         float time = Math.max(0.0F, timeIn(patch, clipOf(cast)));
         if (hit.leadsOn()) {
             return clip.untilNextBlow(patch, time);
+        }
+        if (cast.extendsTheSeries) {
+            // The next ordinary hit: he stands again a while before this clip is over, and a hit begun in that time prolongs the hold.
+            return clip.clock(patch).after(BlowOutcome.HIT).secondsBetween(time, clip.getTotalTime());
         }
         if (cast.flipsFar && cast.part == SpecialCast.Part.MOVE) {
             SpecialAnimation rush = SorcerySpecials.CHASE_RUSH.get();
@@ -972,6 +982,8 @@ public final class SpecialMoves {
         } else if (!Stuns.isKnockedDown(target) && patch.getStunShield() <= 0.0F) {
             if (hit == SpecialHit.ELBOW_STOMP) {
                 AirDrop.pressesDown(cast, target);
+            } else if (cast.extendsTheSeries) {
+                Stuns.staggerNear(target, SpecialHit.STAGGER_SECONDS);
             } else if (hit.throwsToHisSide() && HoldStun.mayBeThrown(target)) {
                 // To the player's right it is his own left, because he looks at the player.
                 Stuns.kickOver(target, cast.toTheLeft);

@@ -66,7 +66,8 @@ public final class FollowUps {
         // Out of a run and out of the air it is the same storm of kicks (the author, Dec 25).
         new Row(FightingStyle.FOLDING, Opening.SPRINT, Held.NONE, SpecialMove.CHASE_STORM),
         new Row(FightingStyle.FOLDING, Opening.AIR, Held.NONE, SpecialMove.CHASE_STORM),
-        // Itadori slips to that side and kicks him over, as out of standing.
+        // Itadori slips to that side and kicks. After a hit before the last the enemy only staggers, and the series goes on
+        // (extendsTheSeries); after the last one he is kicked over, as out of standing.
         new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.LEFT, SpecialMove.CARTWHEEL_KICK),
         new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.RIGHT, SpecialMove.CARTWHEEL_KICK),
         new Row(FightingStyle.STEP_IN, Opening.LAST, Held.LEFT, SpecialMove.CARTWHEEL_KICK),
@@ -80,6 +81,15 @@ public final class FollowUps {
     /** Is this move among what the special key gives this style after any of its hits, with any key? */
     public static boolean gives(FightingStyle style, SpecialMove move) {
         return TABLE.stream().anyMatch(row -> row.style() == style && row.move() == move);
+    }
+
+    /**
+     * Does this move, after this hit, go on with the series in place of ending it? Then the enemy staggers beside the player and is
+     * not thrown, and the next ordinary hit is the one that would have come without the move. Once in a series
+     * ({@link ChaseState#mayExtend}). After the last hit there is nothing left to go on with.
+     */
+    static boolean extendsTheSeries(SpecialMove move, Opening hit) {
+        return move == SpecialMove.CARTWHEEL_KICK && hit == Opening.COMBO;
     }
 
     /** Does the special key give anything new to this style after this hit, with whichever key? */

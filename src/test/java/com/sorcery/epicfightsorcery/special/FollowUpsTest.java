@@ -149,6 +149,28 @@ class FollowUpsTest {
         }
     }
 
+    /** The cartwheel after a hit before the last goes on with the series, once in each; nothing else does (the author, Dec 26). */
+    @Test
+    void theCartwheelGoesOnWithASeriesOnce() {
+        for (FollowUps.Row row : FollowUps.TABLE) {
+            boolean extended = row.style() == FightingStyle.STEP_IN && row.hit() == Opening.COMBO && (row.held() == Held.LEFT || row.held() == Held.RIGHT);
+            assertEquals(extended, FollowUps.extendsTheSeries(row.move(), row.hit()), row.toString());
+        }
+        ChaseState state = new ChaseState();
+        assertFalse(state.mayExtend(SpecialMove.CARTWHEEL_KICK), "out of standing");
+        state.hitOpens(FightingStyle.STEP_IN, Opening.LAST);
+        assertFalse(state.mayExtend(SpecialMove.CARTWHEEL_KICK), "after the last hit");
+        state.hitOpens(FightingStyle.STEP_IN, Opening.COMBO);
+        assertTrue(state.mayExtend(SpecialMove.CARTWHEEL_KICK));
+        assertFalse(state.mayExtend(SpecialMove.FINAL_BLOW));
+        state.followUpBegins();
+        state.extended();
+        state.hitOpens(FightingStyle.STEP_IN, Opening.COMBO);
+        assertFalse(state.mayExtend(SpecialMove.CARTWHEEL_KICK), "a second one in the same series");
+        state.seriesBegins();
+        assertTrue(state.mayExtend(SpecialMove.CARTWHEEL_KICK), "the next series");
+    }
+
     /** Whoever changes the style takes nothing with him from the one before. */
     @Test
     void theHitOfAnotherStyleReplacesAnOpenLeap() {
