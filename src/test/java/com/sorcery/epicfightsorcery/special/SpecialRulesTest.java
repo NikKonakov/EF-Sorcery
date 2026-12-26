@@ -123,7 +123,7 @@ class SpecialRulesTest {
     @Test
     void aSpecialCarriesEnergyOnlyAtMasteryWithTheKeyAndEnoughFocus() {
         for (StyleStep step : StyleStep.values()) {
-            boolean mastery = step == StyleStep.MASTERY;
+            boolean mastery = step.isAtLeast(StyleStep.MASTERY);
             assertEquals(mastery, SpecialRules.carriesEnergy(true, step, StyleStep.MASTERY, 1.0F, 0.25F), step.id());
             assertFalse(SpecialRules.carriesEnergy(false, step, StyleStep.MASTERY, 1.0F, 0.25F), step.id() + " without the key");
             assertFalse(SpecialRules.carriesEnergy(true, step, StyleStep.MASTERY, 0.2F, 0.25F), step.id() + " with too little Focus");

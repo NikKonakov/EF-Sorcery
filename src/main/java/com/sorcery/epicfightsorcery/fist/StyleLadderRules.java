@@ -7,7 +7,7 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
  * {@code docs/plans/divergent-fist-v0.1.md}, block 2): what a step is worth and how the next
  * one is reached.
  * <p>
- * The four steps (Lag, Echo, Rhythm, Mastery) say how well a Sorcerer knows the bare-hand
+ * The steps (Lag, Echo, Rhythm, Mastery, Black Flash) say how well a Sorcerer knows the bare-hand
  * style. Every move works from Lag. A higher step splits one full Focus into more second
  * impacts, and the energy of the whole Focus grows with the step (the balance profile has the
  * numbers), so neighbouring steps differ in what the player does and not only in a number.
@@ -19,6 +19,7 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
  *       ({@link SpecialKills}; the steps were over in five minutes).</li>
  *   <li><b>Mastery:</b> the kill of a Cursed mob in a fight in which the Sorcerer lost no health.</li>
  *   <li><b>The second way to each:</b> enough minutes of real combat at the step before it.</li>
+ *   <li><b>Black Flash:</b> by neither. The first one comes by itself and opens it ({@code flash/FlashStep}).</li>
  * </ul>
  * Only a real fight counts; the game asks {@code feat/FeatGrants} for that.
  * <p>
@@ -70,7 +71,7 @@ public final class StyleLadderRules {
             case LAG -> tuning.impactsLag();
             case ECHO -> tuning.impactsEcho();
             case RHYTHM -> tuning.impactsRhythm();
-            case MASTERY -> tuning.impactsMastery();
+            case MASTERY, BLACK_FLASH -> tuning.impactsMastery();
         };
         return Math.max(1, impacts);
     }
@@ -103,7 +104,7 @@ public final class StyleLadderRules {
     /**
      * What the step after {@code step} asks for, as one number: kills by the second impact for
      * Echo, kills with the specials for Rhythm (so many with each one, added up), clean kills of
-     * a Cursed mob for Mastery. 0 at the last step: there is nothing left to reach. Never less
+     * a Cursed mob for Mastery. 0 from Mastery on: there is nothing left to count. Never less
      * than 1 otherwise.
      *
      * @param specials how many ordinary specials the style has; only Rhythm's goal asks
@@ -113,16 +114,16 @@ public final class StyleLadderRules {
             case LAG -> Math.max(1, tuning.echoKills());
             case ECHO -> Math.max(1, specials) * killsPerSpecial(tuning);
             case RHYTHM -> Math.max(1, tuning.masteryCleanKills());
-            case MASTERY -> 0;
+            case MASTERY, BLACK_FLASH -> 0;
         };
     }
 
     /**
      * How many minutes of real combat at {@code step} also open the next one. 0 when that way
-     * is switched off in the config, and at the last step.
+     * is switched off in the config, and from Mastery on.
      */
     public static int combatMinutesGoal(StyleStep step, Tuning tuning) {
-        return step.next().isPresent() ? Math.max(0, tuning.combatMinutes()) : 0;
+        return step.countedNext().isPresent() ? Math.max(0, tuning.combatMinutes()) : 0;
     }
 
     /**
@@ -134,7 +135,7 @@ public final class StyleLadderRules {
      * @param specials      as for {@link #goal}
      */
     public static boolean opensNext(StyleStep step, int count, float combatMinutes, Tuning tuning, int specials) {
-        if (step.next().isEmpty()) {
+        if (step.countedNext().isEmpty()) {
             return false;
         }
         int minutesGoal = combatMinutesGoal(step, tuning);

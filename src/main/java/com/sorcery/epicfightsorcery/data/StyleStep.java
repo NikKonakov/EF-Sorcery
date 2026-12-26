@@ -3,12 +3,13 @@ package com.sorcery.epicfightsorcery.data;
 import java.util.Optional;
 
 /**
- * How well a Sorcerer knows the bare-hand fighting style: the four steps of the style ladder
+ * How well a Sorcerer knows the bare-hand fighting style: the steps of the style ladder
  * (build plan {@code docs/plans/divergent-fist-v0.1.md}, block 2).
  * <p>
  * Every Sorcerer starts at Lag, and every move works from Lag. A higher step splits one full
  * Focus into more second impacts and is earned in a fight; the rules are in
- * {@code fist/StyleLadderRules}. The progress is one for all four fighting styles.
+ * {@code fist/StyleLadderRules}. The progress is one for all four fighting styles. The step after Mastery is of another kind: nothing
+ * is counted toward it, and the book keeps its name to itself until it is open ({@code flash/FlashStep}).
  * <p>
  * This is not the technique ladder. {@link TechniqueStage} (Spark, Control, Mastery, Maximum)
  * is kept in the code and in the save for the innate techniques of later releases, and the
@@ -26,7 +27,9 @@ public enum StyleStep {
     /** Three impacts per full Focus. */
     RHYTHM("rhythm"),
     /** Four impacts per full Focus. */
-    MASTERY("mastery");
+    MASTERY("mastery"),
+    /** The gauge of Black Flash fills. A full Focus holds as many impacts as at Mastery. */
+    BLACK_FLASH("black_flash");
 
     private final String id;
 
@@ -39,7 +42,7 @@ public enum StyleStep {
         return id;
     }
 
-    /** The step's place on the ladder: 0 for Lag, 3 for Mastery. The book's Style tab counts the same way. */
+    /** The step's place on the ladder: 0 for Lag, 3 for Mastery, 4 for Black Flash. The book's Style tab counts the same way. */
     public int place() {
         return ordinal();
     }
@@ -49,10 +52,9 @@ public enum StyleStep {
         return ordinal() >= other.ordinal();
     }
 
-    /** The step after this one. Empty for the last step. */
-    public Optional<StyleStep> next() {
-        StyleStep[] all = values();
-        return ordinal() + 1 < all.length ? Optional.of(all[ordinal() + 1]) : Optional.empty();
+    /** The step that is counted toward at this one. Empty at Mastery, because the step after it comes by itself, and at the last step. */
+    public Optional<StyleStep> countedNext() {
+        return this == MASTERY || this == BLACK_FLASH ? Optional.empty() : Optional.of(values()[ordinal() + 1]);
     }
 
     /** Finds a step by its saved name. Empty when the name is unknown. */

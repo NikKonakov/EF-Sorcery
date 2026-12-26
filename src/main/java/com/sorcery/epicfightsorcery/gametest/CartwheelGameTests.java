@@ -1009,7 +1009,7 @@ public final class CartwheelGameTests {
             for (StyleStep step : StyleStep.values()) {
                 Wheel wheel = new Wheel(helper, kick, false, 1.2).withEnergy(step).play();
                 int impacts = DivergentFist.waiting(wheel.player);
-                boolean spent = step == StyleStep.MASTERY;
+                boolean spent = step.isAtLeast(StyleStep.MASTERY);
                 boolean right = wheel.blows == 1 && wheel.folded && (spent ? wheel.focus() < 0.002F : wheel.focus() > 0.999F) && impacts == (spent ? 1 : 0);
                 check(right, wheel, wrong);
                 if (!right) {

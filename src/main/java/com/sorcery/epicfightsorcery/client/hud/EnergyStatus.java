@@ -88,7 +88,7 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
             millis,
             minecraft.options.hideLightningFlash().get(),
             minecraft.screen instanceof ArrangeScreen || inBattleMode(player),
-            new Growth(STYLE.update(view.styleStep().place(), millis), ENERGY.update(energyPlace(view), millis)),
+            new Growth(STYLE.update(Growth.stylePlace(view.styleStep()), millis), ENERGY.update(energyPlace(view), millis)),
             FLOW.update(pool, millis),
             effort);
     }

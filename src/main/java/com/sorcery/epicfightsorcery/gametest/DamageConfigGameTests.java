@@ -25,6 +25,7 @@ import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -212,7 +213,8 @@ public final class DamageConfigGameTests {
                 }
             }
 
-            for (StyleStep step : StyleStep.values()) {
+            // Black Flash has no number of its own: its second impact is that of Mastery.
+            for (StyleStep step : EnumSet.range(StyleStep.LAG, StyleStep.MASTERY)) {
                 String name = step.name().charAt(0) + step.name().substring(1).toLowerCase(Locale.ROOT);
                 compare(book, style.id() + " second impact at " + name, lostTo(helper, data, mob -> DivergentFist.strike(player, mob, step, 1.0F)),
                     book.number("energyDamage" + name) * book.number(section + "secondImpact"), wrong);

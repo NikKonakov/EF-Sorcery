@@ -266,6 +266,16 @@ public final class SorceryAttachments {
         REGISTRY.register("zone_state", () -> AttachmentType.builder(() -> new ZoneState()).build());
 
     /**
+     * {@code epicfight_sorcery:flash_step_notice}: on the server, that the step of Black Flash is open and he has not been told yet: the game
+     * time from which on he may be ({@code flash/FlashStep}). Absent for everybody else. Saved, and kept after death: he is told in any case.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> FLASH_STEP_NOTICE =
+        REGISTRY.register("flash_step_notice", () -> AttachmentType.<Long>builder(() -> 0L)
+            .serialize(Codec.LONG)
+            .copyOnDeath()
+            .build());
+
+    /**
      * {@code epicfight_sorcery:no_zone_for_test}: on the server, whether a Black Flash of this player opens no Zone
      * ({@code /sorcery test zone}, a test tool; {@code flash/Zone}). Unsaved, and carried over a death there.
      */

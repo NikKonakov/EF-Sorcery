@@ -8,21 +8,25 @@ import com.sorcery.epicfightsorcery.combat.Pushes;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
+import com.sorcery.epicfightsorcery.flash.FirstFlash;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
 import com.sorcery.epicfightsorcery.flash.FlashLandedPayload;
 import com.sorcery.epicfightsorcery.flash.FlashModel;
 import com.sorcery.epicfightsorcery.flash.FlashMove;
+import com.sorcery.epicfightsorcery.flash.FlashStep;
 import com.sorcery.epicfightsorcery.flash.FlashStrike;
 import com.sorcery.epicfightsorcery.flash.StrikeTuning;
 import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
+import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryEffects;
@@ -49,6 +53,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.player.ComboAttackEvent;
+import yesman.epicfight.api.event.types.player.SkillCastEvent;
 import yesman.epicfight.skill.guard.GuardSkill;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
@@ -56,7 +61,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The Black Flash in the game. While his gauge is full and locked, the next blow of a delivering move ({@link FlashMove}) that takes
- * health is one, and only the first enemy that blow meets gets it. What it does is decided by {@link FlashStrike}; in the order in which it is seen:
+ * health is one ({@link FlashStep} says when the very first one comes, which asks no gauge), and only the first enemy that blow meets gets it. What it does is decided by {@link FlashStrike}; in the order in which it is seen:
  * <ol>
  *   <li>{@link #lands}: the gauge is spent, the energy goes in with the fist, the rests of his dash and his specials are over, the Zone
  *       is on its way ({@link Zone}), and the
@@ -115,6 +120,7 @@ public final class BlackFlash {
     /** Called by {@link SpecialMoves#init}. */
     static void init() {
         EpicFightEventHooks.Player.COMBO_ATTACK.registerEvent(BlackFlash::beforePunch);
+        EpicFightEventHooks.Player.CAST_SKILL.registerEvent(BlackFlash::nothingBeginsInThePicture);
         NeoForge.EVENT_BUS.addListener(BlackFlash::nothingReachesHim);
     }
 
@@ -128,6 +134,9 @@ public final class BlackFlash {
         if (context.player().level().getEntity(payload.targetId()) instanceof LivingEntity target) {
             target.setData(SorceryAttachments.FLASH_HOLD, FlashHold.begins(target, payload.seconds()));
         }
+        if (payload.move().isEmpty() && context.player().level().getEntity(payload.attackerId()) instanceof LivingEntity attacker) {
+            attacker.setData(SorceryAttachments.FLASH_HOLD, FlashHold.begins(attacker, payload.seconds(), payload.inABlow()));
+        }
         if (context.player().getId() == payload.attackerId()) {
             // The rests of his dash and dodges are counted on his own computer too. Those of the specials come with a message of their own.
             StyleDefense.restsAreOver(context.player());
@@ -138,12 +147,20 @@ public final class BlackFlash {
     // It lands
     // =====================================================================
 
-    /** Would this blow of his be one, if it takes health from somebody now? */
-    private static boolean isReadyFor(ServerPlayer player, SpecialHit hit) {
+    /** Would this blow of his be one, if it takes health from him now? */
+    private static boolean isReadyFor(ServerPlayer player, SpecialCast cast, LivingEntity target, SpecialHit hit) {
         Optional<FightingStyle> style = Optional.ofNullable(EpicFightCapabilities.getServerPlayerPatch(player)).flatMap(SpecialPress::styleInHand);
+        if (style.isEmpty() || HitSplash.isStriking()) {
+            return false;
+        }
         // The step from which it works is a part of the first question.
-        return style.isPresent() && !HitSplash.isStriking()
-            && FlashStrike.delivers(FlashGauge.isLockedBeforeThisBlow(player), true, style.get(), hit, !Zone.isFull(player));
+        if (FlashStrike.delivers(FlashGauge.isLockedBeforeThisBlow(player), true, style.get(), hit, !Zone.isFull(player))) {
+            return true;
+        }
+        if (cast.firstFlash == null && FirstFlash.isDelivering(style.get(), hit)) {
+            cast.firstFlash = FlashStep.comesWith(player, target, FlashMove.of(hit).orElseThrow());
+        }
+        return Boolean.TRUE.equals(cast.firstFlash);
     }
 
     /**
@@ -155,7 +172,7 @@ public final class BlackFlash {
             return false;
         }
         SpecialCast cast = SpecialMoves.castOf(player);
-        return cast.flash == null ? cast.move != null && isReadyFor(player, hit) : cast.flash.target == target && cast.flash.move.blow() == hit;
+        return cast.flash == null ? cast.move != null && isReadyFor(player, cast, target, hit) : cast.flash.target == target && cast.flash.move.blow() == hit;
     }
 
     /**
@@ -183,14 +200,18 @@ public final class BlackFlash {
      */
     static boolean lands(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target, SpecialHit hit, boolean blockBroken) {
         ServerPlayer player = patch.getOriginal();
-        if (cast.move == null || cast.flash != null || !isReadyFor(player, hit)) {
+        if (cast.move == null || cast.flash != null || !isReadyFor(player, cast, target, hit)) {
             return false;
         }
         FlashMove move = FlashMove.of(hit).orElseThrow();
         float seconds = freezeSeconds(Zone.flashes(player));
         cast.flash = new Landed(move, target, seconds);
         FlashGauge.spent(player, cast.move);
-        Zone.flashLanded(player, move.situation(), seconds);
+        if (Boolean.TRUE.equals(cast.firstFlash)) {
+            FlashStep.opens(player, move.situation(), seconds);
+        } else {
+            Zone.flashLanded(player, move.situation(), seconds);
+        }
         if (blockBroken && target.isAlive()) {
             SpecialEffects.staysOnTheSpot(target, hit);
         }
@@ -213,7 +234,7 @@ public final class BlackFlash {
         // Before the enemy's clip begins, which asks how long it has to wait.
         target.setData(SorceryAttachments.FLASH_HOLD, FlashHold.begins(target, seconds));
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(target,
-            new FlashLandedPayload(player.getId(), target.getId(), move, Math.round(seconds * 1000.0F)));
+            new FlashLandedPayload(player.getId(), target.getId(), Optional.of(move), Math.round(seconds * 1000.0F), false));
 
         cast.struck.add(new HeavyImpact.Struck(target, hit, HeavyImpact.wayOf(patch, cast, target, hit), move, player.level().getGameTime()));
         if (target.isAlive()) {
@@ -233,6 +254,46 @@ public final class BlackFlash {
                 case ENDER -> "He flies far, and nothing follows.";
             });
         return true;
+    }
+
+    /**
+     * Server. The very first Black Flash, when it comes with an ordinary attack whose energy was timed ({@code technique/TimedHit}). It does all that
+     * a later one does, only the enemy stays where he stands: an ordinary attack has no way of its own to throw him. As long as the picture
+     * of the two stands the clip of his attack stands too ({@code fist/BlowPause}) and goes on from the same pose. Neither of them can be
+     * hurt meanwhile, and he begins no new attack ({@link #beforePunch}), no special ({@link SpecialPress#moveNow}) and no other skill
+     * ({@link #nothingBeginsInThePicture}).
+     *
+     * @param stillInTheBlow he is still in the clip of that attack. With lag he can be in his next one: that one goes on, and only the
+     *                       enemy's picture stands
+     */
+    public static void landsWithTheFist(ServerPlayer player, LivingEntity target, boolean stillInTheBlow) {
+        StrikeTuning tuning = SorceryConfig.FLASH.strikeTuning();
+        float seconds = freezeSeconds(0);
+        FlashStep.opens(player, FlashMove.Situation.SERIES, seconds);
+        float energy = FlashStrike.extraDamage(SorceryConfig.BALANCE.plainPunch(SorceryPlayers.get(player).getFightingStyle()), FlashMove.Type.EXTENDER, tuning);
+        if (target.isAlive()) {
+            DivergentFist.energyLands(player, target, energy);
+        }
+        SpecialCooldowns.clear(player);
+        StyleDefense.restsAreOver(player);
+        player.setData(SorceryAttachments.FLASH_HOLD, FlashHold.begins(player, seconds, stillInTheBlow));
+        target.setData(SorceryAttachments.FLASH_HOLD, FlashHold.begins(target, seconds));
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(target,
+            new FlashLandedPayload(player.getId(), target.getId(), Optional.empty(), Math.round(seconds * 1000.0F), stillInTheBlow));
+        HitStop.firstFlashLanded(player, target, stillInTheBlow);
+        if (target.isAlive()) {
+            int ticks = FlashStrike.recoveryTicks(false, false, tuning) + Math.round(seconds * FlashModel.TICKS);
+            HoldStun.countsAnew(target);
+            HoldStun.halfABlow(player, target, ticks / (float) FlashModel.TICKS);
+            Stuns.staggerNear(target, ticks / (float) FlashModel.TICKS);
+            int marked = FlashStrike.markTicks(target.getType().is(Tags.EntityTypes.BOSSES), tuning);
+            marked = marked > 0 ? marked + ticks : 0;
+            SpecialFx.flashMarks(player, target, marked);
+            if (marked > 0) {
+                target.addEffect(new MobEffectInstance(SorceryEffects.BLACK_FLASH_MARK, marked, 0, false, false, true), player);
+            }
+        }
+        FightLog.add(player, "Black Flash: a timed hit", "The energy adds " + Math.round(energy * 10.0F) / 10.0F + " before armor. He staggers where he stands.");
     }
 
     /** After a starter and an extender the fight goes on with him, so he does not fall: nobody can hit whoever lies. */
@@ -271,12 +332,21 @@ public final class BlackFlash {
 
     /**
      * While the picture stands the enemy belongs to this one blow: whatever else would hurt him comes to nothing. The energy of a blow
-     * from before still lands, because it has no other moment, and so does what nobody is safe from.
+     * from before still lands, because it has no other moment, and so does what nobody is safe from. A fist that stands in the air
+     * hurts nobody who walks into it.
      */
     private static void nothingReachesHim(LivingIncomingDamageEvent event) {
-        if (FlashHold.isHeld(event.getEntity()) && !DivergentFist.isStriking() && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+        boolean byAFistThatStands = event.getSource().getDirectEntity() instanceof LivingEntity fighter && FlashHold.standsInABlow(fighter);
+        if ((byAFistThatStands || FlashHold.isHeld(event.getEntity())) && !DivergentFist.isStriking() && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 && !event.getEntity().level().isClientSide()) {
             event.setCanceled(true);
+        }
+    }
+
+    /** Both sides. A dodge, a block or a jump out of a blow that stands would move him while his picture does not. */
+    private static void nothingBeginsInThePicture(SkillCastEvent event) {
+        if (FlashHold.standsInABlow(event.getPlayerPatch().getOriginal())) {
+            event.cancel();
         }
     }
 
@@ -395,6 +465,11 @@ public final class BlackFlash {
     private static void beforePunch(ComboAttackEvent event) {
         ServerPlayerPatch patch = event.getPlayerPatch();
         ServerPlayer player = patch.getOriginal();
+        if (FlashHold.isHeld(player)) {
+            // His picture stands, and the enemy could not be hurt by it.
+            event.cancel();
+            return;
+        }
         Landed flash = SpecialMoves.castOf(player).flash;
         // An answer to a blow he has stopped goes first.
         if (flash == null || flash.isOver || flash.goesOnAt == Landed.STILL_STANDS || event.isCanceled() || StyleDefense.hasAnAnswer(player)) {

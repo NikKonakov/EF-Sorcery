@@ -2815,7 +2815,7 @@ public final class SpecialMoveGameTests {
                 boolean waits = FocusCharge.asksEnergy(player);
                 DivergentFist.forgetAfterDeath(player);
                 zombie.discard();
-                boolean energy = step == StyleStep.MASTERY;
+                boolean energy = step.isAtLeast(StyleStep.MASTERY);
                 float expected = !energy ? 1.0F : move.isLeap() ? 2.0F / 3.0F : 0.0F;
                 if (!hit || impacts != (energy && style != FightingStyle.DIVERGENT ? 1 : 0) || Math.abs(left - expected) > 0.002F || waits == energy) {
                     wrong.add(move.id() + " at " + step.id() + ": hit " + hit + ", impacts " + impacts + ", Focus left " + left + ", the press waits " + waits);

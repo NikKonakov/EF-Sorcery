@@ -52,7 +52,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * of a spawner, and a peaceful one only once it fights back). One swing counts once, however many enemies it meets, and a
  * special once, however many blows it has. A blow that carries energy counts like any other. A weapon fills nothing.
  * <p>
- * It counts from the step Mastery on ({@link #counts}).
+ * It counts from the step Black Flash on ({@link #counts}).
  */
 public final class FlashGauge {
     private FlashGauge() {}
@@ -96,10 +96,10 @@ public final class FlashGauge {
         return state;
     }
 
-    /** Does the gauge count for this player at all? A Sorcerer who has reached Mastery: Black Flash is the step after it. */
+    /** Does the gauge count for this player at all? Only for a Sorcerer who has the step of Black Flash ({@link FlashStep}). */
     public static boolean counts(ServerPlayer player) {
         SorceryData data = SorceryPlayers.get(player);
-        return data.isSorcerer() && data.getStyleStep().isAtLeast(StyleStep.MASTERY) && !isOffForTest(player);
+        return data.isSorcerer() && data.getStyleStep().isAtLeast(StyleStep.BLACK_FLASH) && !isOffForTest(player);
     }
 
     /** Server. Does this player go without Black Flash, to test? */
@@ -132,7 +132,7 @@ public final class FlashGauge {
      */
     public static boolean isLockedBeforeThisBlow(ServerPlayer player) {
         FlashState state = memoryOf(player).state;
-        return counts(player) && state.isLocked() && SorceryPlayers.get(player).getFlow() >= 1.0F
+        return counts(player) && !Zone.isFull(player) && state.isLocked() && SorceryPlayers.get(player).getFlow() >= 1.0F
             && state.lockTicksLeft() < FlashModel.lockTicks(SorceryConfig.FLASH.gaugeTuning());
     }
 
@@ -451,7 +451,7 @@ public final class FlashGauge {
         // The end of a clip's name says which hit it is; the panel cuts a long row.
         List<String> blows = state.lastBlows().stream().map(blow -> blow.substring(blow.lastIndexOf('/') + 1)).toList();
         panel.section("Black Flash")
-            .fightRow("Gauge", counts(player) ? TestPanel.percent(data.getFlow()) : "counts from Mastery on")
+            .fightRow("Gauge", counts(player) ? TestPanel.percent(data.getFlow()) : "counts from the step Black Flash on")
             .row("Lock", lock)
             .row("Last blows", blows.isEmpty() ? "none yet" : String.join(", ", blows));
     }

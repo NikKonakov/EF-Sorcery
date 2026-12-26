@@ -65,6 +65,8 @@ public final class SpecialCast {
     final List<HeavyImpact.Struck> struck = new ArrayList<>();
     /** The Black Flash this move has delivered; null when it has not. It is known until the next special begins ({@link BlackFlash}). */
     @Nullable BlackFlash.Landed flash;
+    /** Is this move the first Black Flash of all, the one that comes by itself? Null as long as it has not been asked: it is asked once. */
+    @Nullable Boolean firstFlash;
     /** Seconds for which the clip that plays waits at the end of its attack because of it; 0 when it does not. */
     float flashImpact;
     /** Whom the blows of this move that weaken in a crowd have reached, in that order ({@link SpecialHit#weakensInACrowd}). */

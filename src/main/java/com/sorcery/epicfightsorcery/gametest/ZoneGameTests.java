@@ -59,7 +59,7 @@ public final class ZoneGameTests {
         ServerPlayer player = TestPlayers.join(helper);
         SorceryData data = SorceryPlayers.get(player);
         data.awaken();
-        data.setStyleStep(StyleStep.MASTERY);
+        data.setStyleStep(StyleStep.BLACK_FLASH);
         FocusGain.forget(player);
         FlashGauge.forget(player);
         ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
@@ -161,7 +161,7 @@ public final class ZoneGameTests {
         ServerPlayer player = CeGuardGameTests.testPlayer(helper, name);
         SorceryData data = SorceryPlayers.get(player);
         data.awaken();
-        data.setStyleStep(StyleStep.MASTERY);
+        data.setStyleStep(StyleStep.BLACK_FLASH);
         FlashGauge.forget(player);
         CeGuardGameTests.patchOf(helper, player).toEpicFightMode(false);
         return player;

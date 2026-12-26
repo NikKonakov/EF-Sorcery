@@ -65,11 +65,8 @@ class BookLangTest {
             keys.add(stat.nameKey());
         }
         for (BookStep step : StylePage.LADDER) {
-            // The ??? step has no name and no goal, and so no text that could give one away.
-            if (!step.nameless()) {
-                keys.add(step.nameKey());
-                keys.add(step.descriptionKey());
-            }
+            keys.add(step.nameKey());
+            keys.add(step.descriptionKey());
             if (step.hasGoal()) {
                 keys.add(step.goalKey());
             }

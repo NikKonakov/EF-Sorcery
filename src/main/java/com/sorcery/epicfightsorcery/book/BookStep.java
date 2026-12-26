@@ -11,11 +11,11 @@ package com.sorcery.epicfightsorcery.book;
  * @param goalId     the last word of the goal's text key, or empty when the step has no goal
  *                   (the first step, which every Sorcerer has, and the ??? step)
  * @param secretGoal true when the goal stays question marks until the player has done it
- * @param nameless   true for the ??? step: its name is hidden too, and it cannot be earned
+ * @param nameless   true for the ??? step: its name is hidden too until he has it, and nothing says how it is earned
  */
 public record BookStep(String id, String after, String goalId, boolean secretGoal, boolean nameless) {
 
-    /** For example "book.epicfight_sorcery.style_step.echo". Not for a nameless step: it has no texts. */
+    /** For example "book.epicfight_sorcery.style_step.echo". */
     public String nameKey() {
         return "book.epicfight_sorcery.style_step." + this.id;
     }

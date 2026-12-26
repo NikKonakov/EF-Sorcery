@@ -48,12 +48,12 @@ public final class FlashGaugeGameTests {
 
     private static final float CLOSE = 0.001F;
 
-    /** A Sorcerer at Mastery in battle mode, with an empty gauge. */
+    /** A Sorcerer who has the step Black Flash, in battle mode, with an empty gauge. */
     private static ServerPlayer master(GameTestHelper helper, String name) {
         ServerPlayer player = CeGuardGameTests.testPlayer(helper, name);
         SorceryData data = SorceryPlayers.get(player);
         data.awaken();
-        data.setStyleStep(StyleStep.MASTERY);
+        data.setStyleStep(StyleStep.BLACK_FLASH);
         SorcererSkills.settle(player);
         FlashGauge.forget(player);
         CeGuardGameTests.patchOf(helper, player).toEpicFightMode(false);
@@ -184,7 +184,7 @@ public final class FlashGaugeGameTests {
         float soFar = data.getFlow();
         data.setStyleStep(StyleStep.RHYTHM);
         expect(wrong, "a blow of a Sorcerer below Mastery", blow(player, first, "hook"), 0.0F);
-        data.setStyleStep(StyleStep.MASTERY);
+        data.setStyleStep(StyleStep.BLACK_FLASH);
         data.reset();
         expect(wrong, "a Human's blow", blow(player, first, "hook"), 0.0F);
         if (soFar <= 0.0F) {
@@ -311,7 +311,7 @@ public final class FlashGaugeGameTests {
         ServerPlayer player = TestPlayers.join(helper);
         SorceryData data = SorceryPlayers.get(player);
         data.awaken();
-        data.setStyleStep(StyleStep.MASTERY);
+        data.setStyleStep(StyleStep.BLACK_FLASH);
         FlashGauge.forget(player);
         Husk husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(1, 1, 1));
         FlashTuning tuning = SorceryConfig.FLASH.gaugeTuning();

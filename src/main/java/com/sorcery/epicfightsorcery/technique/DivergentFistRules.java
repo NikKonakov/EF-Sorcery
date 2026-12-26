@@ -255,8 +255,8 @@ public final class DivergentFistRules {
         if (step == null || tuning.profile() == null) {
             return 0.0F;
         }
-        // The profile counts the steps from 1.
-        return atLeastZero(tuning.profile().energyOfStep(step.place() + 1));
+        // The profile counts the steps from 1. Black Flash is worth what Mastery is: its own energy comes with the blow itself.
+        return atLeastZero(tuning.profile().energyOfStep(Math.min(step.place(), StyleStep.MASTERY.place()) + 1));
     }
 
     /**

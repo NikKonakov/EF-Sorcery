@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.flash;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import java.util.Optional;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -12,10 +13,11 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param attackerId   the network id of the fighter
  * @param targetId     the network id of whom he struck
- * @param move         which delivering move it was; its type says what happens to the enemy
+ * @param move         which delivering move it was; empty for the very first one when it came with an ordinary attack
  * @param milliseconds how long the picture of the two stands
+ * @param inABlow      it came with an ordinary attack and he is still in it: the clip of that attack stands as long as the picture
  */
-public record FlashLandedPayload(int attackerId, int targetId, FlashMove move, int milliseconds) implements CustomPacketPayload {
+public record FlashLandedPayload(int attackerId, int targetId, Optional<FlashMove> move, int milliseconds, boolean inABlow) implements CustomPacketPayload {
 
     /** The packet's name on the wire: {@code epicfight_sorcery:flash_landed}. */
     public static final Type<FlashLandedPayload> TYPE =
@@ -27,12 +29,19 @@ public record FlashLandedPayload(int attackerId, int targetId, FlashMove move, i
     private void write(FriendlyByteBuf buffer) {
         buffer.writeVarInt(attackerId);
         buffer.writeVarInt(targetId);
-        buffer.writeEnum(move);
+        buffer.writeOptional(move, FriendlyByteBuf::writeEnum);
         buffer.writeVarInt(milliseconds);
+        buffer.writeBoolean(inABlow);
     }
 
     private static FlashLandedPayload read(FriendlyByteBuf buffer) {
-        return new FlashLandedPayload(buffer.readVarInt(), buffer.readVarInt(), buffer.readEnum(FlashMove.class), buffer.readVarInt());
+        return new FlashLandedPayload(buffer.readVarInt(), buffer.readVarInt(), buffer.readOptional(from -> from.readEnum(FlashMove.class)), buffer.readVarInt(),
+            buffer.readBoolean());
+    }
+
+    /** What happens to the enemy. After an ordinary attack he stays near, as after a move out of a series. */
+    public FlashMove.Type kind() {
+        return move.map(FlashMove::type).orElse(FlashMove.Type.EXTENDER);
     }
 
     public float seconds() {

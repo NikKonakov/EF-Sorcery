@@ -76,7 +76,7 @@ public final class TimedHitRules {
      */
     public static boolean canBeTimed(Tuning tuning, StyleStep step, boolean fist, boolean special, boolean mob,
                                      float damage, boolean alive) {
-        return tuning.enabled() && step == StyleStep.MASTERY && fist && !special && mob && damage > 0.0F && alive;
+        return tuning.enabled() && step.isAtLeast(StyleStep.MASTERY) && fist && !special && mob && damage > 0.0F && alive;
     }
 
     /**

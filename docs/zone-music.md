@@ -16,7 +16,7 @@ As of Dec 26, 2026.
 - [ ] In `assets/epicfight_sorcery/sounds.json`, write `"sounds": []` for every slot you have no file for
 - [ ] Move the folder into `resourcepacks` in your game folder, then choose it in Options, Resource Packs
 
-To hear it at once, start the game with `./gradlew runClient`, press F7 and switch "Full gauge" on in the row "Black Flash": the next special that delivers one opens the Zone.
+To hear it at once, start the game with `./gradlew runClient`, press F7, choose the step "Black Flash" and switch "Full gauge" on in the row "Black Flash": the next special that delivers one opens the Zone.
 
 ## The three slots
 

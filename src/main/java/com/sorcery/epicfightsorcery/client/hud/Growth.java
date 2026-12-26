@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
 import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import java.util.Set;
 
 /**
@@ -12,7 +13,7 @@ import java.util.Set;
  */
 record Growth(Rung style, Rung energy) {
 
-    /** As many as either ladder has. */
+    /** As many frames as there are. The style has one step more, and at that one the frame of Mastery stays. */
     static final int STEPS = 4;
 
     /** Tunes how much of the news the old frame takes to light up; the rest is the new one coming out of the light. */
@@ -21,6 +22,11 @@ record Growth(Rung style, Rung energy) {
     /** Nothing has changed for long. */
     static Growth settled(int style, int energy) {
         return new Growth(Rung.settled(style), Rung.settled(energy));
+    }
+
+    /** The frame of a step of the style. */
+    static int stylePlace(StyleStep step) {
+        return Math.min(step.place(), STEPS - 1);
     }
 
     /** The place of the highest open step. Every Sorcerer has the first one, so without any it is the first too. */

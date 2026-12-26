@@ -87,7 +87,8 @@ final class TestTools {
                 forSorcerers(named(TestSwitch.NO_COOLDOWNS)).showing(TestSigns.COOLDOWNS)))
             .row("Style", List.of(
                 style(FightingStyle.DIVERGENT), style(FightingStyle.STEP_IN), style(FightingStyle.BRACED), style(FightingStyle.FOLDING)))
-            .row("Step", List.of(step("Lag", StyleStep.LAG), step("Echo", StyleStep.ECHO), step("Rhythm", StyleStep.RHYTHM), step("Mastery", StyleStep.MASTERY)))
+            .row("Step", List.of(step("Lag", StyleStep.LAG), step("Echo", StyleStep.ECHO), step("Rhythm", StyleStep.RHYTHM), step("Mastery", StyleStep.MASTERY),
+                step("Black Flash", StyleStep.BLACK_FLASH)))
             .row("Dummy", List.of(
                 command("Stands", "A dummy that never dies", "dummy", () -> false),
                 command("Can die", "A dummy that dies and comes back: kills on it count", "dummy mortal", () -> false),
@@ -169,7 +170,8 @@ final class TestTools {
                 forSorcerers(serverSwitch("Black Flash", TestSwitch.BLACK_FLASH)),
                 forSorcerers(serverSwitch("Full gauge", TestSwitch.ENDLESS_FLASH)),
                 forSorcerers(serverSwitch("Zone", TestSwitch.ZONE)),
-                ZoneMusic.SWITCH.button()))
+                ZoneMusic.SWITCH.button(),
+                forSorcerers(serverSwitch("First flash", TestSwitch.FIRST_FLASH))))
             .row("Book", List.of(
                 serverSwitch("All goals", TestSwitch.ALL_GOALS),
                 button("Lightning", withCommand("Opens the book: one black lightning after the other", "test lightning"),

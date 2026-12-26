@@ -15,6 +15,8 @@ import com.sorcery.epicfightsorcery.fist.PauseMotion;
 import com.sorcery.epicfightsorcery.fist.SeriesEnd;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
+import com.sorcery.epicfightsorcery.flash.FlashHold;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
@@ -291,6 +293,64 @@ public final class BlowPauseGameTests {
         OpenMatrix4f head = body.getBoundTransformFor(stance, body.searchJointByName("Head"));
         OpenMatrix4f chest = body.getBoundTransformFor(pose, body.searchJointByName("Chest"));
         return -(chest.m10 * head.m20 + chest.m12 * head.m22) / (float) Math.hypot(head.m20, head.m22);
+    }
+
+    /**
+     * The first Black Flash can come with any hit. Its clip then stands with the picture, in the blow as well as in the pause, no skill
+     * begins, and afterwards it goes on from the same moment: the picture must not jump to where the arm would have been.
+     */
+    @GameTest(template = "empty")
+    public static void everyHitWaitsForThePictureOfABlackFlash(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayerPatch patch = fighter(helper, "sorcery_test_flash_stands", style);
+            ServerPlayer player = patch.getOriginal();
+            SkillContainer dodge = patch.getSkill(SkillSlots.DODGE);
+            dodge.setSkill(null);
+            helper.assertTrue(dodge.setSkill(EpicFightSkills.ROLL.get()), "the stand-in player cannot learn to roll");
+            for (AnimationAccessor<? extends AttackAnimation> hit : SorceryStyleHits.of(style).inEpicFightsOrder()) {
+                patch.setStamina(patch.getMaxStamina());
+                SpecialMoveGameTests.withoutTheRoll(() -> {
+                    patch.playAnimationInstantly(hit);
+                    for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, hit)
+                            && playing(patch).getElapsedTime() < hit.get().phases[0].contact; tick++) {
+                        patch.preTick();
+                    }
+                    return null;
+                });
+                String inTheBlow = faultsOfTheStand(patch, hit, dodge);
+                playUntilHeIsFree(helper, patch, hit);
+                String inThePause = faultsOfTheStand(patch, hit, dodge);
+                if (!inTheBlow.isEmpty() || !inThePause.isEmpty()) {
+                    wrong.add(hit.registryName().getPath() + ": in the blow " + inTheBlow + ", in the pause " + inThePause);
+                }
+            }
+            player.setData(SorceryAttachments.FLASH_HOLD, FlashHold.NONE);
+            dodge.setSkill(null);
+            SorceryPlayers.get(player).reset();
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static String faultsOfTheStand(ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit, SkillContainer dodge) {
+        ServerPlayer player = patch.getOriginal();
+        float before = playing(patch).getElapsedTime();
+        FlashHold hold = FlashHold.begins(player, 0.8F, true);
+        player.setData(SorceryAttachments.FLASH_HOLD, hold);
+        for (int tick = 0; tick < 16; tick++) {
+            patch.preTick();
+        }
+        float after = playing(patch).getElapsedTime();
+        CompoundTag forward = new CompoundTag();
+        forward.putInt("direction", 0);
+        forward.putFloat("yRot", 0.0F);
+        boolean dodged = dodge.requestCasting(patch, forward);
+        player.setData(SorceryAttachments.FLASH_HOLD, hold.isOverAt(player.level().getGameTime()));
+        patch.preTick();
+        float moved = playing(patch).getElapsedTime() - after;
+        return plays(patch, hit) && before == after && !dodged && moved > 0.0F && moved < 0.2F ? ""
+            : "it went from " + before + " to " + after + " while it should stand, then on by " + moved + ", dodged: " + dodged;
     }
 
     /** A dodge starts at once out of the pause of every hit. */

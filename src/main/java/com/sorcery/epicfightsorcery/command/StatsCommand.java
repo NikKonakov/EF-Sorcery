@@ -58,14 +58,14 @@ final class StatsCommand {
         StyleStep step = data.getStyleStep();
         lines.add("Step on the style ladder: " + step.id() + " (" + StyleLadderRules.impacts(step, ladder)
             + (StyleLadderRules.impacts(step, ladder) == 1 ? " second impact" : " second impacts") + " per full Focus)");
-        if (step.next().isPresent()) {
+        if (step.countedNext().isPresent()) {
             int minutesGoal = StyleLadderRules.combatMinutesGoal(step, ladder);
-            lines.add("Next step, " + step.next().get().id() + ": " + data.getStyleCount() + " of "
+            lines.add("Next step, " + step.countedNext().get().id() + ": " + data.getStyleCount() + " of "
                 + StyleLadderRules.goal(step, ladder, SpecialRules.all(data.getFightingStyle()).size())
                 + " " + StyleLadder.goalWords(step)
                 + (minutesGoal > 0 ? ", or " + oneDecimal(data.getStyleCombatMinutes(step)) + " of " + minutesGoal + " combat minutes at this step" : ""));
         } else {
-            lines.add("Next step: none, this is the last one");
+            lines.add("Next step: " + (step == StyleStep.MASTERY ? "nothing is counted toward it" : "none, this is the last one"));
         }
         lines.add("Balance profile of the world: " + BalanceProfile.describe(SorceryConfig.BALANCE.profile(), SorceryConfig.BALANCE.profileNumbers(SorceryConfig.BALANCE.profile())));
         lines.add("Fighting style: " + FightingStyleText.describe(data.getFightingStyle(),

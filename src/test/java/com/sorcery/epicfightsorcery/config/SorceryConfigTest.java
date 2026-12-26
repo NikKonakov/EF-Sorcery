@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.flash.FirstFlash;
 import com.sorcery.epicfightsorcery.special.PutAside;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
@@ -175,6 +176,12 @@ class SorceryConfigTest {
         keys.put("blackFlash.zone.gaugeFactor", 2.0);
         keys.put("blackFlash.zone.secondsLostPerBlow", 1.0);
         keys.put("blackFlash.zone.sleepShare", 1.0);
+        keys.put("blackFlash.step.carrier", FirstFlash.Carrier.EITHER);
+        keys.put("blackFlash.step.gapSeconds", 30.0);
+        keys.put("blackFlash.step.risePerTry", 0.01);
+        keys.put("blackFlash.step.certainAt", 40);
+        keys.put("blackFlash.step.sameBlowShare", 0.33);
+        keys.put("blackFlash.step.opensZone", true);
         // The design doc's divergent.delaySeconds (0.3) became impactDelaySeconds (1.0) on the author's
         // word, after he played it: at 0.3 seconds the impact fell together with the punch.
         keys.put("divergent.impactDelaySeconds", 1.0);

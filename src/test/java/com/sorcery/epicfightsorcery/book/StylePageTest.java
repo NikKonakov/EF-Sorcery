@@ -82,7 +82,7 @@ class StylePageTest {
     }
 
     @Test
-    void theUnknownStepHidesItsNameTooAndNeverOpens() {
+    void theUnknownStepHidesItsNameTooUntilHeHasIt() {
         for (int step = LAG; step <= MASTERY; step++) {
             for (boolean showAll : new boolean[] {false, true}) {
                 StepNode unknown = StylePage.nodes(at(step, 0, 5, showAll)).get(UNKNOWN);
@@ -94,6 +94,11 @@ class StylePageTest {
                 assertFalse(unknown.showsMinutes());
             }
         }
+        StepNode open = StylePage.nodes(at(UNKNOWN, 0, 0, false)).get(UNKNOWN);
+        assertEquals(State.EARNED, open.state());
+        assertEquals("book.epicfight_sorcery.style_step.black_flash", open.nameKey());
+        assertEquals("book.epicfight_sorcery.style_step.black_flash.desc", open.descriptionKey());
+        assertEquals(GoalView.NONE, open.goalView());
     }
 
     @Test
@@ -181,7 +186,7 @@ class StylePageTest {
     void theBuilderMarksSecretGoals() {
         assertFalse(StepBuilder.step("echo").goal("impact_kills").build().secretGoal());
         assertTrue(StepBuilder.step("echo").goal("impact_kills").secret().build().secretGoal());
-        assertTrue(StepBuilder.nameless().build().secretGoal());
+        assertTrue(StepBuilder.nameless("black_flash").build().secretGoal());
         assertFalse(StepBuilder.step("lag").build().hasGoal());
     }
 
@@ -210,8 +215,10 @@ class StylePageTest {
         for (StyleStep step : steps) {
             assertEquals(step.id(), StylePage.LADDER.get(step.place()).id(), "place " + step.place());
         }
-        // After the last real step the page has only the line without a name.
-        assertEquals(steps.length + 1, StylePage.LADDER.size());
-        assertTrue(StylePage.LADDER.get(steps.length).nameless());
+        assertEquals(steps.length, StylePage.LADDER.size());
+        // Only the last one keeps its name to itself.
+        for (BookStep step : StylePage.LADDER) {
+            assertEquals(step.id().equals(StyleStep.BLACK_FLASH.id()), step.nameless(), step.id());
+        }
     }
 }

@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.data;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.sorcery.epicfightsorcery.flash.FlashTries;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -75,6 +76,8 @@ public final class SorceryData {
     private final EnumMap<StyleStep, Integer> styleCombatTicks = new EnumMap<>(StyleStep.class);
     /** Kills with each special at Echo, by the special's id: what Rhythm asks for ({@code fist/SpecialKills}). */
     private final Map<String, Integer> specialKills = new LinkedHashMap<>();
+    /** At Mastery: how near the first Black Flash is ({@code flash/FlashStep}). */
+    private FlashTries flashTries = FlashTries.NONE;
     /** Starts as true: a new player has not looked at the book yet, and the "!" icon tells them it exists. */
     private boolean unseenProgress = true;
     /** True from the awakening until the book is opened: the book then shows once how the path changes. */
@@ -159,6 +162,7 @@ public final class SorceryData {
                 this.specialKills.put(id, kills);
             }
         });
+        this.flashTries = savedStyle.flashTries();
         savedStyle.combatTicksByStepId().forEach((id, ticks) -> {
             Optional<StyleStep> step = StyleStep.byId(id);
             if (step.isPresent() && ticks > 0) {
@@ -256,11 +260,19 @@ public final class SorceryData {
      * @param chosen empty in a save written before the book offered the choice
      */
     private record SavedStyle(FightingStyle fightingStyle, Optional<String> stepId, int count,
-                              Map<String, Integer> combatTicksByStepId, Optional<Boolean> chosen, Map<String, Integer> specialKills) {
+                              Map<String, Integer> combatTicksByStepId, Optional<Boolean> chosen, Map<String, Integer> specialKills,
+                              FlashTries flashTries) {
     }
 
+    private static final Codec<FlashTries> TRIES_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+        Codec.INT.lenientOptionalFieldOf("counted", 0).forGetter(FlashTries::counted),
+        Codec.FLOAT.lenientOptionalFieldOf("weighed", 0.0F).forGetter(FlashTries::weighed),
+        Codec.STRING.lenientOptionalFieldOf("last_blow", "").forGetter(FlashTries::lastBlow),
+        Codec.INT.lenientOptionalFieldOf("last_at", 0).forGetter(FlashTries::lastAt)
+    ).apply(instance, FlashTries::new));
+
     /**
-     * The five keys of the style as one entry of {@link #CODEC}, for the same reason as
+     * The keys of the style as one entry of {@link #CODEC}, for the same reason as
      * {@link #FOCUS_FIELDS}: a group holds at most 16 entries.
      */
     private static final MapCodec<SavedStyle> STYLE_FIELDS = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -270,7 +282,8 @@ public final class SorceryData {
         Codec.unboundedMap(Codec.STRING, Codec.INT).lenientOptionalFieldOf("style_combat_ticks", Map.of()).forGetter(SavedStyle::combatTicksByStepId),
         MAYBE_BOOL.lenientOptionalFieldOf("style_chosen", Optional.<Boolean>empty()).forGetter(SavedStyle::chosen),
         // New on Dec 26. A save without it has no kills, and its step is kept.
-        Codec.unboundedMap(Codec.STRING, Codec.INT).lenientOptionalFieldOf("special_kills", Map.of()).forGetter(SavedStyle::specialKills)
+        Codec.unboundedMap(Codec.STRING, Codec.INT).lenientOptionalFieldOf("special_kills", Map.of()).forGetter(SavedStyle::specialKills),
+        TRIES_CODEC.lenientOptionalFieldOf("flash_tries", FlashTries.NONE).forGetter(SavedStyle::flashTries)
     ).apply(instance, SavedStyle::new));
 
     /**
@@ -309,7 +322,7 @@ public final class SorceryData {
         Codec.INT.lenientOptionalFieldOf("zone_chains", 0).forGetter(data -> data.zoneChains),
         Codec.INT.lenientOptionalFieldOf("technique_kills", 0).forGetter(data -> data.techniqueKills),
         STYLE_FIELDS.forGetter(data -> new SavedStyle(data.fightingStyle, Optional.of(data.styleStep.id()), data.styleCount,
-            data.styleCombatTicksByStepId(), Optional.of(data.styleChosen), new LinkedHashMap<>(data.specialKills)))
+            data.styleCombatTicksByStepId(), Optional.of(data.styleChosen), new LinkedHashMap<>(data.specialKills), data.flashTries))
     ).apply(instance, SorceryData::new));
 
     private List<String> ceStepIds() {
@@ -474,6 +487,7 @@ public final class SorceryData {
             styleChosen &= newStep.isAtLeast(StyleStep.RHYTHM);
             styleCount = 0;
             specialKills.clear();
+            flashTries = FlashTries.NONE;
             progressDirty = true;
         }
     }
@@ -513,6 +527,15 @@ public final class SorceryData {
             specialKills.clear();
             progressDirty = true;
         }
+    }
+
+    /** At Mastery: how near the first Black Flash is. His own game is not told: it is a secret. */
+    public FlashTries getFlashTries() {
+        return flashTries;
+    }
+
+    public void setFlashTries(FlashTries tries) {
+        flashTries = Objects.requireNonNull(tries, "tries");
     }
 
     /** Ticks of real combat spent at {@code step}. 20 ticks are one second. */
@@ -811,6 +834,7 @@ public final class SorceryData {
         styleChosen = false;
         styleCount = 0;
         specialKills.clear();
+        flashTries = FlashTries.NONE;
         styleCombatTicks.clear();
         unseenProgress = true;
         awakeningUnseen = false;
@@ -851,6 +875,7 @@ public final class SorceryData {
         setStyleCount(4);
         // After the step: a new step forgets the kills of the one before.
         addSpecialKill("return_blow");
+        setFlashTries(new FlashTries(3, 2.5F, "timed hit", 900));
         setStyleCombatTicks(StyleStep.LAG, 7 * TICKS_PER_MINUTE);
         setStyleCombatTicks(StyleStep.RHYTHM, 9 * TICKS_PER_MINUTE);
         // A new player starts with "unseen progress" set, so the recognisable test value is "seen".

@@ -84,7 +84,7 @@ public final class StaminaView {
             seenStep = new WeakReference<>(player);
             STYLE.forget();
         }
-        return STYLE.update(SorceryPlayers.view(player).styleStep().place(), millis);
+        return STYLE.update(Growth.stylePlace(SorceryPlayers.view(player).styleStep()), millis);
     }
 
     /** Null with a weapon in hand: Epic Fight's Step has no count. */

@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.PerfectDodges;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.flash.FlashStep;
 import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.hint.LastWords;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -67,15 +68,17 @@ public enum TestSwitch {
     REDIRECT("redirect", EnergySkill.REDIRECT, "With the skill key a parry leads the blow into the enemy beside the attacker"),
     TIMED_HIT("timed", "Timed hit", "On the step Mastery a tap of the energy key as the fist lands puts the energy in at once",
         player -> !TimedHit.isOffForTest(player), TimedHit::toggleForTest, TimedHit::isOffForTest),
-    BLACK_FLASH("flash", "Black Flash", "On the step Mastery good fighting fills the gauge, and with a full one certain specials are a Black Flash",
+    BLACK_FLASH("flash", "Black Flash", "On the step Black Flash good fighting fills the gauge, and with a full one certain specials are a Black Flash",
         player -> !FlashGauge.isOffForTest(player), FlashGauge::toggleForTest, FlashGauge::isOffForTest),
-    ENDLESS_FLASH("gauge", Endless.Meter.BLACK_FLASH, "The gauge of Black Flash is always full, so every special that can be one is one. From the step Mastery on, in battle mode"),
+    ENDLESS_FLASH("gauge", Endless.Meter.BLACK_FLASH, "The gauge of Black Flash is always full, so every special that can be one is one. On the step Black Flash, in battle mode"),
     STRENGTHENED("strengthened", "Strengthened specials", "From Mastery on a special with the energy key gets a new part. Off: the late second impact, as before",
         player -> !Strengthened.isOffForTest(player), Strengthened::toggleForTest, Strengthened::isOffForTest),
     PERFECT_DODGE("perfect", "Perfect dodge", "A dash or dodge at the last moment gives back its stamina and does not have to come back",
         player -> !PerfectDodges.isOffForTest(player), PerfectDodges::toggleForTest, PerfectDodges::isOffForTest),
     ZONE("zone", "The Zone", "A Black Flash opens the Zone: harder blows, strengthened attacks for free, and the gauge fills faster",
-        player -> !Zone.isOffForTest(player), Zone::toggleForTest, Zone::isOffForTest);
+        player -> !Zone.isOffForTest(player), Zone::toggleForTest, Zone::isOffForTest),
+    FIRST_FLASH("firstflash", "First flash", "On the step Mastery the next special that can be one, or the next timed hit, is the first Black Flash",
+        FlashStep::isNextForTest, FlashStep::toggleNextForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);

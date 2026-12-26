@@ -10,7 +10,7 @@ import java.util.List;
  * so whoever fills this record cannot give them away by accident.
  *
  * @param step              the step the player is on, as its place on {@link StylePage#LADDER}: 0 Lag, 1 Echo,
- *                          2 Rhythm, 3 Mastery
+ *                          2 Rhythm, 3 Mastery, 4 Black Flash
  * @param count             how much of the next goal is done
  * @param goal              how much the next goal asks for; 0 when there is no next goal
  * @param combatMinutes     minutes of real fighting at this step, the second way to the next one

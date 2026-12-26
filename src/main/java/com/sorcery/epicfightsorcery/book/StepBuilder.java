@@ -31,9 +31,9 @@ public final class StepBuilder {
         return new StepBuilder(id, false);
     }
 
-    /** The ??? step: the book shows neither its name nor its goal, and no player can earn it. */
-    public static StepBuilder nameless() {
-        return new StepBuilder("nameless", true).secret();
+    /** A ??? step: until the player has it, the book shows neither its name nor that there is a way to it. */
+    public static StepBuilder nameless(String id) {
+        return new StepBuilder(id, true).secret();
     }
 
     /** The step that has to be earned first. Without it the step is the start of the diagram. */

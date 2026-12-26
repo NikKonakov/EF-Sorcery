@@ -146,7 +146,8 @@ class DivergentFistRulesTest {
             assertEquals(expected, (int) result[0], step.id());
             // No crumb of the Focus is left behind by rounding, also not by three thirds.
             assertEquals(0.0F, result[1], step.id());
-            expected++;
+            // Black Flash holds as many as Mastery.
+            expected = Math.min(4, expected + 1);
         }
     }
 

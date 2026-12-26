@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.feat.FeatEarnedPayload;
 import com.sorcery.epicfightsorcery.feat.ProgressNotice;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
+import com.sorcery.epicfightsorcery.flash.FlashTries;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
 import com.sorcery.epicfightsorcery.special.SpecialBlows;
@@ -159,14 +160,14 @@ public final class StyleLadder {
         StyleStep step = data.getStyleStep();
         int count = data.getStyleCount() + 1;
         data.setStyleCount(count);
-        tellKill(player, FightLogText.killCounts(step.next().orElseThrow(), count,
+        tellKill(player, FightLogText.killCounts(step.countedNext().orElseThrow(), count,
             StyleLadderRules.goal(step, SorceryConfig.DIVERGENT.styleLadderTuning(), 0), fight.onlyByDebugMode() ? fight.limit().words() : ""));
         checkGate(player);
     }
 
     /** The tester is told why a kill was not one toward the next step: a kill that silently does not count looks like a bug. */
     private static void doesNotCount(ServerPlayer player, String why) {
-        tellKill(player, FightLogText.killDoesNotCount(SorceryPlayers.get(player).getStyleStep().next().orElseThrow(), why));
+        tellKill(player, FightLogText.killDoesNotCount(SorceryPlayers.get(player).getStyleStep().countedNext().orElseThrow(), why));
     }
 
     private static void tellKill(ServerPlayer player, String line) {
@@ -306,7 +307,7 @@ public final class StyleLadder {
             return;
         }
         SorceryData data = SorceryPlayers.get(player);
-        if (!data.isSorcerer() || data.getStyleStep().next().isEmpty()) {
+        if (!data.isSorcerer() || data.getStyleStep().countedNext().isEmpty()) {
             return;
         }
         checkGate(player);
@@ -326,7 +327,7 @@ public final class StyleLadder {
     public static boolean checkGate(ServerPlayer player) {
         SorceryData data = SorceryPlayers.get(player);
         StyleStep step = data.getStyleStep();
-        if (!data.isSorcerer() || step.next().isEmpty()) {
+        if (!data.isSorcerer() || step.countedNext().isEmpty()) {
             return false;
         }
         StyleLadderRules.Tuning tuning = SorceryConfig.DIVERGENT.styleLadderTuning();
@@ -339,7 +340,7 @@ public final class StyleLadder {
         if (!StyleLadderRules.opensNext(step, data.getStyleCount(), data.getStyleCombatMinutes(step), tuning, specials.size())) {
             return false;
         }
-        open(player, step.next().get());
+        open(player, step.countedNext().get());
         return true;
     }
 
@@ -352,13 +353,24 @@ public final class StyleLadder {
         if (SorceryPlayers.get(player).getStyleStep() == step) {
             return;
         }
+        openQuietly(player, step);
+        announce(player, step);
+    }
+
+    /** Puts the player on a step he has earned and keeps still about it: for one that opens in the middle of a blow. {@link #announce} is owed. */
+    public static void openQuietly(ServerPlayer player, StyleStep step) {
         // The minutes fought at the new step earlier stay: each step has its own clock, and only the command clears one.
         enter(player, step, false);
+    }
+
+    /** The title, the sound and the fight log's line for the step he is on. */
+    public static void announce(ServerPlayer player, StyleStep step) {
         PacketDistributor.sendToPlayer(player, new FeatEarnedPayload(toastId(step)));
         SpecialFx.newStep(player);
         // There is room for one short line, so of two gains the greater one stands there; the book has both.
         ProgressNotice.show(player, Component.translatable(NOTICE, Component.translatable(nameKey(step))),
-            SorceryConfig.SPECIAL.energyFrom() == step ? Component.translatable(NOTICE + ".specials") : punchesOf(step));
+            SorceryConfig.SPECIAL.energyFrom() == step ? Component.translatable(NOTICE + ".specials")
+                : step == StyleStep.BLACK_FLASH ? Component.translatable(NOTICE + ".black_flash") : punchesOf(step));
         // The line after the kill that did it: the fight log says that the step is open.
         tellKill(player, FightLogText.stepOpened(step));
     }
@@ -396,6 +408,7 @@ public final class StyleLadder {
             data.setStyleCombatTicks(step, 0);
         }
         data.clearSpecialKills();
+        data.setFlashTries(FlashTries.NONE);
         CombatTracker.cleanFightsStartOver(player);
     }
 
@@ -411,10 +424,10 @@ public final class StyleLadder {
         }
         StyleLadderRules.Tuning tuning = SorceryConfig.DIVERGENT.styleLadderTuning();
         StyleStep step = data.getStyleStep();
-        String next = "none: this is the last step";
-        String clock = "not counted at the last step";
-        if (step.next().isPresent()) {
-            next = step.next().get().id() + ": " + data.getStyleCount() + " of "
+        String next = step == StyleStep.MASTERY ? "comes by itself, see First Black Flash" : "none: this is the last step";
+        String clock = "not asked here";
+        if (step.countedNext().isPresent()) {
+            next = step.countedNext().get().id() + ": " + data.getStyleCount() + " of "
                 + StyleLadderRules.goal(step, tuning, SpecialRules.all(data.getFightingStyle()).size()) + " " + goalWords(step);
             int minutesGoal = StyleLadderRules.combatMinutesGoal(step, tuning);
             clock = oneDecimal(data.getStyleCombatMinutes(step)) + (minutesGoal > 0 ? " of " + minutesGoal : " (this way is off)");
@@ -443,7 +456,7 @@ public final class StyleLadder {
             case LAG -> "kills by the second impact";
             case ECHO -> "kills with the specials";
             case RHYTHM -> "clean kills of a Cursed mob";
-            case MASTERY -> "";
+            case MASTERY, BLACK_FLASH -> "";
         };
     }
 }

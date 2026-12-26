@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.client.testui.TestUiClient;
 import com.sorcery.epicfightsorcery.client.ui.ArrangeScreen;
 import com.sorcery.epicfightsorcery.client.ui.UiKeys;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import java.util.List;
 import java.util.stream.StreamSupport;
@@ -186,14 +187,17 @@ final class ClientCheckStory {
         return enemy != null && enemy.getHealth() < healthBefore;
     }
 
-    /** The Brawler's blow from standing is one, with a full gauge. */
+    /** The Brawler's blow from standing is one, with a full gauge, and he is in the Zone after it. */
     private void blackFlash() {
         check.command("sorcery style " + FightingStyle.STEP_IN.commandWord());
+        check.command("sorcery stage black_flash");
         check.command("sorcery test gauge");
         meets();
         check.hold(ChargeKey.CHARGE);
         special("black-flash", 6 * SECOND);
         check.letGo(ChargeKey.CHARGE);
+        check.until("the Zone", 3 * SECOND, () -> SorceryPlayers.view(GAME.player).inZone());
+        check.picture("zone");
         check.command("sorcery test gauge");
         check.pause(3 * SECOND);
         check.command("sorcery test camera");

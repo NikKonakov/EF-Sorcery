@@ -1,5 +1,7 @@
 package com.sorcery.epicfightsorcery.config;
 
+import com.sorcery.epicfightsorcery.flash.FirstFlash;
+import com.sorcery.epicfightsorcery.flash.FirstFlashTuning;
 import com.sorcery.epicfightsorcery.flash.FlashTuning;
 import com.sorcery.epicfightsorcery.flash.StrikeTuning;
 import com.sorcery.epicfightsorcery.flash.ZoneTuning;
@@ -7,8 +9,8 @@ import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * Black Flash: the gauge that good fighting fills, the blow, and the Zone after it. Section {@code blackFlash}.
- * Read the numbers through {@link #gaugeTuning}, {@link #strikeTuning} and {@link #zoneTuning}, only while a world is running.
+ * Black Flash: the gauge that good fighting fills, the blow, the Zone after it, and how the first one comes. Section {@code blackFlash}.
+ * Read the numbers through {@link #gaugeTuning}, {@link #strikeTuning}, {@link #zoneTuning} and {@link #stepTuning}, only while a world is running.
  * <p>
  * A number that nothing in the game feeds yet has no line here: it keeps the start value of {@link FlashTuning#START} or {@link StrikeTuning#START} until
  * its part is built (the pieces of the answer to a shot, a wall in the way of the flight).
@@ -57,13 +59,20 @@ public final class FlashConfig {
     public final ModConfigSpec.DoubleValue gaugeFactor;
     public final ModConfigSpec.DoubleValue secondsLostPerBlow;
     public final ModConfigSpec.DoubleValue sleepShare;
+    // ---- the first one, which opens the step ----
+    public final ModConfigSpec.EnumValue<FirstFlash.Carrier> carrier;
+    public final ModConfigSpec.DoubleValue gapSeconds;
+    public final ModConfigSpec.DoubleValue risePerTry;
+    public final ModConfigSpec.IntValue certainAt;
+    public final ModConfigSpec.DoubleValue sameBlowShare;
+    public final ModConfigSpec.BooleanValue opensZone;
 
     FlashConfig(ConfigFile file) {
         ModConfigSpec.Builder builder = file.builder();
 
         builder.comment("Black Flash. All numbers are plain start values; the balance stage replaces them.").push("blackFlash");
         builder.comment("The gauge of Black Flash: bare-hand blows that land fill it, a blow he takes lowers it, and a full gauge is locked for a while.",
-            "It counts from the step Mastery on, in Epic Fight's battle mode, and is empty again when he leaves that mode or dies.").push("gauge");
+            "It counts from the step Black Flash on, in Epic Fight's battle mode, and is empty again when he leaves that mode or dies.").push("gauge");
         piecesToFull = file.track(builder
             .comment("How many pieces make a full gauge. With 12, twelve different ordinary attacks that land fill it.")
             .defineInRange("piecesToFull", start(FlashTuning.START.piecesToFull()), 1.0, 1000.0));
@@ -205,6 +214,27 @@ public final class FlashConfig {
             .comment("After the Zone the gauge takes nothing for this share of the time the Zone has lasted. 0 = it takes at once.")
             .defineInRange("sleepShare", start(ZoneTuning.START.sleepShare()), 0.0, 10.0));
         builder.pop();
+
+        builder.comment("The first Black Flash. It comes by itself, by chance, and opens the step after Mastery. Later ones ask the gauge and no chance.").push("step");
+        carrier = file.track(builder
+            .comment("Which blows can be it: TIMED_HIT, an ordinary attack with a timed hit; DELIVERING_MOVE, a special that delivers later ones; or EITHER.")
+            .defineEnum("carrier", FirstFlashTuning.START.carrier()));
+        gapSeconds = file.track(builder
+            .comment("After a try that counted, the next counts only after so many seconds of real fighting. So it cannot be rushed.")
+            .defineInRange("gapSeconds", start(FirstFlashTuning.START.gapSeconds()), 0.0, 3600.0));
+        risePerTry = file.track(builder
+            .comment("The chance of the first try, and what every try that was none adds to it. 0.01 = one in a hundred.")
+            .defineInRange("risePerTry", start(FirstFlashTuning.START.risePerTry()), 0.0, 1.0));
+        certainAt = file.track(builder
+            .comment("The try with this number is certain.")
+            .defineInRange("certainAt", FirstFlashTuning.START.certainAt(), 1, 10000));
+        sameBlowShare = file.track(builder
+            .comment("The same kind of blow as at the last try raises the chance by this share only.")
+            .defineInRange("sameBlowShare", start(FirstFlashTuning.START.sameBlowShare()), 0.0, 1.0));
+        opensZone = file.track(builder
+            .comment("On: the first one opens the Zone like every later one.")
+            .define("opensZone", FirstFlashTuning.START.opensZone()));
+        builder.pop();
         builder.pop();
     }
 
@@ -265,6 +295,12 @@ public final class FlashConfig {
             damageFactor.get().floatValue(),
             secondsLostPerBlow.get().floatValue(),
             sleepShare.get().floatValue());
+    }
+
+    /** The numbers of the first one as plain values, for {@code flash/FirstFlash}. Call it only while a world is running. */
+    public FirstFlashTuning stepTuning() {
+        return new FirstFlashTuning(carrier.get(), risePerTry.get().floatValue(), certainAt.get(), gapSeconds.get().floatValue(),
+            sameBlowShare.get().floatValue(), opensZone.get());
     }
 
     /** A start value as the file shows it: 0.33 and not 0.33000001311302185. */

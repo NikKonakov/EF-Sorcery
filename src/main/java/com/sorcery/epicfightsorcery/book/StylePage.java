@@ -24,7 +24,7 @@ public final class StylePage {
             StepBuilder.step("echo").after("lag").goal("impact_kills").build(),
             StepBuilder.step("rhythm").after("echo").goal("special_kills").build(),
             StepBuilder.step("mastery").after("rhythm").goal("cursed_kill").build(),
-            StepBuilder.nameless().after("mastery").build());
+            StepBuilder.nameless("black_flash").after("mastery").build());
 
     /** The nodes of the diagram for this player, one per step, in the order of {@link #LADDER}. */
     public static List<StepNode> nodes(StyleProgress progress) {
@@ -44,7 +44,7 @@ public final class StylePage {
             nodes.add(new StepNode(
                     parent,
                     state,
-                    step.nameless() ? null : step.nameKey(),
+                    step.nameless() && state != State.EARNED ? null : step.nameKey(),
                     state == State.EARNED ? step.descriptionKey() : null,
                     view,
                     inWords ? step.goalKey() : null,
@@ -70,12 +70,12 @@ public final class StylePage {
     }
 
     private static State stateOf(BookStep step, int place, int parent, int playerStep) {
-        if (step.nameless()) {
-            // It cannot be earned, so it never becomes the next goal either.
-            return State.LOCKED;
-        }
         if (place <= playerStep) {
             return State.EARNED;
+        }
+        if (step.nameless()) {
+            // It comes by itself, so it never becomes the next goal.
+            return State.LOCKED;
         }
         // The way to a step is open once the step that leads to it is earned.
         return parent <= playerStep ? State.NEXT : State.LOCKED;
@@ -87,8 +87,8 @@ public final class StylePage {
      */
     private static GoalView goalView(BookStep step, State state, StyleProgress progress) {
         if (!step.hasGoal()) {
-            // The ??? step has no goal written down anywhere; its hint shows question marks.
-            return step.secretGoal() ? GoalView.MARKS : GoalView.NONE;
+            // The ??? step has no goal written down anywhere; as long as it is closed its hint shows question marks.
+            return step.secretGoal() && state != State.EARNED ? GoalView.MARKS : GoalView.NONE;
         }
         return switch (state) {
             case EARNED -> step.secretGoal() ? GoalView.WORDS : GoalView.NONE;

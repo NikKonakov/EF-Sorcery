@@ -55,7 +55,7 @@ public final class DivergentConfig {
             .defineInRange("impactStunSeconds", 0.8, 0.0, 5.0));
         builder.pop();
 
-        builder.comment("The style ladder: how well a Sorcerer knows the bare-hand style. Four steps: Lag, Echo, Rhythm, Mastery.",
+        builder.comment("The style ladder: how well a Sorcerer knows the bare-hand style. The steps Lag, Echo, Rhythm and Mastery; Black Flash after them holds as many as Mastery.",
             "Every Sorcerer starts at Lag and every move works from Lag. A higher step splits one full Focus into more",
             "second impacts, and the energy of the whole Focus grows with the step (profile.<name>.energy<Step>).",
             "The price of one punch is 1 divided by the impacts of the step. With less in the Focus, the punch takes nothing.",

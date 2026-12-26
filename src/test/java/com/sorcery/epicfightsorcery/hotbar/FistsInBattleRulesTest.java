@@ -78,7 +78,7 @@ class FistsInBattleRulesTest {
     @Test
     void aWeaponStaysFromRhythmOn() {
         for (StyleStep step : StyleStep.values()) {
-            boolean stays = step == StyleStep.RHYTHM || step == StyleStep.MASTERY;
+            boolean stays = step.isAtLeast(StyleStep.RHYTHM);
             Hand hand = new Hand();
             hand.weapon = true;
             hand.step = step;

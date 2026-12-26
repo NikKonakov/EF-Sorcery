@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.fist;
 import com.mojang.datafixers.util.Pair;
 import com.sorcery.epicfightsorcery.combat.Airborne;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.flash.FlashHold;
 import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
 import java.util.Optional;
 import java.util.function.BiPredicate;
@@ -170,6 +171,10 @@ public final class BlowPause {
         // The blend into the blow has a clock of its own.
         if (playing.isLinkAnimation()) {
             return Pair.of(before, after);
+        }
+        if (FlashHold.standsInABlow(patch.getOriginal())) {
+            // The picture of a Black Flash: it lets go of the pose it has held, and the clip goes on from there.
+            return Pair.of(before, before);
         }
         BlowPauseRules rules = rules(patch);
         boolean inTheAir = !patch.getOriginal().onGround() && !patch.getOriginal().isPassenger();

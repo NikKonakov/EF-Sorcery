@@ -388,6 +388,7 @@ public final class StrengthenedGameTests {
         for (boolean off : new boolean[] {false, true}) {
             for (SpecialMove move : List.of(SpecialMove.RETURN_BLOW, SpecialMove.FLYING_KICK)) {
                 ServerPlayer player = ready(helper, "sorcery_test_full_gauge");
+                SorceryPlayers.get(player).setStyleStep(StyleStep.BLACK_FLASH);
                 ServerPlayerPatch patch = patchOf(helper, player);
                 patch.toEpicFightMode(false);
                 FlashGauge.forget(player);

@@ -188,6 +188,12 @@ public final class HitStop {
         play(player, player, target, new Look(style, HitKind.TIMED, false, false), stillInTheBlow, styleStrength(style), From.AT_ONCE);
     }
 
+    /** Called by {@code special/BlackFlash} when the first one came with an ordinary attack. With lag only the target is held, as for a timed hit. */
+    public static void firstFlashLanded(ServerPlayer player, LivingEntity target, boolean stillInTheBlow) {
+        Optional<FightingStyle> style = SorceryPlayers.fightingStyleInUse(player);
+        play(player, player, target, new Look(style, HitKind.BLACK_FLASH, false, false), stillInTheBlow, 1.0F, From.AT_ONCE);
+    }
+
     /**
      * Holds both fighters for a hit of this kind. For features that know what their hit is: a
      * timed hit, a special move.
@@ -226,7 +232,8 @@ public final class HitStop {
         float seconds = kind == HitKind.BLACK_FLASH ? BlackFlash.freezeSeconds(reportTo)
             : HitStopRules.seconds(kind, charged, styleStrength, SorceryConfig.HIT_STOP.hitStopTuning());
         // The impact of a blow with weight is as long as the picture of its kind is held.
-        boolean heavy = kind == HitKind.BLACK_FLASH || SpecialBlows.hitOfBlow().map(SpecialHit::impact).filter(kind::equals).isPresent();
+        // A Black Flash that comes with an ordinary attack has none: there the clip stands by itself (fist/BlowPause).
+        boolean heavy = SpecialBlows.hitOfBlow().filter(hit -> kind == HitKind.BLACK_FLASH || hit.impact() == kind).isPresent();
         reportTo.setData(SorceryAttachments.LAST_HIT_STOP, Optional.of(
             new LastHitStop(kind, charged, holdAttacker, seconds, from, reportTo.level().getGameTime())));
         if (!(seconds > 0.0F) && look.style().isEmpty()) {

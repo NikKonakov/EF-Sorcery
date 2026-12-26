@@ -69,11 +69,11 @@ public final class BlackFlashGameTests {
      */
     private record Seen(float damage, boolean fell, int movesAfter, float gauge, boolean marked, boolean nextBlow, Set<FxMoment> drawn) {}
 
-    /** A Sorcerer at Mastery in battle mode on a floor of stone, and an enemy in front of him who does nothing. */
+    /** A Sorcerer who has the step Black Flash, in battle mode on a floor of stone, and an enemy in front of him who does nothing. */
     private static ServerPlayerPatch master(GameTestHelper helper, String name, FightingStyle style) {
         SpecialMoveGameTests.runway(helper, Blocks.STONE, LENGTH, null);
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, name, style);
-        SorceryPlayers.get(player).setStyleStep(StyleStep.MASTERY);
+        SorceryPlayers.get(player).setStyleStep(StyleStep.BLACK_FLASH);
         FlashGauge.forget(player);
         player.setPos(SpecialMoveGameTests.RUNWAY);
         ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);

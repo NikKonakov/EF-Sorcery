@@ -5,6 +5,7 @@ import static com.sorcery.epicfightsorcery.text.NumberText.twoDecimals;
 
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -15,7 +16,9 @@ import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.flash.FlashStep;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
+import com.sorcery.epicfightsorcery.special.BlackFlash;
 import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
@@ -109,7 +112,7 @@ public final class TimedHit {
 
     private static void panelRows(ServerPlayer player, TestPanel.Builder panel) {
         SorceryData data = SorceryPlayers.get(player);
-        if (!data.isSorcerer() || data.getStyleStep() != StyleStep.MASTERY) {
+        if (!data.isSorcerer() || !data.getStyleStep().isAtLeast(StyleStep.MASTERY)) {
             return;
         }
         TimedHitRules.Tuning tuning = SorceryConfig.TIMED_HIT.tuning();
@@ -304,6 +307,8 @@ public final class TimedHit {
         }
         // With lag the tap can arrive when he is in his next blow already: then only the enemy is held.
         boolean stillInTheBlow = Objects.equals(clipOfBlow(player), touch.clip());
+        // Asked before the energy lands: whoever is dead is in no fight any more.
+        boolean realEnemy = CombatTracker.verdict(player, target).counts();
         Optional<DivergentFist.Impact> impact = DivergentFist.strikeWithTheFist(player, target, touch.at(), now, stillInTheBlow);
         if (impact.isEmpty()) {
             // Less than a share in the Focus: the touch stays, in case the Focus grows within the window.
@@ -313,6 +318,9 @@ public final class TimedHit {
         }
         TOUCHES.remove(player);
         landed(player, target, impact.get(), Math.max(0L, now - touch.at()));
+        if (impact.get().landed() && FlashStep.comesWithTheFist(player, realEnemy)) {
+            BlackFlash.landsWithTheFist(player, target, stillInTheBlow);
+        }
         return true;
     }
 

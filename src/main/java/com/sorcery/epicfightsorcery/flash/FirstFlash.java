@@ -97,17 +97,4 @@ public final class FirstFlash {
     public static boolean happens(float chance, float roll) {
         return roll < chance;
     }
-
-    /**
-     * How long the Zone of the first Black Flash is, in ticks; 0 when the first one opens none. A timed ordinary attack opens
-     * the short Zone, a delivering move the Zone of its own situation.
-     *
-     * @param blow the delivering move it came with, or null for a timed ordinary attack
-     */
-    public static int zoneTicks(FlashMove blow, FirstFlashTuning tuning, ZoneTuning zone) {
-        if (!tuning.opensZone()) {
-            return 0;
-        }
-        return ZoneModel.openTicks(blow == null ? FlashMove.Situation.SERIES : blow.situation(), zone);
-    }
 }

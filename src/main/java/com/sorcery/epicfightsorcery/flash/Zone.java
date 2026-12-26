@@ -60,6 +60,12 @@ public final class Zone {
         return stateOf(player).isIn();
     }
 
+    /** The same, or his Black Flash has just landed and the Zone begins when the picture moves again. */
+    static boolean isOnOrComing(ServerPlayer player) {
+        ZoneState zone = stateOf(player);
+        return zone.isIn() || zone.isComing();
+    }
+
     /** The Zone has had all its Black Flashes: none can land before it is over. */
     public static boolean isFull(ServerPlayer player) {
         return stateOf(player).isFull(SorceryConfig.FLASH.zoneTuning());

@@ -12,9 +12,9 @@ package com.sorcery.epicfightsorcery.flash;
  * @param opensZone     the first Black Flash opens the Zone like every later one
  */
 public record FirstFlashTuning(
-        FirstFlash.Carrier carrier, float risePerTry, float certainAt, float gapSeconds, float sameBlowShare, boolean opensZone) {
+        FirstFlash.Carrier carrier, float risePerTry, int certainAt, float gapSeconds, float sameBlowShare, boolean opensZone) {
 
     /** The first values: about six to ten minutes of real fighting for most players, twenty at the very most. */
     public static final FirstFlashTuning START =
-            new FirstFlashTuning(FirstFlash.Carrier.EITHER, 0.01F, 40.0F, 30.0F, 0.33F, true);
+            new FirstFlashTuning(FirstFlash.Carrier.EITHER, 0.01F, 40, 30.0F, 0.33F, true);
 }

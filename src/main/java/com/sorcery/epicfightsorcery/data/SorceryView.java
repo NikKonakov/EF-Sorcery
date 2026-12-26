@@ -34,7 +34,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param techniqueStage the stage on the old technique ladder; the fists no longer read it
  * @param divergentFist  true when the player's bare hands use the Divergent Fist moveset
  * @param fightingStyle  the fighting style of those bare hands
- * @param styleStep      the step on the style ladder (Lag, Echo, Rhythm, Mastery)
+ * @param styleStep      the step on the style ladder (Lag, Echo, Rhythm, Mastery, Black Flash)
  * @param entry          while the player winds up the battle-mode stance, which of his style's ways into it the server
  *                       drew, counted from 1; clients draw it ({@code client/EntryIntoStance}). 0 = no stance
  * @param energy         what is seen of the Focus he is about to spend; clients draw it as fire ({@code client/fx/LimbFire})

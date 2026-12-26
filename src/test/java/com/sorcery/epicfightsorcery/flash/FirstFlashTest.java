@@ -105,8 +105,8 @@ class FirstFlashTest {
 
     @Test
     void theCarrierIsASetting() {
-        FirstFlashTuning timed = new FirstFlashTuning(FirstFlash.Carrier.TIMED_HIT, 0.01F, 40.0F, 30.0F, 0.33F, true);
-        FirstFlashTuning moves = new FirstFlashTuning(FirstFlash.Carrier.DELIVERING_MOVE, 0.01F, 40.0F, 30.0F, 0.33F, true);
+        FirstFlashTuning timed = new FirstFlashTuning(FirstFlash.Carrier.TIMED_HIT, 0.01F, 40, 30.0F, 0.33F, true);
+        FirstFlashTuning moves = new FirstFlashTuning(FirstFlash.Carrier.DELIVERING_MOVE, 0.01F, 40, 30.0F, 0.33F, true);
         assertTrue(FirstFlash.isATry(false, true, true, false, timed));
         assertFalse(FirstFlash.isATry(false, true, false, true, timed));
         assertTrue(FirstFlash.isATry(false, true, false, true, moves));
@@ -121,11 +121,25 @@ class FirstFlashTest {
     }
 
     @Test
-    void theFirstOneOpensTheZoneOfItsBlow() {
-        assertEquals(100, FirstFlash.zoneTicks(null, T, ZoneTuning.START), "a timed ordinary attack: the short Zone");
-        assertEquals(200, FirstFlash.zoneTicks(FlashMove.FINAL_BLOW, T, ZoneTuning.START));
-        FirstFlashTuning without = new FirstFlashTuning(FirstFlash.Carrier.EITHER, 0.01F, 40.0F, 30.0F, 0.33F, false);
-        assertEquals(0, FirstFlash.zoneTicks(FlashMove.FINAL_BLOW, without, ZoneTuning.START));
+    void theTriesRememberTheLastBlowAndWhenItWas() {
+        FlashTries tries = FlashTries.NONE;
+        assertEquals(Integer.MAX_VALUE, tries.since(5000), "before the first one there is nothing to wait for");
+        tries = tries.with("timed hit", 1000, T);
+        assertEquals(0.01F, tries.chance(T), CLOSE);
+        assertEquals(400, tries.since(1400));
+        assertEquals(Integer.MAX_VALUE, tries.since(200), "a test command has set the clock back");
+        tries = tries.with("timed hit", 1600, T);
+        assertEquals(0.0133F, tries.chance(T), CLOSE);
+        tries = tries.with("special HAMMER", 2200, T);
+        assertEquals(0.0233F, tries.chance(T), CLOSE);
+        assertEquals(3, tries.counted());
+    }
+
+    @Test
+    void aSaveEditedByHandGivesNothingAway() {
+        FlashTries strange = new FlashTries(-5, Float.NaN, "", -1);
+        assertEquals(FlashTries.NONE, strange);
+        assertEquals(2.0F, new FlashTries(2, 900.0F, "", 0).weighed(), 0.0F);
     }
 
     @Test

@@ -1110,7 +1110,7 @@ public final class TechniqueGameTests {
         server.getCommands().performPrefixedCommand(operator, "sorcery path sorcerer");
         helper.assertTrue(data.isSorcerer(), "/sorcery path sorcerer did not make a Sorcerer");
 
-        // Plan decision 2.13: each of the four steps can be set, and the count of the next goal starts from zero.
+        // Plan decision 2.13: each of the steps can be set, and the count of the next goal starts from zero.
         for (StyleStep step : StyleStep.values()) {
             data.setStyleCount(3);
             server.getCommands().performPrefixedCommand(operator, "sorcery stage " + step.id());

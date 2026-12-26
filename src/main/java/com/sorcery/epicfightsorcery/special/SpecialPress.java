@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.SeriesEnd;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
+import com.sorcery.epicfightsorcery.flash.FlashHold;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import java.util.Arrays;
@@ -56,7 +57,8 @@ public final class SpecialPress {
 
     /** The same with this movement key held. */
     public static Optional<SpecialMove> moveNow(PlayerPatch<?> patch, ChaseRules.Held held) {
-        return moveAsked(patch, held).filter(move -> SpecialCooldowns.isReady(patch.getOriginal(), move));
+        // While his own picture stands a special would meet somebody whom nothing can hurt.
+        return moveAsked(patch, held).filter(move -> SpecialCooldowns.isReady(patch.getOriginal(), move) && !FlashHold.isHeld(patch.getOriginal()));
     }
 
     /** The special this movement key asks for now, also when its cooldown is not over. Then the key gives nothing, and no other special in its place. */
